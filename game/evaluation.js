@@ -179,6 +179,11 @@ function evaluationHasMistake(evaluation) {
     && evaluation.mistakes.length > 0;
 }
 
+function isAutoChordDeath(evaluation) {
+  return Array.isArray(evaluation && evaluation.mistakes)
+    && evaluation.mistakes.includes('chord-wrong-flag-outcome');
+}
+
 // The old five-way verdict, kept as a derived compatibility view for the
 // report's legacy labels and its verdict styling (the session results
 // classify losses through lossKindOf below). Never the evidence source:
@@ -207,7 +212,7 @@ function evaluationEndingKind(evaluation) {
   // modern uncertain chord with no safe alternative is a forced,
   // risk-rank-unmeasured mine opening. Legacy chord verdicts returned above
   // retain their old chart line as provenance.
-  if (evaluation.action === 'chord') return 'forced';
+  if (evaluation.action === 'chord' || mistakes.has('chord-wrong-flag-outcome')) return 'forced';
   if (evidence.firstReveal === true || evaluationTookHigherRisk(evaluation) === false) return 'angel';
   return 'other';
 }
@@ -460,6 +465,7 @@ function easiestProofTier(position, fact, cell) {
 function fatalProofTiers(evaluation) {
   if (evaluation.version !== ACTION_EVALUATION_VERSION || evaluation.legacy
       || evaluation.result !== 'death' || evaluation.action === 'chord'
+      || isAutoChordDeath(evaluation)
       || evaluation.position === undefined) return {};
   const evidence = evaluation.evidence || {};
   const status = fatalActionStatusKind(evaluation);
@@ -523,6 +529,7 @@ function refinedLossType(evaluation, status) {
     return status;
   }
   if ((!proofOrDie || provenMine) && (evaluation.action === 'chord'
+      || isAutoChordDeath(evaluation)
       || besideFlagSatisfiedNumber(position, evaluation.selected[0]))) {
     return 'flag-wrong';
   }
@@ -590,7 +597,7 @@ function fatalEvidenceLines(evaluation, ledger) {
   if (evaluation.version !== ACTION_EVALUATION_VERSION || evaluation.legacy) return [];
   const lines = [];
   const type = lossTypeOf(evaluation);
-  if (type === 'flag-wrong' && evaluation.action !== 'chord') {
+  if (type === 'flag-wrong' && evaluation.action !== 'chord' && !isAutoChordDeath(evaluation)) {
     lines.push({ label: 'Wrong flag', value: 'a number beside this square already had all '
       + 'its flags, so one of them was on a safe square' });
   }
@@ -844,7 +851,13 @@ function actionEvaluationText(evaluation) {
   }
   if (mistakes.has('chord-wrong-flag-outcome')
       && !mistakes.has('chord-visible-contradiction')) {
-    parts.push('The chord opened a mine because at least one surrounding flag was wrong; the visible position did not prove that error beforehand.');
+    if (evaluation.action === 'chord') {
+      parts.push('The chord opened a mine because at least one surrounding flag was wrong; the visible position did not prove that error beforehand.');
+    } else if (mistakes.has('flagged-proven-safe') || mistakes.has('removed-proven-mine-flag')) {
+      parts.push('A wrong flag made a satisfied number automatically open a mine.');
+    } else {
+      parts.push('A wrong flag made a satisfied number automatically open a mine; the visible position did not prove that error beforehand.');
+    }
   }
   if (evaluation.action === 'chord' && evaluation.result === 'death'
       && !mistakes.has('chord-visible-contradiction')
@@ -862,7 +875,9 @@ function actionEvaluationText(evaluation) {
       : 'No guaranteed-safe reveal was available. The selected square had the lowest measured mine risk and happened to be mined.');
   }
   if (actionEvaluationCategory(evaluation) === 'earlyGuess'
-      || fatalActionStatusKind(evaluation) === 'guess-early') {
+      || (fatalActionStatusKind(evaluation) === 'guess-early'
+        && !isAutoChordDeath(evaluation)
+        && lossTypeOf(evaluation) === 'guess-early')) {
     parts.push('This was an early-game guess: only '
       + Math.round(evaluationBoardProgress(evaluation) * 100)
       + '% of the board\u2019s safe squares were revealed, a routine '
@@ -1088,7 +1103,15 @@ function actionEvaluationLines(evaluation, extraLines = []) {
   if (mistakes.has('chord-visible-contradiction')) {
     lines.push({ label: 'Difference', value: 'chord contradicted visible facts' });
   } else if (mistakes.has('chord-wrong-flag-outcome')) {
-    lines.push({ label: 'Outcome', value: 'a wrong flag made the chord open a mine; the error was not proven beforehand' });
+    const autoText = mistakes.has('flagged-proven-safe') || mistakes.has('removed-proven-mine-flag')
+      ? 'a wrong flag made a satisfied number open a mine'
+      : 'a wrong flag made a satisfied number open a mine; the error was not proven beforehand';
+    lines.push({
+      label: 'Outcome',
+      value: evaluation.action === 'chord'
+        ? 'a wrong flag made the chord open a mine; the error was not proven beforehand'
+        : autoText,
+    });
   }
   if (evaluation.action === 'proof-open' && evaluation.result === 'death') {
     lines.push({ label: 'Mode rule', value: evidence.safeAvailable
@@ -1129,7 +1152,9 @@ function actionEvaluationLines(evaluation, extraLines = []) {
     lines.push({ label: 'Immediate risk', value: 'not measured' });
   }
   if (actionEvaluationCategory(evaluation) === 'earlyGuess'
-      || fatalActionStatusKind(evaluation) === 'guess-early') {
+      || (fatalActionStatusKind(evaluation) === 'guess-early'
+        && !isAutoChordDeath(evaluation)
+        && lossTypeOf(evaluation) === 'guess-early')) {
     const progress = evaluationBoardProgress(evaluation);
     lines.push({ label: 'Early game', value:
       'only ' + Math.round(progress * 100) + '% of the board\u2019s safe '
@@ -1449,7 +1474,7 @@ function completeFlag(evaluation, proof) {
 // A fatal reveal's proof tiers (fatalProofTiers), read from its board's
 // proof levels.
 function fatalTiersOfProof(evaluation, proof) {
-  if (evaluation.action === 'chord') return {};
+  if (evaluation.action === 'chord' || isAutoChordDeath(evaluation)) return {};
   const status = fatalActionStatusKind(evaluation);
   const tiers = {};
   if (status === 'mine-safe' || status === 'mine-forced') {

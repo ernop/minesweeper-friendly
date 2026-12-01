@@ -23,6 +23,12 @@ Generates ten independently seeded first-click-safe candidates through the chose
 ### Angelic (`angelic`)
 The full angelic dual of Kaboom ([Design axis](design-axis.md)): any reveal or chord square not proven to be a mine is made safe; you die only by contradicting visible facts (clicking a proven mine). Guardian Angel and the guess ledger do not apply here because unproven clicks cannot kill.
 
+### Mine-marking (`mine-marking`)
+An auto-opening variant centered on marking mines: any revealed number that already has that many flags around it opens its remaining unflagged neighbors immediately, cascading across newly revealed numbers.
+
+- Players can flag mines (right click) or click squares directly (left click), and unflagging an overflagged number down to its count opens its remaining neighbors immediately.
+- Flag-triggered auto-opens act as chords (without adding extra player click counts) and open a mine immediately if any surrounding flag is wrong; plain left clicks keep standard Guardian Angel and guess-ledger behavior.
+
 ### Endgame drill (`endgame-drill`)
 Fast, repeatable pure-deduction training on realistic late-game remnants (`endgame.js`).
 

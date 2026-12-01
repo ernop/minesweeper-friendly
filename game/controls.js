@@ -102,7 +102,13 @@ function flagCell(index) {
   if (!wasFlagged && coachActive()) coachBeforeAction('flag', index);
   const actionEvaluation = captureFlagAction(index, wasFlagged);
   toggleFlag(index, actionEvaluation);
+  if (mineMarkingActive() && gameState === 'playing') {
+    const candidates = neighbors(index).filter((n) => cells[n].revealed && cells[n].adjacent > 0);
+    const auto = runMineMarkingAutoChords(candidates, actionEvaluation);
+    if (auto.lost) return;
+  }
   recordActionEvaluation(actionEvaluation, 'continued');
+  if (mineMarkingActive() && gameState === 'playing') checkWin();
   if (wasFlagged) coachOnFlagRemoved();
   else coachOnFlagPlaced(index);
 }

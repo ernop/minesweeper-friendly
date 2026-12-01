@@ -7,7 +7,7 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 The board generator (`generators.js`) is the mine-placement algorithm — a third uniqueifier beside board dimensions and play mode.
 
 - **Presets stay default:** Beginner, Intermediate, and Expert always use the default `uniform` generator and never show a Generator menu.
-- **Shown only where applicable:** the `Generator` menu sits in `#mode-options` beside custom board dimensions strictly for non-preset modes that place mines via a generator (`Custom`, `3BV countdown`, `Angelic`, `Endgame drill`, `Coach:*`, `Board lab`). It is omitted (never silently ignored) in fixed-identity Trial modes ([Board and layout](board-and-layout.md#navigation-and-progressive-disclosure)).
+- **Shown only where applicable:** the `Generator` menu sits in `#mode-options` beside custom board dimensions strictly for non-preset modes that place mines via a generator (`Custom`, `3BV countdown`, `Angelic`, `Mine-marking`, `Endgame drill`, `Coach:*`, `Board lab`). It is omitted (never silently ignored) in fixed-identity Trial modes ([Board and layout](board-and-layout.md#navigation-and-progressive-disclosure)).
 
 ## Generators
 

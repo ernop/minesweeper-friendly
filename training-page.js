@@ -165,7 +165,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261127-tom-replay');
+  const worker = new Worker('training-worker.js?v=20261201-mine-marking');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

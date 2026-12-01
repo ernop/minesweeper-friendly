@@ -456,6 +456,8 @@ function buildVerdictBlocks(record) {
     // below full scope it gets one calm sentence instead of the full
     // evidence ceremony; full analysis keeps every measurement.
     const compactEarly = fatalActionStatusKind(fatal) === 'guess-early'
+      && !isAutoChordDeath(fatal)
+      && lossTypeOf(fatal) === 'guess-early'
       && settings.reportScope !== 'full';
     const box = block('gameLoss', 'verdict-' + (kind || 'unjudged'),
       'Fatal action: ' + actionEvaluationLabel(shown),

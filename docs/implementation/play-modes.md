@@ -93,3 +93,15 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `buildCoachRecap` with 1-click `setReplayStep` buttons. Every gameplay hook
   fast-path returns immediately when `!coachActive()`, adding zero overhead to
   Standard play. `node tests/coach-test.js`.
+- Mine-marking mode (`mine-marking`): `mineMarkingActive`
+  (`game/play-modes.js`), `runMineMarkingAutoChords` (`game/play.js`, called
+  from `revealCell` on newly revealed numbers and from `flagCell` in
+  `game/controls.js` on adjacent revealed numbers before `recordActionEvaluation`
+  and `checkWin`). Auto-opens mark contributing flags via `markChordFlagUsage`
+  without incrementing `boardChangingClicks` or `chordClicks`, record
+  `evidence.autoOpenedCount` (checked by `actionOpenedSquares` in
+  `during-game.js`), and classify wrong-flag auto-open deaths via
+  `chord-wrong-flag-outcome` / `isAutoChordDeath` (`game/evaluation.js`,
+  `game/results.js`) as `'flag-wrong'`. `guardianAngelAppliesToMode` and
+  `guessLedgerAppliesTo` include `mine-marking` for plain reveals.
+  `node tests/mine-marking-test.js`.

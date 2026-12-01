@@ -471,8 +471,12 @@ function revealCell(index) {
   }
 
   if (!firstReveal && coachActive()) coachBeforeAction('reveal', index);
-  const opened = coachActive() ? [] : undefined;
+  const opened = (coachActive() || mineMarkingActive()) ? [] : undefined;
   floodReveal(index, opened);
+  if (mineMarkingActive()) {
+    const auto = runMineMarkingAutoChords(opened.filter((i) => cells[i].adjacent > 0), actionEvaluation);
+    if (auto.lost) return;
+  }
   recordActionEvaluation(actionEvaluation, 'continued');
   checkWin();
   if (gameState === 'playing' && coachActive()) {
@@ -670,6 +674,46 @@ function chord(index) {
   return true;
 }
 
+// In Mine-marking mode, any revealed number whose flag count equals its value
+// automatically opens its remaining unflagged neighbors, cascading through
+// newly revealed numbers without adding manual clicks or Guardian Angel saves.
+function runMineMarkingAutoChords(initialCandidates, actionEvaluation) {
+  let candidates = initialCandidates;
+  let totalOpened = 0;
+  while (candidates.length > 0) {
+    const seenTargets = new Set();
+    const waveTargets = [];
+    const triggers = [];
+    for (const c of candidates) {
+      const targets = chordTargets(c);
+      if (targets === null) continue;
+      triggers.push(c);
+      for (const t of targets) {
+        if (!seenTargets.has(t)) {
+          seenTargets.add(t);
+          waveTargets.push(t);
+        }
+      }
+    }
+    if (waveTargets.length === 0) break;
+    for (const c of triggers) markChordFlagUsage(c);
+    const hitMines = waveTargets.filter((n) => cells[n].mine);
+    if (hitMines.length > 0) {
+      actionEvaluation.mistakes.push('chord-wrong-flag-outcome');
+      actionEvaluation.evidence.hitMines = hitMines;
+      actionEvaluation.evidence.autoChordTriggers = triggers;
+      lose(hitMines, actionEvaluation);
+      return { lost: true, openedCount: totalOpened };
+    }
+    const newlyOpened = [];
+    for (const t of waveTargets) floodReveal(t, newlyOpened);
+    totalOpened += newlyOpened.length;
+    candidates = newlyOpened.filter((i) => cells[i].adjacent > 0);
+  }
+  if (totalOpened > 0) actionEvaluation.evidence.autoOpenedCount = totalOpened;
+  return { lost: false, openedCount: totalOpened };
+}
+
 function checkWin() {
   if (revealedCount !== cells.length - config.mines) return;
   gameState = 'won';
@@ -736,6 +780,7 @@ let guardianAngelDetails = [];
 function guardianAngelAppliesToMode() {
   return settings.playMode === 'standard'
     || settings.playMode === 'pregen-10-3bv-desc'
+    || settings.playMode === 'mine-marking'
     || Coach.isPlayMode(settings.playMode)
     || Trial.isPlayMode(settings.playMode);
 }
@@ -797,6 +842,7 @@ function showGuardianAngelSurvivals(count = guardianAngelDetails.length) {
 function guessLedgerAppliesTo(playMode) {
   return playMode === 'standard'
     || playMode === 'pregen-10-3bv-desc'
+    || playMode === 'mine-marking'
     // Drills are dealt deducible, so any measured guess was unforced —
     // exactly the training signal the mode exists for.
     || playMode === 'endgame-drill'

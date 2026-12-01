@@ -173,6 +173,11 @@ const DuringGame = (() => {
   // Clicks that open squares, after which the player sees something new.
   const OPENING_ACTIONS = new Set(['reveal', 'proof-open', 'chord']);
 
+  function actionOpenedSquares(evaluation) {
+    return OPENING_ACTIONS.has(evaluation.action)
+      || (evaluation.evidence !== undefined && evaluation.evidence.autoOpenedCount > 0);
+  }
+
   // A click that can be one of a planned pair, with the time its first
   // button went down and whether it was the only click pressed since the
   // decision before (`lefts` and `rights`: the left and right presses since
@@ -241,7 +246,7 @@ const DuringGame = (() => {
       rights = [];
       if (click !== null && previous !== null && click.alone
           && squareDistance(width, targetCellOf(previous.evaluation), targetCellOf(evaluation)) === 1
-          && !(OPENING_ACTIONS.has(previous.evaluation.action) && restedBetween(sampleT, previous.t, click.pressT))
+          && !(actionOpenedSquares(previous.evaluation) && restedBetween(sampleT, previous.t, click.pressT))
           && provenTogether(factsAt[previous.k], [previous.evaluation, evaluation])) {
         pairs.push({ atMs: evaluation.atMs, gapMs: click.pressT - previous.pressT });
       }

@@ -24,6 +24,11 @@ const PLAY_MODES = [
     description: 'Ten boards a batch, played from the highest 3BV down; the upper-right square opens on its own.',
   },
   { id: 'angelic', label: 'Angelic' },
+  {
+    id: 'mine-marking',
+    label: 'Mine-marking',
+    description: 'Any revealed number with that many flags around it opens its remaining neighbors immediately; you can still click squares directly.',
+  },
   { id: 'endgame-drill', label: 'Endgame drill' },
   {
     id: 'coach-no-waste',
@@ -731,7 +736,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => PLAY_MODE_IDS.has(v),
     group: 'gameplay',
     label: 'play mode',
-    describe: 'Standard, 3BV countdown, Angelic, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the other modes menu beside the three presets (Standard on the custom board is its Custom entry). Each mode stores and ranks its own results (Board lab records nothing).',
+    describe: 'Standard, 3BV countdown, Angelic, Mine-marking, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the other modes menu beside the three presets (Standard on the custom board is its Custom entry). Each mode stores and ranks its own results (Board lab records nothing).',
     control: 'none',
   },
   {

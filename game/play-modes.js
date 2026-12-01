@@ -22,6 +22,10 @@ function endgameDrillActive() {
   return settings.playMode === 'endgame-drill';
 }
 
+function mineMarkingActive() {
+  return settings.playMode === 'mine-marking';
+}
+
 function playModeLabel(id) {
   const modeId = id || settings.playMode;
   const spec = RECORD_PLAY_MODES.find((m) => m.id === modeId);

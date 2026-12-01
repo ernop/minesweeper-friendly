@@ -13,8 +13,8 @@ A solver-aware rule on the angelic end of the [design axis](design-axis.md): pla
 
 A covered *group* qualifies when it has `>= 2` valid mine layouts, all with the same mine total, such that every possible observation outside the group is identical across layouts (de re structural necessity: winning requires clicking into this group, every square inside is ambiguous with identical odds, and no information outside can ever settle it).
 
-- **Scope:** applies in `Standard`, `3BV countdown`, `Coach:*`, and `Trial` modes when enabled (`guardianAngel` setting, default on; frozen at first reveal and unlocked on game end/restart). Off in `Angelic` (which already protects every non-proven-mine click).
-- **Plain clicks only — never chords:** chords never receive protection, even when opening one square, because flags are unsupported player claims. Proven-safe, proven-mine, and open-field guesses never qualify.
+- **Scope:** applies in `Standard`, `3BV countdown`, `Mine-marking`, `Coach:*`, and `Trial` modes when enabled (`guardianAngel` setting, default on; frozen at first reveal and unlocked on game end/restart). Off in `Angelic` (which already protects every non-proven-mine click).
+- **Plain clicks only — never chords:** chords (including flag-triggered auto-opens in `Mine-marking`) never receive protection, even when opening one square, because flags are unsupported player claims. Proven-safe, proven-mine, and open-field guesses never qualify.
 - **Deterministic exact v1 families (judged per group from visible numbers + global mine count before consulting hidden mines, with unlimited exact pre-proofs and zero model enumeration):**
   1. **`k`-of-`n` groups:** pinned mine count (directly or after subtracting already-pinned groups) where every touching number sees all squares in the group identically (e.g., `1 mine among 3 squares`), even when a shared number touches other unknown groups.
   2. **Equal-side alternating 50/50 pairs and chains:** every touching number sees both sides identically.
