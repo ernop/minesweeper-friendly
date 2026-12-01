@@ -276,13 +276,20 @@ check('mine-marking is registered in PLAY_MODES', Boolean(mineMarkingSpec));
 check('mine-marking label is Mine-marking', mineMarkingSpec.label === 'Mine-marking');
 check('PLAY_MODE_IDS contains mine-marking', vm.runInContext("PLAY_MODE_IDS.has('mine-marking')", context));
 check('RECORD_PLAY_MODE_IDS contains mine-marking', vm.runInContext("RECORD_PLAY_MODE_IDS.has('mine-marking')", context));
+check('playModeLabel returns Normal for standard', vm.runInContext("playModeLabel('standard')", context) === 'Normal');
 check('playModeLabel returns Mine-marking', vm.runInContext("playModeLabel('mine-marking')", context) === 'Mine-marking');
 check('generator applies to mine-marking', vm.runInContext("generatorAppliesToMode('mine-marking')", context) === true);
 check('guess ledger applies to mine-marking', vm.runInContext("guessLedgerAppliesTo('mine-marking')", context) === true);
 
-vm.runInContext('settings = settingsFrom({ difficulty: "custom", playMode: "mine-marking", guardianAngel: true })', context);
+vm.runInContext('settings = settingsFrom({ difficulty: "beginner", playMode: "mine-marking", boardGenerator: "pink-noise", guardianAngel: true }); saveSettings();', context);
 check('guardianAngelAppliesToMode returns true for mine-marking', vm.runInContext('guardianAngelAppliesToMode()', context) === true);
 check('mineMarkingActive returns true when active', vm.runInContext('mineMarkingActive()', context) === true);
+check('preset beginner with mine-marking uses uniform generator', vm.runInContext('activeGenerator().id', context) === 'uniform');
+vm.runInContext('settings.difficulty = "custom"; saveSettings();', context);
+check('custom size with mine-marking uses chosen generator', vm.runInContext('activeGenerator().id', context) === 'pink-noise');
+vm.runInContext('settings.difficulty = "beginner"; settings.playMode = "board-lab"; saveSettings();', context);
+check('board-lab on preset size uses chosen generator', vm.runInContext('activeGenerator().id', context) === 'pink-noise');
+vm.runInContext('settings = settingsFrom({ difficulty: "custom", playMode: "mine-marking", guardianAngel: true });', context);
 check('settingsFrom accepts mine-marking', vm.runInContext('settingsFrom({ playMode: "mine-marking" }).playMode', context) === 'mine-marking');
 
 //-------GAMEPLAY HARNESS HELPERS-------

@@ -170,7 +170,7 @@ main {
   font: 11px Arial, Helvetica, sans-serif;
 }
 
-/*-------GAME CHOICE (the three presets, other modes, mode options)-------*/
+/*-------GAME CHOICE (board size tabs, play mode menu, mode options)-------*/
 
 #difficulty-tabs {
   position: relative;
@@ -197,14 +197,14 @@ main {
   text-decoration: none;
 }
 
-/* The other modes menu is a peer of the three preset links, so it takes
-   their size, and their weight once a mode from it is chosen. Closed, it
-   stays a link's width; its open list shows every mode's whole name. */
+/* The play-mode menu sits beside the four size links (`Beginner`,
+   `Intermediate`, `Expert`, `Custom`) and bolds when a non-Normal mode is
+   active. Closed, it stays compact; its open list shows every mode name. */
 #play-mode-select { max-width: 15em; font-size: 14px; }
 #play-mode-select.active { font-weight: bold; }
 
-/* Only for a mode from the other modes menu: the board size, the generator
-   where the mode places mines with one, and the mode's own progress. */
+/* Shown only when needed: Custom board dimensions, the generator (on Custom
+   or Board lab), and the active mode's progress readout. */
 #mode-options {
   display: flex;
   flex-wrap: wrap;
@@ -216,6 +216,7 @@ main {
   font-size: 13px;
 }
 #mode-options[hidden],
+#custom-form[hidden],
 #board-generator[hidden] { display: none; }
 #board-generator {
   display: inline-flex;

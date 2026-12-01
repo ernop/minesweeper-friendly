@@ -23,10 +23,10 @@ Spec: [docs/product/board-generators.md](../product/board-generators.md). Index:
   (per-generator overrides, deep-copied in `settingsFrom`), the
   `#board-generator-select` menu in `#mode-options`
   (`buildBoardGeneratorSwitcher`; `syncGameChoice` hides its label
-  `#board-generator` when `generatorAppliesToMode` is false, in the
-  trials, and the whole row is hidden for presets),
-  `activeGenerator` (the uniform generator for a preset difficulty or a
-  mode it does not apply to, else the stored choice with its parameters),
+  `#board-generator` unless `(custom || boardLabActive()) && generatorAppliesToMode(settings.playMode)`,
+  so preset play stays clean while `Custom` games and `Board lab` expose it),
+  `activeGenerator` (the uniform generator outside `Custom`/`Board lab` or in
+  a mode it does not apply to, else the stored choice with its parameters),
   `gameGenerator` frozen per board in `newGame`, `topScoreKeyOf` /
   `BoardGenerators.keySuffix` for the history key, and the record's
   `generator` field (absent = default). Board lab (`playMode

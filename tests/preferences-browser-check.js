@@ -18,10 +18,11 @@ const { chromium } = require(process.argv[2]);
   assert.deepEqual(await page.evaluate(()=>config),{width:30,height:16,mines:99});
   assert.equal(await page.locator('#zoom-select').inputValue(),'40');
   console.log('Expert and zoom restored');
-  assert.equal(await page.locator('#mode-options').isVisible(), false, 'a preset shows no mode options');
-  assert.equal(await page.locator('#play-mode-select').inputValue(), '', 'while a preset is chosen the menu shows its own name');
-  await page.selectOption('#play-mode-select', 'standard');
+  assert.equal(await page.locator('#mode-options').isVisible(), false, 'a preset size in Normal shows no mode options');
+  assert.equal(await page.locator('#play-mode-select').inputValue(), 'standard', 'default mode menu value is Normal (standard)');
+  await page.locator('[data-difficulty="custom"]').click();
   assert.equal(await page.locator('#mode-options').isVisible(), true, 'Custom shows the mode options row');
+  assert.equal(await page.locator('#custom-form').isVisible(), true, 'Custom shows custom dimensions');
   await page.locator('#custom-width').fill('18');await page.locator('#custom-height').fill('10');await page.locator('#custom-mines').fill('25');
   await page.locator('#custom-form button').click();
   await page.locator('#custom-mines').fill('26');
@@ -54,21 +55,37 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.locator('#states-edit-btn').getAttribute('aria-expanded'), 'false');
   console.log('States show as text and change only in the menu');
   assert.equal(await page.locator('#play-mode-select').inputValue(), 'standard');
-  assert.equal(await page.locator('#board-generator').isVisible(), true, 'a custom Standard game offers the generator');
+  assert.equal(await page.locator('#board-generator').isVisible(), true, 'Custom Normal offers the generator');
   await page.selectOption('#play-mode-select', 'trial');
   assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, config]),
-    ['custom', 'trial', { width: 18, height: 10, mines: 25 }], 'a mode from the menu plays on the custom board');
+    ['custom', 'trial', { width: 18, height: 10, mines: 25 }], 'switching mode keeps Custom size');
   assert.equal(await page.locator('#board-generator').isVisible(), false, 'trials build their boards with the default generator');
   await page.selectOption('#play-mode-select', 'standard');
   await page.evaluate(() => updateSettings({ boardGenerator: 'pink-noise' }));
   await page.locator('[data-difficulty="beginner"]').click();
   assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, gameGenerator.id, config]),
     ['beginner', 'standard', 'uniform', { width: 9, height: 9, mines: 10 }],
-    'a preset is the whole choice: Standard with the default generator');
+    'preset size in Normal uses the uniform generator');
   assert.equal(await page.locator('#mode-options').isVisible(), false);
-  assert.equal(await page.locator('#play-mode-select').inputValue(), '');
+  assert.equal(await page.locator('#play-mode-select').inputValue(), 'standard');
+  await page.selectOption('#play-mode-select', 'mine-marking');
+  assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, gameGenerator.id, config]),
+    ['beginner', 'mine-marking', 'uniform', { width: 9, height: 9, mines: 10 }],
+    'switching to Mine-marking keeps Beginner size and uniform generator');
+  assert.equal(await page.locator('#mode-options').isVisible(), false, 'Beginner Mine-marking shows no extra options');
+  await page.locator('[data-difficulty="intermediate"]').click();
+  assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, config]),
+    ['intermediate', 'mine-marking', { width: 16, height: 16, mines: 40 }],
+    'switching size keeps Mine-marking mode');
+  await page.selectOption('#play-mode-select', 'board-lab');
+  assert.equal(await page.locator('#mode-options').isVisible(), true, 'Board lab shows generator in mode options');
+  assert.equal(await page.locator('#custom-form').isVisible(), false, 'Board lab on Intermediate keeps custom dimensions hidden');
+  assert.equal(await page.locator('#board-generator').isVisible(), true, 'Board lab offers the generator on any size');
+  assert.equal(await page.evaluate(() => gameGenerator.id), 'pink-noise');
+  await page.locator('[data-difficulty="beginner"]').click();
+  await page.selectOption('#play-mode-select', 'standard');
   await page.evaluate(() => updateSettings({ boardGenerator: 'uniform' }));
-  console.log('Presets are whole choices; other modes play on the custom board');
+  console.log('Size tabs and play mode menu work orthogonally');
   await page.goto('http://127.0.0.1:8099/settings.html');
   await page.waitForFunction(()=>settings !== null);
   assert.equal(await page.locator('[data-setting="guardianAngel"]').count(), 1, 'global gameplay setting stays on settings.html');

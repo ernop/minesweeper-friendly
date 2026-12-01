@@ -6,12 +6,12 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 
 Play mode is a second uniqueifier beside board dimensions and generator: every mode stores history and rankings under its own key (`WxH/M@<playMode>`), so wins in different modes never mix.
 
-- **One-click presets:** **Beginner**, **Intermediate**, and **Expert** are complete choices (preset board, `Standard` mode, default generator) showing zero extra setup controls above the board.
-- **Flat `other modes` menu:** `Custom` (`Standard` on player-chosen dimensions) and every alternate mode live directly in one flat dropdown beside the presets — never split across redundant mode + variant menus ([Board and layout](board-and-layout.md#navigation-and-progressive-disclosure)). Selecting any entry switches to the player's custom dimensions and reveals one `#mode-options` row holding dimensions, generator (where applicable), and mode progress.
+- **Orthogonal size tabs (`Beginner`, `Intermediate`, `Expert`, `Custom`):** select board dimensions independently of the active play mode ([Board and layout](board-and-layout.md#navigation-and-progressive-disclosure)).
+- **Flat play-mode menu:** `Normal` (`standard`, default) and every alternate mode live directly in one flat dropdown beside the size tabs — never split across redundant mode + variant menus. Changing size keeps the active mode; changing mode keeps the active size. `#mode-options` appears only when `Custom` dimensions, the `Generator` menu (`Custom` size or `Board lab`), or a mode progress readout needs space above the board.
 
 ## Active play modes
 
-### Standard
+### Normal (`standard`)
 First-click-safe random play. Guardian Angel applies (frozen from the setting at first click or given opening).
 
 ### 3BV countdown (`pregen-10-3bv-desc`)
@@ -59,7 +59,7 @@ Non-play generator explorer: deals fully revealed boards immediately (safe cells
 
 `Uniform NG`, `Single-path NG`, and `Proof-or-die` were removed on `2026-10-21` because their generate-and-reject generator failed reliably at Expert and skewed Single-path boards toward trivial openings.
 
-- **Preserved history:** saved records retain their mode keys, labels, history lists, exports/imports, and Proof-or-die verdicts (`REMOVED_PLAY_MODES`). No new game can start in these modes; stored settings naming one default to `Standard`, and preference imports naming one fail validation.
+- **Preserved history:** saved records retain their mode keys, labels, history lists, exports/imports, and Proof-or-die verdicts (`REMOVED_PLAY_MODES`). No new game can start in these modes; stored settings naming one default to `Normal`, and preference imports naming one fail validation.
 - **Standing rule for any future NG generator:** ship one constructive technology that works reliably across every board size — never a primary method backed by a fallback generator.
 
 ## Visible-information solver

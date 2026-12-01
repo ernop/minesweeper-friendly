@@ -68,14 +68,9 @@ function solvedBv3(width, height, mineAt, open) {
     await page.goto(origin);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => updateSettings({ trialGiveOpening: true, guardianAngel: false }));
-    await page.selectOption('#play-mode-select', 'standard');
-    await page.locator('#custom-width').fill('9');
-    await page.locator('#custom-height').fill('9');
-    await page.locator('#custom-mines').fill('10');
-    await page.locator('#custom-form button').click();
     await page.selectOption('#play-mode-select', 'test-trial');
-    assert.deepEqual(await page.evaluate(() => [settings.playMode, config]),
-      ['test-trial', { width: 9, height: 9, mines: 10 }]);
+    assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, config]),
+      ['beginner', 'test-trial', { width: 9, height: 9, mines: 10 }]);
     // A trial's first click is a safe square, not always a zero: an opening
     // on a number beside a zero region solves no 3BV, and every orientation
     // of the board repeats it. Such a trial ends and another begins, as does

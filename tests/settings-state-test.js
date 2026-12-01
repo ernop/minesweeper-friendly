@@ -127,16 +127,17 @@ const renamedRows = plain(run(`settingsFrom({ duringGameRows: { correctness: tru
 assert.deepEqual([renamedRows.boardChangingClickShare, renamedRows.excessGameRiskRate, renamedRows.modeledLifeGapRate,
   renamedRows.leftHardWorkEvents], [true, true, true, false]);
 
-// The three presets are Standard with the default generator; a block that
-// paired one with another mode continues as that mode on the custom board
-// at the preset's size, and saving the pairing is a bug that throws.
+// Preset board sizes (Beginner, Intermediate, Expert) pair freely with any
+// play mode and save without altering customBoard.
 run('settings = settingsFrom({})');
 run('loadSettings({ settings: { difficulty: "expert", playMode: "angelic", customBoard: { width: 12, height: 12, mines: 20 } } })');
-assert.deepEqual(plain(run('[settings.difficulty, settings.playMode, settings.customBoard, settings.customBoardDraft]')),
-  ['custom', 'angelic', { width: 30, height: 16, mines: 99 }, { width: '30', height: '16', mines: '99' }]);
+assert.deepEqual(plain(run('[settings.difficulty, settings.playMode, settings.customBoard]')),
+  ['expert', 'angelic', { width: 12, height: 12, mines: 20 }]);
+run('settings.difficulty = "beginner"; settings.playMode = "mine-marking"; saveSettings()');
+assert.deepEqual([saved.get('settings').difficulty, saved.get('settings').playMode],
+  ['beginner', 'mine-marking']);
 run('loadSettings({ settings: { difficulty: "expert", playMode: "standard" } })');
 assert.deepEqual(plain(run('[settings.difficulty, settings.playMode]')), ['expert', 'standard']);
-assert.throws(() => run('settings.playMode = "angelic"; saveSettings()'), /a preset board is played only in Standard/);
 // Game data's board traits followed the This board table switches until
 // configure chose them (2026-10-14).
 assert.deepEqual(defaults.gameDataBoardTraits, plain(run('GAME_DATA_BOARD_TRAIT_DEFAULTS')));

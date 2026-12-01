@@ -111,12 +111,13 @@ function generatorAppliesToMode(mode) {
   return !Trial.isPlayMode(mode);
 }
 
-// The generator the current settings select: in a custom game whose mode
-// places mines with it, the chosen id with its stored parameter overrides
-// filled from the schema defaults. The three presets are each the default
-// generator by definition, and so are the modes it does not apply to.
+// The generator the current settings select: on a Custom board size (outside
+// Trials) or in Board lab on any size, the chosen id with its stored parameter
+// overrides filled from the schema defaults. Beginner, Intermediate, and
+// Expert use the uniform generator outside Board lab.
 function activeGenerator() {
-  if (settings.difficulty !== 'custom' || !generatorAppliesToMode(settings.playMode)) {
+  if (!(settings.difficulty === 'custom' || boardLabActive())
+      || !generatorAppliesToMode(settings.playMode)) {
     return BoardGenerators.uniformGenerator();
   }
   const id = settings.boardGenerator;
@@ -318,6 +319,7 @@ function newGame(deal = true) {
 
   // Apply the saved preference after the rebuilt board has its final size,
   // but before beginTrace snapshots its initial viewport geometry.
+  const modeOptionsWasHidden = modeOptions.hidden;
   const placed = applyBoardPosition();
   if (placed !== null) syncReplayBounds(placed.snapshot);
   beginTrace();
@@ -367,7 +369,8 @@ function newGame(deal = true) {
   renderPregenCharts();
   syncLabChrome();
   const canReuseSnapshot = placed !== null && !placed.snapshot.trialNoBoard
-    && !gameArea.classList.contains('trial-no-board') && boardLabPanel.hidden && coachBar.hidden;
+    && !gameArea.classList.contains('trial-no-board') && boardLabPanel.hidden && coachBar.hidden
+    && modeOptions.hidden === modeOptionsWasHidden;
   syncGameSidebar(canReuseSnapshot ? placed.snapshot : null, canReuseSnapshot ? placed.deltaX : 0);
   if (topStage.dataset.detailsDock === 'below' && gameSidebar.style.marginTop !== '') {
     gameSidebar.style.removeProperty('margin-top');

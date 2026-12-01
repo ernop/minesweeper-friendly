@@ -13,8 +13,10 @@ challenge and all wins in this mode/configuration since local midnight.
 A run/3BV/time table beside them adds each result as the challenge proceeds
 and keeps the latest completed run highlighted in light blue; it never adds
 a distracting second live clock.
-Beginner, Intermediate, and Expert are one-click choices; every other mode
-is in the "other modes" menu beside them, and each keeps its own rankings.
+Beginner, Intermediate, Expert, and Custom select the board size independently, and
+the play-mode menu beside them defaults to Normal (including Mine-marking,
+Angelic, 3BV countdown, Endgame drill, Coach modes, Trials, and Board lab);
+each combination keeps its own rankings.
 
 ![A won Beginner game at 1920 x 1080 on 2026-11-19: the board centered in the full-width top stage with its replay controls below it, and live perf charts above game data docked on the right flank](promo/win-screen-2026-11-19-full-layout.png)
 
@@ -23,11 +25,11 @@ is in the "other modes" menu beside them, and each keeps its own rankings.
 The page places the board first across the full viewport width, so nothing
 that appears or disappears ever moves it:
 
-- **Top bar and game choice.** Beginner, Intermediate, Expert, and the
-  "other modes" menu sit centered across the top, with today's daily-limit
+- **Top bar and game choice.** Beginner, Intermediate, Expert, Custom, and the
+  play-mode menu sit centered across the top, with today's daily-limit
   use (once any limit is set), daily limits, and settings at the upper right.
-  Only a mode from the menu brings a second row: the board size, the
-  generator where the mode uses one, and the mode's progress.
+  A second row appears only when Custom dimensions, a generator, or a mode's
+  progress readout is needed.
 - **The board, top stage.** The board centers in the full width by default
   and can be moved anywhere across it with **position**. After a game the
   replay controls sit directly under it like a video player's (start, back,

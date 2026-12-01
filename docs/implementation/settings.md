@@ -109,12 +109,9 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   the measurement ids of 2026-10-26 (`RENAMED_MEASUREMENT_IDS`,
   `withCurrentMeasurementIds`; [measurement catalog](measurement-catalog.md)). `panelsFromStored` (the `panels` field's
   `migrate`) copies the stored panels without the retired `replay` key
-  (2026-10-20, with the replay disclosure). `saveSettings` throws when a
-  preset `difficulty` goes with a `playMode` other than `standard`;
-  `presetModeAsCustom`, applied in `loadSettings` and `importPreferences`,
-  turns that pair into `difficulty: 'custom'` with the preset's dimensions
-  as `customBoard` and `customBoardDraft` (2026-10-20, when the mode menu
-  became the custom entries; [Play modes](../product/play-modes.md)).
+  (2026-10-20, with the replay disclosure). `difficulty` and `playMode` are
+  independent preferences (decoupled 2026-12-01; previously `saveSettings`
+  restricted preset difficulties to `standard` via `presetModeAsCustom`).
   `guardianAngel` is frozen into `guardianAngelEnabledForGame` at first reveal —
   a change on the settings page applies from the next game (the old
   drawer's mid-game lock UI retired with the drawer).

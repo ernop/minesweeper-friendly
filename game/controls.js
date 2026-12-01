@@ -288,25 +288,34 @@ document.addEventListener('keydown', (event) => {
   requestNewGame();
 });
 
-//-------GAME CHOICE (presets, other modes, custom board) AND THE SCORES BUTTON-------
+//-------GAME CHOICE (size tabs, play mode menu, custom board) AND THE SCORES BUTTON-------
 
-// Beginner, Intermediate, and Expert each choose a whole game: that board,
-// Standard, and the default generator, with nothing more to set. Every other
-// choice is a mode from the other modes menu, played on the custom board;
-// only then does the mode options row appear, holding the board size, the
-// generator where the mode uses one, and the mode's own progress.
+function syncModeOptionsVisibility() {
+  modeOptions.hidden = customForm.hidden
+    && boardGeneratorChoice.hidden
+    && document.getElementById('trial-progress').hidden
+    && document.getElementById('pregen-progress').hidden
+    && document.getElementById('endgame-drill-info').hidden;
+}
+
+// Board size (`Beginner`, `Intermediate`, `Expert`, `Custom`) and play mode
+// (`Normal` by default, or any alternate mode in `#play-mode-select`) are
+// chosen independently. `#mode-options` appears only when Custom dimensions,
+// the Generator menu (`Custom` or `Board lab`), or a mode progress readout
+// needs space above the board.
 function syncGameChoice() {
   const custom = settings.difficulty === 'custom';
   for (const tab of difficultyTabs.querySelectorAll('a')) {
     tab.classList.toggle('active', tab.dataset.difficulty === settings.difficulty);
   }
-  playModeSelect.value = custom ? settings.playMode : '';
-  playModeSelect.classList.toggle('active', custom);
-  const description = custom ? PLAY_MODES.find((mode) => mode.id === settings.playMode).description : undefined;
+  playModeSelect.value = settings.playMode;
+  playModeSelect.classList.toggle('active', settings.playMode !== 'standard');
+  const description = PLAY_MODES.find((mode) => mode.id === settings.playMode).description;
   if (description === undefined) playModeSelect.removeAttribute('title');
   else playModeSelect.title = description;
-  modeOptions.hidden = !custom;
-  boardGeneratorChoice.hidden = !generatorAppliesToMode(settings.playMode);
+  customForm.hidden = !custom;
+  boardGeneratorChoice.hidden = !((custom || boardLabActive()) && generatorAppliesToMode(settings.playMode));
+  syncModeOptionsVisibility();
 }
 
 // Every game choice goes through here. Leaving a mode ends what it holds (an
@@ -326,7 +335,7 @@ function chooseGame(difficulty, playMode) {
 for (const tab of difficultyTabs.querySelectorAll('a')) {
   tab.addEventListener('click', (event) => {
     event.preventDefault();
-    chooseGame(tab.dataset.difficulty, 'standard');
+    chooseGame(tab.dataset.difficulty, settings.playMode);
   });
 }
 

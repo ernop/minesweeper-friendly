@@ -17,7 +17,7 @@
 // already solved, nothing is recorded. A `description` is the menu entry's
 // tooltip where the name alone leaves the rules open.
 const PLAY_MODES = [
-  { id: 'standard', label: 'Standard' },
+  { id: 'standard', label: 'Normal' },
   {
     id: 'pregen-10-3bv-desc',
     label: '3BV countdown',
@@ -412,7 +412,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => v === 'custom' || Object.hasOwn(DIFFICULTIES, v),
     group: 'gameplay',
     label: 'board selection',
-    describe: 'Beginner, Intermediate, or Expert (each Standard with the default generator), or custom, the board every other mode plays on',
+    describe: 'Beginner, Intermediate, Expert, or Custom board dimensions, chosen independently of the play mode',
     control: 'none',
   },
   {
@@ -421,7 +421,7 @@ const SETTINGS_SCHEMA = [
     valid: validCustomBoard,
     group: 'gameplay',
     label: 'custom board',
-    describe: 'applied custom width, height, and mine count: the board of every mode chosen from the other modes menu',
+    describe: 'applied custom width, height, and mine count used when Custom board size is selected',
     control: 'none',
   },
   {
@@ -736,7 +736,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => PLAY_MODE_IDS.has(v),
     group: 'gameplay',
     label: 'play mode',
-    describe: 'Standard, 3BV countdown, Angelic, Mine-marking, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the other modes menu beside the three presets (Standard on the custom board is its Custom entry). Each mode stores and ranks its own results (Board lab records nothing).',
+    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing).',
     control: 'none',
   },
   {
@@ -745,7 +745,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => typeof v === 'string' && BoardGenerators.SPECS.some((g) => g.id === v),
     group: 'gameplay',
     label: 'board generator',
-    describe: 'the mine-placement algorithm for custom games, chosen with the Generator menu in the mode options row above the board (the menu lists them all; the three presets always use the default); each generator + parameter combination keeps its own top score lists',
+    describe: 'the mine-placement algorithm for Custom-sized boards and Board lab, chosen with the Generator menu in the mode options row above the board (Beginner, Intermediate, and Expert use the default uniform generator outside Board lab); each generator + parameter combination keeps its own top score lists',
     control: 'none',
   },
   {
@@ -857,22 +857,7 @@ function settingsFrom(stored) {
 
 function saveSettings() {
   settings = settingsFrom(settings);
-  if (settings.difficulty !== 'custom' && settings.playMode !== 'standard') {
-    throw new Error('a preset board is played only in Standard, not ' + settings.playMode);
-  }
   persistUserdata('settings', settings);
-}
-
-// Beginner, Intermediate, and Expert are each Standard with the default
-// generator, and every other mode plays on the custom board (creator
-// decision 2026-10-20). A block saved before then may pair a preset with
-// another mode; it continues as that mode on the custom board at the
-// preset's size, the board its stored history is already keyed by.
-function presetModeAsCustom(block) {
-  if (block.difficulty === 'custom' || block.playMode === 'standard') return block;
-  const board = { ...DIFFICULTIES[block.difficulty] };
-  return { ...block, difficulty: 'custom', customBoard: board,
-    customBoardDraft: Object.fromEntries(Object.entries(board).map(([k, v]) => [k, String(v)])) };
 }
 
 // Invalid settings do not make game history unusable. Keep unknown fields on
@@ -909,7 +894,7 @@ function updateSettings(patch) {
 function loadSettings(got) {
   const stored = got.settings === undefined ? {} : got.settings;
   const carryStates = got.states !== undefined && !(preferenceObject(stored) && Object.hasOwn(stored, 'playerStates'));
-  settings = presetModeAsCustom(settingsFrom(carryStates ? { ...stored, playerStates: got.states } : stored));
+  settings = settingsFrom(carryStates ? { ...stored, playerStates: got.states } : stored);
   if (got.states !== undefined) consolidatePlayerStates(settings);
 }
 
@@ -925,7 +910,7 @@ function importPreferences(text) {
     if (!definition) throw new Error('unknown preference: ' + field);
     if (!definition.valid(value)) throw new Error('invalid preference: ' + field);
   }
-  settings = presetModeAsCustom(settingsFrom({ ...settings, ...source }));
+  settings = settingsFrom({ ...settings, ...source });
   saveSettings();
 }
 

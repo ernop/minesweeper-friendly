@@ -2,22 +2,22 @@
 
 Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md](../../AGENTS.md).
 
-- Choosing a mode (2026-10-20): `buildPlayModeSwitcher`
-  (`game/play-modes.js`) fills `#play-mode-select` with the hidden "other
-  modes" prompt and every `PLAY_MODES` entry (`standard` reads "Custom");
-  a change calls `chooseGame('custom', mode)` and a preset link calls
-  `chooseGame(difficulty, 'standard')` (GAME CHOICE section of
-  `game/controls.js`, described in
-  [board and layout](board-and-layout.md)). `saveSettings`
-  (`settings-core.js`) throws on a preset difficulty with any mode but
-  `standard`, so that pair is unreachable, and `presetModeAsCustom` turns
-  such a pair from older stored settings or an imported preference file
-  into `custom` with the preset's dimensions as `customBoard` and
-  `customBoardDraft`. History keys derive from the dimensions, so the
-  conversion keeps every key. The removed `setPlayMode` toggled the
-  custom form for Board lab; the lab now uses `#custom-form` like every
-  custom mode, and `#board-lab-panel` holds only the note, the generator's
-  parameter sliders (`labSliderRow`), and "make new board".
+- Choosing a mode and size (split orthogonally 2026-12-01): `buildPlayModeSwitcher`
+  (`game/play-modes.js`) fills `#play-mode-select` directly with every
+  `PLAY_MODES` entry (`standard` labeled `"Normal"`). A mode change calls
+  `chooseGame(settings.difficulty, playModeSelect.value)` and a size tab click
+  calls `chooseGame(tab.dataset.difficulty, settings.playMode)` (GAME CHOICE
+  section of `game/controls.js`, described in
+  [board and layout](board-and-layout.md)). Preset sizes (`beginner`,
+  `intermediate`, `expert`) pair freely with every `playMode`; `saveSettings`
+  (`settings-core.js`) validates both fields independently without
+  `presetModeAsCustom`. `syncModeOptionsVisibility` (`game/controls.js`) shows
+  `#mode-options` only when `#custom-form` (`difficulty === 'custom'`),
+  `#board-generator` (`(custom || boardLabActive()) && generatorAppliesToMode`),
+  or a mode progress span (`#trial-progress`, `#pregen-progress`,
+  `#endgame-drill-info`) is visible. `Board lab` uses `#custom-form` only when
+  `Custom` size is active, and `#board-lab-panel` holds only the note, the
+  generator's parameter sliders (`labSliderRow`), and `"make new board"`.
 - Play modes ([Play modes](../product/play-modes.md)): `settings.playMode` plus history
   key `WxH/M@id`. `solver.js` holds first-click-safe placement, the
   angelic save (`forceSafe`), misclick classification, and the cell

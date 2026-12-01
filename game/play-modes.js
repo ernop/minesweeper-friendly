@@ -33,25 +33,19 @@ function playModeLabel(id) {
   return spec.label;
 }
 
-// The other modes menu beside the three presets. Standard on the custom
-// board is its "Custom" entry; while a preset is chosen the menu shows its
-// own name, an entry that cannot be chosen.
+// The play-mode menu beside the four size tabs. Every PLAY_MODES entry uses
+// its own label (`Normal` for `'standard'`).
 function buildPlayModeSwitcher() {
-  const prompt = document.createElement('option');
-  prompt.value = '';
-  prompt.textContent = 'other modes';
-  prompt.disabled = true;
-  prompt.hidden = true;
   const entries = PLAY_MODES.map((mode) => {
     const option = document.createElement('option');
     option.value = mode.id;
-    option.textContent = mode.id === 'standard' ? 'Custom' : mode.label;
+    option.textContent = mode.label;
     if (mode.description !== undefined) option.title = mode.description;
     return option;
   });
-  playModeSelect.replaceChildren(prompt, ...entries);
+  playModeSelect.replaceChildren(...entries);
   playModeSelect.disabled = false;
-  playModeSelect.addEventListener('change', () => chooseGame('custom', playModeSelect.value));
+  playModeSelect.addEventListener('change', () => chooseGame(settings.difficulty, playModeSelect.value));
 }
 
 //-------3BV COUNTDOWN (ten pregenerated boards, highest 3BV first)-------
@@ -124,6 +118,7 @@ function renderPregenChrome() {
   box.textContent = box.hidden
     ? ''
     : pregenCurrent.rank + ' / ' + pregenCurrent.total + ' \u00b7 3BV ' + pregenCurrent.bv3;
+  syncModeOptionsVisibility();
 }
 
 function buildPregenProgressTable(rows) {
@@ -271,6 +266,7 @@ function renderDrillChrome() {
     ? ''
     : drillCurrent.safeLeft + ' safe cells left \u00b7 remaining 3BV '
       + drillCurrent.remaining3BV;
+  syncModeOptionsVisibility();
 }
 
 //-------BOARD LAB (the non-play mode for exploring board generation)-------
@@ -501,6 +497,7 @@ function renderTrialChrome() {
     verdict.hidden = true;
     box.hidden = true;
     box.textContent = '';
+    syncModeOptionsVisibility();
     return;
   }
   if (phase === 'playing') {
@@ -520,10 +517,12 @@ function renderTrialChrome() {
       renderTrialChrome();
     });
     box.append(label, quit);
+    syncModeOptionsVisibility();
     return;
   }
   box.hidden = true;
   box.textContent = '';
+  syncModeOptionsVisibility();
   stage.hidden = false;
   if (phase === 'lobby') {
     clearTrialStartArm();

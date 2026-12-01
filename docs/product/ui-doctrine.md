@@ -7,10 +7,7 @@ principles and invariants. Read before building or reshaping any surface.
 
 - **Simplicity first:** prefer the simplest surface that does the job. Strip
   unnecessary demo or explanatory machinery instead of polishing it.
-- **Defaults show nothing extra:** complete preset choices (Beginner,
-  Intermediate, Expert) show no extra setup controls. Mode-specific options
-  appear only when a non-preset mode is active, in one flat level (never split
-  across redundant mode + variant menus).
+- **Defaults show nothing extra:** preset board sizes (`Beginner`, `Intermediate`, `Expert`) in `Normal` play show no extra setup controls. Size-specific dimensions, generators, and mode progress readouts appear in `#mode-options` only when active (never split across redundant mode + variant menus).
 - **No copies of a visible fact:** never repeat a fact already visible in its
   canonical location (such as the active board preset or mode) in a smaller
   secondary place for convenience.

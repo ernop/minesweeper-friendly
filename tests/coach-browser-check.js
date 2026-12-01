@@ -43,18 +43,14 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     await page.locator('#state-sample-pace button', { hasText: 'calm' }).click();
     await page.keyboard.press('Escape');
 
-    // 3. Coach: No-waste mode with flag cap + no-op cue.
+    // 3. Coach: No-waste mode on Beginner size (9x9/10 kept automatically) with flag cap + no-op cue.
     await page.selectOption('#play-mode-select', 'coach-no-waste');
     assert.equal(await page.locator('#coach-bar').isVisible(), true, 'Coach: No-waste shows coach bar');
+    assert.equal(await page.locator('#mode-options').isVisible(), false, 'Beginner Coach keeps mode options hidden');
+    assert.deepEqual(await page.evaluate(() => config), { width: 9, height: 9, mines: 10 });
     assert.equal(await page.locator('#coach-flag-budget-wrap').isVisible(), true, 'No-waste shows Flag cap');
     assert.equal(await page.locator('#coach-bail-delay-wrap').isVisible(), false, 'No-waste hides Bail cue');
     assert.match(await page.locator('#coach-state-readout').innerText(), /state: focus 5\/5 · calm/);
-
-    // Resize custom board to 9x9/10 for fast deterministic interaction.
-    await page.locator('#custom-width').fill('9');
-    await page.locator('#custom-height').fill('9');
-    await page.locator('#custom-mines').fill('10');
-    await page.locator('#custom-form button').click();
 
     // Set flag cap to 0 (no flags) and confirm right-click is refused without tracing.
     await page.selectOption('#coach-flag-budget-select', '0');

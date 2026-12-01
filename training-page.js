@@ -37,7 +37,7 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-function launchGameMode(playMode, difficulty = 'custom') {
+function launchGameMode(playMode, difficulty = 'expert') {
   if (db === null) {
     location.href = 'index.html';
     return;
@@ -47,9 +47,7 @@ function launchGameMode(playMode, difficulty = 'custom') {
   const getReq = store.get('settings');
   getReq.onsuccess = () => {
     const current = (getReq.result && typeof getReq.result === 'object') ? getReq.result : {};
-    const updated = playMode === 'standard' && difficulty === 'expert'
-      ? { ...current, difficulty: 'expert', playMode: 'standard' }
-      : { ...current, difficulty: 'custom', customBoard: { width: 30, height: 16, mines: 99 }, playMode };
+    const updated = { ...current, difficulty, playMode };
     store.put(updated, 'settings');
   };
   tx.oncomplete = () => {
@@ -62,7 +60,7 @@ function launchGameMode(playMode, difficulty = 'custom') {
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {
   btn.addEventListener('click', () => {
-    launchGameMode(btn.dataset.launchMode, btn.dataset.launchDiff || 'custom');
+    launchGameMode(btn.dataset.launchMode, btn.dataset.launchDiff || 'expert');
   });
 }
 
@@ -165,7 +163,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261201-mine-marking');
+  const worker = new Worker('training-worker.js?v=20261201-size-mode-split');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -807,7 +805,7 @@ function createDrillActionControl(spec) {
   if (spec.mode) {
     const btn = trainingElement('button', 'training-crop-toggle', spec.label);
     btn.type = 'button';
-    btn.addEventListener('click', () => launchGameMode(spec.mode, 'custom'));
+    btn.addEventListener('click', () => launchGameMode(spec.mode, 'expert'));
     return btn;
   }
   const link = trainingElement('a', 'training-drill-link', spec.label);
