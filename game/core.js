@@ -32,6 +32,8 @@ let gameRandom = null;  // the one deterministic random stream for this game
 // Frozen per board at newGame so a mid-board settings import cannot make
 // the finished record disagree with the placement that actually ran.
 let gameGenerator = null;
+let boardGeneratorBlocked = false;
+let lastPlayableMode = 'standard';
 let trialSession = null;   // userdata 'trial'; null when none stored
 let trialPresentation = null; // current trial board, or null
 let lastTrialReview = null;   // ended session waiting to be shown
@@ -75,6 +77,11 @@ const playModeSelect = document.getElementById('play-mode-select');
 const modeOptions = document.getElementById('mode-options');
 const customForm = document.getElementById('custom-form');
 const boardGeneratorChoice = document.getElementById('board-generator');
+const boardGeneratorSelect = document.getElementById('board-generator-select');
+const generatorPlayControls = document.getElementById('generator-play-controls');
+const generatorParamSummary = document.getElementById('generator-param-summary');
+const generatorTuneBtn = document.getElementById('generator-tune-btn');
+const generatorLabBtn = document.getElementById('generator-lab-btn');
 const boardLabPanel = document.getElementById('board-lab-panel');
 const guardianAngelLive = document.getElementById('guardian-angel-live');
 // The status line beside the backup controls carries every area's

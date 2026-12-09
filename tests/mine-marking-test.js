@@ -284,9 +284,11 @@ check('guess ledger applies to mine-marking', vm.runInContext("guessLedgerApplie
 vm.runInContext('settings = settingsFrom({ difficulty: "beginner", playMode: "mine-marking", boardGenerator: "pink-noise", guardianAngel: true }); saveSettings();', context);
 check('guardianAngelAppliesToMode returns true for mine-marking', vm.runInContext('guardianAngelAppliesToMode()', context) === true);
 check('mineMarkingActive returns true when active', vm.runInContext('mineMarkingActive()', context) === true);
-check('preset beginner with mine-marking uses uniform generator', vm.runInContext('activeGenerator().id', context) === 'uniform');
+check('preset beginner with mine-marking uses chosen generator', vm.runInContext('activeGenerator().id', context) === 'pink-noise');
 vm.runInContext('settings.difficulty = "custom"; saveSettings();', context);
 check('custom size with mine-marking uses chosen generator', vm.runInContext('activeGenerator().id', context) === 'pink-noise');
+vm.runInContext('settings.difficulty = "beginner"; settings.playMode = "trial"; saveSettings();', context);
+check('trial mode still uses uniform generator', vm.runInContext('activeGenerator().id', context) === 'uniform');
 vm.runInContext('settings.difficulty = "beginner"; settings.playMode = "board-lab"; saveSettings();', context);
 check('board-lab on preset size uses chosen generator', vm.runInContext('activeGenerator().id', context) === 'pink-noise');
 vm.runInContext('settings = settingsFrom({ difficulty: "custom", playMode: "mine-marking", guardianAngel: true });', context);

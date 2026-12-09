@@ -291,10 +291,44 @@ function buildLabBoard() {
   gameState = 'lab';
 }
 
-// The lab panel's slider rows are rebuilt only when the generator
-// changes: a regeneration mid-drag must not replace the slider element
-// under the pointer.
-let labPanelGeneratorId = null;
+// The parameter panel rows are rebuilt only when the open state, mode,
+// generator, or infeasible dimensions change: a regeneration mid-drag must
+// not replace the slider element under the pointer.
+let labPanelStateKey = null;
+
+function generatorParamSummaryText(spec, params) {
+  return spec.params.map((p) => p.label + ' ' + params[p.key]).join(' \u00b7 ');
+}
+
+function buildGeneratorNotice(reason) {
+  const spec = BoardGenerators.byId(settings.boardGenerator);
+  const notice = document.createElement('div');
+  notice.id = 'generator-notice';
+  notice.setAttribute('role', 'alert');
+
+  const msg = document.createElement('span');
+  msg.textContent = spec.label + ' cannot run on ' + config.width + '\u00d7' + config.height
+    + ' with ' + config.mines + ' mines: ' + reason;
+
+  const actions = document.createElement('span');
+  actions.className = 'generator-notice-actions';
+
+  const useDefault = document.createElement('button');
+  useDefault.type = 'button';
+  useDefault.className = 'ui-button';
+  useDefault.textContent = 'use Default';
+  useDefault.addEventListener('click', () => setBoardGenerator(BoardGenerators.DEFAULT_ID));
+
+  const switchBeginner = document.createElement('button');
+  switchBeginner.type = 'button';
+  switchBeginner.className = 'ui-button';
+  switchBeginner.textContent = 'switch to Beginner';
+  switchBeginner.addEventListener('click', () => chooseGame('beginner', settings.playMode));
+
+  actions.append(useDefault, switchBeginner);
+  notice.append(msg, actions);
+  return notice;
+}
 
 function labSliderRow(labelText, title, min, max, step, value, onInput) {
   const row = document.createElement('label');
@@ -320,49 +354,109 @@ function labSliderRow(labelText, title, min, max, step, value, onInput) {
   return row;
 }
 
-// The board size comes from the mode options row's custom form, as in every
-// other custom game; the lab adds the chosen generator's parameters.
-function buildLabPanel() {
+function buildLabPanel(mode, infeasible) {
   boardLabPanel.textContent = '';
 
-  const note = document.createElement('p');
-  note.id = 'board-lab-note';
-  note.textContent = 'Every board is shown already solved. Nothing here is timed or recorded.';
-  boardLabPanel.appendChild(note);
+  if (infeasible !== null) {
+    boardLabPanel.appendChild(buildGeneratorNotice(infeasible));
+  }
 
   const spec = BoardGenerators.byId(settings.boardGenerator);
   const params = BoardGenerators.paramsFrom(spec.id, settings.boardGeneratorParams[spec.id]);
-  for (const p of spec.params) {
-    boardLabPanel.appendChild(labSliderRow(p.label, p.describe, p.min, p.max, p.step, params[p.key], (v) => {
-      if (!(spec.id in settings.boardGeneratorParams)) {
-        settings.boardGeneratorParams[spec.id] = {};
-      }
-      settings.boardGeneratorParams[spec.id][p.key] = v;
-      saveSettings();
-      newGame();
-    }));
+  const showSliders = mode === 'lab' || Boolean(settings.panels.generatorParams);
+
+  if (mode === 'lab') {
+    const note = document.createElement('p');
+    note.id = 'board-lab-note';
+    note.textContent = 'Every board is shown already solved. Nothing here is timed or recorded.';
+    boardLabPanel.appendChild(note);
   }
 
-  const remake = document.createElement('button');
-  remake.type = 'button';
-  remake.id = 'board-lab-new';
-  remake.className = 'ui-button';
-  remake.textContent = 'make new board';
-  remake.addEventListener('click', () => newGame());
-  boardLabPanel.appendChild(remake);
-  labPanelGeneratorId = spec.id;
+  if (showSliders) {
+    for (const p of spec.params) {
+      boardLabPanel.appendChild(labSliderRow(p.label, p.describe, p.min, p.max, p.step, params[p.key], (v) => {
+        if (!(spec.id in settings.boardGeneratorParams)) {
+          settings.boardGeneratorParams[spec.id] = {};
+        }
+        settings.boardGeneratorParams[spec.id][p.key] = v;
+        saveSettings();
+        if (!generatorParamSummary.hidden) {
+          const full = BoardGenerators.paramsFrom(spec.id, settings.boardGeneratorParams[spec.id]);
+          generatorParamSummary.textContent = generatorParamSummaryText(spec, full);
+        }
+        newGame();
+      }));
+    }
+  }
+
+  if (mode === 'lab') {
+    const actions = document.createElement('div');
+    actions.id = 'board-lab-actions';
+
+    const remake = document.createElement('button');
+    remake.type = 'button';
+    remake.id = 'board-lab-new';
+    remake.className = 'ui-button';
+    remake.textContent = 'make new board';
+    remake.disabled = infeasible !== null;
+    remake.addEventListener('click', () => newGame());
+
+    const play = document.createElement('button');
+    play.type = 'button';
+    play.id = 'board-lab-play';
+    play.className = 'ui-button';
+    play.textContent = 'play boards like this';
+    play.title = 'Start a playable ' + playModeLabel(lastPlayableMode)
+      + ' board with this size and generator';
+    play.addEventListener('click', () => chooseGame(settings.difficulty, lastPlayableMode));
+
+    actions.append(remake, play);
+    boardLabPanel.appendChild(actions);
+  }
 }
 
 function syncLabChrome() {
   const lab = boardLabActive();
+  const applies = generatorAppliesToMode(settings.playMode);
+  const spec = BoardGenerators.byId(settings.boardGenerator);
+  const hasParams = spec.params.length > 0;
+  const nonDefault = applies && settings.boardGenerator !== BoardGenerators.DEFAULT_ID;
+  const playTuneOpen = !lab && nonDefault && hasParams && Boolean(settings.panels.generatorParams);
+  const infeasible = applies && boardGeneratorBlocked
+    ? BoardGenerators.infeasibleReason(gameGenerator, config.width, config.height, config.mines)
+    : null;
+
   scoresNav.hidden = lab;
-  boardLabPanel.hidden = !lab;
-  if (!lab) {
-    boardLabPanel.textContent = '';
-    labPanelGeneratorId = null;
-    return;
+
+  generatorPlayControls.hidden = lab || !nonDefault;
+  if (!generatorPlayControls.hidden) {
+    generatorTuneBtn.hidden = !hasParams;
+    generatorTuneBtn.setAttribute('aria-expanded', String(playTuneOpen));
+    generatorParamSummary.hidden = !hasParams || playTuneOpen;
+    if (!generatorParamSummary.hidden) {
+      const params = BoardGenerators.paramsFrom(spec.id, settings.boardGeneratorParams[spec.id]);
+      generatorParamSummary.textContent = generatorParamSummaryText(spec, params);
+    }
+  } else {
+    generatorTuneBtn.setAttribute('aria-expanded', 'false');
   }
-  if (labPanelGeneratorId !== settings.boardGenerator) buildLabPanel();
+
+  const showPanel = lab || playTuneOpen || infeasible !== null;
+  boardLabPanel.hidden = !showPanel;
+  if (!showPanel) {
+    boardLabPanel.textContent = '';
+    labPanelStateKey = null;
+  } else {
+    const mode = lab ? 'lab' : 'play';
+    const stateKey = mode + ':' + (playTuneOpen ? 'open' : 'closed') + ':' + spec.id
+      + (lab ? ':' + lastPlayableMode : '')
+      + (infeasible === null ? '' : ':blocked:' + config.width + 'x' + config.height + '/' + config.mines);
+    if (labPanelStateKey !== stateKey) {
+      buildLabPanel(mode, infeasible);
+      labPanelStateKey = stateKey;
+    }
+  }
+  syncModeOptionsVisibility();
 }
 
 //-------TRIALS ON THE LIVE BOARD (setup, phases, chrome)-------

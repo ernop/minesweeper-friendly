@@ -118,26 +118,30 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `createResultSectionCollector` places sections in `#result-ranks` in
   model order as parts arrive ([Result presentation](results.md)).
 - Game setup rows (2026-10-20; moved into `#page-head` on 2026-11-19; size/mode
-  split orthogonally on 2026-12-01):
+  split orthogonally on 2026-12-01; generator placed in `#page-head` across all
+  sizes on 2026-12-09):
   `nav#difficulty-tabs` holds the four size links (`beginner`, `intermediate`,
-  `expert`, `custom` via `data-difficulty`) and `select#play-mode-select`
+  `expert`, `custom` via `data-difficulty`), `select#play-mode-select`
   (static, disabled with a loading option until `buildPlayModeSwitcher` in
   `game/play-modes.js` fills it from `init`: one option per `PLAY_MODES` entry,
-  `standard` labeled `"Normal"`). Directly under `#page-head` in `<main>`,
+  `standard` labeled `"Normal"`), and `label#board-generator` with
+  `select#board-generator-select` (filled by `buildBoardGeneratorSwitcher` in
+  `game/play.js` using `<optgroup>`s). Directly under `#page-head` in `<main>`,
   `div#mode-options` holds `#custom-form` (shown when `difficulty === 'custom'`),
-  `label#board-generator` with `#board-generator-select` (filled by
-  `buildBoardGeneratorSwitcher` in `game/play.js`), and the mode progress
-  spans `#trial-progress`, `#pregen-progress`, and `#endgame-drill-info`;
-  `#board-lab-panel` follows it. Every game choice goes through
-  `chooseGame(difficulty, playMode)` (`game/controls.js`). `syncGameChoice`
-  marks the active size link, sets the menu to `settings.playMode`, bolds it
-  when non-Normal, toggles `#custom-form` and `#board-generator` (`(custom ||
-  boardLabActive()) && generatorAppliesToMode(settings.playMode)`), and calls
-  `syncModeOptionsVisibility()` (also called by `renderPregenChrome`,
-  `renderDrillChrome`, and `renderTrialChrome`) so `#mode-options` opens only
-  when at least one child is visible. `activeGenerator` (`game/play.js`)
-  returns the uniform generator outside `Custom` and `Board lab` or when
-  `generatorAppliesToMode` is false.
+  `span#generator-play-controls` (visible in playable non-default generator
+  modes: `#generator-param-summary`, `#generator-tune-btn`, `#generator-lab-btn`),
+  and the mode progress spans `#trial-progress`, `#pregen-progress`, and
+  `#endgame-drill-info`; `#board-lab-panel` follows `#coach-bar` and opens for
+  `Board lab`, in-play `tune`, or infeasible generator notices. Every game
+  choice goes through `chooseGame(difficulty, playMode)` (`game/controls.js`).
+  `syncGameChoice` marks the active size link, sets `#play-mode-select` and
+  `#board-generator-select`, bolds each when non-default, toggles `#custom-form`
+  and `#board-generator` (`!generatorAppliesToMode(settings.playMode)`), and calls
+  `syncModeOptionsVisibility()` (also called by `syncLabChrome`,
+  `renderPregenChrome`, `renderDrillChrome`, and `renderTrialChrome`) so
+  `#mode-options` opens only when at least one child is visible. `activeGenerator`
+  (`game/play.js`) returns the chosen generator across every board size unless
+  `generatorAppliesToMode` is false (Trial modes).
 - Top bar: `div#top-bar` sits inside `header#page-head` (column 3 at `>= 1640px`,
   column 2 at `1040–1639px`, and top row above `#difficulty-tabs` at `<= 1039px`),
   holding `#top-right` (archive alert + player states), `#scores-nav` (`see scores`),

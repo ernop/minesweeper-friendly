@@ -12,7 +12,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261201-size-mode-split');
+  return new Worker('analysis-worker.js?v=20261209-playable-weird-generators');
 }
 
 async function analysisTask(lane, kind, payload) {

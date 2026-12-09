@@ -13,11 +13,15 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   (`settings-core.js`) validates both fields independently without
   `presetModeAsCustom`. `syncModeOptionsVisibility` (`game/controls.js`) shows
   `#mode-options` only when `#custom-form` (`difficulty === 'custom'`),
-  `#board-generator` (`(custom || boardLabActive()) && generatorAppliesToMode`),
-  or a mode progress span (`#trial-progress`, `#pregen-progress`,
-  `#endgame-drill-info`) is visible. `Board lab` uses `#custom-form` only when
-  `Custom` size is active, and `#board-lab-panel` holds only the note, the
-  generator's parameter sliders (`labSliderRow`), and `"make new board"`.
+  `#generator-play-controls` (playable non-default generator mode), or a mode
+  progress span (`#trial-progress`, `#pregen-progress`, `#endgame-drill-info`)
+  is visible. `#board-generator` lives in `#difficulty-tabs` and hides only when
+  `!generatorAppliesToMode`. `Board lab` uses `#custom-form` only when
+  `Custom` size is active, and `#board-lab-panel` holds any infeasible notice,
+  the note, the generator's parameter sliders (`labSliderRow`),
+  `"make new board"`, and `"play boards like this"` (returning to
+  `lastPlayableMode`). In playable modes, `#board-lab-panel` opens for
+  `settings.panels.generatorParams` (`#generator-tune-btn`) or infeasible notices.
 - Play modes ([Play modes](../product/play-modes.md)): `settings.playMode` plus history
   key `WxH/M@id`. `solver.js` holds first-click-safe placement, the
   angelic save (`forceSafe`), misclick classification, and the cell

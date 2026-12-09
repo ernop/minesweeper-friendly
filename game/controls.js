@@ -115,7 +115,7 @@ function flagCell(index) {
 
 function rightPress(event) {
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
-      || gameState === 'won' || gameState === 'lost') return;
+      || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
   // A refused input is never traced, as while a board is closed.
@@ -158,7 +158,7 @@ boardElement.addEventListener('mousedown', (event) => {
     return;
   }
   if (event.button !== 0) return;
-  if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()) return;
+  if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart() || boardGeneratorBlocked) return;
   if (gameState === 'won' || gameState === 'lost') return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
@@ -179,7 +179,7 @@ boardElement.addEventListener('mouseup', (event) => {
   const index = cellIndexFromEvent(event);
   if (index === null) return;
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
-      || gameState === 'won' || gameState === 'lost') return;
+      || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
   // Scan shield intercepts an unproven reveal before tracing or killing the board.
   if (!chordGesture && !cell.revealed && !cell.flagged && coachInterceptReveal(index)) return;
@@ -288,21 +288,21 @@ document.addEventListener('keydown', (event) => {
   requestNewGame();
 });
 
-//-------GAME CHOICE (size tabs, play mode menu, custom board) AND THE SCORES BUTTON-------
+//-------GAME CHOICE (size tabs, play mode menu, generator menu, custom board) AND THE SCORES BUTTON-------
 
 function syncModeOptionsVisibility() {
   modeOptions.hidden = customForm.hidden
-    && boardGeneratorChoice.hidden
+    && generatorPlayControls.hidden
     && document.getElementById('trial-progress').hidden
     && document.getElementById('pregen-progress').hidden
     && document.getElementById('endgame-drill-info').hidden;
 }
 
-// Board size (`Beginner`, `Intermediate`, `Expert`, `Custom`) and play mode
-// (`Normal` by default, or any alternate mode in `#play-mode-select`) are
-// chosen independently. `#mode-options` appears only when Custom dimensions,
-// the Generator menu (`Custom` or `Board lab`), or a mode progress readout
-// needs space above the board.
+// Board size (`Beginner`, `Intermediate`, `Expert`, `Custom`), play mode
+// (`Normal` by default), and Generator (`Default` by default) are chosen
+// independently in `#difficulty-tabs`. `#mode-options` appears only when
+// Custom dimensions, non-default generator play controls, or a mode progress
+// readout needs space above the board.
 function syncGameChoice() {
   const custom = settings.difficulty === 'custom';
   for (const tab of difficultyTabs.querySelectorAll('a')) {
@@ -313,8 +313,12 @@ function syncGameChoice() {
   const description = PLAY_MODES.find((mode) => mode.id === settings.playMode).description;
   if (description === undefined) playModeSelect.removeAttribute('title');
   else playModeSelect.title = description;
+  const genApplies = generatorAppliesToMode(settings.playMode);
+  boardGeneratorChoice.hidden = !genApplies;
+  boardGeneratorSelect.value = settings.boardGenerator;
+  boardGeneratorSelect.classList.toggle('active', settings.boardGenerator !== BoardGenerators.DEFAULT_ID);
+  boardGeneratorSelect.title = BoardGenerators.byId(settings.boardGenerator).describe;
   customForm.hidden = !custom;
-  boardGeneratorChoice.hidden = !((custom || boardLabActive()) && generatorAppliesToMode(settings.playMode));
   syncModeOptionsVisibility();
 }
 
@@ -322,6 +326,12 @@ function syncGameChoice() {
 // active trial, the pregen batch) before the next board deals.
 function chooseGame(difficulty, playMode) {
   if (playMode !== settings.playMode) {
+    if (playMode === 'board-lab' && settings.playMode !== 'board-lab'
+        && generatorAppliesToMode(settings.playMode)) {
+      lastPlayableMode = settings.playMode;
+    } else if (playMode !== 'board-lab' && generatorAppliesToMode(playMode)) {
+      lastPlayableMode = playMode;
+    }
     if (Trial.isPlayMode(settings.playMode) && trialIsActive()) abandonTrial();
     if (pregenActive() || playMode === 'pregen-10-3bv-desc') pregenBatch = null;
     lastTrialReview = null;
@@ -331,6 +341,14 @@ function chooseGame(difficulty, playMode) {
   syncGameChoice();
   newGame();
 }
+
+generatorTuneBtn.addEventListener('click', () => {
+  updateSettings({ panels: { ...settings.panels, generatorParams: !settings.panels.generatorParams } });
+  syncLabChrome();
+  syncBoardLayout();
+});
+
+generatorLabBtn.addEventListener('click', () => chooseGame(settings.difficulty, 'board-lab'));
 
 for (const tab of difficultyTabs.querySelectorAll('a')) {
   tab.addEventListener('click', (event) => {

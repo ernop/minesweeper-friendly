@@ -7,7 +7,7 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 Play mode is a second uniqueifier beside board dimensions and generator: every mode stores history and rankings under its own key (`WxH/M@<playMode>`), so wins in different modes never mix.
 
 - **Orthogonal size tabs (`Beginner`, `Intermediate`, `Expert`, `Custom`):** select board dimensions independently of the active play mode ([Board and layout](board-and-layout.md#navigation-and-progressive-disclosure)).
-- **Flat play-mode menu:** `Normal` (`standard`, default) and every alternate mode live directly in one flat dropdown beside the size tabs — never split across redundant mode + variant menus. Changing size keeps the active mode; changing mode keeps the active size. `#mode-options` appears only when `Custom` dimensions, the `Generator` menu (`Custom` size or `Board lab`), or a mode progress readout needs space above the board.
+- **Flat play-mode menu:** `Normal` (`standard`, default) and every alternate mode live directly in one flat dropdown beside the size tabs and `Generator` menu — never split across redundant mode + variant menus. Changing size, mode, or generator keeps the other two intact. `#mode-options` appears only when `Custom` dimensions, non-default generator play controls, or a mode progress readout needs space above the board.
 
 ## Active play modes
 
@@ -53,7 +53,7 @@ Repeated hidden-board identity experiments (`25×4 = 100`, `4×4 = 16`, and `1×
 - **After-trial review:** hides the board, leads with later-vs-first summary comparison, meeting-index bars (mean win time, `3BV/s`, win rate; light gold = first meeting, dark brown = last), and `Start another trial` (briefly inert against trailing clicks). Per-identity cards auto-open on losses, large first-to-last swings, or single-board trials, displaying attempt charts and inverse-isometry overlaid traces (open squares, remaining safe squares, flags, unmarked mines, cursor path, speed with bucket slider, and aligned cursor coordinates).
 
 ### Board lab (`board-lab`)
-Non-play generator explorer: deals fully revealed boards immediately (safe cells open, every mine flagged for visibility, LCDs at `0`), ignores cell input, records nothing, hides `see scores`, and shows generator parameter sliders + `make new board` beneath `#mode-options` (parameter changes persist for play modes; titlebar/Space deals fresh boards).
+Non-play generator explorer: deals fully revealed boards immediately (safe cells open, every mine flagged for visibility, LCDs at `0`), ignores cell input, records nothing, hides `see scores`, and shows generator parameter sliders, `make new board`, and `play boards like this` (to start playing boards with the chosen size and generator in the prior playable mode) beneath `#mode-options`; parameter changes persist for play modes and titlebar/`Space` deals fresh boards.
 
 ## Removed no-guess modes (legacy history compatibility)
 

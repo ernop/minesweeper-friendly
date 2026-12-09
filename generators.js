@@ -265,14 +265,787 @@ function letterformsPlacement(width, height, mineCount, safeIndex, rng, params) 
   return mineAt;
 }
 
+//-------WEIRD NORMAL SEEDS (exact uniform draws conditioned on rare traits)-------
+
+// Exact log(n!) lookup, grown lazily as board sizes ask for it.
+const LOG_FACT = [0, 0];
+
+function ensureLogFact(n) {
+  while (LOG_FACT.length <= n) {
+    LOG_FACT.push(LOG_FACT[LOG_FACT.length - 1] + Math.log(LOG_FACT.length));
+  }
+}
+
+function logChoose(n, k) {
+  if (n < 0 || k < 0 || k > n) return -Infinity;
+  ensureLogFact(n);
+  return LOG_FACT[n] - LOG_FACT[k] - LOG_FACT[n - k];
+}
+
+function logSumExp(values) {
+  let max = -Infinity;
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] > max) max = values[i];
+  }
+  if (max === -Infinity) return -Infinity;
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    if (values[i] !== -Infinity) sum += Math.exp(values[i] - max);
+  }
+  return max + Math.log(sum);
+}
+
+function pickWeightedIndex(logWeights, rng) {
+  let max = -Infinity;
+  for (let i = 0; i < logWeights.length; i++) {
+    if (logWeights[i] > max) max = logWeights[i];
+  }
+  if (max === -Infinity) throw new Error('no weighted group has positive weight');
+  let total = 0;
+  const scaled = new Float64Array(logWeights.length);
+  for (let i = 0; i < logWeights.length; i++) {
+    if (logWeights[i] !== -Infinity) {
+      const w = Math.exp(logWeights[i] - max);
+      scaled[i] = w;
+      total += w;
+    }
+  }
+  const target = rng() * total;
+  let acc = 0;
+  let lastValid = -1;
+  for (let i = 0; i < scaled.length; i++) {
+    if (scaled[i] === 0) continue;
+    lastValid = i;
+    acc += scaled[i];
+    if (acc >= target) return i;
+  }
+  return lastValid;
+}
+
+function shufflePickInto(mineAt, pool, count, rng) {
+  if (count < 0 || count > pool.length) {
+    throw new Error('more mines than placeable cells');
+  }
+  if (count === 0) return;
+  const arr = pool.slice();
+  for (let i = 0; i < count; i++) {
+    const j = i + Math.floor(rng() * (arr.length - i));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+    mineAt[arr[i]] = true;
+  }
+}
+
+const DIRS8 = [
+  [-1, -1], [0, -1], [1, -1],
+  [-1, 0],           [1, 0],
+  [-1, 1],  [0, 1],  [1, 1],
+];
+
+// Counts safe interior cells whose 8-neighbor mine count equals `target`
+// (for target 7 or 8, boundary cells can have at most 5 neighbors).
+function countInteriorAdjacentValue(width, height, mineAt, target) {
+  let matches = 0;
+  for (let y = 1; y < height - 1; y++) {
+    const row = y * width;
+    for (let x = 1; x < width - 1; x++) {
+      const idx = row + x;
+      if (mineAt[idx]) continue;
+      let adj = 0;
+      for (let d = 0; d < 8; d++) {
+        if (mineAt[idx + DIRS8[d][1] * width + DIRS8[d][0]]) adj++;
+      }
+      if (adj === target) matches++;
+    }
+  }
+  return matches;
+}
+
+// Fill remaining `extra` mines uniformly outside `reserved` (safeIndex + witness cells).
+function completeWitnessPlacement(width, height, mineCount, reservedMines, reservedSafes, rng) {
+  const n = width * height;
+  const mineAt = new Array(n).fill(false);
+  const blocked = new Uint8Array(n);
+  for (const idx of reservedMines) {
+    mineAt[idx] = true;
+    blocked[idx] = 1;
+  }
+  for (const idx of reservedSafes) blocked[idx] = 1;
+  const free = [];
+  for (let i = 0; i < n; i++) {
+    if (!blocked[i]) free.push(i);
+  }
+  shufflePickInto(mineAt, free, mineCount - reservedMines.length, rng);
+  return mineAt;
+}
+
+const PLAIN_REJECTION_CAP = 128;
+
+// Exact uniform placement conditioned on having at least one 8.
+function weirdEightInfeasible(width, height, mineCount) {
+  if (width < 3 || height < 3) return 'Needs at least a 3\u00d73 board for an 8.';
+  if (mineCount < 8) return 'Needs at least 8 mines for an 8.';
+  if (mineCount > width * height - 1) return 'Needs at least 1 safe square for an 8.';
+  return null;
+}
+
+function weirdEightPlacement(width, height, mineCount, safeIndex, rng) {
+  const n = width * height;
+  const sx = safeIndex === null ? -1 : safeIndex % width;
+  const sy = safeIndex === null ? -1 : (safeIndex - sx) / width;
+  const entries = [];
+  const logWs = [];
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const c = y * width + x;
+      if (safeIndex !== null && safeIndex !== c
+          && Math.abs(sx - x) <= 1 && Math.abs(sy - y) <= 1) {
+        continue;
+      }
+      const fixedSafes = (safeIndex === null || safeIndex === c) ? 1 : 2;
+      const logW = logChoose(n - 8 - fixedSafes, mineCount - 8);
+      if (logW === -Infinity) continue;
+      entries.push({ x, y, c });
+      logWs.push(logW);
+    }
+  }
+  if (entries.length === 0) {
+    throw new Error('this board size and mine count cannot hold an 8');
+  }
+  const placeable = safeIndex === null ? n : n - 1;
+  const expected = Math.exp(logSumExp(logWs) - logChoose(placeable, mineCount));
+  if (expected >= 0.5) {
+    for (let t = 0; t < PLAIN_REJECTION_CAP; t++) {
+      const candidate = Solver.randomPlacement(width, height, mineCount, safeIndex, rng);
+      if (countInteriorAdjacentValue(width, height, candidate, 8) >= 1) return candidate;
+    }
+  }
+  for (;;) {
+    const entry = entries[pickWeightedIndex(logWs, rng)];
+    const reservedMines = DIRS8.map(([dx, dy]) => (entry.y + dy) * width + (entry.x + dx));
+    const reservedSafes = safeIndex === null || safeIndex === entry.c ? [entry.c] : [entry.c, safeIndex];
+    const mineAt = completeWitnessPlacement(width, height, mineCount, reservedMines, reservedSafes, rng);
+    const k = countInteriorAdjacentValue(width, height, mineAt, 8);
+    if (k === 1 || rng() * k < 1) return mineAt;
+  }
+}
+
+// Exact uniform placement conditioned on having at least one 7.
+function weirdSevenInfeasible(width, height, mineCount) {
+  if (width < 3 || height < 3) return 'Needs at least a 3\u00d73 board for a 7.';
+  if (mineCount < 7) return 'Needs at least 7 mines for a 7.';
+  if (mineCount > width * height - 2) return 'Needs at least 2 safe squares for a 7.';
+  return null;
+}
+
+function weirdSevenPlacement(width, height, mineCount, safeIndex, rng) {
+  const n = width * height;
+  const iw = width - 2;
+  const ih = height - 2;
+  const sx = safeIndex === null ? -1 : safeIndex % width;
+  const sy = safeIndex === null ? -1 : (safeIndex - sx) / width;
+
+  // Hit witnesses have safeIndex already among {c, s}; plain witnesses keep safeIndex outside N(c).
+  const hitList = [];
+  const hitSet = new Set();
+  if (safeIndex !== null) {
+    for (let dy = -1; dy <= 1; dy++) {
+      const y = sy + dy;
+      if (y < 1 || y > height - 2) continue;
+      for (let dx = -1; dx <= 1; dx++) {
+        const x = sx + dx;
+        if (x < 1 || x > width - 2) continue;
+        const c = y * width + x;
+        hitSet.add(c);
+        if (c === safeIndex) {
+          for (let d = 0; d < 8; d++) hitList.push([x, y, d]);
+        } else {
+          const dir = DIRS8.findIndex(([ox, oy]) => x + ox === sx && y + oy === sy);
+          hitList.push([x, y, dir]);
+        }
+      }
+    }
+  }
+  const hitCount = safeIndex === null ? iw * ih * 8 : hitList.length;
+  const plainCount = safeIndex === null ? 0 : (iw * ih - hitSet.size) * 8;
+  const groups = [];
+  if (hitCount > 0) {
+    const unitLog = logChoose(n - 9, mineCount - 7);
+    if (unitLog !== -Infinity) groups.push({ kind: 'hit', logW: Math.log(hitCount) + unitLog });
+  }
+  if (plainCount > 0) {
+    const unitLog = logChoose(n - 10, mineCount - 7);
+    if (unitLog !== -Infinity) groups.push({ kind: 'plain', logW: Math.log(plainCount) + unitLog });
+  }
+  if (groups.length === 0) {
+    throw new Error('this board size and mine count cannot hold a 7');
+  }
+
+  const placeable = safeIndex === null ? n : n - 1;
+  const groupLogWs = groups.map((g) => g.logW);
+  const expected = Math.exp(logSumExp(groupLogWs) - logChoose(placeable, mineCount));
+  if (expected >= 0.5) {
+    for (let t = 0; t < PLAIN_REJECTION_CAP; t++) {
+      const candidate = Solver.randomPlacement(width, height, mineCount, safeIndex, rng);
+      if (countInteriorAdjacentValue(width, height, candidate, 7) >= 1) return candidate;
+    }
+  }
+
+  const plainCells = (plainCount > 0 && iw * ih <= 64)
+    ? (() => {
+      const list = [];
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          if (!hitSet.has(y * width + x)) list.push([x, y]);
+        }
+      }
+      return list;
+    })()
+    : null;
+
+  for (;;) {
+    const group = groups[pickWeightedIndex(groupLogWs, rng)];
+    let cx, cy, dir;
+    if (group.kind === 'hit') {
+      if (safeIndex === null) {
+        cx = 1 + Math.floor(rng() * iw);
+        cy = 1 + Math.floor(rng() * ih);
+        dir = Math.floor(rng() * 8);
+      } else {
+        [cx, cy, dir] = hitList[Math.floor(rng() * hitList.length)];
+      }
+    } else {
+      if (plainCells !== null) {
+        [cx, cy] = plainCells[Math.floor(rng() * plainCells.length)];
+      } else {
+        for (;;) {
+          cx = 1 + Math.floor(rng() * iw);
+          cy = 1 + Math.floor(rng() * ih);
+          if (!hitSet.has(cy * width + cx)) break;
+        }
+      }
+      dir = Math.floor(rng() * 8);
+    }
+    const reservedMines = [];
+    for (let d = 0; d < 8; d++) {
+      if (d !== dir) reservedMines.push((cy + DIRS8[d][1]) * width + (cx + DIRS8[d][0]));
+    }
+    const sCell = (cy + DIRS8[dir][1]) * width + (cx + DIRS8[dir][0]);
+    const cCell = cy * width + cx;
+    const reservedSafes = safeIndex === null ? [cCell, sCell] : [cCell, sCell, safeIndex];
+    const mineAt = completeWitnessPlacement(width, height, mineCount, reservedMines, reservedSafes, rng);
+    const k = countInteriorAdjacentValue(width, height, mineAt, 7);
+    if (k === 1 || rng() * k < 1) return mineAt;
+  }
+}
+
+// Precompute the 12 canonical relative offsets and 312 compatible overlapping
+// pairs of two 7s whose 3x3 boxes intersect.
+const OVERLAP_OFFSETS = [];
+for (let dy = 0; dy <= 2; dy++) {
+  for (let dx = -2; dx <= 2; dx++) {
+    if (dy === 0 && dx <= 0) continue;
+    OVERLAP_OFFSETS.push([dx, dy]);
+  }
+}
+
+const OVERLAP_SEVEN_TEMPLATES = (() => {
+  const templates = [];
+  for (const [dx, dy] of OVERLAP_OFFSETS) {
+    for (let d1 = 0; d1 < 8; d1++) {
+      const s1x = DIRS8[d1][0];
+      const s1y = DIRS8[d1][1];
+      for (let d2 = 0; d2 < 8; d2++) {
+        const s2x = dx + DIRS8[d2][0];
+        const s2y = dy + DIRS8[d2][1];
+        const safesMap = new Map();
+        for (const [rx, ry] of [[0, 0], [s1x, s1y], [dx, dy], [s2x, s2y]]) {
+          safesMap.set(rx + ',' + ry, [rx, ry]);
+        }
+        const minesMap = new Map();
+        let clash = false;
+        for (let d = 0; d < 8; d++) {
+          if (d === d1) continue;
+          const rx = DIRS8[d][0];
+          const ry = DIRS8[d][1];
+          const k = rx + ',' + ry;
+          if (safesMap.has(k)) { clash = true; break; }
+          minesMap.set(k, [rx, ry]);
+        }
+        if (clash) continue;
+        for (let d = 0; d < 8; d++) {
+          if (d === d2) continue;
+          const rx = dx + DIRS8[d][0];
+          const ry = dy + DIRS8[d][1];
+          const k = rx + ',' + ry;
+          if (safesMap.has(k)) { clash = true; break; }
+          minesMap.set(k, [rx, ry]);
+        }
+        if (clash) continue;
+        templates.push({
+          dx,
+          dy,
+          d1,
+          d2,
+          minesRel: [...minesMap.values()],
+          safesRel: [...safesMap.values()],
+          mReq: minesMap.size,
+          sReq: safesMap.size,
+        });
+      }
+    }
+  }
+  return templates;
+})();
+
+function weirdMultiSevenInfeasible(width, height, mineCount) {
+  if (width < 3 || height < 3 || (width < 4 && height < 4)) {
+    return 'Needs at least a 4\u00d73 or 3\u00d74 board for two 7s.';
+  }
+  if (mineCount < 10) return 'Needs at least 10 mines for two 7s.';
+  if (mineCount > width * height - 2) return 'Needs at least 2 safe squares for two 7s.';
+  return null;
+}
+
+function interiorNeighborsIn5x5(x, y, width, height) {
+  const x0 = Math.max(1, x - 2);
+  const x1 = Math.min(width - 2, x + 2);
+  const y0 = Math.max(1, y - 2);
+  const y1 = Math.min(height - 2, y + 2);
+  return (x1 - x0 + 1) * (y1 - y0 + 1) - 1;
+}
+
+// Exact uniform placement conditioned on having at least two 7s.
+function weirdMultiSevenPlacement(width, height, mineCount, safeIndex, rng) {
+  const n = width * height;
+  const iw = width - 2;
+  const ih = height - 2;
+  if (iw <= 0 || ih <= 0) {
+    throw new Error('this board size and mine count cannot hold two 7s');
+  }
+  const numI = iw * ih;
+  const sx = safeIndex === null ? -1 : safeIndex % width;
+  const sy = safeIndex === null ? -1 : (safeIndex - sx) / width;
+
+  const groups = [];
+  const groupLogWs = [];
+
+  for (const T of OVERLAP_SEVEN_TEMPLATES) {
+    if (T.mReq > mineCount) continue;
+    const xLo = 1 + Math.max(0, -T.dx);
+    const xHi = width - 2 - Math.max(0, T.dx);
+    const yLo = 1 + Math.max(0, -T.dy);
+    const yHi = height - 2 - Math.max(0, T.dy);
+    if (xLo > xHi || yLo > yHi) continue;
+    const boxW = xHi - xLo + 1;
+    const boxH = yHi - yLo + 1;
+    const totalBox = boxW * boxH;
+
+    if (safeIndex === null) {
+      const unitLog = logChoose(n - T.mReq - T.sReq, mineCount - T.mReq);
+      if (unitLog !== -Infinity) {
+        groups.push({ kind: 'overlap-all', T, xLo, xHi, yLo, yHi });
+        groupLogWs.push(Math.log(totalBox) + unitLog);
+      }
+      continue;
+    }
+
+    const blockedSet = new Set();
+    for (const [rx, ry] of T.minesRel) {
+      const ax = sx - rx;
+      const ay = sy - ry;
+      if (ax >= xLo && ax <= xHi && ay >= yLo && ay <= yHi) blockedSet.add(ay * width + ax);
+    }
+    const safeHitList = [];
+    const safeHitSet = new Set();
+    for (const [rx, ry] of T.safesRel) {
+      const ax = sx - rx;
+      const ay = sy - ry;
+      if (ax >= xLo && ax <= xHi && ay >= yLo && ay <= yHi) {
+        const key = ay * width + ax;
+        if (!safeHitSet.has(key)) {
+          safeHitSet.add(key);
+          safeHitList.push([ax, ay]);
+        }
+      }
+    }
+    if (safeHitList.length > 0) {
+      const unitLog = logChoose(n - T.mReq - T.sReq, mineCount - T.mReq);
+      if (unitLog !== -Infinity) {
+        groups.push({ kind: 'overlap-hit', T, safeHitList });
+        groupLogWs.push(Math.log(safeHitList.length) + unitLog);
+      }
+    }
+    const nPlain = totalBox - blockedSet.size - safeHitList.length;
+    if (nPlain > 0) {
+      const unitLog = logChoose(n - T.mReq - T.sReq - 1, mineCount - T.mReq);
+      if (unitLog !== -Infinity) {
+        groups.push({
+          kind: 'overlap-plain', T, xLo, xHi, yLo, yHi, totalBox, blockedSet, safeHitSet,
+        });
+        groupLogWs.push(Math.log(nPlain) + unitLog);
+      }
+    }
+  }
+
+  let B = [];
+  let bSet = new Set();
+  if (mineCount >= 14) {
+    let overlapAll = 0;
+    for (const [dx, dy] of OVERLAP_OFFSETS) {
+      overlapAll += Math.max(0, iw - Math.abs(dx)) * Math.max(0, ih - dy);
+    }
+    if (safeIndex !== null) {
+      for (let dy = -1; dy <= 1; dy++) {
+        const y = sy + dy;
+        if (y < 1 || y > height - 2) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = sx + dx;
+          if (x < 1 || x > width - 2) continue;
+          const cell = y * width + x;
+          bSet.add(cell);
+          const hitWays = cell === safeIndex ? 8 : 1;
+          const fixedDir = cell === safeIndex
+            ? -1
+            : DIRS8.findIndex(([ox, oy]) => x + ox === sx && y + oy === sy);
+          B.push({ x, y, cell, hitWays, fixedDir, availA: 0 });
+        }
+      }
+    }
+    const numA = numI - B.length;
+    let overlapBA = 0;
+    let totalHitCount = 0;
+    for (const entry of B) {
+      const aIn5x5 = interiorNeighborsIn5x5(entry.x, entry.y, width, height) - (B.length - 1);
+      entry.availA = numA - aIn5x5;
+      overlapBA += aIn5x5;
+      totalHitCount += entry.availA * entry.hitWays * 8;
+    }
+    const overlapBB = B.length * (B.length - 1) / 2;
+    const overlapInA = overlapAll - overlapBA - overlapBB;
+    const disjointPairsInA = numA * (numA - 1) / 2 - overlapInA;
+
+    if (totalHitCount > 0) {
+      const unitLog = logChoose(n - 18, mineCount - 14);
+      if (unitLog !== -Infinity) {
+        groups.push({ kind: 'disjoint-hit' });
+        groupLogWs.push(Math.log(totalHitCount) + unitLog);
+      }
+    }
+    if (disjointPairsInA > 0) {
+      const sReq = safeIndex === null ? 4 : 5;
+      const unitLog = logChoose(n - 14 - sReq, mineCount - 14);
+      if (unitLog !== -Infinity) {
+        groups.push({ kind: 'disjoint-plain' });
+        groupLogWs.push(Math.log(disjointPairsInA * 64) + unitLog);
+      }
+    }
+  }
+
+  if (groups.length === 0) {
+    throw new Error('this board size and mine count cannot hold two 7s');
+  }
+
+  const placeable = safeIndex === null ? n : n - 1;
+  const expectedPairs = Math.exp(logSumExp(groupLogWs) - logChoose(placeable, mineCount));
+  if (expectedPairs >= 0.5) {
+    for (let t = 0; t < PLAIN_REJECTION_CAP; t++) {
+      const candidate = Solver.randomPlacement(width, height, mineCount, safeIndex, rng);
+      if (countInteriorAdjacentValue(width, height, candidate, 7) >= 2) return candidate;
+    }
+  }
+
+  // Lazy caches for small boards where explicit sampling avoids rejection loops.
+  let cachedACells = null;
+  const aCells = () => {
+    if (cachedACells !== null) return cachedACells;
+    cachedACells = [];
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        const cell = y * width + x;
+        if (!bSet.has(cell)) cachedACells.push([x, y]);
+      }
+    }
+    return cachedACells;
+  };
+  let cachedDisjointPairs = null;
+  const smallDisjointPairs = () => {
+    if (cachedDisjointPairs !== null) return cachedDisjointPairs;
+    const list = aCells();
+    const pairs = [];
+    for (let i = 0; i < list.length; i++) {
+      const [x1, y1] = list[i];
+      for (let j = i + 1; j < list.length; j++) {
+        const [x2, y2] = list[j];
+        if (Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)) >= 3) pairs.push([x1, y1, x2, y2]);
+      }
+    }
+    cachedDisjointPairs = pairs;
+    return pairs;
+  };
+
+  for (;;) {
+    const group = groups[pickWeightedIndex(groupLogWs, rng)];
+    let reservedMines = [];
+    let reservedSafes = safeIndex === null ? [] : [safeIndex];
+
+    if (group.kind.startsWith('overlap-')) {
+      const { T } = group;
+      let ax, ay;
+      if (group.kind === 'overlap-all') {
+        ax = group.xLo + Math.floor(rng() * (group.xHi - group.xLo + 1));
+        ay = group.yLo + Math.floor(rng() * (group.yHi - group.yLo + 1));
+      } else if (group.kind === 'overlap-hit') {
+        [ax, ay] = group.safeHitList[Math.floor(rng() * group.safeHitList.length)];
+      } else {
+        if (group.totalBox <= 64) {
+          if (!group.plainList) {
+            group.plainList = [];
+            for (let y = group.yLo; y <= group.yHi; y++) {
+              for (let x = group.xLo; x <= group.xHi; x++) {
+                const key = y * width + x;
+                if (!group.blockedSet.has(key) && !group.safeHitSet.has(key)) group.plainList.push([x, y]);
+              }
+            }
+          }
+          [ax, ay] = group.plainList[Math.floor(rng() * group.plainList.length)];
+        } else {
+          for (;;) {
+            ax = group.xLo + Math.floor(rng() * (group.xHi - group.xLo + 1));
+            ay = group.yLo + Math.floor(rng() * (group.yHi - group.yLo + 1));
+            const key = ay * width + ax;
+            if (!group.blockedSet.has(key) && !group.safeHitSet.has(key)) break;
+          }
+        }
+      }
+      reservedMines = T.minesRel.map(([rx, ry]) => (ay + ry) * width + (ax + rx));
+      for (const [rx, ry] of T.safesRel) reservedSafes.push((ay + ry) * width + (ax + rx));
+    } else if (group.kind === 'disjoint-hit') {
+      let total = 0;
+      for (const entry of B) total += entry.availA * entry.hitWays;
+      let pick = Math.floor(rng() * total);
+      let chosenB = B[B.length - 1];
+      for (const entry of B) {
+        const w = entry.availA * entry.hitWays;
+        if (pick < w) { chosenB = entry; break; }
+        pick -= w;
+      }
+      const db = chosenB.fixedDir >= 0 ? chosenB.fixedDir : Math.floor(rng() * 8);
+      let ax, ay;
+      if (numI <= 80) {
+        if (!chosenB.availList) {
+          chosenB.availList = aCells().filter(([x, y]) =>
+            Math.max(Math.abs(x - chosenB.x), Math.abs(y - chosenB.y)) >= 3);
+        }
+        [ax, ay] = chosenB.availList[Math.floor(rng() * chosenB.availList.length)];
+      } else {
+        for (;;) {
+          ax = 1 + Math.floor(rng() * iw);
+          ay = 1 + Math.floor(rng() * ih);
+          if (!bSet.has(ay * width + ax)
+              && Math.max(Math.abs(ax - chosenB.x), Math.abs(ay - chosenB.y)) >= 3) break;
+        }
+      }
+      const da = Math.floor(rng() * 8);
+      for (let d = 0; d < 8; d++) {
+        if (d !== db) reservedMines.push((chosenB.y + DIRS8[d][1]) * width + (chosenB.x + DIRS8[d][0]));
+        if (d !== da) reservedMines.push((ay + DIRS8[d][1]) * width + (ax + DIRS8[d][0]));
+      }
+      reservedSafes.push(
+        chosenB.cell,
+        (chosenB.y + DIRS8[db][1]) * width + (chosenB.x + DIRS8[db][0]),
+        ay * width + ax,
+        (ay + DIRS8[da][1]) * width + (ax + DIRS8[da][0]),
+      );
+    } else {
+      let x1, y1, x2, y2;
+      if (numI <= 80) {
+        const pairs = smallDisjointPairs();
+        [x1, y1, x2, y2] = pairs[Math.floor(rng() * pairs.length)];
+      } else {
+        const list = aCells();
+        for (;;) {
+          [x1, y1] = list[Math.floor(rng() * list.length)];
+          [x2, y2] = list[Math.floor(rng() * list.length)];
+          if (Math.max(Math.abs(x1 - x2), Math.abs(y1 - y2)) >= 3) break;
+        }
+      }
+      const d1 = Math.floor(rng() * 8);
+      const d2 = Math.floor(rng() * 8);
+      for (let d = 0; d < 8; d++) {
+        if (d !== d1) reservedMines.push((y1 + DIRS8[d][1]) * width + (x1 + DIRS8[d][0]));
+        if (d !== d2) reservedMines.push((y2 + DIRS8[d][1]) * width + (x2 + DIRS8[d][0]));
+      }
+      reservedSafes.push(
+        y1 * width + x1,
+        (y1 + DIRS8[d1][1]) * width + (x1 + DIRS8[d1][0]),
+        y2 * width + x2,
+        (y2 + DIRS8[d2][1]) * width + (x2 + DIRS8[d2][0]),
+      );
+    }
+
+    const mineAt = completeWitnessPlacement(width, height, mineCount, reservedMines, reservedSafes, rng);
+    const k = countInteriorAdjacentValue(width, height, mineAt, 7);
+    const pairs = k * (k - 1) / 2;
+    if (pairs === 1 || rng() * pairs < 1) return mineAt;
+  }
+}
+
+// Symmetric region builders for imbalance weird seeds.
+function collectBox(width, height, x0, x1, y0, y1) {
+  const cells = [];
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) cells.push(y * width + x);
+  }
+  return cells;
+}
+
+function sideRegions(width, height) {
+  const regions = [];
+  if (width >= 2) {
+    const hw = Math.floor(width / 2);
+    regions.push(collectBox(width, height, 0, hw, 0, height));
+    regions.push(collectBox(width, height, width - hw, width, 0, height));
+  }
+  if (height >= 2) {
+    const hh = Math.floor(height / 2);
+    regions.push(collectBox(width, height, 0, width, 0, hh));
+    regions.push(collectBox(width, height, 0, width, height - hh, height));
+  }
+  return regions;
+}
+
+function cornerRegions(width, height) {
+  const hw = Math.floor(width / 2);
+  const hh = Math.floor(height / 2);
+  return [
+    collectBox(width, height, 0, hw, 0, hh),
+    collectBox(width, height, width - hw, width, 0, hh),
+    collectBox(width, height, 0, hw, height - hh, height),
+    collectBox(width, height, width - hw, width, height - hh, height),
+  ];
+}
+
+// Ellipse ((x - cx)/(w/2))^2 + ((y - cy)/(h/2))^2 <= 2/pi encloses half the
+// board area in the middle, leaving half in the outer ring and corners.
+const CENTER_ELLIPSE_R2 = 2 / Math.PI;
+
+function radialSplitRegion(width, height, inner) {
+  const cx = (width - 1) / 2;
+  const cy = (height - 1) / 2;
+  const cells = [];
+  for (let y = 0; y < height; y++) {
+    const v = height === 1 ? 0 : (y - cy) / (height / 2);
+    for (let x = 0; x < width; x++) {
+      const u = width === 1 ? 0 : (x - cx) / (width / 2);
+      const isInner = u * u + v * v <= CENTER_ELLIPSE_R2;
+      if (isInner === inner) cells.push(y * width + x);
+    }
+  }
+  return [cells];
+}
+
+function radialSplitInfeasible(width, height) {
+  const inside = radialSplitRegion(width, height, true)[0].length;
+  if (inside === 0 || inside === width * height) {
+    return 'Needs at least a 3\u00d73 or 5\u00d71 board to split center from edges.';
+  }
+  return null;
+}
+
+// Exact conditional uniform placement over boards where at least one region in
+// `regions` has mine count in its extreme high or low tail (imbalance SDs).
+function weirdRegionImbalancePlacement(width, height, mineCount, safeIndex, rng, regions, tail, imbalance) {
+  const n = width * height;
+  const specs = regions.map((region) => {
+    const p = region.length / n;
+    const mean = mineCount * p;
+    const sd = n > 1 ? Math.sqrt(mineCount * p * (1 - p) * (n - mineCount) / (n - 1)) : 0;
+    const regionSet = new Uint8Array(n);
+    for (const c of region) regionSet[c] = 1;
+    const inCells = [];
+    const outCells = [];
+    for (let i = 0; i < n; i++) {
+      if (i === safeIndex) continue;
+      if (regionSet[i]) inCells.push(i);
+      else outCells.push(i);
+    }
+    const xMin = Math.max(0, mineCount - outCells.length);
+    const xMax = Math.min(mineCount, inCells.length);
+    let lo, hi;
+    if (tail === 'high') {
+      const k = Math.min(mineCount, region.length, Math.ceil(mean + imbalance * sd));
+      lo = Math.max(xMin, k);
+      hi = xMax;
+    } else {
+      const minGeom = Math.max(0, mineCount - (n - region.length));
+      const k = Math.max(minGeom, Math.floor(mean - imbalance * sd));
+      lo = xMin;
+      hi = Math.min(xMax, k);
+    }
+    return { regionSet, inCells, outCells, xMin, xMax, lo, hi };
+  });
+
+  let active = specs.filter((s) => s.lo <= s.hi);
+  if (active.length === 0) {
+    // Only happens when safeIndex leaves a single-region slice 1 short of its symmetric ceiling.
+    active = specs.map((s) => {
+      const clamped = tail === 'high' ? s.xMax : s.xMin;
+      return { ...s, lo: clamped, hi: clamped };
+    });
+  }
+
+  const regionLogWs = [];
+  for (const s of active) {
+    const termLogs = [];
+    for (let x = s.lo; x <= s.hi; x++) {
+      termLogs.push(logChoose(s.inCells.length, x) + logChoose(s.outCells.length, mineCount - x));
+    }
+    s.termLogs = termLogs;
+    regionLogWs.push(logSumExp(termLogs));
+  }
+
+  for (;;) {
+    const s = active[pickWeightedIndex(regionLogWs, rng)];
+    const x = s.lo + pickWeightedIndex(s.termLogs, rng);
+    const mineAt = new Array(n).fill(false);
+    shufflePickInto(mineAt, s.inCells, x, rng);
+    shufflePickInto(mineAt, s.outCells, mineCount - x, rng);
+    if (active.length === 1) return mineAt;
+    let matches = 0;
+    for (let r = 0; r < active.length; r++) {
+      const other = active[r];
+      let cnt = 0;
+      for (let i = 0; i < n; i++) {
+        if (other.regionSet[i] && mineAt[i]) cnt++;
+      }
+      if (cnt >= other.lo && cnt <= other.hi) matches++;
+    }
+    if (matches === 1 || rng() * matches < 1) return mineAt;
+  }
+}
+
+const WEIRD_IMBALANCE_PARAM = {
+  key: 'imbalance',
+  label: 'imbalance',
+  min: 2,
+  max: 6,
+  step: 0.5,
+  default: 3.5,
+  describe: 'how rare the imbalance is, in standard deviations from a typical normal board: 2 = mild, 3.5 = roughly 1-in-1,500 rare seed, 6 = extreme',
+};
+
 // Every generator: id (stored in settings, records, and top score keys),
-// label (menus), version (the record's boardVersion — names the exact
-// placement algorithm a seed replays through), describe (menu tooltip),
-// params (schema: key, label, min/max/step, default, describe), place().
+// label (menus), group (menu optgroup, null for top-level), version (the
+// record's boardVersion — names the exact placement algorithm a seed replays
+// through), describe (menu tooltip), params (schema: key, label,
+// min/max/step, default, describe), optional infeasible(), place().
 const GENERATOR_SPECS = [
   {
     id: 'uniform',
     label: 'Default',
+    group: null,
     version: 'uniform-first-safe-fisher-yates-v1',
     describe: 'every layout equally likely: a Fisher-Yates shuffle over all cells except the first-clicked one',
     params: [],
@@ -282,6 +1055,7 @@ const GENERATOR_SPECS = [
   {
     id: 'pink-noise',
     label: 'Pink noise',
+    group: 'Patterns & noise',
     version: 'colored-noise-fbm-exp-weights-v1',
     describe: 'mines drawn from a 1/f^alpha fractal noise field: dense clumps and sparse plains at every size up to the feature size',
     params: [
@@ -307,6 +1081,7 @@ const GENERATOR_SPECS = [
   {
     id: 'blue-noise',
     label: 'Blue noise',
+    group: 'Patterns & noise',
     version: 'blue-noise-best-candidate-v1',
     describe: 'mines repel each other (best-candidate sampling): evenly spread, few adjacent pairs',
     params: [
@@ -320,6 +1095,7 @@ const GENERATOR_SPECS = [
   {
     id: 'green-noise',
     label: 'Green noise',
+    group: 'Patterns & noise',
     version: 'green-noise-bandpass-exp-weights-v1',
     describe: 'mid-frequency (band-pass) noise: mine clumps of one characteristic size, evenly spaced apart',
     params: [
@@ -337,6 +1113,7 @@ const GENERATOR_SPECS = [
   {
     id: 'stippled',
     label: 'Stippled',
+    group: 'Patterns & noise',
     version: 'stippled-density-best-candidate-v1',
     describe: 'stippling: a smooth large-scale density field rendered with locally even dot spacing (tight where dense, wide where sparse)',
     params: [
@@ -358,6 +1135,7 @@ const GENERATOR_SPECS = [
   {
     id: 'letterforms',
     label: 'Letterforms',
+    group: 'Patterns & noise',
     version: 'letterforms-5x7-exp-weights-v1',
     describe: 'mine density follows random uppercase letters (5x7 pixel font, letters drawn from the seed): the solved board spells them in mines',
     params: [
@@ -371,6 +1149,91 @@ const GENERATOR_SPECS = [
       },
     ],
     place: letterformsPlacement,
+  },
+  {
+    id: 'weird-8',
+    label: 'Weird: an 8',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-has-8-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on having at least one 8',
+    params: [],
+    infeasible: weirdEightInfeasible,
+    place: weirdEightPlacement,
+  },
+  {
+    id: 'weird-7',
+    label: 'Weird: a 7',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-has-7-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on having at least one 7',
+    params: [],
+    infeasible: weirdSevenInfeasible,
+    place: weirdSevenPlacement,
+  },
+  {
+    id: 'weird-multi-7',
+    label: 'Weird: 2+ 7s',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-multi-7-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on having at least two 7s',
+    params: [],
+    infeasible: weirdMultiSevenInfeasible,
+    place: weirdMultiSevenPlacement,
+  },
+  {
+    id: 'weird-one-side',
+    label: 'Weird: one side',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-one-side-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on one side (left, right, top, or bottom) holding an unusually large share of mines',
+    params: [WEIRD_IMBALANCE_PARAM],
+    infeasible: (w, h) => w < 2 && h < 2 ? 'Needs at least 2 columns or 2 rows for side imbalance.' : null,
+    place: (w, h, m, safeIndex, rng, params) =>
+      weirdRegionImbalancePlacement(w, h, m, safeIndex, rng, sideRegions(w, h), 'high', params.imbalance),
+  },
+  {
+    id: 'weird-one-corner',
+    label: 'Weird: one corner',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-one-corner-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on one corner quadrant holding an unusually large share of mines',
+    params: [WEIRD_IMBALANCE_PARAM],
+    infeasible: (w, h) => w < 2 || h < 2 ? 'Needs at least a 2\u00d72 board for corner imbalance.' : null,
+    place: (w, h, m, safeIndex, rng, params) =>
+      weirdRegionImbalancePlacement(w, h, m, safeIndex, rng, cornerRegions(w, h), 'high', params.imbalance),
+  },
+  {
+    id: 'weird-sparse-corner',
+    label: 'Weird: sparse corner',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-sparse-corner-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on one corner quadrant holding unusually few mines',
+    params: [WEIRD_IMBALANCE_PARAM],
+    infeasible: (w, h) => w < 2 || h < 2 ? 'Needs at least a 2\u00d72 board for corner imbalance.' : null,
+    place: (w, h, m, safeIndex, rng, params) =>
+      weirdRegionImbalancePlacement(w, h, m, safeIndex, rng, cornerRegions(w, h), 'low', params.imbalance),
+  },
+  {
+    id: 'weird-center',
+    label: 'Weird: center-heavy',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-center-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on the middle half of the board holding an unusually large share of mines',
+    params: [WEIRD_IMBALANCE_PARAM],
+    infeasible: (w, h) => radialSplitInfeasible(w, h),
+    place: (w, h, m, safeIndex, rng, params) =>
+      weirdRegionImbalancePlacement(w, h, m, safeIndex, rng, radialSplitRegion(w, h, true), 'high', params.imbalance),
+  },
+  {
+    id: 'weird-edges',
+    label: 'Weird: edge-heavy',
+    group: 'Weird normal seeds',
+    version: 'weird-seed-edges-uniform-v1',
+    describe: 'exact uniform normal seed conditioned on the outer half of the board holding an unusually large share of mines',
+    params: [WEIRD_IMBALANCE_PARAM],
+    infeasible: (w, h) => radialSplitInfeasible(w, h),
+    place: (w, h, m, safeIndex, rng, params) =>
+      weirdRegionImbalancePlacement(w, h, m, safeIndex, rng, radialSplitRegion(w, h, false), 'high', params.imbalance),
   },
 ];
 
@@ -445,9 +1308,18 @@ function generatorDisplayLabelOf(generator) {
     + ')';
 }
 
+function generatorInfeasibleReason(generator, width, height, mineCount) {
+  const spec = generatorById(generator.id);
+  if (!spec.infeasible) return null;
+  return spec.infeasible(width, height, mineCount, generator.params);
+}
+
 function generatorPlace(generator, width, height, mineCount, safeIndex, rng) {
-  return generatorById(generator.id)
-    .place(width, height, mineCount, safeIndex, rng, generator.params);
+  const spec = generatorById(generator.id);
+  const reason = spec.infeasible
+    ? spec.infeasible(width, height, mineCount, generator.params) : null;
+  if (reason !== null) throw new Error(spec.label + ': ' + reason);
+  return spec.place(width, height, mineCount, safeIndex, rng, generator.params);
 }
 
 const BoardGenerators = {
@@ -459,6 +1331,7 @@ const BoardGenerators = {
   validStoredGenerator: validStoredGenerator,
   keySuffix: generatorKeySuffix,
   displayLabel: generatorDisplayLabelOf,
+  infeasibleReason: generatorInfeasibleReason,
   place: generatorPlace,
   uniformGenerator: () => ({ id: DEFAULT_GENERATOR_ID, params: {} }),
 };

@@ -80,7 +80,7 @@ body {
   margin-left: calc(var(--left-dock-width) + 18px);
 }
 
-@container page-head (max-width: 1180px) {
+@container page-head (max-width: 1320px) {
   #page-head-inner { grid-template-columns: auto minmax(0, 1fr); }
   #page-head-inner #site-nav { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
   #page-head-inner #difficulty-tabs { grid-column: 1; grid-row: 2; justify-self: start; }
@@ -125,6 +125,7 @@ main {
   text-decoration: none;
   cursor: pointer;
 }
+.ui-button[hidden] { display: none; }
 
 .ui-button:hover,
 .ui-button:focus-visible,
@@ -197,14 +198,23 @@ main {
   text-decoration: none;
 }
 
-/* The play-mode menu sits beside the four size links (`Beginner`,
-   `Intermediate`, `Expert`, `Custom`) and bolds when a non-Normal mode is
-   active. Closed, it stays compact; its open list shows every mode name. */
+/* The play-mode and generator menus sit beside the four size links (`Beginner`,
+   `Intermediate`, `Expert`, `Custom`) and bold when non-default. */
 #play-mode-select { max-width: 15em; font-size: 14px; }
 #play-mode-select.active { font-weight: bold; }
+#board-generator {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: #000000;
+}
+#board-generator[hidden] { display: none; }
+#board-generator-select { max-width: 14em; font-size: 14px; }
+#board-generator-select.active { font-weight: bold; }
 
-/* Shown only when needed: Custom board dimensions, the generator (on Custom
-   or Board lab), and the active mode's progress readout. */
+/* Shown only when needed: Custom board dimensions, non-default generator
+   controls, and the active mode's progress readout. */
 #mode-options {
   display: flex;
   flex-wrap: wrap;
@@ -217,11 +227,18 @@ main {
 }
 #mode-options[hidden],
 #custom-form[hidden],
-#board-generator[hidden] { display: none; }
-#board-generator {
+#generator-play-controls[hidden],
+#generator-tune-btn[hidden],
+#generator-param-summary[hidden] { display: none; }
+#generator-play-controls {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+}
+#generator-param-summary {
+  font-size: 12px;
+  color: #000000;
 }
 
 /*-------TOP BAR (today's play, daily limits, settings)-------*/
@@ -979,10 +996,37 @@ main {
   font-weight: bold;
 }
 
-#board-lab-new {
+#board-lab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
   margin-top: 4px;
+}
+
+#board-lab-new,
+#board-lab-play {
   padding: 3px 12px;
   font-size: 12px;
+}
+
+#generator-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border: 1px solid #cc7777;
+  border-radius: 3px;
+  background: #fff5f5;
+  color: #000000;
+  font-size: 12px;
+}
+
+.generator-notice-actions {
+  display: inline-flex;
+  gap: 8px;
 }
 
 /*-------COACHING PRACTICE MODES (bar, live cell cues, post-game recap)-------*/

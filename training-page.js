@@ -163,7 +163,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261201-size-mode-split');
+  const worker = new Worker('training-worker.js?v=20261209-playable-weird-generators');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

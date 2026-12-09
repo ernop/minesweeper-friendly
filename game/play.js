@@ -111,13 +111,10 @@ function generatorAppliesToMode(mode) {
   return !Trial.isPlayMode(mode);
 }
 
-// The generator the current settings select: on a Custom board size (outside
-// Trials) or in Board lab on any size, the chosen id with its stored parameter
-// overrides filled from the schema defaults. Beginner, Intermediate, and
-// Expert use the uniform generator outside Board lab.
+// The generator the current settings select across all board sizes in every
+// mode that uses a generator (only Trial modes keep fixed uniform identities).
 function activeGenerator() {
-  if (!(settings.difficulty === 'custom' || boardLabActive())
-      || !generatorAppliesToMode(settings.playMode)) {
+  if (!generatorAppliesToMode(settings.playMode)) {
     return BoardGenerators.uniformGenerator();
   }
   const id = settings.boardGenerator;
@@ -139,17 +136,31 @@ function placeMinesForPlayMode(safeIndex) {
 }
 
 function buildBoardGeneratorSwitcher() {
-  const select = document.getElementById('board-generator-select');
-  select.textContent = '';
+  boardGeneratorSelect.textContent = '';
+  let currentGroupLabel = null;
+  let currentGroupNode = null;
   for (const spec of BoardGenerators.SPECS) {
     const option = document.createElement('option');
     option.value = spec.id;
     option.textContent = spec.label;
     option.title = spec.describe;
-    select.appendChild(option);
+    if (!spec.group) {
+      boardGeneratorSelect.appendChild(option);
+      currentGroupLabel = null;
+      currentGroupNode = null;
+    } else {
+      if (spec.group !== currentGroupLabel) {
+        currentGroupNode = document.createElement('optgroup');
+        currentGroupNode.label = spec.group;
+        boardGeneratorSelect.appendChild(currentGroupNode);
+        currentGroupLabel = spec.group;
+      }
+      currentGroupNode.appendChild(option);
+    }
   }
-  select.value = settings.boardGenerator;
-  select.addEventListener('change', () => setBoardGenerator(select.value));
+  boardGeneratorSelect.disabled = false;
+  boardGeneratorSelect.value = settings.boardGenerator;
+  boardGeneratorSelect.addEventListener('change', () => setBoardGenerator(boardGeneratorSelect.value));
 }
 
 function setBoardGenerator(id) {
@@ -157,7 +168,7 @@ function setBoardGenerator(id) {
   if (id === settings.boardGenerator) return;
   settings.boardGenerator = id;
   saveSettings();
-  document.getElementById('board-generator-select').value = id;
+  syncGameChoice();
   newGame();
 }
 
@@ -351,15 +362,19 @@ function newGame(deal = true) {
   resultAnalysis.textContent = '';
   resultRanks.textContent = '';
   resultRanks.removeAttribute('aria-busy');
-  // A reached limit closes the board before modes that deal an already
-  // opened board (and start its clock) get to deal it.
+  // A reached limit or an infeasible generator closes the board before modes
+  // that deal an already opened board get to deal it.
   boardDealtClosed = deal && playDayStageNow() === 'closed';
+  const infeasible = deal && generatorAppliesToMode(settings.playMode)
+    ? BoardGenerators.infeasibleReason(gameGenerator, config.width, config.height, config.mines)
+    : null;
+  boardGeneratorBlocked = infeasible !== null;
   if (deal && !boardDealtClosed && Trial.isPlayMode(settings.playMode) && trialIsActive()) setupTrialBoard();
   else trialPresentation = null;
-  if (deal && !boardDealtClosed && pregenActive()) setupPregenBoard();
+  if (deal && !boardDealtClosed && pregenActive() && !boardGeneratorBlocked) setupPregenBoard();
   else pregenCurrent = null;
-  if (deal && boardLabActive()) buildLabBoard();
-  if (deal && endgameDrillActive()) setupEndgameDrill();
+  if (deal && !boardGeneratorBlocked && boardLabActive()) buildLabBoard();
+  if (deal && !boardGeneratorBlocked && endgameDrillActive()) setupEndgameDrill();
   else drillCurrent = null;
   document.title = 'Minesweeper - ' + playModeLabel();
   renderTrialChrome();
@@ -369,7 +384,7 @@ function newGame(deal = true) {
   renderPregenCharts();
   syncLabChrome();
   const canReuseSnapshot = placed !== null && !placed.snapshot.trialNoBoard
-    && !gameArea.classList.contains('trial-no-board') && boardLabPanel.hidden && coachBar.hidden
+    && !gameArea.classList.contains('trial-no-board') && boardLabPanel.hidden && !boardGeneratorBlocked && coachBar.hidden
     && modeOptions.hidden === modeOptionsWasHidden;
   syncGameSidebar(canReuseSnapshot ? placed.snapshot : null, canReuseSnapshot ? placed.deltaX : 0);
   if (topStage.dataset.detailsDock === 'below' && gameSidebar.style.marginTop !== '') {
@@ -434,7 +449,7 @@ function repaintRevealedCells() {
 }
 
 function revealCell(index) {
-  if (trialBlocksPlay() || playLimitBlocksStart()) return;
+  if (trialBlocksPlay() || playLimitBlocksStart() || boardGeneratorBlocked) return;
   const cell = cells[index];
   if (cell.revealed || cell.flagged) return;
 
@@ -589,7 +604,7 @@ function annotateLikelyMisclickDeath(evaluation) {
 
 // Returns whether the click changed anything (false on a revealed cell).
 function toggleFlag(index, evaluation) {
-  if (trialBlocksPlay() || playLimitBlocksStart()) return false;
+  if (trialBlocksPlay() || playLimitBlocksStart() || boardGeneratorBlocked) return false;
   const cell = cells[index];
   if (cell.revealed) return false;
   if (gameState === 'ready' && minesPlaced) {

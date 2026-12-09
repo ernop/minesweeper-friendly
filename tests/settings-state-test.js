@@ -258,7 +258,7 @@ const choices = {
   trialSpeedBucketMs: 375, resultView: 'scores',
   mineSize: 70, numberSize: 115,
   replayPosition: { endedAt: 12345, step: 7 },
-  panels: { boardPosition: true, states: true, importHistory: true, dataFormat: true,
+  panels: { boardPosition: true, states: true, generatorParams: true, importHistory: true, dataFormat: true,
     duringGame: false, gamePerformance: false, boardTraits: false, motionStats: true,
     resultAnalysis: false,
     sessionSummary: false, recentPlacements: false, gameStats: false, rankTables: false,

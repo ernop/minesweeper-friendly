@@ -69,8 +69,8 @@ discovered bug or gap awaiting action.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new
-  ranked board sizes, and trait-targeted generation (force/forbid `8`/`7`/max
-  number, target island count, largest island, or zero count).
+  ranked board sizes, and remaining trait-targeted generation (forbid `8`/`7` or
+  cap max number, target island count, largest island, or zero count).
 - **mapped** — **Solver-aware modes & rules:**
   - **Kaboom:** unfixed mines; unforced guesses kill, forced guesses survive.
   - **Guardian Angel family expansion:** evaluate unpinned groups, unevenly

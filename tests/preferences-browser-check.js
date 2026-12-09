@@ -60,32 +60,74 @@ const { chromium } = require(process.argv[2]);
   assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, config]),
     ['custom', 'trial', { width: 18, height: 10, mines: 25 }], 'switching mode keeps Custom size');
   assert.equal(await page.locator('#board-generator').isVisible(), false, 'trials build their boards with the default generator');
+  assert.equal(await page.evaluate(() => gameGenerator.id), 'uniform');
   await page.selectOption('#play-mode-select', 'standard');
-  await page.evaluate(() => updateSettings({ boardGenerator: 'pink-noise' }));
   await page.locator('[data-difficulty="beginner"]').click();
+  assert.equal(await page.locator('#mode-options').isVisible(), false, 'Beginner Normal Default hides mode options');
+  assert.equal(await page.locator('#board-generator').isVisible(), true, 'Generator menu stays available on Beginner');
+  await page.selectOption('#board-generator-select', 'pink-noise');
   assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, gameGenerator.id, config]),
-    ['beginner', 'standard', 'uniform', { width: 9, height: 9, mines: 10 }],
-    'preset size in Normal uses the uniform generator');
-  assert.equal(await page.locator('#mode-options').isVisible(), false);
-  assert.equal(await page.locator('#play-mode-select').inputValue(), 'standard');
+    ['beginner', 'standard', 'pink-noise', { width: 9, height: 9, mines: 10 }],
+    'Beginner Normal plays with the chosen generator');
+  assert.equal(await page.locator('#mode-options').isVisible(), true, 'non-default generator shows play controls');
+  assert.equal(await page.locator('#generator-play-controls').isVisible(), true);
+  assert.equal(await page.locator('#generator-param-summary').isVisible(), true);
+  assert.equal(await page.locator('#generator-tune-btn').isVisible(), true);
+  await page.locator('#generator-tune-btn').click();
+  assert.equal(await page.locator('#board-lab-panel').isVisible(), true, 'tune opens sliders in play mode');
+  assert.equal(await page.locator('#generator-param-summary').isVisible(), false, 'summary hides while sliders are open');
+  await page.reload(); await page.waitForFunction(() => preferenceUIReady);
+  assert.equal(await page.locator('#board-lab-panel').isVisible(), true, 'tune state persists across reload');
+  await page.locator('#board-lab-panel input[type="range"]').first().fill('2');
+  await page.locator('#board-lab-panel input[type="range"]').first().dispatchEvent('input');
+  assert.equal(await page.evaluate(() => gameGenerator.params.alpha), 2);
+  await page.locator('#generator-tune-btn').click();
+  assert.equal(await page.locator('#board-lab-panel').isVisible(), false);
+  await page.locator('#generator-lab-btn').click();
+  assert.deepEqual(await page.evaluate(() => [settings.playMode, gameState, gameGenerator.id]),
+    ['board-lab', 'lab', 'pink-noise'], 'preview solved enters Board lab on the same size and generator');
+  assert.equal(await page.locator('#board-lab-play').isVisible(), true);
+  await page.locator('#board-position-done').click();
+  await page.locator('#board-lab-play').click();
+  assert.deepEqual(await page.evaluate(() => [settings.playMode, gameState, gameGenerator.id]),
+    ['standard', 'ready', 'pink-noise'], 'play boards like this returns to Normal play');
+  await page.locator('#board .cell').first().click();
+  assert(await page.evaluate(() => revealedCount > 0), 'returned board plays immediately');
+
+  // Weird normal seed generator on Expert: click reveals a playable board containing an 8.
+  await page.locator('[data-difficulty="expert"]').click();
+  await page.selectOption('#board-generator-select', 'weird-8');
+  assert.equal(await page.locator('#generator-tune-btn').isVisible(), false, 'weird-8 has no parameters');
+  await page.locator('#board .cell').first().click();
+  const hasEight = await page.evaluate(() => cells.some((c) => !c.mine && c.adjacent === 8));
+  assert.equal(hasEight, true, 'weird-8 Expert board contains an 8');
+
+  // Infeasible size + generator shows inline alert with recovery buttons and blocks clicks.
+  await page.locator('[data-difficulty="custom"]').click();
+  await page.locator('#custom-width').fill('8');
+  await page.locator('#custom-height').fill('1');
+  await page.locator('#custom-mines').fill('1');
+  await page.locator('#custom-form button').click();
+  assert.equal(await page.locator('#generator-notice').isVisible(), true, 'infeasible size shows inline alert');
+  await page.locator('#board .cell').first().click();
+  assert.equal(await page.evaluate(() => revealedCount), 0, 'infeasible board blocks clicks');
+  await page.locator('#generator-notice button', { hasText: 'use Default' }).click();
+  assert.equal(await page.locator('#generator-notice').isVisible(), false);
+  assert.equal(await page.evaluate(() => gameGenerator.id), 'uniform');
+
   await page.selectOption('#play-mode-select', 'mine-marking');
-  assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, gameGenerator.id, config]),
-    ['beginner', 'mine-marking', 'uniform', { width: 9, height: 9, mines: 10 }],
-    'switching to Mine-marking keeps Beginner size and uniform generator');
-  assert.equal(await page.locator('#mode-options').isVisible(), false, 'Beginner Mine-marking shows no extra options');
+  await page.selectOption('#board-generator-select', 'pink-noise');
   await page.locator('[data-difficulty="intermediate"]').click();
-  assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, config]),
-    ['intermediate', 'mine-marking', { width: 16, height: 16, mines: 40 }],
-    'switching size keeps Mine-marking mode');
+  assert.deepEqual(await page.evaluate(() => [settings.difficulty, settings.playMode, gameGenerator.id, config]),
+    ['intermediate', 'mine-marking', 'pink-noise', { width: 16, height: 16, mines: 40 }],
+    'size, mode, and generator stay orthogonal');
   await page.selectOption('#play-mode-select', 'board-lab');
-  assert.equal(await page.locator('#mode-options').isVisible(), true, 'Board lab shows generator in mode options');
+  assert.equal(await page.locator('#board-generator').isVisible(), true);
   assert.equal(await page.locator('#custom-form').isVisible(), false, 'Board lab on Intermediate keeps custom dimensions hidden');
-  assert.equal(await page.locator('#board-generator').isVisible(), true, 'Board lab offers the generator on any size');
-  assert.equal(await page.evaluate(() => gameGenerator.id), 'pink-noise');
   await page.locator('[data-difficulty="beginner"]').click();
   await page.selectOption('#play-mode-select', 'standard');
-  await page.evaluate(() => updateSettings({ boardGenerator: 'uniform' }));
-  console.log('Size tabs and play mode menu work orthogonally');
+  await page.selectOption('#board-generator-select', 'uniform');
+  console.log('Size tabs, play mode menu, and generator menu work orthogonally');
   await page.goto('http://127.0.0.1:8099/settings.html');
   await page.waitForFunction(()=>settings !== null);
   assert.equal(await page.locator('[data-setting="guardianAngel"]').count(), 1, 'global gameplay setting stays on settings.html');

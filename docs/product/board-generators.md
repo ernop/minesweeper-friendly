@@ -6,17 +6,28 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 
 The board generator (`generators.js`) is the mine-placement algorithm — a third uniqueifier beside board dimensions and play mode.
 
-- **Preset sizes stay default:** Beginner, Intermediate, and Expert always use the default `uniform` generator outside `Board lab` and never show a Generator menu during play.
-- **Shown only where applicable:** the `Generator` menu sits in `#mode-options` strictly for `Custom`-sized boards in generator-applicable modes (`Normal`, `3BV countdown`, `Angelic`, `Mine-marking`, `Endgame drill`, `Coach:*`) and for `Board lab` on any size. It is omitted (never silently ignored) in fixed-identity Trial modes ([Board and layout](board-and-layout.md#navigation-and-progressive-disclosure)).
+- **Available across all board sizes:** `Beginner`, `Intermediate`, `Expert`, and `Custom` all play with the active generator in every generator-applicable mode (`Normal`, `3BV countdown`, `Angelic`, `Mine-marking`, `Endgame drill`, `Coach:*`, and `Board lab`). Only fixed-identity Trial modes omit it and always deal `uniform` boards.
+- **Top-level menu & in-play controls:** the `Generator` dropdown sits directly in `#difficulty-tabs` beside the play-mode menu (grouped into `Default`, `Patterns & noise`, and `Weird normal seeds`) and bolds when non-default. Selecting a non-default generator during play displays `#generator-play-controls` in `#mode-options` with a compact summary of its active parameters, a `tune` button that opens/closes the parameter sliders directly above the board without losing play state, and `preview solved` to inspect solved example boards in `Board lab` (`play boards like this` inside `Board lab` returns straight to the playable mode).
+- **Infeasible combinations fail visibly:** when a generator's constraints cannot fit the chosen dimensions or mine count (for example, `Weird: an 8` on an `8x1` board), the board does not deal or silently fall back to `uniform`; an inline alert names the block and provides one-click recovery buttons (`use Default` and `switch to Beginner`).
 
 ## Generators
 
-- **`uniform` (Default):** Fisher–Yates uniform placement (every valid first-click-safe layout equally likely).
-- **`pink-noise`:** fractal octave-summed value-noise field ($1 / f^\alpha$), weighted sampling without replacement ($\exp(\text{contrast} \times z)$). Parameters: spectral exponent `alpha` (`0` white, `1` pink, `2` red/brown), feature size `scale`, `contrast`, and anisotropy `stretch` ($\log_2(x/y)$). Produces dense mine clumps and open plains.
-- **`blue-noise`:** Mitchell's best-candidate sampling auditioning `spread` candidates per mine and taking the farthest from placed mines (`1` = uniform; higher = evenly spaced with few adjacent pairs).
-- **`green-noise`:** single mid-frequency band-pass octave producing characteristic-sized clumps with even inter-clump spacing. Parameters: clump spacing and `contrast`.
-- **`stippled`:** smooth red-noise density field sampled via best-candidate scored by `nearest-distance × local density`. Parameters: density feature size, density range (`0` = pure blue noise), and evenness.
-- **`letterforms`:** places mines along seeded random uppercase `5 × 7` pixel letters across horizontal slots. Parameters: `letters` (`1–6`) and stroke `contrast`.
+- **`uniform` (`Default`):** Fisher–Yates uniform placement (every valid first-click-safe layout equally likely).
+- **Patterns & noise:**
+  - **`pink-noise`:** fractal octave-summed value-noise field ($1 / f^\alpha$), weighted sampling without replacement ($\exp(\text{contrast} \times z)$). Parameters: spectral exponent `alpha` (`0` white, `1` pink, `2` red/brown), feature size `scale`, `contrast`, and anisotropy `stretch` ($\log_2(x/y)$). Produces dense mine clumps and open plains.
+  - **`blue-noise`:** Mitchell's best-candidate sampling auditioning `spread` candidates per mine and taking the farthest from placed mines (`1` = uniform; higher = evenly spaced with few adjacent pairs).
+  - **`green-noise`:** single mid-frequency band-pass octave producing characteristic-sized clumps with even inter-clump spacing. Parameters: clump spacing and `contrast`.
+  - **`stippled`:** smooth red-noise density field sampled via best-candidate scored by `nearest-distance × local density`. Parameters: density feature size, density range (`0` = pure blue noise), and evenness.
+  - **`letterforms`:** places mines along seeded random uppercase `5 × 7` pixel letters across horizontal slots. Parameters: `letters` (`1–6`) and stroke `contrast`.
+- **Weird normal seeds:** exact conditional-uniform draws from standard first-click-safe layouts that happen to exhibit rare extreme shapes or imbalances:
+  - **`weird-8` (`Weird: an 8`):** conditioned on having at least one `8`.
+  - **`weird-7` (`Weird: a 7`):** conditioned on having at least one `7`.
+  - **`weird-multi-7` (`Weird: 2+ 7s`):** conditioned on having at least two `7`s.
+  - **`weird-one-side` (`Weird: one side`):** conditioned on one side (`left`, `right`, `top`, or `bottom`) holding an unusually high share of mines (`imbalance` parameter, `2–6` SDs, default `3.5`).
+  - **`weird-one-corner` (`Weird: one corner`):** conditioned on one corner quadrant holding an unusually high share of mines (`imbalance` parameter).
+  - **`weird-sparse-corner` (`Weird: sparse corner`):** conditioned on one corner quadrant holding unusually few mines (`imbalance` parameter).
+  - **`weird-center` (`Weird: center-heavy`):** conditioned on the center half-area ellipse holding an unusually high share of mines (`imbalance` parameter).
+  - **`weird-edges` (`Weird: edge-heavy`):** conditioned on the outer half-area ring holding an unusually high share of mines (`imbalance` parameter).
 - **Removed generator (`patriotic`):** retired on `2026-08-30`; stored settings naming it fall back to `uniform` through normal schema validation, and old `+patriotic(...)` keys remain unreachable.
 
 ## Top score keys

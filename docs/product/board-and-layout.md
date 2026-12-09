@@ -42,8 +42,8 @@ Every visual preference saves automatically, travels with preference exports, an
 
 ## Navigation and progressive disclosure
 
-- **Orthogonal size and mode controls, zero clutter for normal play:** four size links (`Beginner`, `Intermediate`, `Expert`, `Custom`) sit beside one flat play-mode dropdown (default `Normal`, bolded when an alternate mode is active). Size and mode change independently, and `Beginner`/`Intermediate`/`Expert` show zero extra setup controls above the board in `Normal`, `Angelic`, `Mine-marking`, or `Coach:*` modes.
-- **Conditional `#mode-options` row:** `Custom` dimensions (`#custom-form`), `Generator` selection (`Custom` size outside Trial modes, or `Board lab` on any size), and active mode progress readouts appear cleanly in a single row directly beneath the mode bar only when needed.
+- **Orthogonal size, mode, and generator controls, zero clutter for normal play:** four size links (`Beginner`, `Intermediate`, `Expert`, `Custom`) sit beside the flat play-mode dropdown (default `Normal`, bolded when an alternate mode is active) and the `Generator` dropdown (default `Default`, bolded when non-default, hidden in Trial modes). Size, mode, and generator change independently, and `Beginner`/`Intermediate`/`Expert` show zero extra setup rows above the board in `Normal`, `Angelic`, `Mine-marking`, or `Coach:*` modes with `Default` generation.
+- **Conditional `#mode-options` row:** `Custom` dimensions (`#custom-form`), non-default generator play controls (`#generator-play-controls`: parameter summary, `tune`, and `preview solved`), and active mode progress readouts appear cleanly in a single row directly beneath the mode bar only when needed.
 - **Clear role separation:**
   - **Top bar:** live play context (player state tags and popover editor, score-list access, live daily-limit usage once limits are configured, and entry to Daily limits and Settings).
   - **Page-foot settings row:** global per-session and display preferences (`session` window, Zoom, board `position`, pixel ratio, and local `configure results` dialog opener), cleanly grouped without mixing in per-mode options.

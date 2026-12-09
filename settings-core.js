@@ -339,7 +339,7 @@ const REPLAY_OVERLAY_DEFAULTS = {
   moves: true, mines: true, probs: false, pointless: false, purposeful: false, movement: false,
 };
 const PANEL_OPEN_DEFAULTS = {
-  boardPosition: false, states: false,
+  boardPosition: false, states: false, generatorParams: false,
   importHistory: false, dataFormat: false,
   duringGame: true, gamePerformance: true, boardTraits: true, motionStats: false,
   resultAnalysis: true,
@@ -745,7 +745,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => typeof v === 'string' && BoardGenerators.SPECS.some((g) => g.id === v),
     group: 'gameplay',
     label: 'board generator',
-    describe: 'the mine-placement algorithm for Custom-sized boards and Board lab, chosen with the Generator menu in the mode options row above the board (Beginner, Intermediate, and Expert use the default uniform generator outside Board lab); each generator + parameter combination keeps its own top score lists',
+    describe: 'the mine-placement algorithm across all board sizes outside Trials, chosen from the Generator menu beside the play mode; each generator + parameter combination keeps its own top score lists',
     control: 'none',
   },
   {
@@ -754,7 +754,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => BoardGenerators.validParamsBlock(v),
     group: 'gameplay',
     label: 'board generator parameters',
-    describe: 'per-generator parameter overrides (an absent parameter means its default), adjusted with the Board lab\u2019s sliders',
+    describe: 'per-generator parameter overrides (an absent parameter means its default), adjusted with tune during play or Board lab\u2019s sliders',
     control: 'none',
   },
   {

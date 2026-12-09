@@ -178,6 +178,7 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
   finalTimeMs = record.timeMs;
   gameSeed = record.seed;
   gameGenerator = record.generator || BoardGenerators.uniformGenerator();
+  boardGeneratorBlocked = false;
   flagsCount = cells.filter((c) => c.flagged).length;
   revealedCount = cells.filter((c) => c.revealed).length;
   const merged = storedMergedObservations(stored);

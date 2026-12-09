@@ -108,6 +108,8 @@ buildFormatPanel();
 
 async function init() {
   config = boardFromPreferences();
+  lastPlayableMode = (settings.playMode !== 'board-lab' && generatorAppliesToMode(settings.playMode))
+    ? settings.playMode : 'standard';
   for (const field of ['width', 'height', 'mines']) {
     document.getElementById('custom-' + field).value = settings.customBoardDraft[field];
   }
