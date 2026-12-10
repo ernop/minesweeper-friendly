@@ -109,3 +109,18 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `game/results.js`) as `'flag-wrong'`. `guardianAngelAppliesToMode` and
   `guessLedgerAppliesTo` include `mine-marking` for plain reveals.
   `node tests/mine-marking-test.js`.
+- LAN Co-op mode (`coop`): authoritative room/board state lives in Node-only
+  `coop-room.js` (`CoopRoomManager`, reusing `rng.js`, `generators.js`,
+  `guardian-angel.js`, `solver.js`, and `pregen.js`; never added to
+  `deploy/runtime-files.json`). `coop-server.js` serves static runtime files
+  plus `/api/coop/info` and RFC 6455 WebSocket `/api/coop/ws` with zero npm
+  dependencies and a loopback/RFC1918 `Host` + `Origin` guard. Client logic
+  lives in `game/coop.js` (`coopActive` in `game/play-modes.js`, hooks in
+  `play.js`, `controls.js`, `layout.js`, `main.js`, and `preferences-game.js`).
+  `applyReveal` guards simultaneous opening clicks (`seenSeq === 0` while
+  `board.seq > 0` and `playing`) as `stale-start` no-ops; `applyFlag` takes
+  explicit boolean `flagged` intent; `newBoard` guards duplicate restarts via
+  `seenGameNumber`; room Guardian Angel toggles live solely on server room
+  state without mutating `settings.guardianAngel`. Verified by
+  `tests/coop-room-test.js`, `tests/coop-server-test.js`, and
+  `tests/coop-browser-check.js`.

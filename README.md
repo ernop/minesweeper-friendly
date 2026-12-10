@@ -15,7 +15,8 @@ and keeps the latest completed run highlighted in light blue; it never adds
 a distracting second live clock.
 Beginner, Intermediate, Expert, and Custom select the board size independently,
 the play-mode menu beside them defaults to Normal (including Mine-marking,
-Angelic, 3BV countdown, Endgame drill, Coach modes, Trials, and Board lab), and
+LAN Co-op, Angelic, 3BV countdown, Endgame drill, Coach modes, Trials, and
+Board lab), and
 the Generator menu selects Default, pattern/noise generators, or exact
 conditional-uniform weird normal seeds (such as boards guaranteed to have an 8,
 two 7s, or extreme side/corner/center/edge mine imbalance) across all board
@@ -79,15 +80,13 @@ before 2 minutes of play that day
 
 ## Run
 
-No dependencies, no build step. Open `index.html` in a browser, or:
+No dependencies, no build step. Open `index.html` in a browser, or run the local server (which also powers `LAN Co-op` over WebSockets):
 
 ```bash
-python3 -m http.server 8018 --bind 127.0.0.1
+node coop-server.js --bind 0.0.0.0 --port 8018
 ```
 
-Then open exactly **http://127.0.0.1:8018/**. This is the canonical local
-play origin: IndexedDB scores are origin-scoped, so `localhost:8018` or any
-other host/port has separate history and must not be substituted.
+Then open **http://127.0.0.1:8018/** locally (preserving your IndexedDB history origin), and share the room's `http://<LAN-IP>:8018/?coop=CODE` link with teammates on your local network. For static solo testing without co-op, `python3 -m http.server 8018 --bind 127.0.0.1` also serves all solo modes.
 
 ### Persistent local server (Linux)
 
@@ -96,7 +95,7 @@ above. It starts at boot, keeps running after logout, and restarts two seconds
 after the server exits. User lingering is already enabled on this machine.
 
 The [user unit](systemd/minesweeper-friendly.service) expects the checkout at
-`~/proj/minesweeper-friendly` and Python at `/usr/bin/python3`. Install it with:
+`~/proj/minesweeper-friendly` and Node.js at `/usr/bin/node`. Install it with:
 
 ```bash
 mkdir -p ~/.config/systemd/user

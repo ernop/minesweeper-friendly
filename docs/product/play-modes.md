@@ -29,6 +29,14 @@ An auto-opening variant centered on marking mines: any revealed number that alre
 - Players can flag mines (right click) or click squares directly (left click), and unflagging an overflagged number down to its count opens its remaining neighbors immediately.
 - Flag-triggered auto-opens act as chords (without adding extra player click counts) and open a mine immediately if any surrounding flag is wrong; plain left clicks keep standard Guardian Angel and guess-ledger behavior.
 
+### LAN Co-op (`coop`)
+Simultaneous cooperative play on one shared board over the local network, backed by the local Node server (`coop-server.js` + `coop-room.js`).
+
+- **Room lobby and join links:** Players create a 4-character room, join an open room on the local server, or open a direct `?coop=CODE` link. Board dimensions, generator (and parameters), and Guardian Angel apply to the shared board; personal visual settings (`Zoom`, number/flag/mine style, board position) stay per player.
+- **Simultaneous concurrency:** Any teammate can reveal, flag, or chord at the same time. Lagging opening clicks from a simultaneous start become harmless no-ops rather than hitting mines, flags use explicit set/clear intent so concurrent marks never double-toggle away, and any player can chord off any teammate's flags (attributing both the chord actor and wrong-flag owners on loss). Mid-game restarts (`Space` or dove click) require a second confirmation press within `2.5 s`.
+- **Live presence and isolation:** Teammate cursors render in normalized board coordinates regardless of each player's Zoom; recent teammate actions highlight briefly on the board, and flags carry an owner color badge. Co-op games do not mix into solo IndexedDB history, traces, or daily play limits — team stats, per-player opened shares, and room session history live in the room.
+- **Static hosting boundary:** On static origins without a local server (`https://minesweeper-friendly.fuseki.net/`), solo modes make zero co-op network calls; choosing `LAN Co-op` surfaces an inline local-server instruction and a `Back to Normal` action.
+
 ### Endgame drill (`endgame-drill`)
 Fast, repeatable pure-deduction training on realistic late-game remnants (`endgame.js`).
 

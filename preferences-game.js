@@ -135,7 +135,7 @@ function savedResultToShow() {
     }
   }
   const endedAt = settings.replayPosition.endedAt;
-  if (settings.resultView === 'scores' || endedAt === null || trialIsActive() || boardLabActive()) return null;
+  if (settings.resultView === 'scores' || endedAt === null || trialIsActive() || boardLabActive() || coopActive()) return null;
   // Before the first board froze its generator, the chosen mode's history.
   const key = topScoreKeyOf(config, settings.playMode, activeGenerator());
   const record = (history[key] || []).find((r) => r.endedAt === endedAt);
@@ -148,6 +148,7 @@ function savedResultToShow() {
 
 // `record` is savedResultToShow's; init dealt no board when it is a game.
 async function restorePreferredResult(record) {
+  if (urlReplayRequest === null && coopActive()) return;
   if (urlReplayRequest === null && settings.resultView === 'scores') {
     restoredAnalysisReady = Promise.resolve(showScoresForCurrentMode());
     return;

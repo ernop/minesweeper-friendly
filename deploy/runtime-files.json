@@ -19,6 +19,7 @@
   "game/charts.js",
   "game/coach.js",
   "game/controls.js",
+  "game/coop.js",
   "game/core.js",
   "game/during-game-chart.js",
   "game/evaluation.js",

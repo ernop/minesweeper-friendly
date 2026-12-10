@@ -74,6 +74,7 @@ body {
 #page-layout[data-left-dock="true"] #page-head,
 #page-layout[data-left-dock="true"] #mode-options,
 #page-layout[data-left-dock="true"] #coach-bar,
+#page-layout[data-left-dock="true"] #coop-bar,
 #page-layout[data-left-dock="true"] #board-lab-panel {
   align-self: stretch;
   width: auto;
@@ -1173,7 +1174,8 @@ main {
 
 /*-------GAME FRAME (classic chrome)-------*/
 
-body.trial-offboard #game-frame {
+body.trial-offboard #game-frame,
+body.coop-offboard #game-frame {
   display: none !important;
 }
 
@@ -1252,6 +1254,7 @@ body.trial-offboard #game-frame {
 .game-booting #difficulty-tabs,
 .game-booting #mode-options,
 .game-booting #coach-bar,
+.game-booting #coop-bar,
 .game-booting #top-right,
 .game-booting #game-frame,
 .game-booting #scores-nav,
@@ -1662,7 +1665,8 @@ body.trial-offboard #game-frame {
   outline-offset: 3px;
 }
 
-#game-area.trial-no-board {
+#game-area.trial-no-board,
+#game-area.coop-no-board {
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -5006,6 +5010,292 @@ body.vigilance-running #self-check-header {
 }
 @media (max-width: 720px) {
   #results-config-groups { grid-template-columns: 1fr; }
+}
+
+/*-------LAN CO-OP-------*/
+
+#coop-bar[hidden],
+#coop-lobby[hidden] { display: none; }
+
+#coop-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: #000000;
+  font-size: 12px;
+}
+
+#coop-controls,
+#coop-roster {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.coop-room-code {
+  font-weight: bold;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.coop-share-url {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+
+.coop-inline-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.coop-inline-name input,
+#coop-lobby input[type="text"] {
+  padding: 2px 6px;
+  border: 1px solid #c5d0da;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #000000;
+  font: 12px Arial, Helvetica, sans-serif;
+}
+
+.coop-inline-name input {
+  width: 11ch;
+  font-size: 11px;
+}
+
+.coop-player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid #d5dfe8;
+  border-radius: 999px;
+  background: #f7f9fb;
+  color: #000000;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-player-chip.coop-self {
+  border-color: #1f5f8b;
+  background: #dcebf7;
+  font-weight: bold;
+}
+
+.coop-dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--coop-color, #1976d2);
+  border: 1px solid #000000;
+}
+
+/* Fixed line height prevents live room messages from shifting the board. */
+#coop-live-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 18px;
+  line-height: 18px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+#coop-live-status.coop-status-error {
+  color: #9b0000;
+}
+
+#coop-lobby {
+  width: min(100%, 34em);
+  margin: 28px auto 16px;
+  padding: 16px 20px;
+  border: 1px solid #c5d0da;
+  border-radius: 5px;
+  background: #f7f9fb;
+  color: #000000;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.coop-lobby-head {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.coop-lobby-lead {
+  margin: 0 0 12px;
+}
+
+.coop-lobby-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid #d5dfe8;
+}
+
+.coop-lobby-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.coop-lobby-code-block {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border: 1px solid #c5d0da;
+  border-radius: 3px;
+  background: #ffffff;
+  font-family: monospace;
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+.coop-room-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.coop-room-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid #d5dfe8;
+  border-radius: 4px;
+  background: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.coop-room-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.coop-lobby-status {
+  margin: 8px 0 0;
+  font-weight: bold;
+  color: #9b0000;
+}
+
+#coop-cursors {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 6;
+}
+
+.coop-cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.coop-cursor svg {
+  width: 14px;
+  height: 16px;
+  display: block;
+}
+
+.coop-cursor-label {
+  padding: 1px 5px;
+  border: 1px solid #000000;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #000000;
+  font: bold 10px/1.2 Arial, Helvetica, sans-serif;
+  white-space: nowrap;
+}
+
+.cell.coop-pulse {
+  box-shadow: inset 0 0 0 2.5px var(--coop-actor-color, #1976d2);
+}
+
+.cell.hidden.coop-flag-owned::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--coop-flag-color, #1976d2);
+  border: 1px solid #ffffff;
+  pointer-events: none;
+}
+
+.coop-result-block {
+  margin-bottom: 10px;
+}
+
+.coop-result-title {
+  margin: 0 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid #000000;
+  font-size: 13px;
+  font-weight: bold;
+  color: #000000;
+}
+
+.coop-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #000000;
+}
+
+.coop-table th,
+.coop-table td {
+  padding: 3px 8px 3px 4px;
+  border-bottom: 1px solid #e2e8ee;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.coop-table th.num,
+.coop-table td.num {
+  text-align: right;
+}
+
+.coop-table tr.coop-row-latest td {
+  background: var(--this-game);
+  font-weight: bold;
+}
+
+.coop-table tr.coop-row-loss td.coop-outcome-cell {
+  color: #9b0000;
+  font-weight: bold;
+}
+
+.coop-table tr.coop-row-win td.coop-outcome-cell {
+  color: #1b5e20;
+  font-weight: bold;
 }
 
 /* The error bar (page-errors.js): fixed to the window's foot, so showing it

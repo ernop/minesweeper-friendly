@@ -163,7 +163,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261209-playable-weird-generators');
+  const worker = new Worker('training-worker.js?v=20261209-lan-coop');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

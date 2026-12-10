@@ -165,6 +165,11 @@ function buildBoardGeneratorSwitcher() {
 
 function setBoardGenerator(id) {
   BoardGenerators.byId(id); // throws on an unknown id
+  if (coopActive() && coopInRoom()) {
+    const gen = { id, params: BoardGenerators.paramsFrom(id, settings.boardGeneratorParams[id]) };
+    coopSendConfigureFromUI(config, gen);
+    return;
+  }
   if (id === settings.boardGenerator) return;
   settings.boardGenerator = id;
   saveSettings();
@@ -268,6 +273,11 @@ function newGame(deal = true) {
   // Preserve the just-finished game's mutable state if a programmatic restart
   // arrives in the brief post-paint finalization window.
   flushPendingResult();
+  if (coopActive()) {
+    playSpanEnd('restarted');
+    coopOnNewGame();
+    return;
+  }
   rememberPreference('resultView', 'game');
   rememberPreference('reviewList', null);
   rememberPreference('replayPosition', { endedAt: null, step: 0 });
@@ -384,7 +394,8 @@ function newGame(deal = true) {
   renderPregenCharts();
   syncLabChrome();
   const canReuseSnapshot = placed !== null && !placed.snapshot.trialNoBoard
-    && !gameArea.classList.contains('trial-no-board') && boardLabPanel.hidden && !boardGeneratorBlocked && coachBar.hidden
+    && !gameArea.classList.contains('trial-no-board') && !gameArea.classList.contains('coop-no-board')
+    && boardLabPanel.hidden && !boardGeneratorBlocked && coachBar.hidden && coopBar.hidden
     && modeOptions.hidden === modeOptionsWasHidden;
   syncGameSidebar(canReuseSnapshot ? placed.snapshot : null, canReuseSnapshot ? placed.deltaX : 0);
   if (topStage.dataset.detailsDock === 'below' && gameSidebar.style.marginTop !== '') {
@@ -436,6 +447,7 @@ function updateCell(i) {
   } else {
     el.className = 'cell hidden';
     el.innerHTML = cell.flagged ? chosenFlagSvg() : '';
+    if (coopActive()) coopSyncFlagOwnerClass(i);
   }
 }
 

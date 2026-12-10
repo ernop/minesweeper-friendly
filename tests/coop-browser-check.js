@@ -1,0 +1,261 @@
+'use strict';
+// Two-player LAN Co-op browser verification on http://127.0.0.1:8099/
+// plus static-hosting unavailability check.
+// Usage: node tests/coop-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE
+
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs');
+const path = require('node:path');
+const { chromium } = require(process.argv[2]);
+const { createCoopServer } = require('../coop-server.js');
+
+const ROOT = path.resolve(__dirname, '..');
+
+function startStaticFallbackServer() {
+  const mime = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.json': 'application/json; charset=utf-8',
+  };
+  const srv = http.createServer((req, res) => {
+    const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
+    if (pathname.startsWith('/api/')) {
+      res.writeHead(404, { 'Content-Type': 'text/html' });
+      res.end('<html><body>404 Not Found</body></html>');
+      return;
+    }
+    const rel = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    const full = path.join(ROOT, rel);
+    if (!fs.existsSync(full) || !fs.statSync(full).isFile()) {
+      res.writeHead(404);
+      res.end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': mime[path.extname(full)] || 'application/octet-stream' });
+    fs.createReadStream(full).pipe(res);
+  });
+  return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve(srv)));
+}
+
+async function ensureCoop8099() {
+  const { server } = createCoopServer({ bind: '127.0.0.1', port: 8099 });
+  const started = await new Promise((resolve, reject) => {
+    server.once('error', (err) => {
+      if (err.code === 'EADDRINUSE') resolve(false);
+      else reject(err);
+    });
+    server.listen(8099, '127.0.0.1', () => resolve(true));
+  });
+  return started ? server : null;
+}
+
+(async () => {
+  const own8099 = await ensureCoop8099();
+  const staticSrv = await startStaticFallbackServer();
+  const staticPort = staticSrv.address().port;
+  const browser = await chromium.launch({
+    executablePath: process.argv[3],
+    headless: true,
+    args: ['--no-sandbox'],
+  });
+
+  try {
+    // 1. Static server (no co-op API): clean inline recovery + zero pageerrors
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(`http://127.0.0.1:${staticPort}/`);
+      await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      await page.selectOption('#play-mode-select', 'coop');
+      await page.waitForFunction(() => document.getElementById('coop-lobby').innerText.includes('node coop-server.js'));
+      assert.equal(await page.locator('#coop-lobby').innerText().then((t) => t.includes('LAN Co-op requires the local Minesweeper server')), true);
+      await page.locator('#coop-lobby button', { hasText: 'Back to Normal' }).click();
+      await page.waitForFunction(() => settings.playMode === 'standard' && document.getElementById('game-frame').hidden === false);
+      await page.locator('#board .cell').first().click();
+      assert(await page.evaluate(() => revealedCount > 0));
+      assert.deepEqual(errors, []);
+      await ctx.close();
+      console.log('Static-hosting unavailable recovery verified');
+    }
+
+    // 2. Two-player real co-op flow on http://127.0.0.1:8099/
+    const ctx1 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const p1 = await ctx1.newPage();
+    const p2 = await ctx2.newPage();
+    const errors1 = [];
+    const errors2 = [];
+    p1.on('pageerror', (e) => errors1.push(e.message));
+    p2.on('pageerror', (e) => errors2.push(e.message));
+
+    await p1.goto('http://127.0.0.1:8099/');
+    await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+    await p1.selectOption('#play-mode-select', 'coop');
+    await p1.waitForSelector('#coop-create-btn');
+    await p1.fill('#coop-name-input', 'Alice');
+    await p1.click('#coop-create-btn');
+    await p1.waitForFunction(() => coopInRoom() && document.querySelectorAll('#board .cell').length === 81);
+
+    const code = await p1.evaluate(() => coopRoom.code);
+    assert.match(code, /^[A-Z2-9]{4}$/);
+    assert.equal(await p1.evaluate(() => new URLSearchParams(location.search).get('coop')), code);
+
+    // Switch room to Custom 8x2 with 1 mine
+    await p1.click('[data-difficulty="custom"]');
+    await p1.fill('#custom-width', '8');
+    await p1.fill('#custom-height', '2');
+    await p1.fill('#custom-mines', '1');
+    await p1.click('#custom-form button[type="submit"]');
+    await p1.waitForFunction(() => document.querySelectorAll('#board .cell').length === 16);
+
+    // Player 2 joins directly via ?coop=CODE link
+    await p2.goto(`http://127.0.0.1:8099/?coop=${code}`);
+    await p2.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady && coopInRoom());
+    await p2.waitForFunction(() => document.querySelectorAll('#board .cell').length === 16);
+    await p1.waitForFunction(() => document.querySelectorAll('#coop-roster .coop-player-chip').length === 2);
+    await p2.waitForFunction(() => document.querySelectorAll('#coop-roster .coop-player-chip').length === 2);
+
+    // Live cursor sync from p1 to p2
+    const b1 = await p1.locator('#board').boundingBox();
+    await p1.mouse.move(b1.x + 30, b1.y + 15);
+    await p2.waitForFunction(() => {
+      const cur = document.querySelector('#coop-cursors .coop-cursor');
+      return cur !== null && !cur.hidden && cur.innerText.includes('Alice');
+    });
+
+    // Typing name in #coop-inroom-name on p2 preserves focus across teammate click on p1
+    await p2.focus('#coop-inroom-name');
+    await p2.fill('#coop-inroom-name', '');
+    await p2.type('#coop-inroom-name', 'Bo');
+    await p1.locator('#board .cell').first().click();
+    await p2.waitForFunction(() => revealedCount > 0 && gameState === 'playing');
+    const focusedId = await p2.evaluate(() => document.activeElement && document.activeElement.id);
+    assert.equal(focusedId, 'coop-inroom-name', 'name input must keep focus when teammate opens cells');
+    await p2.type('#coop-inroom-name', 'b');
+    await p2.keyboard.press('Enter');
+    await p1.waitForFunction(() => document.getElementById('coop-roster').innerText.includes('Bob'));
+
+    // Right-click flag on p2 appears on p1 with owner badge
+    const hiddenCell = await p2.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
+    assert(hiddenCell >= 0);
+    await p2.locator('#board .cell').nth(hiddenCell).click({ button: 'right' });
+    await p1.waitForFunction((idx) => {
+      const el = document.querySelectorAll('#board .cell')[idx];
+      return cells[idx].flagged && el.classList.contains('coop-flag-owned');
+    }, hiddenCell);
+    await p2.locator('#board .cell').nth(hiddenCell).click({ button: 'right' });
+    await p1.waitForFunction((idx) => !cells[idx].flagged, hiddenCell);
+
+    // Mid-game Space requires two presses
+    await p1.keyboard.press('Space');
+    await p1.waitForFunction(() => document.getElementById('coop-live-status').innerText.includes('Press again to restart for everyone'));
+    assert.equal(await p1.evaluate(() => gameState), 'playing');
+
+    // Play current 8x2/1 game (Guardian Angel is on) to a win across both players
+    for (let step = 0; step < 30; step++) {
+      const state = await p1.evaluate(() => gameState);
+      if (state === 'won') break;
+      if (state === 'lost') {
+        await p1.locator('#face-button').click();
+        await p1.waitForFunction(() => gameState === 'ready');
+        await p2.waitForFunction(() => gameState === 'ready');
+        await p1.locator('#board .cell').first().click();
+        await p1.waitForFunction(() => gameState === 'playing' || gameState === 'won');
+        continue;
+      }
+      const nextTarget = await p1.evaluate(() => {
+        const covered = [];
+        for (let i = 0; i < cells.length; i++) if (!cells[i].revealed && !cells[i].flagged) covered.push(i);
+        if (covered.length === 0) return -1;
+        const view = {
+          width: config.width, height: config.height, mines: config.mines,
+          revealed: cells.map((c) => c.revealed),
+          adjacent: cells.map((c) => c.adjacent),
+        };
+        const res = Solver.classifyCells(view, covered);
+        const safeIdx = res.kinds.findIndex((k) => k === 'safe');
+        if (safeIdx >= 0) return covered[safeIdx];
+        const unkIdx = res.kinds.findIndex((k) => k === 'unknown');
+        if (unkIdx >= 0) return covered[unkIdx];
+        return -1;
+      });
+      if (nextTarget < 0) break;
+      const actor = step % 2 === 0 ? p1 : p2;
+      const seqBefore = await actor.evaluate(() => coopRoom.board.seq);
+      await actor.locator('#board .cell').nth(nextTarget).click();
+      await p1.waitForFunction((prev) => coopRoom.board.seq > prev || gameState !== 'playing', seqBefore);
+      await p2.waitForFunction((prev) => coopRoom.board.seq > prev || gameState !== 'playing', seqBefore);
+    }
+
+    assert.equal(await p1.evaluate(() => gameState), 'won');
+    assert.equal(await p2.evaluate(() => gameState), 'won');
+    // Unflagged mines stay covered on a win (no mine SVGs or mine-hit cells shown)
+    assert.equal(await p1.locator('#board .cell.mine-hit').count(), 0);
+    assert.equal(await p1.locator('#result-summary').innerText().then((t) => t.startsWith('Team win')), true);
+    assert.equal(await p2.locator('#result-stats').innerText().then((t) => t.includes('Bob')), true);
+    assert.equal(await p1.locator('#result-ranks .coop-row-latest').count(), 1);
+
+    // Start second game, disable Guardian Angel, and trigger a real loss
+    await p1.click('#coop-ga-btn');
+    await p1.waitForFunction(() => coopRoom.guardianAngel === false && gameState === 'ready');
+    await p2.waitForFunction(() => coopRoom.guardianAngel === false && gameState === 'ready');
+    await p1.locator('#board .cell').first().click();
+    await p1.waitForFunction(() => gameState !== 'ready');
+    for (let step = 0; step < 30; step++) {
+      const state = await p1.evaluate(() => gameState);
+      if (state === 'lost') break;
+      if (state === 'won') {
+        await p1.locator('#face-button').click();
+        await p1.waitForFunction(() => gameState === 'ready');
+        await p1.locator('#board .cell').first().click();
+        await p1.waitForFunction(() => gameState !== 'ready');
+        continue;
+      }
+      const nextTarget = await p2.evaluate(() => {
+        const covered = [];
+        for (let i = 0; i < cells.length; i++) if (!cells[i].revealed && !cells[i].flagged) covered.push(i);
+        const view = {
+          width: config.width, height: config.height, mines: config.mines,
+          revealed: cells.map((c) => c.revealed),
+          adjacent: cells.map((c) => c.adjacent),
+        };
+        const res = Solver.classifyCells(view, covered);
+        const mineIdx = res.kinds.findIndex((k) => k === 'mine');
+        if (mineIdx >= 0) return covered[mineIdx];
+        const unkIdx = res.kinds.findIndex((k) => k === 'unknown');
+        return unkIdx >= 0 ? covered[unkIdx] : covered[0];
+      });
+      await p2.locator('#board .cell').nth(nextTarget).click();
+      await p1.waitForFunction((idx) => cells[idx].revealed || gameState !== 'playing', nextTarget);
+      await p2.waitForFunction((idx) => cells[idx].revealed || gameState !== 'playing', nextTarget);
+    }
+    assert.equal(await p1.evaluate(() => gameState), 'lost');
+    assert.equal(await p2.evaluate(() => gameState), 'lost');
+    assert.equal(await p1.locator('#board .cell.mine-hit').count() >= 1, true);
+    assert.equal(await p2.locator('#result-summary').innerText().then((t) => t.startsWith('Team loss')), true);
+
+    // Leaving room returns p1 to lobby cleanly and promotes p2 to host
+    await p1.click('#coop-leave-btn');
+    await p1.waitForFunction(() => !coopInRoom() && document.getElementById('coop-lobby').hidden === false);
+    assert.equal(await p1.evaluate(() => new URLSearchParams(location.search).get('coop')), null);
+    await p2.waitForFunction(() => coopRoom.players.length === 1 && coopRoom.hostId === coopRoom.selfId);
+
+    assert.deepEqual(errors1, []);
+    assert.deepEqual(errors2, []);
+    await ctx1.close();
+    await ctx2.close();
+    console.log('coop-browser-check: two-player co-op flow passed');
+  } finally {
+    await browser.close();
+    await new Promise((resolve) => staticSrv.close(resolve));
+    if (own8099) await new Promise((resolve) => own8099.close(resolve));
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

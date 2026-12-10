@@ -244,11 +244,12 @@ function measureTopStage() {
   const pageLayoutTop = pageLayout.getBoundingClientRect().top + scrollY;
   const stageClientRect = topStage.getBoundingClientRect();
   const stageRect = boardPositionLayoutRect(stageClientRect, scrollX, scrollY, false);
-  const trialNoBoard = gameArea.classList.contains('trial-no-board');
+  const trialNoBoard = gameArea.classList.contains('trial-no-board')
+    || gameArea.classList.contains('coop-no-board');
   const frameClientRect = trialNoBoard ? null : gameFrame.getBoundingClientRect();
   const frameRect = frameClientRect === null ? null
     : boardPositionLayoutRect(frameClientRect, scrollX, scrollY, false);
-  const setupBottom = Math.max(...[pageHead, modeOptions, boardLabPanel]
+  const setupBottom = Math.max(...[pageHead, modeOptions, coopBar, boardLabPanel]
     .filter((row) => !row.hidden)
     .map((row) => row.getBoundingClientRect().bottom + scrollY));
   return { scrollX, scrollY, pageLayoutTop, stageClientRect, stageRect, trialNoBoard, frameClientRect, frameRect, setupBottom };
@@ -417,8 +418,11 @@ function detailsColumnFit(snapshot = null, deltaX = 0) {
   let boardLeft;
   let boardRight;
   let boardCenter;
-  if (gameArea.classList.contains('trial-no-board')) {
-    const trialRect = document.getElementById('trial-stage').getBoundingClientRect();
+  if (gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board')) {
+    const stageEl = gameArea.classList.contains('coop-no-board')
+      ? document.getElementById('coop-lobby')
+      : document.getElementById('trial-stage');
+    const trialRect = stageEl.getBoundingClientRect();
     const width = Math.max(trialRect.width, REPLAY_CONTROLS_MIN_WIDTH);
     boardCenter = stageRect.width / 2;
     boardLeft = boardCenter - width / 2;
@@ -608,7 +612,8 @@ function syncResultClearance(measuredSidebarHeight = null) {
     const lift = dock === 'left' ? appliedLeftDockLift : 0;
     const sidebarHeight = measuredSidebarHeight !== null ? measuredSidebarHeight : gameSidebar.offsetHeight;
     let needed = Math.max(0, sidebarHeight - lift);
-    if (!gameArea.classList.contains('trial-no-board') && guardianAngelLive.childElementCount > 0) {
+    const noBoard = gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board');
+    if (!noBoard && guardianAngelLive.childElementCount > 0) {
       needed = Math.max(needed, guardianAngelLive.getBoundingClientRect().bottom - topStage.getBoundingClientRect().top);
     }
     const gripHeight = Math.ceil(sidebarHeight) + 'px';
@@ -620,7 +625,8 @@ function syncResultClearance(measuredSidebarHeight = null) {
     if (detailsResize.style.height !== '') detailsResize.style.height = '';
     if (topStage.style.minHeight !== '') topStage.style.minHeight = '';
     let extra = 0;
-    if (!gameArea.classList.contains('trial-no-board') && guardianAngelLive.childElementCount > 0) {
+    const noBoard = gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board');
+    if (!noBoard && guardianAngelLive.childElementCount > 0) {
       extra = Math.max(0, Math.ceil(guardianAngelLive.getBoundingClientRect().bottom - gameArea.getBoundingClientRect().bottom));
     }
     const margin = extra > 0 ? (16 + extra) + 'px' : '';
@@ -647,7 +653,8 @@ function setBoardPositionEditing(open, options = {}) {
   boardPositionPanel.hidden = !open;
   boardPositionDragSurface.hidden = !open;
   boardPositionButton.setAttribute('aria-expanded', String(open));
-  if (open && options.scrollToBoard && !gameArea.classList.contains('trial-no-board')) {
+  const noBoard = gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board');
+  if (open && options.scrollToBoard && !noBoard) {
     const rect = gameFrame.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > window.innerHeight) {
       gameFrame.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -775,6 +782,7 @@ function initBoardPositionControls() {
     observer.observe(topStage);
     observer.observe(pageHead);
     observer.observe(modeOptions);
+    observer.observe(coopBar);
     observer.observe(boardLabPanel);
     observer.observe(gameFrame);
     observer.observe(guardianAngelLive);
@@ -802,6 +810,7 @@ function applyCellSize(layout = true) {
   document.getElementById('zoom-select').value = String(settings.cellSize);
   document.documentElement.style.setProperty('--cell-size', settings.cellSize + 'px');
   if (layout) syncBoardLayout();
+  if (coopActive() && coopInRoom()) coopRepositionAllCursors();
   if (tracing()) recordLayout();
 }
 

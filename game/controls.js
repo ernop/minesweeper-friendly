@@ -114,6 +114,7 @@ function flagCell(index) {
 }
 
 function rightPress(event) {
+  if (coopActive()) { coopHandleRightPress(event); return; }
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
   const index = cellIndexFromEvent(event);
@@ -153,6 +154,7 @@ function chordFromNumber(index) {
 }
 
 boardElement.addEventListener('mousedown', (event) => {
+  if (coopActive()) { coopHandleMouseDown(event); return; }
   if (event.button === 2) {
     rightPress(event);
     return;
@@ -169,12 +171,14 @@ boardElement.addEventListener('mousedown', (event) => {
 });
 
 boardElement.addEventListener('mouseover', (event) => {
+  if (coopActive()) { coopHandleMouseOver(event); return; }
   if (!leftDown) return;
   const index = cellIndexFromEvent(event);
   if (index !== null) pressAt(index);
 });
 
 boardElement.addEventListener('mouseup', (event) => {
+  if (coopActive()) { coopHandleMouseUp(event); return; }
   if (event.button !== 0 || !leftDown) return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
@@ -204,6 +208,7 @@ boardElement.addEventListener('mouseup', (event) => {
 });
 
 document.addEventListener('mouseup', (event) => {
+  if (coopActive()) { coopHandleDocumentMouseUp(event); return; }
   if (event.button === 2) {
     settlePendingRightPress();
     if (!leftDown) {
@@ -226,6 +231,7 @@ document.addEventListener('mouseup', (event) => {
 });
 
 document.addEventListener('mousemove', (event) => {
+  if (coopActive()) { coopHandleMouseMove(event); return; }
   if (tracing()) traceMove(event);
 });
 
@@ -261,6 +267,7 @@ window.addEventListener('resize', () => {
 
 function requestNewGame() {
   if (document.documentElement.classList.contains('game-booting')) return;
+  if (coopActive()) { coopHandleRestart(); return; }
   if (trialPhase() === 'lobby' || trialPhase() === 'review') return;
   if (trialIsActive() && trialPresentation !== null
       && gameState !== 'won' && gameState !== 'lost') {
@@ -326,6 +333,7 @@ function syncGameChoice() {
 // active trial, the pregen batch) before the next board deals.
 function chooseGame(difficulty, playMode) {
   if (playMode !== settings.playMode) {
+    if (settings.playMode === 'coop') coopExitMode();
     if (playMode === 'board-lab' && settings.playMode !== 'board-lab'
         && generatorAppliesToMode(settings.playMode)) {
       lastPlayableMode = settings.playMode;
@@ -335,6 +343,8 @@ function chooseGame(difficulty, playMode) {
     if (Trial.isPlayMode(settings.playMode) && trialIsActive()) abandonTrial();
     if (pregenActive() || playMode === 'pregen-10-3bv-desc') pregenBatch = null;
     lastTrialReview = null;
+  } else if (coopActive() && coopInRoom()) {
+    if (coopHandleDifficultyChoice(difficulty)) return;
   }
   updateSettings({ difficulty, playMode });
   config = boardFromPreferences();
@@ -369,6 +379,10 @@ customForm.addEventListener('submit', (event) => {
   document.getElementById('custom-width').value = width;
   document.getElementById('custom-height').value = height;
   document.getElementById('custom-mines').value = mines;
+  if (coopActive()) {
+    coopHandleCustomSubmit({ width, height, mines });
+    return;
+  }
   config = { width, height, mines };
   rememberCustomBoard();
   newGame();

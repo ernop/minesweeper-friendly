@@ -75,6 +75,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 | `play.js` | top panel (LCDs, dove), generator glue, new-game, reveal/flag/chord, win/loss, Guardian Angel |
 | `play-modes.js` | other-modes menu, 3BV countdown, Endgame drill, Board lab, live trials |
 | `coach.js` | coaching practice modes (`coach-*`), coach bar, cues, bookmarks, recap |
+| `coop.js` | LAN Co-op lobby, WebSocket sync, cursors, team results (`coop-server.js`) |
 | `play-limits.js` | play spans, daily-limit gates, no-flags penalty, top-bar usage |
 | `evaluation.js` | pure verdict model, click capture, worker-run decision judgment |
 | `results.js` | saving records, after-game report, High scores view, collapsible openers |
@@ -101,8 +102,9 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 ### Local server, verification, and deploys
 
 - **Player origin:** `http://127.0.0.1:8018/` owned on PC by systemd unit
-  `minesweeper-friendly.service` (`systemctl --user status/restart`; never
-  start a competing manual server or use `localhost` — IndexedDB is per origin).
+  `minesweeper-friendly.service` (`coop-server.js` on `0.0.0.0:8018`;
+  `systemctl --user status/restart`; never start a competing manual server or
+  use `localhost` — IndexedDB is per origin; LAN teammates join on `:8018`).
 - **Test origin:** anything writing storage during verification runs on
   `http://127.0.0.1:8099/` in an isolated profile, never `8018`.
 - **Standard verification:** run CI checks before every push:

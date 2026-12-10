@@ -29,6 +29,11 @@ const PLAY_MODES = [
     label: 'Mine-marking',
     description: 'Any revealed number with that many flags around it opens its remaining neighbors immediately; you can still click squares directly.',
   },
+  {
+    id: 'coop',
+    label: 'LAN Co-op',
+    description: 'Simultaneous cooperative play on one shared board over the local network.',
+  },
   { id: 'endgame-drill', label: 'Endgame drill' },
   {
     id: 'coach-no-waste',
@@ -736,7 +741,16 @@ const SETTINGS_SCHEMA = [
     valid: (v) => PLAY_MODE_IDS.has(v),
     group: 'gameplay',
     label: 'play mode',
-    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing).',
+    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, LAN Co-op, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; LAN Co-op stores results in the room session).',
+    control: 'none',
+  },
+  {
+    field: 'coopName',
+    default: '',
+    valid: (v) => typeof v === 'string' && v.length <= 20,
+    group: 'gameplay',
+    label: 'co-op player name',
+    describe: 'player name used in LAN Co-op rooms',
     control: 'none',
   },
   {

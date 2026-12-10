@@ -26,6 +26,10 @@ function mineMarkingActive() {
   return settings.playMode === 'mine-marking';
 }
 
+function coopActive() {
+  return settings !== null && settings.playMode === 'coop';
+}
+
 function playModeLabel(id) {
   const modeId = id || settings.playMode;
   const spec = RECORD_PLAY_MODES.find((m) => m.id === modeId);
@@ -384,7 +388,8 @@ function buildLabPanel(mode, infeasible) {
           const full = BoardGenerators.paramsFrom(spec.id, settings.boardGeneratorParams[spec.id]);
           generatorParamSummary.textContent = generatorParamSummaryText(spec, full);
         }
-        newGame();
+        if (coopActive() && coopInRoom()) coopSendConfigureFromUI();
+        else newGame();
       }));
     }
   }
@@ -426,7 +431,7 @@ function syncLabChrome() {
     ? BoardGenerators.infeasibleReason(gameGenerator, config.width, config.height, config.mines)
     : null;
 
-  scoresNav.hidden = lab;
+  scoresNav.hidden = lab || coopActive();
 
   generatorPlayControls.hidden = lab || !nonDefault;
   if (!generatorPlayControls.hidden) {

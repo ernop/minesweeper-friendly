@@ -1,11 +1,11 @@
 [Unit]
-Description=Minesweeper Friendly local server (127.0.0.1:8018)
+Description=Minesweeper Friendly local and LAN co-op server (0.0.0.0:8018)
 StartLimitIntervalSec=0
 
 [Service]
 Type=exec
 WorkingDirectory=%h/proj/minesweeper-friendly
-ExecStart=/usr/bin/python3 -u -m http.server 8018 --bind 127.0.0.1
+ExecStart=/usr/bin/node coop-server.js --bind 0.0.0.0 --port 8018
 Restart=always
 RestartSec=2
 
