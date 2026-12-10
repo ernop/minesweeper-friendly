@@ -810,7 +810,7 @@ function applyCellSize(layout = true) {
   document.getElementById('zoom-select').value = String(settings.cellSize);
   document.documentElement.style.setProperty('--cell-size', settings.cellSize + 'px');
   if (layout) syncBoardLayout();
-  if (coopActive() && coopInRoom()) coopRepositionAllCursors();
+  if (coopActive() && coopViewingBoard()) coopRepositionAllCursors();
   if (tracing()) recordLayout();
 }
 

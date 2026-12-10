@@ -393,6 +393,177 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
       g3.close();
     }
 
+    // Passive solo observation, hidden-mine leak prevention, invite/decline/accept migration, & room observer controls
+    {
+      const soloHost = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await soloHost.nextMessage((m) => m.type === 'rooms');
+      const obs1 = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await obs1.nextMessage((m) => m.type === 'rooms');
+      const obs2 = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await obs2.nextMessage((m) => m.type === 'rooms');
+      const bystander = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await bystander.nextMessage((m) => m.type === 'rooms');
+
+      soloHost.send({
+        type: 'presence',
+        active: true,
+        name: 'StreamSolo',
+        config: { width: 8, height: 2, mines: 1 },
+        generator: { id: 'uniform', params: {} },
+        guardianAngel: true,
+        state: 'playing',
+      });
+      const soloAck = await soloHost.nextMessage((m) => m.type === 'presence-ack');
+      await obs1.nextMessage((m) => m.type === 'rooms' && m.rooms.some((r) => r.code === soloAck.code));
+
+      // obs1 starts watching -> receives observe-solo-state, soloHost receives solo-observers + solo-view-request
+      obs1.send({ type: 'observe', code: soloAck.code, name: 'WatcherOne' });
+      const initWatch = await obs1.nextMessage((m) => m.type === 'observe-solo-state' && m.code === soloAck.code);
+      assert.equal(initWatch.hostName, 'StreamSolo');
+      const hostObsList = await soloHost.nextMessage((m) => m.type === 'solo-observers' && m.observers.length === 1);
+      const obs1Id = hostObsList.observers[0].id;
+      await soloHost.nextMessage((m) => m.type === 'solo-view-request' && m.code === soloAck.code);
+
+      // Server rejects solo-view leaking hidden 'M' during 'playing'
+      soloHost.send({
+        type: 'solo-view',
+        code: soloAck.code,
+        view: {
+          width: 8, height: 2, mines: 1,
+          generator: { id: 'uniform', params: {} },
+          guardianAngel: true,
+          state: 'playing',
+          gameNumber: 1,
+          elapsedMs: 500,
+          flagsCount: 0,
+          revealedCount: 1,
+          guardianAngelCount: 0,
+          cellsState: '0' + '.'.repeat(14) + 'M',
+        },
+      });
+      const leakErr = await soloHost.nextMessage((m) => m.type === 'error');
+      assert.equal(leakErr.code, 'invalid_solo_view');
+
+      // Valid visible-only solo-view & solo-cursor stream cleanly to obs1
+      const cleanCells = '1F' + '.'.repeat(14);
+      soloHost.send({
+        type: 'solo-view',
+        code: soloAck.code,
+        view: {
+          width: 8, height: 2, mines: 1,
+          generator: { id: 'uniform', params: {} },
+          guardianAngel: true,
+          state: 'playing',
+          gameNumber: 1,
+          elapsedMs: 900,
+          flagsCount: 1,
+          revealedCount: 1,
+          guardianAngelCount: 0,
+          cellsState: cleanCells,
+        },
+      });
+      const streamUpd = await obs1.nextMessage((m) => m.type === 'observe-solo-update' && m.code === soloAck.code);
+      assert.equal(streamUpd.view.cellsState, cleanCells);
+
+      soloHost.send({ type: 'solo-cursor', col: 2.5, row: 0.5, inside: true });
+      const soloCur = await obs1.nextMessage((m) => m.type === 'cursor');
+      assert.equal(soloCur.playerId, 'solo-host');
+      assert.equal(soloCur.col, 2.5);
+
+      // Invite -> Decline keeps solo host running and obs1 watching read-only
+      soloHost.send({ type: 'invite-observer', observerId: obs1Id });
+      const inv1 = await obs1.nextMessage((m) => m.type === 'invite-received');
+      assert.equal(inv1.fromName, 'StreamSolo');
+      obs1.send({ type: 'decline-invite' });
+      const declNotice = await soloHost.nextMessage((m) => m.type === 'invite-declined');
+      assert.equal(declNotice.observerName, 'WatcherOne');
+      const checkStillOpen = JSON.parse((await httpRequest({ port, path: '/api/coop/info' })).body);
+      assert.equal(checkStillOpen.rooms.some((r) => r.code === soloAck.code && r.kind === 'solo'), true);
+
+      // Second observer joins; re-invite + double accept-invite hands off cleanly AND migrates obs2 into room.observers
+      obs2.send({ type: 'observe', code: soloAck.code, name: 'WatcherTwo' });
+      await obs2.nextMessage((m) => m.type === 'observe-solo-state' && m.code === soloAck.code);
+      await soloHost.nextMessage((m) => m.type === 'solo-observers' && m.observers.length === 2);
+
+      soloHost.send({ type: 'invite-observer', observerId: obs1Id });
+      await obs1.nextMessage((m) => m.type === 'invite-received');
+      obs1.send({ type: 'accept-invite' });
+      obs1.send({ type: 'accept-invite' }); // double click must be idempotent
+      const handReq = await soloHost.nextMessage((m) => m.type === 'handoff-request' && m.code === soloAck.code);
+      assert.equal(handReq.fromInvite, true);
+
+      soloHost.send({
+        type: 'handoff-state',
+        handoffId: handReq.handoffId,
+        name: 'StreamSolo',
+        allowJoin: true,
+        config: { width: 8, height: 2, mines: 1 },
+        generator: { id: 'uniform', params: {} },
+        guardianAngel: true,
+        snapshot: {
+          state: 'playing',
+          minesPlaced: true,
+          minesBits: '0'.repeat(15) + '1',
+          revealedBits: '1' + '0'.repeat(15),
+          flaggedBits: '01' + '0'.repeat(14),
+          elapsedMs: 1100,
+        },
+      });
+      const hostRoom = await soloHost.nextMessage((m) => m.type === 'room-state');
+      const obs1Room = await obs1.nextMessage((m) => m.type === 'room-state');
+      const obs2Room = await obs2.nextMessage((m) => m.type === 'room-state');
+      assert.equal(hostRoom.room.selfRole, 'player');
+      assert.equal(obs1Room.room.selfRole, 'player');
+      assert.equal(obs2Room.room.selfRole, 'observer');
+      assert.equal(hostRoom.room.players.length, 2);
+      assert.equal(hostRoom.room.observers.length, 1);
+
+      // Observer cannot mutate the board
+      for (const action of [
+        { type: 'reveal', index: 2, seenSeq: hostRoom.room.board.seq },
+        { type: 'flag', index: 2, flagged: true, seenSeq: hostRoom.room.board.seq },
+        { type: 'chord', index: 0, seenSeq: hostRoom.room.board.seq },
+        { type: 'new-game', seenGameNumber: hostRoom.room.board.gameNumber },
+      ]) {
+        obs2.send(action);
+        const roErr = await obs2.nextMessage((m) => m.type === 'error');
+        assert.equal(roErr.code, 'observer_read_only');
+      }
+
+      // Host locks room -> bystander observe rejected, but non-host player obs1 can still invite obs2!
+      soloHost.send({ type: 'set-allow-join', allowJoin: false });
+      await obs2.nextMessage((m) => m.type === 'room-meta' && m.allowJoin === false);
+      bystander.send({ type: 'observe', code: soloAck.code, name: 'LockedOut' });
+      assert.equal((await bystander.nextMessage((m) => m.type === 'error')).code, 'room_closed');
+
+      const obs2Id = obs2Room.room.selfId;
+      obs1.send({ type: 'invite-observer', observerId: obs2Id });
+      const inv2 = await obs2.nextMessage((m) => m.type === 'invite-received');
+      assert.equal(inv2.fromName, 'WatcherOne');
+      obs2.send({ type: 'accept-invite' });
+      const obs2Promoted = await obs2.nextMessage((m) => m.type === 'room-state' && m.room.selfRole === 'player');
+      assert.equal(obs2Promoted.room.players.length, 3);
+
+      // Open bystander as observer on a fresh room, test kick-observer & observe-ended when last player leaves
+      bystander.send({ type: 'create', name: 'KickObsHost', config: { width: 8, height: 2, mines: 1 } });
+      const bhRoom = await bystander.nextMessage((m) => m.type === 'room-state');
+      obs2.send({ type: 'observe', code: bhRoom.room.code, name: 'Watched2' });
+      const o2Watching = await obs2.nextMessage((m) => m.type === 'room-state' && m.room.selfRole === 'observer');
+      bystander.send({ type: 'kick-observer', observerId: o2Watching.room.selfId });
+      assert.equal((await obs2.nextMessage((m) => m.type === 'kicked')).code, bhRoom.room.code);
+
+      obs1.send({ type: 'observe', code: bhRoom.room.code, name: 'WatcherLeftEnd' });
+      await obs1.nextMessage((m) => m.type === 'room-state' && m.room.selfRole === 'observer');
+      bystander.send({ type: 'leave' });
+      const obsEnded = await obs1.nextMessage((m) => m.type === 'observe-ended');
+      assert.equal(obsEnded.reason, 'host_left');
+
+      soloHost.close();
+      obs1.close();
+      obs2.close();
+      bystander.close();
+    }
+
     // Hardened public-host mode: --api-only, --public-host, --public-origin, --trust-proxy, per-IP limits
     {
       const { server: pubSrv } = createCoopServer({

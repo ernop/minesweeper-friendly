@@ -26,9 +26,11 @@ const PLAYER_COLORS = [
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 4;
 const MAX_PLAYERS = 8;
+const MAX_OBSERVERS = 16;
 const MAX_ROOMS = 64;
 const MAX_HISTORY = 200;
 const EMPTY_ROOM_TTL_MS = 60000;
+const DEATH_LOCKOUT_MS = 10000;
 const MAX_NAME_LENGTH = 20;
 const MAX_HANDOFF_ELAPSED_MS = 86400000;
 const MAX_GUARDIAN_ANGEL_COUNT = 10000;
@@ -98,6 +100,7 @@ function emptyGameStats() {
     flagsPlaced: 0,
     flagsRemoved: 0,
     openedSafe: 0,
+    mineHits: 0,
   };
 }
 
@@ -110,6 +113,7 @@ function emptySessionStats() {
     clicks: 0,
     flagsPlaced: 0,
     chords: 0,
+    mineHits: 0,
   };
 }
 
@@ -130,11 +134,16 @@ function createBoardState(cfg, gameNumber) {
     flagged: new Array(size).fill(false),
     flagOwner: new Array(size).fill(null),
     flagSeq: new Array(size).fill(0),
+    exploded: new Array(size).fill(false),
+    explodedBy: new Array(size).fill(null),
     revealedCount: 0,
     flagsCount: 0,
+    explodedCount: 0,
     startedAt: 0,
     endedAt: 0,
     guardianAngelCount: 0,
+    lockouts: new Map(),
+    mineHits: [],
     hitMines: [],
     lossDetail: null,
     summary: null,
@@ -150,11 +159,51 @@ function buildPlayerView(room) {
     mines: config.mines,
     revealed: board.revealed,
     adjacent: board.adjacent,
+    ...(board.explodedCount > 0 ? { knownMines: board.exploded } : {}),
   };
 }
 
 function boardNeighbors(index, width, height) {
   return GuardianAngel.neighbors(index, width, height);
+}
+
+function activeLockout(board, playerId, nowMs) {
+  const entry = board.lockouts.get(playerId);
+  if (!entry) return null;
+  if (nowMs >= entry.until) {
+    board.lockouts.delete(playerId);
+    return null;
+  }
+  return entry;
+}
+
+function publicLockouts(room, nowMs) {
+  const activePlayerIds = new Set(room.players.map((p) => p.id));
+  const list = [];
+  for (const [playerId, entry] of room.board.lockouts) {
+    if (!activePlayerIds.has(playerId) || nowMs >= entry.until) {
+      room.board.lockouts.delete(playerId);
+      continue;
+    }
+    list.push({
+      playerId,
+      remainingMs: Math.max(0, entry.until - nowMs),
+      until: entry.until,
+      cell: entry.cell,
+      action: entry.action,
+    });
+  }
+  return list;
+}
+
+function publicObserver(observer) {
+  return {
+    id: observer.id,
+    name: observer.name,
+    invitedBy: observer.invitedBy
+      ? { playerId: observer.invitedBy.playerId, playerName: observer.invitedBy.playerName }
+      : null,
+  };
 }
 
 function pickPlayerColor(room) {
@@ -177,7 +226,7 @@ function publicPlayer(player) {
 
 function recordParticipantStats(room, player) {
   const stats = player.gameStats;
-  if (stats.clicks === 0 && stats.openedSafe === 0) return;
+  if (stats.clicks === 0 && stats.openedSafe === 0 && stats.mineHits === 0) return;
   room.board.departedParticipants.set(player.id, {
     id: player.id,
     name: player.name,
@@ -216,6 +265,7 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
   board.endedAt = nowMs;
   board.hitMines = hitMines.slice();
   board.lossDetail = lossDetail || null;
+  board.lockouts.clear();
 
   const timeMs = board.startedAt > 0 ? Math.max(0, nowMs - board.startedAt) : 0;
   const bv3 = Pregen.board3BV(config.width, config.height, board.mines);
@@ -244,10 +294,12 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
     s.clicks += g.clicks;
     s.flagsPlaced += g.flagsPlaced;
     s.chords += g.chords;
+    s.mineHits += g.mineHits;
   }
 
   const playersSummary = participants
-    .filter((p) => p.gameStats.clicks > 0 || p.gameStats.openedSafe > 0 || room.players.some((ap) => ap.id === p.id))
+    .filter((p) => p.gameStats.clicks > 0 || p.gameStats.openedSafe > 0 || p.gameStats.mineHits > 0
+      || room.players.some((ap) => ap.id === p.id))
     .map((p) => ({
       id: p.id,
       name: p.name,
@@ -259,6 +311,7 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
       chords: p.gameStats.chords,
       flagsPlaced: p.gameStats.flagsPlaced,
       flagsRemoved: p.gameStats.flagsRemoved,
+      mineHits: p.gameStats.mineHits,
     }))
     .sort((a, b) => b.openedSafe - a.openedSafe || b.clicks - a.clicks || a.name.localeCompare(b.name));
 
@@ -280,6 +333,8 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
     teamChords,
     teamFlagsPlaced,
     teamFlagsRemoved,
+    teamMineHits: board.mineHits.length,
+    mineHits: board.mineHits.slice(),
     players: playersSummary,
     lossDetail: board.lossDetail,
   };
@@ -295,14 +350,14 @@ function floodRevealCells(room, playerId, startIndex) {
   const opened = [];
   while (stack.length > 0) {
     const idx = stack.pop();
-    if (board.revealed[idx] || board.flagged[idx]) continue;
+    if (board.revealed[idx] || board.flagged[idx] || board.exploded[idx]) continue;
     board.revealed[idx] = true;
     board.revealedBy[idx] = playerId;
     board.revealedCount++;
     opened.push([idx, board.adjacent[idx]]);
     if (board.adjacent[idx] === 0) {
       for (const nb of boardNeighbors(idx, config.width, config.height)) {
-        if (!board.revealed[nb] && !board.flagged[nb]) stack.push(nb);
+        if (!board.revealed[nb] && !board.flagged[nb] && !board.exploded[nb]) stack.push(nb);
       }
     }
   }
@@ -341,9 +396,10 @@ function finalizeOutcomePayload(room) {
 }
 
 class CoopRoomManager {
-  constructor({ now = Date.now, randomBytes = crypto.randomBytes } = {}) {
+  constructor({ now = Date.now, randomBytes = crypto.randomBytes, lockoutMs = DEATH_LOCKOUT_MS } = {}) {
     this.now = now;
     this.randomBytes = randomBytes;
+    this.lockoutMs = Number.isInteger(lockoutMs) && lockoutMs >= 0 ? lockoutMs : DEATH_LOCKOUT_MS;
     this.rooms = new Map();
   }
 
@@ -417,7 +473,9 @@ class CoopRoomManager {
       generator: genCheck.generator,
       guardianAngel: Boolean(guardianAngel),
       players: [player],
+      observers: [],
       nextPlayerSeq: 1,
+      nextObserverSeq: 0,
       board: createBoardState(cfg, 1),
       history: [],
       emptySince: null,
@@ -557,9 +615,31 @@ class CoopRoomManager {
       flagsPlaced: nonNegInt(rawStats.flagsPlaced, flagsCount),
       flagsRemoved: nonNegInt(rawStats.flagsRemoved, 0),
       openedSafe: nonNegInt(rawStats.openedSafe, revealedCount, size),
+      mineHits: state === 'lost' && validHitMines.length > 0 ? 1 : 0,
     };
 
     if (state === 'won' || state === 'lost') {
+      if (state === 'lost') {
+        for (const idx of validHitMines) {
+          board.exploded[idx] = true;
+          board.explodedBy[idx] = player.id;
+        }
+        board.explodedCount = validHitMines.length;
+        board.mineHits.push({
+          seq: board.seq,
+          atMs: nowMs,
+          actorId: player.id,
+          actorName: player.name,
+          actorColor: player.color,
+          action: 'reveal',
+          cell: validHitMines[0],
+          cells: validHitMines.slice(),
+          wrongFlagOwners: [],
+          lockoutUntil: null,
+          lockoutMs: 0,
+          fatal: true,
+        });
+      }
       const lossDetail = state === 'lost'
         ? {
           actorId: player.id,
@@ -606,8 +686,130 @@ class CoopRoomManager {
       return { ok: false, code: 'player_not_found', message: 'Player was not found in this room.' };
     }
     const [removed] = room.players.splice(idx, 1);
+    room.board.lockouts.delete(targetPlayerId);
     recordParticipantStats(room, removed);
     return { ok: true, kicked: removed, remainingCount: room.players.length };
+  }
+
+  getObserver(room, observerId) {
+    return room.observers.find((o) => o.id === observerId) || null;
+  }
+
+  publicObserversList(room) {
+    return room.observers.map(publicObserver);
+  }
+
+  observeRoom(rawCode, { name, forcedId = null, invitedBy = null, bypassAllowJoin = false } = {}) {
+    this.pruneExpiredRooms();
+    const code = normalizeRoomCode(rawCode);
+    if (code === null) {
+      return { ok: false, code: 'invalid_room_code', message: 'Room code must be 4 letters or numbers.' };
+    }
+    const room = this.rooms.get(code);
+    if (!room || room.players.length === 0) {
+      return { ok: false, code: 'room_not_found', message: `Room ${code} was not found.` };
+    }
+    if (!bypassAllowJoin && !room.allowJoin) {
+      return { ok: false, code: 'room_closed', message: 'The room owner turned off others joining.' };
+    }
+    if (room.observers.length >= MAX_OBSERVERS) {
+      return { ok: false, code: 'observers_full', message: `Room ${code} already has ${MAX_OBSERVERS} observers.` };
+    }
+    room.nextObserverSeq++;
+    const observer = {
+      id: typeof forcedId === 'string' && forcedId ? forcedId : this._newPlayerId(),
+      name: sanitizePlayerName(name, room.nextObserverSeq),
+      joinedAt: this.now(),
+      invitedBy: invitedBy || null,
+    };
+    room.observers.push(observer);
+    return { ok: true, room, observer };
+  }
+
+  leaveObserver(room, observerId) {
+    const idx = room.observers.findIndex((o) => o.id === observerId);
+    if (idx === -1) return { removed: null };
+    const [removed] = room.observers.splice(idx, 1);
+    return { removed };
+  }
+
+  renameObserver(room, observerId, rawName) {
+    const observer = this.getObserver(room, observerId);
+    if (!observer) return { ok: false, code: 'not_in_room', message: 'Observer is not in this room.' };
+    observer.name = sanitizePlayerName(rawName, 1);
+    return { ok: true, observer };
+  }
+
+  kickObserver(room, actorId, targetObserverId) {
+    if (room.hostId !== actorId) {
+      return { ok: false, code: 'not_host', message: 'Only the room host can remove observers.' };
+    }
+    if (typeof targetObserverId !== 'string' || !targetObserverId) {
+      return { ok: false, code: 'observer_not_found', message: 'Observer was not found in this room.' };
+    }
+    const idx = room.observers.findIndex((o) => o.id === targetObserverId);
+    if (idx === -1) {
+      return { ok: false, code: 'observer_not_found', message: 'Observer was not found in this room.' };
+    }
+    const [removed] = room.observers.splice(idx, 1);
+    return { ok: true, kicked: removed };
+  }
+
+  inviteObserver(room, actorId, targetObserverId) {
+    const actor = this.getPlayer(room, actorId);
+    if (!actor) {
+      return { ok: false, code: 'not_allowed', message: 'Only active players can invite observers.' };
+    }
+    if (room.players.length >= MAX_PLAYERS) {
+      return { ok: false, code: 'room_full', message: `Room ${room.code} already has ${MAX_PLAYERS} players.` };
+    }
+    const observer = this.getObserver(room, targetObserverId);
+    if (!observer) {
+      return { ok: false, code: 'observer_not_found', message: 'Observer was not found in this room.' };
+    }
+    observer.invitedBy = {
+      playerId: actor.id,
+      playerName: actor.name,
+      atMs: this.now(),
+    };
+    return { ok: true, observer, inviter: actor };
+  }
+
+  acceptInvite(room, observerId) {
+    const idx = room.observers.findIndex((o) => o.id === observerId);
+    if (idx === -1) {
+      return { ok: false, code: 'not_in_room', message: 'Observer is not in this room.' };
+    }
+    const observer = room.observers[idx];
+    if (!observer.invitedBy) {
+      return { ok: false, code: 'no_invite', message: 'You have not been invited to play in this room.' };
+    }
+    if (room.players.length >= MAX_PLAYERS) {
+      return { ok: false, code: 'room_full', message: `Room ${room.code} already has ${MAX_PLAYERS} players.` };
+    }
+    room.observers.splice(idx, 1);
+    const player = {
+      id: observer.id,
+      name: observer.name,
+      color: pickPlayerColor(room),
+      joinedAt: this.now(),
+      gameStats: emptyGameStats(),
+      sessionStats: emptySessionStats(),
+    };
+    if (room.players.length === 0) room.hostId = player.id;
+    room.emptySince = null;
+    room.players.push(player);
+    return { ok: true, room, player };
+  }
+
+  declineInvite(room, observerId) {
+    const observer = this.getObserver(room, observerId);
+    if (!observer) {
+      return { ok: false, code: 'not_in_room', message: 'Observer is not in this room.' };
+    }
+    const prevInviter = observer.invitedBy;
+    observer.invitedBy = null;
+    return { ok: true, observer, prevInviter };
   }
 
   joinRoom(rawCode, { name } = {}) {
@@ -646,6 +848,7 @@ class CoopRoomManager {
     const idx = room.players.findIndex((p) => p.id === playerId);
     if (idx === -1) return { remainingCount: room.players.length, hostChanged: false };
     const [removed] = room.players.splice(idx, 1);
+    room.board.lockouts.delete(playerId);
     recordParticipantStats(room, removed);
     let hostChanged = false;
     if (room.players.length === 0) {
@@ -708,8 +911,121 @@ class CoopRoomManager {
     if (Number.isInteger(seenGameNumber) && seenGameNumber !== room.board.gameNumber) {
       return { ok: true, kind: 'noop', reason: 'already-restarted', gameNumber: room.board.gameNumber };
     }
+    if (room.board.state === 'playing' && activeLockout(room.board, playerId, this.now()) !== null) {
+      return {
+        ok: false,
+        code: 'locked_out',
+        message: 'You are locked out after hitting a mine; wait for the timer or let teammates finish.',
+      };
+    }
     this._dealFreshBoard(room);
     return { ok: true, kind: 'new-board', gameNumber: room.board.gameNumber };
+  }
+
+  _buildPatch(room, player, action, focusCell, extra, nowMs) {
+    const { board } = room;
+    return {
+      ok: true,
+      kind: 'patch',
+      gameNumber: board.gameNumber,
+      seq: board.seq,
+      actorId: player.id,
+      actorName: player.name,
+      actorColor: player.color,
+      action,
+      focusCell,
+      startedAt: extra.startedAt ?? null,
+      opened: extra.opened ?? [],
+      flagChange: extra.flagChange ?? null,
+      exploded: extra.exploded ?? [],
+      flagsCount: board.flagsCount,
+      explodedCount: board.explodedCount,
+      revealedCount: board.revealedCount,
+      guardianAngelSaved: Boolean(extra.guardianAngelSaved),
+      guardianAngelCount: board.guardianAngelCount,
+      mineHit: extra.mineHit ?? null,
+      lockouts: extra.finish ? [] : publicLockouts(room, nowMs),
+      finish: extra.finish ?? null,
+    };
+  }
+
+  _handleMineHit(room, player, action, focusCell, hitCells, wrongFlagOwners, nowMs, startedAt, guardianAngelSaved) {
+    const { board } = room;
+    player.gameStats.mineHits++;
+    for (const m of hitCells) {
+      board.exploded[m] = true;
+      board.explodedBy[m] = player.id;
+      if (!board.hitMines.includes(m)) board.hitMines.push(m);
+    }
+    board.explodedCount = board.hitMines.length;
+
+    const aliveOthers = room.players.filter(
+      (p) => p.id !== player.id && activeLockout(board, p.id, nowMs) === null);
+    if (aliveOthers.length > 0) {
+      const lockoutUntil = nowMs + this.lockoutMs;
+      if (this.lockoutMs > 0) {
+        board.lockouts.set(player.id, {
+          until: lockoutUntil,
+          startedAt: nowMs,
+          cell: focusCell,
+          action,
+          wrongFlagOwners,
+        });
+      }
+      const hitEvent = {
+        seq: board.seq,
+        atMs: nowMs,
+        actorId: player.id,
+        actorName: player.name,
+        actorColor: player.color,
+        action,
+        cell: focusCell,
+        cells: hitCells.slice(),
+        wrongFlagOwners,
+        lockoutUntil,
+        lockoutMs: this.lockoutMs,
+        fatal: false,
+      };
+      board.mineHits.push(hitEvent);
+      return this._buildPatch(room, player, action, focusCell, {
+        startedAt,
+        exploded: hitCells.slice(),
+        guardianAngelSaved,
+        mineHit: hitEvent,
+      }, nowMs);
+    }
+
+    const lossDetail = {
+      actorId: player.id,
+      actorName: player.name,
+      actorColor: player.color,
+      action,
+      cell: focusCell,
+      wrongFlagOwners,
+    };
+    const fatalEvent = {
+      seq: board.seq,
+      atMs: nowMs,
+      actorId: player.id,
+      actorName: player.name,
+      actorColor: player.color,
+      action,
+      cell: focusCell,
+      cells: hitCells.slice(),
+      wrongFlagOwners,
+      lockoutUntil: null,
+      lockoutMs: 0,
+      fatal: true,
+    };
+    board.mineHits.push(fatalEvent);
+    finishBoard(room, 'loss', board.hitMines, lossDetail, nowMs);
+    return this._buildPatch(room, player, action, focusCell, {
+      startedAt,
+      exploded: hitCells.slice(),
+      guardianAngelSaved,
+      mineHit: fatalEvent,
+      finish: finalizeOutcomePayload(room),
+    }, nowMs);
   }
 
   applyReveal(room, playerId, index, seenSeq) {
@@ -726,14 +1042,24 @@ class CoopRoomManager {
     if (board.state === 'won' || board.state === 'lost') {
       return { ok: true, kind: 'noop', reason: 'game-ended', seq: board.seq };
     }
+    const nowMs = this.now();
+    const locked = activeLockout(board, player.id, nowMs);
+    if (locked) {
+      return {
+        ok: true,
+        kind: 'noop',
+        reason: 'locked-out',
+        seq: board.seq,
+        lockoutRemainingMs: Math.max(0, locked.until - nowMs),
+      };
+    }
     if (seenSeq === 0 && board.seq > 0 && board.state === 'playing') {
       return { ok: true, kind: 'noop', reason: 'stale-start', seq: board.seq };
     }
-    if (board.revealed[index] || board.flagged[index]) {
+    if (board.revealed[index] || board.flagged[index] || board.exploded[index]) {
       return { ok: true, kind: 'noop', reason: 'occupied', seq: board.seq };
     }
 
-    const nowMs = this.now();
     let startedAt = null;
     if (!board.minesPlaced) {
       const placed = BoardGenerators.place(
@@ -756,7 +1082,8 @@ class CoopRoomManager {
       const cert = GuardianAngel.certifyEntry(view, index);
       if (cert !== null) {
         const redrawn = GuardianAngel.redrawEntry(cert, index, board.mines, board.rng);
-        if (!Solver.layoutAgrees(view, redrawn) || redrawn[index]) {
+        if (!Solver.layoutAgrees(view, redrawn) || redrawn[index]
+            || board.exploded.some((ex, i) => ex && !redrawn[i])) {
           throw new Error('Co-op Guardian Angel redraw contradicted the visible board');
         }
         board.mines = redrawn.map(Boolean);
@@ -771,34 +1098,7 @@ class CoopRoomManager {
     board.seq++;
 
     if (board.mines[index]) {
-      const lossDetail = {
-        actorId: player.id,
-        actorName: player.name,
-        actorColor: player.color,
-        action: 'reveal',
-        cell: index,
-        wrongFlagOwners: [],
-      };
-      finishBoard(room, 'loss', [index], lossDetail, nowMs);
-      return {
-        ok: true,
-        kind: 'patch',
-        gameNumber: board.gameNumber,
-        seq: board.seq,
-        actorId: player.id,
-        actorName: player.name,
-        actorColor: player.color,
-        action: 'reveal',
-        focusCell: index,
-        startedAt,
-        opened: [],
-        flagChange: null,
-        flagsCount: board.flagsCount,
-        revealedCount: board.revealedCount,
-        guardianAngelSaved,
-        guardianAngelCount: board.guardianAngelCount,
-        finish: finalizeOutcomePayload(room),
-      };
+      return this._handleMineHit(room, player, 'reveal', index, [index], [], nowMs, startedAt, guardianAngelSaved);
     }
 
     const opened = floodRevealCells(room, player.id, index);
@@ -806,29 +1106,16 @@ class CoopRoomManager {
 
     let finish = null;
     if (board.revealedCount === size - config.mines) {
-      finishBoard(room, 'win', [], null, nowMs);
+      finishBoard(room, 'win', board.hitMines, null, nowMs);
       finish = finalizeOutcomePayload(room);
     }
 
-    return {
-      ok: true,
-      kind: 'patch',
-      gameNumber: board.gameNumber,
-      seq: board.seq,
-      actorId: player.id,
-      actorName: player.name,
-      actorColor: player.color,
-      action: 'reveal',
-      focusCell: index,
+    return this._buildPatch(room, player, 'reveal', index, {
       startedAt,
       opened,
-      flagChange: null,
-      flagsCount: board.flagsCount,
-      revealedCount: board.revealedCount,
       guardianAngelSaved,
-      guardianAngelCount: board.guardianAngelCount,
       finish,
-    };
+    }, nowMs);
   }
 
   applyFlag(room, playerId, index, wantFlagged, seenSeq) {
@@ -848,14 +1135,24 @@ class CoopRoomManager {
     if (board.state === 'won' || board.state === 'lost') {
       return { ok: true, kind: 'noop', reason: 'game-ended', seq: board.seq };
     }
-    if (board.revealed[index]) {
-      return { ok: true, kind: 'noop', reason: 'revealed', seq: board.seq };
+    const nowMs = this.now();
+    const locked = activeLockout(board, player.id, nowMs);
+    if (locked) {
+      return {
+        ok: true,
+        kind: 'noop',
+        reason: 'locked-out',
+        seq: board.seq,
+        lockoutRemainingMs: Math.max(0, locked.until - nowMs),
+      };
+    }
+    if (board.revealed[index] || board.exploded[index]) {
+      return { ok: true, kind: 'noop', reason: board.exploded[index] ? 'occupied' : 'revealed', seq: board.seq };
     }
     if (board.flagged[index] === wantFlagged) {
       return { ok: true, kind: 'noop', reason: 'already-set', seq: board.seq };
     }
 
-    const nowMs = this.now();
     let startedAt = null;
     if (board.state === 'ready' && board.minesPlaced) {
       board.state = 'playing';
@@ -878,29 +1175,14 @@ class CoopRoomManager {
     }
     player.gameStats.clicks++;
 
-    return {
-      ok: true,
-      kind: 'patch',
-      gameNumber: board.gameNumber,
-      seq: board.seq,
-      actorId: player.id,
-      actorName: player.name,
-      actorColor: player.color,
-      action: wantFlagged ? 'flag-place' : 'flag-remove',
-      focusCell: index,
+    return this._buildPatch(room, player, wantFlagged ? 'flag-place' : 'flag-remove', index, {
       startedAt,
-      opened: [],
       flagChange: {
         cell: index,
         flagged: wantFlagged,
         ownerId: wantFlagged ? player.id : null,
       },
-      flagsCount: board.flagsCount,
-      revealedCount: board.revealedCount,
-      guardianAngelSaved: false,
-      guardianAngelCount: board.guardianAngelCount,
-      finish: null,
-    };
+    }, nowMs);
   }
 
   applyChord(room, playerId, index, seenSeq) {
@@ -917,55 +1199,39 @@ class CoopRoomManager {
     if (board.state === 'won' || board.state === 'lost') {
       return { ok: true, kind: 'noop', reason: 'game-ended', seq: board.seq };
     }
+    const nowMs = this.now();
+    const locked = activeLockout(board, player.id, nowMs);
+    if (locked) {
+      return {
+        ok: true,
+        kind: 'noop',
+        reason: 'locked-out',
+        seq: board.seq,
+        lockoutRemainingMs: Math.max(0, locked.until - nowMs),
+      };
+    }
     if (board.state !== 'playing' || !board.revealed[index] || board.adjacent[index] === 0) {
       return { ok: true, kind: 'noop', reason: 'chord-unavailable', seq: board.seq };
     }
 
     const around = boardNeighbors(index, config.width, config.height);
-    const flaggedCount = around.reduce((n, nb) => n + (board.flagged[nb] ? 1 : 0), 0);
-    if (flaggedCount !== board.adjacent[index]) {
+    const markedCount = around.reduce((n, nb) => n + ((board.flagged[nb] || board.exploded[nb]) ? 1 : 0), 0);
+    if (markedCount !== board.adjacent[index]) {
       return { ok: true, kind: 'noop', reason: 'chord-unavailable', seq: board.seq };
     }
-    const toReveal = around.filter((nb) => !board.revealed[nb] && !board.flagged[nb]);
+    const toReveal = around.filter((nb) => !board.revealed[nb] && !board.flagged[nb] && !board.exploded[nb]);
     if (toReveal.length === 0) {
       return { ok: true, kind: 'noop', reason: 'chord-unavailable', seq: board.seq };
     }
 
-    const nowMs = this.now();
     player.gameStats.clicks++;
     player.gameStats.chords++;
     board.seq++;
 
     const hitMines = toReveal.filter((nb) => board.mines[nb]);
     if (hitMines.length > 0) {
-      const lossDetail = {
-        actorId: player.id,
-        actorName: player.name,
-        actorColor: player.color,
-        action: 'chord',
-        cell: index,
-        wrongFlagOwners: wrongFlagOwnersForChord(room, index),
-      };
-      finishBoard(room, 'loss', hitMines, lossDetail, nowMs);
-      return {
-        ok: true,
-        kind: 'patch',
-        gameNumber: board.gameNumber,
-        seq: board.seq,
-        actorId: player.id,
-        actorName: player.name,
-        actorColor: player.color,
-        action: 'chord',
-        focusCell: index,
-        startedAt: null,
-        opened: [],
-        flagChange: null,
-        flagsCount: board.flagsCount,
-        revealedCount: board.revealedCount,
-        guardianAngelSaved: false,
-        guardianAngelCount: board.guardianAngelCount,
-        finish: finalizeOutcomePayload(room),
-      };
+      return this._handleMineHit(
+        room, player, 'chord', index, hitMines, wrongFlagOwnersForChord(room, index), nowMs, null, false);
     }
 
     const opened = [];
@@ -976,32 +1242,17 @@ class CoopRoomManager {
 
     let finish = null;
     if (board.revealedCount === size - config.mines) {
-      finishBoard(room, 'win', [], null, nowMs);
+      finishBoard(room, 'win', board.hitMines, null, nowMs);
       finish = finalizeOutcomePayload(room);
     }
 
-    return {
-      ok: true,
-      kind: 'patch',
-      gameNumber: board.gameNumber,
-      seq: board.seq,
-      actorId: player.id,
-      actorName: player.name,
-      actorColor: player.color,
-      action: 'chord',
-      focusCell: index,
-      startedAt: null,
+    return this._buildPatch(room, player, 'chord', index, {
       opened,
-      flagChange: null,
-      flagsCount: board.flagsCount,
-      revealedCount: board.revealedCount,
-      guardianAngelSaved: false,
-      guardianAngelCount: board.guardianAngelCount,
       finish,
-    };
+    }, nowMs);
   }
 
-  snapshotForClient(room, selfId = null) {
+  snapshotForClient(room, selfId = null, selfRole = 'player') {
     const { board } = room;
     const revealedCells = [];
     const flags = [];
@@ -1009,26 +1260,33 @@ class CoopRoomManager {
       if (board.revealed[i]) revealedCells.push([i, board.adjacent[i]]);
       else if (board.flagged[i]) flags.push([i, board.flagOwner[i]]);
     }
+    const nowMs = this.now();
     const finished = board.state === 'won' || board.state === 'lost';
     return {
       code: room.code,
       selfId,
+      selfRole,
       hostId: room.hostId,
       allowJoin: room.allowJoin,
       config: { ...room.config },
       generator: { id: room.generator.id, params: { ...room.generator.params } },
       guardianAngel: room.guardianAngel,
       players: room.players.map(publicPlayer),
+      observers: this.publicObserversList(room),
       board: {
         gameNumber: board.gameNumber,
         seq: board.seq,
         state: board.state,
         elapsedMs: board.state === 'playing' && board.startedAt > 0
-          ? Math.max(0, this.now() - board.startedAt)
+          ? Math.max(0, nowMs - board.startedAt)
           : (finished && board.startedAt > 0 ? Math.max(0, board.endedAt - board.startedAt) : 0),
         revealedCount: board.revealedCount,
         flagsCount: board.flagsCount,
+        explodedCount: board.explodedCount,
+        explodedMines: board.hitMines.slice(),
         guardianAngelCount: board.guardianAngelCount,
+        mineHitCount: board.mineHits.length,
+        lockouts: board.state === 'playing' ? publicLockouts(room, nowMs) : [],
         revealedCells,
         flags,
         ...(finished ? {
@@ -1061,6 +1319,7 @@ class CoopRoomManager {
         allowJoin: room.allowJoin,
         state: room.board.state,
         playerCount: room.players.length,
+        observerCount: room.observers.length,
         players: room.players.map((p) => ({ name: p.name, color: p.color })),
         gamesPlayed: room.history.length,
       });
@@ -1084,9 +1343,11 @@ module.exports = {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
   MAX_PLAYERS,
+  MAX_OBSERVERS,
   MAX_ROOMS,
   MAX_HISTORY,
   EMPTY_ROOM_TTL_MS,
+  DEATH_LOCKOUT_MS,
   MAX_NAME_LENGTH,
   DEFAULT_CONFIG,
   sanitizePlayerName,

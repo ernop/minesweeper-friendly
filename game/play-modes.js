@@ -388,8 +388,11 @@ function buildLabPanel(mode, infeasible) {
           const full = BoardGenerators.paramsFrom(spec.id, settings.boardGeneratorParams[spec.id]);
           generatorParamSummary.textContent = generatorParamSummaryText(spec, full);
         }
-        if (coopActive() && coopInRoom()) coopSendConfigureFromUI();
-        else newGame();
+        if (coopActive() && coopViewingBoard()) {
+          if (coopIsActivePlayer()) coopSendConfigureFromUI();
+        } else {
+          newGame();
+        }
       }));
     }
   }

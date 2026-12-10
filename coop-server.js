@@ -17,6 +17,7 @@ const {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
   MAX_PLAYERS,
+  MAX_OBSERVERS,
   CoopRoomManager,
   sanitizePlayerName,
   normalizeRoomCode,
@@ -278,9 +279,14 @@ class WsConnection {
     this.lastSeenAt = now();
     this.roomCode = null;
     this.playerId = null;
+    this.role = null; // 'player' | 'observer' | null
     this.presenceCode = null;
+    this.observingSoloCode = null;
+    this.soloObserverId = null;
+    this.soloObserverName = null;
     this.defaultSoloSeq = 0;
     this.cursorBucket = { tokens: limits.cursorBurst, lastAt: this.lastSeenAt };
+    this.viewBucket = { tokens: limits.cursorBurst, lastAt: this.lastSeenAt };
     this.cmdBucket = { tokens: limits.commandBurst, lastAt: this.lastSeenAt };
     this.rateViolations = 0;
 
@@ -468,8 +474,8 @@ function createCoopServer({
   const rootRealPath = apiOnly ? null : fs.realpathSync(path.resolve(rootDir));
   const manager = new CoopRoomManager({ now });
   const clients = new Set();
-  const liveSoloEntries = new Map(); // code -> { code, client, ip, name, config, generator, guardianAngel, state }
-  const pendingHandoffs = new Map(); // code -> { handoffId, code, hostClient, joiners: [{ client, name }], timer }
+  const liveSoloEntries = new Map(); // code -> { code, client, ip, name, config, generator, guardianAngel, state, observers, lastBoardView }
+  const pendingHandoffs = new Map(); // code -> { handoffId, code, hostClient, joiners: [{ client, name, fromObserverId? }], timer }
   const roomCreatorIp = new Map();   // roomCode -> ip
   let nextSoloPlayerSeq = 1;
   let roomsBroadcastTimer = null;
@@ -556,6 +562,7 @@ function createCoopServer({
         allowJoin: true,
         state: e.state,
         playerCount: 1,
+        observerCount: e.observers ? e.observers.size : 0,
         players: [{ name: e.name, color: PLAYER_COLORS[0] }],
         gamesPlayed: 0,
       });
@@ -592,7 +599,7 @@ function createCoopServer({
     for (const c of roomClients(room.code)) {
       c.sendJson({
         type: 'room-state',
-        room: manager.snapshotForClient(room, c.playerId),
+        room: manager.snapshotForClient(room, c.playerId, c.role || 'player'),
         lanUrls: urls,
       });
     }
@@ -608,8 +615,9 @@ function createCoopServer({
     }));
   }
 
-  function broadcastPlayers(room, eventKind = 'players', excludeClient = null) {
+  function broadcastPlayers(room, eventKind = 'players', excludeClient = null, extra = {}) {
     const players = publicPlayersList(room);
+    const observers = manager.publicObserversList(room);
     for (const c of roomClients(room.code)) {
       if (c === excludeClient) continue;
       c.sendJson({
@@ -617,8 +625,91 @@ function createCoopServer({
         event: eventKind,
         hostId: room.hostId,
         players,
+        observers,
+        ...extra,
       });
     }
+  }
+
+  function soloObserversPayload(solo) {
+    const list = [];
+    for (const obs of solo.observers.values()) {
+      list.push({ id: obs.id, name: obs.name, invited: Boolean(obs.invited) });
+    }
+    return list;
+  }
+
+  function notifySoloObserversList(solo) {
+    const observers = soloObserversPayload(solo);
+    if (!solo.client.closed) {
+      solo.client.sendJson({ type: 'solo-observers', code: solo.code, observers });
+    }
+    for (const obs of solo.observers.values()) {
+      if (!obs.client.closed) {
+        obs.client.sendJson({
+          type: 'observe-solo-observers',
+          code: solo.code,
+          hostName: solo.name,
+          observers,
+        });
+      }
+    }
+  }
+
+  function validateSoloView(rawView, soloConfig) {
+    if (!rawView || typeof rawView !== 'object' || Array.isArray(rawView)) return null;
+    if (rawView.width !== soloConfig.width || rawView.height !== soloConfig.height || rawView.mines !== soloConfig.mines) {
+      return null;
+    }
+    const size = soloConfig.width * soloConfig.height;
+    if (!['ready', 'playing', 'won', 'lost'].includes(rawView.state)) return null;
+    if (typeof rawView.cellsState !== 'string' || rawView.cellsState.length !== size) return null;
+    const pattern = rawView.state === 'lost' ? /^[0-8F.MHW]+$/ : /^[0-8F.]+$/;
+    if (!pattern.test(rawView.cellsState)) return null;
+    const gameNumber = Number.isInteger(rawView.gameNumber) && rawView.gameNumber >= 0
+      ? Math.min(rawView.gameNumber, 1000000) : 0;
+    const elapsedMs = typeof rawView.elapsedMs === 'number' && Number.isFinite(rawView.elapsedMs) && rawView.elapsedMs >= 0
+      ? Math.min(Math.round(rawView.elapsedMs), 86400000) : 0;
+    const flagsCount = Number.isInteger(rawView.flagsCount) && rawView.flagsCount >= 0
+      ? Math.min(rawView.flagsCount, size) : 0;
+    const revealedCount = Number.isInteger(rawView.revealedCount) && rawView.revealedCount >= 0
+      ? Math.min(rawView.revealedCount, size) : 0;
+    const guardianAngelCount = Number.isInteger(rawView.guardianAngelCount) && rawView.guardianAngelCount >= 0
+      ? Math.min(rawView.guardianAngelCount, 10000) : 0;
+    const genCheck = validateGeneratorConfig(rawView.generator, soloConfig);
+    const generator = genCheck.ok ? genCheck.generator : { id: 'uniform', params: {} };
+    return {
+      width: soloConfig.width,
+      height: soloConfig.height,
+      mines: soloConfig.mines,
+      generator,
+      guardianAngel: Boolean(rawView.guardianAngel),
+      state: rawView.state,
+      gameNumber,
+      elapsedMs,
+      flagsCount,
+      revealedCount,
+      guardianAngelCount,
+      cellsState: rawView.cellsState,
+    };
+  }
+
+  function clearClientSoloObservationFields(client) {
+    client.observingSoloCode = null;
+    client.soloObserverId = null;
+    client.soloObserverName = null;
+  }
+
+  function detachFromSoloObservation(client) {
+    if (client.observingSoloCode === null || client.soloObserverId === null) return false;
+    const code = client.observingSoloCode;
+    const obsId = client.soloObserverId;
+    clearClientSoloObservationFields(client);
+    const solo = liveSoloEntries.get(code);
+    if (!solo) return false;
+    const deleted = solo.observers.delete(obsId);
+    if (deleted) notifySoloObserversList(solo);
+    return deleted;
   }
 
   function cancelPendingHandoff(code, errorCode, errorMessage) {
@@ -627,6 +718,7 @@ function createCoopServer({
     clearTimeout(pending.timer);
     pendingHandoffs.delete(code);
     for (const j of pending.joiners) {
+      if (j.fromObserverId) clearClientSoloObservationFields(j.client);
       if (!j.client.closed) sendWsError(j.client, errorCode, errorMessage);
     }
   }
@@ -644,22 +736,45 @@ function createCoopServer({
     }
   }
 
+  function notifyAndClearSoloObservers(solo, code, reason, message, excludeClients = null) {
+    if (!solo || solo.observers.size === 0) return;
+    for (const obs of solo.observers.values()) {
+      const c = obs.client;
+      clearClientSoloObservationFields(c);
+      if (excludeClients && excludeClients.has(c)) continue;
+      if (!c.closed) c.sendJson({ type: 'observe-ended', code, reason, message });
+    }
+    solo.observers.clear();
+  }
+
   function removeSoloPresence(client, reason = 'withdrawn') {
     let changed = false;
     if (client.presenceCode !== null) {
       const code = client.presenceCode;
       client.presenceCode = null;
       const existing = liveSoloEntries.get(code);
-      if (existing && existing.client === client) {
-        liveSoloEntries.delete(code);
-        changed = true;
-      }
+      const joinerClients = new Set();
       if (reason !== 'handoff-complete') {
+        const pending = pendingHandoffs.get(code);
+        if (pending) {
+          for (const j of pending.joiners) joinerClients.add(j.client);
+        }
         const errorCode = reason === 'room_closed' ? 'room_closed' : 'room_unavailable';
         const errorMsg = reason === 'room_closed'
           ? 'The room owner turned off others joining.'
           : 'That game is no longer available to join.';
         cancelPendingHandoff(code, errorCode, errorMsg);
+      }
+      if (existing && existing.client === client) {
+        liveSoloEntries.delete(code);
+        changed = true;
+        if (reason !== 'handoff-complete') {
+          const obsMsg = reason === 'room_closed'
+            ? 'The player made their game private.'
+            : 'That game is no longer open to observe.';
+          notifyAndClearSoloObservers(existing, code, reason, obsMsg, joinerClients);
+          if (!client.closed) client.sendJson({ type: 'solo-observers', code, observers: [] });
+        }
       }
     }
     return changed;
@@ -668,20 +783,93 @@ function createCoopServer({
   function detachClientFromRoom(client) {
     if (client.roomCode === null || client.playerId === null) return false;
     const room = manager.getRoom(client.roomCode);
-    const oldPlayerId = client.playerId;
+    const oldId = client.playerId;
+    const oldRole = client.role || 'player';
     client.roomCode = null;
     client.playerId = null;
+    client.role = null;
     if (!room) return false;
-    const res = manager.leaveRoom(room, oldPlayerId);
+    if (oldRole === 'observer') {
+      const res = manager.leaveObserver(room, oldId);
+      if (res.removed) broadcastPlayers(room, 'observer-left');
+      return Boolean(res.removed);
+    }
+    const res = manager.leaveRoom(room, oldId);
     if (res.remainingCount > 0) {
       if (res.hostChanged) {
-        const newHost = roomClients(room.code).find((c) => c.playerId === room.hostId);
+        const newHost = roomClients(room.code).find((c) => c.role !== 'observer' && c.playerId === room.hostId);
         if (newHost) roomCreatorIp.set(room.code, newHost.ip);
       }
       broadcastPlayers(room, 'left');
     } else {
+      for (const peer of roomClients(room.code)) {
+        peer.roomCode = null;
+        peer.playerId = null;
+        peer.role = null;
+        peer.sendJson({
+          type: 'observe-ended',
+          code: room.code,
+          reason: 'host_left',
+          message: 'All players left that game.',
+        });
+      }
+      room.observers = [];
       pruneRoomTracking();
     }
+    return true;
+  }
+
+  function startSoloHandoff(solo, joinerEntry) {
+    const code = solo.code;
+    const existingPending = pendingHandoffs.get(code);
+    if (existingPending) {
+      if (existingPending.joiners.some((j) => j.client === joinerEntry.client)) {
+        return true;
+      }
+      if (1 + existingPending.joiners.length >= MAX_PLAYERS) {
+        sendWsError(joinerEntry.client, 'room_full', `Room ${code} already has ${MAX_PLAYERS} players.`);
+        return false;
+      }
+      existingPending.joiners.push(joinerEntry);
+      return true;
+    }
+
+    const handoffId = crypto.randomBytes(8).toString('hex');
+    const timer = setTimeout(() => {
+      const entry = pendingHandoffs.get(code);
+      if (!entry || entry.handoffId !== handoffId) return;
+      pendingHandoffs.delete(code);
+      const staleSolo = liveSoloEntries.get(code);
+      const joinerSet = new Set(entry.joiners.map((j) => j.client));
+      if (staleSolo && staleSolo.client === solo.client) {
+        liveSoloEntries.delete(code);
+        if (solo.client.presenceCode === code) solo.client.presenceCode = null;
+        notifyAndClearSoloObservers(
+          staleSolo, code, 'room_unavailable', 'The game owner did not answer in time.', joinerSet);
+      }
+      for (const j of entry.joiners) {
+        if (j.fromObserverId) clearClientSoloObservationFields(j.client);
+        if (!j.client.closed) {
+          sendWsError(j.client, 'room_unavailable', 'The game owner did not answer in time.');
+        }
+      }
+      scheduleRoomsBroadcast();
+    }, HANDOFF_TIMEOUT_MS);
+    if (typeof timer.unref === 'function') timer.unref();
+    pendingHandoffs.set(code, {
+      handoffId,
+      code,
+      hostClient: solo.client,
+      joiners: [joinerEntry],
+      timer,
+    });
+    solo.client.sendJson({
+      type: 'handoff-request',
+      handoffId,
+      code,
+      joinerName: sanitizePlayerName(joinerEntry.name, 2),
+      fromInvite: Boolean(joinerEntry.fromObserverId),
+    });
     return true;
   }
 
@@ -707,8 +895,12 @@ function createCoopServer({
       return;
     }
 
-    if (parsedType === 'cursor') {
+    if (parsedType === 'cursor' || parsedType === 'solo-cursor') {
       if (!consumeToken(client.cursorBucket, limits.cursorBurst, limits.cursorRatePerSec, now())) {
+        return;
+      }
+    } else if (parsedType === 'solo-view') {
+      if (!consumeToken(client.viewBucket, limits.cursorBurst, limits.cursorRatePerSec, now())) {
         return;
       }
     } else if (!consumeToken(client.cmdBucket, limits.commandBurst, limits.commandRatePerSec, now())) {
@@ -727,7 +919,7 @@ function createCoopServer({
     }
 
     if (msg.type === 'presence') {
-      if (client.roomCode !== null) return;
+      if (client.roomCode !== null || client.observingSoloCode !== null) return;
       if (msg.active === false) {
         const changed = removeSoloPresence(client, 'room_closed');
         client.sendJson({ type: 'presence-ack', code: null });
@@ -761,6 +953,11 @@ function createCoopServer({
         if (client.defaultSoloSeq === 0) client.defaultSoloSeq = nextSoloPlayerSeq++;
       }
       const prev = liveSoloEntries.get(client.presenceCode);
+      const sameBoardSpec = prev
+        && prev.config.width === cfg.width
+        && prev.config.height === cfg.height
+        && prev.config.mines === cfg.mines
+        && JSON.stringify(prev.generator) === JSON.stringify(genCheck.generator);
       const nextEntry = {
         code: client.presenceCode,
         client,
@@ -770,18 +967,68 @@ function createCoopServer({
         generator: genCheck.generator,
         guardianAngel: Boolean(msg.guardianAngel),
         state: msg.state,
+        observers: prev ? prev.observers : new Map(),
+        lastBoardView: sameBoardSpec ? prev.lastBoardView : null,
       };
       const visibleChanged = !prev
         || prev.name !== nextEntry.name
         || prev.state !== nextEntry.state
         || prev.guardianAngel !== nextEntry.guardianAngel
-        || prev.config.width !== nextEntry.config.width
-        || prev.config.height !== nextEntry.config.height
-        || prev.config.mines !== nextEntry.config.mines
-        || JSON.stringify(prev.generator) !== JSON.stringify(nextEntry.generator);
+        || !sameBoardSpec;
       liveSoloEntries.set(client.presenceCode, nextEntry);
       client.sendJson({ type: 'presence-ack', code: nextEntry.code, name: nextEntry.name });
+      if (prev && prev.name !== nextEntry.name && nextEntry.observers.size > 0) {
+        notifySoloObserversList(nextEntry);
+      }
       if (visibleChanged) scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (msg.type === 'solo-view') {
+      if (client.roomCode !== null || client.presenceCode === null) return;
+      const solo = liveSoloEntries.get(client.presenceCode);
+      if (!solo || solo.client !== client) return;
+      const cleanView = validateSoloView(msg.view, solo.config);
+      if (cleanView === null) {
+        sendWsError(client, 'invalid_solo_view', 'Invalid solo board snapshot.');
+        return;
+      }
+      solo.lastBoardView = cleanView;
+      if (solo.observers.size > 0) {
+        const update = {
+          type: 'observe-solo-update',
+          code: solo.code,
+          hostName: solo.name,
+          view: cleanView,
+        };
+        for (const obs of solo.observers.values()) {
+          if (!obs.client.closed) obs.client.sendJson(update);
+        }
+      }
+      return;
+    }
+
+    if (msg.type === 'solo-cursor') {
+      if (client.roomCode !== null || client.presenceCode === null) return;
+      const solo = liveSoloEntries.get(client.presenceCode);
+      if (!solo || solo.client !== client || solo.observers.size === 0) return;
+      const inside = Boolean(msg.inside);
+      const col = typeof msg.col === 'number' && Number.isFinite(msg.col)
+        ? Math.max(-2, Math.min(solo.config.width + 2, msg.col)) : 0;
+      const row = typeof msg.row === 'number' && Number.isFinite(msg.row)
+        ? Math.max(-2, Math.min(solo.config.height + 2, msg.row)) : 0;
+      const packet = {
+        type: 'cursor',
+        playerId: 'solo-host',
+        name: solo.name,
+        color: PLAYER_COLORS[0],
+        col: Math.round(col * 100) / 100,
+        row: Math.round(row * 100) / 100,
+        inside,
+      };
+      for (const obs of solo.observers.values()) {
+        if (!obs.client.closed) obs.client.sendJson(packet);
+      }
       return;
     }
 
@@ -791,15 +1038,32 @@ function createCoopServer({
       if (!pending) return;
       clearTimeout(pending.timer);
       pendingHandoffs.delete(pending.code);
+      const solo = liveSoloEntries.get(pending.code);
+      const errorCode = msg.reason === 'room_closed' ? 'room_closed' : 'room_unavailable';
+      const errorMsg = msg.reason === 'room_closed'
+        ? 'The room owner turned off others joining.'
+        : 'That game is no longer available to join.';
+      const joinerSet = new Set(pending.joiners.map((j) => j.client));
       if (msg.reason === 'room_closed') {
-        const entry = liveSoloEntries.get(pending.code);
-        if (entry && entry.client === client) liveSoloEntries.delete(pending.code);
-        if (client.presenceCode === pending.code) client.presenceCode = null;
-      }
-      for (const j of pending.joiners) {
-        if (!j.client.closed) {
-          sendWsError(j.client, 'room_closed', 'The room owner turned off others joining.');
+        if (solo && solo.client === client) {
+          liveSoloEntries.delete(pending.code);
+          notifyAndClearSoloObservers(
+            solo, pending.code, 'room_closed', 'The player made their game private.', joinerSet);
         }
+        if (client.presenceCode === pending.code) client.presenceCode = null;
+        for (const j of pending.joiners) {
+          if (j.fromObserverId) clearClientSoloObservationFields(j.client);
+          if (!j.client.closed) sendWsError(j.client, errorCode, errorMsg);
+        }
+      } else {
+        for (const j of pending.joiners) {
+          if (j.fromObserverId && solo) {
+            const obs = solo.observers.get(j.fromObserverId);
+            if (obs) obs.invited = false;
+          }
+          if (!j.client.closed) sendWsError(j.client, errorCode, errorMsg);
+        }
+        if (solo) notifySoloObserversList(solo);
       }
       scheduleRoomsBroadcast();
       return;
@@ -815,11 +1079,18 @@ function createCoopServer({
       clearTimeout(pending.timer);
       pendingHandoffs.delete(pending.code);
       const soloEntry = liveSoloEntries.get(pending.code);
+      const soloObserversBefore = soloEntry ? [...soloEntry.observers.values()] : [];
       if (soloEntry && soloEntry.client === client) liveSoloEntries.delete(pending.code);
       if (client.presenceCode === pending.code) client.presenceCode = null;
+      const joinerSet = new Set(pending.joiners.map((j) => j.client));
 
       if (msg.allowJoin === false) {
+        if (soloEntry) {
+          notifyAndClearSoloObservers(
+            soloEntry, pending.code, 'room_closed', 'The player made their game private.', joinerSet);
+        }
         for (const j of pending.joiners) {
+          if (j.fromObserverId) clearClientSoloObservationFields(j.client);
           if (!j.client.closed) {
             sendWsError(j.client, 'room_closed', 'The room owner turned off others joining.');
           }
@@ -829,7 +1100,12 @@ function createCoopServer({
       }
       if (countRoomsForIp(client.ip) >= limits.maxRoomsPerIp) {
         sendWsError(client, 'too_many_rooms_for_ip', 'Too many active rooms from your network.');
+        if (soloEntry) {
+          notifyAndClearSoloObservers(
+            soloEntry, pending.code, 'room_unavailable', 'Could not start shared room from that game.', joinerSet);
+        }
         for (const j of pending.joiners) {
+          if (j.fromObserverId) clearClientSoloObservationFields(j.client);
           if (!j.client.closed) {
             sendWsError(j.client, 'room_unavailable', 'Could not start shared room from that game.');
           }
@@ -850,7 +1126,12 @@ function createCoopServer({
       });
       if (!created.ok) {
         sendWsError(client, created.code, created.message);
+        if (soloEntry) {
+          notifyAndClearSoloObservers(
+            soloEntry, pending.code, 'handoff_failed', 'Could not observe that board: ' + created.message, joinerSet);
+        }
         for (const j of pending.joiners) {
+          if (j.fromObserverId) clearClientSoloObservationFields(j.client);
           if (!j.client.closed) {
             sendWsError(j.client, 'handoff_failed', 'Could not join that board: ' + created.message);
           }
@@ -862,35 +1143,77 @@ function createCoopServer({
       roomCreatorIp.set(created.room.code, client.ip);
       client.roomCode = created.room.code;
       client.playerId = created.player.id;
+      client.role = 'player';
 
       const joinedClients = [];
       const joinedNames = [];
+      const promotedSet = new Set();
       for (const j of pending.joiners) {
         if (j.client.closed) continue;
+        clearClientSoloObservationFields(j.client);
         detachClientFromRoom(j.client);
         removeSoloPresence(j.client, 'joined');
         const jres = manager.joinRoom(created.room.code, { name: j.name });
         if (!jres.ok) {
           sendWsError(j.client, jres.code, jres.message);
+          promotedSet.add(j.client);
           continue;
         }
         j.client.roomCode = created.room.code;
         j.client.playerId = jres.player.id;
+        j.client.role = 'player';
         joinedClients.push(j.client);
         joinedNames.push(jres.player.name);
+        promotedSet.add(j.client);
+      }
+
+      const migratedObservers = [];
+      for (const obs of soloObserversBefore) {
+        if (obs.client.closed || promotedSet.has(obs.client)) continue;
+        clearClientSoloObservationFields(obs.client);
+        detachClientFromRoom(obs.client);
+        removeSoloPresence(obs.client, 'joined');
+        const ores = manager.observeRoom(created.room.code, {
+          name: obs.name,
+          forcedId: obs.id,
+          invitedBy: obs.invited
+            ? { playerId: created.player.id, playerName: created.player.name, atMs: now() }
+            : null,
+          bypassAllowJoin: true,
+        });
+        if (!ores.ok) {
+          obs.client.sendJson({
+            type: 'observe-ended',
+            code: created.room.code,
+            reason: ores.code,
+            message: ores.message,
+          });
+          continue;
+        }
+        obs.client.roomCode = created.room.code;
+        obs.client.playerId = ores.observer.id;
+        obs.client.role = 'observer';
+        migratedObservers.push(obs.client);
       }
 
       const urls = shareUrls();
       client.sendJson({
         type: 'room-state',
-        room: manager.snapshotForClient(created.room, client.playerId),
+        room: manager.snapshotForClient(created.room, client.playerId, 'player'),
         lanUrls: urls,
         ...(joinedNames.length > 0 ? { joinedNotice: joinedNames.join(', ') + ' joined your game' } : {}),
       });
       for (const jc of joinedClients) {
         jc.sendJson({
           type: 'room-state',
-          room: manager.snapshotForClient(created.room, jc.playerId),
+          room: manager.snapshotForClient(created.room, jc.playerId, 'player'),
+          lanUrls: urls,
+        });
+      }
+      for (const oc of migratedObservers) {
+        oc.sendJson({
+          type: 'room-state',
+          room: manager.snapshotForClient(created.room, oc.playerId, 'observer'),
           lanUrls: urls,
         });
       }
@@ -904,6 +1227,7 @@ function createCoopServer({
         return;
       }
       removeWaitingJoiner(client);
+      const obsChanged = detachFromSoloObservation(client);
       const removedSolo = removeSoloPresence(client, 'created');
       const detached = detachClientFromRoom(client);
       const res = manager.createRoom({
@@ -914,16 +1238,17 @@ function createCoopServer({
         allowJoin: msg.allowJoin === undefined ? true : Boolean(msg.allowJoin),
       });
       if (!res.ok) {
-        if (removedSolo || detached) scheduleRoomsBroadcast();
+        if (obsChanged || removedSolo || detached) scheduleRoomsBroadcast();
         sendWsError(client, res.code, res.message);
         return;
       }
       roomCreatorIp.set(res.room.code, client.ip);
       client.roomCode = res.room.code;
       client.playerId = res.player.id;
+      client.role = 'player';
       client.sendJson({
         type: 'room-state',
-        room: manager.snapshotForClient(res.room, res.player.id),
+        room: manager.snapshotForClient(res.room, res.player.id, 'player'),
         lanUrls: shareUrls(),
       });
       scheduleRoomsBroadcast();
@@ -938,7 +1263,15 @@ function createCoopServer({
       }
       const existingRoom = manager.getRoom(code);
       if (existingRoom) {
-        if (client.roomCode !== code) {
+        if (client.roomCode === code && client.role !== 'observer') {
+          client.sendJson({
+            type: 'room-state',
+            room: manager.snapshotForClient(existingRoom, client.playerId, 'player'),
+            lanUrls: shareUrls(),
+          });
+          return;
+        }
+        if (client.roomCode !== code || client.role === 'observer') {
           if (!existingRoom.allowJoin) {
             sendWsError(client, 'room_closed', 'The room owner turned off others joining.');
             return;
@@ -949,6 +1282,7 @@ function createCoopServer({
           }
         }
         removeWaitingJoiner(client);
+        detachFromSoloObservation(client);
         removeSoloPresence(client, 'joined');
         detachClientFromRoom(client);
         const res = manager.joinRoom(code, { name: msg.name });
@@ -959,9 +1293,10 @@ function createCoopServer({
         }
         client.roomCode = res.room.code;
         client.playerId = res.player.id;
+        client.role = 'player';
         client.sendJson({
           type: 'room-state',
-          room: manager.snapshotForClient(res.room, res.player.id),
+          room: manager.snapshotForClient(res.room, res.player.id, 'player'),
           lanUrls: shareUrls(),
         });
         broadcastPlayers(res.room, 'joined', client);
@@ -975,15 +1310,19 @@ function createCoopServer({
           sendWsError(client, 'cannot_join_self', 'You cannot join your own solo game.');
           return;
         }
+        if (existingPending.joiners.some((j) => j.client === client)) {
+          return;
+        }
         if (1 + existingPending.joiners.length >= MAX_PLAYERS) {
           sendWsError(client, 'room_full', `Room ${code} already has ${MAX_PLAYERS} players.`);
           return;
         }
         removeWaitingJoiner(client);
-        removeSoloPresence(client, 'joined');
-        detachClientFromRoom(client);
+        const obsChanged = detachFromSoloObservation(client);
+        const soloChanged = removeSoloPresence(client, 'joined');
+        const roomChanged = detachClientFromRoom(client);
         existingPending.joiners.push({ client, name: msg.name });
-        scheduleRoomsBroadcast();
+        if (obsChanged || soloChanged || roomChanged) scheduleRoomsBroadcast();
         return;
       }
 
@@ -998,40 +1337,11 @@ function createCoopServer({
           return;
         }
         removeWaitingJoiner(client);
+        const obsChanged = detachFromSoloObservation(client);
         const soloChanged = removeSoloPresence(client, 'joined');
         const roomChanged = detachClientFromRoom(client);
-        const handoffId = crypto.randomBytes(8).toString('hex');
-        const timer = setTimeout(() => {
-          const entry = pendingHandoffs.get(code);
-          if (!entry || entry.handoffId !== handoffId) return;
-          pendingHandoffs.delete(code);
-          const staleSolo = liveSoloEntries.get(code);
-          if (staleSolo && staleSolo.client === solo.client) {
-            liveSoloEntries.delete(code);
-            if (solo.client.presenceCode === code) solo.client.presenceCode = null;
-          }
-          for (const j of entry.joiners) {
-            if (!j.client.closed) {
-              sendWsError(j.client, 'room_unavailable', 'The game owner did not answer in time.');
-            }
-          }
-          scheduleRoomsBroadcast();
-        }, HANDOFF_TIMEOUT_MS);
-        if (typeof timer.unref === 'function') timer.unref();
-        pendingHandoffs.set(code, {
-          handoffId,
-          code,
-          hostClient: solo.client,
-          joiners: [{ client, name: msg.name }],
-          timer,
-        });
-        solo.client.sendJson({
-          type: 'handoff-request',
-          handoffId,
-          code,
-          joinerName: sanitizePlayerName(msg.name, 2),
-        });
-        if (soloChanged || roomChanged) scheduleRoomsBroadcast();
+        startSoloHandoff(solo, { client, name: msg.name });
+        if (obsChanged || soloChanged || roomChanged) scheduleRoomsBroadcast();
         return;
       }
 
@@ -1039,10 +1349,300 @@ function createCoopServer({
       return;
     }
 
+    if (msg.type === 'observe') {
+      const code = normalizeRoomCode(msg.code);
+      if (code === null) {
+        sendWsError(client, 'invalid_room_code', 'Room code must be 4 letters or numbers.');
+        return;
+      }
+      const existingRoom = manager.getRoom(code);
+      if (existingRoom) {
+        if (client.roomCode === code && client.role !== 'observer') {
+          sendWsError(client, 'cannot_observe_own_room', 'You are already playing in that room.');
+          return;
+        }
+        if (!existingRoom.allowJoin) {
+          sendWsError(client, 'room_closed', 'The room owner turned off others joining.');
+          return;
+        }
+        if (existingRoom.observers.length >= MAX_OBSERVERS) {
+          sendWsError(client, 'observers_full', `Room ${code} already has ${MAX_OBSERVERS} observers.`);
+          return;
+        }
+        removeWaitingJoiner(client);
+        detachFromSoloObservation(client);
+        removeSoloPresence(client, 'joined');
+        detachClientFromRoom(client);
+        const res = manager.observeRoom(code, { name: msg.name });
+        if (!res.ok) {
+          scheduleRoomsBroadcast();
+          sendWsError(client, res.code, res.message);
+          return;
+        }
+        client.roomCode = res.room.code;
+        client.playerId = res.observer.id;
+        client.role = 'observer';
+        client.sendJson({
+          type: 'room-state',
+          room: manager.snapshotForClient(res.room, res.observer.id, 'observer'),
+          lanUrls: shareUrls(),
+        });
+        broadcastPlayers(res.room, 'observer-joined', client);
+        scheduleRoomsBroadcast();
+        return;
+      }
+
+      const solo = liveSoloEntries.get(code);
+      if (solo) {
+        if (solo.client === client) {
+          sendWsError(client, 'cannot_observe_self', 'You cannot observe your own solo game.');
+          return;
+        }
+        if (solo.observers.size >= MAX_OBSERVERS) {
+          sendWsError(client, 'observers_full', `Game ${code} already has ${MAX_OBSERVERS} observers.`);
+          return;
+        }
+        removeWaitingJoiner(client);
+        detachFromSoloObservation(client);
+        removeSoloPresence(client, 'joined');
+        detachClientFromRoom(client);
+        const obsId = crypto.randomBytes(8).toString('hex');
+        const obsName = sanitizePlayerName(msg.name, solo.observers.size + 1);
+        solo.observers.set(obsId, { id: obsId, client, name: obsName, invited: false });
+        client.observingSoloCode = code;
+        client.soloObserverId = obsId;
+        client.soloObserverName = obsName;
+        client.sendJson({
+          type: 'observe-solo-state',
+          code,
+          hostName: solo.name,
+          config: solo.config,
+          generator: solo.generator,
+          guardianAngel: solo.guardianAngel,
+          view: solo.lastBoardView,
+          observers: soloObserversPayload(solo),
+          selfId: obsId,
+          invited: false,
+        });
+        notifySoloObserversList(solo);
+        if (!solo.client.closed) solo.client.sendJson({ type: 'solo-view-request', code });
+        scheduleRoomsBroadcast();
+        return;
+      }
+
+      sendWsError(client, 'room_not_found', `Room ${code} was not found.`);
+      return;
+    }
+
+    if (msg.type === 'invite-observer') {
+      if (client.roomCode === null && client.presenceCode !== null) {
+        const solo = liveSoloEntries.get(client.presenceCode);
+        if (!solo || solo.client !== client) {
+          sendWsError(client, 'not_allowed', 'Solo game is no longer open.');
+          return;
+        }
+        const obs = typeof msg.observerId === 'string' ? solo.observers.get(msg.observerId) : null;
+        if (!obs) {
+          sendWsError(client, 'observer_not_found', 'Observer was not found.');
+          return;
+        }
+        obs.invited = true;
+        if (!obs.client.closed) {
+          obs.client.sendJson({
+            type: 'invite-received',
+            code: solo.code,
+            fromName: solo.name,
+            fromId: null,
+          });
+        }
+        notifySoloObserversList(solo);
+        return;
+      }
+      if (client.roomCode !== null && client.role === 'player') {
+        const room = manager.getRoom(client.roomCode);
+        if (!room) {
+          sendWsError(client, 'room_not_found', 'That room no longer exists.');
+          return;
+        }
+        const res = manager.inviteObserver(room, client.playerId, msg.observerId);
+        if (!res.ok) {
+          sendWsError(client, res.code, res.message);
+          return;
+        }
+        const target = roomClients(room.code).find(
+          (c) => c.role === 'observer' && c.playerId === msg.observerId);
+        if (target) {
+          target.sendJson({
+            type: 'invite-received',
+            code: room.code,
+            fromName: res.inviter.name,
+            fromId: res.inviter.id,
+          });
+        }
+        broadcastPlayers(room, 'observer-invited');
+        return;
+      }
+      sendWsError(client, 'not_allowed', 'Only active players can invite observers.');
+      return;
+    }
+
+    if (msg.type === 'accept-invite') {
+      if (client.observingSoloCode !== null) {
+        const solo = liveSoloEntries.get(client.observingSoloCode);
+        const obs = solo ? solo.observers.get(client.soloObserverId) : null;
+        if (!solo || !obs) {
+          clearClientSoloObservationFields(client);
+          sendWsError(client, 'room_not_found', 'That game is no longer available.');
+          return;
+        }
+        if (!obs.invited) {
+          sendWsError(client, 'no_invite', 'You have not been invited to play in this game.');
+          return;
+        }
+        if (countRoomsForIp(solo.ip) >= limits.maxRoomsPerIp) {
+          sendWsError(client, 'room_unavailable', 'That host already has too many active rooms.');
+          return;
+        }
+        startSoloHandoff(solo, { client, name: obs.name, fromObserverId: obs.id });
+        return;
+      }
+      if (client.roomCode !== null && client.role === 'observer') {
+        const room = manager.getRoom(client.roomCode);
+        if (!room) {
+          client.roomCode = null;
+          client.playerId = null;
+          client.role = null;
+          sendWsError(client, 'room_not_found', 'That room no longer exists.');
+          return;
+        }
+        const res = manager.acceptInvite(room, client.playerId);
+        if (!res.ok) {
+          sendWsError(client, res.code, res.message);
+          return;
+        }
+        client.role = 'player';
+        client.sendJson({
+          type: 'room-state',
+          room: manager.snapshotForClient(room, client.playerId, 'player'),
+          lanUrls: shareUrls(),
+          joinedNotice: 'You joined the game.',
+        });
+        broadcastPlayers(room, 'promoted', client, { promotedName: res.player.name });
+        scheduleRoomsBroadcast();
+        return;
+      }
+      if (client.roomCode !== null && client.role === 'player') {
+        return;
+      }
+      sendWsError(client, 'no_invite', 'No active invite to accept.');
+      return;
+    }
+
+    if (msg.type === 'decline-invite') {
+      if (client.observingSoloCode !== null) {
+        const solo = liveSoloEntries.get(client.observingSoloCode);
+        const obs = solo ? solo.observers.get(client.soloObserverId) : null;
+        if (solo && obs && obs.invited) {
+          obs.invited = false;
+          notifySoloObserversList(solo);
+          if (!solo.client.closed) {
+            solo.client.sendJson({
+              type: 'invite-declined',
+              observerId: obs.id,
+              observerName: obs.name,
+            });
+          }
+        }
+        return;
+      }
+      if (client.roomCode !== null && client.role === 'observer') {
+        const room = manager.getRoom(client.roomCode);
+        if (!room) return;
+        const res = manager.declineInvite(room, client.playerId);
+        if (!res.ok) return;
+        broadcastPlayers(room, 'invite-declined', null, { declinedName: res.observer.name });
+        return;
+      }
+      return;
+    }
+
+    if (msg.type === 'kick-observer') {
+      if (client.roomCode === null && client.presenceCode !== null) {
+        const solo = liveSoloEntries.get(client.presenceCode);
+        if (!solo || solo.client !== client) {
+          sendWsError(client, 'not_allowed', 'Solo game is no longer open.');
+          return;
+        }
+        const obs = typeof msg.observerId === 'string' ? solo.observers.get(msg.observerId) : null;
+        if (!obs) {
+          sendWsError(client, 'observer_not_found', 'Observer was not found.');
+          return;
+        }
+        solo.observers.delete(obs.id);
+        clearClientSoloObservationFields(obs.client);
+        if (!obs.client.closed) {
+          obs.client.sendJson({
+            type: 'kicked',
+            code: solo.code,
+            message: 'You were removed by the player.',
+          });
+        }
+        notifySoloObserversList(solo);
+        scheduleRoomsBroadcast();
+        return;
+      }
+      if (client.roomCode !== null && client.role === 'player') {
+        const room = manager.getRoom(client.roomCode);
+        if (!room) {
+          sendWsError(client, 'room_not_found', 'That room no longer exists.');
+          return;
+        }
+        const res = manager.kickObserver(room, client.playerId, msg.observerId);
+        if (!res.ok) {
+          sendWsError(client, res.code, res.message);
+          return;
+        }
+        const target = roomClients(room.code).find(
+          (c) => c.role === 'observer' && c.playerId === msg.observerId);
+        if (target) {
+          target.roomCode = null;
+          target.playerId = null;
+          target.role = null;
+          target.sendJson({
+            type: 'kicked',
+            code: room.code,
+            message: 'You were removed from the room by the host.',
+          });
+        }
+        broadcastPlayers(room, 'observer-kicked', null, { kickedName: res.kicked.name });
+        scheduleRoomsBroadcast();
+        return;
+      }
+      sendWsError(client, 'not_host', 'Only the room host can remove observers.');
+      return;
+    }
+
     if (msg.type === 'leave') {
       removeWaitingJoiner(client);
-      if (detachClientFromRoom(client)) scheduleRoomsBroadcast();
+      const obsChanged = detachFromSoloObservation(client);
+      const roomChanged = detachClientFromRoom(client);
+      if (obsChanged || roomChanged) scheduleRoomsBroadcast();
       client.sendJson({ type: 'left' });
+      return;
+    }
+
+    if (msg.type === 'rename' && client.observingSoloCode !== null) {
+      const solo = liveSoloEntries.get(client.observingSoloCode);
+      const obs = solo ? solo.observers.get(client.soloObserverId) : null;
+      if (!solo || !obs) {
+        clearClientSoloObservationFields(client);
+        sendWsError(client, 'room_not_found', 'That game is no longer open to observe.');
+        return;
+      }
+      const nextName = sanitizePlayerName(msg.name, 1);
+      obs.name = nextName;
+      client.soloObserverName = nextName;
+      notifySoloObserversList(solo);
       return;
     }
 
@@ -1054,11 +1654,21 @@ function createCoopServer({
     if (!room) {
       client.roomCode = null;
       client.playerId = null;
+      client.role = null;
       sendWsError(client, 'room_not_found', 'That room no longer exists.');
       return;
     }
 
     if (msg.type === 'rename') {
+      if (client.role === 'observer') {
+        const res = manager.renameObserver(room, client.playerId, msg.name);
+        if (!res.ok) {
+          sendWsError(client, res.code, res.message);
+          return;
+        }
+        broadcastPlayers(room, 'observer-renamed');
+        return;
+      }
       const res = manager.renamePlayer(room, client.playerId, msg.name);
       if (!res.ok) {
         sendWsError(client, res.code, res.message);
@@ -1066,6 +1676,12 @@ function createCoopServer({
       }
       broadcastPlayers(room, 'renamed');
       scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (client.role === 'observer') {
+      if (msg.type === 'cursor') return;
+      sendWsError(client, 'observer_read_only', 'Observers cannot change the board. Wait for an invite or join to play.');
       return;
     }
 
@@ -1088,26 +1704,19 @@ function createCoopServer({
         sendWsError(client, res.code, res.message);
         return;
       }
-      const target = roomClients(room.code).find((c) => c.playerId === msg.playerId);
+      const target = roomClients(room.code).find(
+        (c) => c.role !== 'observer' && c.playerId === msg.playerId);
       if (target) {
         target.roomCode = null;
         target.playerId = null;
+        target.role = null;
         target.sendJson({
           type: 'kicked',
           code: room.code,
           message: 'You were removed from the room by the host.',
         });
       }
-      const players = publicPlayersList(room);
-      for (const c of roomClients(room.code)) {
-        c.sendJson({
-          type: 'players',
-          event: 'kicked',
-          hostId: room.hostId,
-          players,
-          kickedName: res.kicked.name,
-        });
-      }
+      broadcastPlayers(room, 'kicked', null, { kickedName: res.kicked.name });
       scheduleRoomsBroadcast();
       return;
     }
@@ -1161,7 +1770,12 @@ function createCoopServer({
         return;
       }
       if (res.kind === 'noop') {
-        client.sendJson({ type: 'noop', reason: res.reason, seq: res.seq });
+        client.sendJson({
+          type: 'noop',
+          reason: res.reason,
+          seq: res.seq,
+          ...(res.lockoutRemainingMs !== undefined ? { lockoutRemainingMs: res.lockoutRemainingMs } : {}),
+        });
         return;
       }
       const packet = { ...res, type: 'patch', players: publicPlayersList(room) };
@@ -1391,9 +2005,10 @@ function createCoopServer({
       onClose: (c) => {
         clients.delete(c);
         removeWaitingJoiner(c);
+        const obsChanged = detachFromSoloObservation(c);
         const soloChanged = removeSoloPresence(c, 'disconnected');
         const roomChanged = detachClientFromRoom(c);
-        if (soloChanged || roomChanged) scheduleRoomsBroadcast();
+        if (obsChanged || soloChanged || roomChanged) scheduleRoomsBroadcast();
       },
     });
     clients.add(conn);

@@ -16,10 +16,10 @@ function pressAt(index) {
   if (gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
   let targets = [];
-  if (!cell.revealed && !cell.flagged && !chordGesture) {
+  if (!cell.revealed && !cell.flagged && !cell.exploded && !chordGesture) {
     targets = [index];
   } else if (cell.revealed && cell.adjacent > 0) {
-    targets = neighbors(index).filter((n) => !cells[n].revealed && !cells[n].flagged);
+    targets = neighbors(index).filter((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded);
   }
   for (const i of targets) {
     cellElements[i].className = 'cell pressed';
@@ -236,6 +236,7 @@ document.addEventListener('mouseup', (event) => {
 document.addEventListener('mousemove', (event) => {
   if (coopActive()) { coopHandleMouseMove(event); return; }
   if (tracing()) traceMove(event);
+  coopHandleSoloMouseMove(event);
 });
 
 // The right press already acted; the browser menu never opens on the board.
@@ -346,7 +347,7 @@ function chooseGame(difficulty, playMode) {
     if (Trial.isPlayMode(settings.playMode) && trialIsActive()) abandonTrial();
     if (pregenActive() || playMode === 'pregen-10-3bv-desc') pregenBatch = null;
     lastTrialReview = null;
-  } else if (coopActive() && coopInRoom()) {
+  } else if (coopActive() && coopViewingBoard()) {
     if (coopHandleDifficultyChoice(difficulty)) return;
   }
   updateSettings({ difficulty, playMode });

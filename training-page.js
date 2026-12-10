@@ -163,7 +163,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261210-public-coop-2');
+  const worker = new Worker('training-worker.js?v=20261210-coop-observe');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -178,7 +178,7 @@ function userdataReady() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261127-mentation-nav');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261210-coop-observe');
   activeMindMapWorker = mindMapWorker;
   mindMapWorker.onmessage = ({ data }) => {
     if (data && data.action === 'inspect') {
@@ -197,7 +197,7 @@ function userdataReady() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261125-mindmap-1');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261210-coop-observe');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);

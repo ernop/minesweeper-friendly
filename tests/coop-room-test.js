@@ -2,10 +2,12 @@
 
 const assert = require('node:assert/strict');
 const Solver = require('../solver.js');
+const GuardianAngel = require('../guardian-angel.js');
 const Pregen = require('../pregen.js');
 const {
   PLAYER_COLORS,
   EMPTY_ROOM_TTL_MS,
+  DEATH_LOCKOUT_MS,
   sanitizePlayerName,
   normalizeRoomCode,
   CoopRoomManager,
@@ -127,12 +129,11 @@ assert.equal(room.board.gameNumber, currentGame + 1);
 const nbDup = mgr.newBoard(room, p2.id, currentGame);
 assert.deepEqual(nbDup, { ok: true, kind: 'noop', reason: 'already-restarted', gameNumber: currentGame + 1 });
 
-// Wrong-flag chord attribution across teammates
+// Wrong-flag chord attribution + timed lockout + teammate continuation + chording off exploded mine
 assert.equal(mgr.configureRoom(room, p1.id, {
   config: { width: 8, height: 2, mines: 1 },
   guardianAngel: false,
 }).ok, true);
-// Set deterministic board: mine at 15, open 0..13 (avoiding 7 and 14 so we have covered cells)
 {
   const b = room.board;
   b.mines = new Array(16).fill(false);
@@ -142,29 +143,127 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   b.state = 'playing';
   b.startedAt = clock;
   b.seq = 1;
-  // Open cell 5 (adjacent=0, floods 0..5 & 8..13, leaving 6(1), 14(1), 7(1), 15(mine)? Wait: 15 only touches 6,7,14!)
-  // So cell 5 has adjacent=0 and flood stops before 6,7,14,15; wait let's open cell 6 manually (adjacent=1)
-  b.revealed[6] = true;
-  b.revealedBy[6] = p1.id;
-  b.revealedCount = 1;
-  // p1 wrongly flags cell 7 (safe), then p2 chords on cell 6 -> hits mine at 15!
+  // Reveal 0..5, 8..13 and 14 (adjacent=1 touching 6,7,15), plus 6 (adjacent=1 touching 7,15)
+  for (let i = 0; i < 16; i++) {
+    if (i === 7 || i === 15) continue;
+    b.revealed[i] = true;
+    b.revealedBy[i] = p1.id;
+    b.revealedCount++;
+  }
+  // p1 wrongly flags cell 7 (safe), then p2 chords on cell 6 -> hits mine at 15, locks p2 out 10s
   const wrongFlag = mgr.applyFlag(room, p1.id, 7, true, b.seq);
   assert.equal(wrongFlag.kind, 'patch');
   clock += 500;
-  const chordLoss = mgr.applyChord(room, p2.id, 6, b.seq);
-  assert.equal(chordLoss.kind, 'patch');
+  const chordHit = mgr.applyChord(room, p2.id, 6, b.seq);
+  assert.equal(chordHit.kind, 'patch');
+  assert.equal(room.board.state, 'playing');
+  assert.equal(chordHit.finish, null);
+  assert.deepEqual(chordHit.exploded, [15]);
+  assert.equal(chordHit.explodedCount, 1);
+  assert.equal(room.board.exploded[15], true);
+  assert.equal(chordHit.mineHit.fatal, false);
+  assert.equal(chordHit.mineHit.actorId, p2.id);
+  assert.equal(chordHit.mineHit.action, 'chord');
+  assert.equal(chordHit.mineHit.lockoutMs, DEATH_LOCKOUT_MS);
+  assert.deepEqual(chordHit.mineHit.wrongFlagOwners, [
+    { cell: 7, ownerId: p1.id, ownerName: p1.name },
+  ]);
+  assert.equal(chordHit.lockouts.length, 1);
+  assert.equal(chordHit.lockouts[0].playerId, p2.id);
+  assert.equal(chordHit.lockouts[0].remainingMs, DEATH_LOCKOUT_MS);
+
+  // Locked-out p2 cannot reveal, flag, chord, or restart mid-game
+  const lockedReveal = mgr.applyReveal(room, p2.id, 7, b.seq);
+  assert.equal(lockedReveal.kind, 'noop');
+  assert.equal(lockedReveal.reason, 'locked-out');
+  assert.equal(lockedReveal.lockoutRemainingMs, DEATH_LOCKOUT_MS);
+  assert.equal(mgr.applyFlag(room, p2.id, 7, false, b.seq).reason, 'locked-out');
+  assert.equal(mgr.applyChord(room, p2.id, 14, b.seq).reason, 'locked-out');
+  assert.equal(mgr.newBoard(room, p2.id, room.board.gameNumber).code, 'locked_out');
+  // Exploded mine itself cannot be flagged or clicked
+  assert.equal(mgr.applyFlag(room, p1.id, 15, true, b.seq).reason, 'occupied');
+  assert.equal(mgr.applyReveal(room, p1.id, 15, b.seq).reason, 'occupied');
+
+  // Surviving p1 removes the wrong flag on 7 and chords 14 off exploded mine 15 to WIN!
+  assert.equal(mgr.applyFlag(room, p1.id, 7, false, b.seq).flagsCount, 0);
+  const winChord = mgr.applyChord(room, p1.id, 14, b.seq);
+  assert.equal(winChord.kind, 'patch');
+  assert.equal(room.board.state, 'won');
+  assert.equal(winChord.finish.outcome, 'win');
+  assert.deepEqual(winChord.finish.hitMines, [15]);
+  assert.equal(winChord.finish.summary.teamMineHits, 1);
+  const p2Stats = winChord.finish.summary.players.find((p) => p.id === p2.id);
+  assert.equal(p2Stats.mineHits, 1);
+}
+
+// Simultaneous wipe across 2 players + lockout expiry on same board
+assert.equal(mgr.configureRoom(room, p1.id, {
+  config: { width: 8, height: 2, mines: 2 },
+  guardianAngel: false,
+}).ok, true);
+{
+  const b = room.board;
+  b.mines = new Array(16).fill(false);
+  b.mines[14] = true;
+  b.mines[15] = true;
+  b.adjacent = Solver.adjacentMap(8, 2, b.mines);
+  b.minesPlaced = true;
+  b.state = 'playing';
+  b.startedAt = clock;
+  b.seq = 1;
+  b.revealed[5] = true;
+  b.revealedCount = 1;
+
+  // p2 hits mine 14 -> locked out for 10s
+  const hit1 = mgr.applyReveal(room, p2.id, 14, b.seq);
+  assert.equal(hit1.mineHit.fatal, false);
+  assert.equal(room.board.state, 'playing');
+
+  // After DEATH_LOCKOUT_MS elapses, p2 automatically rejoins on the same board
+  clock += DEATH_LOCKOUT_MS;
+  assert.deepEqual(mgr.snapshotForClient(room, p2.id).board.lockouts, []);
+  const p2After = mgr.applyFlag(room, p2.id, 15, true, b.seq);
+  assert.equal(p2After.kind, 'patch');
+  assert.equal(mgr.applyFlag(room, p2.id, 15, false, b.seq).kind, 'patch');
+
+  // p1 hits mine 15 -> p1 locked out; while p1 is locked out, p2 hits mine... wait only 1 mine left
+  // Let's configure a 2-mine simultaneous wipe directly on a fresh game:
+  assert.equal(mgr.newBoard(room, p1.id, room.board.gameNumber).kind, 'new-board');
+  const b2 = room.board;
+  b2.mines = new Array(16).fill(false);
+  b2.mines[14] = true;
+  b2.mines[15] = true;
+  b2.adjacent = Solver.adjacentMap(8, 2, b2.mines);
+  b2.minesPlaced = true;
+  b2.state = 'playing';
+  b2.startedAt = clock;
+  b2.seq = 1;
+  b2.revealed[5] = true;
+  b2.revealedCount = 1;
+
+  const firstHit = mgr.applyReveal(room, p2.id, 14, b2.seq);
+  assert.equal(firstHit.mineHit.fatal, false);
+  assert.equal(room.board.state, 'playing');
+  clock += 1000;
+  // Wrong-flag chord by p1 onto 15 while p2 is still locked out -> Team loss with wrong-flag attribution
+  assert.equal(mgr.applyFlag(room, p2.id, 7, true, b2.seq).reason, 'locked-out'); // p2 still locked
+  assert.equal(mgr.applyFlag(room, p1.id, 15, false, b2.seq).kind, 'noop');
+  // Put wrong flag at 7 by p1 and chord on 13? Wait 13 touches 4,5,6,12,14 (14 is exploded).
+  // Reveal 6 (touches 5,7,13,14,15; adjacent=2 since 14 & 15 are mines), flag 7 wrongly by p1, chord 6 -> hits 15 fatally!
+  b2.revealed[6] = true;
+  b2.revealedCount++;
+  assert.equal(mgr.applyFlag(room, p1.id, 7, true, b2.seq).kind, 'patch');
+  const secondFatal = mgr.applyChord(room, p1.id, 6, b2.seq);
+  assert.equal(secondFatal.mineHit.fatal, true);
   assert.equal(room.board.state, 'lost');
-  assert.equal(chordLoss.finish.state, 'lost');
-  assert.equal(chordLoss.finish.outcome, 'loss');
-  assert.deepEqual(chordLoss.finish.hitMines, [15]);
-  assert.equal(chordLoss.finish.lossDetail.actorId, p2.id);
-  assert.equal(chordLoss.finish.lossDetail.action, 'chord');
-  assert.deepEqual(chordLoss.finish.lossDetail.wrongFlagOwners, [
+  assert.deepEqual(secondFatal.finish.hitMines, [14, 15]);
+  assert.equal(secondFatal.finish.summary.teamMineHits, 2);
+  assert.deepEqual(secondFatal.finish.lossDetail.wrongFlagOwners, [
     { cell: 7, ownerId: p1.id, ownerName: p1.name },
   ]);
 }
 
-// Authoritative Guardian Angel 50/50 save
+// Authoritative Guardian Angel 50/50 save + exploded mine preservation (view.knownMines)
 assert.equal(mgr.configureRoom(room, p1.id, {
   config: { width: 8, height: 2, mines: 2 },
   guardianAngel: true,
@@ -172,30 +271,116 @@ assert.equal(mgr.configureRoom(room, p1.id, {
 {
   const b = room.board;
   b.mines = new Array(16).fill(false);
-  b.mines[0] = true; // proven mine (covered) so game continues after 50/50 resolves
-  b.mines[6] = true; // 50/50 between 6 and 14
+  b.mines[0] = true; // proven mine (neighbor 8 revealed) so hitting it explodes and locks p1 out
+  b.mines[6] = true; // genuine 50/50 between 6 and 14
   b.adjacent = Solver.adjacentMap(8, 2, b.mines);
   b.minesPlaced = true;
   b.state = 'playing';
   b.startedAt = clock;
   b.seq = 1;
   for (let i = 0; i < 16; i++) {
-    if (i === 0 || i === 8 || i === 6 || i === 14) continue;
+    if (i === 0 || i === 3 || i === 6 || i === 14) continue;
     b.revealed[i] = true;
     b.revealedCount++;
   }
+  // p1 hits proven mine 0 -> 0 explodes and locks out p1 (Guardian Angel never saves proven mines)
+  const expHit = mgr.applyReveal(room, p1.id, 0, b.seq);
+  assert.equal(expHit.mineHit.fatal, false);
+  assert.equal(room.board.exploded[0], true);
+  assert.equal(room.board.state, 'playing');
+
+  // Direct proof check with view.knownMines: if 0 is exploded and 8 is covered beside adjacent=1,
+  // knownMines proves 0 is a mine (1) and 8 is safe (2).
+  const proofView = {
+    width: 8, height: 2, mines: 2,
+    revealed: b.revealed.map((v, i) => (i === 8 ? false : v)),
+    adjacent: b.adjacent,
+    knownMines: b.exploded,
+  };
+  const proofWithExploded = GuardianAngel.proveFacts(proofView, GuardianAngel.rawClues(proofView));
+  assert.equal(proofWithExploded.get(0), 1);
+  assert.equal(proofWithExploded.get(8), 2);
+
+  // p2 clicks 6 (50/50 between 6 and 14) -> GA saves 6->14 without moving exploded mine 0
   const gaRes = mgr.applyReveal(room, p2.id, 6, b.seq);
   assert.equal(gaRes.ok, true);
   assert.equal(gaRes.kind, 'patch');
   assert.equal(gaRes.guardianAngelSaved, true);
   assert.equal(gaRes.guardianAngelCount, 1);
   assert.equal(room.board.state, 'playing');
+  assert.equal(room.board.mines[0], true);
+  assert.equal(room.board.exploded[0], true);
   assert.equal(room.board.mines[6], false);
   assert.equal(room.board.mines[14], true);
-  // Clicking the now-proven mine 14 still kills
-  const fatalRes = mgr.applyReveal(room, p1.id, 14, b.seq);
+
+  // Clicking now-proven mine 14 while p1 is still locked out causes simultaneous wipe
+  const fatalRes = mgr.applyReveal(room, p2.id, 14, b.seq);
   assert.equal(room.board.state, 'lost');
   assert.equal(fatalRes.finish.outcome, 'loss');
+  assert.deepEqual(fatalRes.finish.hitMines, [0, 14]);
+}
+
+// 1-player room loses immediately on first mine hit
+{
+  const soloRoom = mgr.createRoom({ config: { width: 8, height: 2, mines: 1 }, guardianAngel: false, hostName: 'SoloRoom' });
+  const sb = soloRoom.room.board;
+  sb.mines = new Array(16).fill(false);
+  sb.mines[15] = true;
+  sb.adjacent = Solver.adjacentMap(8, 2, sb.mines);
+  sb.minesPlaced = true;
+  sb.state = 'playing';
+  sb.startedAt = clock;
+  sb.seq = 1;
+  sb.revealed[0] = true;
+  sb.revealedCount = 1;
+  const soloHit = mgr.applyReveal(soloRoom.room, soloRoom.player.id, 15, 1);
+  assert.equal(soloRoom.room.board.state, 'lost');
+  assert.equal(soloHit.mineHit.fatal, true);
+  mgr.leaveRoom(soloRoom.room, soloRoom.player.id);
+}
+
+// Room observers & invite lifecycle (any player can invite even when allowJoin=false; host-only kick)
+{
+  const obsHost = mgr.createRoom({ config: { width: 8, height: 2, mines: 1 }, hostName: 'ObsHost', allowJoin: true });
+  const r = obsHost.room;
+  const h = obsHost.player;
+  const o1 = mgr.observeRoom(r.code, { name: 'Watcher 1' });
+  assert.equal(o1.ok, true);
+  assert.equal(mgr.listPublicRooms().find((item) => item.code === r.code).observerCount, 1);
+  assert.equal(mgr.renameObserver(r, o1.observer.id, 'Watcher Renamed').observer.name, 'Watcher Renamed');
+
+  // Add second player p2, then turn allowJoin off: non-host p2 can still invite observer o1
+  const j2 = mgr.joinRoom(r.code, { name: 'Teammate' });
+  assert.equal(j2.ok, true);
+  assert.equal(mgr.setAllowJoin(r, h.id, false).allowJoin, false);
+  assert.equal(mgr.observeRoom(r.code, { name: 'LateWatcher' }).code, 'room_closed');
+  assert.equal(mgr.observeRoom(r.code, { name: 'Migrated', bypassAllowJoin: true }).ok, true);
+
+  // Observer cannot invite anyone; non-host p2 can invite o1
+  assert.equal(mgr.inviteObserver(r, o1.observer.id, o1.observer.id).code, 'not_allowed');
+  const inv = mgr.inviteObserver(r, j2.player.id, o1.observer.id);
+  assert.equal(inv.ok, true);
+  assert.equal(inv.inviter.id, j2.player.id);
+  assert.equal(mgr.declineInvite(r, o1.observer.id).ok, true);
+  assert.equal(mgr.acceptInvite(r, o1.observer.id).code, 'no_invite');
+
+  // Re-invite + accept promotes reusing observer ID and renamed display name
+  assert.equal(mgr.inviteObserver(r, j2.player.id, o1.observer.id).ok, true);
+  const acc = mgr.acceptInvite(r, o1.observer.id);
+  assert.equal(acc.ok, true);
+  assert.equal(acc.player.id, o1.observer.id);
+  assert.equal(acc.player.name, 'Watcher Renamed');
+  assert.equal(r.players.length, 3);
+
+  // Kick observer is host-only
+  const migObs = r.observers[0];
+  assert.equal(mgr.kickObserver(r, j2.player.id, migObs.id).code, 'not_host');
+  assert.equal(mgr.kickObserver(r, h.id, migObs.id).ok, true);
+  assert.equal(r.observers.length, 0);
+
+  mgr.leaveRoom(r, h.id);
+  mgr.leaveRoom(r, j2.player.id);
+  mgr.leaveRoom(r, acc.player.id);
 }
 
 // Non-default generator and infeasible rejection

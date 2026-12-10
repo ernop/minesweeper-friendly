@@ -165,7 +165,12 @@ function buildBoardGeneratorSwitcher() {
 
 function setBoardGenerator(id) {
   BoardGenerators.byId(id); // throws on an unknown id
-  if (coopActive() && coopInRoom()) {
+  if (coopActive() && coopViewingBoard()) {
+    if (coopIsObserver()) {
+      syncGameChoice();
+      coopSetLiveStatus('Stop observing to change generator.', false, 2500);
+      return;
+    }
     const gen = { id, params: BoardGenerators.paramsFrom(id, settings.boardGeneratorParams[id]) };
     coopSendConfigureFromUI(config, gen);
     return;
@@ -324,7 +329,7 @@ function newGame(deal = true) {
 
   cells = [];
   for (let i = 0; i < config.width * config.height; i++) {
-    cells.push({ mine: false, revealed: false, flagged: false, adjacent: 0 });
+    cells.push({ mine: false, revealed: false, flagged: false, exploded: false, adjacent: 0 });
   }
 
   document.documentElement.style.setProperty('--board-width', config.width);
@@ -403,6 +408,7 @@ function newGame(deal = true) {
   }
   renderPlayLimits();
   coopScheduleSoloPresence();
+  coopNotifySoloBoardChange(null, true);
 }
 
 //-------BOARD PLAY (timer, face, reveal, flag, chord, win, loss)-------
@@ -443,7 +449,10 @@ function setFace(name) {
 function updateCell(i) {
   const cell = cells[i];
   const el = cellElements[i];
-  if (cell.revealed) {
+  if (cell.exploded) {
+    el.className = 'cell revealed mine-hit';
+    el.innerHTML = mineSvg(settings.mineStyle);
+  } else if (cell.revealed) {
     el.className = 'cell revealed' + (cell.adjacent > 0 ? ' n' + cell.adjacent : '');
     paintCellGlyph(el, cell.adjacent);
   } else {
@@ -464,7 +473,7 @@ function repaintRevealedCells() {
 function revealCell(index) {
   if (trialBlocksPlay() || playLimitBlocksStart() || boardGeneratorBlocked) return;
   const cell = cells[index];
-  if (cell.revealed || cell.flagged) return;
+  if (cell.revealed || cell.flagged || cell.exploded) return;
 
   let firstReveal = false;
   if (!minesPlaced) {
@@ -510,9 +519,12 @@ function revealCell(index) {
   }
   recordActionEvaluation(actionEvaluation, 'continued');
   checkWin();
-  if (gameState === 'playing' && coachActive()) {
-    if (firstReveal) coachOnFirstReveal(index);
-    else coachAfterReveal(opened);
+  if (gameState === 'playing') {
+    coopNotifySoloBoardChange();
+    if (coachActive()) {
+      if (firstReveal) coachOnFirstReveal(index);
+      else coachAfterReveal(opened);
+    }
   }
 }
 
@@ -615,11 +627,11 @@ function annotateLikelyMisclickDeath(evaluation) {
   };
 }
 
-// Returns whether the click changed anything (false on a revealed cell).
+// Returns whether the click changed anything (false on a revealed or exploded cell).
 function toggleFlag(index, evaluation) {
   if (trialBlocksPlay() || playLimitBlocksStart() || boardGeneratorBlocked) return false;
   const cell = cells[index];
-  if (cell.revealed) return false;
+  if (cell.revealed || cell.exploded) return false;
   if (gameState === 'ready' && minesPlaced) {
     gameState = 'playing';
     startTimer();
@@ -634,6 +646,7 @@ function toggleFlag(index, evaluation) {
   boardChangingClicks++;
   updateCell(index);
   setLcd(mineCounter, config.mines - flagsCount);
+  coopNotifySoloBoardChange();
   return true;
 }
 
@@ -642,10 +655,10 @@ function chordTargets(index) {
   const cell = cells[index];
   if (!cell.revealed || cell.adjacent === 0) return null;
   const around = neighbors(index);
-  const flaggedCount = around.filter((n) => cells[n].flagged).length;
-  if (flaggedCount !== cell.adjacent) return null;
+  const markedCount = around.filter((n) => cells[n].flagged || cells[n].exploded).length;
+  if (markedCount !== cell.adjacent) return null;
 
-  const toReveal = around.filter((n) => !cells[n].revealed && !cells[n].flagged);
+  const toReveal = around.filter((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded);
   return toReveal.length === 0 ? null : toReveal;
 }
 
@@ -654,7 +667,7 @@ function chordTargets(index) {
 // a chord tried before the number's last flag.
 function chordUnavailableReason(index) {
   const cell = cells[index];
-  const flaggedCount = neighbors(index).filter((n) => cells[n].flagged).length;
+  const flaggedCount = neighbors(index).filter((n) => cells[n].flagged || cells[n].exploded).length;
   if (flaggedCount < cell.adjacent) return 'chord-short-of-flags';
   if (flaggedCount > cell.adjacent) return 'chord-too-many-flags';
   return 'chord-nothing-to-open';
@@ -701,7 +714,10 @@ function chord(index) {
   for (const n of toReveal) floodReveal(n);
   recordActionEvaluation(actionEvaluation, 'continued');
   checkWin();
-  if (gameState === 'playing' && coachActive()) coachOnChordComplete(index, toReveal);
+  if (gameState === 'playing') {
+    coopNotifySoloBoardChange();
+    if (coachActive()) coachOnChordComplete(index, toReveal);
+  }
   return true;
 }
 
@@ -741,7 +757,10 @@ function runMineMarkingAutoChords(initialCandidates, actionEvaluation) {
     totalOpened += newlyOpened.length;
     candidates = newlyOpened.filter((i) => cells[i].adjacent > 0);
   }
-  if (totalOpened > 0) actionEvaluation.evidence.autoOpenedCount = totalOpened;
+  if (totalOpened > 0) {
+    actionEvaluation.evidence.autoOpenedCount = totalOpened;
+    coopNotifySoloBoardChange();
+  }
   return { lost: false, openedCount: totalOpened };
 }
 
@@ -753,6 +772,7 @@ function checkWin() {
   finishOpenFlagEpisodes(true);
   finish();
   setFace('cool');
+  coopNotifySoloBoardChange();
   reportResultAfterPaint('win');
 }
 
@@ -780,6 +800,7 @@ function lose(hitIndices, evaluation) {
     cellElements[i].innerHTML = mine;
   }
   setFace('dead');
+  coopNotifySoloBoardChange(hitIndices);
   reportResultAfterPaint('loss');
 }
 

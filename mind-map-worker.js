@@ -6,7 +6,7 @@
 // and posts the highlights, ranked traits, visual technique catalog, and
 // recent Expert game thinking traces. Read-only.
 
-importScripts('guardian-angel.js?v=20261123-guardian-angel-2', 'rng.js',
+importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js',
   'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261127-mentation-nav');

@@ -242,6 +242,18 @@ for (const id of flagStyleIds) {
 assert.throws(() => run('flagSvg("banner", 100)'), /unknown flag style: banner/);
 assert.throws(() => run('mineSvg("skull")'), /unknown mine style: skull/);
 
+// Co-op sharing status: open | observe | private, migrating legacy coopAllowJoin.
+assert.equal(defaults.coopStatus, 'open');
+for (const st of ['open', 'observe', 'private']) {
+  context.st = st;
+  assert.equal(run('settingsFrom({ coopStatus: st }).coopStatus'), st);
+}
+assert.equal(run('settingsFrom({ coopStatus: "bogus" }).coopStatus'), 'open');
+assert.equal(run('settingsFrom({ coopAllowJoin: false }).coopStatus'), 'private');
+assert.equal(run('settingsFrom({ coopAllowJoin: true }).coopStatus'), 'open');
+assert.equal(run('settingsFrom({ coopStatus: "observe", coopAllowJoin: false }).coopStatus'), 'observe');
+assert.equal(run('!("coopAllowJoin" in settingsFrom({ coopAllowJoin: false }))'), true);
+
 console.log('settings-state: shared validation, defaults, migration, isolation, and backup round trips passed');
 
 const choices = {
@@ -266,6 +278,7 @@ const choices = {
   trialSections: { '123:identity:1': false, '123:action:456': true },
   drafts: { stateName: 'draft', historyImport: '{', preferencesImport: '{' },
   viewPosition: { pageX: 14, pageY: 400, focusId: 'custom-width' },
+  coopStatus: 'observe',
 };
 context.choices = choices;
 run('settings = settingsFrom({}); updateSettings(choices)');

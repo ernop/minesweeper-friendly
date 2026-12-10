@@ -5,9 +5,9 @@
 // posts the summary. It only reads. The page's storage.js owns opening and
 // upgrading the database and sends the names and version it opened.
 
-importScripts('guardian-angel.js?v=20261123-guardian-angel-2', 'coach.js?v=20261125-coach-m1',
+importScripts('guardian-angel.js?v=20261210-coop-observe', 'coach.js?v=20261125-coach-m1',
   'solver.js?v=20261123-guardian-angel', 'rng.js',
-  'game/evaluation.js?v=20261210-public-coop-2', 'game-data.js?v=20261125-rank-r1',
+  'game/evaluation.js?v=20261210-coop-observe', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261125-mindmap-1');
 
 function requestResult(request) {

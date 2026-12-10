@@ -14,6 +14,7 @@ const COOP_CURSOR_INTERVAL_MS = 33;
 const COOP_PULSE_DURATION_MS = 380;
 const COOP_RESTART_CONFIRM_MS = 2500;
 const COOP_HANDOFF_TIMEOUT_MS = 4000;
+const COOP_LOCKOUT_TICK_MS = 200;
 const COOP_CURSOR_SVG = '<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 L1 14 L4.6 10.6 L7.6 15 L9.4 13.8 L6.4 9.5 L11.5 9.2 Z" stroke="#000000" stroke-width="1.1" stroke-linejoin="round" fill="currentColor"/></svg>';
 
 let coopServerState = 'idle'; // idle | checking | ready | unavailable
@@ -22,20 +23,31 @@ let coopServerInfo = null;
 let coopSocket = null;
 let coopSocketConnected = false;
 let coopRoom = null;
+let coopSoloWatch = null;       // { code, hostName, selfId, config, generator, guardianAngel, observers, view }
 let coopLanUrls = [];
 let coopLiveRooms = [];
 let coopSelfPresenceCode = null;
+let coopSoloObservers = [];     // observers currently watching our solo game
+let coopSoloGameSeq = 1;
+let coopLastSoloHitMines = [];
+let coopLastSoloPresenceSpec = '';
 let coopPlayerMap = new Map();  // playerId -> player
-let coopCursors = new Map();    // playerId -> { el, col, row, inside }
+let coopCursors = new Map();    // playerId -> { el, label, col, row, inside }
 let coopCursorLayer = null;
 let coopPulseTimers = new Map();
 let coopTimerInterval = null;
 let coopTimerAnchor = 0;
+let coopLockouts = new Map();   // playerId -> { expiresAtPerfMs, cell, action }
+let coopLockoutTimer = null;
+let coopExplodedCount = 0;
 let coopPendingJoinCode = null;
+let coopPendingObserveCode = null;
 let coopAutoJoinSingleRoom = false;
 let coopSoloReturn = null;
-let coopPendingAction = null; // { type: 'create'|'join', code? }
+let coopPendingAction = null; // { type: 'create'|'join'|'observe', code? }
 let coopJoiningCode = null;
+let coopObservingCode = null;
+let coopPendingInvite = null; // { code, fromName, fromId, accepting }
 let coopHandoffPending = false;
 let coopHandoffTimer = null;
 let coopSoloPresenceTimer = null;
@@ -125,27 +137,39 @@ function coopDetectUrlJoin() {
   if (typeof location === 'undefined' || typeof URLSearchParams === 'undefined') return null;
   const params = new URLSearchParams(location.search);
   if (params.has('replay')) return null;
+  const observeCode = coopNormalizeCode(params.get('observe'));
   const code = coopNormalizeCode(params.get('coop'));
   const onLanHost = coopIsLanHost();
   if (code !== null) {
     coopPendingJoinCode = code;
+    coopPendingObserveCode = null;
+    coopAutoJoinSingleRoom = false;
+  } else if (observeCode !== null) {
+    coopPendingObserveCode = observeCode;
+    coopPendingJoinCode = null;
     coopAutoJoinSingleRoom = false;
   } else if (onLanHost) {
     coopAutoJoinSingleRoom = true;
   } else {
     return null;
   }
-  if (!onLanHost && code !== null) coopRememberSoloReturn();
+  const targetCode = code || observeCode;
+  if (!onLanHost && targetCode !== null) coopRememberSoloReturn();
   settings.playMode = 'coop';
-  return code;
+  return targetCode;
 }
 
-function coopUpdateUrlCode(code) {
+function coopUpdateUrlCode(code, observing = false) {
   if (typeof history === 'undefined' || typeof window === 'undefined' || !window.history || !window.history.replaceState) return;
   const url = new URL(location.href);
   if (url.searchParams.has('replay')) return;
-  if (code) url.searchParams.set('coop', code);
-  else url.searchParams.delete('coop');
+  if (code) {
+    url.searchParams.delete(observing ? 'coop' : 'observe');
+    url.searchParams.set(observing ? 'observe' : 'coop', code);
+  } else {
+    url.searchParams.delete('coop');
+    url.searchParams.delete('observe');
+  }
   window.history.replaceState(null, '', url.pathname + url.search + url.hash);
 }
 
@@ -153,13 +177,37 @@ function coopInRoom() {
   return coopActive() && coopRoom !== null;
 }
 
+function coopObservingSolo() {
+  return coopActive() && coopSoloWatch !== null;
+}
+
+function coopViewingBoard() {
+  return coopActive() && (coopRoom !== null || coopSoloWatch !== null);
+}
+
+function coopIsObserver() {
+  if (!coopActive()) return false;
+  if (coopSoloWatch !== null) return true;
+  return coopRoom !== null && coopRoom.selfRole === 'observer';
+}
+
+function coopIsActivePlayer() {
+  return coopActive() && coopRoom !== null && coopRoom.selfRole !== 'observer';
+}
+
+function coopAllowsOthersToJoin() {
+  return settings !== null && settings.coopStatus === 'open';
+}
+
 function coopCanConfigureRoom() {
-  if (coopRoom === null) return false;
+  if (coopIsObserver() || coopRoom === null) return false;
   return coopRoom.selfId === coopRoom.hostId || coopRoom.board.state !== 'playing';
 }
 
 function coopRoomGuardianAngel() {
-  return coopRoom !== null ? coopRoom.guardianAngel : settings.guardianAngel;
+  if (coopRoom !== null) return coopRoom.guardianAngel;
+  if (coopSoloWatch !== null) return coopSoloWatch.guardianAngel;
+  return settings.guardianAngel;
 }
 
 function coopShareUrlForRoom(code) {
@@ -185,6 +233,126 @@ function coopStartTimer(initialElapsedMs) {
   };
   tick();
   coopTimerInterval = setInterval(tick, 200);
+}
+
+function coopStopLockoutTimer() {
+  if (coopLockoutTimer !== null) {
+    clearInterval(coopLockoutTimer);
+    coopLockoutTimer = null;
+  }
+  coopLockouts.clear();
+}
+
+function coopLockoutRemainingMs(playerId, nowPerf = performance.now()) {
+  const entry = coopLockouts.get(playerId);
+  if (!entry) return 0;
+  return entry.expiresAtPerfMs > nowPerf ? entry.expiresAtPerfMs - nowPerf : 0;
+}
+
+function coopSelfLockoutRemainingSec() {
+  if (!coopIsActivePlayer() || gameState !== 'playing') return 0;
+  const rem = coopLockoutRemainingMs(coopRoom.selfId);
+  return rem > 0 ? Math.max(1, Math.ceil(rem / 1000)) : 0;
+}
+
+function coopSelfLockedOut() {
+  return coopSelfLockoutRemainingSec() > 0;
+}
+
+function coopSyncBoardStateClasses() {
+  if (typeof boardElement === 'undefined' || !boardElement) return;
+  boardElement.classList.toggle('coop-board-observing', coopIsObserver());
+  boardElement.classList.toggle('coop-board-locked', coopSelfLockedOut());
+}
+
+function coopUpdateLockoutDomOnly() {
+  const nowPerf = performance.now();
+  const expiredIds = [];
+  for (const [id, entry] of coopLockouts) {
+    if (nowPerf >= entry.expiresAtPerfMs || (coopRoom && !coopPlayerMap.has(id))) {
+      expiredIds.push(id);
+    }
+  }
+  const selfWasLocked = Boolean(coopRoom && expiredIds.includes(coopRoom.selfId));
+  for (const id of expiredIds) coopLockouts.delete(id);
+
+  coopSyncBoardStateClasses();
+  if (coopInRoom() && coopRoom.selfRole !== 'observer') {
+    if (coopSelfLockedOut()) setFace('dead');
+    else if (gameState === 'playing') setFace('smile');
+  }
+
+  if (coopLockouts.size === 0 && coopLockoutTimer !== null) {
+    clearInterval(coopLockoutTimer);
+    coopLockoutTimer = null;
+  }
+  if (selfWasLocked && gameState === 'playing') {
+    coopSetLiveStatus('Lockout over \u2014 you can play again.', false, 2500);
+    return;
+  }
+  if (expiredIds.length > 0) {
+    coopRenderBar();
+    return;
+  }
+
+  const roster = document.getElementById('coop-roster');
+  if (roster) {
+    for (const chip of roster.querySelectorAll('.coop-player-chip[data-player-id]')) {
+      const pid = chip.dataset.playerId;
+      const rem = coopLockoutRemainingMs(pid, nowPerf);
+      const badge = chip.querySelector('.coop-lockout-badge');
+      if (rem > 0) {
+        chip.classList.add('coop-player-locked');
+        const text = ` \u00b7 locked ${Math.max(1, Math.ceil(rem / 1000))}s`;
+        if (badge && badge.textContent !== text) badge.textContent = text;
+      } else {
+        chip.classList.remove('coop-player-locked');
+        if (badge && badge.textContent !== '') badge.textContent = '';
+      }
+    }
+  }
+  const live = document.getElementById('coop-live-status');
+  if (live && coopSocketConnected && coopSelfLockedOut()) {
+    const msg = `Locked out after hitting a mine \u2014 ${coopSelfLockoutRemainingSec()}s left`;
+    if (live.textContent !== msg) {
+      live.className = 'coop-status-error';
+      live.textContent = msg;
+    }
+  }
+}
+
+function coopSyncLockouts(list) {
+  if (!Array.isArray(list) || list.length === 0 || gameState !== 'playing') {
+    coopStopLockoutTimer();
+    coopSyncBoardStateClasses();
+    if (coopInRoom() && coopRoom.selfRole !== 'observer' && gameState === 'playing') setFace('smile');
+    return;
+  }
+  const nowPerf = performance.now();
+  coopLockouts.clear();
+  for (const item of list) {
+    if (!item || typeof item.playerId !== 'string') continue;
+    const rem = typeof item.remainingMs === 'number' && item.remainingMs > 0 ? item.remainingMs : 0;
+    if (rem <= 0) continue;
+    coopLockouts.set(item.playerId, {
+      expiresAtPerfMs: nowPerf + rem,
+      cell: item.cell,
+      action: item.action,
+    });
+  }
+  if (coopLockouts.size === 0) {
+    coopStopLockoutTimer();
+    coopSyncBoardStateClasses();
+    if (coopInRoom() && coopRoom.selfRole !== 'observer' && gameState === 'playing') setFace('smile');
+    return;
+  }
+  if (coopLockoutTimer === null) {
+    coopLockoutTimer = setInterval(coopUpdateLockoutDomOnly, COOP_LOCKOUT_TICK_MS);
+  }
+  coopSyncBoardStateClasses();
+  if (coopInRoom() && coopRoom.selfRole !== 'observer') {
+    setFace(coopSelfLockedOut() ? 'dead' : 'smile');
+  }
 }
 
 function coopClearRestartArm() {
@@ -215,7 +383,9 @@ function coopSetLiveStatus(text, isError = false, autoClearMs = 0) {
 
 function coopResetGameShell() {
   coopStopTimer();
+  coopStopLockoutTimer();
   coopClearRestartArm();
+  coopExplodedCount = 0;
   for (const timer of coopPulseTimers.values()) clearTimeout(timer);
   coopPulseTimers.clear();
   coopInFlightPressQueue = [];
@@ -253,6 +423,7 @@ function coopResetGameShell() {
   chordGesture = false;
   pendingRightPress = null;
   pressedIndices = [];
+  coopSyncBoardStateClasses();
 }
 
 function coopHoldPressedUntilReply() {
@@ -313,12 +484,14 @@ function coopFlashCell(index, color) {
 }
 
 function coopSyncBoardVisibility() {
-  const hide = coopActive() && !coopInRoom();
+  const viewing = coopViewingBoard();
+  const hide = coopActive() && !viewing;
   document.getElementById('game-frame').hidden = hide;
   gameArea.classList.toggle('coop-no-board', hide);
   document.body.classList.toggle('coop-offboard', hide);
   coopLobby.hidden = !hide;
-  coopBar.hidden = !coopInRoom();
+  coopBar.hidden = !viewing;
+  coopSyncBoardStateClasses();
   coopRenderLiveRooms();
 }
 
@@ -359,7 +532,7 @@ function coopBuildBoardGrid(width, height) {
   const size = width * height;
   cells = [];
   for (let i = 0; i < size; i++) {
-    cells.push({ mine: false, revealed: false, flagged: false, adjacent: 0 });
+    cells.push({ mine: false, revealed: false, flagged: false, exploded: false, adjacent: 0 });
   }
   document.documentElement.style.setProperty('--board-width', width);
   boardElement.textContent = '';
@@ -410,7 +583,8 @@ function coopRepositionAllCursors() {
 }
 
 function coopApplyRemoteCursor(msg) {
-  if (!coopInRoom() || msg.playerId === coopRoom.selfId) return;
+  if (!coopViewingBoard()) return;
+  if (coopRoom !== null && msg.playerId === coopRoom.selfId) return;
   coopEnsureCursorLayer();
   let entry = coopCursors.get(msg.playerId);
   if (!entry) {
@@ -437,6 +611,12 @@ function coopApplyRemoteCursor(msg) {
 
 function coopPruneMissingCursors() {
   for (const [id, entry] of coopCursors) {
+    if (coopObservingSolo() && id === 'solo-host') {
+      if (coopSoloWatch && entry.label.textContent !== coopSoloWatch.hostName) {
+        entry.label.textContent = coopSoloWatch.hostName;
+      }
+      continue;
+    }
     if (!coopPlayerMap.has(id) || id === coopRoom?.selfId) {
       entry.el.remove();
       coopCursors.delete(id);
@@ -455,17 +635,17 @@ function coopApplyFinishedBoard(finalMines, hitMines) {
   for (let i = 0; i < cells.length; i++) {
     cells[i].mine = Boolean(finalMines[i]);
     const el = cellElements[i];
-    if (cells[i].mine && !cells[i].flagged) {
+    if (hitSet.has(i) || cells[i].exploded) {
+      cells[i].exploded = true;
+      el.className = 'cell revealed mine-hit';
+      el.innerHTML = mine;
+    } else if (cells[i].mine && !cells[i].flagged) {
       el.className = 'cell revealed';
       el.innerHTML = mine;
     } else if (!cells[i].mine && cells[i].flagged) {
       el.className = 'cell revealed';
       el.innerHTML = wrongFlag;
     }
-  }
-  for (const i of hitSet) {
-    cellElements[i].className = 'cell revealed mine-hit';
-    cellElements[i].innerHTML = mine;
   }
 }
 
@@ -497,7 +677,10 @@ function coopBuildPlayerContributionTable(summary) {
   table.className = 'coop-table';
   const thead = document.createElement('thead');
   const hrow = document.createElement('tr');
-  for (const [label, num] of [['Player', false], ['Opened', true], ['Share', true], ['Clicks', true], ['Flags', true], ['Chords', true]]) {
+  const showHits = (summary.teamMineHits || 0) > 0;
+  const cols = [['Player', false], ['Opened', true], ['Share', true], ['Clicks', true], ['Flags', true], ['Chords', true]];
+  if (showHits) cols.push(['Hits', true]);
+  for (const [label, num] of cols) {
     const th = document.createElement('th');
     th.textContent = label;
     if (num) th.className = 'num';
@@ -537,6 +720,12 @@ function coopBuildPlayerContributionTable(summary) {
     chordsTd.textContent = String(p.chords);
 
     tr.append(nameTd, openedTd, shareTd, clicksTd, flagsTd, chordsTd);
+    if (showHits) {
+      const hitsTd = document.createElement('td');
+      hitsTd.className = 'num';
+      hitsTd.textContent = String(p.mineHits || 0);
+      tr.appendChild(hitsTd);
+    }
     tbody.appendChild(tr);
   }
   table.append(thead, tbody);
@@ -569,6 +758,9 @@ function coopBuildTeamStatsTable(summary) {
   }
   rows.push(['Flags', String(summary.teamFlagsPlaced)]);
   rows.push(['Chords', String(summary.teamChords)]);
+  if ((summary.teamMineHits || 0) > 0) {
+    rows.push(['Mine hits', String(summary.teamMineHits)]);
+  }
   if (summary.guardianAngelCount > 0) {
     rows.push(['Guardian Angel', String(summary.guardianAngelCount)]);
   }
@@ -667,15 +859,56 @@ function coopLossSummaryText(lossDetail, width) {
   return `${lossDetail.actorName} clicked a mine at ${coord}.`;
 }
 
+function coopSyncInviteFromRoomObservers() {
+  if (!coopRoom || coopRoom.selfRole !== 'observer') {
+    coopPendingInvite = null;
+    return;
+  }
+  const obsList = Array.isArray(coopRoom.observers) ? coopRoom.observers : [];
+  const me = obsList.find((o) => o.id === coopRoom.selfId);
+  if (me && me.invitedBy) {
+    const accepting = Boolean(coopPendingInvite && coopPendingInvite.code === coopRoom.code && coopPendingInvite.accepting);
+    coopPendingInvite = {
+      code: coopRoom.code,
+      fromName: me.invitedBy.playerName || 'Player',
+      fromId: me.invitedBy.playerId || null,
+      accepting,
+    };
+  } else {
+    coopPendingInvite = null;
+  }
+}
+
 function coopRenderResults() {
+  if (!coopViewingBoard()) return;
+  if (coopObservingSolo()) {
+    const w = coopSoloWatch;
+    const v = w ? w.view : null;
+    if (v && (v.state === 'won' || v.state === 'lost')) {
+      const sec = (v.elapsedMs / 1000).toFixed(3);
+      setResultSummary(v.state === 'won' ? 'Observed win' : 'Observed loss', `${w.hostName} \u00b7 ${sec}s`);
+    } else {
+      resultSummary.textContent = '';
+    }
+    clearResultStats();
+    resultAnalysis.textContent = '';
+    resultRanks.textContent = '';
+    resultRanks.removeAttribute('aria-busy');
+    syncGameSidebar();
+    syncResultClearance();
+    return;
+  }
   if (!coopInRoom()) return;
   const board = coopRoom.board;
   const finished = board.state === 'won' || board.state === 'lost';
   if (finished && board.summary) {
     const s = board.summary;
     const lead = s.outcome === 'win' ? 'Team win' : 'Team loss';
+    const hitsNote = s.outcome === 'win' && (s.teamMineHits || 0) > 0
+      ? ` \u00b7 ${s.teamMineHits} mine ${s.teamMineHits === 1 ? 'hit' : 'hits'}`
+      : '';
     const note = s.outcome === 'win'
-      ? `${(s.timeMs / 1000).toFixed(3)}s \u00b7 ${s.bv3} 3BV`
+      ? `${(s.timeMs / 1000).toFixed(3)}s \u00b7 ${s.bv3} 3BV${hitsNote}`
       : coopLossSummaryText(s.lossDetail, s.width);
     setResultSummary(lead, note);
     resultStats.replaceChildren(
@@ -702,16 +935,22 @@ function coopRenderResults() {
 
 function coopApplyRoomState(room, lanUrls) {
   const prevBoard = coopRoom ? coopRoom.board : null;
-  const sameBoardDimensions = prevBoard !== null
+  const prevSoloWatch = coopSoloWatch !== null;
+  const sameBoardDimensions = !prevSoloWatch
+    && prevBoard !== null
     && config.width === room.config.width
     && config.height === room.config.height
     && cellElements.length === room.config.width * room.config.height;
 
+  coopSoloWatch = null;
+  coopObservingCode = null;
   coopRoom = room;
   if (Array.isArray(lanUrls)) coopLanUrls = lanUrls;
   coopPendingJoinCode = null;
-  coopUpdateUrlCode(room.code);
+  coopPendingObserveCode = null;
+  coopUpdateUrlCode(room.code, room.selfRole === 'observer');
   coopClearRestartArm();
+  coopSyncInviteFromRoomObservers();
 
   coopSyncBoardVisibility();
   coopSyncConfigUI(room);
@@ -723,6 +962,7 @@ function coopApplyRoomState(room, lanUrls) {
       cells[i].mine = false;
       cells[i].revealed = false;
       cells[i].flagged = false;
+      cells[i].exploded = false;
       cells[i].adjacent = 0;
       updateCell(i);
     }
@@ -739,19 +979,28 @@ function coopApplyRoomState(room, lanUrls) {
     cells[idx].flagged = true;
     updateCell(idx);
   }
+  for (const idx of (room.board.explodedMines || [])) {
+    cells[idx].exploded = true;
+    cells[idx].mine = true;
+    updateCell(idx);
+  }
 
   revealedCount = room.board.revealedCount;
   flagsCount = room.board.flagsCount;
+  coopExplodedCount = room.board.explodedCount || 0;
   gameState = room.board.state;
   finalTimeMs = room.board.elapsedMs || 0;
 
-  setLcd(mineCounter, room.config.mines - flagsCount);
+  setLcd(mineCounter, room.config.mines - flagsCount - coopExplodedCount);
   if (gameState === 'playing') {
     coopStartTimer(room.board.elapsedMs);
-    setFace('smile');
   } else {
     coopStopTimer();
     setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(finalTimeMs / 1000)));
+  }
+
+  coopSyncLockouts(room.board.lockouts);
+  if (gameState !== 'playing') {
     setFace(gameState === 'won' ? 'cool' : gameState === 'lost' ? 'dead' : 'smile');
   }
 
@@ -803,12 +1052,25 @@ function coopApplyPatch(patch) {
     }
   }
 
+  if (Array.isArray(patch.exploded) && patch.exploded.length > 0) {
+    for (const idx of patch.exploded) {
+      cells[idx].exploded = true;
+      cells[idx].mine = true;
+      updateCell(idx);
+      if (patch.actorId !== coopRoom.selfId) {
+        coopFlashCell(idx, patch.actorColor);
+      }
+    }
+  }
+
   revealedCount = patch.revealedCount;
   flagsCount = patch.flagsCount;
+  coopExplodedCount = patch.explodedCount || 0;
   board.revealedCount = patch.revealedCount;
   board.flagsCount = patch.flagsCount;
+  board.explodedCount = coopExplodedCount;
   board.guardianAngelCount = patch.guardianAngelCount;
-  setLcd(mineCounter, coopRoom.config.mines - flagsCount);
+  setLcd(mineCounter, coopRoom.config.mines - flagsCount - coopExplodedCount);
 
   if (patch.guardianAngelSaved) {
     coopSetLiveStatus(`Guardian Angel saved ${patch.actorName}`, false, 3000);
@@ -816,6 +1078,7 @@ function coopApplyPatch(patch) {
 
   if (patch.finish !== null) {
     coopClearAllInFlightPresses(true);
+    coopSyncLockouts([]);
     const fin = patch.finish;
     coopStopTimer();
     coopClearRestartArm();
@@ -836,10 +1099,146 @@ function coopApplyPatch(patch) {
     coopRoom.history.push(fin.summary);
     showGuardianAngelSurvivals(board.guardianAngelCount);
     coopRenderResults();
-  } else if (patch.actorId === coopRoom.selfId && patch.flagChange === null) {
-    coopReleaseOneInFlightPress();
+  } else {
+    if (Array.isArray(patch.lockouts)) coopSyncLockouts(patch.lockouts);
+    if (patch.mineHit && !patch.mineHit.fatal) {
+      const hit = patch.mineHit;
+      const sec = Math.max(1, Math.ceil((hit.lockoutMs || 10000) / 1000));
+      if (hit.actorId === coopRoom.selfId) {
+        coopSetLiveStatus(`You hit a mine \u2014 locked out for ${sec}s`, true);
+      } else if (hit.action === 'chord' && Array.isArray(hit.wrongFlagOwners) && hit.wrongFlagOwners.length > 0) {
+        const names = [...new Set(hit.wrongFlagOwners.map((w) => w.ownerName))].join(', ');
+        coopSetLiveStatus(`${hit.actorName} chorded a wrong flag (${names}) \u2014 locked out ${sec}s`, false, 4500);
+      } else {
+        coopSetLiveStatus(`${hit.actorName} hit a mine (locked out ${sec}s) \u2014 keep going!`, false, 4500);
+      }
+    }
+    if (patch.actorId === coopRoom.selfId && patch.flagChange === null) {
+      coopReleaseOneInFlightPress();
+    }
   }
   coopRenderBar();
+}
+
+function coopPaintObservedSoloCells(view, prevView = null) {
+  const s = view.cellsState;
+  const incr = prevView !== null
+    && prevView.gameNumber === view.gameNumber
+    && prevView.state !== 'lost'
+    && view.state !== 'lost'
+    && typeof prevView.cellsState === 'string'
+    && prevView.cellsState.length === s.length;
+  const mine = incr ? null : mineSvg(settings.mineStyle);
+  const wrongFlag = incr ? null : wrongFlagSvg(settings.mineStyle);
+  for (let i = 0; i < cells.length; i++) {
+    const ch = s[i];
+    if (incr && prevView.cellsState[i] === ch) continue;
+    const c = cells[i];
+    if (ch >= '0' && ch <= '8') {
+      c.revealed = true;
+      c.flagged = false;
+      c.exploded = false;
+      c.mine = false;
+      c.adjacent = Number(ch);
+      updateCell(i);
+    } else if (ch === 'H') {
+      c.revealed = false;
+      c.flagged = false;
+      c.exploded = true;
+      c.mine = true;
+      updateCell(i);
+    } else if (ch === 'M') {
+      c.revealed = false;
+      c.flagged = false;
+      c.exploded = false;
+      c.mine = true;
+      const el = cellElements[i];
+      el.className = 'cell revealed';
+      el.innerHTML = mine;
+    } else if (ch === 'W') {
+      c.revealed = false;
+      c.flagged = true;
+      c.exploded = false;
+      c.mine = false;
+      const el = cellElements[i];
+      el.className = 'cell revealed';
+      el.innerHTML = wrongFlag;
+    } else {
+      c.revealed = false;
+      c.flagged = ch === 'F';
+      c.exploded = false;
+      c.mine = false;
+      updateCell(i);
+    }
+  }
+}
+
+function coopApplyObservedSolo(watchMsg, prevView = null, isFullEnter = false) {
+  const prevWidth = config.width;
+  const prevHeight = config.height;
+  const w = coopSoloWatch;
+  if (!w) return;
+  const v = w.view;
+  const cfg = (v && v.width) ? { width: v.width, height: v.height, mines: v.mines } : w.config;
+  const gen = (v && v.generator) ? v.generator : w.generator;
+
+  coopUpdateUrlCode(w.code, true);
+  coopSyncBoardVisibility();
+  coopSyncConfigUI({ config: cfg, generator: gen });
+
+  const sameGrid = !isFullEnter
+    && prevWidth === cfg.width
+    && prevHeight === cfg.height
+    && cellElements.length === cfg.width * cfg.height
+    && (!prevView || !v || prevView.gameNumber === v.gameNumber);
+
+  if (!sameGrid) {
+    coopBuildBoardGrid(cfg.width, cfg.height);
+  } else if (v && prevView && prevView.state === 'lost' && v.state !== 'lost') {
+    coopBuildBoardGrid(cfg.width, cfg.height);
+  }
+
+  coopRebuildPlayerMap();
+
+  if (v) {
+    coopPaintObservedSoloCells(v, sameGrid ? prevView : null);
+    revealedCount = v.revealedCount;
+    flagsCount = v.flagsCount;
+    coopExplodedCount = 0;
+    gameState = v.state;
+    finalTimeMs = v.elapsedMs || 0;
+    setLcd(mineCounter, cfg.mines - flagsCount);
+    if (gameState === 'playing') {
+      if (coopTimerInterval === null || !prevView || prevView.state !== 'playing') {
+        coopStartTimer(v.elapsedMs);
+      } else {
+        coopTimerAnchor = performance.now() - Math.max(0, v.elapsedMs || 0);
+      }
+    } else {
+      coopStopTimer();
+      setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(finalTimeMs / 1000)));
+    }
+    setFace(gameState === 'won' ? 'cool' : gameState === 'lost' ? 'dead' : 'smile');
+    showGuardianAngelSurvivals(v.guardianAngelCount || 0);
+  } else {
+    revealedCount = 0;
+    flagsCount = 0;
+    coopExplodedCount = 0;
+    gameState = 'ready';
+    finalTimeMs = 0;
+    coopStopTimer();
+    setLcd(mineCounter, cfg.mines);
+    setLcd(timerDisplay, 0);
+    setFace('smile');
+    showGuardianAngelSurvivals(0);
+  }
+
+  coopRenderBar();
+  coopRenderResults();
+  if (isFullEnter || !sameGrid) {
+    applyBoardPosition();
+    syncBoardLayout();
+  }
 }
 
 function coopSend(obj) {
@@ -952,16 +1351,75 @@ function coopCanPublishSolo() {
   return true;
 }
 
+function coopCurrentSoloPresenceKey() {
+  return JSON.stringify({
+    name: settings.coopName || '',
+    config: { width: config.width, height: config.height, mines: config.mines },
+    generator: gameGenerator || activeGenerator(),
+    guardianAngel: Boolean(settings.guardianAngel),
+    state: gameState,
+  });
+}
+
+function coopBuildSoloViewPayload() {
+  const size = cells.length;
+  let hitSet = null;
+  if (gameState === 'lost') {
+    hitSet = new Set(coopLastSoloHitMines);
+    if (hitSet.size === 0 && typeof finishedBoardCells === 'function') {
+      const els = finishedBoardCells();
+      for (let i = 0; i < size; i++) {
+        if (cells[i].mine && els[i] && els[i].classList.contains('mine-hit')) hitSet.add(i);
+      }
+    }
+  }
+  let cellsState = '';
+  for (let i = 0; i < size; i++) {
+    const c = cells[i];
+    if (c.revealed) {
+      cellsState += String(c.adjacent);
+    } else if (gameState === 'lost') {
+      if (hitSet && hitSet.has(i)) cellsState += 'H';
+      else if (c.mine && !c.flagged) cellsState += 'M';
+      else if (!c.mine && c.flagged) cellsState += 'W';
+      else if (c.flagged) cellsState += 'F';
+      else cellsState += '.';
+    } else {
+      cellsState += c.flagged ? 'F' : '.';
+    }
+  }
+  const snapElapsedMs = gameState === 'ready'
+    ? 0
+    : (gameState === 'playing' ? Math.round(elapsedMs()) : Math.round(finalTimeMs));
+  const gaCount = Array.isArray(guardianAngelDetails) ? guardianAngelDetails.length : 0;
+  return {
+    width: config.width,
+    height: config.height,
+    mines: config.mines,
+    generator: gameGenerator || activeGenerator(),
+    guardianAngel: Boolean(settings.guardianAngel),
+    state: gameState,
+    gameNumber: coopSoloGameSeq,
+    elapsedMs: Math.max(0, snapElapsedMs),
+    flagsCount,
+    revealedCount,
+    guardianAngelCount: gaCount,
+    cellsState,
+  };
+}
+
 function coopSendSoloPresence() {
-  if (coopInRoom() || coopActive()) return;
+  if (coopViewingBoard() || coopActive()) return;
   coopRenderLiveRooms();
   if (coopSocket === null || coopSocket.readyState !== WebSocket.OPEN) return;
-  if (!settings.coopAllowJoin || !coopCanPublishSolo()) {
+  if (!coopAllowsOthersToJoin() || !coopCanPublishSolo()) {
+    coopLastSoloPresenceSpec = '';
     if (coopSelfPresenceCode !== null) {
       coopSend({ type: 'presence', active: false });
     }
     return;
   }
+  coopLastSoloPresenceSpec = coopCurrentSoloPresenceKey();
   coopSend({
     type: 'presence',
     active: true,
@@ -970,6 +1428,27 @@ function coopSendSoloPresence() {
     generator: gameGenerator || activeGenerator(),
     guardianAngel: Boolean(settings.guardianAngel),
     state: gameState,
+  });
+}
+
+function coopNotifySoloBoardChange(hitIndices = null, isNewBoard = false) {
+  if (isNewBoard) {
+    coopSoloGameSeq++;
+    coopLastSoloHitMines = [];
+  } else if (Array.isArray(hitIndices)) {
+    coopLastSoloHitMines = hitIndices.slice();
+  }
+  if (coopSoloObservers.length === 0) return;
+  if (coopActive() || coopViewingBoard() || coopHandoffPending) return;
+  if (!coopSocketConnected || coopSelfPresenceCode === null) return;
+  if (!coopAllowsOthersToJoin() || !coopCanPublishSolo()) return;
+  if (coopCurrentSoloPresenceKey() !== coopLastSoloPresenceSpec) {
+    coopSendSoloPresence();
+  }
+  coopSend({
+    type: 'solo-view',
+    code: coopSelfPresenceCode,
+    view: coopBuildSoloViewPayload(),
   });
 }
 
@@ -999,6 +1478,18 @@ function coopJoinFromMainPage(code) {
   });
 }
 
+function coopObserveFromMainPage(code) {
+  coopObservingCode = code;
+  coopMainNotice = '';
+  coopMainNoticeIsError = false;
+  coopRenderLiveRooms();
+  coopSendOrConnect({
+    type: 'observe',
+    code,
+    name: (settings.coopName || '').trim(),
+  });
+}
+
 function coopLiveRowTexts(r) {
   const gen = r.generatorId
     ? { id: r.generatorId, params: r.generatorParams || {} }
@@ -1008,15 +1499,18 @@ function coopLiveRowTexts(r) {
     ? r.players.map((p) => p.name).join(', ')
     : (r.hostName || 'Player');
   const playersText = r.playerCount > 1 ? `${names} (${r.playerCount})` : names;
-  const statusText = coopFormatGameState(r.state);
+  const watching = r.observerCount > 0 ? ` \u00b7 ${r.observerCount} watching` : '';
+  const statusText = coopFormatGameState(r.state) + watching;
   return { sizeText, playersText, statusText };
 }
 
-function coopBuildLiveRoomsTable(rooms, onJoin) {
+function coopBuildLiveRoomsTable(rooms, onJoin, onObserve) {
   const table = document.createElement('table');
   table.className = 'coop-live-table';
   table.dataset.selfCode = coopSelfPresenceCode || '';
   table.dataset.joiningCode = coopJoiningCode || '';
+  table.dataset.observingCode = coopObservingCode || '';
+  table.dataset.coopStatus = settings.coopStatus || 'open';
   const thead = document.createElement('thead');
   const hrow = document.createElement('tr');
   for (const label of ['Size', 'Players', 'Status', '']) {
@@ -1051,14 +1545,27 @@ function coopBuildLiveRoomsTable(rooms, onJoin) {
       badge.textContent = 'Your game';
       actTd.appendChild(badge);
     } else {
+      const wrap = document.createElement('span');
+      wrap.className = 'coop-live-actions';
+      const busy = coopJoiningCode === r.code || coopObservingCode === r.code;
+
+      const obsBtn = document.createElement('button');
+      obsBtn.type = 'button';
+      obsBtn.className = 'ui-button coop-live-observe-btn'
+        + (settings.coopStatus === 'observe' ? ' coop-observe-primary' : '');
+      obsBtn.disabled = busy;
+      obsBtn.textContent = coopObservingCode === r.code ? 'Opening\u2026' : 'Observe';
+      obsBtn.addEventListener('click', () => onObserve(r.code));
+
       const joinBtn = document.createElement('button');
       joinBtn.type = 'button';
       joinBtn.className = 'ui-button coop-live-join-btn';
-      const pending = coopJoiningCode === r.code;
-      joinBtn.disabled = pending;
-      joinBtn.textContent = pending ? 'Joining\u2026' : 'Join';
+      joinBtn.disabled = busy;
+      joinBtn.textContent = coopJoiningCode === r.code ? 'Joining\u2026' : 'Join';
       joinBtn.addEventListener('click', () => onJoin(r.code));
-      actTd.appendChild(joinBtn);
+
+      wrap.append(obsBtn, joinBtn);
+      actTd.appendChild(wrap);
     }
     tr.append(sizeTd, playersTd, statusTd, actTd);
     tbody.appendChild(tr);
@@ -1072,6 +1579,8 @@ function coopPatchLiveRoomsTableInPlace(listEl, rooms) {
   if (!table || table.tagName !== 'TABLE' || !table.tBodies || table.tBodies.length === 0) return false;
   if (table.dataset.selfCode !== (coopSelfPresenceCode || '')) return false;
   if (table.dataset.joiningCode !== (coopJoiningCode || '')) return false;
+  if (table.dataset.observingCode !== (coopObservingCode || '')) return false;
+  if (table.dataset.coopStatus !== (settings.coopStatus || 'open')) return false;
   const rows = table.tBodies[0].rows;
   if (rows.length !== rooms.length) return false;
   for (let i = 0; i < rooms.length; i++) {
@@ -1087,9 +1596,24 @@ function coopPatchLiveRoomsTableInPlace(listEl, rooms) {
   return true;
 }
 
+function coopSetStatusPreference(nextStatus) {
+  if (!['open', 'observe', 'private'].includes(nextStatus)) return;
+  updateSettings({ coopStatus: nextStatus });
+  if (nextStatus !== 'open') {
+    coopSoloObservers = [];
+    coopLastSoloPresenceSpec = '';
+    if (coopSelfPresenceCode !== null) {
+      coopSend({ type: 'presence', active: false });
+    }
+  } else {
+    coopScheduleSoloPresence();
+  }
+  coopRenderLiveRooms();
+}
+
 function coopRenderLiveRooms() {
   if (!coopLiveRoomsEl) return;
-  if (coopServerState !== 'ready' || coopActive() || coopInRoom()) {
+  if (coopServerState !== 'ready' || coopActive() || coopViewingBoard()) {
     coopLiveRoomsEl.hidden = true;
     return;
   }
@@ -1097,9 +1621,10 @@ function coopRenderLiveRooms() {
 
   let head = document.getElementById('coop-live-head');
   let noticeEl = document.getElementById('coop-main-notice');
+  let obsEl = document.getElementById('coop-solo-observers');
   let listEl = document.getElementById('coop-live-list');
 
-  if (!head || !noticeEl || !listEl) {
+  if (!head || !noticeEl || !obsEl || !listEl) {
     head = document.createElement('div');
     head.id = 'coop-live-head';
 
@@ -1125,20 +1650,27 @@ function coopRenderLiveRooms() {
     nameInput.addEventListener('change', commitName);
     nameWrap.appendChild(nameInput);
 
-    const allowBtn = document.createElement('button');
-    allowBtn.type = 'button';
-    allowBtn.id = 'coop-solo-allow-join-btn';
-    allowBtn.className = 'ui-button';
-    allowBtn.addEventListener('click', () => {
-      const next = !settings.coopAllowJoin;
-      updateSettings({ coopAllowJoin: next });
-      if (!next) {
-        coopSend({ type: 'presence', active: false });
-      } else {
-        coopScheduleSoloPresence();
-      }
-      coopRenderLiveRooms();
-    });
+    const statusGroup = document.createElement('div');
+    statusGroup.id = 'coop-status-group';
+    statusGroup.className = 'coop-status-group';
+    statusGroup.setAttribute('role', 'group');
+    statusGroup.setAttribute('aria-label', 'Sharing status');
+    const choices = [
+      ['open', 'coop-status-open-btn', 'Open to join', 'List your live games in Open games so others can watch or join.'],
+      ['observe', 'coop-status-observe-btn', 'I observe', 'Keep your own board hidden while you watch other open games.'],
+      ['private', 'coop-status-private-btn', 'Private', 'Keep your games off Open games until you change status.'],
+    ];
+    for (const [val, id, label, tip] of choices) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = id;
+      btn.className = 'ui-button coop-status-btn';
+      btn.dataset.status = val;
+      btn.textContent = label;
+      btn.title = tip;
+      btn.addEventListener('click', () => coopSetStatusPreference(val));
+      statusGroup.appendChild(btn);
+    }
 
     const reconnectBtn = document.createElement('button');
     reconnectBtn.type = 'button';
@@ -1147,16 +1679,20 @@ function coopRenderLiveRooms() {
     reconnectBtn.textContent = 'Reconnect';
     reconnectBtn.addEventListener('click', coopOpenWebSocket);
 
-    head.append(title, nameWrap, allowBtn, reconnectBtn);
+    head.append(title, nameWrap, statusGroup, reconnectBtn);
 
     noticeEl = document.createElement('div');
     noticeEl.id = 'coop-main-notice';
     noticeEl.setAttribute('role', 'status');
 
+    obsEl = document.createElement('div');
+    obsEl.id = 'coop-solo-observers';
+    obsEl.hidden = true;
+
     listEl = document.createElement('div');
     listEl.id = 'coop-live-list';
 
-    coopLiveRoomsEl.replaceChildren(head, noticeEl, listEl);
+    coopLiveRoomsEl.replaceChildren(head, noticeEl, obsEl, listEl);
   }
 
   const titleEl = document.getElementById('coop-live-title');
@@ -1172,14 +1708,15 @@ function coopRenderLiveRooms() {
     if (mainNameInput.value !== wanted) mainNameInput.value = wanted;
   }
 
-  const allowBtn = document.getElementById('coop-solo-allow-join-btn');
-  if (allowBtn) {
-    const allow = Boolean(settings.coopAllowJoin);
-    allowBtn.textContent = 'Allow others to join: ' + (allow ? 'on' : 'off');
-    allowBtn.classList.toggle('coop-private-active', !allow);
-    allowBtn.title = allow
-      ? 'Others can see your current game in Open games and join you.'
-      : 'Private: your games stay off the Open games list until you turn this back on.';
+  const currentStatus = settings.coopStatus || 'open';
+  const statusGroup = document.getElementById('coop-status-group');
+  if (statusGroup) {
+    for (const btn of statusGroup.querySelectorAll('.coop-status-btn')) {
+      const active = btn.dataset.status === currentStatus;
+      btn.classList.toggle('coop-status-active', active);
+      btn.classList.toggle('coop-private-active', active && currentStatus === 'private');
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
   }
 
   const reconnectBtn = document.getElementById('coop-main-reconnect-btn');
@@ -1207,10 +1744,55 @@ function coopRenderLiveRooms() {
     noticeEl.replaceChildren(msgSpan, dismissBtn);
   }
 
+  const showObs = currentStatus === 'open' && coopSoloObservers.length > 0;
+  const obsKey = showObs ? JSON.stringify(coopSoloObservers) : '';
+  if (obsEl.dataset.obsKey !== obsKey) {
+    obsEl.dataset.obsKey = obsKey;
+    if (!showObs) {
+      obsEl.hidden = true;
+      obsEl.textContent = '';
+    } else {
+      obsEl.hidden = false;
+      const label = document.createElement('span');
+      label.className = 'coop-solo-obs-label';
+      label.textContent = 'Watching your game:';
+      const nodes = [label];
+      for (const obs of coopSoloObservers) {
+        const chip = document.createElement('span');
+        chip.className = 'coop-observer-chip';
+        chip.append(obs.name);
+
+        const inviteBtn = document.createElement('button');
+        inviteBtn.type = 'button';
+        inviteBtn.className = 'ui-button coop-invite-btn';
+        inviteBtn.disabled = Boolean(obs.invited);
+        inviteBtn.textContent = obs.invited ? 'Invited' : 'Invite';
+        inviteBtn.setAttribute('aria-label', 'Invite ' + obs.name);
+        inviteBtn.addEventListener('click', () => {
+          coopSend({ type: 'invite-observer', observerId: obs.id });
+        });
+
+        const kickBtn = document.createElement('button');
+        kickBtn.type = 'button';
+        kickBtn.className = 'ui-button coop-kick-btn';
+        kickBtn.textContent = 'Remove';
+        kickBtn.setAttribute('aria-label', 'Remove observer ' + obs.name);
+        kickBtn.addEventListener('click', () => {
+          coopSend({ type: 'kick-observer', observerId: obs.id });
+        });
+
+        chip.append(inviteBtn, kickBtn);
+        nodes.push(chip);
+      }
+      obsEl.replaceChildren(...nodes);
+    }
+  }
+
   const listKey = JSON.stringify({
-    allow: Boolean(settings.coopAllowJoin),
+    status: currentStatus,
     self: coopSelfPresenceCode,
     joining: coopJoiningCode,
+    observing: coopObservingCode,
     rooms: coopLiveRooms,
   });
   if (listEl.dataset.listKey !== listKey) {
@@ -1218,23 +1800,27 @@ function coopRenderLiveRooms() {
     if (coopLiveRooms.length === 0) {
       const empty = document.createElement('p');
       empty.className = 'coop-live-empty';
-      empty.textContent = settings.coopAllowJoin
+      empty.textContent = currentStatus === 'open'
         ? 'No open games right now.'
-        : 'No open games right now. Your game is private.';
+        : (currentStatus === 'observe'
+          ? 'No open games right now. Switch to Open to join when ready to play with others.'
+          : 'No open games right now. Your game is private.');
       listEl.replaceChildren(empty);
     } else if (!coopPatchLiveRoomsTableInPlace(listEl, coopLiveRooms)) {
-      listEl.replaceChildren(coopBuildLiveRoomsTable(coopLiveRooms, coopJoinFromMainPage));
+      listEl.replaceChildren(
+        coopBuildLiveRoomsTable(coopLiveRooms, coopJoinFromMainPage, coopObserveFromMainPage));
     }
   }
 }
 
 function coopHandleHandoffRequest(msg) {
   if (!msg || typeof msg.handoffId !== 'string') return;
-  if (coopInRoom() || coopActive() || !settings.coopAllowJoin || !coopCanPublishSolo() || coopSelfPresenceCode !== msg.code) {
+  const open = coopAllowsOthersToJoin();
+  if (coopViewingBoard() || coopActive() || !open || !coopCanPublishSolo() || coopSelfPresenceCode !== msg.code) {
     coopSend({
       type: 'handoff-decline',
       handoffId: msg.handoffId,
-      reason: settings.coopAllowJoin ? 'unavailable' : 'room_closed',
+      reason: open ? 'unavailable' : 'room_closed',
     });
     return;
   }
@@ -1302,7 +1888,7 @@ function coopHandleHandoffRequest(msg) {
     type: 'handoff-state',
     handoffId: msg.handoffId,
     name: (settings.coopName || '').trim(),
-    allowJoin: Boolean(settings.coopAllowJoin),
+    allowJoin: coopAllowsOthersToJoin(),
     config: { width: config.width, height: config.height, mines: config.mines },
     generator: gameGenerator || activeGenerator(),
     guardianAngel: Boolean(settings.guardianAngel),
@@ -1320,38 +1906,69 @@ function coopHandleHandoffRequest(msg) {
   });
 }
 
+function coopSendSoloViewNow() {
+  if (coopActive() || coopViewingBoard() || coopHandoffPending) return;
+  if (!coopSocketConnected || coopSelfPresenceCode === null) return;
+  if (!coopAllowsOthersToJoin() || !coopCanPublishSolo()) return;
+  if (coopCurrentSoloPresenceKey() !== coopLastSoloPresenceSpec) {
+    coopSendSoloPresence();
+  }
+  coopSend({
+    type: 'solo-view',
+    code: coopSelfPresenceCode,
+    view: coopBuildSoloViewPayload(),
+  });
+}
+
 function coopRenderBar() {
-  if (!coopInRoom()) {
+  if (!coopViewingBoard()) {
     coopBar.hidden = true;
     coopBar.textContent = '';
     return;
   }
   coopBar.hidden = false;
-  const shareUrl = coopShareUrlForRoom(coopRoom.code);
-  const controlsKey = coopRoom.code + '|' + shareUrl;
+  const observingSolo = coopObservingSolo();
+  const isObserver = coopIsObserver();
+  const code = observingSolo ? coopSoloWatch.code : coopRoom.code;
+  const shareUrl = observingSolo ? '' : coopShareUrlForRoom(code);
+  const roleKey = isObserver ? 'observer' : 'player';
+  const controlsKey = (observingSolo ? 'solo' : 'room') + '|' + code + '|' + roleKey + '|' + shareUrl;
+
   let controls = document.getElementById('coop-controls');
+  let inviteBanner = document.getElementById('coop-invite-banner');
   let roster = document.getElementById('coop-roster');
   let live = document.getElementById('coop-live-status');
 
-  if (!controls || !roster || !live || controls.dataset.controlsKey !== controlsKey) {
+  if (!controls || !inviteBanner || !roster || !live || controls.dataset.controlsKey !== controlsKey) {
     controls = document.createElement('div');
     controls.id = 'coop-controls';
     controls.dataset.controlsKey = controlsKey;
 
+    if (isObserver) {
+      const modeBadge = document.createElement('span');
+      modeBadge.id = 'coop-observing-badge';
+      modeBadge.className = 'coop-observing-badge';
+      modeBadge.textContent = 'Observing';
+      controls.appendChild(modeBadge);
+    }
+
     const codeSpan = document.createElement('span');
     codeSpan.className = 'coop-room-code';
-    codeSpan.textContent = 'Room ' + coopRoom.code;
+    codeSpan.textContent = (observingSolo ? 'Game ' : 'Room ') + code;
+    controls.appendChild(codeSpan);
 
-    const urlSpan = document.createElement('span');
-    urlSpan.className = 'coop-share-url';
-    urlSpan.textContent = shareUrl;
-
-    const copyBtn = document.createElement('button');
-    copyBtn.type = 'button';
-    copyBtn.id = 'coop-copy-link-btn';
-    copyBtn.className = 'ui-button';
-    copyBtn.textContent = 'Copy link';
-    copyBtn.addEventListener('click', () => coopCopyShareLink(copyBtn, shareUrl));
+    if (!observingSolo && !isObserver) {
+      const urlSpan = document.createElement('span');
+      urlSpan.className = 'coop-share-url';
+      urlSpan.textContent = shareUrl;
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.id = 'coop-copy-link-btn';
+      copyBtn.className = 'ui-button';
+      copyBtn.textContent = 'Copy link';
+      copyBtn.addEventListener('click', () => coopCopyShareLink(copyBtn, shareUrl));
+      controls.append(urlSpan, copyBtn);
+    }
 
     const nameWrap = document.createElement('label');
     nameWrap.className = 'coop-inline-name';
@@ -1374,110 +1991,267 @@ function coopRenderBar() {
       }
     });
     nameWrap.appendChild(nameInput);
+    controls.appendChild(nameWrap);
 
-    const gaBtn = document.createElement('button');
-    gaBtn.type = 'button';
-    gaBtn.id = 'coop-ga-btn';
-    gaBtn.className = 'ui-button';
-    gaBtn.addEventListener('click', () => {
-      if (coopRoom) coopSend({ type: 'configure', guardianAngel: !coopRoom.guardianAngel });
-    });
+    if (!isObserver) {
+      const gaBtn = document.createElement('button');
+      gaBtn.type = 'button';
+      gaBtn.id = 'coop-ga-btn';
+      gaBtn.className = 'ui-button';
+      gaBtn.addEventListener('click', () => {
+        if (coopRoom) coopSend({ type: 'configure', guardianAngel: !coopRoom.guardianAngel });
+      });
 
-    const allowJoinBtn = document.createElement('button');
-    allowJoinBtn.type = 'button';
-    allowJoinBtn.id = 'coop-allow-join-btn';
-    allowJoinBtn.className = 'ui-button';
-    allowJoinBtn.addEventListener('click', () => {
-      if (!coopRoom || coopRoom.selfId !== coopRoom.hostId) return;
-      const next = !coopRoom.allowJoin;
-      coopPersistSettingPatch({ coopAllowJoin: next });
-      coopSend({ type: 'set-allow-join', allowJoin: next });
-    });
+      const allowJoinBtn = document.createElement('button');
+      allowJoinBtn.type = 'button';
+      allowJoinBtn.id = 'coop-allow-join-btn';
+      allowJoinBtn.className = 'ui-button';
+      allowJoinBtn.addEventListener('click', () => {
+        if (!coopRoom || coopRoom.selfId !== coopRoom.hostId) return;
+        const next = !coopRoom.allowJoin;
+        coopPersistSettingPatch({ coopStatus: next ? 'open' : 'private' });
+        coopSend({ type: 'set-allow-join', allowJoin: next });
+      });
 
-    const touchBtn = document.createElement('button');
-    touchBtn.type = 'button';
-    touchBtn.id = 'coop-touch-btn';
-    touchBtn.className = 'ui-button';
-    touchBtn.addEventListener('click', () => {
-      coopTouchMode = coopTouchMode === 'open' ? 'flag' : 'open';
-      touchBtn.textContent = 'Tap: ' + coopTouchMode;
-    });
+      const touchBtn = document.createElement('button');
+      touchBtn.type = 'button';
+      touchBtn.id = 'coop-touch-btn';
+      touchBtn.className = 'ui-button';
+      touchBtn.addEventListener('click', () => {
+        coopTouchMode = coopTouchMode === 'open' ? 'flag' : 'open';
+        touchBtn.textContent = 'Tap: ' + coopTouchMode;
+      });
+
+      controls.append(gaBtn, allowJoinBtn, touchBtn);
+    } else {
+      const obsJoinBtn = document.createElement('button');
+      obsJoinBtn.type = 'button';
+      obsJoinBtn.id = 'coop-observer-join-btn';
+      obsJoinBtn.className = 'ui-button';
+      obsJoinBtn.textContent = 'Join game';
+      obsJoinBtn.addEventListener('click', () => {
+        const targetCode = coopSoloWatch ? coopSoloWatch.code : (coopRoom ? coopRoom.code : null);
+        if (!targetCode) return;
+        coopJoiningCode = targetCode;
+        coopRenderBar();
+        coopSend({
+          type: 'join',
+          code: targetCode,
+          name: (settings.coopName || '').trim(),
+        });
+      });
+      controls.appendChild(obsJoinBtn);
+    }
 
     const leaveBtn = document.createElement('button');
     leaveBtn.type = 'button';
     leaveBtn.id = 'coop-leave-btn';
     leaveBtn.className = 'ui-button';
-    leaveBtn.textContent = 'Leave';
+    leaveBtn.textContent = isObserver ? 'Stop observing' : 'Leave';
     leaveBtn.addEventListener('click', coopLeaveRoomAction);
+    controls.appendChild(leaveBtn);
 
-    controls.append(codeSpan, urlSpan, copyBtn, nameWrap, gaBtn, allowJoinBtn, touchBtn, leaveBtn);
+    inviteBanner = document.createElement('div');
+    inviteBanner.id = 'coop-invite-banner';
+    inviteBanner.hidden = true;
+    inviteBanner.setAttribute('role', 'status');
+
     roster = document.createElement('div');
     roster.id = 'coop-roster';
     live = document.createElement('div');
     live.id = 'coop-live-status';
     live.setAttribute('aria-live', 'polite');
-    coopBar.replaceChildren(controls, roster, live);
+    coopBar.replaceChildren(controls, inviteBanner, roster, live);
   }
 
   const nameInput = document.getElementById('coop-inroom-name');
   if (nameInput && document.activeElement !== nameInput) {
-    const selfPlayer = coopPlayerMap.get(coopRoom.selfId);
-    const wantedName = selfPlayer ? selfPlayer.name : (settings.coopName || '');
+    let wantedName = settings.coopName || '';
+    if (coopRoom !== null) {
+      const list = isObserver ? (coopRoom.observers || []) : coopRoom.players;
+      const selfEntry = list.find((p) => p.id === coopRoom.selfId);
+      if (selfEntry) wantedName = selfEntry.name;
+    } else if (coopSoloWatch !== null) {
+      const selfEntry = (coopSoloWatch.observers || []).find((o) => o.id === coopSoloWatch.selfId);
+      if (selfEntry) wantedName = selfEntry.name;
+    }
     if (nameInput.value !== wantedName) nameInput.value = wantedName;
   }
 
-  const gaBtn = document.getElementById('coop-ga-btn');
-  if (gaBtn) {
-    gaBtn.textContent = 'Guardian Angel: ' + (coopRoom.guardianAngel ? 'on' : 'off');
-    gaBtn.disabled = !coopCanConfigureRoom();
-    gaBtn.title = gaBtn.disabled
-      ? 'Only the room host can change settings while a game is in progress.'
-      : 'Toggle Guardian Angel for this co-op room';
+  if (!isObserver && coopRoom) {
+    const gaBtn = document.getElementById('coop-ga-btn');
+    if (gaBtn) {
+      gaBtn.textContent = 'Guardian Angel: ' + (coopRoom.guardianAngel ? 'on' : 'off');
+      gaBtn.disabled = !coopCanConfigureRoom();
+      gaBtn.title = gaBtn.disabled
+        ? 'Only the room host can change settings while a game is in progress.'
+        : 'Toggle Guardian Angel for this co-op room';
+    }
+
+    const allowJoinBtn = document.getElementById('coop-allow-join-btn');
+    if (allowJoinBtn) {
+      const allow = coopRoom.allowJoin !== false;
+      allowJoinBtn.textContent = 'Allow others to join: ' + (allow ? 'on' : 'off');
+      allowJoinBtn.classList.toggle('coop-private-active', !allow);
+      allowJoinBtn.disabled = coopRoom.selfId !== coopRoom.hostId;
+      allowJoinBtn.title = allowJoinBtn.disabled
+        ? 'Only the room host can change whether others can join.'
+        : 'Turn off to hide this room from Open games and block new joins. Current teammates and observers stay in until kicked or they leave.';
+    }
+
+    const touchBtn = document.getElementById('coop-touch-btn');
+    if (touchBtn) {
+      touchBtn.hidden = !(coopShowTouchControls || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
+      touchBtn.textContent = 'Tap: ' + coopTouchMode;
+    }
+  } else {
+    const obsJoinBtn = document.getElementById('coop-observer-join-btn');
+    if (obsJoinBtn) {
+      const canJoin = coopSoloWatch !== null
+        || (coopRoom !== null && coopRoom.allowJoin !== false && coopRoom.players.length < 8);
+      const joiningThis = coopJoiningCode !== null && coopJoiningCode === code;
+      obsJoinBtn.hidden = !canJoin;
+      obsJoinBtn.disabled = joiningThis;
+      obsJoinBtn.textContent = joiningThis ? 'Joining\u2026' : 'Join game';
+    }
   }
 
-  const allowJoinBtn = document.getElementById('coop-allow-join-btn');
-  if (allowJoinBtn) {
-    const allow = coopRoom.allowJoin !== false;
-    allowJoinBtn.textContent = 'Allow others to join: ' + (allow ? 'on' : 'off');
-    allowJoinBtn.classList.toggle('coop-private-active', !allow);
-    allowJoinBtn.disabled = coopRoom.selfId !== coopRoom.hostId;
-    allowJoinBtn.title = allowJoinBtn.disabled
-      ? 'Only the room host can change whether others can join.'
-      : 'Turn off to hide this room from Open games and block new joins. Current players stay in until kicked or they leave.';
+  if (!isObserver || coopPendingInvite === null) {
+    if (!inviteBanner.hidden || inviteBanner.textContent !== '') {
+      inviteBanner.hidden = true;
+      inviteBanner.textContent = '';
+      inviteBanner.dataset.inviteKey = '';
+    }
+  } else {
+    const invKey = coopPendingInvite.code + '|' + coopPendingInvite.fromName + '|' + Boolean(coopPendingInvite.accepting);
+    if (inviteBanner.dataset.inviteKey !== invKey) {
+      inviteBanner.dataset.inviteKey = invKey;
+      inviteBanner.hidden = false;
+      const text = document.createElement('span');
+      text.textContent = `${coopPendingInvite.fromName} invited you to play along`;
+      const acceptBtn = document.createElement('button');
+      acceptBtn.type = 'button';
+      acceptBtn.id = 'coop-invite-accept-btn';
+      acceptBtn.className = 'ui-button coop-invite-accept-btn';
+      acceptBtn.disabled = Boolean(coopPendingInvite.accepting);
+      acceptBtn.textContent = coopPendingInvite.accepting ? 'Joining\u2026' : 'Accept';
+      acceptBtn.addEventListener('click', () => {
+        if (!coopPendingInvite || coopPendingInvite.accepting) return;
+        coopPendingInvite.accepting = true;
+        coopRenderBar();
+        coopSend({ type: 'accept-invite' });
+      });
+      const declineBtn = document.createElement('button');
+      declineBtn.type = 'button';
+      declineBtn.id = 'coop-invite-decline-btn';
+      declineBtn.className = 'ui-button';
+      declineBtn.disabled = Boolean(coopPendingInvite.accepting);
+      declineBtn.textContent = 'Decline';
+      declineBtn.addEventListener('click', () => {
+        coopPendingInvite = null;
+        coopSend({ type: 'decline-invite' });
+        coopRenderBar();
+      });
+      inviteBanner.replaceChildren(text, acceptBtn, declineBtn);
+    }
   }
 
-  const touchBtn = document.getElementById('coop-touch-btn');
-  if (touchBtn) {
-    touchBtn.hidden = !(coopShowTouchControls || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches));
-    touchBtn.textContent = 'Tap: ' + coopTouchMode;
-  }
-
-  const isSelfHost = coopRoom.selfId === coopRoom.hostId;
   const rosterNodes = [];
-  for (const p of coopRoom.players) {
-    const chip = document.createElement('span');
-    chip.className = 'coop-player-chip' + (p.id === coopRoom.selfId ? ' coop-self' : '');
+  const nowPerf = performance.now();
+  if (coopRoom !== null) {
+    const isSelfHost = !isObserver && coopRoom.selfId === coopRoom.hostId;
+    for (const p of coopRoom.players) {
+      const remMs = coopLockoutRemainingMs(p.id, nowPerf);
+      const chip = document.createElement('span');
+      chip.dataset.playerId = p.id;
+      chip.className = 'coop-player-chip'
+        + (p.id === coopRoom.selfId ? ' coop-self' : '')
+        + (remMs > 0 ? ' coop-player-locked' : '');
+      const dot = document.createElement('span');
+      dot.className = 'coop-dot';
+      dot.style.setProperty('--coop-color', p.color);
+      const tags = [];
+      if (p.id === coopRoom.selfId) tags.push('you');
+      if (p.id === coopRoom.hostId) tags.push('host');
+      const suffix = tags.length > 0 ? ` (${tags.join(', ')})` : '';
+      const opened = gameState !== 'ready' && p.gameStats.openedSafe > 0 ? ` \u00b7 ${p.gameStats.openedSafe}` : '';
+      const lockBadge = document.createElement('span');
+      lockBadge.className = 'coop-lockout-badge';
+      lockBadge.textContent = remMs > 0 ? ` \u00b7 locked ${Math.max(1, Math.ceil(remMs / 1000))}s` : '';
+      chip.append(dot, p.name + suffix + opened, lockBadge);
+      if (isSelfHost && p.id !== coopRoom.selfId) {
+        const kickBtn = document.createElement('button');
+        kickBtn.type = 'button';
+        kickBtn.className = 'ui-button coop-kick-btn';
+        kickBtn.textContent = 'Kick';
+        kickBtn.setAttribute('aria-label', 'Kick ' + p.name);
+        kickBtn.addEventListener('click', () => {
+          coopSend({ type: 'kick', playerId: p.id });
+        });
+        chip.appendChild(kickBtn);
+      }
+      rosterNodes.push(chip);
+    }
+
+    const observers = Array.isArray(coopRoom.observers) ? coopRoom.observers : [];
+    if (observers.length > 0) {
+      const obsLabel = document.createElement('span');
+      obsLabel.className = 'coop-roster-sep';
+      obsLabel.textContent = 'Watching:';
+      rosterNodes.push(obsLabel);
+      for (const o of observers) {
+        const chip = document.createElement('span');
+        chip.className = 'coop-observer-chip' + (isObserver && o.id === coopRoom.selfId ? ' coop-self' : '');
+        const tag = isObserver && o.id === coopRoom.selfId ? ' (you)' : '';
+        chip.append(o.name + tag);
+        if (!isObserver) {
+          const inviteBtn = document.createElement('button');
+          inviteBtn.type = 'button';
+          inviteBtn.className = 'ui-button coop-invite-btn';
+          inviteBtn.disabled = Boolean(o.invitedBy) || coopRoom.players.length >= 8;
+          inviteBtn.textContent = o.invitedBy ? 'Invited' : 'Invite';
+          inviteBtn.setAttribute('aria-label', 'Invite ' + o.name);
+          inviteBtn.addEventListener('click', () => {
+            coopSend({ type: 'invite-observer', observerId: o.id });
+          });
+          chip.appendChild(inviteBtn);
+        }
+        if (isSelfHost) {
+          const kickBtn = document.createElement('button');
+          kickBtn.type = 'button';
+          kickBtn.className = 'ui-button coop-kick-btn';
+          kickBtn.textContent = 'Kick';
+          kickBtn.setAttribute('aria-label', 'Kick observer ' + o.name);
+          kickBtn.addEventListener('click', () => {
+            coopSend({ type: 'kick-observer', observerId: o.id });
+          });
+          chip.appendChild(kickBtn);
+        }
+        rosterNodes.push(chip);
+      }
+    }
+  } else if (coopSoloWatch !== null) {
+    const hostChip = document.createElement('span');
+    hostChip.className = 'coop-player-chip';
     const dot = document.createElement('span');
     dot.className = 'coop-dot';
-    dot.style.setProperty('--coop-color', p.color);
-    const tags = [];
-    if (p.id === coopRoom.selfId) tags.push('you');
-    if (p.id === coopRoom.hostId) tags.push('host');
-    const suffix = tags.length > 0 ? ` (${tags.join(', ')})` : '';
-    const opened = gameState !== 'ready' && p.gameStats.openedSafe > 0 ? ` \u00b7 ${p.gameStats.openedSafe}` : '';
-    chip.append(dot, p.name + suffix + opened);
-    if (isSelfHost && p.id !== coopRoom.selfId) {
-      const kickBtn = document.createElement('button');
-      kickBtn.type = 'button';
-      kickBtn.className = 'ui-button coop-kick-btn';
-      kickBtn.textContent = 'Kick';
-      kickBtn.setAttribute('aria-label', 'Kick ' + p.name);
-      kickBtn.addEventListener('click', () => {
-        coopSend({ type: 'kick', playerId: p.id });
-      });
-      chip.appendChild(kickBtn);
+    dot.style.setProperty('--coop-color', '#1976d2');
+    hostChip.append(dot, coopSoloWatch.hostName + ' (playing)');
+    rosterNodes.push(hostChip);
+
+    const observers = Array.isArray(coopSoloWatch.observers) ? coopSoloWatch.observers : [];
+    if (observers.length > 0) {
+      const obsLabel = document.createElement('span');
+      obsLabel.className = 'coop-roster-sep';
+      obsLabel.textContent = 'Watching:';
+      rosterNodes.push(obsLabel);
+      for (const o of observers) {
+        const chip = document.createElement('span');
+        chip.className = 'coop-observer-chip' + (o.id === coopSoloWatch.selfId ? ' coop-self' : '');
+        chip.textContent = o.name + (o.id === coopSoloWatch.selfId ? ' (you)' : '');
+        rosterNodes.push(chip);
+      }
     }
-    rosterNodes.push(chip);
   }
   roster.replaceChildren(...rosterNodes);
 
@@ -1489,35 +2263,58 @@ function coopRenderBar() {
     reconnectBtn.className = 'ui-button';
     reconnectBtn.textContent = 'Reconnect';
     reconnectBtn.addEventListener('click', () => {
-      if (coopRoom) coopPendingJoinCode = coopRoom.code;
+      if (coopSoloWatch) coopPendingObserveCode = coopSoloWatch.code;
+      else if (coopRoom) {
+        if (coopRoom.selfRole === 'observer') coopPendingObserveCode = coopRoom.code;
+        else coopPendingJoinCode = coopRoom.code;
+      }
       coopConnectAndSync();
     });
     live.appendChild(reconnectBtn);
+  } else if (coopSelfLockedOut()) {
+    live.className = 'coop-status-error';
+    live.textContent = `Locked out after hitting a mine \u2014 ${coopSelfLockoutRemainingSec()}s left`;
   } else {
     live.className = coopLiveIsError ? 'coop-status-error' : '';
     live.textContent = coopLiveMessage;
   }
 }
 
-function coopLeaveRoomAction() {
-  coopSend({ type: 'leave' });
+function coopExitToOrigin(noticeText = '', isError = false) {
+  coopClearAllInFlightPresses(false);
   coopRoom = null;
+  coopSoloWatch = null;
+  coopSoloObservers = [];
+  coopPendingInvite = null;
   coopPendingJoinCode = null;
+  coopPendingObserveCode = null;
   coopCustomEditing = false;
   coopJoiningCode = null;
+  coopObservingCode = null;
   coopClearHandoffPending();
   coopUpdateUrlCode(null);
   coopResetGameShell();
   const saved = coopRestoreSoloState();
   if (saved !== null && saved.playMode !== 'coop') {
     chooseGame(saved.difficulty, saved.playMode);
+    if (noticeText) coopSetMainNotice(noticeText, isError);
     return;
   }
   coopSyncBoardVisibility();
-  coopRenderLobby();
-  coopFetchInfoAndRender();
+  if (coopActive()) {
+    if (noticeText) coopLobbyMessage = noticeText;
+    coopRenderLobby();
+    coopFetchInfoAndRender();
+  } else if (noticeText) {
+    coopSetMainNotice(noticeText, isError);
+  }
   syncGameSidebar();
   syncResultClearance();
+}
+
+function coopLeaveRoomAction() {
+  coopSend({ type: 'leave' });
+  coopExitToOrigin();
 }
 
 function coopBackToNormal() {
@@ -1526,6 +2323,7 @@ function coopBackToNormal() {
     ? saved.playMode : 'standard';
   const targetDiff = saved ? saved.difficulty : settings.difficulty;
   coopPendingJoinCode = null;
+  coopPendingObserveCode = null;
   coopAutoJoinSingleRoom = false;
   coopUpdateUrlCode(null);
   if (coopServerState !== 'ready') coopDisconnectSocket();
@@ -1558,8 +2356,26 @@ function coopRenderLobbyRoomsOnly() {
     const names = Array.isArray(r.players) && r.players.length > 0
       ? r.players.map((p) => p.name).join(', ')
       : (r.hostName || 'Player');
-    infoEl.textContent = `${r.width}\u00d7${r.height}/${r.mines} \u00b7 ${r.playerCount} ${r.playerCount === 1 ? 'player' : 'players'} (${names}) \u00b7 ${r.state}`;
+    const watching = r.observerCount > 0 ? ` \u00b7 ${r.observerCount} watching` : '';
+    infoEl.textContent = `${r.width}\u00d7${r.height}/${r.mines} \u00b7 ${r.playerCount} ${r.playerCount === 1 ? 'player' : 'players'} (${names}) \u00b7 ${r.state}${watching}`;
     meta.append(codeEl, infoEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'coop-live-actions';
+    const obsBtn = document.createElement('button');
+    obsBtn.type = 'button';
+    obsBtn.className = 'ui-button coop-live-observe-btn';
+    obsBtn.textContent = 'Observe';
+    obsBtn.addEventListener('click', () => {
+      coopLobbyMessage = '';
+      const nameEl = document.getElementById('coop-name-input');
+      coopSendOrConnect({
+        type: 'observe',
+        code: r.code,
+        name: ((nameEl ? nameEl.value : '') || settings.coopName || '').trim(),
+      });
+    });
+
     const joinBtn = document.createElement('button');
     joinBtn.type = 'button';
     joinBtn.className = 'ui-button';
@@ -1573,14 +2389,15 @@ function coopRenderLobbyRoomsOnly() {
         name: ((nameEl ? nameEl.value : '') || settings.coopName || '').trim(),
       });
     });
-    row.append(meta, joinBtn);
+    actions.append(obsBtn, joinBtn);
+    row.append(meta, actions);
     list.appendChild(row);
   }
   listWrap.replaceChildren(list);
 }
 
 function coopRenderLobby() {
-  if (!coopActive() || coopInRoom()) return;
+  if (!coopActive() || coopViewingBoard()) return;
   coopSyncBoardVisibility();
   coopLobby.textContent = '';
 
@@ -1627,7 +2444,7 @@ function coopRenderLobby() {
   coopLobby.dataset.mode = 'ready';
   const lead = document.createElement('p');
   lead.className = 'coop-lobby-lead';
-  lead.textContent = 'Play together on one shared board.';
+  lead.textContent = 'Play together on one shared board, or observe live games.';
   coopLobby.append(head, lead);
 
   const nameSec = document.createElement('div');
@@ -1672,7 +2489,7 @@ function coopRenderLobby() {
     coopSendOrConnect({
       type: 'create',
       name: (nameInput.value || settings.coopName || '').trim(),
-      allowJoin: Boolean(settings.coopAllowJoin),
+      allowJoin: coopAllowsOthersToJoin(),
       config: { width: config.width, height: config.height, mines: config.mines },
       generator: gen,
       guardianAngel: settings.guardianAngel,
@@ -1681,11 +2498,12 @@ function coopRenderLobby() {
   const lobbyAllowBtn = document.createElement('button');
   lobbyAllowBtn.type = 'button';
   lobbyAllowBtn.id = 'coop-lobby-allow-join-btn';
-  lobbyAllowBtn.className = 'ui-button' + (settings.coopAllowJoin ? '' : ' coop-private-active');
-  lobbyAllowBtn.textContent = 'Allow others to join: ' + (settings.coopAllowJoin ? 'on' : 'off');
+  const allowOpen = coopAllowsOthersToJoin();
+  lobbyAllowBtn.className = 'ui-button' + (allowOpen ? '' : ' coop-private-active');
+  lobbyAllowBtn.textContent = 'Allow others to join: ' + (allowOpen ? 'on' : 'off');
   lobbyAllowBtn.addEventListener('click', () => {
-    const next = !settings.coopAllowJoin;
-    updateSettings({ coopAllowJoin: next });
+    const next = !coopAllowsOthersToJoin();
+    updateSettings({ coopStatus: next ? 'open' : 'private' });
     lobbyAllowBtn.textContent = 'Allow others to join: ' + (next ? 'on' : 'off');
     lobbyAllowBtn.classList.toggle('coop-private-active', !next);
   });
@@ -1810,9 +2628,13 @@ function coopOpenWebSocket() {
       const code = coopPendingJoinCode;
       coopPendingJoinCode = null;
       coopSend({ type: 'join', code, name: settings.coopName || '' });
-    } else if (coopRoom !== null) {
+    } else if (coopPendingObserveCode !== null) {
+      const code = coopPendingObserveCode;
+      coopPendingObserveCode = null;
+      coopSend({ type: 'observe', code, name: settings.coopName || '' });
+    } else if (coopViewingBoard()) {
       coopRenderBar();
-    } else if (!coopActive() && !coopInRoom()) {
+    } else if (!coopActive()) {
       coopSendSoloPresence();
     }
   };
@@ -1833,14 +2655,100 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'rooms') {
       coopLiveRooms = Array.isArray(msg.rooms) ? msg.rooms : [];
       if (coopServerInfo) coopServerInfo.rooms = coopLiveRooms;
-      if (coopActive() && !coopInRoom()) coopRenderLobbyRoomsOnly();
-      else if (!coopActive() && !coopInRoom()) coopRenderLiveRooms();
+      if (coopActive() && !coopViewingBoard()) coopRenderLobbyRoomsOnly();
+      else if (!coopActive() && !coopViewingBoard()) coopRenderLiveRooms();
+    } else if (msg.type === 'solo-observers') {
+      if (!coopActive() && !coopViewingBoard() && (msg.code === coopSelfPresenceCode || coopSelfPresenceCode === null)) {
+        coopSoloObservers = Array.isArray(msg.observers) ? msg.observers : [];
+        coopRenderLiveRooms();
+      }
+    } else if (msg.type === 'solo-view-request') {
+      coopSendSoloViewNow();
     } else if (msg.type === 'handoff-request') {
       coopHandleHandoffRequest(msg);
+    } else if (msg.type === 'observe-solo-state') {
+      coopClearHandoffPending();
+      coopJoiningCode = null;
+      coopObservingCode = null;
+      coopPendingJoinCode = null;
+      coopPendingObserveCode = null;
+      coopSelfPresenceCode = null;
+      coopSoloObservers = [];
+      coopLastSoloPresenceSpec = '';
+      coopMainNotice = '';
+      coopMainNoticeIsError = false;
+      coopClearAllInFlightPresses(false);
+      if (!coopActive()) {
+        flushPendingResult();
+        clearInterval(timerInterval);
+        timerInterval = null;
+        playSpanEnd('restarted');
+        coopRememberSoloReturn();
+        settings.playMode = 'coop';
+        syncGameChoice();
+        coopResetGameShell();
+      }
+      coopRoom = null;
+      coopSoloWatch = {
+        code: msg.code,
+        hostName: msg.hostName || 'Player',
+        selfId: msg.selfId,
+        config: msg.config,
+        generator: msg.generator,
+        guardianAngel: Boolean(msg.guardianAngel),
+        observers: Array.isArray(msg.observers) ? msg.observers : [],
+        view: msg.view || null,
+      };
+      coopPendingInvite = msg.invited
+        ? { code: msg.code, fromName: msg.hostName || 'Player', fromId: null, accepting: false }
+        : null;
+      coopApplyObservedSolo(msg, null, true);
+    } else if (msg.type === 'observe-solo-update') {
+      if (coopObservingSolo() && coopSoloWatch.code === msg.code) {
+        const prevView = coopSoloWatch.view;
+        coopSoloWatch.hostName = msg.hostName || coopSoloWatch.hostName;
+        coopSoloWatch.view = msg.view || null;
+        if (msg.view) {
+          coopSoloWatch.config = { width: msg.view.width, height: msg.view.height, mines: msg.view.mines };
+          if (msg.view.generator) coopSoloWatch.generator = msg.view.generator;
+          coopSoloWatch.guardianAngel = Boolean(msg.view.guardianAngel);
+        }
+        coopApplyObservedSolo(msg, prevView, false);
+      }
+    } else if (msg.type === 'observe-solo-observers') {
+      if (coopObservingSolo() && coopSoloWatch.code === msg.code) {
+        if (typeof msg.hostName === 'string' && msg.hostName) coopSoloWatch.hostName = msg.hostName;
+        coopSoloWatch.observers = Array.isArray(msg.observers) ? msg.observers : [];
+        const selfObs = coopSoloWatch.observers.find((o) => o.id === coopSoloWatch.selfId);
+        if (selfObs && !selfObs.invited) coopPendingInvite = null;
+        coopPruneMissingCursors();
+        coopRenderBar();
+      }
+    } else if (msg.type === 'invite-received') {
+      const matchesWatch = coopSoloWatch && coopSoloWatch.code === msg.code;
+      const matchesRoom = coopRoom && coopRoom.code === msg.code && coopRoom.selfRole === 'observer';
+      if (matchesWatch || matchesRoom) {
+        coopPendingInvite = {
+          code: msg.code,
+          fromName: msg.fromName || 'Player',
+          fromId: msg.fromId || null,
+          accepting: false,
+        };
+        coopRenderBar();
+      }
+    } else if (msg.type === 'invite-declined') {
+      if (!coopActive() && !coopViewingBoard() && typeof msg.observerName === 'string') {
+        coopSetMainNotice(`${msg.observerName} declined your invite.`, false);
+      }
+    } else if (msg.type === 'observe-ended') {
+      coopExitToOrigin(msg.message || 'That game is no longer open to observe.', true);
     } else if (msg.type === 'room-state') {
       coopClearHandoffPending();
       coopJoiningCode = null;
+      coopObservingCode = null;
       coopSelfPresenceCode = null;
+      coopSoloObservers = [];
+      coopLastSoloPresenceSpec = '';
       coopMainNotice = '';
       coopMainNoticeIsError = false;
       coopClearAllInFlightPresses(false);
@@ -1870,10 +2778,20 @@ function coopOpenWebSocket() {
       if (coopRoom) {
         coopRoom.hostId = msg.hostId;
         coopRoom.players = msg.players;
+        if (Array.isArray(msg.observers)) coopRoom.observers = msg.observers;
+        coopSyncInviteFromRoomObservers();
         coopRebuildPlayerMap();
+        for (const id of [...coopLockouts.keys()]) {
+          if (!coopPlayerMap.has(id)) coopLockouts.delete(id);
+        }
+        coopSyncBoardStateClasses();
         coopRenderBar();
         if (msg.event === 'kicked' && typeof msg.kickedName === 'string' && msg.kickedName !== '') {
           coopSetLiveStatus(`${msg.kickedName} was removed from the room.`, false, 4000);
+        } else if (msg.event === 'promoted' && typeof msg.promotedName === 'string' && msg.promotedName !== '') {
+          coopSetLiveStatus(`${msg.promotedName} joined the game.`, false, 3500);
+        } else if (msg.event === 'invite-declined' && typeof msg.declinedName === 'string' && msg.declinedName !== '') {
+          coopSetLiveStatus(`${msg.declinedName} declined the invite.`, false, 3000);
         }
       }
     } else if (msg.type === 'cursor') {
@@ -1881,34 +2799,30 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'left') {
       coopClearAllInFlightPresses(false);
       coopRoom = null;
+      coopSoloWatch = null;
+      coopPendingInvite = null;
+      coopStopLockoutTimer();
       coopSyncBoardVisibility();
       coopRenderLobby();
     } else if (msg.type === 'kicked') {
-      coopClearAllInFlightPresses(false);
-      coopRoom = null;
-      coopPendingJoinCode = null;
-      coopCustomEditing = false;
-      coopJoiningCode = null;
-      coopClearHandoffPending();
-      coopUpdateUrlCode(null);
-      coopResetGameShell();
-      const notice = msg.message || 'You were removed from the room by the host.';
-      const saved = coopRestoreSoloState();
-      if (saved !== null && saved.playMode !== 'coop') {
-        chooseGame(saved.difficulty, saved.playMode);
-        coopSetMainNotice(notice, true);
-      } else if (coopActive()) {
-        coopLobbyMessage = notice;
-        coopSyncBoardVisibility();
-        coopRenderLobby();
-        syncGameSidebar();
-        syncResultClearance();
-      } else {
-        coopSetMainNotice(notice, true);
-      }
+      coopExitToOrigin(msg.message || 'You were removed from the room by the host.', true);
     } else if (msg.type === 'noop') {
       if (msg.reason === 'already-restarted') {
         coopClearRestartArm();
+      } else if (msg.reason === 'locked-out') {
+        coopReleaseOneInFlightPress();
+        if (coopRoom && typeof msg.lockoutRemainingMs === 'number' && msg.lockoutRemainingMs > 0) {
+          coopSyncLockouts([...coopLockouts.entries()].map(([id, e]) => ({
+            playerId: id,
+            remainingMs: id === coopRoom.selfId
+              ? msg.lockoutRemainingMs
+              : Math.max(0, e.expiresAtPerfMs - performance.now()),
+          })).concat(coopLockouts.has(coopRoom.selfId) ? [] : [{
+            playerId: coopRoom.selfId,
+            remainingMs: msg.lockoutRemainingMs,
+          }]));
+          coopRenderBar();
+        }
       } else if (msg.reason === 'game-ended') {
         coopClearAllInFlightPresses(gameState !== 'lost');
       } else if (msg.reason === 'stale-start' || msg.reason === 'occupied' || msg.reason === 'chord-unavailable') {
@@ -1917,17 +2831,20 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'error') {
       const wasHandoff = coopHandoffPending;
       coopClearHandoffPending();
-      const wasJoiningFromMain = coopJoiningCode !== null;
+      const wasJoiningFromMain = coopJoiningCode !== null || coopObservingCode !== null;
       coopJoiningCode = null;
+      coopObservingCode = null;
       coopClearAllInFlightPresses(true);
-      if (msg.code === 'room_not_found' && coopRoom === null) {
+      if (msg.code === 'room_not_found' && !coopViewingBoard()) {
         coopUpdateUrlCode(null);
       }
-      if (coopInRoom()) {
+      if (coopViewingBoard()) {
+        if (coopPendingInvite) coopPendingInvite.accepting = false;
         coopSetLiveStatus(msg.message || 'Co-op error.', true, 4000);
-        coopSyncConfigUI(coopRoom);
+        if (coopRoom !== null && coopRoom.selfRole !== 'observer') coopSyncConfigUI(coopRoom);
       } else if (!coopActive()) {
         if (wasHandoff) {
+          coopSoloObservers = [];
           coopRestoreSoloState();
           coopResumeSoloTimerIfNeeded();
         }
@@ -1940,32 +2857,29 @@ function coopOpenWebSocket() {
     }
   };
 
-  sock.onclose = () => {
-    if (sock !== coopSocket) return;
+  const handleDisconnect = () => {
     coopSocketConnected = false;
     coopSelfPresenceCode = null;
+    coopSoloObservers = [];
+    coopLastSoloPresenceSpec = '';
     coopJoiningCode = null;
+    coopObservingCode = null;
+    coopStopLockoutTimer();
     coopClearHandoffPending();
     coopClearAllInFlightPresses(true);
-    if (coopInRoom()) coopRenderBar();
+    if (coopViewingBoard()) coopRenderBar();
     else if (!coopActive()) {
       coopResumeSoloTimerIfNeeded();
       coopRenderLiveRooms();
     }
   };
 
+  sock.onclose = () => {
+    if (sock === coopSocket) handleDisconnect();
+  };
+
   sock.onerror = () => {
-    if (sock !== coopSocket) return;
-    coopSocketConnected = false;
-    coopSelfPresenceCode = null;
-    coopJoiningCode = null;
-    coopClearHandoffPending();
-    coopClearAllInFlightPresses(true);
-    if (coopInRoom()) coopRenderBar();
-    else if (!coopActive()) {
-      coopResumeSoloTimerIfNeeded();
-      coopRenderLiveRooms();
-    }
+    if (sock === coopSocket) handleDisconnect();
   };
 }
 
@@ -1979,7 +2893,7 @@ async function coopFetchInfo() {
     coopServerState = 'unavailable';
     coopServerError = err && err.message ? err.message : 'Network error contacting co-op server.';
     coopLiveRooms = [];
-    if (coopActive()) coopRenderLobby();
+    if (coopActive() && !coopViewingBoard()) coopRenderLobby();
     else coopRenderLiveRooms();
     return false;
   }
@@ -1987,7 +2901,7 @@ async function coopFetchInfo() {
     coopServerState = 'unavailable';
     coopServerError = `Co-op endpoint returned HTTP ${res.status}.`;
     coopLiveRooms = [];
-    if (coopActive()) coopRenderLobby();
+    if (coopActive() && !coopViewingBoard()) coopRenderLobby();
     else coopRenderLiveRooms();
     return false;
   }
@@ -1998,7 +2912,7 @@ async function coopFetchInfo() {
     coopServerState = 'unavailable';
     coopServerError = 'Origin returned non-JSON response for /api/coop/info.';
     coopLiveRooms = [];
-    if (coopActive()) coopRenderLobby();
+    if (coopActive() && !coopViewingBoard()) coopRenderLobby();
     else coopRenderLiveRooms();
     return false;
   }
@@ -2006,7 +2920,7 @@ async function coopFetchInfo() {
     coopServerState = 'unavailable';
     coopServerError = 'Unexpected co-op server response.';
     coopLiveRooms = [];
-    if (coopActive()) coopRenderLobby();
+    if (coopActive() && !coopViewingBoard()) coopRenderLobby();
     else coopRenderLiveRooms();
     return false;
   }
@@ -2015,8 +2929,8 @@ async function coopFetchInfo() {
   coopServerInfo = data;
   coopLanUrls = Array.isArray(data.lanUrls) ? data.lanUrls : [];
   coopLiveRooms = Array.isArray(data.rooms) ? data.rooms : [];
-  if (coopActive() && !coopInRoom()) coopRenderLobby();
-  else if (!coopInRoom()) coopRenderLiveRooms();
+  if (coopActive() && !coopViewingBoard()) coopRenderLobby();
+  else if (!coopViewingBoard()) coopRenderLiveRooms();
   return true;
 }
 
@@ -2031,7 +2945,8 @@ async function coopConnectAndSync() {
   coopRenderLobby();
   const ok = await coopFetchInfoAndRender();
   if (!ok || !coopActive()) return;
-  if (coopAutoJoinSingleRoom && !coopInRoom() && coopPendingJoinCode === null && coopPendingAction === null) {
+  if (coopAutoJoinSingleRoom && !coopViewingBoard()
+      && coopPendingJoinCode === null && coopPendingObserveCode === null && coopPendingAction === null) {
     coopAutoJoinSingleRoom = false;
     const rooms = coopServerInfo && Array.isArray(coopServerInfo.rooms) ? coopServerInfo.rooms : [];
     if (rooms.length === 1) {
@@ -2046,6 +2961,10 @@ async function coopConnectAndSync() {
     const code = coopPendingJoinCode;
     coopPendingJoinCode = null;
     coopSend({ type: 'join', code, name: settings.coopName || '' });
+  } else if (coopPendingObserveCode !== null) {
+    const code = coopPendingObserveCode;
+    coopPendingObserveCode = null;
+    coopSend({ type: 'observe', code, name: settings.coopName || '' });
   }
 }
 
@@ -2060,7 +2979,7 @@ function coopOnNewGame() {
   syncLabChrome();
   renderPlayLimits();
   coopSyncBoardVisibility();
-  if (!coopInRoom()) {
+  if (!coopViewingBoard()) {
     setLcd(mineCounter, config.mines);
     setLcd(timerDisplay, 0);
     setFace('smile');
@@ -2077,16 +2996,16 @@ function coopOnNewGame() {
 }
 
 function coopStartOnPageReady() {
-  if (coopActive() && !coopInRoom()) {
+  if (coopActive() && !coopViewingBoard()) {
     coopConnectAndSync();
     return;
   }
   const probeAndConnect = () => {
-    if (coopActive() || coopInRoom()) return;
+    if (coopActive() || coopViewingBoard()) return;
     if (typeof location !== 'undefined' && location.protocol !== 'file:'
         && (typeof urlReplayRequest === 'undefined' || urlReplayRequest === null)) {
       coopFetchInfo().then((ok) => {
-        if (ok && !coopActive() && !coopInRoom()
+        if (ok && !coopActive() && !coopViewingBoard()
             && (coopSocket === null || coopSocket.readyState === WebSocket.CLOSED)) {
           coopOpenWebSocket();
         }
@@ -2110,14 +3029,18 @@ function coopStartOnPageReady() {
 }
 
 function coopExitMode() {
-  if (coopRoom !== null) coopSend({ type: 'leave' });
+  if (coopRoom !== null || coopSoloWatch !== null) coopSend({ type: 'leave' });
   coopRoom = null;
+  coopSoloWatch = null;
+  coopPendingInvite = null;
   coopPendingJoinCode = null;
+  coopPendingObserveCode = null;
   coopAutoJoinSingleRoom = false;
   coopPendingAction = null;
   coopSoloReturn = null;
   coopCustomEditing = false;
   coopJoiningCode = null;
+  coopObservingCode = null;
   coopClearHandoffPending();
   coopLobbyMessage = '';
   coopLiveMessage = '';
@@ -2134,7 +3057,7 @@ function coopExitMode() {
 }
 
 function coopSendConfigureFromUI(nextConfig = config, nextGen = activeGenerator()) {
-  if (!coopInRoom()) return;
+  if (!coopIsActivePlayer()) return;
   const infeasible = BoardGenerators.infeasibleReason(nextGen, nextConfig.width, nextConfig.height, nextConfig.mines);
   if (infeasible !== null) {
     coopSetLiveStatus(`${BoardGenerators.byId(nextGen.id).label} cannot run on ${nextConfig.width}\u00d7${nextConfig.height}: ${infeasible}`, true, 4000);
@@ -2150,7 +3073,11 @@ function coopSendConfigureFromUI(nextConfig = config, nextGen = activeGenerator(
 }
 
 function coopHandleDifficultyChoice(difficulty) {
-  if (!coopInRoom()) return false;
+  if (!coopViewingBoard()) return false;
+  if (coopIsObserver()) {
+    coopSetLiveStatus('Stop observing to change board size.', false, 2500);
+    return true;
+  }
   if (difficulty === 'custom') {
     coopCustomEditing = true;
     settings.difficulty = 'custom';
@@ -2165,17 +3092,25 @@ function coopHandleDifficultyChoice(difficulty) {
 }
 
 function coopHandleCustomSubmit(nextConfig) {
-  if (!coopInRoom()) {
+  if (!coopViewingBoard()) {
     config = nextConfig;
     rememberCustomBoard();
     coopRenderLobby();
+    return;
+  }
+  if (coopIsObserver()) {
+    coopSetLiveStatus('Stop observing to change board size.', false, 2500);
     return;
   }
   coopSendConfigureFromUI(nextConfig);
 }
 
 function coopHandleRestart() {
-  if (!coopInRoom() || !coopSocketConnected) return;
+  if (!coopIsActivePlayer() || !coopSocketConnected) return;
+  if (coopSelfLockedOut()) {
+    coopSetLiveStatus(`Locked out for ${coopSelfLockoutRemainingSec()}s \u2014 wait or let teammates finish.`, true, 2000);
+    return;
+  }
   if (gameState !== 'playing') {
     coopSend({ type: 'new-game', seenGameNumber: coopRoom.board.gameNumber });
     return;
@@ -2200,7 +3135,11 @@ function coopHandleRestart() {
 }
 
 function coopHandleRightPress(event) {
-  if (!coopInRoom() || gameState === 'won' || gameState === 'lost') return;
+  if (!coopIsActivePlayer() || gameState === 'won' || gameState === 'lost') return;
+  if (coopSelfLockedOut()) {
+    coopRenderBar();
+    return;
+  }
   const index = cellIndexFromEvent(event);
   if (index === null) return;
   if (leftDown) {
@@ -2208,7 +3147,7 @@ function coopHandleRightPress(event) {
     pressAt(index);
     return;
   }
-  if (cells[index].revealed) return;
+  if (cells[index].revealed || cells[index].exploded) return;
   coopSend({
     type: 'flag',
     index,
@@ -2223,7 +3162,11 @@ function coopHandleMouseDown(event) {
     return;
   }
   if (event.button !== 0) return;
-  if (!coopInRoom() || gameState === 'won' || gameState === 'lost') return;
+  if (!coopIsActivePlayer() || gameState === 'won' || gameState === 'lost') return;
+  if (coopSelfLockedOut()) {
+    coopRenderBar();
+    return;
+  }
   const index = cellIndexFromEvent(event);
   if (index === null) return;
   leftDown = true;
@@ -2232,7 +3175,7 @@ function coopHandleMouseDown(event) {
 }
 
 function coopHandleMouseOver(event) {
-  if (!leftDown || !coopInRoom()) return;
+  if (!leftDown || !coopIsActivePlayer() || coopSelfLockedOut()) return;
   const index = cellIndexFromEvent(event);
   if (index !== null) pressAt(index);
 }
@@ -2240,7 +3183,8 @@ function coopHandleMouseOver(event) {
 function coopHandleMouseUp(event) {
   if (event.button !== 0 || !leftDown) return;
   const index = cellIndexFromEvent(event);
-  if (index === null || !coopInRoom() || gameState === 'won' || gameState === 'lost') return;
+  if (index === null || !coopIsActivePlayer() || gameState === 'won' || gameState === 'lost') return;
+  if (coopSelfLockedOut()) return;
   const cell = cells[index];
   if (chordGesture) {
     if (cell.revealed && chordTargets(index) !== null) {
@@ -2248,11 +3192,11 @@ function coopHandleMouseUp(event) {
     }
     return;
   }
-  if (coopLastPointerType === 'touch' && coopTouchMode === 'flag' && !cell.revealed) {
+  if (coopLastPointerType === 'touch' && coopTouchMode === 'flag' && !cell.revealed && !cell.exploded) {
     coopSend({ type: 'flag', index, flagged: !cell.flagged, seenSeq: coopRoom.board.seq });
     return;
   }
-  if (!cell.revealed && !cell.flagged) {
+  if (!cell.revealed && !cell.flagged && !cell.exploded) {
     if (coopSend({ type: 'reveal', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
   } else if (cell.revealed && chordTargets(index) !== null) {
     if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
@@ -2273,12 +3217,18 @@ function coopHandleDocumentMouseUp(event) {
   clearPresses();
 }
 
+function coopCursorSocketActive() {
+  if (!coopSocketConnected) return false;
+  if (coopIsActivePlayer()) return true;
+  return !coopActive() && !coopViewingBoard() && coopSoloObservers.length > 0 && coopSelfPresenceCode !== null;
+}
+
 function coopFlushCursor() {
   if (coopCursorTrailingTimer !== null) {
     clearTimeout(coopCursorTrailingTimer);
     coopCursorTrailingTimer = null;
   }
-  if (coopPendingCursor === null || !coopInRoom() || !coopSocketConnected) {
+  if (coopPendingCursor === null || !coopCursorSocketActive()) {
     coopPendingCursor = null;
     return;
   }
@@ -2287,11 +3237,16 @@ function coopFlushCursor() {
   if (!c.inside && !coopLastCursorState.inside) return;
   coopLastCursorSentAt = performance.now();
   coopLastCursorState = c;
-  coopSend({ type: 'cursor', col: c.col, row: c.row, inside: c.inside });
+  coopSend({
+    type: coopIsActivePlayer() ? 'cursor' : 'solo-cursor',
+    col: c.col,
+    row: c.row,
+    inside: c.inside,
+  });
 }
 
-function coopHandleMouseMove(event) {
-  if (!coopInRoom() || !coopSocketConnected || config.width <= 0 || config.height <= 0) return;
+function coopSendBoardMouseEvent(event) {
+  if (config.width <= 0 || config.height <= 0) return;
   const rect = boardElement.getBoundingClientRect();
   const cw = boardElement.clientWidth;
   const ch = boardElement.clientHeight;
@@ -2318,6 +3273,17 @@ function coopHandleMouseMove(event) {
   }
 }
 
+function coopHandleMouseMove(event) {
+  if (!coopIsActivePlayer() || !coopSocketConnected) return;
+  coopSendBoardMouseEvent(event);
+}
+
+function coopHandleSoloMouseMove(event) {
+  if (coopSoloObservers.length === 0) return;
+  if (coopActive() || coopViewingBoard() || !coopSocketConnected || coopSelfPresenceCode === null) return;
+  coopSendBoardMouseEvent(event);
+}
+
 boardElement.addEventListener('pointerdown', (event) => {
   coopLastPointerType = event.pointerType || 'mouse';
   if (coopLastPointerType === 'touch' && !coopShowTouchControls) {
@@ -2328,7 +3294,7 @@ boardElement.addEventListener('pointerdown', (event) => {
 });
 
 boardElement.addEventListener('mouseleave', () => {
-  if (!coopInRoom() || !coopSocketConnected || !coopLastCursorState.inside) return;
+  if (!coopCursorSocketActive() || !coopLastCursorState.inside) return;
   coopPendingCursor = { inside: false, col: 0, row: 0 };
   coopFlushCursor();
 });

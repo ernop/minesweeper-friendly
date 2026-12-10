@@ -226,44 +226,107 @@ async function ensureCoop8099() {
     assert.equal(await p2.locator('#result-stats').innerText().then((t) => t.includes('Bob')), true);
     assert.equal(await p1.locator('#result-ranks .coop-row-latest').count(), 1);
 
-    // Start second game, disable Guardian Angel, and trigger a real loss
+    // Start second game with 2 mines and Guardian Angel off, then verify timed lockout & simultaneous wipe
     await p1.click('#coop-ga-btn');
     await p1.waitForFunction(() => coopRoom.guardianAngel === false && gameState === 'ready');
-    await p2.waitForFunction(() => coopRoom.guardianAngel === false && gameState === 'ready');
-    await p1.locator('#board .cell').first().click();
-    await p1.waitForFunction(() => gameState !== 'ready');
-    for (let step = 0; step < 30; step++) {
-      const state = await p1.evaluate(() => gameState);
-      if (state === 'lost') break;
-      if (state === 'won') {
+    await p1.click('[data-difficulty="custom"]');
+    await p1.fill('#custom-width', '8');
+    await p1.fill('#custom-height', '2');
+    await p1.fill('#custom-mines', '2');
+    await p1.click('#custom-form button[type="submit"]');
+    await p1.waitForFunction(() => config.mines === 2 && gameState === 'ready');
+    await p2.waitForFunction(() => config.mines === 2 && gameState === 'ready');
+
+    let verifiedLockoutAndLoss = false;
+    for (let round = 0; round < 8 && !verifiedLockoutAndLoss; round++) {
+      if (await p1.evaluate(() => gameState !== 'ready')) {
         await p1.locator('#face-button').click();
         await p1.waitForFunction(() => gameState === 'ready');
-        await p1.locator('#board .cell').first().click();
-        await p1.waitForFunction(() => gameState !== 'ready');
-        continue;
+        await p2.waitForFunction(() => gameState === 'ready');
       }
-      const nextTarget = await p2.evaluate(() => {
-        const covered = [];
-        for (let i = 0; i < cells.length; i++) if (!cells[i].revealed && !cells[i].flagged) covered.push(i);
-        const view = {
-          width: config.width, height: config.height, mines: config.mines,
-          revealed: cells.map((c) => c.revealed),
-          adjacent: cells.map((c) => c.adjacent),
-        };
-        const res = Solver.classifyCells(view, covered);
-        const mineIdx = res.kinds.findIndex((k) => k === 'mine');
-        if (mineIdx >= 0) return covered[mineIdx];
-        const unkIdx = res.kinds.findIndex((k) => k === 'unknown');
-        return unkIdx >= 0 ? covered[unkIdx] : covered[0];
-      });
-      await p2.locator('#board .cell').nth(nextTarget).click();
-      await p1.waitForFunction((idx) => cells[idx].revealed || gameState !== 'playing', nextTarget);
-      await p2.waitForFunction((idx) => cells[idx].revealed || gameState !== 'playing', nextTarget);
+      await p1.locator('#board .cell').first().click();
+      await p1.waitForFunction(() => gameState !== 'ready');
+
+      // Step A: p2 clicks mine #1 -> visibly exploded & locked, mine counter decrements, p2 locked out while p1 continues
+      for (let step = 0; step < 25; step++) {
+        const st = await p1.evaluate(() => ({ state: gameState, exploded: coopExplodedCount }));
+        if (st.state !== 'playing' || st.exploded >= 1) break;
+        const target = await p2.evaluate(() => {
+          const covered = [];
+          for (let i = 0; i < cells.length; i++) if (!cells[i].revealed && !cells[i].flagged && !cells[i].exploded) covered.push(i);
+          if (covered.length === 0) return -1;
+          const view = {
+            width: config.width, height: config.height, mines: config.mines,
+            revealed: cells.map((c) => c.revealed),
+            adjacent: cells.map((c) => c.adjacent),
+            knownMines: cells.map((c) => c.exploded),
+          };
+          const res = Solver.classifyCells(view, covered);
+          const mineIdx = res.kinds.findIndex((k) => k === 'mine');
+          if (mineIdx >= 0) return covered[mineIdx];
+          const unkIdx = res.kinds.findIndex((k) => k === 'unknown');
+          return unkIdx >= 0 ? covered[unkIdx] : covered[0];
+        });
+        if (target < 0) break;
+        const seqBefore = await p2.evaluate(() => coopRoom.board.seq);
+        await p2.locator('#board .cell').nth(target).click();
+        await p1.waitForFunction((prev) => coopRoom.board.seq > prev || gameState !== 'playing', seqBefore);
+        await p2.waitForFunction((prev) => coopRoom.board.seq > prev || gameState !== 'playing', seqBefore);
+      }
+
+      const afterFirstHit = await p1.evaluate(() => ({ state: gameState, exploded: coopExplodedCount }));
+      if (afterFirstHit.state !== 'playing' || afterFirstHit.exploded !== 1) continue;
+
+      assert.equal(await p1.locator('#board .cell.mine-hit').count(), 1);
+      assert.equal(await p2.locator('#board .cell.mine-hit').count(), 1);
+      assert.equal(await p1.evaluate(() => document.getElementById('mine-counter').dataset.value), '1');
+      assert.equal(await p2.evaluate(() => document.getElementById('mine-counter').dataset.value), '1');
+      await p2.waitForFunction(() => document.getElementById('board').classList.contains('coop-board-locked')
+        && document.querySelector('#coop-roster .coop-player-chip.coop-self').classList.contains('coop-player-locked'));
+
+      const hiddenForLockedP2 = await p2.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged && !c.exploded));
+      if (hiddenForLockedP2 >= 0) {
+        const seqLockedBefore = await p2.evaluate(() => coopRoom.board.seq);
+        await p2.locator('#board .cell').nth(hiddenForLockedP2).click();
+        assert.equal(await p2.evaluate(() => coopRoom.board.seq), seqLockedBefore);
+      }
+
+      // Step B: while p2 is locked out, p1 hits mine #2 -> simultaneous wipe Team loss
+      for (let step = 0; step < 25; step++) {
+        if (await p1.evaluate(() => gameState !== 'playing')) break;
+        const target = await p1.evaluate(() => {
+          const covered = [];
+          for (let i = 0; i < cells.length; i++) if (!cells[i].revealed && !cells[i].flagged && !cells[i].exploded) covered.push(i);
+          if (covered.length === 0) return -1;
+          const view = {
+            width: config.width, height: config.height, mines: config.mines,
+            revealed: cells.map((c) => c.revealed),
+            adjacent: cells.map((c) => c.adjacent),
+            knownMines: cells.map((c) => c.exploded),
+          };
+          const res = Solver.classifyCells(view, covered);
+          const mineIdx = res.kinds.findIndex((k) => k === 'mine');
+          if (mineIdx >= 0) return covered[mineIdx];
+          const unkIdx = res.kinds.findIndex((k) => k === 'unknown');
+          return unkIdx >= 0 ? covered[unkIdx] : covered[0];
+        });
+        if (target < 0) break;
+        const seqBefore = await p1.evaluate(() => coopRoom.board.seq);
+        await p1.locator('#board .cell').nth(target).click();
+        await p1.waitForFunction((prev) => coopRoom.board.seq > prev || gameState !== 'playing', seqBefore);
+        await p2.waitForFunction((prev) => coopRoom.board.seq > prev || gameState !== 'playing', seqBefore);
+      }
+
+      if (await p1.evaluate(() => gameState === 'lost')) {
+        verifiedLockoutAndLoss = true;
+      }
     }
+    assert.equal(verifiedLockoutAndLoss, true, 'expected timed lockout followed by simultaneous-wipe loss');
     assert.equal(await p1.evaluate(() => gameState), 'lost');
     assert.equal(await p2.evaluate(() => gameState), 'lost');
-    assert.equal(await p1.locator('#board .cell.mine-hit').count() >= 1, true);
+    assert.equal(await p1.locator('#board .cell.mine-hit').count(), 2);
     assert.equal(await p2.locator('#result-summary').innerText().then((t) => t.startsWith('Team loss')), true);
+    assert.equal(await p1.locator('#result-stats').innerText().then((t) => t.includes('Mine hits') && t.includes('2')), true);
 
     // Leaving room returns p1 to lobby cleanly and promotes p2 to host
     await p1.click('#coop-leave-btn');
@@ -429,25 +492,145 @@ async function ensureCoop8099() {
       await p2.waitForFunction(() => !coopActive() && !coopInRoom()
         && document.getElementById('coop-main-notice').innerText.includes('You were removed from the room by the host.'));
 
-      // Leave room & reload Player 1 at '/' -> Allow others to join stays off (private) persistently
+      // Leave room & reload Player 1 at '/' -> Private status stays off persistently
       await p1.click('#coop-leave-btn');
       await p1.waitForFunction(() => !coopActive() && !coopInRoom());
       await p1.goto('http://127.0.0.1:8099/');
       await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
-      assert.equal(await p1.evaluate(() => settings.coopAllowJoin), false);
-      assert.equal(await p1.locator('#coop-solo-allow-join-btn').innerText().then((t) => t.includes('off')), true);
+      assert.equal(await p1.evaluate(() => settings.coopStatus), 'private');
+      assert.equal(await p1.locator('#coop-status-private-btn').getAttribute('aria-pressed'), 'true');
       assert.equal(await p3.evaluate(() => coopLiveRooms.some((r) => r.hostName === 'HostA')), false);
 
-      // Toggling back on restores HostA in Open games
-      await p1.click('#coop-solo-allow-join-btn');
+      // Toggling back to Open restores HostA in Open games
+      await p1.click('#coop-status-open-btn');
+      assert.equal(await p1.evaluate(() => settings.coopStatus), 'open');
       await p3.waitForFunction(() => coopLiveRooms.some((r) => r.hostName === 'HostA'));
 
       assert.deepEqual(errs, []);
       await ctx1.close();
       await ctx2.close();
       await ctx3.close();
-      console.log('Public main-page Open games, live handoff, privacy toggle, and kick verified');
+      console.log('Public main-page Open games, live handoff, privacy status, and kick verified');
+    }
+
+    // 5. "I observe" mode, passive solo observation, Invite/Decline/Accept handoff, and non-host invite in room
+    {
+      const ctxA = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const ctxB = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const ctxC = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const pA = await ctxA.newPage();
+      const pB = await ctxB.newPage();
+      const pC = await ctxC.newPage();
+      const errs = [];
+      for (const p of [pA, pB, pC]) p.on('pageerror', (e) => errs.push(e.message));
+
+      await pA.goto('http://127.0.0.1:8099/');
+      await pA.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false
+        && coopSelfPresenceCode !== null);
+      await pA.fill('#coop-main-name-input', 'SoloPlayerA');
+      await pA.locator('#board .cell').first().click();
+      await pA.waitForFunction(() => gameState === 'playing' && revealedCount > 0);
+      const soloCode = await pA.evaluate(() => coopSelfPresenceCode);
+
+      // pB selects "I observe" -> pB's own board disappears from pA's Open games, and persists across reload
+      await pB.goto('http://127.0.0.1:8099/');
+      await pB.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false
+        && coopSelfPresenceCode !== null);
+      await pB.fill('#coop-main-name-input', 'WatcherB');
+      await pB.click('#coop-status-observe-btn');
+      await pB.waitForFunction(() => settings.coopStatus === 'observe' && coopSelfPresenceCode === null);
+      assert.equal(await pA.evaluate(() => coopLiveRooms.some((r) => r.hostName === 'WatcherB')), false);
+
+      await pB.goto('http://127.0.0.1:8099/');
+      await pB.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false);
+      assert.equal(await pB.evaluate(() => settings.coopStatus), 'observe');
+      assert.equal(await pB.locator('#coop-status-observe-btn').getAttribute('aria-pressed'), 'true');
+      await pB.waitForFunction((code) => coopLiveRooms.some((r) => r.code === code), soloCode);
+
+      // pB clicks Observe -> passive solo observation; pA remains solo
+      await pB.locator('#coop-live-rooms tr', { hasText: 'SoloPlayerA' }).locator('button.coop-live-observe-btn').click();
+      await pB.waitForFunction((code) => coopObservingSolo()
+        && coopSoloWatch.code === code
+        && new URLSearchParams(location.search).get('observe') === code, soloCode);
+      assert.equal(await pA.evaluate(() => !coopActive() && !coopViewingBoard()), true);
+      assert.equal(await pB.locator('#coop-observing-badge').innerText(), 'Observing');
+      assert.equal(await pB.locator('#board.coop-board-observing').count(), 1);
+      await pA.waitForFunction(() => document.getElementById('coop-solo-observers').hidden === false
+        && document.getElementById('coop-solo-observers').innerText.includes('WatcherB'));
+
+      // pA plays further + flags + moves mouse -> pB receives live visible board & cursor while clicks on pB are ignored
+      const nextHidden = await pA.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
+      assert(nextHidden >= 0);
+      await pA.locator('#board .cell').nth(nextHidden).click({ button: 'right' });
+      const bA = await pA.locator('#board').boundingBox();
+      await pA.mouse.move(bA.x + 25, bA.y + 18);
+      await pB.waitForFunction((idx) => cells[idx].flagged, nextHidden);
+      await pB.waitForFunction(() => {
+        const cur = document.querySelector('#coop-cursors .coop-cursor');
+        return cur !== null && !cur.hidden && cur.innerText.includes('SoloPlayerA');
+      });
+
+      const obsClickTarget = await pB.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
+      const beforeObsClick = await pB.evaluate(() => ({ rev: revealedCount, flags: flagsCount }));
+      await pB.locator('#board .cell').nth(obsClickTarget).click();
+      assert.deepEqual(await pB.evaluate(() => ({ rev: revealedCount, flags: flagsCount })), beforeObsClick);
+
+      // pA clicks Invite -> pB clicks Decline -> pA gets notice and stays solo while pB keeps watching
+      await pA.locator('#coop-solo-observers .coop-invite-btn').click();
+      await pB.waitForFunction(() => document.getElementById('coop-invite-banner').hidden === false
+        && document.getElementById('coop-invite-banner').innerText.includes('SoloPlayerA invited you'));
+      await pB.click('#coop-invite-decline-btn');
+      await pB.waitForFunction(() => document.getElementById('coop-invite-banner').hidden === true && coopObservingSolo());
+      await pA.waitForFunction(() => document.getElementById('coop-main-notice').innerText.includes('declined your invite')
+        && !coopActive());
+
+      // pA invites again -> pB clicks Accept -> seamless handoff into co-op room where pB can act
+      await pA.locator('#coop-solo-observers .coop-invite-btn:not([disabled])').click();
+      await pB.waitForFunction(() => document.getElementById('coop-invite-banner').hidden === false);
+      await pB.click('#coop-invite-accept-btn');
+      await pA.waitForFunction(() => coopInRoom() && coopRoom.players.length === 2);
+      await pB.waitForFunction(() => coopInRoom() && coopRoom.selfRole === 'player' && coopRoom.players.length === 2);
+
+      // pC observes the active co-op room, sees Observing badge; non-host pB invites pC -> pC accepts and joins as player
+      await pC.goto('http://127.0.0.1:8099/');
+      await pC.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false);
+      await pC.fill('#coop-main-name-input', 'WatcherC');
+      await pC.click('#coop-status-observe-btn');
+      await pC.waitForFunction((code) => coopLiveRooms.some((r) => r.code === code), soloCode);
+      await pC.locator('#coop-live-rooms tr', { hasText: 'SoloPlayerA' }).locator('button.coop-live-observe-btn').click();
+      await pC.waitForFunction(() => coopInRoom() && coopRoom.selfRole === 'observer');
+      assert.equal(await pC.locator('#coop-observing-badge').innerText(), 'Observing');
+
+      // Observer pC cannot click cells on the room board
+      const cBlockedTarget = await pC.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
+      const seqBeforeObsClick = await pC.evaluate(() => coopRoom.board.seq);
+      await pC.locator('#board .cell').nth(cBlockedTarget).click();
+      assert.equal(await pC.evaluate(() => coopRoom.board.seq), seqBeforeObsClick);
+
+      // Non-host pB clicks Invite on WatcherC -> pC accepts and promotes to player
+      await pB.waitForFunction(() => document.querySelector('#coop-roster .coop-observer-chip .coop-invite-btn') !== null);
+      await pB.locator('#coop-roster .coop-observer-chip .coop-invite-btn').click();
+      await pC.waitForFunction(() => document.getElementById('coop-invite-banner').hidden === false
+        && document.getElementById('coop-invite-banner').innerText.includes('WatcherB invited you'));
+      await pC.click('#coop-invite-accept-btn');
+      await pC.waitForFunction(() => coopInRoom() && coopRoom.selfRole === 'player' && coopRoom.players.length === 3);
+      await pA.waitForFunction(() => coopRoom.players.length === 3);
+
+      // Clean exit
+      for (const p of [pC, pB, pA]) {
+        await p.click('#coop-leave-btn');
+        await p.waitForFunction(() => !coopViewingBoard());
+      }
+      assert.deepEqual(errs, []);
+      await ctxA.close();
+      await ctxB.close();
+      await ctxC.close();
+      console.log('I observe, passive solo observation, Invite/Decline/Accept handoff, and room observe/invite verified');
     }
   } finally {
     await browser.close();

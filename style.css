@@ -5042,6 +5042,20 @@ body.vigilance-running #self-check-header {
   font-size: 13px;
 }
 
+.coop-status-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ui-button.coop-status-btn.coop-status-active:not(.coop-private-active) {
+  background: #dcebf7;
+  border-color: #1f5f8b;
+  color: #000000;
+  font-weight: bold;
+}
+
 .ui-button.coop-private-active {
   background: #000000;
   color: #ffffff;
@@ -5055,22 +5069,30 @@ body.vigilance-running #self-check-header {
   border-color: #000000;
 }
 
-#coop-main-notice {
+#coop-main-notice,
+#coop-solo-observers {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   margin-top: 8px;
   padding: 4px 8px;
   border: 1px solid #c5d0da;
   border-radius: 3px;
   background: #ffffff;
+}
+
+#coop-main-notice {
   font-weight: bold;
 }
 
 #coop-main-notice.coop-main-notice-error {
   border-color: #9b0000;
   color: #9b0000;
+}
+
+.coop-solo-obs-label {
+  font-weight: bold;
 }
 
 #coop-live-list {
@@ -5108,14 +5130,37 @@ body.vigilance-running #self-check-header {
   white-space: nowrap;
 }
 
+.coop-live-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-button.coop-observe-primary {
+  background: #dcebf7;
+  border-color: #1f5f8b;
+  font-weight: bold;
+}
+
 .coop-live-self {
   font-weight: bold;
 }
 
-.ui-button.coop-kick-btn {
+.ui-button.coop-kick-btn,
+.ui-button.coop-invite-btn {
   margin-left: 4px;
   padding: 1px 6px;
   font-size: 11px;
+}
+
+.ui-button.coop-invite-btn {
+  background: #dcebf7;
+  border-color: #1f5f8b;
+}
+
+.ui-button.coop-invite-btn:disabled {
+  background: #eef2f5;
+  border-color: #c5d0da;
 }
 
 #coop-bar {
@@ -5128,6 +5173,43 @@ body.vigilance-running #self-check-header {
   font-size: 12px;
 }
 
+#coop-invite-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border: 1px solid #1f5f8b;
+  border-radius: 4px;
+  background: #dcebf7;
+  color: #000000;
+  font-weight: bold;
+}
+
+.ui-button.coop-invite-accept-btn {
+  background: #1b5e20;
+  border-color: #1b5e20;
+  color: #ffffff;
+  font-weight: bold;
+}
+
+.ui-button.coop-invite-accept-btn:hover,
+.ui-button.coop-invite-accept-btn:focus-visible {
+  background: #144818;
+  border-color: #144818;
+  color: #ffffff;
+}
+
+.coop-observing-badge {
+  padding: 1px 7px;
+  border: 1px solid #1f5f8b;
+  border-radius: 999px;
+  background: #dcebf7;
+  font-weight: bold;
+  font-size: 11px;
+}
+
 #coop-controls,
 #coop-roster {
   display: flex;
@@ -5135,6 +5217,11 @@ body.vigilance-running #self-check-header {
   justify-content: center;
   align-items: center;
   gap: 6px 12px;
+}
+
+.coop-roster-sep {
+  font-size: 11px;
+  color: #333333;
 }
 
 .coop-room-code {
@@ -5172,7 +5259,8 @@ body.vigilance-running #self-check-header {
   font-size: 11px;
 }
 
-.coop-player-chip {
+.coop-player-chip,
+.coop-observer-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -5185,10 +5273,39 @@ body.vigilance-running #self-check-header {
   font-variant-numeric: tabular-nums;
 }
 
-.coop-player-chip.coop-self {
+.coop-observer-chip {
+  background: #ffffff;
+  border-style: dashed;
+}
+
+.coop-player-chip.coop-self,
+.coop-observer-chip.coop-self {
   border-color: #1f5f8b;
   background: #dcebf7;
   font-weight: bold;
+}
+
+.coop-player-chip.coop-player-locked {
+  border-color: #9b0000;
+  background: #fdeaea;
+  color: #9b0000;
+}
+
+.coop-lockout-badge {
+  font-weight: bold;
+}
+
+#board.coop-board-observing {
+  outline: 2px solid #1f5f8b;
+  outline-offset: 2px;
+  cursor: default;
+}
+
+#board.coop-board-locked {
+  outline: 2px solid #9b0000;
+  outline-offset: 2px;
+  opacity: 0.86;
+  cursor: not-allowed;
 }
 
 .coop-dot {

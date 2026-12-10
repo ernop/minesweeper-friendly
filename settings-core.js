@@ -754,12 +754,19 @@ const SETTINGS_SCHEMA = [
     control: 'none',
   },
   {
-    field: 'coopAllowJoin',
-    default: true,
-    valid: (v) => typeof v === 'boolean',
+    field: 'coopStatus',
+    default: 'open',
+    valid: (v) => v === 'open' || v === 'observe' || v === 'private',
+    migrate: (stored) => {
+      if (Object.hasOwn(stored, 'coopStatus')) return stored.coopStatus;
+      if (Object.hasOwn(stored, 'coopAllowJoin') && typeof stored.coopAllowJoin === 'boolean') {
+        return stored.coopAllowJoin ? 'open' : 'private';
+      }
+      return 'open';
+    },
     group: 'gameplay',
-    label: 'allow others to join',
-    describe: 'list your live games publicly so other players can join them; turning this off keeps you private until you turn it back on',
+    label: 'co-op sharing status',
+    describe: 'whether your live games appear in Open games (open), you are only watching others (observe), or your games stay private (private)',
     control: 'none',
   },
   {

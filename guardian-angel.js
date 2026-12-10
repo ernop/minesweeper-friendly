@@ -56,6 +56,11 @@ function rawClues(view) {
       .filter((n) => !view.revealed[n]);
     if (covered.length > 0) clues.push({ covered, count: view.adjacent[i] });
   }
+  if (view.knownMines) {
+    for (let i = 0; i < size; i++) {
+      if (view.knownMines[i] && !view.revealed[i]) clues.push({ covered: [i], count: 1 });
+    }
+  }
   return clues;
 }
 
