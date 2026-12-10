@@ -106,6 +106,7 @@ node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
+.venv/bin/python training_size.py data data/training-size.json   # ~2 min; held-out accuracy vs recent positions fit
 ```
 
 `calibration.py` checks whether the next-move probabilities and per-move

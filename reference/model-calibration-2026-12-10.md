@@ -105,6 +105,29 @@ The 80% range's top is about 2.3 times its bottom; its median width is
   known only once the move is made, so a range shown before the move cannot
   use it.
 
+## How much history an in-app fit needs
+
+The app fits the model in a worker on the player's own games, so it cannot
+hold every position: Expert alone has 3.9 million candidate rows. This
+section refits on only the most recent N positions before the held-out games
+(whole games) and scores the same held-out positions
+(`training_size.py`; snapshot `training-size-2026-12-10.json`).
+
+| Recent positions | Beginner | Intermediate | Expert |
+| --- | ---: | ---: | ---: |
+| 5,000 | 51.7% | 52.6% | 53.7% |
+| 20,000 | 51.9% | 53.6% | 53.8% |
+| All | 51.9% | 53.1% | 54.4% |
+
+Held-out top-1. Beginner has 14,962 training positions, so 20,000 is all of
+them.
+
+- **20,000 recent positions per board size lose at most 0.7 points.** That
+  is on Expert, against all 185,000 positions (log loss 1.261 against
+  1.229). On Intermediate, the recent window does better than all history.
+- At 20,000 positions the Expert fit uses about 400,000 candidate rows,
+  which a worker can hold and fit in seconds.
+
 ## What a readout should do
 
 - **Show the leaving-the-candidates share next to the candidates.** For

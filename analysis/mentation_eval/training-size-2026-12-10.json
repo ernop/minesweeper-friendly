@@ -1,0 +1,197 @@
+{
+ "9x9/10@standard": [
+  {
+   "positionCap": 1000,
+   "fitPositions": 992,
+   "fitGames": 58,
+   "fitCandidateRows": 11053,
+   "fitSeconds": 0.7542203159973724,
+   "heldOutTop1": 0.5159842961301178,
+   "heldOutLogLossWhereCandidate": 1.3154422473229712
+  },
+  {
+   "positionCap": 2000,
+   "fitPositions": 1992,
+   "fitGames": 122,
+   "fitCandidateRows": 23468,
+   "fitSeconds": 0.7416603780002333,
+   "heldOutTop1": 0.5128996074032529,
+   "heldOutLogLossWhereCandidate": 1.3365858188588302
+  },
+  {
+   "positionCap": 5000,
+   "fitPositions": 4978,
+   "fitGames": 301,
+   "fitCandidateRows": 58413,
+   "fitSeconds": 0.7247904569958337,
+   "heldOutTop1": 0.5168255748738082,
+   "heldOutLogLossWhereCandidate": 1.3129148685636582
+  },
+  {
+   "positionCap": 10000,
+   "fitPositions": 9988,
+   "fitGames": 604,
+   "fitCandidateRows": 114419,
+   "fitSeconds": 0.9303520550020039,
+   "heldOutTop1": 0.5218732473359506,
+   "heldOutLogLossWhereCandidate": 1.2874511150613883
+  },
+  {
+   "positionCap": 20000,
+   "fitPositions": 14962,
+   "fitGames": 903,
+   "fitCandidateRows": 170779,
+   "fitSeconds": 1.5992100680014119,
+   "heldOutTop1": 0.5193494111048794,
+   "heldOutLogLossWhereCandidate": 1.2842799161829455
+  },
+  {
+   "positionCap": 40000,
+   "fitPositions": 14962,
+   "fitGames": 903,
+   "fitCandidateRows": 170779,
+   "fitSeconds": 1.4826074410084402,
+   "heldOutTop1": 0.5193494111048794,
+   "heldOutLogLossWhereCandidate": 1.2842799161829455
+  },
+  {
+   "positionCap": null,
+   "fitPositions": 14962,
+   "fitGames": 903,
+   "fitCandidateRows": 170779,
+   "fitSeconds": 1.3391873619984835,
+   "heldOutTop1": 0.5193494111048794,
+   "heldOutLogLossWhereCandidate": 1.2842799161829455
+  }
+ ],
+ "16x16/40@standard": [
+  {
+   "positionCap": 1000,
+   "fitPositions": 972,
+   "fitGames": 19,
+   "fitCandidateRows": 20256,
+   "fitSeconds": 0.5696883210039232,
+   "heldOutTop1": 0.5207466093729018,
+   "heldOutLogLossWhereCandidate": 1.3189274334201084
+  },
+  {
+   "positionCap": 2000,
+   "fitPositions": 1968,
+   "fitGames": 43,
+   "fitCandidateRows": 40979,
+   "fitSeconds": 0.6105097399995429,
+   "heldOutTop1": 0.525133163242469,
+   "heldOutLogLossWhereCandidate": 1.2975010739843427
+  },
+  {
+   "positionCap": 5000,
+   "fitPositions": 4967,
+   "fitGames": 104,
+   "fitCandidateRows": 102170,
+   "fitSeconds": 0.8945320320053725,
+   "heldOutTop1": 0.5263417035942886,
+   "heldOutLogLossWhereCandidate": 1.2833753662714549
+  },
+  {
+   "positionCap": 10000,
+   "fitPositions": 9905,
+   "fitGames": 206,
+   "fitCandidateRows": 213900,
+   "fitSeconds": 1.5805361940001603,
+   "heldOutTop1": 0.5350252898258807,
+   "heldOutLogLossWhereCandidate": 1.258046998182799
+  },
+  {
+   "positionCap": 20000,
+   "fitPositions": 19972,
+   "fitGames": 413,
+   "fitCandidateRows": 442445,
+   "fitSeconds": 2.897263984006713,
+   "heldOutTop1": 0.5357862226399892,
+   "heldOutLogLossWhereCandidate": 1.2615909232398153
+  },
+  {
+   "positionCap": 40000,
+   "fitPositions": 39943,
+   "fitGames": 808,
+   "fitCandidateRows": 887635,
+   "fitSeconds": 4.92816756699176,
+   "heldOutTop1": 0.532832012891097,
+   "heldOutLogLossWhereCandidate": 1.2661880821612277
+  },
+  {
+   "positionCap": null,
+   "fitPositions": 85729,
+   "fitGames": 1704,
+   "fitCandidateRows": 1918526,
+   "fitSeconds": 10.674111366010038,
+   "heldOutTop1": 0.5305044536950002,
+   "heldOutLogLossWhereCandidate": 1.2710789584478182
+  }
+ ],
+ "30x16/99@standard": [
+  {
+   "positionCap": 1000,
+   "fitPositions": 902,
+   "fitGames": 17,
+   "fitCandidateRows": 16798,
+   "fitSeconds": 0.6249173319956753,
+   "heldOutTop1": 0.5325662764096353,
+   "heldOutLogLossWhereCandidate": 1.2920222128714045
+  },
+  {
+   "positionCap": 2000,
+   "fitPositions": 1978,
+   "fitGames": 39,
+   "fitCandidateRows": 39767,
+   "fitSeconds": 0.5508916779945139,
+   "heldOutTop1": 0.5349212757367784,
+   "heldOutLogLossWhereCandidate": 1.2655321665402628
+  },
+  {
+   "positionCap": 5000,
+   "fitPositions": 4953,
+   "fitGames": 98,
+   "fitCandidateRows": 96743,
+   "fitSeconds": 0.7219017320021521,
+   "heldOutTop1": 0.5373884178890235,
+   "heldOutLogLossWhereCandidate": 1.2672592181914157
+  },
+  {
+   "positionCap": 10000,
+   "fitPositions": 9942,
+   "fitGames": 184,
+   "fitCandidateRows": 196157,
+   "fitSeconds": 1.3840211150090909,
+   "heldOutTop1": 0.5373435607589826,
+   "heldOutLogLossWhereCandidate": 1.2663903724677394
+  },
+  {
+   "positionCap": 20000,
+   "fitPositions": 19968,
+   "fitGames": 360,
+   "fitCandidateRows": 396276,
+   "fitSeconds": 2.30024087500351,
+   "heldOutTop1": 0.5377024177993092,
+   "heldOutLogLossWhereCandidate": 1.2612169681665535
+  },
+  {
+   "positionCap": 40000,
+   "fitPositions": 39990,
+   "fitGames": 665,
+   "fitCandidateRows": 813938,
+   "fitSeconds": 4.948885372999939,
+   "heldOutTop1": 0.5387117032252277,
+   "heldOutLogLossWhereCandidate": 1.2488648959569395
+  },
+  {
+   "positionCap": null,
+   "fitPositions": 184791,
+   "fitGames": 2812,
+   "fitCandidateRows": 3858358,
+   "fitSeconds": 21.545509535004385,
+   "heldOutTop1": 0.5443188444803302,
+   "heldOutLogLossWhereCandidate": 1.2291411161924681
+  }
+ ]
+}
