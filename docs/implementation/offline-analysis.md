@@ -46,6 +46,14 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   switch cost line under game data ([Switch cost line](../product/game-data.md#historical-tracking-and-button-switch-cost)):
   the study's model P1 over transitions as `switch-cost.js` emits them.
   `tests/switch-cost-reference.json` is its output on the synthetic fixture.
+- `analysis/state_drift/` (Node + the mentation_eval venv; see its NOTES.md)
+  measures internal-state drift: `build-style.js` runs `MindMap.analyzeGame`
+  with the pointer scan on every traced Standard win (chunks, detours), and
+  `drift.py` joins session, play-day, and local-hour facts to per-game
+  outcomes (cross-fitted board-model, next-move, and timing residuals;
+  errors from the record), then fits clock/session effects with day-resampled
+  intervals, same-day carryover, and a rolling-origin test of state features.
+  Results: [reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md).
 - `analysis/solve_time/` (Node + the mentation_eval venv; see its NOTES.md)
   is the held-out board solve-time predictor: `build-boards.js` computes
   board features for every traced Standard win (shipped and research board

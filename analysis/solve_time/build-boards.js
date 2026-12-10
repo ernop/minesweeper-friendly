@@ -115,12 +115,9 @@ function boardFeatures(mines, width, height, first) {
   };
 }
 
-async function main() {
-  const dataDir = process.argv[2];
-  if (dataDir === undefined) throw new Error('usage: node build-boards.js DATA_DIR');
-  const { deps } = Steps.loadModules();
+// Every traced Standard win with its history record, replay, and first click.
+async function* tracedWins(dataDir, deps) {
   const history = JSON.parse(fs.readFileSync(path.join(dataDir, 'history.json'), 'utf8'));
-  const out = [];
   const lines = readline.createInterface({
     input: fs.createReadStream(path.join(dataDir, 'traces.jsonl.gz')).pipe(zlib.createGunzip()),
   });
@@ -135,6 +132,16 @@ async function main() {
     const replay = TrainingCore.replay(trace, trace.outcome, board, deps);
     if (replay.status !== 'replayed') throw new Error(`trace ${trace.endedAt}: replay ${replay.status}`);
     const first = replay.steps.find((s) => s.kind === 'first-reveal').index;
+    yield { mode, trace, record, board, first };
+  }
+}
+
+async function main() {
+  const dataDir = process.argv[2];
+  if (dataDir === undefined) throw new Error('usage: node build-boards.js DATA_DIR');
+  const { deps } = Steps.loadModules();
+  const out = [];
+  for await (const { mode, trace, record, board, first } of tracedWins(dataDir, deps)) {
     const mines = trace.finalBoard.cells.map((cell) => cell.mine === true);
     const features = boardFeatures(mines, board.width, board.height, first);
     if (features.bv3 !== record.bv3) throw new Error(`trace ${trace.endedAt}: board 3BV ${features.bv3} != record ${record.bv3}`);
@@ -156,5 +163,5 @@ if (require.main === module) {
     process.exit(1);
   });
 } else {
-  module.exports = { LONG_GAP_FLOOR_MS, boardFeatures, canonicalSolve };
+  module.exports = { LONG_GAP_FLOOR_MS, boardFeatures, canonicalSolve, tracedWins };
 }

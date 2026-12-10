@@ -2,6 +2,14 @@
 
 Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 
+- `reference/state-drift-2026-12-10.md` — internal-state drift over `7,541`
+  Standard games (62 play days, 275 sessions): pace, think time, chunk
+  length, detours, and next-move predictability carry over within a play day
+  (`r 0.10–0.27` with the day's earlier games, about `0` with the previous
+  day), errors do not; a first-5-minutes warm-up costs about `3%`; no
+  fatigue or tilt in speed or losses; clock and session facts worsen
+  held-out solve-time prediction, today's form adds at most `+0.026` R².
+  Harness: `analysis/state_drift/`.
 - `reference/solve-time-prediction-2026-12-10.md` — held-out prediction of
   won-game solve time from the board (`719 / 825 / 306` traced Beginner /
   Intermediate / Expert wins, rolling-origin and latest-20% schemes, 95%

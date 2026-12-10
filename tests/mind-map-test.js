@@ -235,4 +235,11 @@ assert(inspection.steps.some((st) => st.deduction.category === 'known-safe' && s
 assert(inspection.steps.some((st) => st.deduction.category === 'known-mine' && st.deduction.witnessClues.length >= 1),
   'known-mine steps must identify the witness clue numbers that proved them');
 
+// analysis/state_drift/build-style.js reads chunks and detours per win with
+// the pointer scan on at every board size (pointerMs stays 0 without it).
+const Style = require('../analysis/state_drift/build-style.js');
+assert.deepStrictEqual(Style.styleOf(syn.record, syn.trace, syn.spec, deps), {
+  endedAt: 1764000000000, moves: 6, chunkCount: 4, chunkMoves: 6, detourMoves: 0, detourMs: 0, pointerMs: 2700,
+});
+
 console.log('mind-map-test: all checks passed (' + MindMap.TECHNIQUES.length + ' visual techniques, synthetic replay, endgame audit, ranked traits, weekly top-3, inspectGame)');

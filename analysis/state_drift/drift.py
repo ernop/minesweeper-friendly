@@ -1,0 +1,467 @@
+"""Internal-state drift: how speed, chunk size, detours, move predictability,
+and error modes vary with the play day, the time of day, the point in a
+session, and the previous game's result.
+
+Inputs in DATA_DIR (see NOTES.md): history.json and steps.jsonl.gz
+(analysis/mentation_eval), solve-boards.jsonl (analysis/solve_time),
+style-wins.jsonl (build-style.js).
+
+Games: every Standard Beginner/Intermediate/Expert game whose record carries
+its local UTC offset (2026-09-26 on). Per-game outcomes:
+- wins with a trace: flow-time residual of the solve-time board model,
+  share of the time in stalls, mean chunk length, detour rate;
+- games with a trace: next-move top-1 rate and think-time residual (log
+  press gap minus the timing model's prediction for that move);
+- all games: loss, misclicks per 100 board-changing clicks, no-op share.
+Model residuals are cross-fitted: each of CROSS_FOLDS time-ordered blocks is
+predicted by a model fit on the other blocks, so no game is scored by a model
+that saw it.
+
+Analyses:
+- ``effects``: one least-squares fit per outcome on board size, a linear time
+  trend, the local time-of-day band, minutes into the session, the session's
+  total length, and the previous game's result; 95% intervals by resampling
+  play days.
+- ``carryover``: correlation of each game's outcome with the mean of the
+  earlier games on the same play day, against the mean of the previous play
+  day (only earlier games are used, so both are known before the game).
+- ``heldOutState``: whether facts known when a game starts improve
+  rolling-origin solve-time prediction over the board model: the clock and
+  session (time-of-day band, minutes and games into the session, previous
+  result), or how the same day's earlier wins ran.
+- player state tags go to a separate file (STATE_TAGS_OUT) that stays in the
+  data folder.
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import pathlib
+import sys
+from datetime import datetime, timedelta, timezone
+
+import numpy as np
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "solve_time"))
+sys.path.insert(0, str(HERE.parent / "mentation_eval"))
+import evaluate as ev  # noqa: E402
+import solve_time as st  # noqa: E402
+
+KEYS = st.KEYS
+SESSION_BREAK_MS = 15 * 60_000
+# No game starts between 04:00 and 06:00 local, so a play day runs from 04:00
+# to 04:00 and late-night play belongs to the evening before it.
+DAY_START_HOUR = 4
+HOUR_BANDS = (("04-10", 4, 10), ("10-14", 10, 14), ("14-18", 14, 18), ("18-22", 18, 22), ("22-04", 22, 28))
+MINUTE_BANDS = (("0-5", 0, 5), ("5-30", 5, 30), ("30-60", 30, 60), ("60-120", 60, 120), ("120+", 120, np.inf))
+SESSION_BANDS = (("under 30 min", 0, 30), ("30-120 min", 30, 120), ("120+ min", 120, np.inf))
+PREVIOUS = ("previous won", "previous lost", "first of session")
+TREND_DAYS = 30
+CROSS_FOLDS = 5
+MIN_SCORED_MOVES = 10
+MIN_EARLIER_TODAY = 3
+MIN_TAG_GAMES = 100
+BOOTSTRAP = 2000
+BOOTSTRAP_SEED = 20261210
+STATE_TAGS_OUT = "drift-state-tags.json"
+
+OUTCOMES = (
+    # name, unit, log scale (effects reported as percent)
+    ("flow speed", "% slower", True),
+    ("stall share", "pct points", False),
+    ("chunk length", "moves", False),
+    ("detour rate", "pct points", False),
+    ("next-move top-1", "pct points", False),
+    ("think time", "% slower", True),
+    ("loss", "pct points", False),
+    ("misclicks", "per 100 clicks", False),
+    ("no-op share", "pct points", False),
+)
+PERCENT_POINTS = {"stall share", "detour rate", "next-move top-1", "loss", "no-op share"}
+
+
+def band(value: float, bands) -> str:
+    for label, lo, hi in bands:
+        if lo <= value < hi:
+            return label
+    raise ValueError(f"{value} is outside every band {bands}")
+
+
+def local_start(record: dict) -> datetime:
+    start_ms = record["endedAt"] - record["timeMs"]
+    return datetime.fromtimestamp(start_ms / 1000, timezone(timedelta(minutes=record["utcOffsetMin"])))
+
+
+def session_table(history: dict) -> dict[tuple[str, int], dict]:
+    """Session facts per (mode, endedAt) over every finished game of any mode."""
+    games = sorted(((r["endedAt"] - r["timeMs"], r["endedAt"], mode, r["outcome"])
+                    for mode, recs in history.items() for r in recs))
+    out, members = {}, []
+
+    def close(group):
+        length_min = (max(g[1] for g in group) - group[0][0]) / 60000
+        for i, (start, ended, mode, _) in enumerate(group):
+            out[(mode, ended)] = {
+                "session": group[0][0], "index": i, "minutesIn": (start - group[0][0]) / 60000,
+                "sessionMinutes": length_min, "previous": PREVIOUS[2] if i == 0 else
+                (PREVIOUS[1] if group[i - 1][3] == "loss" else PREVIOUS[0])}
+
+    last_end = None
+    for g in games:
+        if last_end is not None and g[0] - last_end > SESSION_BREAK_MS:
+            close(members)
+            members = []
+        members.append(g)
+        last_end = g[1] if last_end is None else max(last_end, g[1])
+    close(members)
+    return out
+
+
+def contiguous_folds(order_keys: np.ndarray) -> np.ndarray:
+    """Fold per item: CROSS_FOLDS equal time-ordered blocks of the unique keys."""
+    uniq = np.unique(order_keys)
+    fold_of = (np.arange(len(uniq)) * CROSS_FOLDS) // len(uniq)
+    return fold_of[np.searchsorted(uniq, order_keys)]
+
+
+def board_residuals(boards: list[dict]) -> dict[int, dict]:
+    """Cross-fitted log flow-time residual of the board model, plus stall share, per win."""
+    boards = sorted(boards, key=lambda b: b["endedAt"])
+    ended = np.array([b["endedAt"] for b in boards])
+    solve_ms = np.array([b["timeMs"] for b in boards], dtype=np.float64)
+    stall_ms = np.array([sum(g for g in b["longPressGapsMs"] if g > st.STALL_GAP_MS) for b in boards], dtype=np.float64)
+    feats = [st.board_features(b) for b in boards]
+    x = np.array([[v for _, _, v in f] for f in feats], dtype=np.float64)
+    y = np.log(solve_ms - stall_ms)
+    fold = contiguous_folds(ended)
+    resid = np.empty(len(y))
+    for k in range(CROSS_FOLDS):
+        tr, te = fold != k, fold == k
+        model = st.fit_model(x[tr], y[tr])
+        _, xs_te = st.standardize(x[tr], x[te])
+        resid[te] = y[te] - (model["intercept"] + xs_te @ model["beta"])
+    return {int(e): {"flow speed": float(r), "stall share": float(s / t)}
+            for e, r, s, t in zip(ended, resid, stall_ms, solve_ms)}
+
+
+def move_residuals(rows: ev.Rows) -> dict[int, dict]:
+    """Cross-fitted per-game next-move top-1 rate and mean think-time log residual."""
+    fold = contiguous_folds(rows.game)
+    x, _, _, row_of = ev.logit_features(rows)
+    hit = np.full(len(rows.k), np.nan)
+    for k in range(CROSS_FOLDS):
+        w = ev.fit_logit(rows, x, row_of, fold != k)
+        sel = np.flatnonzero((fold == k) & (rows.target >= 0))
+        a, b = rows.offsets[sel], rows.offsets[sel + 1]
+        take = np.concatenate([np.arange(i, j) for i, j in zip(a, b)])
+        scores = np.zeros(len(rows.c_index))
+        scores[take] = x[take].astype(np.float64) @ w
+        hit[sel] = ev.rank_of_target(scores, rows, sel) == 1
+    del x
+    valid = np.isfinite(rows.gap) & (rows.gap >= ev.MIN_GAP_MS) & (rows.gap <= ev.MAX_GAP_MS)
+    tx, _ = ev.timing_features(rows, True)
+    think = np.full(len(rows.k), np.nan)
+    for k in range(CROSS_FOLDS):
+        tr, te = valid & (fold != k), valid & (fold == k)
+        beta = ev.fit_ridge(tx[tr], np.log(rows.gap[tr]))
+        think[te] = np.log(rows.gap[te]) - tx[te] @ beta
+    out = {}
+    for g in np.unique(rows.game):
+        sel = rows.game == g
+        h, t = hit[sel], think[sel]
+        entry = {}
+        if np.isfinite(h).sum() >= MIN_SCORED_MOVES:
+            entry["next-move top-1"] = float(np.nanmean(h))
+        if np.isfinite(t).sum() >= MIN_SCORED_MOVES:
+            entry["think time"] = float(np.nanmean(t))
+        out[int(g)] = entry
+    return out
+
+
+def game_table(data_dir: pathlib.Path) -> list[dict]:
+    history = json.loads((data_dir / "history.json").read_text())
+    sessions = session_table(history)
+    boards: dict[str, list[dict]] = {k: [] for k in KEYS}
+    for line in (data_dir / "solve-boards.jsonl").read_text().splitlines():
+        b = json.loads(line)
+        boards[b["key"]].append(b)
+    style = {}
+    for line in (data_dir / "style-wins.jsonl").read_text().splitlines():
+        s = json.loads(line)
+        style[(s["key"], s["endedAt"])] = s
+    per_win = {k: board_residuals(boards[k]) for k in KEYS}
+    rows_by_key = ev.load(data_dir)
+    per_move = {}
+    for k in KEYS:
+        per_move[k] = move_residuals(rows_by_key[k])
+        del rows_by_key[k]
+    games = []
+    for key in KEYS:
+        for r in history[key]:
+            if "utcOffsetMin" not in r:
+                continue
+            start = local_start(r)
+            day_hour = start.hour if start.hour >= DAY_START_HOUR else start.hour + 24
+            s = sessions[(key, r["endedAt"])]
+            clicks = r["boardChangingClicks"] + r["noOpClicks"]
+            g = {
+                "key": key, "endedAt": r["endedAt"], "states": r["states"],
+                "day": (start - timedelta(hours=DAY_START_HOUR)).date().isoformat(),
+                "hourBand": band(day_hour, HOUR_BANDS), "session": s["session"], "sessionIndex": s["index"],
+                "minutesIn": s["minutesIn"], "minuteBand": band(s["minutesIn"], MINUTE_BANDS),
+                "sessionBand": band(s["sessionMinutes"], SESSION_BANDS), "previous": s["previous"],
+                "y": {"loss": float(r["outcome"] == "loss")},
+            }
+            if r["boardChangingClicks"] > 0:
+                g["y"]["misclicks"] = 100 * r["misclicks"] / r["boardChangingClicks"]
+            if clicks > 0:
+                g["y"]["no-op share"] = r["noOpClicks"] / clicks
+            if r["outcome"] == "win" and r["endedAt"] in per_win[key]:
+                g["y"].update(per_win[key][r["endedAt"]])
+                sw = style[(key, r["endedAt"])]
+                if sw["chunkCount"] > 0:
+                    g["y"]["chunk length"] = sw["chunkMoves"] / sw["chunkCount"]
+                if sw["moves"] > 0:
+                    g["y"]["detour rate"] = sw["detourMoves"] / sw["moves"]
+            if r["endedAt"] in per_move[key]:
+                g["y"].update(per_move[key][r["endedAt"]])
+            games.append(g)
+    games.sort(key=lambda g: g["endedAt"])
+    return games
+
+
+def design(games: list[dict], extra: list[tuple[str, np.ndarray]] = ()) -> tuple[np.ndarray, list[str], dict]:
+    """Columns: intercept, size, trend, then one dummy per non-reference level of
+    each factor. The reference level is the factor's most common level."""
+    first_day = datetime.fromisoformat(min(g["day"] for g in games))
+    cols = [np.ones(len(games))]
+    names = ["intercept"]
+    for k in KEYS[1:]:
+        cols.append(np.array([g["key"] == k for g in games], dtype=float))
+        names.append(f"size {k}")
+    cols.append(np.array([(datetime.fromisoformat(g["day"]) - first_day).days / TREND_DAYS for g in games]))
+    names.append(f"trend per {TREND_DAYS} days")
+    references = {}
+    for factor, levels in (("hourBand", [b[0] for b in HOUR_BANDS]), ("minuteBand", [b[0] for b in MINUTE_BANDS]),
+                           ("sessionBand", [b[0] for b in SESSION_BANDS]), ("previous", list(PREVIOUS))):
+        values = [g[factor] for g in games]
+        ref = max(levels, key=values.count)
+        references[factor] = ref
+        for level in levels:
+            if level != ref:
+                cols.append(np.array([v == level for v in values], dtype=float))
+                names.append(f"{factor}={level}")
+    for name, col in extra:
+        cols.append(col)
+        names.append(name)
+    return np.stack(cols, axis=1), names, references
+
+
+def report_scale(outcome: str, log_scale: bool, b: np.ndarray) -> np.ndarray:
+    if log_scale:
+        return 100 * (np.exp(b) - 1)
+    return 100 * b if outcome in PERCENT_POINTS else b
+
+
+def effects(games: list[dict], rng: np.random.Generator, tag_columns: list[tuple[str, np.ndarray]] = ()) -> dict:
+    out = {}
+    for outcome, unit, log_scale in OUTCOMES:
+        idx = np.array([i for i, g in enumerate(games) if outcome in g["y"]])
+        sub = [games[i] for i in idx]
+        x, names, references = design(sub, [(n, c[idx]) for n, c in tag_columns])
+        y = np.array([g["y"][outcome] for g in sub])
+        keep = x[:, 1:].std(axis=0) > 0
+        keep = np.r_[True, keep]
+        x, names = x[:, keep], [n for n, k in zip(names, keep) if k]
+        beta = np.linalg.lstsq(x, y, rcond=None)[0]
+        days = np.array([g["day"] for g in sub])
+        uniq = np.unique(days)
+        members = [np.flatnonzero(days == d) for d in uniq]
+        draws = np.empty((BOOTSTRAP, len(beta)))
+        for i in range(BOOTSTRAP):
+            pick = np.concatenate([members[j] for j in rng.integers(0, len(uniq), len(uniq))])
+            draws[i] = np.linalg.lstsq(x[pick], y[pick], rcond=None)[0]
+        lo, hi = np.quantile(draws, [0.025, 0.975], axis=0)
+        counts = {}
+        for factor in references:
+            for level in {g[factor] for g in sub}:
+                counts[f"{factor}={level}"] = sum(g[factor] == level for g in sub)
+        out[outcome] = {
+            "unit": unit, "games": len(sub), "days": len(uniq),
+            "mean": float(report_scale(outcome, False, np.array(y.mean()))) if not log_scale else None,
+            "references": references, "levelGames": counts,
+            "effects": {n: {"estimate": float(report_scale(outcome, log_scale, beta[j])),
+                            "ci95": [float(report_scale(outcome, log_scale, lo[j])),
+                                     float(report_scale(outcome, log_scale, hi[j]))]}
+                        for j, n in enumerate(names) if n != "intercept" and not n.startswith("size ")},
+        }
+    return out
+
+
+def carryover(games: list[dict], rng: np.random.Generator) -> dict:
+    """Correlation of a game's size-centred outcome with the mean of the same
+    play day's earlier games and with the previous play day's mean."""
+    out = {}
+    for outcome, _, _ in OUTCOMES:
+        sub = [g for g in games if outcome in g["y"]]
+        y = np.array([g["y"][outcome] for g in sub])
+        key = np.array([g["key"] for g in sub])
+        for k in KEYS:
+            y[key == k] -= y[key == k].mean()
+        days = np.array([g["day"] for g in sub])
+        uniq = list(dict.fromkeys(days))
+        day_mean = {d: y[days == d].mean() for d in uniq}
+        day_count = {d: int((days == d).sum()) for d in uniq}
+        pairs = []  # (day, y, earlier today, previous day)
+        seen_today, current, prev_day = [], None, None
+        for d, v in zip(days, y):
+            if d != current:
+                if current is not None and day_count[current] >= MIN_EARLIER_TODAY:
+                    prev_day = current
+                current, seen_today = d, []
+            if len(seen_today) >= MIN_EARLIER_TODAY and prev_day is not None:
+                pairs.append((d, v, float(np.mean(seen_today)), day_mean[prev_day]))
+            seen_today.append(v)
+        p_day = np.array([p[0] for p in pairs])
+        arr = np.array([p[1:] for p in pairs])
+        uniq_p = np.unique(p_day)
+        members = [np.flatnonzero(p_day == d) for d in uniq_p]
+
+        def both(a: np.ndarray) -> tuple[float, float]:
+            return float(np.corrcoef(a[:, 0], a[:, 1])[0, 1]), float(np.corrcoef(a[:, 0], a[:, 2])[0, 1])
+
+        today, yesterday = both(arr)
+        draws = np.empty((BOOTSTRAP, 3))
+        for i in range(BOOTSTRAP):
+            pick = np.concatenate([members[j] for j in rng.integers(0, len(uniq_p), len(uniq_p))])
+            t, p = both(arr[pick])
+            draws[i] = (t, p, t - p)
+        lo, hi = np.quantile(draws, [0.025, 0.975], axis=0)
+        out[outcome] = {"games": len(pairs), "days": len(uniq_p),
+                        "earlierToday": {"r": today, "ci95": [float(lo[0]), float(hi[0])]},
+                        "previousDay": {"r": yesterday, "ci95": [float(lo[1]), float(hi[1])]},
+                        "difference": {"r": today - yesterday, "ci95": [float(lo[2]), float(hi[2])]}}
+    return out
+
+
+def today_form(boards: list[dict], days: list[str], flow_log: np.ndarray) -> np.ndarray:
+    """Per win: [mean log flow ms per 3BV of the same day's earlier wins minus that
+    of the FORM_WINDOW wins before the day's first win, 1 if there is such a
+    deviation]; [0, 0] before the day's second win or without earlier wins."""
+    per_bv = flow_log - np.log([b["bv3"] for b in boards])
+    out = np.zeros((len(boards), 2))
+    day_first = {}
+    for i, d in enumerate(days):
+        first = day_first.setdefault(d, i)
+        if first < i and first > 0:
+            base = per_bv[max(0, first - st.FORM_WINDOW):first]
+            out[i] = (per_bv[first:i].mean() - base.mean(), 1.0)
+    return out
+
+
+def held_out_state(data_dir: pathlib.Path, games: list[dict], rng: np.random.Generator) -> dict:
+    """Rolling-origin solve-time prediction: the board model against the board
+    model plus facts known when the game starts. ``board+state``: time-of-day
+    band, minutes and games into the session, previous result. ``board+today``:
+    how the same day's earlier wins ran against the wins before that day."""
+    by_end = {(g["key"], g["endedAt"]): g for g in games}
+    out = {}
+    boards_all = [json.loads(line) for line in (data_dir / "solve-boards.jsonl").read_text().splitlines()]
+    for key in KEYS:
+        boards = sorted((b for b in boards_all if b["key"] == key and (key, b["endedAt"]) in by_end),
+                        key=lambda b: b["endedAt"])
+        sub = [by_end[(key, b["endedAt"])] for b in boards]
+        x_board = np.array([[v for _, _, v in st.board_features(b)] for b in boards])
+        x_state, state_names, _ = design(sub)
+        # The session's total length is known only after it ends, and the
+        # practice trend is not a state.
+        keep = [i for i, n in enumerate(state_names)
+                if n.startswith(("hourBand=", "minuteBand=", "previous="))]
+        x_state = np.hstack([x_state[:, keep], np.log1p(np.array([[g["minutesIn"], g["sessionIndex"]] for g in sub]))])
+        solve_ms = np.array([b["timeMs"] for b in boards], dtype=np.float64)
+        stall_ms = np.array([sum(v for v in b["longPressGapsMs"] if v > st.STALL_GAP_MS) for b in boards])
+        flow_log = np.log(solve_ms - stall_ms)
+        x_today = today_form(boards, [g["day"] for g in sub], flow_log)
+        res = {}
+        for target, y in (("solveTime", np.log(solve_ms)), ("flowTime", flow_log)):
+            folds = st.split_sets(len(y))["rollingOrigin"]
+            test = np.concatenate([te for _, te in folds])
+            preds = {}
+            for name, x in (("board", x_board), ("board+state", np.hstack([x_board, x_state])),
+                            ("board+today", np.hstack([x_board, x_today]))):
+                p = []
+                for tr, te in folds:
+                    model = st.fit_model(x[tr], y[tr])
+                    _, xs_te = st.standardize(x[tr], x[te])
+                    p.append(model["intercept"] + xs_te @ model["beta"])
+                preds[name] = np.concatenate(p)
+            actual = np.exp(y[test])
+            err = {n: np.abs(np.exp(p) - actual) for n, p in preds.items()}
+            sq = {n: (y[test] - p) ** 2 for n, p in preds.items()}
+            total = np.var(y[test]) * len(test)
+            versus = {}
+            for name in ("board+state", "board+today"):
+                diff_mae, diff_r2 = np.empty(BOOTSTRAP), np.empty(BOOTSTRAP)
+                for i in range(BOOTSTRAP):
+                    pick = rng.integers(0, len(test), len(test))
+                    diff_mae[i] = err[name][pick].mean() - err["board"][pick].mean()
+                    diff_r2[i] = (sq["board"][pick].sum() - sq[name][pick].sum()) / (np.var(y[test][pick]) * len(pick))
+                versus[name] = {
+                    "maeMs": float(err[name].mean() - err["board"].mean()),
+                    "maeMsCi95": [float(v) for v in np.quantile(diff_mae, [0.025, 0.975])],
+                    "r2Log": float((sq["board"].sum() - sq[name].sum()) / total),
+                    "r2LogCi95": [float(v) for v in np.quantile(diff_r2, [0.025, 0.975])]}
+            res[target] = {"heldOutWins": len(test), "winsWithTodayForm": int(x_today[test, 1].sum()),
+                           "models": {n: st.metrics(p, actual, rng) for n, p in preds.items()},
+                           "versusBoard": versus}
+        out[key] = res
+    return out
+
+
+def main() -> None:
+    if len(sys.argv) != 3:
+        raise SystemExit("usage: drift.py DATA_DIR OUT_JSON")
+    data_dir, out_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    rng = np.random.default_rng(BOOTSTRAP_SEED)
+    games = game_table(data_dir)
+    sessions = {g["session"] for g in games}
+    report = {
+        "definitions": {"sessionBreakMinutes": SESSION_BREAK_MS / 60000, "dayStartHour": DAY_START_HOUR,
+                        "stallGapMs": st.STALL_GAP_MS, "crossFolds": CROSS_FOLDS, "bootstrap": BOOTSTRAP,
+                        "minEarlierToday": MIN_EARLIER_TODAY},
+        "data": {"games": len(games), "playDays": len({g["day"] for g in games}), "sessions": len(sessions),
+                 "first": min(g["day"] for g in games), "last": max(g["day"] for g in games),
+                 "outcomeGames": {o: sum(o in g["y"] for g in games) for o, _, _ in OUTCOMES}},
+        "effects": effects(games, rng),
+        "carryover": carryover(games, rng),
+        "heldOutState": held_out_state(data_dir, games, rng),
+    }
+    out_path.write_text(json.dumps(report, indent=1))
+
+    tags = sorted({t for g in games for t in g["states"]})
+    tag_columns = [(f"tag={t}", np.array([t in g["states"] for g in games], dtype=float)) for t in tags
+                   if sum(t in g["states"] for g in games) >= MIN_TAG_GAMES]
+    tag_report = {"tagGames": {t: sum(t in g["states"] for g in games) for t in tags},
+                  "effects": {o: {n: e for n, e in r["effects"].items() if n.startswith("tag=")}
+                              for o, r in effects(games, rng, tag_columns).items()}}
+    (data_dir / STATE_TAGS_OUT).write_text(json.dumps(tag_report, indent=1))
+
+    print(json.dumps(report["data"]))
+    for outcome, r in report["effects"].items():
+        print(f"{outcome} ({r['unit']}, {r['games']} games, refs {r['references']})")
+        for n, e in r["effects"].items():
+            flag = "*" if e["ci95"][0] > 0 or e["ci95"][1] < 0 else " "
+            print(f"  {flag} {n:34s} {e['estimate']:+7.2f} [{e['ci95'][0]:+7.2f}, {e['ci95'][1]:+7.2f}]")
+    for outcome, r in report["carryover"].items():
+        print(f"carryover {outcome:16s} today {r['earlierToday']['r']:+.3f} {r['earlierToday']['ci95']}"
+              f"  prevDay {r['previousDay']['r']:+.3f}  diff {r['difference']['r']:+.3f} {r['difference']['ci95']}")
+    for key, r in report["heldOutState"].items():
+        for target, t in r.items():
+            for name, d in t["versusBoard"].items():
+                print(f"heldOut {key} {target} {name}: MAE {d['maeMs']:+.0f} ms [{d['maeMsCi95'][0]:+.0f}, {d['maeMsCi95'][1]:+.0f}]"
+                      f"  R2log {d['r2Log']:+.3f} [{d['r2LogCi95'][0]:+.3f}, {d['r2LogCi95'][1]:+.3f}]")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,84 @@
+# Internal-state drift
+
+How the player's speed, chunk size, detours, move predictability, and error
+modes shift with the play day, the time of day, the point in a session, and
+the previous game's result. Results and findings:
+[reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md).
+
+## Pipeline
+
+It reads the git-ignored data folder of
+[analysis/mentation_eval](../mentation_eval/NOTES.md) (`history.json`,
+`steps.jsonl.gz`) and of [analysis/solve_time](../solve_time/NOTES.md)
+(`solve-boards.jsonl`), and uses the mentation_eval venv.
+
+1. **Style per win** (`build-style.js`, Node): runs the shipped
+   `MindMap.analyzeGame` on every traced Standard win with the pointer scan
+   on. The Training page turns the scan on for Expert only, for speed; the
+   definitions do not depend on board size. It writes `style-wins.jsonl`:
+   effective moves, chunks and the moves in them, and moves with a detour.
+2. **Drift** (`drift.py`): one row per Standard game whose record carries
+   its local UTC offset (2026-09-26 on).
+   - **State facts:**
+     - *Play day:* local date of the start, with the day running from 04:00
+       to 04:00. No game starts between 04:00 and 06:00.
+     - *Time-of-day band:* by local start hour.
+     - *Session:* games of any mode with no more than 15 idle minutes
+       between them. Each game gets its minutes into the session, the
+       session's total length, and whether the previous game in the session
+       was won, lost, or there was none.
+   - **Outcomes:**
+     - *Wins with a trace:*
+       - flow-time residual: log(solve time minus press gaps over 3 s)
+         minus the solve-time board model's prediction.
+       - share of the time in those stalls.
+       - mean chunk length.
+       - detour rate.
+     - *Games with a trace:*
+       - next-move top-1 rate of the mentation logit.
+       - think-time residual: mean log press gap minus the timing model's
+         prediction for each move.
+       - Both need at least 10 scored moves.
+     - *All games:*
+       - loss.
+       - misclicks per 100 board-changing clicks.
+       - no-op share of clicks.
+   - **Model residuals are cross-fitted:** five time-ordered blocks, each
+     scored by a model fit on the other four.
+   - **Analyses:**
+     - `effects`: per outcome, one least-squares fit on board size, a linear
+       trend, time-of-day band, minutes into the session, session length,
+       and the previous result. Each factor's reference level is its most
+       common level. 95% intervals come from resampling whole play days
+       (2,000 draws).
+     - `carryover`: correlation of each game's size-centred outcome with the
+       mean of the same day's earlier games (at least 3), against the
+       previous play day's mean.
+     - `heldOutState`: rolling-origin solve-time prediction (as in
+       solve_time), the board model against two additions known when a
+       game starts:
+       - `board+state`: time-of-day band, minutes and games into the
+         session, and the previous result. Session length and the trend are
+         left out: one is known only afterwards, the other is not a state.
+       - `board+today`: the same day's earlier wins' mean log flow time per
+         3BV against the 20 wins before that day, with a has-earlier-wins
+         column.
+
+       Differences have paired bootstrap intervals.
+   - **Player state tags:** the same fits with one column per tag used on at
+     least 100 games are written only to `drift-state-tags.json` in the data
+     folder. The tags are personal context, so whether any of that is
+     published is the creator's decision.
+
+## Run
+
+```
+cd analysis/mentation_eval                    # its venv and data folder
+node ../solve_time/build-boards.js data       # if not already built
+node ../state_drift/build-style.js data       # ~25 s
+.venv/bin/python ../state_drift/drift.py data data/drift-results.json
+```
+
+`results-YYYY-MM-DD.json` beside this file is a committed snapshot of
+`drift-results.json` (aggregates only). `tests/mind-map-test.js` holds the
+style builder's known answer.
