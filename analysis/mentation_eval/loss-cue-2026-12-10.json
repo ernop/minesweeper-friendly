@@ -1,0 +1,314 @@
+{
+ "9x9/10@standard": {
+  "lostGames": {
+   "all": 410,
+   "avoidable": 218
+  },
+  "anyLoss": {
+   "heldOutGames": 200,
+   "heldOutMoves": 3486,
+   "positiveShare": 0.06167527251864601,
+   "models": {
+    "board": {
+     "auc": 0.576982360845485,
+     "logLoss": 0.22250500681316657,
+     "lossShareInTopRisk": 0.14146341463414633
+    },
+    "board+state": {
+     "auc": 0.5661215900122998,
+     "logLoss": 0.22427514705136858,
+     "lossShareInTopRisk": 0.17714285714285713
+    }
+   },
+   "stateMinusBoard": {
+    "auc": {
+     "change": -0.010860770833185263,
+     "ci95": [
+      -0.08490739197702657,
+      0.06856883492052361
+     ]
+    },
+    "logLoss": {
+     "change": 0.001770140238202017,
+     "ci95": [
+      -0.002357858854014129,
+      0.005957807218304997
+     ]
+    },
+    "lossShareInTopRisk": {
+     "change": 0.0356794425087108,
+     "ci95": [
+      -0.0004242754334938848,
+      0.07609890642643054
+     ]
+    }
+   },
+   "standardizedCoefficients": {
+    "progress after the move": -0.11634460514246772,
+    "log safe squares left": -0.2137732764562087,
+    "log(1+proven next moves)": -0.07486118929794261,
+    "no proven next move": 0.2495282793171899,
+    "think-time residual, last 5 moves": 0.05612728667875183,
+    "think-time residual, earlier moves": -0.20228215892614712,
+    "share of the last 5 moves after a no-op": -0.1641400121251003
+   }
+  },
+  "avoidableLoss": {
+   "heldOutGames": 200,
+   "heldOutMoves": 3486,
+   "positiveShare": 0.052782558806655194,
+   "models": {
+    "board": {
+     "auc": 0.41467868617175363,
+     "logLoss": 0.2105035142932198,
+     "lossShareInTopRisk": 0.04
+    },
+    "board+state": {
+     "auc": 0.4278442906802202,
+     "logLoss": 0.21407040764214982,
+     "lossShareInTopRisk": 0.011428571428571429
+    }
+   },
+   "stateMinusBoard": {
+    "auc": {
+     "change": 0.013165604508466544,
+     "ci95": [
+      -0.0783865613948647,
+      0.10851913235983401
+     ]
+    },
+    "logLoss": {
+     "change": 0.0035668933489300114,
+     "ci95": [
+      -0.0014228233357295255,
+      0.00885448300736853
+     ]
+    },
+    "lossShareInTopRisk": {
+     "change": -0.028571428571428574,
+     "ci95": [
+      -0.0583875128998968,
+      0.022572676861803503
+     ]
+    }
+   },
+   "standardizedCoefficients": {
+    "progress after the move": -0.029800389205394,
+    "log safe squares left": -0.23669673438293556,
+    "log(1+proven next moves)": 0.06650534782196177,
+    "no proven next move": 0.015742084661114136,
+    "think-time residual, last 5 moves": 0.044689057636970335,
+    "think-time residual, earlier moves": -0.25960809590536393,
+    "share of the last 5 moves after a no-op": -0.2143200559133907
+   }
+  }
+ },
+ "16x16/40@standard": {
+  "lostGames": {
+   "all": 1305,
+   "avoidable": 700
+  },
+  "anyLoss": {
+   "heldOutGames": 357,
+   "heldOutMoves": 22270,
+   "positiveShare": 0.03381230354737315,
+   "models": {
+    "board": {
+     "auc": 0.6592454985251787,
+     "logLoss": 0.13443074136357,
+     "lossShareInTopRisk": 0.22511210762331837
+    },
+    "board+state": {
+     "auc": 0.6583178833673069,
+     "logLoss": 0.134570712791319,
+     "lossShareInTopRisk": 0.2163375224416517
+    }
+   },
+   "stateMinusBoard": {
+    "auc": {
+     "change": -0.000927615157871764,
+     "ci95": [
+      -0.010460140071028093,
+      0.008729898878183963
+     ]
+    },
+    "logLoss": {
+     "change": 0.00013997142774899163,
+     "ci95": [
+      -0.00025703015256421934,
+      0.0005358483247866648
+     ]
+    },
+    "lossShareInTopRisk": {
+     "change": -0.008774585181666683,
+     "ci95": [
+      -0.01476658560755221,
+      0.0013118590476967624
+     ]
+    }
+   },
+   "standardizedCoefficients": {
+    "progress after the move": 0.08254296133997199,
+    "log safe squares left": 0.13037077481763001,
+    "log(1+proven next moves)": -0.45759885586639415,
+    "no proven next move": 0.1218012690658268,
+    "think-time residual, last 5 moves": 0.05768551518405344,
+    "think-time residual, earlier moves": 0.025414884955150943,
+    "share of the last 5 moves after a no-op": -0.041261866266441245
+   }
+  },
+  "avoidableLoss": {
+   "heldOutGames": 357,
+   "heldOutMoves": 22270,
+   "positiveShare": 0.02694207453973956,
+   "models": {
+    "board": {
+     "auc": 0.6027679972311952,
+     "logLoss": 0.12238465123851143,
+     "lossShareInTopRisk": 0.08797127468581688
+    },
+    "board+state": {
+     "auc": 0.5936235194585449,
+     "logLoss": 0.1225560135838283,
+     "lossShareInTopRisk": 0.0807899461400359
+    }
+   },
+   "stateMinusBoard": {
+    "auc": {
+     "change": -0.009144477772650372,
+     "ci95": [
+      -0.03382552035459581,
+      0.018766737037557858
+     ]
+    },
+    "logLoss": {
+     "change": 0.00017136234531686667,
+     "ci95": [
+      -0.00021949545391665055,
+      0.0005375938069788439
+     ]
+    },
+    "lossShareInTopRisk": {
+     "change": -0.007181328545780977,
+     "ci95": [
+      -0.018275833603627938,
+      0.0061401531100678895
+     ]
+    }
+   },
+   "standardizedCoefficients": {
+    "progress after the move": 0.050307105635402694,
+    "log safe squares left": 0.010920823130678966,
+    "log(1+proven next moves)": -0.19630876669554073,
+    "no proven next move": -0.032304577068947356,
+    "think-time residual, last 5 moves": 0.05422700522084376,
+    "think-time residual, earlier moves": 0.0405966666392958,
+    "share of the last 5 moves after a no-op": -0.02256226881854904
+   }
+  }
+ },
+ "30x16/99@standard": {
+  "lostGames": {
+   "all": 3209,
+   "avoidable": 1580
+  },
+  "anyLoss": {
+   "heldOutGames": 555,
+   "heldOutMoves": 44842,
+   "positiveShare": 0.04578297132152893,
+   "models": {
+    "board": {
+     "auc": 0.7407151555093398,
+     "logLoss": 0.15449673340892198,
+     "lossShareInTopRisk": 0.3738359201773836
+    },
+    "board+state": {
+     "auc": 0.7435359101959289,
+     "logLoss": 0.15425688960611056,
+     "lossShareInTopRisk": 0.3740526081141329
+    }
+   },
+   "stateMinusBoard": {
+    "auc": {
+     "change": 0.0028207546865891553,
+     "ci95": [
+      -0.0016978267739575835,
+      0.007543537074668394
+     ]
+    },
+    "logLoss": {
+     "change": -0.00023984380281141804,
+     "ci95": [
+      -0.000851022065279116,
+      0.0003600766574009227
+     ]
+    },
+    "lossShareInTopRisk": {
+     "change": 0.00021668793674928244,
+     "ci95": [
+      -0.00783649590630631,
+      0.007783411715620729
+     ]
+    }
+   },
+   "standardizedCoefficients": {
+    "progress after the move": 0.058792779780482744,
+    "log safe squares left": 0.04156114548464799,
+    "log(1+proven next moves)": -0.7935070613660764,
+    "no proven next move": 0.03653724070148024,
+    "think-time residual, last 5 moves": 0.08727797115972508,
+    "think-time residual, earlier moves": 0.09335191720560886,
+    "share of the last 5 moves after a no-op": 0.009050921524405805
+   }
+  },
+  "avoidableLoss": {
+   "heldOutGames": 555,
+   "heldOutMoves": 44842,
+   "positiveShare": 0.029815797689665937,
+   "models": {
+    "board": {
+     "auc": 0.6062742124139653,
+     "logLoss": 0.13090908209210975,
+     "lossShareInTopRisk": 0.09902309058614565
+    },
+    "board+state": {
+     "auc": 0.6209790018031954,
+     "logLoss": 0.13054696683766082,
+     "lossShareInTopRisk": 0.09184128399465002
+    }
+   },
+   "stateMinusBoard": {
+    "auc": {
+     "change": 0.014704789389230144,
+     "ci95": [
+      0.00042690910425857443,
+      0.02893829137236829
+     ]
+    },
+    "logLoss": {
+     "change": -0.00036211525444893033,
+     "ci95": [
+      -0.0009353343779483818,
+      0.00021598531700447305
+     ]
+    },
+    "lossShareInTopRisk": {
+     "change": -0.007181806591495629,
+     "ci95": [
+      -0.019079365705252458,
+      0.0012083705234593545
+     ]
+    }
+   },
+   "standardizedCoefficients": {
+    "progress after the move": 0.06790511619684797,
+    "log safe squares left": -0.025089379199303378,
+    "log(1+proven next moves)": -0.42207114246990507,
+    "no proven next move": -0.10580354468014862,
+    "think-time residual, last 5 moves": 0.11549365505305596,
+    "think-time residual, earlier moves": 0.06603728203305888,
+    "share of the last 5 moves after a no-op": 0.04157633273188975
+   }
+  }
+ }
+}

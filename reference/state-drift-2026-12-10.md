@@ -160,6 +160,50 @@ moves:
 - **Endgames are predictable.** The last moves before a win are the easiest
   to predict (+6.5 points).
 
+## Does the slowdown predict a loss?
+
+`analysis/mentation_eval/loss_cue.py` tests the slowdown before a loss as a
+live-coach cue. At every move except a game's last, a logistic model
+predicts whether the game is lost within the next 5 moves, using only what
+is known once the move is made. It is fit on the earlier 80% of games and
+scored on the latest 20% (555 / 357 / 200 held-out Expert / Intermediate /
+Beginner games).
+
+The two models:
+- **Board:** game progress, safe squares left, and how many proven moves
+  the next position offers.
+- **Board plus state:**
+  - think time against the timing model over the last 5 moves;
+  - the same over the game's earlier moves;
+  - the share of the last 5 moves that came after a no-op click.
+
+Held-out AUC (0.5 is chance) for a loss within 5 moves:
+
+| Board | Target | Board | Plus state |
+| --- | --- | ---: | ---: |
+| Expert | any loss | 0.741 | 0.744 |
+| Expert | avoidable loss | 0.606 | 0.621 |
+| Intermediate | any loss | 0.659 | 0.658 |
+| Intermediate | avoidable loss | 0.603 | 0.594 |
+
+An avoidable loss is one whose fatal position still had a proven move: an
+unforced guess, or a chord on a wrong flag. About half of all losses are
+avoidable.
+
+- **The board predicts losses, and the player's state adds nothing.** The
+  number of proven moves in the next position carries the board model.
+  With player state added, the change in AUC is +0.003 on Expert
+  [-0.002, +0.008] and -0.001 on Intermediate.
+- **For avoidable Expert losses, state adds 0.015 AUC** [0.0004, 0.029].
+  It does not improve the riskiest 5% of moves: 9–10% of them are followed
+  by an avoidable loss within 5 moves either way, against a 3% base rate.
+- **Beginner** has too few losses in the held-out games to tell (AUC
+  intervals about ±0.08).
+- **Not a usable cue.** The slowdown before a loss is real on average, but
+  most of it comes from the positions that lead to losses, which the board
+  already shows. A coach warning based on it would mostly fire on moves
+  that are not followed by a loss.
+
 ## Does state improve solve-time prediction?
 
 Rolling-origin evaluation, as in
@@ -244,8 +288,8 @@ bootstrap over games.
 - **Warm-up:** about 3% slower in the first 5 minutes. It is the one
   session effect worth showing a player.
 - **Slowdown before a loss:** about 5% slower over the moves before a loss,
-  beyond what those moves need. That is a candidate cue for a live coach,
-  though it has not been tested as a prediction.
+  beyond what those moves need. As a live-coach cue it adds nothing beyond
+  the board position (above).
 - **Next-move model:** the model works better in the morning and in the
   opening and endgame of a game. Terms for those raise held-out top-1 by
   only 0.3–0.6 points (above), so most of that variation is not a pattern
@@ -258,5 +302,5 @@ bootstrap over games.
   are personal context. Most tagged games predate 2026-09-26 and have no
   stored UTC offset. Whether to analyze or publish them is the creator's
   decision.
-- **Losses as a prediction target:** whether the slowdown before a loss
-  predicts the loss before it happens is not tested.
+- **Waiting time on the current move:** the cue test uses completed moves
+  only, not how long the player has already hesitated before the next one.

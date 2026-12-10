@@ -9,7 +9,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `0` with the previous day), errors do not; a first-5-minutes warm-up costs
   about `3%`; no fatigue or tilt in speed or losses; inside a game, think
   time rises in the last third and the 5 moves before a loss run `5.4%`
-  slower than the timing model expects (none before a win); clock and
+  slower than the timing model expects (none before a win), yet adds nothing
+  beyond the board position as a live loss cue; clock and
   session facts worsen held-out solve-time prediction, today's form adds at
   most `+0.026` R². Harness: `analysis/state_drift/`.
 - `reference/solve-time-prediction-2026-12-10.md` — held-out prediction of

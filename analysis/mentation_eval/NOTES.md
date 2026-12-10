@@ -104,7 +104,13 @@ node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 .venv/bin/python evaluate.py data data/results.json   # ~9 min on a busy 32-core PC, ~12 GB peak (mostly the ablation refits)
 .venv/bin/python explain.py data data/results.json 30x16/99@standard -1   # per-move readout, latest held-out game
 .venv/bin/python state_terms.py data data/state-terms.json   # ~6 min, ~19 GB peak; needs analysis/state_drift
+.venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 ```
+
+`loss_cue.py` is another held-out experiment. It asks whether the player's
+recent think-time residual and no-op clicks predict a loss within the next
+5 moves beyond the board position, for any loss and for avoidable losses.
+Results are in the same report; the snapshot is `loss-cue-2026-12-10.json`.
 
 `state_terms.py` is a held-out experiment, not part of the fitted model. It
 tests state terms from the drift study:
