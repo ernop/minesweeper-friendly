@@ -31,7 +31,7 @@ import numpy as np
 import calibration as cal
 import evaluate as ev
 
-ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_extra", "c_dwell")
+ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age")
 GROUPS_SHOWN = 3
 
 
@@ -41,11 +41,17 @@ def game_rows(rows: ev.Rows, game: int) -> ev.Rows:
     idx = np.flatnonzero(rows.game == game)
     starts, ends = rows.offsets[idx], rows.offsets[idx + 1]
     take = np.concatenate([np.arange(a, b) for a, b in zip(starts, ends)])
+    # A game's rows, and so its candidates, are contiguous: the subset's
+    # features are one slice of the feature matrix.
+    if not np.array_equal(take, np.arange(starts[0], ends[-1])):
+        raise ValueError(f"game {game}: rows are not contiguous")
     fields = {}
     for f in dataclasses.fields(rows):
         value = getattr(rows, f.name)
-        if f.name == "key":
+        if f.name in ("key", "data_dir"):
             fields[f.name] = value
+        elif f.name == "c_first":
+            fields[f.name] = value + int(starts[0])
         elif f.name == "offsets":
             fields[f.name] = np.r_[0, np.cumsum(ends - starts)]
         elif f.name in ROW_FIELDS_PER_CANDIDATE:
@@ -79,7 +85,7 @@ def main() -> None:
     sub = game_rows(rows, game)
     x, names, groups, _ = ev.logit_features(sub)
     if set(names) != set(weights):
-        raise ValueError(f"{args.calibration} was fit on other features than evaluate.py builds now; rerun calibration.py")
+        raise ValueError(f"{args.calibration} was fit on other features than build-features.js wrote; rerun calibration.py")
     w = np.array([weights[n] for n in names])
     scores = x.astype(np.float64) @ w
     contrib, group_names = ev.group_contributions(x, w, groups)

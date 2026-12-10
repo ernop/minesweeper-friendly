@@ -15,7 +15,9 @@ Next-move models (score every candidate move the visible clues prove, rank):
   return to recent work (distance to moves k-2 .. k-9), direction of travel
   (continuing or reversing the last hop), work density around the candidate,
   recent cursor dwell around it before the previous move (a gaze proxy),
-  proof level and payoff, direction and edge. Its weights are the "why";
+  proof level and payoff, direction and edge. The features are next-move.js's
+  (the app's replay readout), read from build-features.js output, so the app
+  and these models share one definition. Its weights are the "why";
   ``logitAblation`` refits without each group to show what each one carries,
   and ``logitReasons`` names the group that decides each held-out pick
   (explain.py prints the same split move by move).
@@ -39,12 +41,15 @@ Timing models (log press-to-press gap, ms):
   distance, age, and technique tier: explains why a known move took its time.
 
 Usage: .venv/bin/python evaluate.py DATA_DIR OUT_JSON
+  (after node build-steps.js DATA_DIR && node build-features.js DATA_DIR)
 """
 
 from __future__ import annotations
 
 import argparse
+import functools
 import gzip
+import hashlib
 import json
 import pathlib
 from dataclasses import dataclass
@@ -59,24 +64,20 @@ MAX_GAP_MS = 15000  # mind-map.js MIND_MAP_MAX_GAP_MS
 LOGIT_L2 = 1e-3
 RIDGE_L2 = 1.0
 KINDS = ("reveal", "flag", "chord", "unflag")
-LEVELS = ("counting", "overlap", "allNumbers", "mineTotal")
 DIST_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 7), (8, 10_000))
 AGE_BANDS = ((0, 0), (1, 1), (2, 3), (4, 9), (10, 10_000))
 TIERS = ("counting", "overlap", "coupled", "guess", "unflag")
 # Moves this many cells (Chebyshev) from the previous one are jumps (mind-map.js regime).
 JUMP_DIST = 3
-# Moves k-2 .. k-(TRAIL_LEN+1) count as recent work for the return-to-work features.
+# Moves k-2 .. k-(TRAIL_LEN+1) are a row's recent work (next-move.js NEXT_MOVE_TRAIL_LEN).
 TRAIL_LEN = 8
 CURSOR_LEADS_MS = (100, 200, 400)  # build-steps.js CURSOR_LEADS_MS
 MOVING_CELLS = 0.1  # cursor travel per HEADING_MS (50 ms) that counts as moving: 2 cells/s, mind-map.js hover speed
-# build-steps.js PREFIX_DWELL_WINDOWS_MS, relative to the previous move.
-PREFIX_DWELL_WINDOWS = ("in the last 1 s", "1-4 s before", "4-15 s before")
-# Per candidate: index, kind, age, level, extra, then cursor dwell ms over its
-# 3x3 block in each prefix window.
-CAND_FIELDS = 5 + len(PREFIX_DWELL_WINDOWS)
+# Per candidate in steps.jsonl.gz: index, kind, age, level, extra, then cursor
+# dwell ms over its 3x3 block in each of next-move.js's three prefix windows.
+CAND_FIELDS = 8
 NO_TRAIL_DIST = 10_000  # no such move yet: falls in the farthest band
-TRAIL_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 10_000))
-REL_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 10_000))
+FEATURES_DIR = "next-move-features"  # build-features.js output in the data dir
 # mind-map.js regimes (reference/mentation-model-2026-11-26.md section 2), plus
 # "unproven" for moves no visible clue proves.
 REGIMES = ("fresh", "queued", "deferred", "jump", "detour", "post-noop", "unproven")
@@ -122,9 +123,8 @@ class Rows:
     c_index: np.ndarray
     c_kind: np.ndarray
     c_age: np.ndarray
-    c_level: np.ndarray
-    c_extra: np.ndarray
-    c_dwell: np.ndarray  # (candidates, prefix windows) cursor ms over the 3x3 block
+    data_dir: pathlib.Path  # holds the steps.jsonl.gz these rows came from and its feature matrix
+    c_first: int  # this Rows' first candidate's number in the feature matrix (0 unless a subset)
 
 
 def load(data_dir: pathlib.Path) -> dict[str, Rows]:
@@ -192,7 +192,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
-            c_level=cands[:, 3], c_extra=cands[:, 4], c_dwell=cands[:, 5:].astype(np.float32),
+            data_dir=data_dir, c_first=0,
         )
     return out
 
@@ -219,117 +219,32 @@ def candidate_geometry(rows: Rows) -> tuple[np.ndarray, np.ndarray, np.ndarray, 
     return row_of, dx, dy, dist, edge
 
 
-def neighbor_counts(rows: Rows, row_of: np.ndarray, ring: int) -> np.ndarray:
-    """Per candidate: other candidates of the same row at Chebyshev distance exactly ``ring``."""
-    width, height = WIDTHS[rows.key], HEIGHTS[rows.key]
-    cx, cy = rows.c_index % width, rows.c_index // width
-    base = row_of.astype(np.int64) * (width * height)
-    # A cell is a candidate at most once per row: chords sit on revealed
-    # numbers, reveals and flags on covered cells, and a proof fact is one or
-    # the other.
-    keys = np.sort(base + rows.c_index)
-    count = np.zeros(len(keys), dtype=np.int16)
-    for ox in range(-ring, ring + 1):
-        for oy in range(-ring, ring + 1):
-            if max(abs(ox), abs(oy)) != ring:
-                continue
-            nx, ny = cx + ox, cy + oy
-            inside = (nx >= 0) & (nx < width) & (ny >= 0) & (ny < height)
-            want = base + ny * width + nx
-            pos = np.minimum(np.searchsorted(keys, want), len(keys) - 1)
-            count += inside & (keys[pos] == want)
-    return count
+@functools.cache
+def file_sha256(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.ndarray]:
-    """Candidate features, their names, the feature group of each, and row_of."""
-    row_of, dx, dy, dist, edge = candidate_geometry(rows)
-    width = WIDTHS[rows.key]
-    dist_band = band_of(dist, DIST_BANDS)
-    age_band = band_of(rows.c_age, AGE_BANDS)
-    prev_kind = rows.prev_kind[row_of]
-    cols: list[np.ndarray] = []
-    names: list[str] = []
-    groups: list[str] = []
-
-    def add(group: str, name: str, col: np.ndarray) -> None:
-        cols.append(col)
-        names.append(name)
-        groups.append(group)
-
-    # Where the player's hand and attention were over the last few moves.
-    cx, cy = rows.c_index % width, rows.c_index // width
-    trail = rows.trail[row_of]
-    trail_dist = np.maximum(np.abs(trail % width - cx[:, None]), np.abs(trail // width - cy[:, None]))
-    trail_dist = np.where(trail >= 0, trail_dist, NO_TRAIL_DIST).astype(np.int16)
-    k2_band = band_of(trail_dist[:, 0], TRAIL_BANDS)
-    older_band = band_of(trail_dist[:, 1:].min(axis=1), TRAIL_BANDS)
-    del trail, trail_dist
-    has_cands = np.diff(rows.offsets) > 0
-    row_min = np.full(len(rows.k), -1)
-    row_min[has_cands] = np.minimum.reduceat(dist, rows.offsets[:-1][has_cands])
-    min_dist = row_min[row_of]
-    rel_band = band_of(dist - min_dist, REL_BANDS)
-    local_empty = min_dist >= JUMP_DIST
-
-    for kind in range(3):
-        is_kind = rows.c_kind == kind
-        k = KINDS[kind]
-        for b in range(len(DIST_BANDS)):
-            add("distance from previous move", f"{k} at distance {band_label(DIST_BANDS, b)}", is_kind & (dist_band == b))
-        for b in range(len(AGE_BANDS)):
-            add("deducible-since age", f"{k} deducible for {band_label(AGE_BANDS, b)} moves", is_kind & (age_band == b))
-        for p in range(4):
-            add("action transition", f"{KINDS[p]} -> {k}", is_kind & (prev_kind == p))
-        for b in range(len(TRAIL_BANDS)):
-            add("return to recent work", f"{k} at distance {band_label(TRAIL_BANDS, b)} from move k-2",
-                is_kind & (k2_band == b))
-            add("return to recent work", f"{k} at distance {band_label(TRAIL_BANDS, b)} from moves k-3..k-{TRAIL_LEN + 1}",
-                is_kind & (older_band == b))
-    for lv in range(1, 4):
-        add("proof level and payoff", f"proof level {LEVELS[lv]}", rows.c_level == lv)
-    add("proof level and payoff", "chord opens log(1+cells)", np.where(rows.c_kind == 2, np.log1p(rows.c_extra), 0.0))
-    add("proof level and payoff", "flag completes a number", (rows.c_kind == 1) & (rows.c_extra > 0))
-    add("proof level and payoff", "reveal also reachable by a ready chord", (rows.c_kind == 0) & (rows.c_extra > 0))
-    for name, mask in (("right of previous", dx > 0), ("left of previous", dx < 0),
-                       ("below previous", dy > 0), ("above previous", dy < 0)):
-        add("direction and edge", name, mask)
-    add("direction and edge", "on board edge", edge)
-    add("distance from previous move", "log(1+euclidean distance)", np.log1p(np.hypot(dx, dy)))
-    for b in range(1, len(REL_BANDS)):
-        add("distance relative to nearest option", f"{band_label(REL_BANDS, b)} farther than the nearest option",
-            rel_band == b)
-    add("distance relative to nearest option", f"nearest option when nothing is within {JUMP_DIST - 1}",
-        local_empty & (rel_band == 0))
-
-    # Direction of travel: does the candidate continue the last hop or reverse it?
-    prev = rows.prev_index[row_of]
-    k2 = rows.trail[:, 0][row_of]
-    hx, hy = prev % width - k2 % width, prev // width - k2 // width
-    hop = np.hypot(hx, hy)
-    reach = np.hypot(dx, dy)
-    valid = (k2 >= 0) & (hop > 0) & (reach > 0)
-    cos = np.where(valid, (hx * dx + hy * dy) / np.where(valid, hop * reach, 1.0), 0.0)
-    far = dist >= JUMP_DIST
-    for name, mask in (("reverses the last hop", valid & (cos <= -0.5)), ("continues the last hop", valid & (cos >= 0.5))):
-        add("direction of travel", name, mask & ~far)
-        add("direction of travel", f"{name}, {JUMP_DIST}+ cells away", mask & far)
-
-    # Gaze proxy: where the cursor lingered before the previous move took
-    # effect, including areas read and left without acting.
-    # Seconds, not ms: log(1+ms) spans 0-9 and slows the fit threefold.
-    for w, label in enumerate(PREFIX_DWELL_WINDOWS):
-        dwell = np.log1p(rows.c_dwell[:, w] / 1000.0)
-        add("recent cursor dwell", f"log(1+cursor seconds around it {label})", dwell)
-        if w > 0:
-            add("recent cursor dwell", f"log(1+cursor seconds around it {label}), {JUMP_DIST}+ cells away",
-                np.where(far, dwell, 0.0))
-
-    # Frontier work density: clusters of proven moves around the candidate.
-    add("work density", "log(1+other options touching it)", np.log1p(neighbor_counts(rows, row_of, 1)))
-    add("work density", "log(1+other options two cells away)", np.log1p(neighbor_counts(rows, row_of, 2)))
-    x = np.stack([c.astype(np.float32) for c in cols], axis=1)
-    return x, names, groups, row_of
+    """Candidate features as next-move.js builds them (build-features.js
+    output), their names, the feature group of each, and row_of."""
+    out_dir = rows.data_dir / FEATURES_DIR
+    rebuild = f"rerun node build-features.js {rows.data_dir}"
+    meta = json.loads((out_dir / "features.json").read_text())
+    if meta["stepsSha256"] != file_sha256(rows.data_dir / "steps.jsonl.gz"):
+        raise ValueError(f"{out_dir} was built from another steps.jsonl.gz: {rebuild}")
+    size = meta["sizes"][rows.key]
+    prefix = out_dir / size["file"]
+    a, b = rows.c_first, rows.c_first + int(rows.offsets[-1])
+    cell = np.memmap(f"{prefix}.cell.i32", dtype=np.int32, mode="r")
+    if len(cell) != size["candidates"] or not np.array_equal(cell[a:b], rows.c_index):
+        raise ValueError(f"{prefix}: candidates do not line up with these rows: {rebuild}")
+    indptr = np.array(np.memmap(f"{prefix}.indptr.i32", dtype=np.int32, mode="r")[a:b + 1], dtype=np.int64)
+    col = np.memmap(f"{prefix}.col.i32", dtype=np.int32, mode="r")[indptr[0]:indptr[-1]]
+    val = np.memmap(f"{prefix}.val.f32", dtype=np.float32, mode="r")[indptr[0]:indptr[-1]]
+    x = np.zeros((b - a, len(meta["names"])), dtype=np.float32)
+    x[np.repeat(np.arange(b - a), np.diff(indptr)), col] = val
+    row_of = np.repeat(np.arange(len(rows.k)), np.diff(rows.offsets))
+    return x, meta["names"], meta["groups"], row_of
 
 
 def segment_softmax_loss(w: np.ndarray, x: np.ndarray, row_of: np.ndarray, offsets: np.ndarray,

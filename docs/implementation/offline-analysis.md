@@ -82,7 +82,10 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   Standard game through `NextMove.gameRows` (repo-root `next-move.js`, shared
   with the app's replay readout) into per-move candidate rows (deducible-since age, proof level, mind-map
   technique and pointer annotations, cursor at fixed leads before the
-  press, cursor dwell per candidate), and `evaluate.py` fits and scores
+  press, cursor dwell per candidate), `build-features.js` writes their
+  next-move features as `NextMove.positions` builds them (the one feature
+  definition: `evaluate.logit_features` reads it and raises on a stale or
+  misaligned matrix), and `evaluate.py` fits and scores
   next-move, live cursor-intent, and timing models on a chronological
   per-size split, with a per-feature-group ablation and deciding-group
   shares; `calibration.py` measures the reliability of the next-move
@@ -91,8 +94,8 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   `wrong-flag-chords.js` measures chord candidates resting on wrong flags;
   `training_size.py` measures held-out accuracy against the number of recent
   positions fit; `next-move-check.js` + `next_move_check.py` check the app's
-  features and fits (`next-move.js`) against `evaluate.py` and scipy on every
-  real game and raise on any mismatch.
+  fits (`next-move.js`) against scipy's on the same rows and features on
+  every real game and raise on any mismatch.
   `tests/mentation-eval-test.js` holds the row builder's known answers and
   `tests/next-move-test.js` those of `next-move.js`. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
   (baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).

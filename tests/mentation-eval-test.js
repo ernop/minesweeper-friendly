@@ -3,10 +3,15 @@
 // Known answers for analysis/mentation_eval/build-steps.js: candidate sets,
 // deducible-since ages, press-to-press gaps, no-op counting, unproven moves,
 // lead-time cursor positions, and per-candidate cursor dwell on a hand-built
-// 9x9 game.
+// 9x9 game; and build-features.js's feature matrix of those rows.
 
 const assert = require('assert');
+const { execFileSync } = require('child_process');
+const crypto = require('crypto');
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const Steps = require(path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-steps.js'));
 const NextMove = require(path.join(__dirname, '..', 'next-move.js'));
 
@@ -87,5 +92,32 @@ assert.strictEqual(guess.tier, 'guess');
 assert.strictEqual(guess.noopsBefore, 1, 'the click on a blank counts as a no-op before the move');
 assert.strictEqual(guess.gapMs, 800, 'press-to-press skips the no-op: flag rdown to the guess ldown');
 assert.strictEqual(guess.pointer, null, 'no pointer samples in its interval, no pointer annotation');
+
+// build-features.js writes NextMove.positions's matrix for the rows of
+// steps.jsonl.gz in evaluate.load order (games by endedAt, moves by k): here
+// the hand-built game twice, written later game first and moves reversed.
+const featureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'build-features-'));
+const laterGame = result.rows.map((r) => ({ ...r, endedAt: trace.endedAt + 1000 }));
+const stepsGz = zlib.gzipSync([...laterGame, ...result.rows].reverse().map((r) => JSON.stringify(r) + '\n').join(''));
+fs.writeFileSync(path.join(featureDir, 'steps.jsonl.gz'), stepsGz);
+execFileSync(process.execPath, [path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-features.js'), featureDir],
+  { stdio: 'pipe' });
+const featureOut = path.join(featureDir, 'next-move-features');
+const meta = JSON.parse(fs.readFileSync(path.join(featureOut, 'features.json'), 'utf8'));
+const expected = NextMove.positions([result.rows, laterGame], Steps.BOARDS['9x9/10@standard']);
+assert.strictEqual(meta.stepsSha256, crypto.createHash('sha256').update(stepsGz).digest('hex'));
+assert.deepStrictEqual([meta.names, meta.groups], [expected.names, expected.groups]);
+assert.deepStrictEqual(meta.sizes['9x9/10@standard'], { file: '9x9_10_standard', games: 2, positions: 6,
+  candidates: expected.candidateCount, nonzeros: expected.indptr[expected.candidateCount] });
+assert.strictEqual(meta.sizes['30x16/99@standard'].candidates, 0, 'a board size with no rows gets empty files');
+const written = (suffix, Type) => {
+  const bytes = fs.readFileSync(path.join(featureOut, '9x9_10_standard' + suffix));
+  return Array.from(new Type(bytes.buffer, bytes.byteOffset, bytes.byteLength / Type.BYTES_PER_ELEMENT));
+};
+assert.deepStrictEqual(written('.indptr.i32', Int32Array), Array.from(expected.indptr));
+assert.deepStrictEqual(written('.col.i32', Int32Array), Array.from(expected.col));
+assert.deepStrictEqual(written('.val.f32', Float32Array), Array.from(expected.val));
+assert.deepStrictEqual(written('.cell.i32', Int32Array), [...result.rows, ...laterGame].flatMap((r) => r.cands.map((c) => c[0])));
+fs.rmSync(featureDir, { recursive: true });
 
 console.log('mentation-eval-test: ok');

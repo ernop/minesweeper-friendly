@@ -136,6 +136,9 @@ candidate of every game its features equal `evaluate.py`'s bit for bit;
 fit on the same 20,000-position windows, its loss matches scipy's to within
 1e-6 (lower on Beginner), its held-out top-1 to within 0.01
 points, and its outside shares to within 0.03 points (`next_move_check.py`).
+Since then the harness reads `next-move.js`'s features
+(`build-features.js`) instead of building its own; every result above is
+unchanged.
 
 ## What a readout should do
 

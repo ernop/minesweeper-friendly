@@ -1,11 +1,11 @@
-"""Cross-check of next-move.js against the offline harness, step 2 of 2.
+"""Cross-check of next-move.js's fits against the offline harness, step 2 of 2.
 
-Compares, per board size, the features next-move-check.js wrote with
-evaluate.logit_features on every candidate, and the readout model
-NextMove.fit built with the scipy fits (evaluate.fit_logit,
-loss_cue.fit_logistic) on the same rows: the same window of recent games
-before the held-out ones, split 80/20 into logit and outside-model games.
-Raises on any mismatch beyond float32 rounding or optimizer tolerance.
+Compares, per board size, the readout model NextMove.fit built
+(next-move-check.js) with the scipy fits (evaluate.fit_logit,
+loss_cue.fit_logistic) on the same rows and features (build-features.js):
+the same window of recent games before the held-out ones, split 80/20 into
+logit and outside-model games. Raises on any mismatch beyond optimizer
+tolerance.
 
 Usage: node next-move-check.js DATA_DIR && .venv/bin/python next_move_check.py DATA_DIR
 """
@@ -24,44 +24,19 @@ from loss_cue import fit_logistic
 
 POSITION_CAP = 20000  # next-move.js NEXT_MOVE_POSITION_CAP
 LOGIT_SHARE = 0.8  # next-move.js NEXT_MOVE_LOGIT_SHARE
-FEATURE_TOLERANCE = 1e-6  # float32 rounding of log1p and division
-CHUNK = 200_000
 # Two optimizers stop at slightly different points of the same convex loss.
 LOSS_TOLERANCE = 1e-6
 PROBABILITY_TOLERANCE = 0.01
 OUTSIDE_SHARE_TOLERANCE = 0.005
 
 
-def dense_chunk(indptr: np.ndarray, col: np.ndarray, val: np.ndarray, a: int, b: int, d: int) -> np.ndarray:
-    out = np.zeros((b - a, d), dtype=np.float32)
-    lo, hi = indptr[a], indptr[b]
-    rows = np.repeat(np.arange(b - a), np.diff(indptr[a:b + 1]))
-    out[rows, col[lo:hi]] = val[lo:hi]
-    return out
-
-
 def check_key(rows: ev.Rows, check_dir: pathlib.Path) -> dict:
     slug = "".join(c if c.isalnum() else "_" for c in rows.key)
-    indptr = np.fromfile(check_dir / f"{slug}.indptr.i32", dtype=np.int32).astype(np.int64)
-    col = np.fromfile(check_dir / f"{slug}.col.i32", dtype=np.int32)
-    val = np.fromfile(check_dir / f"{slug}.val.f32", dtype=np.float32)
     model = json.loads((check_dir / f"{slug}.model.json").read_text())
 
     x, names, groups, row_of = ev.logit_features(rows)
     if model["names"] != names or model["groups"] != groups:
         raise ValueError(f"{rows.key}: feature names or groups differ")
-    if len(indptr) - 1 != x.shape[0]:
-        raise ValueError(f"{rows.key}: {len(indptr) - 1} JS candidates, {x.shape[0]} Python")
-    worst = 0.0
-    for a in range(0, x.shape[0], CHUNK):
-        b = min(a + CHUNK, x.shape[0])
-        diff = np.abs(dense_chunk(indptr, col, val, a, b, len(names)) - x[a:b])
-        bad = diff > FEATURE_TOLERANCE * np.maximum(1.0, np.abs(x[a:b]))
-        if bad.any():
-            c, j = np.argwhere(bad)[0]
-            raise ValueError(f"{rows.key}: candidate {a + c} feature {names[j]!r}: JS"
-                             f" {dense_chunk(indptr, col, val, a + c, a + c + 1, len(names))[0, j]} != Python {x[a + c, j]}")
-        worst = max(worst, float(diff.max()))
 
     test = ev.split_games(rows)
     window = ts.recent_rows(rows, ~test, POSITION_CAP)
@@ -108,7 +83,7 @@ def check_key(rows: ev.Rows, check_dir: pathlib.Path) -> dict:
     share_gap = float(np.abs(q_js - q_py).max())
     if share_gap > OUTSIDE_SHARE_TOLERANCE:
         raise ValueError(f"{rows.key}: held-out outside shares differ by up to {share_gap}")
-    return {"candidates": len(indptr) - 1, "maxFeatureDiff": worst,
+    return {"candidates": int(rows.offsets[-1]),
             "fitLoss": {"scipy": loss_py, "js": loss_js}, "maxWeightDiff": float(np.abs(w_py - w_js).max()),
             "heldOutTop1": {"scipy": float(st_py["hit"].mean()), "js": float(st_js["hit"].mean())},
             "maxTopProbabilityDiff": top_gap, "maxOutsideShareDiff": share_gap}

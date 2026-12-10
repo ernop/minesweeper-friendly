@@ -56,6 +56,13 @@ features per move. Results and findings:
    - `mind-map.js` exports only its page API, so the builder loads its
      source with `vm.runInThisContext` to reach the pure classifier and
      interval dissection without editing a shipped file.
+   Then `build-features.js` writes every candidate's 103 next-move features
+   as `NextMove.positions` builds them (`data/next-move-features/`, sparse
+   rows per board size with the steps file's sha256 and each candidate's
+   square). `evaluate.logit_features` reads that matrix and raises when it
+   was built from another `steps.jsonl.gz` or its candidates do not line up,
+   so the app's readout and every Python next-move model share one feature
+   definition.
 3. **Evaluate** (`evaluate.py`, Python venv): per board size, the latest 20%
    of games by `endedAt` are held out; everything earlier trains. Next-move
    models rank the candidate set:
@@ -102,13 +109,14 @@ python3 -m venv .venv
 .venv/bin/pip install --no-deps -r requirements.txt
 .venv/bin/python extract_idb.py <IDB_SQLITE> data
 node build-steps.js data            # ~25 s on 32 cores for 6,770 games
+node build-features.js data         # ~50 s; next-move.js features for every Python next-move model
 .venv/bin/python evaluate.py data data/results.json   # ~9 min on a busy 32-core PC, ~12 GB peak (mostly the ablation refits)
 .venv/bin/python state_terms.py data data/state-terms.json   # ~6 min, ~19 GB peak; needs analysis/state_drift
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
 .venv/bin/python training_size.py data data/training-size.json   # ~2 min; held-out accuracy vs recent positions fit
-node next-move-check.js data && .venv/bin/python next_move_check.py data   # ~1 min; app readout (next-move.js) vs this harness
+node next-move-check.js data && .venv/bin/python next_move_check.py data   # ~1 min; app readout fits (next-move.js) vs scipy
 ```
 
 `calibration.py` checks whether the next-move probabilities and per-move
