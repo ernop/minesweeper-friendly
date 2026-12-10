@@ -11,13 +11,20 @@ The earlier games split again in time: the models are fit on the first
   positions. ``withOutsideModel`` adds a logistic model, fit on the validation
   games, of the chance q that the player leaves the proven moves (candidate
   count, top probability, progress, a no-op just before, previous action),
-  and scales every candidate's probability by (1 - q). Reliability is the top candidate's probability against its hit
-  rate, in RELIABILITY_BINS equal-width bins; ECE is the move-weighted mean
-  gap. A temperature T (scores / T) is fit on the validation games by log
+  and scales every candidate's probability by (1 - q). Reliability is the top
+  candidate's probability against its hit rate, in RELIABILITY_BINS
+  equal-width bins; ECE is the move-weighted mean gap. A temperature T (scores / T) is fit on the validation games by log
   loss of the actual move and applied to the held-out games.
 - **Think time:** an INTERVAL press-gap range per move, from the validation
   games' residual quantiles of the timing model given the move, with its
   held-out coverage.
+
+``readoutModel`` per board size holds the logit weights and the outside
+model, which explain.py loads, so its per-move readout shows the
+probabilities measured here. ``checkGame`` records the outside shares of
+the latest held-out game with a proven move (``heldOutIndex`` counts from
+the end, as explain.py's GAME_INDEX does); explain.py checks itself
+against it.
 
 Usage: .venv/bin/python calibration.py DATA_DIR OUT_JSON
 """
@@ -31,12 +38,14 @@ import numpy as np
 from scipy.optimize import minimize_scalar
 
 import evaluate as ev
-from loss_cue import auc, fit_logistic, predict
+from loss_cue import auc, fit_logistic
 
 VALIDATION_FRACTION = 0.2
 RELIABILITY_BINS = 10
 INTERVAL = (0.1, 0.9)
 TEMPERATURE_BOUNDS = (0.2, 5.0)
+OUTSIDE_FEATURES = ("log(1+candidates)", "top probability", "progress", "no-op just before",
+                    "previous action 1", "previous action 2", "previous action 3")
 
 
 def softmax_stats(scores: np.ndarray, rows: ev.Rows, sel: np.ndarray, temperature: float) -> dict[str, np.ndarray]:
@@ -64,7 +73,25 @@ def outside_features(rows: ev.Rows, stats: dict[str, np.ndarray]) -> np.ndarray:
     safe = ev.WIDTHS[rows.key] * ev.HEIGHTS[rows.key] - int(rows.key.split("/")[1].split("@")[0])
     cols = [np.log1p(np.diff(rows.offsets)[r]), stats["topP"], 1 - rows.rem_safe[r] / safe, rows.noops[r] > 0]
     cols += [rows.prev_kind[r] == k for k in range(1, 4)]
-    return np.stack(cols, axis=1).astype(np.float64)
+    x = np.stack(cols, axis=1).astype(np.float64)
+    if x.shape[1] != len(OUTSIDE_FEATURES):
+        raise ValueError(f"outside features {x.shape[1]} != names {len(OUTSIDE_FEATURES)}")
+    return x
+
+
+def outside_model_json(model: tuple[np.ndarray, np.ndarray, np.ndarray]) -> dict:
+    w, mu, sd = model
+    return {"features": list(OUTSIDE_FEATURES), "intercept": float(w[0]), "coef": w[1:].tolist(),
+            "mean": mu.tolist(), "std": sd.tolist()}
+
+
+def outside_share(model: dict, x: np.ndarray) -> np.ndarray:
+    """The chance of leaving the proven moves, from the saved model, so the
+    numbers reported here and explain.py's readout share one path."""
+    if model["features"] != list(OUTSIDE_FEATURES):
+        raise ValueError("outside model was saved with other features; rerun calibration.py")
+    z = model["intercept"] + ((x - np.array(model["mean"])) / np.array(model["std"])) @ np.array(model["coef"])
+    return 1 / (1 + np.exp(-z))
 
 
 def reliability(stats: dict[str, np.ndarray], candidate_only: bool = False) -> dict:
@@ -93,7 +120,7 @@ def evaluate_key(rows: ev.Rows) -> dict:
     cut = earlier_games[int(np.floor(len(earlier_games) * (1 - VALIDATION_FRACTION)))]
     fit, validation = ~test & (rows.game < cut), ~test & (rows.game >= cut)
 
-    x, _, _, row_of = ev.logit_features(rows)
+    x, names, groups, row_of = ev.logit_features(rows)
     w = ev.fit_logit(rows, x, row_of, fit)
     scores = x.astype(np.float64) @ w
     del x
@@ -115,8 +142,12 @@ def evaluate_key(rows: ev.Rows) -> dict:
     test_stats = softmax_stats(scores, rows, test_rows, 1.0)
     val_out = np.isnan(val_stats["logPActual"]).astype(float)
     test_out = np.isnan(test_stats["logPActual"]).astype(float)
-    outside_model = fit_logistic(outside_features(rows, val_stats), val_out)
-    q = predict(outside_model, outside_features(rows, test_stats))
+    outside_model = outside_model_json(fit_logistic(outside_features(rows, val_stats), val_out))
+    q = outside_share(outside_model, outside_features(rows, test_stats))
+    # The check game: the latest held-out game with a proven move to rank.
+    held_out_games = np.unique(rows.game[test])
+    check_game = test_stats["game"].max()
+    check = test_stats["game"] == check_game
     with_outside = dict(test_stats, topP=(1 - q) * test_stats["topP"])
     out = {"games": {"fit": int(len(np.unique(rows.game[fit]))), "validation": int(len(np.unique(rows.game[validation]))),
                      "test": int(len(np.unique(rows.game[test])))},
@@ -126,7 +157,13 @@ def evaluate_key(rows: ev.Rows) -> dict:
                         "rawActualIsCandidate": reliability(softmax_stats(scores, rows, test_rows, 1.0), candidate_only=True),
                         "withOutsideModel": reliability(with_outside)},
            "outsideModel": {"heldOutShare": float(test_out.mean()), "auc": auc(q, test_out),
-                            "meanPredicted": float(q.mean())}}
+                            "meanPredicted": float(q.mean())},
+           "readoutModel": {"logitWeights": [{"feature": n, "group": g, "weight": float(v)}
+                                             for n, g, v in zip(names, groups, w)],
+                            "outside": outside_model},
+           "checkGame": {"heldOutIndex": int(np.searchsorted(held_out_games, check_game) - len(held_out_games)),
+                         "positions": int(check.sum()), "meanOutsideShare": float(q[check].mean()),
+                         "meanTopProbability": float(test_stats["topP"][check].mean())}}
 
     valid = np.isfinite(rows.gap) & (rows.gap >= ev.MIN_GAP_MS) & (rows.gap <= ev.MAX_GAP_MS)
     tx, _ = ev.timing_features(rows, True)

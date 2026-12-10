@@ -3,10 +3,17 @@
 For every move of the chosen game it prints the model's top candidates with
 their probabilities and, for each, the feature groups that make it stand out
 from the other candidates in that position (group score minus the mean over
-the position's candidates). Weights come from an ``evaluate.py`` results file,
-so the readout is the exact model that was scored there.
+the position's candidates). Below them it prints the chance that the player
+leaves the proven moves (a guess, an unproven flag, a misread); every
+candidate's probability is scaled by one minus that chance.
 
-Usage: .venv/bin/python explain.py DATA_DIR RESULTS_JSON KEY GAME_INDEX [--top N]
+The model comes from a ``calibration.py`` results file (its
+``readoutModel``), so the printed probabilities are the ones whose held-out
+reliability that study measured. On the file's ``checkGame`` (the latest
+held-out game with a proven move) the readout checks its outside shares
+against the file's record of that game.
+
+Usage: .venv/bin/python explain.py DATA_DIR CALIBRATION_JSON KEY GAME_INDEX [--top N]
   GAME_INDEX counts held-out games of KEY in time order; -1 is the latest.
 """
 
@@ -19,6 +26,7 @@ import pathlib
 
 import numpy as np
 
+import calibration as cal
 import evaluate as ev
 
 ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_extra", "c_dwell")
@@ -54,27 +62,43 @@ def cell(index: int, width: int) -> str:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("data_dir", type=pathlib.Path)
-    parser.add_argument("results", type=pathlib.Path)
+    parser.add_argument("calibration", type=pathlib.Path)
     parser.add_argument("key")
     parser.add_argument("game_index", type=int)
     parser.add_argument("--top", type=int, default=3)
     args = parser.parse_args()
 
-    weights = {d["feature"]: d["weight"] for d in json.loads(args.results.read_text())["boards"][args.key]["logitWeights"]}
+    board = json.loads(args.calibration.read_text())[args.key]
+    model = board["readoutModel"]
+    weights = {d["feature"]: d["weight"] for d in model["logitWeights"]}
     rows = ev.load(args.data_dir)[args.key]
     test_games = np.unique(rows.game[ev.split_games(rows)])
-    sub = game_rows(rows, int(test_games[args.game_index]))
+    game = int(test_games[args.game_index])
+    sub = game_rows(rows, game)
     x, names, groups, _ = ev.logit_features(sub)
     if set(names) != set(weights):
-        raise ValueError(f"{args.results} was fit on other features than evaluate.py builds now; rerun evaluate.py")
+        raise ValueError(f"{args.calibration} was fit on other features than evaluate.py builds now; rerun calibration.py")
     w = np.array([weights[n] for n in names])
     scores = x.astype(np.float64) @ w
     contrib, group_names = ev.group_contributions(x, w, groups)
     width = ev.WIDTHS[args.key]
 
+    stats = cal.softmax_stats(scores, sub, np.arange(len(sub.k)), 1.0)
+    shares = cal.outside_share(model["outside"], cal.outside_features(sub, stats))
+    outside = dict(zip(stats["row"].tolist(), shares.tolist()))
+    known = board["checkGame"]
+    if game == test_games[known["heldOutIndex"]]:
+        found = {"positions": len(shares), "meanOutsideShare": float(shares.mean()),
+                 "meanTopProbability": float(stats["topP"].mean())}
+        if found["positions"] != known["positions"] or not np.allclose(
+                [found["meanOutsideShare"], found["meanTopProbability"]],
+                [known["meanOutsideShare"], known["meanTopProbability"]], rtol=1e-9, atol=0):
+            raise ValueError(f"readout of the check game {found} != {args.calibration} {known}")
+
     ranks = ev.rank_of_target(scores, sub, np.arange(len(sub.k)))
     print(f"{args.key} held-out game {args.game_index}: {len(sub.k)} moves, "
-          f"top-1 {np.mean(ranks == 1):.0%}, top-3 {np.mean((ranks >= 1) & (ranks <= 3)):.0%}")
+          f"top-1 {np.mean(ranks == 1):.0%}, top-3 {np.mean((ranks >= 1) & (ranks <= 3)):.0%}, "
+          f"left the proven moves {np.mean(ranks[stats['row']] == 0):.0%} (expected {shares.mean():.0%})")
     for r in range(len(sub.k)):
         a, b = sub.offsets[r], sub.offsets[r + 1]
         actual = f"{ev.KINDS[sub.kind[r]]} {cell(sub.index[r], width)}"
@@ -85,14 +109,16 @@ def main() -> None:
         verdict = "not provable from the visible clues" if ranks[r] == 0 else f"ranked {ranks[r]} of {b - a}"
         print(f"\nmove {sub.k[r]}: {actual} ({ev.REGIMES[sub.regime[r]]}{gap}); {verdict}")
         seg = scores[a:b]
+        q = outside[r]
         prob = np.exp(seg - seg.max())
-        prob /= prob.sum()
+        prob *= (1 - q) / prob.sum()
         stand_out = contrib[a:b] - contrib[a:b].mean(axis=0)
         for c in np.argsort(-seg, kind="stable")[:args.top]:
             mark = "*" if c == sub.target[r] else " "
             why = sorted(range(len(group_names)), key=lambda g: -abs(stand_out[c, g]))[:GROUPS_SHOWN]
             reasons = ", ".join(f"{group_names[g]} {stand_out[c, g]:+.2f}" for g in why)
             print(f" {mark}{prob[c]:4.0%} {ev.KINDS[sub.c_kind[a + c]]:6s} {cell(sub.c_index[a + c], width):8s} {reasons}")
+        print(f" {'*' if ranks[r] == 0 else ' '}{q:4.0%} outside the proven moves")
 
 
 if __name__ == "__main__":

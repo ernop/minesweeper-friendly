@@ -77,7 +77,8 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   press, cursor dwell per candidate), and `evaluate.py` fits and scores
   next-move, live cursor-intent, and timing models on a chronological
   per-size split, with a per-feature-group ablation and deciding-group
-  shares; `explain.py` prints the per-move readout of the fitted model for
-  one held-out game. `tests/mentation-eval-test.js` holds the row builder's
+  shares; `calibration.py` measures the reliability of the next-move
+  probabilities and think-time ranges and saves the readout model;
+  `explain.py` prints that model's per-move readout for one held-out game. `tests/mentation-eval-test.js` holds the row builder's
   known answers. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
   (baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).

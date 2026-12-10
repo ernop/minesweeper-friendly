@@ -305,6 +305,570 @@
    "auc": 0.6343708861636528,
    "meanPredicted": 0.04755855440438717
   },
+  "readoutModel": {
+   "logitWeights": [
+    {
+     "feature": "reveal at distance 0",
+     "group": "distance from previous move",
+     "weight": -0.056969220624788916
+    },
+    {
+     "feature": "reveal at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.03952361946907902
+    },
+    {
+     "feature": "reveal at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.13536386504403017
+    },
+    {
+     "feature": "reveal at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.01333758889052468
+    },
+    {
+     "feature": "reveal at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.24500688718417413
+    },
+    {
+     "feature": "reveal at distance 8+",
+     "group": "distance from previous move",
+     "weight": 0.22632242752098386
+    },
+    {
+     "feature": "reveal deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -1.517920048047466
+    },
+    {
+     "feature": "reveal deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": -0.027587719419981116
+    },
+    {
+     "feature": "reveal deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.46497054086444084
+    },
+    {
+     "feature": "reveal deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.5075128280964557
+    },
+    {
+     "feature": "reveal deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": 0.6855957916221213
+    },
+    {
+     "feature": "reveal -> reveal",
+     "group": "action transition",
+     "weight": 1.3907708970226276
+    },
+    {
+     "feature": "flag -> reveal",
+     "group": "action transition",
+     "weight": -0.7926861301120544
+    },
+    {
+     "feature": "chord -> reveal",
+     "group": "action transition",
+     "weight": -0.17018629233953675
+    },
+    {
+     "feature": "unflag -> reveal",
+     "group": "action transition",
+     "weight": -0.31532708145543825
+    },
+    {
+     "feature": "reveal at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.28985962949070065
+    },
+    {
+     "feature": "reveal at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.19707283396830982
+    },
+    {
+     "feature": "reveal at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.24687394566233498
+    },
+    {
+     "feature": "reveal at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.25744887472847783
+    },
+    {
+     "feature": "reveal at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.08575626070487358
+    },
+    {
+     "feature": "reveal at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.07337910647865475
+    },
+    {
+     "feature": "reveal at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.06185107067639706
+    },
+    {
+     "feature": "reveal at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.12259397996707311
+    },
+    {
+     "feature": "reveal at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.27655485065611946
+    },
+    {
+     "feature": "reveal at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.14377773409024447
+    },
+    {
+     "feature": "flag at distance 0",
+     "group": "distance from previous move",
+     "weight": -0.28402421533998
+    },
+    {
+     "feature": "flag at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.2519776306830307
+    },
+    {
+     "feature": "flag at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.6780693664543304
+    },
+    {
+     "feature": "flag at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.13953470407067464
+    },
+    {
+     "feature": "flag at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.4625154160286026
+    },
+    {
+     "feature": "flag at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.3545044560354795
+    },
+    {
+     "feature": "flag deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -0.21446992784060517
+    },
+    {
+     "feature": "flag deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": -0.06902090262011261
+    },
+    {
+     "feature": "flag deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.24608574731940577
+    },
+    {
+     "feature": "flag deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.09325666279896114
+    },
+    {
+     "feature": "flag deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": -0.08731396585359054
+    },
+    {
+     "feature": "reveal -> flag",
+     "group": "action transition",
+     "weight": -1.589680833107481
+    },
+    {
+     "feature": "flag -> flag",
+     "group": "action transition",
+     "weight": 0.7904571328639312
+    },
+    {
+     "feature": "chord -> flag",
+     "group": "action transition",
+     "weight": 0.44856398270686354
+    },
+    {
+     "feature": "unflag -> flag",
+     "group": "action transition",
+     "weight": 0.3191973313407416
+    },
+    {
+     "feature": "flag at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.10125954642799292
+    },
+    {
+     "feature": "flag at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.09636377018819846
+    },
+    {
+     "feature": "flag at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.14165327373187256
+    },
+    {
+     "feature": "flag at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.1113566925229491
+    },
+    {
+     "feature": "flag at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.22261199761502892
+    },
+    {
+     "feature": "flag at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.14758236923204215
+    },
+    {
+     "feature": "flag at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.007445788309082494
+    },
+    {
+     "feature": "flag at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.10561148053990539
+    },
+    {
+     "feature": "flag at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.0037157753420402075
+    },
+    {
+     "feature": "flag at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.05844035255331057
+    },
+    {
+     "feature": "chord at distance 0",
+     "group": "distance from previous move",
+     "weight": -0.9797463389092358
+    },
+    {
+     "feature": "chord at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.6626504574631648
+    },
+    {
+     "feature": "chord at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.6031880968778819
+    },
+    {
+     "feature": "chord at distance 3-4",
+     "group": "distance from previous move",
+     "weight": -0.19368997498829443
+    },
+    {
+     "feature": "chord at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.15715190121236344
+    },
+    {
+     "feature": "chord at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.01635934615080974
+    },
+    {
+     "feature": "chord deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -0.46735934863716166
+    },
+    {
+     "feature": "chord deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": 0.38700195180772096
+    },
+    {
+     "feature": "chord deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.25729815303501724
+    },
+    {
+     "feature": "chord deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": -0.09751934665625459
+    },
+    {
+     "feature": "chord deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": -0.16053041646902225
+    },
+    {
+     "feature": "reveal -> chord",
+     "group": "action transition",
+     "weight": 0.1989099360848119
+    },
+    {
+     "feature": "flag -> chord",
+     "group": "action transition",
+     "weight": 0.002228997248059281
+    },
+    {
+     "feature": "chord -> chord",
+     "group": "action transition",
+     "weight": -0.27837769036735305
+    },
+    {
+     "feature": "unflag -> chord",
+     "group": "action transition",
+     "weight": -0.003870249885302936
+    },
+    {
+     "feature": "chord at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.04708158422080493
+    },
+    {
+     "feature": "chord at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.32805576465531716
+    },
+    {
+     "feature": "chord at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.2495151660877766
+    },
+    {
+     "feature": "chord at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.195904377927727
+    },
+    {
+     "feature": "chord at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.09759183777538379
+    },
+    {
+     "feature": "chord at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.057535558395112915
+    },
+    {
+     "feature": "chord at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.17926638011789678
+    },
+    {
+     "feature": "chord at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.1700133763983164
+    },
+    {
+     "feature": "chord at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.20186804644416742
+    },
+    {
+     "feature": "chord at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.37752021470940716
+    },
+    {
+     "feature": "proof level overlap",
+     "group": "proof level and payoff",
+     "weight": -0.3094334105256543
+    },
+    {
+     "feature": "proof level allNumbers",
+     "group": "proof level and payoff",
+     "weight": -0.20492210102191988
+    },
+    {
+     "feature": "proof level mineTotal",
+     "group": "proof level and payoff",
+     "weight": -1.8361577881791054
+    },
+    {
+     "feature": "chord opens log(1+cells)",
+     "group": "proof level and payoff",
+     "weight": 1.37085420241173
+    },
+    {
+     "feature": "flag completes a number",
+     "group": "proof level and payoff",
+     "weight": 0.9625765273244454
+    },
+    {
+     "feature": "reveal also reachable by a ready chord",
+     "group": "proof level and payoff",
+     "weight": -0.7121263555657568
+    },
+    {
+     "feature": "right of previous",
+     "group": "direction and edge",
+     "weight": -0.31394892109691724
+    },
+    {
+     "feature": "left of previous",
+     "group": "direction and edge",
+     "weight": -0.15108641355722854
+    },
+    {
+     "feature": "below previous",
+     "group": "direction and edge",
+     "weight": -0.2851466457490322
+    },
+    {
+     "feature": "above previous",
+     "group": "direction and edge",
+     "weight": -0.26199636770142803
+    },
+    {
+     "feature": "on board edge",
+     "group": "direction and edge",
+     "weight": -0.1561312915478437
+    },
+    {
+     "feature": "log(1+euclidean distance)",
+     "group": "distance from previous move",
+     "weight": -1.9738667311933715
+    },
+    {
+     "feature": "1 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.38376558710019104
+    },
+    {
+     "feature": "2 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.6005913349240012
+    },
+    {
+     "feature": "3-4 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.7121992923617106
+    },
+    {
+     "feature": "5+ farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.4491445480310297
+    },
+    {
+     "feature": "nearest option when nothing is within 2",
+     "group": "distance relative to nearest option",
+     "weight": 0.7589710653544948
+    },
+    {
+     "feature": "reverses the last hop",
+     "group": "direction of travel",
+     "weight": -0.009484315028154697
+    },
+    {
+     "feature": "reverses the last hop, 3+ cells away",
+     "group": "direction of travel",
+     "weight": 0.009933536534183053
+    },
+    {
+     "feature": "continues the last hop",
+     "group": "direction of travel",
+     "weight": -0.18221008902144173
+    },
+    {
+     "feature": "continues the last hop, 3+ cells away",
+     "group": "direction of travel",
+     "weight": -0.14558874136561845
+    },
+    {
+     "feature": "log(1+cursor seconds around it in the last 1 s)",
+     "group": "recent cursor dwell",
+     "weight": 0.9010388402627084
+    },
+    {
+     "feature": "log(1+cursor seconds around it 1-4 s before)",
+     "group": "recent cursor dwell",
+     "weight": -0.2710721869521916
+    },
+    {
+     "feature": "log(1+cursor seconds around it 1-4 s before), 3+ cells away",
+     "group": "recent cursor dwell",
+     "weight": 0.011545208020310341
+    },
+    {
+     "feature": "log(1+cursor seconds around it 4-15 s before)",
+     "group": "recent cursor dwell",
+     "weight": -0.43339172876256793
+    },
+    {
+     "feature": "log(1+cursor seconds around it 4-15 s before), 3+ cells away",
+     "group": "recent cursor dwell",
+     "weight": -0.08924653274046078
+    },
+    {
+     "feature": "log(1+other options touching it)",
+     "group": "work density",
+     "weight": -0.0882350303367231
+    },
+    {
+     "feature": "log(1+other options two cells away)",
+     "group": "work density",
+     "weight": -0.04789275668899521
+    }
+   ],
+   "outside": {
+    "features": [
+     "log(1+candidates)",
+     "top probability",
+     "progress",
+     "no-op just before",
+     "previous action 1",
+     "previous action 2",
+     "previous action 3"
+    ],
+    "intercept": -3.2169355590675175,
+    "coef": [
+     -0.5703238593202969,
+     -0.10521798839445698,
+     0.15295740471168764,
+     0.11244713544039729,
+     0.06712553047203161,
+     -0.25622352255577685,
+     0.0246432289950288
+    ],
+    "mean": [
+     2.458828291574515,
+     0.5420905516676421,
+     0.6781245547930066,
+     0.10010463899546565,
+     0.24415765608650156,
+     0.27415416811998605,
+     0.010812696198116497
+    ],
+    "std": [
+     0.5343238140859584,
+     0.18980257159877553,
+     0.2807686429885055,
+     0.300139467992894,
+     0.42958665605538887,
+     0.44608705453355224,
+     0.10342041287407135
+    ]
+   }
+  },
+  "checkGame": {
+   "heldOutIndex": -1,
+   "positions": 28,
+   "meanOutsideShare": 0.03198417142629888,
+   "meanTopProbability": 0.5651306845472034
+  },
   "thinkTime": {
    "interval": [
     0.1,
@@ -631,6 +1195,570 @@
    "auc": 0.6407335416728369,
    "meanPredicted": 0.0483149171040219
   },
+  "readoutModel": {
+   "logitWeights": [
+    {
+     "feature": "reveal at distance 0",
+     "group": "distance from previous move",
+     "weight": 0.06072897654223881
+    },
+    {
+     "feature": "reveal at distance 1",
+     "group": "distance from previous move",
+     "weight": -0.021205487037657716
+    },
+    {
+     "feature": "reveal at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.13568262140416856
+    },
+    {
+     "feature": "reveal at distance 3-4",
+     "group": "distance from previous move",
+     "weight": -0.005053593949770143
+    },
+    {
+     "feature": "reveal at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.2253154976277016
+    },
+    {
+     "feature": "reveal at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.17814008619092228
+    },
+    {
+     "feature": "reveal deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -1.2856057099766325
+    },
+    {
+     "feature": "reveal deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": -0.006458275352900825
+    },
+    {
+     "feature": "reveal deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.4365530216190158
+    },
+    {
+     "feature": "reveal deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.4001119859906084
+    },
+    {
+     "feature": "reveal deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": 0.2220959108602377
+    },
+    {
+     "feature": "reveal -> reveal",
+     "group": "action transition",
+     "weight": 1.2339361591457823
+    },
+    {
+     "feature": "flag -> reveal",
+     "group": "action transition",
+     "weight": -0.8762889096355241
+    },
+    {
+     "feature": "chord -> reveal",
+     "group": "action transition",
+     "weight": -0.3955874017436356
+    },
+    {
+     "feature": "unflag -> reveal",
+     "group": "action transition",
+     "weight": -0.19536291462631955
+    },
+    {
+     "feature": "reveal at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.3512858715285931
+    },
+    {
+     "feature": "reveal at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.25312834315010707
+    },
+    {
+     "feature": "reveal at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.13394921606415974
+    },
+    {
+     "feature": "reveal at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.3315618947320328
+    },
+    {
+     "feature": "reveal at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.08567772929124684
+    },
+    {
+     "feature": "reveal at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.009002857735150945
+    },
+    {
+     "feature": "reveal at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.16111468894823958
+    },
+    {
+     "feature": "reveal at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.04756906591672814
+    },
+    {
+     "feature": "reveal at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.4717457362128495
+    },
+    {
+     "feature": "reveal at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.3503028266231614
+    },
+    {
+     "feature": "flag at distance 0",
+     "group": "distance from previous move",
+     "weight": -0.4767491017844858
+    },
+    {
+     "feature": "flag at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.4147872235872698
+    },
+    {
+     "feature": "flag at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.7574443256132305
+    },
+    {
+     "feature": "flag at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.120014469546224
+    },
+    {
+     "feature": "flag at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.36537796698669256
+    },
+    {
+     "feature": "flag at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.5128535095400777
+    },
+    {
+     "feature": "flag deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -0.6713157943962087
+    },
+    {
+     "feature": "flag deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": -0.03420802447440044
+    },
+    {
+     "feature": "flag deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.27470697125362953
+    },
+    {
+     "feature": "flag deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.22997748805954377
+    },
+    {
+     "feature": "flag deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": 0.1381047999930805
+    },
+    {
+     "feature": "reveal -> flag",
+     "group": "action transition",
+     "weight": -1.5749593015664398
+    },
+    {
+     "feature": "flag -> flag",
+     "group": "action transition",
+     "weight": 0.656759607720408
+    },
+    {
+     "feature": "chord -> flag",
+     "group": "action transition",
+     "weight": 0.6828922948665808
+    },
+    {
+     "feature": "unflag -> flag",
+     "group": "action transition",
+     "weight": 0.17257283941536417
+    },
+    {
+     "feature": "flag at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.12780182948373295
+    },
+    {
+     "feature": "flag at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.1433787787279224
+    },
+    {
+     "feature": "flag at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.13464587446324805
+    },
+    {
+     "feature": "flag at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.2156886120992574
+    },
+    {
+     "feature": "flag at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.2892299209115549
+    },
+    {
+     "feature": "flag at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.18459461025153978
+    },
+    {
+     "feature": "flag at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.0824804028209104
+    },
+    {
+     "feature": "flag at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.007470728951895705
+    },
+    {
+     "feature": "flag at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.1719971793492475
+    },
+    {
+     "feature": "flag at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.16754860749233855
+    },
+    {
+     "feature": "chord at distance 0",
+     "group": "distance from previous move",
+     "weight": -0.934543911045518
+    },
+    {
+     "feature": "chord at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.6670933024943491
+    },
+    {
+     "feature": "chord at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.5818952637903588
+    },
+    {
+     "feature": "chord at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.07643402036432943
+    },
+    {
+     "feature": "chord at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.06203787501949704
+    },
+    {
+     "feature": "chord at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.03280317416003093
+    },
+    {
+     "feature": "chord deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -0.4480844950054637
+    },
+    {
+     "feature": "chord deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": 0.3788868590534476
+    },
+    {
+     "feature": "chord deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.2638547382639623
+    },
+    {
+     "feature": "chord deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.14264474913094585
+    },
+    {
+     "feature": "chord deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": -0.0412642250189863
+    },
+    {
+     "feature": "reveal -> chord",
+     "group": "action transition",
+     "weight": 0.3410231424205959
+    },
+    {
+     "feature": "flag -> chord",
+     "group": "action transition",
+     "weight": 0.21952930191492337
+    },
+    {
+     "feature": "chord -> chord",
+     "group": "action transition",
+     "weight": -0.2873048931224977
+    },
+    {
+     "feature": "unflag -> chord",
+     "group": "action transition",
+     "weight": 0.022790075210955614
+    },
+    {
+     "feature": "chord at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.07947474794512564
+    },
+    {
+     "feature": "chord at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.32385913881133965
+    },
+    {
+     "feature": "chord at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.32139053341208546
+    },
+    {
+     "feature": "chord at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.2547082487393663
+    },
+    {
+     "feature": "chord at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.2017387167314398
+    },
+    {
+     "feature": "chord at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.1355862699915313
+    },
+    {
+     "feature": "chord at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.09057569251141068
+    },
+    {
+     "feature": "chord at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.0583355092985178
+    },
+    {
+     "feature": "chord at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.21599067915327838
+    },
+    {
+     "feature": "chord at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.3597805218194687
+    },
+    {
+     "feature": "proof level overlap",
+     "group": "proof level and payoff",
+     "weight": -0.37440647651955195
+    },
+    {
+     "feature": "proof level allNumbers",
+     "group": "proof level and payoff",
+     "weight": -0.2775556456084829
+    },
+    {
+     "feature": "proof level mineTotal",
+     "group": "proof level and payoff",
+     "weight": -0.9585874522302296
+    },
+    {
+     "feature": "chord opens log(1+cells)",
+     "group": "proof level and payoff",
+     "weight": 0.9130108836364274
+    },
+    {
+     "feature": "flag completes a number",
+     "group": "proof level and payoff",
+     "weight": 0.5648062515058764
+    },
+    {
+     "feature": "reveal also reachable by a ready chord",
+     "group": "proof level and payoff",
+     "weight": -0.8494557728837413
+    },
+    {
+     "feature": "right of previous",
+     "group": "direction and edge",
+     "weight": -0.3492275015937503
+    },
+    {
+     "feature": "left of previous",
+     "group": "direction and edge",
+     "weight": -0.02653334006457927
+    },
+    {
+     "feature": "below previous",
+     "group": "direction and edge",
+     "weight": -0.17593589775447516
+    },
+    {
+     "feature": "above previous",
+     "group": "direction and edge",
+     "weight": -0.10201353765798682
+    },
+    {
+     "feature": "on board edge",
+     "group": "direction and edge",
+     "weight": -0.20073386387233277
+    },
+    {
+     "feature": "log(1+euclidean distance)",
+     "group": "distance from previous move",
+     "weight": -2.457898705747922
+    },
+    {
+     "feature": "1 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.27984660808308554
+    },
+    {
+     "feature": "2 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.3612905349649008
+    },
+    {
+     "feature": "3-4 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.5704651635970367
+    },
+    {
+     "feature": "5+ farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.7528083643717822
+    },
+    {
+     "feature": "nearest option when nothing is within 2",
+     "group": "distance relative to nearest option",
+     "weight": 0.5431996058557794
+    },
+    {
+     "feature": "reverses the last hop",
+     "group": "direction of travel",
+     "weight": 0.1288553724309651
+    },
+    {
+     "feature": "reverses the last hop, 3+ cells away",
+     "group": "direction of travel",
+     "weight": 0.04395794604000525
+    },
+    {
+     "feature": "continues the last hop",
+     "group": "direction of travel",
+     "weight": -0.12036025641377457
+    },
+    {
+     "feature": "continues the last hop, 3+ cells away",
+     "group": "direction of travel",
+     "weight": -0.2940499861151134
+    },
+    {
+     "feature": "log(1+cursor seconds around it in the last 1 s)",
+     "group": "recent cursor dwell",
+     "weight": 0.8119957026943931
+    },
+    {
+     "feature": "log(1+cursor seconds around it 1-4 s before)",
+     "group": "recent cursor dwell",
+     "weight": -0.22514806909681406
+    },
+    {
+     "feature": "log(1+cursor seconds around it 1-4 s before), 3+ cells away",
+     "group": "recent cursor dwell",
+     "weight": -0.03773521423662731
+    },
+    {
+     "feature": "log(1+cursor seconds around it 4-15 s before)",
+     "group": "recent cursor dwell",
+     "weight": -0.2610813921605009
+    },
+    {
+     "feature": "log(1+cursor seconds around it 4-15 s before), 3+ cells away",
+     "group": "recent cursor dwell",
+     "weight": -0.11327292164116345
+    },
+    {
+     "feature": "log(1+other options touching it)",
+     "group": "work density",
+     "weight": -0.43963612099592764
+    },
+    {
+     "feature": "log(1+other options two cells away)",
+     "group": "work density",
+     "weight": -0.1541841918320392
+    }
+   ],
+   "outside": {
+    "features": [
+     "log(1+candidates)",
+     "top probability",
+     "progress",
+     "no-op just before",
+     "previous action 1",
+     "previous action 2",
+     "previous action 3"
+    ],
+    "intercept": -3.1041333077013014,
+    "coef": [
+     -0.3580604780466557,
+     -0.13654127657739462,
+     0.06279952865871717,
+     0.11719920696978323,
+     0.19336934562638292,
+     -0.18050761963565398,
+     0.11777466931496641
+    ],
+    "mean": [
+     3.0051849342186814,
+     0.564164243626377,
+     0.5739381310838029,
+     0.12756553853605376,
+     0.38523945026336504,
+     0.40164678815765575,
+     0.019676696736695524
+    ],
+    "std": [
+     0.6109055745178186,
+     0.18784970284274477,
+     0.28500975867202993,
+     0.3336054134963023,
+     0.48665184292692926,
+     0.49023121659104907,
+     0.1388867320597123
+    ]
+   }
+  },
+  "checkGame": {
+   "heldOutIndex": -1,
+   "positions": 110,
+   "meanOutsideShare": 0.04672685897667211,
+   "meanTopProbability": 0.5470353982850513
+  },
   "thinkTime": {
    "interval": [
     0.1,
@@ -956,6 +2084,570 @@
    "heldOutShare": 0.04010227425649307,
    "auc": 0.6558908816538187,
    "meanPredicted": 0.044525176587179506
+  },
+  "readoutModel": {
+   "logitWeights": [
+    {
+     "feature": "reveal at distance 0",
+     "group": "distance from previous move",
+     "weight": 0.0575327598814146
+    },
+    {
+     "feature": "reveal at distance 1",
+     "group": "distance from previous move",
+     "weight": -0.2940605602659449
+    },
+    {
+     "feature": "reveal at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.1723458063758511
+    },
+    {
+     "feature": "reveal at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.24598689318841274
+    },
+    {
+     "feature": "reveal at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.4132391325130174
+    },
+    {
+     "feature": "reveal at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.18818294816828318
+    },
+    {
+     "feature": "reveal deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -1.0152315208629576
+    },
+    {
+     "feature": "reveal deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": 0.01223156543221557
+    },
+    {
+     "feature": "reveal deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.4730540390382031
+    },
+    {
+     "feature": "reveal deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.15367747218603656
+    },
+    {
+     "feature": "reveal deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": -0.04334873729471338
+    },
+    {
+     "feature": "reveal -> reveal",
+     "group": "action transition",
+     "weight": 0.6583337080833918
+    },
+    {
+     "feature": "flag -> reveal",
+     "group": "action transition",
+     "weight": -0.5550118011554965
+    },
+    {
+     "feature": "chord -> reveal",
+     "group": "action transition",
+     "weight": -0.39611491451639336
+    },
+    {
+     "feature": "unflag -> reveal",
+     "group": "action transition",
+     "weight": -0.12682417391239462
+    },
+    {
+     "feature": "reveal at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.35091236877758986
+    },
+    {
+     "feature": "reveal at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.28133600539814063
+    },
+    {
+     "feature": "reveal at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.12798335789846801
+    },
+    {
+     "feature": "reveal at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.22709945861609712
+    },
+    {
+     "feature": "reveal at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.12122142508028776
+    },
+    {
+     "feature": "reveal at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.030784227415514585
+    },
+    {
+     "feature": "reveal at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.19271304636973283
+    },
+    {
+     "feature": "reveal at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.033582181232955866
+    },
+    {
+     "feature": "reveal at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.5845784367273352
+    },
+    {
+     "feature": "reveal at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.36817858853662944
+    },
+    {
+     "feature": "flag at distance 0",
+     "group": "distance from previous move",
+     "weight": -0.5865306686386488
+    },
+    {
+     "feature": "flag at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.5907526821414394
+    },
+    {
+     "feature": "flag at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.8244084285803753
+    },
+    {
+     "feature": "flag at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.11846100148381399
+    },
+    {
+     "feature": "flag at distance 5-7",
+     "group": "distance from previous move",
+     "weight": -0.2817977049243343
+    },
+    {
+     "feature": "flag at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.5205884153029888
+    },
+    {
+     "feature": "flag deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -0.9064983418766032
+    },
+    {
+     "feature": "flag deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": 0.0063423064959846455
+    },
+    {
+     "feature": "flag deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.36885859390387127
+    },
+    {
+     "feature": "flag deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.3670415553393374
+    },
+    {
+     "feature": "flag deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": 0.30896120947679573
+    },
+    {
+     "feature": "reveal -> flag",
+     "group": "action transition",
+     "weight": -0.8698117885103868
+    },
+    {
+     "feature": "flag -> flag",
+     "group": "action transition",
+     "weight": 0.3803040657364715
+    },
+    {
+     "feature": "chord -> flag",
+     "group": "action transition",
+     "weight": 0.5917027257353731
+    },
+    {
+     "feature": "unflag -> flag",
+     "group": "action transition",
+     "weight": 0.042510320378933354
+    },
+    {
+     "feature": "flag at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.17423727641716166
+    },
+    {
+     "feature": "flag at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.19991259201452954
+    },
+    {
+     "feature": "flag at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.0005856320468251574
+    },
+    {
+     "feature": "flag at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.06492343997084431
+    },
+    {
+     "feature": "flag at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.35858148355557984
+    },
+    {
+     "feature": "flag at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.21173185903323846
+    },
+    {
+     "feature": "flag at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.14136689506868616
+    },
+    {
+     "feature": "flag at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.047208545006010606
+    },
+    {
+     "feature": "flag at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.18042014681954363
+    },
+    {
+     "feature": "flag at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.2492242327429652
+    },
+    {
+     "feature": "chord at distance 0",
+     "group": "distance from previous move",
+     "weight": -1.2150522813499667
+    },
+    {
+     "feature": "chord at distance 1",
+     "group": "distance from previous move",
+     "weight": 0.7010110609363736
+    },
+    {
+     "feature": "chord at distance 2",
+     "group": "distance from previous move",
+     "weight": 0.6372513360412737
+    },
+    {
+     "feature": "chord at distance 3-4",
+     "group": "distance from previous move",
+     "weight": 0.17549259274261694
+    },
+    {
+     "feature": "chord at distance 5-7",
+     "group": "distance from previous move",
+     "weight": 0.041335405856859776
+    },
+    {
+     "feature": "chord at distance 8+",
+     "group": "distance from previous move",
+     "weight": -0.06512625606589445
+    },
+    {
+     "feature": "chord deducible for 0 moves",
+     "group": "deducible-since age",
+     "weight": -0.44159989932294524
+    },
+    {
+     "feature": "chord deducible for 1 moves",
+     "group": "deducible-since age",
+     "weight": 0.28197140765596984
+    },
+    {
+     "feature": "chord deducible for 2-3 moves",
+     "group": "deducible-since age",
+     "weight": 0.2262086698635386
+    },
+    {
+     "feature": "chord deducible for 4-9 moves",
+     "group": "deducible-since age",
+     "weight": 0.16540725024881145
+    },
+    {
+     "feature": "chord deducible for 10+ moves",
+     "group": "deducible-since age",
+     "weight": 0.04292442971629971
+    },
+    {
+     "feature": "reveal -> chord",
+     "group": "action transition",
+     "weight": 0.21147808042706842
+    },
+    {
+     "feature": "flag -> chord",
+     "group": "action transition",
+     "weight": 0.17470773541900206
+    },
+    {
+     "feature": "chord -> chord",
+     "group": "action transition",
+     "weight": -0.1955878112184747
+    },
+    {
+     "feature": "unflag -> chord",
+     "group": "action transition",
+     "weight": 0.08431385353346102
+    },
+    {
+     "feature": "chord at distance 0 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.10128585609393664
+    },
+    {
+     "feature": "chord at distance 0 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.3502753560889932
+    },
+    {
+     "feature": "chord at distance 1 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.30611103402409995
+    },
+    {
+     "feature": "chord at distance 1 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.1883729818991161
+    },
+    {
+     "feature": "chord at distance 2 from move k-2",
+     "group": "return to recent work",
+     "weight": 0.23286078311870576
+    },
+    {
+     "feature": "chord at distance 2 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": 0.1080847906348331
+    },
+    {
+     "feature": "chord at distance 3-4 from move k-2",
+     "group": "return to recent work",
+     "weight": -0.11539557470893656
+    },
+    {
+     "feature": "chord at distance 3-4 from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.04043266141038245
+    },
+    {
+     "feature": "chord at distance 5+ from move k-2",
+     "group": "return to recent work",
+     "weight": -0.24995024036633878
+    },
+    {
+     "feature": "chord at distance 5+ from moves k-3..k-9",
+     "group": "return to recent work",
+     "weight": -0.3313886090509088
+    },
+    {
+     "feature": "proof level overlap",
+     "group": "proof level and payoff",
+     "weight": -0.4044059802352932
+    },
+    {
+     "feature": "proof level allNumbers",
+     "group": "proof level and payoff",
+     "weight": -0.4028019454558954
+    },
+    {
+     "feature": "proof level mineTotal",
+     "group": "proof level and payoff",
+     "weight": -0.30256192718928465
+    },
+    {
+     "feature": "chord opens log(1+cells)",
+     "group": "proof level and payoff",
+     "weight": 0.810667212783055
+    },
+    {
+     "feature": "flag completes a number",
+     "group": "proof level and payoff",
+     "weight": 0.2234780817835955
+    },
+    {
+     "feature": "reveal also reachable by a ready chord",
+     "group": "proof level and payoff",
+     "weight": -0.9293821255192363
+    },
+    {
+     "feature": "right of previous",
+     "group": "direction and edge",
+     "weight": -0.38907400613583537
+    },
+    {
+     "feature": "left of previous",
+     "group": "direction and edge",
+     "weight": -0.05385204860272735
+    },
+    {
+     "feature": "below previous",
+     "group": "direction and edge",
+     "weight": -0.23841524756237237
+    },
+    {
+     "feature": "above previous",
+     "group": "direction and edge",
+     "weight": -0.13363213862375367
+    },
+    {
+     "feature": "on board edge",
+     "group": "direction and edge",
+     "weight": -0.19306968754650278
+    },
+    {
+     "feature": "log(1+euclidean distance)",
+     "group": "distance from previous move",
+     "weight": -2.473325621833642
+    },
+    {
+     "feature": "1 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.2582770378959026
+    },
+    {
+     "feature": "2 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.15307625216691725
+    },
+    {
+     "feature": "3-4 farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.4880033784510357
+    },
+    {
+     "feature": "5+ farther than the nearest option",
+     "group": "distance relative to nearest option",
+     "weight": -0.8143928329193392
+    },
+    {
+     "feature": "nearest option when nothing is within 2",
+     "group": "distance relative to nearest option",
+     "weight": 0.44554878274945153
+    },
+    {
+     "feature": "reverses the last hop",
+     "group": "direction of travel",
+     "weight": 0.09629478237654834
+    },
+    {
+     "feature": "reverses the last hop, 3+ cells away",
+     "group": "direction of travel",
+     "weight": 0.0007255907306041721
+    },
+    {
+     "feature": "continues the last hop",
+     "group": "direction of travel",
+     "weight": -0.09992358467092523
+    },
+    {
+     "feature": "continues the last hop, 3+ cells away",
+     "group": "direction of travel",
+     "weight": -0.3342089645028514
+    },
+    {
+     "feature": "log(1+cursor seconds around it in the last 1 s)",
+     "group": "recent cursor dwell",
+     "weight": 0.9320891495616368
+    },
+    {
+     "feature": "log(1+cursor seconds around it 1-4 s before)",
+     "group": "recent cursor dwell",
+     "weight": -0.1735452350847969
+    },
+    {
+     "feature": "log(1+cursor seconds around it 1-4 s before), 3+ cells away",
+     "group": "recent cursor dwell",
+     "weight": -0.04972643628398425
+    },
+    {
+     "feature": "log(1+cursor seconds around it 4-15 s before)",
+     "group": "recent cursor dwell",
+     "weight": -0.19904075974514004
+    },
+    {
+     "feature": "log(1+cursor seconds around it 4-15 s before), 3+ cells away",
+     "group": "recent cursor dwell",
+     "weight": -0.12223079036550724
+    },
+    {
+     "feature": "log(1+other options touching it)",
+     "group": "work density",
+     "weight": -0.6696192491474232
+    },
+    {
+     "feature": "log(1+other options two cells away)",
+     "group": "work density",
+     "weight": -0.15942569819225633
+    }
+   ],
+   "outside": {
+    "features": [
+     "log(1+candidates)",
+     "top probability",
+     "progress",
+     "no-op just before",
+     "previous action 1",
+     "previous action 2",
+     "previous action 3"
+    ],
+    "intercept": -3.1745515140398943,
+    "coef": [
+     -0.3876713134181876,
+     -0.14302446545799294,
+     0.031859888085120046,
+     0.15941318870300494,
+     0.15599198441958467,
+     -0.25115909150271554,
+     0.06609036408647677
+    ],
+    "mean": [
+     2.8961762237279243,
+     0.5927500866707643,
+     0.4121459203939033,
+     0.14493062966915687,
+     0.4146973624028053,
+     0.4175026680896478,
+     0.017441683183412104
+    ],
+    "std": [
+     0.6584225791626019,
+     0.19312954011781275,
+     0.2725915521488177,
+     0.35203088252722703,
+     0.4926697271183625,
+     0.4931472297677399,
+     0.13091016336070832
+    ]
+   }
+  },
+  "checkGame": {
+   "heldOutIndex": -2,
+   "positions": 37,
+   "meanOutsideShare": 0.049911287934390515,
+   "meanTopProbability": 0.6343488181238183
   },
   "thinkTime": {
    "interval": [

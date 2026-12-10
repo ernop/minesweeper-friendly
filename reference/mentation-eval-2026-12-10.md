@@ -174,17 +174,20 @@ Every other group decides under 6% of right picks. What this shows:
 
 ### Per-move readout
 
-`explain.py DATA_DIR RESULTS KEY GAME_INDEX` prints every move of one
+`explain.py DATA_DIR CALIBRATION KEY GAME_INDEX` prints every move of one
 held-out game. For each move it shows:
 - the actual move and its regime and press-to-press gap;
 - its rank among the proven moves, or that the visible clues did not prove
   it;
 - the top three candidates with probabilities, each with the three feature
   groups that make it stand out from the other candidates in that position
-  (group score minus the position's mean).
+  (group score minus the position's mean);
+- the chance that the player leaves the proven moves, with every
+  candidate's probability scaled by one minus it.
 
-It uses the exact weights from a results file, and it refuses a file fit on
-different features.
+It reads the model from a `calibration.py` results file
+([model-calibration-2026-12-10.md](model-calibration-2026-12-10.md)), and
+it refuses a file fit on different features.
 
 ## Live intent: the cursor before the press
 

@@ -92,6 +92,9 @@ The 80% range's top is about 2.3 times its bottom; its median width is
   of the time overall, but detour and jump moves fall outside it far more
   often.
 
-The readout itself waits on the creator's choice of placement and model
-source (STATUS.md, summon event 23). These findings hold for any of the
-options.
+`explain.py`, the reference per-move readout, follows the first two points:
+it loads the logit weights and the leaving-the-proven-moves model that
+`calibration.py` saves, and prints the outside share below the candidates.
+Showing a readout in the app waits on the creator's choice of placement and
+model source (STATUS.md, summon event 23). These findings hold for any of
+the options.

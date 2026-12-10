@@ -102,10 +102,10 @@ python3 -m venv .venv
 .venv/bin/python extract_idb.py <IDB_SQLITE> data
 node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 .venv/bin/python evaluate.py data data/results.json   # ~9 min on a busy 32-core PC, ~12 GB peak (mostly the ablation refits)
-.venv/bin/python explain.py data data/results.json 30x16/99@standard -1   # per-move readout, latest held-out game
 .venv/bin/python state_terms.py data data/state-terms.json   # ~6 min, ~19 GB peak; needs analysis/state_drift
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
+.venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
 ```
 
 `calibration.py` checks whether the next-move probabilities and per-move
@@ -136,8 +136,13 @@ the snapshot is `state-terms-2026-12-10.json`.
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
 stand out from the other candidates in that position (cells as `c<column>
-r<row>`, 1-based; `*` marks the actual move). It reads the weights from the
-results file and refuses one fit on a different feature set.
+r<row>`, 1-based; `*` marks the actual move), then the chance of leaving the
+proven moves. It reads the model from `calibration.py`'s `readoutModel`
+(logit weights and the leaving-the-proven-moves model), so its
+probabilities are the ones whose held-out reliability that study measured,
+and it refuses a file fit on a different feature set. On the file's
+`checkGame` it recomputes that game's mean outside share and top
+probability and fails on any mismatch with the file.
 
 `--no-deps` is required: `dfindexeddb` pins `python-snappy==0.6.1`, which
 does not build on Python 3.14; `python-snappy` 0.7 (pure Python over
