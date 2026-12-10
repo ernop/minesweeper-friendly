@@ -140,7 +140,24 @@ async function ensureCoop8099() {
     await p2.focus('#coop-inroom-name');
     await p2.fill('#coop-inroom-name', '');
     await p2.type('#coop-inroom-name', 'Bo');
+    await p1.evaluate(() => {
+      window.__cell0Classes = [cellElements[0].className];
+      const obs = new MutationObserver(() => {
+        window.__cell0Classes.push(cellElements[0].className);
+      });
+      obs.observe(cellElements[0], { attributes: true, attributeFilter: ['class'] });
+      window.__cell0Observer = obs;
+    });
     await p1.locator('#board .cell').first().click();
+    await p1.waitForFunction(() => cells[0].revealed);
+    const cell0Trace = await p1.evaluate(() => {
+      window.__cell0Observer.disconnect();
+      return window.__cell0Classes;
+    });
+    assert.equal(cell0Trace[1], 'cell pressed', 'mouse down flattens cell 0');
+    assert(cell0Trace.at(-1).startsWith('cell revealed'), 'cell 0 reveals from pressed state');
+    assert(!cell0Trace.slice(1).includes('cell hidden'),
+      'releasing mouse button must not bounce cell back to hidden bevel: ' + JSON.stringify(cell0Trace));
     await p2.waitForFunction(() => revealedCount > 0 && gameState === 'playing');
     const focusedId = await p2.evaluate(() => document.activeElement && document.activeElement.id);
     assert.equal(focusedId, 'coop-inroom-name', 'name input must keep focus when teammate opens cells');

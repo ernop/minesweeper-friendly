@@ -31,6 +31,7 @@ let coopAutoJoinSingleRoom = false;
 let coopJoinedViaUrl = false;
 let coopPriorPlayMode = null;
 let coopPendingAction = null; // { type: 'create'|'join', code? }
+let coopInFlightPressQueue = [];
 let coopLobbyMessage = '';
 let coopLiveMessage = '';
 let coopLiveIsError = false;
@@ -174,6 +175,7 @@ function coopResetGameShell() {
   coopClearRestartArm();
   for (const timer of coopPulseTimers.values()) clearTimeout(timer);
   coopPulseTimers.clear();
+  coopInFlightPressQueue = [];
   coopCursors.clear();
   coopCursorLayer = null;
   clearInterval(timerInterval);
@@ -207,6 +209,45 @@ function coopResetGameShell() {
   chordGesture = false;
   pendingRightPress = null;
   pressedIndices = [];
+}
+
+function coopHoldPressedUntilReply() {
+  if (pressedIndices.length === 0) return;
+  coopInFlightPressQueue.push(pressedIndices.slice());
+  pressedIndices = [];
+}
+
+function coopCellStillPressed(index) {
+  if (pressedIndices.includes(index)) return true;
+  for (const batch of coopInFlightPressQueue) {
+    if (batch.includes(index)) return true;
+  }
+  return false;
+}
+
+function coopReleaseOneInFlightPress() {
+  if (coopInFlightPressQueue.length === 0) return;
+  const batch = coopInFlightPressQueue.shift();
+  if (gameState === 'lost') return;
+  for (const idx of batch) {
+    if (idx < cells.length && !cells[idx].revealed && !coopCellStillPressed(idx)) {
+      updateCell(idx);
+    }
+  }
+}
+
+function coopClearAllInFlightPresses(restore = true) {
+  if (coopInFlightPressQueue.length === 0) return;
+  const batches = coopInFlightPressQueue;
+  coopInFlightPressQueue = [];
+  if (!restore || gameState === 'lost') return;
+  for (const batch of batches) {
+    for (const idx of batch) {
+      if (idx < cells.length && !cells[idx].revealed && !coopCellStillPressed(idx)) {
+        updateCell(idx);
+      }
+    }
+  }
 }
 
 function coopFlashCell(index, color) {
@@ -729,6 +770,7 @@ function coopApplyPatch(patch) {
   }
 
   if (patch.finish !== null) {
+    coopClearAllInFlightPresses(true);
     const fin = patch.finish;
     coopStopTimer();
     coopClearRestartArm();
@@ -749,6 +791,8 @@ function coopApplyPatch(patch) {
     coopRoom.history.push(fin.summary);
     showGuardianAngelSurvivals(board.guardianAngelCount);
     coopRenderResults();
+  } else if (patch.actorId === coopRoom.selfId && patch.flagChange === null) {
+    coopReleaseOneInFlightPress();
   }
   coopRenderBar();
 }
@@ -1240,6 +1284,7 @@ function coopOpenWebSocket() {
     }
     if (!msg || typeof msg !== 'object') return;
     if (msg.type === 'room-state') {
+      coopClearAllInFlightPresses(false);
       coopApplyRoomState(msg.room, msg.lanUrls);
     } else if (msg.type === 'patch') {
       coopApplyPatch(msg);
@@ -1253,12 +1298,20 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'cursor') {
       coopApplyRemoteCursor(msg);
     } else if (msg.type === 'left') {
+      coopClearAllInFlightPresses(false);
       coopRoom = null;
       coopSyncBoardVisibility();
       coopRenderLobby();
     } else if (msg.type === 'noop') {
-      if (msg.reason === 'already-restarted') coopClearRestartArm();
+      if (msg.reason === 'already-restarted') {
+        coopClearRestartArm();
+      } else if (msg.reason === 'game-ended') {
+        coopClearAllInFlightPresses(gameState !== 'lost');
+      } else if (msg.reason === 'stale-start' || msg.reason === 'occupied' || msg.reason === 'chord-unavailable') {
+        coopReleaseOneInFlightPress();
+      }
     } else if (msg.type === 'error') {
+      coopClearAllInFlightPresses(true);
       if (msg.code === 'room_not_found' && coopRoom === null) {
         coopUpdateUrlCode(null);
       }
@@ -1275,12 +1328,14 @@ function coopOpenWebSocket() {
   sock.onclose = () => {
     if (sock !== coopSocket) return;
     coopSocketConnected = false;
+    coopClearAllInFlightPresses(true);
     if (coopInRoom()) coopRenderBar();
   };
 
   sock.onerror = () => {
     if (sock !== coopSocket) return;
     coopSocketConnected = false;
+    coopClearAllInFlightPresses(true);
     if (coopInRoom()) coopRenderBar();
   };
 }
@@ -1517,7 +1572,7 @@ function coopHandleMouseUp(event) {
   const cell = cells[index];
   if (chordGesture) {
     if (cell.revealed && chordTargets(index) !== null) {
-      coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq });
+      if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
     }
     return;
   }
@@ -1526,9 +1581,9 @@ function coopHandleMouseUp(event) {
     return;
   }
   if (!cell.revealed && !cell.flagged) {
-    coopSend({ type: 'reveal', index, seenSeq: coopRoom.board.seq });
+    if (coopSend({ type: 'reveal', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
   } else if (cell.revealed && chordTargets(index) !== null) {
-    coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq });
+    if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
   }
 }
 
