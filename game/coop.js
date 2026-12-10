@@ -1769,6 +1769,9 @@ function coopSendOrConnect(action) {
     return;
   }
   coopPendingAction = action;
+  if (coopSocket !== null && coopSocket.readyState === WebSocket.CONNECTING) {
+    return;
+  }
   coopOpenWebSocket();
 }
 

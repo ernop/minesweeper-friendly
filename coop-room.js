@@ -5,6 +5,7 @@
 // RNG, board generator, Guardian Angel, solver, and 3BV modules from the game.
 
 const crypto = require('node:crypto');
+if (typeof globalThis.crypto === 'undefined') globalThis.crypto = crypto.webcrypto;
 const GameRandom = require('./rng.js');
 const BoardGenerators = require('./generators.js');
 const GuardianAngel = require('./guardian-angel.js');
