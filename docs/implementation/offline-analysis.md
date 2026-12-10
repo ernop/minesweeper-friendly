@@ -46,6 +46,16 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   switch cost line under game data ([Switch cost line](../product/game-data.md#historical-tracking-and-button-switch-cost)):
   the study's model P1 over transitions as `switch-cost.js` emits them.
   `tests/switch-cost-reference.json` is its output on the synthetic fixture.
+- `analysis/solve_time/` (Node + the mentation_eval venv; see its NOTES.md)
+  is the held-out board solve-time predictor: `build-boards.js` computes
+  board features for every traced Standard win (shipped and research board
+  measures, one-/two-clue deduction coverage, a canonical
+  `GuardianAngel.proveLevels` solve counting cells per proof level and
+  forced guesses, long press gaps), and `solve_time.py` fits ridge models on
+  log solve time and log flow time with chronological and rolling-origin
+  held-out schemes, bootstrap intervals, and prediction intervals.
+  `tests/solve-time-boards-test.js` holds the builder's known answers.
+  Results: [reference/solve-time-prediction-2026-12-10.md](../../reference/solve-time-prediction-2026-12-10.md).
 - `analysis/mentation_eval/` (Node + Python venv; see its NOTES.md) is the
   held-out next-move and press-to-press timing evaluation harness:
   `extract_idb.py` reads the game's IndexedDB read-only from a Firefox

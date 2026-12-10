@@ -1,0 +1,2785 @@
+{
+ "testFraction": 0.2,
+ "split": "chronological by endedAt, per board size, traced wins only",
+ "formWindow": 20,
+ "boards": {
+  "9x9/10@standard": {
+   "wins": 719,
+   "stalls": {
+    "winsWithAStall": 0.025034770514603615,
+    "timeShareInStalls": 0.020603992039843387,
+    "logVarianceShareFromStalls": 0.12482616889023734
+   },
+   "targets": {
+    "solveTime": {
+     "holdout": {
+      "testWins": 144,
+      "models": {
+       "median": {
+        "maeMs": 1887.4444444444448,
+        "medianAbsErrorMs": 1457.0,
+        "r2Ms": -0.0001098372354686461,
+        "r2Log": -0.020176215955708843,
+        "ci95": {
+         "maeMs": [
+          1586.9810763888893,
+          2207.9796875
+         ],
+         "medianAbsErrorMs": [
+          1215.7249999999974,
+          1731.0000000000045
+         ],
+         "r2Ms": [
+          -0.03822948048301376,
+          -4.765704293008297e-06
+         ],
+         "r2Log": [
+          -0.10937698210869173,
+          -0.00011298911379594246
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 1327.9423070246694,
+        "medianAbsErrorMs": 928.5269298903277,
+        "r2Ms": 0.4375145126590747,
+        "r2Log": 0.5198292120888384,
+        "ci95": {
+         "maeMs": [
+          1101.1829431259011,
+          1587.6775655186686
+         ],
+         "medianAbsErrorMs": [
+          784.8112932576969,
+          1124.9590074850548
+         ],
+         "r2Ms": [
+          0.30099091267855344,
+          0.5763990869411784
+         ],
+         "r2Log": [
+          0.3932475959492144,
+          0.6230812030971751
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.875,
+         "medianWidthMs": 4798.655373645581
+        },
+        "alpha": 0.01,
+        "standardizedCoefficients": {
+         "log 3BV": 0.22157762990344032
+        }
+       },
+       "workload": {
+        "maeMs": 1339.2590160003565,
+        "medianAbsErrorMs": 1015.3552857540267,
+        "r2Ms": 0.42163288905246143,
+        "r2Log": 0.4964667900275753,
+        "ci95": {
+         "maeMs": [
+          1107.452150331159,
+          1607.2136711195242
+         ],
+         "medianAbsErrorMs": [
+          790.8383828536965,
+          1241.5162957940397
+         ],
+         "r2Ms": [
+          0.24276941567131607,
+          0.6063946460348362
+         ],
+         "r2Log": [
+          0.34776944756281236,
+          0.6243907723945108
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8194444444444444,
+         "medianWidthMs": 4598.206852039376
+        },
+        "alpha": 1.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.19903117764576939,
+         "log 3BV": 0.030543372555374648,
+         "log HZiNi": 0.008347280449305218
+        }
+       },
+       "board": {
+        "maeMs": 1060.6949900339648,
+        "medianAbsErrorMs": 796.6093306157691,
+        "r2Ms": 0.6061074801519747,
+        "r2Log": 0.6746113659116979,
+        "ci95": {
+         "maeMs": [
+          877.1437435091939,
+          1276.5046684069991
+         ],
+         "medianAbsErrorMs": [
+          683.1427918032596,
+          922.0583257835383
+         ],
+         "r2Ms": [
+          0.4456205818173738,
+          0.760005245868531
+         ],
+         "r2Log": [
+          0.5625112165831848,
+          0.7648758121654482
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.9236111111111112,
+         "medianWidthMs": 4178.755465752569
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log(1+openings)": 0.0515595097505843,
+         "log logic rounds": 0.0470934186848736,
+         "log ZiNi": 0.04588041078401971,
+         "log(1+safe cells first proven at overlap)": 0.03678938100929527,
+         "log HZiNi": 0.034797731599163516,
+         "log(1+forced guesses)": 0.033856059085491295,
+         "log 3BV": 0.02863511092398191,
+         "log work tree length (cells)": 0.02736443162818685,
+         "3s share": 0.022278894958639203,
+         "one-clue unsolved share": 0.021749560078610813,
+         "4+ share": 0.020922215726035233,
+         "log(1+safe cells first proven at allNumbers)": 0.015878449395489797,
+         "2s share": 0.01581877258568717,
+         "log(1+mines first proven at mineTotal)": 0.014084637880239129,
+         "first-click flood share": 0.013324567040179971,
+         "log(1+safe cells first proven at mineTotal)": 0.013179029973562005,
+         "log(1+two-clue rounds)": 0.013142746466879124,
+         "0-1 share": -0.011935723306633988,
+         "log(1+isolated safe cells)": 0.010254236936537481,
+         "largest opening share": -0.010251544213784691,
+         "zero-opening coverage": 0.006170359600553038,
+         "log(1+remaining work clusters)": 0.004459829470478672,
+         "log(1+mines first proven at overlap)": -0.0037738379034851664,
+         "largest remaining work cluster share": -0.0023479733631960095,
+         "log(1+mines first proven at allNumbers)": -0.001932916955601321,
+         "two-clue unsolved share": -0.0017421909636196689,
+         "3BV spread (cells)": 0.0002687485730870652,
+         "1s share": 2.5214216418435757e-05
+        }
+       },
+       "bv3+form": {
+        "maeMs": 1335.9997677145027,
+        "medianAbsErrorMs": 953.906092419219,
+        "r2Ms": 0.4246445674943605,
+        "r2Log": 0.5074210722055021,
+        "ci95": {
+         "maeMs": [
+          1111.819189139891,
+          1598.263199425837
+         ],
+         "medianAbsErrorMs": [
+          877.8403978815368,
+          1139.4395485025716
+         ],
+         "r2Ms": [
+          0.293843720347247,
+          0.567641688550322
+         ],
+         "r2Log": [
+          0.3879219747756629,
+          0.5978916576650175
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8958333333333334,
+         "medianWidthMs": 5240.307983805851
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.18939722566767073,
+         "recent median log ms per 3BV": 0.03715763244867426,
+         "log(1+earlier wins)": -0.0034058596134225352
+        }
+       },
+       "board+form": {
+        "maeMs": 1071.4554028060684,
+        "medianAbsErrorMs": 753.2937227918023,
+        "r2Ms": 0.5978014233722422,
+        "r2Log": 0.6640050427971679,
+        "ci95": {
+         "maeMs": [
+          885.9964493871718,
+          1303.4198294038836
+         ],
+         "medianAbsErrorMs": [
+          654.1451771009984,
+          920.8540606098359
+         ],
+         "r2Ms": [
+          0.4417343827461302,
+          0.7506217285408983
+         ],
+         "r2Log": [
+          0.5548672318902416,
+          0.7569715996919704
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.9166666666666666,
+         "medianWidthMs": 4309.177748501392
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log(1+openings)": 0.04813722158934226,
+         "log logic rounds": 0.046797180719109405,
+         "log ZiNi": 0.04612854426351978,
+         "log(1+safe cells first proven at overlap)": 0.0383385647496587,
+         "log HZiNi": 0.036276813013468925,
+         "log(1+forced guesses)": 0.03312673051149002,
+         "recent median log ms per 3BV": 0.03162482157657086,
+         "log 3BV": 0.028501997249193615,
+         "log work tree length (cells)": 0.026609120708491477,
+         "3s share": 0.02233790268556798,
+         "4+ share": 0.022003664603053225,
+         "one-clue unsolved share": 0.02116287365493164,
+         "2s share": 0.016345200255546526,
+         "log(1+safe cells first proven at allNumbers)": 0.015467254285463873,
+         "log(1+safe cells first proven at mineTotal)": 0.015278782402909046,
+         "first-click flood share": 0.014378509032489696,
+         "log(1+mines first proven at mineTotal)": 0.013899692196605681,
+         "log(1+two-clue rounds)": 0.013129980833555783,
+         "largest opening share": -0.011805264452034394,
+         "log(1+isolated safe cells)": 0.011107686405544721,
+         "0-1 share": -0.01015819509224443,
+         "zero-opening coverage": 0.006555504149137264,
+         "log(1+remaining work clusters)": 0.005065281469404404,
+         "log(1+mines first proven at overlap)": -0.004174961172461687,
+         "log(1+earlier wins)": -0.003262756788832669,
+         "largest remaining work cluster share": -0.0030654818686372863,
+         "3BV spread (cells)": -0.0026586610422564896,
+         "log(1+mines first proven at allNumbers)": -0.002294213533424936,
+         "1s share": 0.0020795349021382067,
+         "two-clue unsolved share": -0.0014498613989694397
+        }
+       }
+      }
+     },
+     "rollingOrigin": {
+      "testWins": 431,
+      "models": {
+       "median": {
+        "maeMs": 2035.3455048279584,
+        "medianAbsErrorMs": 1445.0030083502506,
+        "r2Ms": -0.008498254581940534,
+        "r2Log": -0.0029217535675898354,
+        "ci95": {
+         "maeMs": [
+          1814.4029174331663,
+          2287.765335397704
+         ],
+         "medianAbsErrorMs": [
+          1287.0022192087808,
+          1647.9977807912164
+         ],
+         "r2Ms": [
+          -0.027851963700543547,
+          9.66890484362085e-06
+         ],
+         "r2Log": [
+          -0.022739764352765757,
+          0.0006748879544048997
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 1538.3920145737948,
+        "medianAbsErrorMs": 1060.361662354032,
+        "r2Ms": 0.2806903919619633,
+        "r2Log": 0.4481300440620112,
+        "ci95": {
+         "maeMs": [
+          1330.955214532911,
+          1767.4774644113252
+         ],
+         "medianAbsErrorMs": [
+          947.1173296470847,
+          1151.570857697654
+         ],
+         "r2Ms": [
+          0.19907070463187548,
+          0.4006183218896309
+         ],
+         "r2Log": [
+          0.3640468578848879,
+          0.5257029811170074
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8654292343387471,
+         "medianWidthMs": 5206.367157109834
+        }
+       },
+       "workload": {
+        "maeMs": 1482.8254397456312,
+        "medianAbsErrorMs": 1005.9346542656986,
+        "r2Ms": 0.30760503646186255,
+        "r2Log": 0.4757845796394359,
+        "ci95": {
+         "maeMs": [
+          1282.1363249869116,
+          1699.4746920127723
+         ],
+         "medianAbsErrorMs": [
+          900.6195631892233,
+          1118.8627723250902
+         ],
+         "r2Ms": [
+          0.20776615968959672,
+          0.4545644187827571
+         ],
+         "r2Log": [
+          0.3947349877310415,
+          0.5569874656125956
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8422273781902552,
+         "medianWidthMs": 4938.283161807852
+        }
+       },
+       "board": {
+        "maeMs": 1320.314132106049,
+        "medianAbsErrorMs": 834.776668287388,
+        "r2Ms": 0.4183234944841794,
+        "r2Log": 0.587704900257007,
+        "ci95": {
+         "maeMs": [
+          1141.23642025942,
+          1531.6521078242472
+         ],
+         "medianAbsErrorMs": [
+          776.9802563318844,
+          936.6828320481175
+         ],
+         "r2Ms": [
+          0.32003240993292753,
+          0.5550667569356551
+         ],
+         "r2Log": [
+          0.5085000265493876,
+          0.6573924983223158
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.877030162412993,
+         "medianWidthMs": 4352.4029858607255
+        }
+       },
+       "bv3+form": {
+        "maeMs": 1502.2408676976868,
+        "medianAbsErrorMs": 989.5443419130534,
+        "r2Ms": 0.27855538714233163,
+        "r2Log": 0.4503545368869003,
+        "ci95": {
+         "maeMs": [
+          1300.1261327057828,
+          1741.9438323250995
+         ],
+         "medianAbsErrorMs": [
+          908.2173690235559,
+          1118.9246578943767
+         ],
+         "r2Ms": [
+          0.19571557948390472,
+          0.4043809869733258
+         ],
+         "r2Log": [
+          0.37583396037410227,
+          0.5216559955186045
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.9002320185614849,
+         "medianWidthMs": 5654.0825003479185
+        }
+       },
+       "board+form": {
+        "maeMs": 1302.4396061829561,
+        "medianAbsErrorMs": 878.7986527756184,
+        "r2Ms": 0.4236041962568,
+        "r2Log": 0.5907680346782556,
+        "ci95": {
+         "maeMs": [
+          1121.3447174606445,
+          1511.8958721047964
+         ],
+         "medianAbsErrorMs": [
+          747.8926063126,
+          972.0292294426472
+         ],
+         "r2Ms": [
+          0.3317630316963987,
+          0.5577166569951866
+         ],
+         "r2Log": [
+          0.511806642075922,
+          0.6607831438062722
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8816705336426914,
+         "medianWidthMs": 4528.073878796036
+        }
+       }
+      },
+      "ablation": {
+       "without workload": {
+        "maeMs": 1335.5187625385354,
+        "r2Log": 0.5804054779764206,
+        "maeIncreaseMs": 33.079156355579244,
+        "r2LogDrop": 0.010362556701834946
+       },
+       "without openings": {
+        "maeMs": 1316.6203764467652,
+        "r2Log": 0.5830457261839839,
+        "maeIncreaseMs": 14.180770263809109,
+        "r2LogDrop": 0.00772230849427169
+       },
+       "without work geometry": {
+        "maeMs": 1301.526791421451,
+        "r2Log": 0.5911563455544032,
+        "maeIncreaseMs": -0.9128147615051603,
+        "r2LogDrop": -0.00038831087614765725
+       },
+       "without number mix": {
+        "maeMs": 1316.8161252628536,
+        "r2Log": 0.5855160298606082,
+        "maeIncreaseMs": 14.376519079897434,
+        "r2LogDrop": 0.0052520048176473155
+       },
+       "without pattern mix": {
+        "maeMs": 1376.4992529716937,
+        "r2Log": 0.5336405887758175,
+        "maeIncreaseMs": 74.05964678873761,
+        "r2LogDrop": 0.05712744590243801
+       },
+       "without recent form": {
+        "maeMs": 1320.314132106049,
+        "r2Log": 0.587704900257007,
+        "maeIncreaseMs": 17.87452592309296,
+        "r2LogDrop": 0.0030631344212486145
+       }
+      }
+     }
+    },
+    "flowTime": {
+     "holdout": {
+      "testWins": 144,
+      "models": {
+       "median": {
+        "maeMs": 1862.3263888888885,
+        "medianAbsErrorMs": 1466.4999999999986,
+        "r2Ms": -7.310171804952859e-05,
+        "r2Log": -0.020212296686178632,
+        "ci95": {
+         "maeMs": [
+          1584.9130208333336,
+          2181.759374999999
+         ],
+         "medianAbsErrorMs": [
+          1198.9999999999918,
+          1713.999999999999
+         ],
+         "r2Ms": [
+          -0.03537144356772502,
+          -1.5249343719403475e-05
+         ],
+         "r2Log": [
+          -0.1055465905482288,
+          -9.867286848907615e-05
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 1291.1415376377283,
+        "medianAbsErrorMs": 930.692444937687,
+        "r2Ms": 0.4512005373237036,
+        "r2Log": 0.5343547529836585,
+        "ci95": {
+         "maeMs": [
+          1078.7256468735172,
+          1543.437751730135
+         ],
+         "medianAbsErrorMs": [
+          752.4481066410644,
+          1061.685514441218
+         ],
+         "r2Ms": [
+          0.3214973799918088,
+          0.5910587926074486
+         ],
+         "r2Log": [
+          0.41991240665252644,
+          0.6308785204196984
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8611111111111112,
+         "medianWidthMs": 4533.703966725768
+        },
+        "alpha": 0.01,
+        "standardizedCoefficients": {
+         "log 3BV": 0.2172340293300152
+        }
+       },
+       "workload": {
+        "maeMs": 1307.6598578989408,
+        "medianAbsErrorMs": 1029.4960977022756,
+        "r2Ms": 0.42655318849606416,
+        "r2Log": 0.5040737809882507,
+        "ci95": {
+         "maeMs": [
+          1092.799239456277,
+          1585.5258165903126
+         ],
+         "medianAbsErrorMs": [
+          748.2407391660608,
+          1180.5180097849664
+         ],
+         "r2Ms": [
+          0.23270733129549265,
+          0.6200593403166924
+         ],
+         "r2Log": [
+          0.34499443900979293,
+          0.6300026160985523
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8402777777777778,
+         "medianWidthMs": 4387.625234786014
+        },
+        "alpha": 1.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.2016481791061812,
+         "log 3BV": 0.02913573183897695,
+         "log HZiNi": 0.002641558181191643
+        }
+       },
+       "board": {
+        "maeMs": 1048.6735822728872,
+        "medianAbsErrorMs": 712.4323863627901,
+        "r2Ms": 0.5940958925321218,
+        "r2Log": 0.67108283937606,
+        "ci95": {
+         "maeMs": [
+          865.8847105352146,
+          1270.6728539095923
+         ],
+         "medianAbsErrorMs": [
+          629.1393361612414,
+          962.3629408131401
+         ],
+         "r2Ms": [
+          0.4319095568435323,
+          0.758493354795529
+         ],
+         "r2Log": [
+          0.5598523252367855,
+          0.7676405881401843
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.9027777777777778,
+         "medianWidthMs": 3831.0494273003824
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.04934581882349301,
+         "log(1+openings)": 0.04665520171819413,
+         "log logic rounds": 0.038859354569554715,
+         "log HZiNi": 0.03522405796223839,
+         "log(1+safe cells first proven at overlap)": 0.03466446109471336,
+         "log(1+forced guesses)": 0.030627646292232726,
+         "log 3BV": 0.027365835667727125,
+         "log work tree length (cells)": 0.024740073502930237,
+         "3s share": 0.023655069775556883,
+         "4+ share": 0.02229487193902704,
+         "log(1+safe cells first proven at allNumbers)": 0.018406395826792966,
+         "log(1+safe cells first proven at mineTotal)": 0.014303417767736215,
+         "0-1 share": -0.013823820993059687,
+         "log(1+two-clue rounds)": 0.013579772385034538,
+         "2s share": 0.012211562694826712,
+         "one-clue unsolved share": 0.010747058319164664,
+         "largest opening share": -0.01024976588125596,
+         "log(1+isolated safe cells)": 0.008173285344324453,
+         "first-click flood share": 0.007477285361917281,
+         "log(1+remaining work clusters)": 0.006674814596482086,
+         "1s share": 0.005815431290302229,
+         "log(1+mines first proven at mineTotal)": 0.0053855811837734075,
+         "zero-opening coverage": 0.004483580904917791,
+         "log(1+mines first proven at overlap)": -0.0042660656885318725,
+         "log(1+mines first proven at allNumbers)": -0.0031185849669978097,
+         "largest remaining work cluster share": 0.0007998125851159911,
+         "3BV spread (cells)": -0.0006063783315664152,
+         "two-clue unsolved share": 0.0004907495131208472
+        }
+       },
+       "bv3+form": {
+        "maeMs": 1296.3798000170234,
+        "medianAbsErrorMs": 961.6133439738483,
+        "r2Ms": 0.4303281863790539,
+        "r2Log": 0.5216909903941287,
+        "ci95": {
+         "maeMs": [
+          1067.9118966350882,
+          1564.2553403385498
+         ],
+         "medianAbsErrorMs": [
+          843.6565616007665,
+          1068.9262163978356
+         ],
+         "r2Ms": [
+          0.2982511721803134,
+          0.5687784928857198
+         ],
+         "r2Log": [
+          0.40717755415005846,
+          0.6145505215023189
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8611111111111112,
+         "medianWidthMs": 4763.946007638572
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.1855972168228579,
+         "recent median log ms per 3BV": 0.03309276113759542,
+         "log(1+earlier wins)": -0.00734606878853195
+        }
+       },
+       "board+form": {
+        "maeMs": 1067.6602250327778,
+        "medianAbsErrorMs": 760.1047339436814,
+        "r2Ms": 0.5839068358510707,
+        "r2Log": 0.6585296025610736,
+        "ci95": {
+         "maeMs": [
+          879.4775464144617,
+          1300.2001140774
+         ],
+         "medianAbsErrorMs": [
+          620.3399351344797,
+          938.6601835034307
+         ],
+         "r2Ms": [
+          0.4141289124576395,
+          0.7473089297610259
+         ],
+         "r2Log": [
+          0.5406937817818347,
+          0.7524606035711147
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8958333333333334,
+         "medianWidthMs": 4011.2306178647887
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.04975498619991066,
+         "log(1+openings)": 0.04356935279122835,
+         "log logic rounds": 0.038502552812060276,
+         "log HZiNi": 0.036585452906997655,
+         "log(1+safe cells first proven at overlap)": 0.036139422867466145,
+         "log(1+forced guesses)": 0.03015374454960548,
+         "recent median log ms per 3BV": 0.028172219117843202,
+         "log 3BV": 0.02715744642752888,
+         "log work tree length (cells)": 0.02425464467415846,
+         "3s share": 0.02351914463399426,
+         "4+ share": 0.02334094569654968,
+         "log(1+safe cells first proven at allNumbers)": 0.017680763217766696,
+         "log(1+safe cells first proven at mineTotal)": 0.01632075508993247,
+         "log(1+two-clue rounds)": 0.013433000122253227,
+         "2s share": 0.012680888893274116,
+         "0-1 share": -0.012305980468393709,
+         "largest opening share": -0.011361211804408225,
+         "one-clue unsolved share": 0.010255347434811631,
+         "log(1+isolated safe cells)": 0.008899280951908157,
+         "first-click flood share": 0.008540599121079417,
+         "1s share": 0.007567004852641151,
+         "log(1+remaining work clusters)": 0.007496130763866248,
+         "log(1+earlier wins)": -0.007172361766068771,
+         "log(1+mines first proven at mineTotal)": 0.005260455335846457,
+         "zero-opening coverage": 0.0050325927663141656,
+         "log(1+mines first proven at overlap)": -0.004795954791226805,
+         "log(1+mines first proven at allNumbers)": -0.0032825211258116684,
+         "3BV spread (cells)": -0.0031998395788895534,
+         "two-clue unsolved share": 0.000748695872906252,
+         "largest remaining work cluster share": 0.0004169625289163024
+        }
+       }
+      }
+     },
+     "rollingOrigin": {
+      "testWins": 431,
+      "models": {
+       "median": {
+        "maeMs": 1874.1750320117324,
+        "medianAbsErrorMs": 1418.99384766593,
+        "r2Ms": -0.0028935120949971083,
+        "r2Log": -0.007553223848925095,
+        "ci95": {
+         "maeMs": [
+          1716.4646557962915,
+          2043.0482355083557
+         ],
+         "medianAbsErrorMs": [
+          1250.0061523340619,
+          1626.4998609308368
+         ],
+         "r2Ms": [
+          -0.02047708585383043,
+          0.00079691042598623
+         ],
+         "r2Log": [
+          -0.03434894077936862,
+          0.00045923479880185576
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 1358.0762384799593,
+        "medianAbsErrorMs": 1010.9105911472834,
+        "r2Ms": 0.41446527250888965,
+        "r2Log": 0.5098241988394656,
+        "ci95": {
+         "maeMs": [
+          1233.1167283286256,
+          1494.9155851237515
+         ],
+         "medianAbsErrorMs": [
+          919.9105911472916,
+          1084.3046035795123
+         ],
+         "r2Ms": [
+          0.3410368965479449,
+          0.4861031712726114
+         ],
+         "r2Log": [
+          0.44154063366974244,
+          0.5700656536565659
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8654292343387471,
+         "medianWidthMs": 4911.336813704275
+        }
+       },
+       "workload": {
+        "maeMs": 1312.8195864732497,
+        "medianAbsErrorMs": 990.4351342111258,
+        "r2Ms": 0.44824606171674064,
+        "r2Log": 0.533145297545782,
+        "ci95": {
+         "maeMs": [
+          1184.2107105865084,
+          1452.4873929269963
+         ],
+         "medianAbsErrorMs": [
+          878.3319173842738,
+          1102.1181742611188
+         ],
+         "r2Ms": [
+          0.35724686253987814,
+          0.5312958400786885
+         ],
+         "r2Log": [
+          0.45373310665108046,
+          0.5972782684446687
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8538283062645011,
+         "medianWidthMs": 4741.8510601500475
+        }
+       },
+       "board": {
+        "maeMs": 1161.2358526060243,
+        "medianAbsErrorMs": 846.7550620165457,
+        "r2Ms": 0.5618775176596574,
+        "r2Log": 0.6384455476269948,
+        "ci95": {
+         "maeMs": [
+          1047.0968712867918,
+          1280.6288424080606
+         ],
+         "medianAbsErrorMs": [
+          727.9058518135989,
+          921.7935401751593
+         ],
+         "r2Ms": [
+          0.48444651567249253,
+          0.6338106342505878
+         ],
+         "r2Log": [
+          0.577044198480586,
+          0.6892106968424048
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8747099767981439,
+         "medianWidthMs": 4112.7146384333255
+        }
+       },
+       "bv3+form": {
+        "maeMs": 1334.2596559193314,
+        "medianAbsErrorMs": 1002.7003961830087,
+        "r2Ms": 0.40250778199195114,
+        "r2Log": 0.5047370911762903,
+        "ci95": {
+         "maeMs": [
+          1198.5062234260158,
+          1480.4536486256882
+         ],
+         "medianAbsErrorMs": [
+          879.6534209002439,
+          1068.7764296838677
+         ],
+         "r2Ms": [
+          0.33189110131811056,
+          0.47986804183554654
+         ],
+         "r2Log": [
+          0.44473358077671005,
+          0.5604211702739038
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8932714617169374,
+         "medianWidthMs": 5354.96562390162
+        }
+       },
+       "board+form": {
+        "maeMs": 1157.7951796057337,
+        "medianAbsErrorMs": 838.7223969229408,
+        "r2Ms": 0.558279959884618,
+        "r2Log": 0.634099277506522,
+        "ci95": {
+         "maeMs": [
+          1045.7211782954457,
+          1279.5228892192242
+         ],
+         "medianAbsErrorMs": [
+          781.0297816088641,
+          915.868637321455
+         ],
+         "r2Ms": [
+          0.4812821071104887,
+          0.6297612301505501
+         ],
+         "r2Log": [
+          0.5697308335574048,
+          0.6890262605664079
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.877030162412993,
+         "medianWidthMs": 4216.597951076905
+        }
+       }
+      },
+      "ablation": {
+       "without workload": {
+        "maeMs": 1186.2216681242473,
+        "r2Log": 0.6209406983243362,
+        "maeIncreaseMs": 28.42648851851368,
+        "r2LogDrop": 0.01315857918218577
+       },
+       "without openings": {
+        "maeMs": 1172.436406303917,
+        "r2Log": 0.6270085330927184,
+        "maeIncreaseMs": 14.641226698183345,
+        "r2LogDrop": 0.007090744413803529
+       },
+       "without work geometry": {
+        "maeMs": 1153.8314101198364,
+        "r2Log": 0.6357959517956371,
+        "maeIncreaseMs": -3.9637694858972736,
+        "r2LogDrop": -0.0016966742891151299
+       },
+       "without number mix": {
+        "maeMs": 1162.039290728785,
+        "r2Log": 0.6279575608712646,
+        "maeIncreaseMs": 4.244111123051425,
+        "r2LogDrop": 0.0061417166352573105
+       },
+       "without pattern mix": {
+        "maeMs": 1209.468358117061,
+        "r2Log": 0.5914599743363756,
+        "maeIncreaseMs": 51.67317851132725,
+        "r2LogDrop": 0.0426393031701463
+       },
+       "without recent form": {
+        "maeMs": 1161.2358526060243,
+        "r2Log": 0.6384455476269948,
+        "maeIncreaseMs": 3.4406730002906443,
+        "r2LogDrop": -0.004346270120472839
+       }
+      }
+     }
+    }
+   }
+  },
+  "16x16/40@standard": {
+   "wins": 825,
+   "stalls": {
+    "winsWithAStall": 0.08848484848484849,
+    "timeShareInStalls": 0.025402702847556215,
+    "logVarianceShareFromStalls": 0.3451803878734907
+   },
+   "targets": {
+    "solveTime": {
+     "holdout": {
+      "testWins": 165,
+      "models": {
+       "median": {
+        "maeMs": 4284.051465207836,
+        "medianAbsErrorMs": 3000.9824744583966,
+        "r2Ms": -1.502695442634483e-05,
+        "r2Log": -0.008316869767549528,
+        "ci95": {
+         "maeMs": [
+          3602.4211471603935,
+          5065.644360560831
+         ],
+         "medianAbsErrorMs": [
+          2398.0175255416107,
+          4033.9824744583675
+         ],
+         "r2Ms": [
+          -0.03339323451617514,
+          -4.611335099696831e-06
+         ],
+         "r2Log": [
+          -0.06973726773290345,
+          -2.4770976462601584e-05
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 3918.110951623205,
+        "medianAbsErrorMs": 2832.938421059116,
+        "r2Ms": 0.08694014070487921,
+        "r2Log": 0.12263799343872628,
+        "ci95": {
+         "maeMs": [
+          3244.0042912093245,
+          4671.9663269417815
+         ],
+         "medianAbsErrorMs": [
+          2455.160352990759,
+          3320.7330664298424
+         ],
+         "r2Ms": [
+          -0.11103757658315072,
+          0.2785933257363546
+         ],
+         "r2Log": [
+          -0.09877330810927819,
+          0.3111387561901782
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8484848484848485,
+         "medianWidthMs": 16303.049600797196
+        },
+        "alpha": 0.01,
+        "standardizedCoefficients": {
+         "log 3BV": 0.08254432746859708
+        }
+       },
+       "workload": {
+        "maeMs": 3886.9177757806806,
+        "medianAbsErrorMs": 3234.8666590053035,
+        "r2Ms": 0.1132669876265413,
+        "r2Log": 0.14702263122640513,
+        "ci95": {
+         "maeMs": [
+          3259.4395394678804,
+          4625.154416155466
+         ],
+         "medianAbsErrorMs": [
+          2555.921726661989,
+          3664.2699526897923
+         ],
+         "r2Ms": [
+          -0.11319492513472651,
+          0.3164208844494498
+         ],
+         "r2Log": [
+          -0.11161345922591266,
+          0.35122474670194215
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8545454545454545,
+         "medianWidthMs": 16503.018039600174
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.035886845259013055,
+         "log HZiNi": 0.02648284853394594,
+         "log 3BV": 0.02385785308060275
+        }
+       },
+       "board": {
+        "maeMs": 3627.2347957726997,
+        "medianAbsErrorMs": 2735.425374706949,
+        "r2Ms": 0.1816481863567876,
+        "r2Log": 0.2428810383660409,
+        "ci95": {
+         "maeMs": [
+          3007.3045291987037,
+          4360.993733589579
+         ],
+         "medianAbsErrorMs": [
+          2318.057136126321,
+          3143.432129175002
+         ],
+         "r2Ms": [
+          -0.01920489528660486,
+          0.3716666675276392
+         ],
+         "r2Log": [
+          0.02841552829188095,
+          0.4222764886612507
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8909090909090909,
+         "medianWidthMs": 15669.665311080302
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "two-clue unsolved share": 0.023682217529940694,
+         "log ZiNi": 0.02256252399022819,
+         "4+ share": 0.021815834358804836,
+         "log(1+openings)": 0.01977119331449503,
+         "log(1+safe cells first proven at overlap)": 0.0193402321602034,
+         "3s share": 0.017552410984369018,
+         "log logic rounds": 0.014175469250051228,
+         "log 3BV": 0.013099082017782766,
+         "log(1+mines first proven at overlap)": -0.012949120433099582,
+         "log(1+isolated safe cells)": 0.010124534701469248,
+         "log HZiNi": 0.009644652482155475,
+         "largest remaining work cluster share": 0.009006868129546859,
+         "log(1+safe cells first proven at allNumbers)": 0.008111288076437056,
+         "zero-opening coverage": -0.007188651841600297,
+         "log(1+mines first proven at allNumbers)": 0.007177948038572477,
+         "log work tree length (cells)": 0.007087718484325006,
+         "log(1+safe cells first proven at mineTotal)": 0.005566811134801661,
+         "log(1+two-clue rounds)": 0.005202946973957981,
+         "first-click flood share": -0.004914982000797278,
+         "log(1+remaining work clusters)": 0.00425791340267533,
+         "0-1 share": -0.00351135979325642,
+         "one-clue unsolved share": -0.0034443203569521413,
+         "log(1+mines first proven at mineTotal)": -0.002225344134439391,
+         "largest opening share": 0.0017400866673545014,
+         "1s share": 0.0017353336520579547,
+         "2s share": -0.0005925395152777787,
+         "log(1+forced guesses)": -0.0005787714266812996,
+         "3BV spread (cells)": 3.663379919225887e-05
+        }
+       },
+       "bv3+form": {
+        "maeMs": 4010.0976664668597,
+        "medianAbsErrorMs": 3107.0165707296255,
+        "r2Ms": 0.09057261544599038,
+        "r2Log": 0.11348162716677157,
+        "ci95": {
+         "maeMs": [
+          3377.367452834589,
+          4758.767071822579
+         ],
+         "medianAbsErrorMs": [
+          2680.3403581613893,
+          3587.419602310394
+         ],
+         "r2Ms": [
+          -0.08575118065101778,
+          0.2514229595403706
+         ],
+         "r2Log": [
+          -0.0797778384735529,
+          0.27240130001000873
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.896969696969697,
+         "medianWidthMs": 16837.928594714278
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.07034856117234438,
+         "recent median log ms per 3BV": 0.020496507591823514,
+         "log(1+earlier wins)": 0.006259103853418349
+        }
+       },
+       "board+form": {
+        "maeMs": 3847.9823027955267,
+        "medianAbsErrorMs": 2900.903927264102,
+        "r2Ms": 0.16025391552944002,
+        "r2Log": 0.20511118106014514,
+        "ci95": {
+         "maeMs": [
+          3245.6530073316626,
+          4542.832216923363
+         ],
+         "medianAbsErrorMs": [
+          2434.2929481330066,
+          3419.7184466298786
+         ],
+         "r2Ms": [
+          -0.041754066287525794,
+          0.34033190588117823
+         ],
+         "r2Log": [
+          -0.0031558402842229824,
+          0.37971357016430557
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.896969696969697,
+         "medianWidthMs": 16323.732033980574
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "two-clue unsolved share": 0.024172274834408675,
+         "log ZiNi": 0.02234231212517298,
+         "4+ share": 0.021283036296617847,
+         "log(1+openings)": 0.019698329432518702,
+         "recent median log ms per 3BV": 0.019129434237738708,
+         "3s share": 0.018483906577636555,
+         "log(1+safe cells first proven at overlap)": 0.018462146491928295,
+         "log logic rounds": 0.01507528162940639,
+         "log(1+mines first proven at overlap)": -0.01379368163266227,
+         "log 3BV": 0.012638040638578596,
+         "log HZiNi": 0.010125340085312549,
+         "log(1+earlier wins)": 0.009498259033507877,
+         "log(1+isolated safe cells)": 0.009446028865597806,
+         "log work tree length (cells)": 0.008720888698875839,
+         "largest remaining work cluster share": 0.008018141428452221,
+         "log(1+mines first proven at allNumbers)": 0.0077812867822219635,
+         "zero-opening coverage": -0.006565164849765559,
+         "log(1+safe cells first proven at allNumbers)": 0.006407054137630851,
+         "log(1+safe cells first proven at mineTotal)": 0.005573108120305368,
+         "log(1+two-clue rounds)": 0.004836564816548345,
+         "log(1+mines first proven at mineTotal)": -0.0047994137836859995,
+         "first-click flood share": -0.004242307073225209,
+         "log(1+remaining work clusters)": 0.003901418004833728,
+         "0-1 share": -0.0035177784735253826,
+         "one-clue unsolved share": -0.0029951527085910934,
+         "largest opening share": 0.0016007003063185524,
+         "3BV spread (cells)": -0.001380489183281364,
+         "1s share": 0.001210746348082349,
+         "2s share": -0.0006050467699445282,
+         "log(1+forced guesses)": -0.0005634019994944243
+        }
+       }
+      }
+     },
+     "rollingOrigin": {
+      "testWins": 495,
+      "models": {
+       "median": {
+        "maeMs": 4980.195657142961,
+        "medianAbsErrorMs": 3342.982474458375,
+        "r2Ms": -0.02407753258165224,
+        "r2Log": -0.013571436062619568,
+        "ci95": {
+         "maeMs": [
+          4444.983375915255,
+          5621.265933797752
+         ],
+         "medianAbsErrorMs": [
+          2947.9824744583893,
+          3748.306911698443
+         ],
+         "r2Ms": [
+          -0.04752441762452367,
+          -0.010524067512466253
+         ],
+         "r2Log": [
+          -0.02891855239098709,
+          -0.0074334245311269325
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 4558.373894878726,
+        "medianAbsErrorMs": 3033.4232586707585,
+        "r2Ms": 0.10783907779915214,
+        "r2Log": 0.15037518240899772,
+        "ci95": {
+         "maeMs": [
+          4051.1638090164065,
+          5114.383885954839
+         ],
+         "medianAbsErrorMs": [
+          2708.6867653950394,
+          3320.7330664298424
+         ],
+         "r2Ms": [
+          0.0278743359200105,
+          0.182713097842368
+         ],
+         "r2Log": [
+          0.0622977041500676,
+          0.22541954023297286
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8282828282828283,
+         "medianWidthMs": 15946.689387137205
+        }
+       },
+       "workload": {
+        "maeMs": 4545.8721627865325,
+        "medianAbsErrorMs": 3219.4658241531506,
+        "r2Ms": 0.12015493471843097,
+        "r2Log": 0.16551126994228837,
+        "ci95": {
+         "maeMs": [
+          4052.69757339993,
+          5060.926889526669
+         ],
+         "medianAbsErrorMs": [
+          2879.86184969874,
+          3568.062772196663
+         ],
+         "r2Ms": [
+          0.038073377048677304,
+          0.1945480980533917
+         ],
+         "r2Log": [
+          0.07497164159011588,
+          0.24504535973255726
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8141414141414142,
+         "medianWidthMs": 16081.198885346188
+        }
+       },
+       "board": {
+        "maeMs": 4295.019733577691,
+        "medianAbsErrorMs": 2842.576731874884,
+        "r2Ms": 0.17163717801830847,
+        "r2Log": 0.22923677273114962,
+        "ci95": {
+         "maeMs": [
+          3830.077753323392,
+          4807.540019457014
+         ],
+         "medianAbsErrorMs": [
+          2604.1057436373667,
+          3115.255448225631
+         ],
+         "r2Ms": [
+          0.08688401798654702,
+          0.24651321168467866
+         ],
+         "r2Log": [
+          0.1387437062395628,
+          0.307091314110422
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8262626262626263,
+         "medianWidthMs": 15575.6729781129
+        }
+       },
+       "bv3+form": {
+        "maeMs": 4762.83720828947,
+        "medianAbsErrorMs": 3367.4441402603625,
+        "r2Ms": 0.10218542757342985,
+        "r2Log": 0.11992197642375868,
+        "ci95": {
+         "maeMs": [
+          4275.936677755992,
+          5311.07110332609
+         ],
+         "medianAbsErrorMs": [
+          3094.5996654282935,
+          3648.836366299023
+         ],
+         "r2Ms": [
+          0.02857976142080333,
+          0.16813898970701793
+         ],
+         "r2Log": [
+          0.04177533046269888,
+          0.191173804607236
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8343434343434344,
+         "medianWidthMs": 16895.203707889883
+        }
+       },
+       "board+form": {
+        "maeMs": 4577.096366547871,
+        "medianAbsErrorMs": 3239.5155620492733,
+        "r2Ms": 0.16600723713424037,
+        "r2Log": 0.19755588422230408,
+        "ci95": {
+         "maeMs": [
+          4099.1545125649445,
+          5103.452247053857
+         ],
+         "medianAbsErrorMs": [
+          2842.833251878219,
+          3603.3451546257893
+         ],
+         "r2Ms": [
+          0.08465086903708378,
+          0.24207383697929147
+         ],
+         "r2Log": [
+          0.11277210518014615,
+          0.27768835213961474
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7919191919191919,
+         "medianWidthMs": 15885.591554880983
+        }
+       }
+      },
+      "ablation": {
+       "without workload": {
+        "maeMs": 4563.044425358533,
+        "r2Log": 0.19882320529730224,
+        "maeIncreaseMs": -14.051941189338322,
+        "r2LogDrop": -0.0012673210749981623
+       },
+       "without openings": {
+        "maeMs": 4588.642576933767,
+        "r2Log": 0.19105640390918155,
+        "maeIncreaseMs": 11.546210385895392,
+        "r2LogDrop": 0.00649948031312253
+       },
+       "without work geometry": {
+        "maeMs": 4577.338188039198,
+        "r2Log": 0.19765755111559136,
+        "maeIncreaseMs": 0.24182149132684572,
+        "r2LogDrop": -0.00010166689328727774
+       },
+       "without number mix": {
+        "maeMs": 4627.41215142191,
+        "r2Log": 0.18530302863791448,
+        "maeIncreaseMs": 50.3157848740384,
+        "r2LogDrop": 0.0122528555843896
+       },
+       "without pattern mix": {
+        "maeMs": 4658.872467201237,
+        "r2Log": 0.17196150976278046,
+        "maeIncreaseMs": 81.77610065336557,
+        "r2LogDrop": 0.025594374459523617
+       },
+       "without recent form": {
+        "maeMs": 4295.019733577691,
+        "r2Log": 0.22923677273114962,
+        "maeIncreaseMs": -282.07663297018007,
+        "r2LogDrop": -0.03168088850884554
+       }
+      }
+     }
+    },
+    "flowTime": {
+     "holdout": {
+      "testWins": 165,
+      "models": {
+       "median": {
+        "maeMs": 3800.6333326592885,
+        "medianAbsErrorMs": 2893.4999964123563,
+        "r2Ms": -0.007092873249133325,
+        "r2Log": -0.02498485264444561,
+        "ci95": {
+         "maeMs": [
+          3312.1760598548285,
+          4283.2725752542165
+         ],
+         "medianAbsErrorMs": [
+          2367.4999964123563,
+          3877.499996412349
+         ],
+         "r2Ms": [
+          -0.06676175005336321,
+          -3.126677867054141e-05
+         ],
+         "r2Log": [
+          -0.10543595326938877,
+          -0.00041791397653659926
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 3172.6818077035487,
+        "medianAbsErrorMs": 2596.025903464404,
+        "r2Ms": 0.2848204571007331,
+        "r2Log": 0.3048705524960733,
+        "ci95": {
+         "maeMs": [
+          2773.7521681838357,
+          3631.529178593283
+         ],
+         "medianAbsErrorMs": [
+          2219.632388946491,
+          2943.1533264583195
+         ],
+         "r2Ms": [
+          0.1505313171797422,
+          0.3920988363602334
+         ],
+         "r2Log": [
+          0.16202814739243895,
+          0.4153304737589412
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8848484848484849,
+         "medianWidthMs": 13047.833690633557
+        },
+        "alpha": 0.01,
+        "standardizedCoefficients": {
+         "log 3BV": 0.08104299055272865
+        }
+       },
+       "workload": {
+        "maeMs": 3122.6170628242303,
+        "medianAbsErrorMs": 2762.754652058975,
+        "r2Ms": 0.3270084843942467,
+        "r2Log": 0.34307727095059926,
+        "ci95": {
+         "maeMs": [
+          2731.6468177628158,
+          3537.2708242003782
+         ],
+         "medianAbsErrorMs": [
+          2314.253773695884,
+          3051.9365494588237
+         ],
+         "r2Ms": [
+          0.1896400722852614,
+          0.4283710604684213
+         ],
+         "r2Log": [
+          0.19701394875737852,
+          0.44839482925410123
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8727272727272727,
+         "medianWidthMs": 13251.242293514388
+        },
+        "alpha": 10.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.04476422478835679,
+         "log HZiNi": 0.023874076894631717,
+         "log 3BV": 0.020106360933000736
+        }
+       },
+       "board": {
+        "maeMs": 2865.2459805109997,
+        "medianAbsErrorMs": 2412.6178603934823,
+        "r2Ms": 0.4149444962683959,
+        "r2Log": 0.44247281842337227,
+        "ci95": {
+         "maeMs": [
+          2506.5910083046524,
+          3270.777902116956
+         ],
+         "medianAbsErrorMs": [
+          2157.492419461865,
+          2699.8219830349553
+         ],
+         "r2Ms": [
+          0.3104328805623214,
+          0.5056613879076468
+         ],
+         "r2Log": [
+          0.3300707525068613,
+          0.5336674464177369
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8909090909090909,
+         "medianWidthMs": 12341.961639139932
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.020239890578904657,
+         "log(1+safe cells first proven at overlap)": 0.01714487709026078,
+         "log(1+openings)": 0.01673650628636095,
+         "two-clue unsolved share": 0.016713023621764102,
+         "log logic rounds": 0.015589280469905707,
+         "4+ share": 0.014683510397859123,
+         "3s share": 0.012798482388662241,
+         "log 3BV": 0.012382704654335747,
+         "log HZiNi": 0.011628244979288084,
+         "log work tree length (cells)": 0.010673390138606069,
+         "log(1+isolated safe cells)": 0.009558165572886766,
+         "log(1+mines first proven at overlap)": -0.008246597051616983,
+         "log(1+safe cells first proven at mineTotal)": 0.006190816757686779,
+         "zero-opening coverage": -0.005333009671237886,
+         "log(1+safe cells first proven at allNumbers)": 0.005155691129769576,
+         "largest remaining work cluster share": 0.005120072194491845,
+         "log(1+remaining work clusters)": 0.00510530360246503,
+         "log(1+mines first proven at allNumbers)": 0.0044595585244887265,
+         "0-1 share": -0.0033252872840862716,
+         "log(1+two-clue rounds)": 0.0029460100300731933,
+         "1s share": 0.001417800226239418,
+         "first-click flood share": 0.0013822317209111125,
+         "3BV spread (cells)": -0.0007551659797632902,
+         "2s share": 0.0006756671188616944,
+         "log(1+mines first proven at mineTotal)": -0.000569288398385213,
+         "one-clue unsolved share": 0.0002027957173243901,
+         "largest opening share": 0.0001007787567353933,
+         "log(1+forced guesses)": 4.615902711569306e-05
+        }
+       },
+       "bv3+form": {
+        "maeMs": 3163.9351664271458,
+        "medianAbsErrorMs": 2654.8542477993396,
+        "r2Ms": 0.2877639725486021,
+        "r2Log": 0.30724776131803777,
+        "ci95": {
+         "maeMs": [
+          2743.2298082676166,
+          3593.2405532511625
+         ],
+         "medianAbsErrorMs": [
+          2259.5239462092723,
+          2946.4968671163188
+         ],
+         "r2Ms": [
+          0.16216782290808268,
+          0.38719205826909625
+         ],
+         "r2Log": [
+          0.17649579747284738,
+          0.4105744519577197
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.896969696969697,
+         "medianWidthMs": 13225.241270110237
+        },
+        "alpha": 10.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.0783797580698375,
+         "recent median log ms per 3BV": 0.016658900586687272,
+         "log(1+earlier wins)": 0.0013985615979087785
+        }
+       },
+       "board+form": {
+        "maeMs": 2929.4462197617795,
+        "medianAbsErrorMs": 2542.4314076246046,
+        "r2Ms": 0.4068873048309056,
+        "r2Log": 0.42982821990270215,
+        "ci95": {
+         "maeMs": [
+          2561.123425312314,
+          3312.4848541170613
+         ],
+         "medianAbsErrorMs": [
+          2180.266824520557,
+          2828.571482367628
+         ],
+         "r2Ms": [
+          0.30036411509660027,
+          0.4999476332539459
+         ],
+         "r2Log": [
+          0.31730324977831337,
+          0.5244564490337514
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8909090909090909,
+         "medianWidthMs": 12535.625982036028
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log ZiNi": 0.020208884642485717,
+         "two-clue unsolved share": 0.016856676706944212,
+         "log(1+openings)": 0.01663672702094049,
+         "log(1+safe cells first proven at overlap)": 0.016447948745421128,
+         "log logic rounds": 0.016076499845759852,
+         "4+ share": 0.014329033932078508,
+         "recent median log ms per 3BV": 0.013826306934384375,
+         "3s share": 0.013476068484246508,
+         "log 3BV": 0.012046546579746652,
+         "log HZiNi": 0.011915468710866732,
+         "log work tree length (cells)": 0.011791190593143742,
+         "log(1+isolated safe cells)": 0.009089997931493562,
+         "log(1+mines first proven at overlap)": -0.008777074627790656,
+         "log(1+safe cells first proven at mineTotal)": 0.005967627778137826,
+         "log(1+mines first proven at allNumbers)": 0.005077093204093838,
+         "zero-opening coverage": -0.0048732351937646684,
+         "log(1+remaining work clusters)": 0.004720922862548101,
+         "largest remaining work cluster share": 0.004464391441928162,
+         "log(1+earlier wins)": 0.00408366746561581,
+         "log(1+safe cells first proven at allNumbers)": 0.003929337666741878,
+         "0-1 share": -0.003150902377287872,
+         "log(1+two-clue rounds)": 0.002717332175095656,
+         "log(1+mines first proven at mineTotal)": -0.0021578022298899533,
+         "first-click flood share": 0.001801550532429821,
+         "3BV spread (cells)": -0.0016381741025172478,
+         "1s share": 0.0009117840412161243,
+         "2s share": 0.0005809709767067432,
+         "one-clue unsolved share": 0.0005218539144415555,
+         "log(1+forced guesses)": 0.00010657177547087508,
+         "largest opening share": -1.5318529320523994e-05
+        }
+       }
+      }
+     },
+     "rollingOrigin": {
+      "testWins": 495,
+      "models": {
+       "median": {
+        "maeMs": 4089.4937597605694,
+        "medianAbsErrorMs": 3162.0000000000146,
+        "r2Ms": -0.010748619046783814,
+        "r2Log": -0.012216676008657501,
+        "ci95": {
+         "maeMs": [
+          3769.564537862399,
+          4415.25594006841
+         ],
+         "medianAbsErrorMs": [
+          2792.999999999978,
+          3548.9999999999927
+         ],
+         "r2Ms": [
+          -0.024056034240074926,
+          -0.005987427542354015
+         ],
+         "r2Log": [
+          -0.028458799211484576,
+          -0.0067684555480503695
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 3540.05319910958,
+        "medianAbsErrorMs": 2755.8351403571723,
+        "r2Ms": 0.2330952463533973,
+        "r2Log": 0.25483157506877063,
+        "ci95": {
+         "maeMs": [
+          3248.095141673347,
+          3834.2878240255322
+         ],
+         "medianAbsErrorMs": [
+          2511.4781631316946,
+          2991.8937646519917
+         ],
+         "r2Ms": [
+          0.1542491192141005,
+          0.2988506761220561
+         ],
+         "r2Log": [
+          0.175236919736086,
+          0.32103160676873554
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8484848484848485,
+         "medianWidthMs": 13139.63300251697
+        }
+       },
+       "workload": {
+        "maeMs": 3522.9140373910486,
+        "medianAbsErrorMs": 2828.217140243072,
+        "r2Ms": 0.2555504643735972,
+        "r2Log": 0.28183002446951055,
+        "ci95": {
+         "maeMs": [
+          3255.920943828139,
+          3803.354203785929
+         ],
+         "medianAbsErrorMs": [
+          2669.026612465983,
+          3075.3912924025863
+         ],
+         "r2Ms": [
+          0.17371681767680033,
+          0.32300363553230127
+         ],
+         "r2Log": [
+          0.19953357200204877,
+          0.3481734373121997
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8242424242424242,
+         "medianWidthMs": 12961.872428888204
+        }
+       },
+       "board": {
+        "maeMs": 3286.468182254593,
+        "medianAbsErrorMs": 2566.5077136266664,
+        "r2Ms": 0.31940350959720887,
+        "r2Log": 0.34798757672530956,
+        "ci95": {
+         "maeMs": [
+          3030.1782787487964,
+          3558.2918639611066
+         ],
+         "medianAbsErrorMs": [
+          2292.622670355071,
+          2829.5150989616486
+         ],
+         "r2Ms": [
+          0.24225404363511507,
+          0.38676958650078225
+         ],
+         "r2Log": [
+          0.27252262138185873,
+          0.413800824052102
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8262626262626263,
+         "medianWidthMs": 12139.94311393482
+        }
+       },
+       "bv3+form": {
+        "maeMs": 3557.8932768030345,
+        "medianAbsErrorMs": 2731.145957766086,
+        "r2Ms": 0.21485509074849074,
+        "r2Log": 0.23386603963295804,
+        "ci95": {
+         "maeMs": [
+          3284.9926533207913,
+          3844.2289268431578
+         ],
+         "medianAbsErrorMs": [
+          2623.710638148914,
+          2956.5961314738597
+         ],
+         "r2Ms": [
+          0.12884146825455978,
+          0.2883910527813279
+         ],
+         "r2Log": [
+          0.14869675989537862,
+          0.3078006275703904
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8525252525252526,
+         "medianWidthMs": 13248.573020106527
+        }
+       },
+       "board+form": {
+        "maeMs": 3367.5376735330888,
+        "medianAbsErrorMs": 2611.431712528043,
+        "r2Ms": 0.30248785559668645,
+        "r2Log": 0.3248539822013733,
+        "ci95": {
+         "maeMs": [
+          3104.934696834124,
+          3632.2151766583443
+         ],
+         "medianAbsErrorMs": [
+          2375.5765916830205,
+          2920.964806758784
+         ],
+         "r2Ms": [
+          0.2203255285983397,
+          0.37494930943622223
+         ],
+         "r2Log": [
+          0.24543520627418194,
+          0.3933173190195748
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8222222222222222,
+         "medianWidthMs": 12236.846904439182
+        }
+       }
+      },
+      "ablation": {
+       "without workload": {
+        "maeMs": 3348.808340534251,
+        "r2Log": 0.3202436594069993,
+        "maeIncreaseMs": -18.72933299883789,
+        "r2LogDrop": 0.004610322794374011
+       },
+       "without openings": {
+        "maeMs": 3383.261821553667,
+        "r2Log": 0.3182067402454768,
+        "maeIncreaseMs": 15.724148020578014,
+        "r2LogDrop": 0.006647241955896499
+       },
+       "without work geometry": {
+        "maeMs": 3358.1709721057036,
+        "r2Log": 0.3275041962644828,
+        "maeIncreaseMs": -9.366701427385124,
+        "r2LogDrop": -0.0026502140631095017
+       },
+       "without number mix": {
+        "maeMs": 3391.7549116200557,
+        "r2Log": 0.3156325822948932,
+        "maeIncreaseMs": 24.217238086966972,
+        "r2LogDrop": 0.009221399906480077
+       },
+       "without pattern mix": {
+        "maeMs": 3438.6505213490273,
+        "r2Log": 0.29433046650395156,
+        "maeIncreaseMs": 71.1128478159385,
+        "r2LogDrop": 0.030523515697421733
+       },
+       "without recent form": {
+        "maeMs": 3286.468182254593,
+        "r2Log": 0.34798757672530956,
+        "maeIncreaseMs": -81.06949127849566,
+        "r2LogDrop": -0.023133594523936263
+       }
+      }
+     }
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "wins": 306,
+   "stalls": {
+    "winsWithAStall": 0.3627450980392157,
+    "timeShareInStalls": 0.07400349269773111,
+    "logVarianceShareFromStalls": 0.7500300279314873
+   },
+   "targets": {
+    "solveTime": {
+     "holdout": {
+      "testWins": 62,
+      "models": {
+       "median": {
+        "maeMs": 14648.404439402957,
+        "medianAbsErrorMs": 6131.4999999999345,
+        "r2Ms": -0.07000141235877444,
+        "r2Log": -0.050153811777476465,
+        "ci95": {
+         "maeMs": [
+          8750.387418124797,
+          21436.312437382643
+         ],
+         "medianAbsErrorMs": [
+          4771.7624595028,
+          7798.512540497235
+         ],
+         "r2Ms": [
+          -0.17415568199611034,
+          -0.004605483450212418
+         ],
+         "r2Log": [
+          -0.16115349728100023,
+          -0.0007020796412272139
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 15000.59147038862,
+        "medianAbsErrorMs": 7276.255259012032,
+        "r2Ms": 0.0009268868194880486,
+        "r2Log": 0.03050758782338081,
+        "ci95": {
+         "maeMs": [
+          9572.937976522637,
+          21748.23926846141
+         ],
+         "medianAbsErrorMs": [
+          5776.628853538932,
+          9958.824541178212
+         ],
+         "r2Ms": [
+          -0.09380668077526957,
+          0.05240953945407091
+         ],
+         "r2Log": [
+          -0.06478190772847751,
+          0.0749216201607743
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7258064516129032,
+         "medianWidthMs": 36249.24600629984
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.019040041127316342
+        }
+       },
+       "workload": {
+        "maeMs": 14840.076670957922,
+        "medianAbsErrorMs": 7079.556596530754,
+        "r2Ms": -0.0019999744294683097,
+        "r2Log": 0.029485486305294017,
+        "ci95": {
+         "maeMs": [
+          9521.668135431142,
+          21513.974190801786
+         ],
+         "medianAbsErrorMs": [
+          5406.679699087013,
+          10514.548525394865
+         ],
+         "r2Ms": [
+          -0.1074949883114411,
+          0.07324372454788573
+         ],
+         "r2Log": [
+          -0.07574502169815713,
+          0.09866341009123827
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7419354838709677,
+         "medianWidthMs": 36107.55537748928
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log HZiNi": 0.014473974903906978,
+         "log ZiNi": 0.009331418939670941,
+         "log 3BV": 0.0040434612364182426
+        }
+       },
+       "board": {
+        "maeMs": 13908.829424188418,
+        "medianAbsErrorMs": 6000.760900491812,
+        "r2Ms": 0.014356371530278134,
+        "r2Log": 0.06294378518595578,
+        "ci95": {
+         "maeMs": [
+          8536.63582160153,
+          20639.575198064842
+         ],
+         "medianAbsErrorMs": [
+          4796.684296335654,
+          8011.013099065196
+         ],
+         "r2Ms": [
+          -0.1341662958096624,
+          0.18020596315566298
+         ],
+         "r2Log": [
+          -0.1256444978371222,
+          0.24366111144470132
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7580645161290323,
+         "medianWidthMs": 26510.197411905065
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log(1+mines first proven at allNumbers)": 0.02938917305581875,
+         "3BV spread (cells)": 0.02468028313882523,
+         "two-clue unsolved share": 0.02282764804042048,
+         "log(1+safe cells first proven at overlap)": 0.01852482961235254,
+         "log logic rounds": 0.018376281629112246,
+         "log(1+safe cells first proven at mineTotal)": 0.015854660493050895,
+         "0-1 share": 0.013995415408212128,
+         "1s share": -0.013867851738375637,
+         "largest remaining work cluster share": 0.010696233926995643,
+         "largest opening share": 0.010308907264357448,
+         "log(1+remaining work clusters)": -0.008753132889137826,
+         "3s share": 0.00796394613922374,
+         "log(1+safe cells first proven at allNumbers)": 0.006634212072014774,
+         "log HZiNi": 0.006505335788746406,
+         "log ZiNi": 0.006051329200454294,
+         "log(1+openings)": 0.00440484168618842,
+         "log work tree length (cells)": 0.004192526977582355,
+         "one-clue unsolved share": 0.003511134955174081,
+         "log 3BV": 0.0033297778756214325,
+         "log(1+two-clue rounds)": -0.0032890446273564585,
+         "log(1+isolated safe cells)": 0.003192745725186836,
+         "log(1+forced guesses)": 0.0022543930008406435,
+         "log(1+mines first proven at mineTotal)": 0.0018732983591606652,
+         "4+ share": 0.0013790501065111295,
+         "log(1+mines first proven at overlap)": -0.001374982452204369,
+         "2s share": 0.00134258536841288,
+         "zero-opening coverage": -0.0012528467552317588,
+         "first-click flood share": -0.0012206126334896091
+        }
+       },
+       "bv3+form": {
+        "maeMs": 15178.136425038934,
+        "medianAbsErrorMs": 7723.763668208703,
+        "r2Ms": 0.03639788347081507,
+        "r2Log": 0.06584059285560495,
+        "ci95": {
+         "maeMs": [
+          9901.150611618841,
+          21548.659010280153
+         ],
+         "medianAbsErrorMs": [
+          5703.637412368742,
+          11221.375889904622
+         ],
+         "r2Ms": [
+          -0.051279353858113,
+          0.0775760449460258
+         ],
+         "r2Log": [
+          -0.04646498998437584,
+          0.10059949143594855
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7580645161290323,
+         "medianWidthMs": 37578.63335318488
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.01878139640401445,
+         "recent median log ms per 3BV": 0.01516508229224451,
+         "log(1+earlier wins)": 0.011843789216573872
+        }
+       },
+       "board+form": {
+        "maeMs": 13931.931720096714,
+        "medianAbsErrorMs": 6364.432701042555,
+        "r2Ms": 0.045663194922761385,
+        "r2Log": 0.0988290964611852,
+        "ci95": {
+         "maeMs": [
+          8760.103189514419,
+          20921.664378864356
+         ],
+         "medianAbsErrorMs": [
+          4944.7560440650195,
+          8283.357557249314
+         ],
+         "r2Ms": [
+          -0.09865583111272197,
+          0.21444744946176586
+         ],
+         "r2Log": [
+          -0.08732012501318105,
+          0.26848985209308995
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7741935483870968,
+         "medianWidthMs": 27367.458727638696
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log(1+mines first proven at allNumbers)": 0.02758679228288167,
+         "3BV spread (cells)": 0.023860931272456167,
+         "two-clue unsolved share": 0.02340251914457667,
+         "log(1+safe cells first proven at overlap)": 0.01931966634901458,
+         "log logic rounds": 0.017049502160006006,
+         "log(1+safe cells first proven at mineTotal)": 0.016446546747875383,
+         "recent median log ms per 3BV": 0.014783907624745428,
+         "0-1 share": 0.013803333573935244,
+         "1s share": -0.013702094195397203,
+         "largest remaining work cluster share": 0.011427141775265883,
+         "largest opening share": 0.010501870339559271,
+         "log(1+earlier wins)": 0.009440113246303556,
+         "log(1+remaining work clusters)": -0.008779603985650673,
+         "3s share": 0.008062000372409372,
+         "log(1+safe cells first proven at allNumbers)": 0.007652675528764675,
+         "log HZiNi": 0.006202494317330948,
+         "log ZiNi": 0.006071599177033863,
+         "log(1+openings)": 0.005332277696048641,
+         "log work tree length (cells)": 0.003991626348177704,
+         "log(1+two-clue rounds)": -0.003723135842072279,
+         "one-clue unsolved share": 0.003461738472926349,
+         "log 3BV": 0.0033633632291225827,
+         "log(1+isolated safe cells)": 0.0031269075045913305,
+         "4+ share": 0.002648956678841842,
+         "log(1+forced guesses)": 0.002153587117967608,
+         "first-click flood share": -0.0018420677679446187,
+         "zero-opening coverage": -0.0014865883710478073,
+         "log(1+mines first proven at overlap)": 0.0006529039803123235,
+         "2s share": -0.000292090204190098,
+         "log(1+mines first proven at mineTotal)": 1.9443657051315035e-05
+        }
+       }
+      }
+     },
+     "rollingOrigin": {
+      "testWins": 183,
+      "models": {
+       "median": {
+        "maeMs": 18331.841508590012,
+        "medianAbsErrorMs": 6709.001309342188,
+        "r2Ms": -0.03559456244084025,
+        "r2Log": -0.04139469342183166,
+        "ci95": {
+         "maeMs": [
+          11610.934963733998,
+          27533.75240504316
+         ],
+         "medianAbsErrorMs": [
+          5866.000000000029,
+          7451.001309342217
+         ],
+         "r2Ms": [
+          -0.0792988891020688,
+          -0.016483685296207678
+         ],
+         "r2Log": [
+          -0.08928892855469976,
+          -0.008637137585198976
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 18589.46792267147,
+        "medianAbsErrorMs": 7890.794793351059,
+        "r2Ms": -0.02890343562751596,
+        "r2Log": -0.019517173499624674,
+        "ci95": {
+         "maeMs": [
+          11912.626846851168,
+          27686.877736579438
+         ],
+         "medianAbsErrorMs": [
+          6626.394499592905,
+          9070.52618033951
+         ],
+         "r2Ms": [
+          -0.06093039918145134,
+          0.00811193118127482
+         ],
+         "r2Log": [
+          -0.06830956563419124,
+          0.03656920042078206
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7978142076502732,
+         "medianWidthMs": 32614.891600483374
+        }
+       },
+       "workload": {
+        "maeMs": 18434.694852774177,
+        "medianAbsErrorMs": 7412.476428468421,
+        "r2Ms": -0.03413326511164705,
+        "r2Log": -0.02643337059702633,
+        "ci95": {
+         "maeMs": [
+          11875.465222176897,
+          28057.39656846843
+         ],
+         "medianAbsErrorMs": [
+          6189.635746911328,
+          8580.679445259668
+         ],
+         "r2Ms": [
+          -0.06656792155666516,
+          0.007053358429810787
+         ],
+         "r2Log": [
+          -0.0756598271825343,
+          0.03852070080003443
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7704918032786885,
+         "medianWidthMs": 31083.338637646535
+        }
+       },
+       "board": {
+        "maeMs": 17367.749547899435,
+        "medianAbsErrorMs": 6301.955151666683,
+        "r2Ms": -0.01847860211900576,
+        "r2Log": 0.021997140201501675,
+        "ci95": {
+         "maeMs": [
+          11104.055819040906,
+          26675.302599005943
+         ],
+         "medianAbsErrorMs": [
+          5413.841838322915,
+          7858.759094895839
+         ],
+         "r2Ms": [
+          -0.054606156317669324,
+          0.055067792810378914
+         ],
+         "r2Log": [
+          -0.04557409824533877,
+          0.12577407913318503
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7868852459016393,
+         "medianWidthMs": 26341.86342613907
+        }
+       },
+       "bv3+form": {
+        "maeMs": 18567.26523638513,
+        "medianAbsErrorMs": 7633.013844847999,
+        "r2Ms": -0.021623871811852213,
+        "r2Log": -0.00821343956820475,
+        "ci95": {
+         "maeMs": [
+          11986.381611687244,
+          27790.73658106699
+         ],
+         "medianAbsErrorMs": [
+          6198.854507681215,
+          9545.648453389033
+         ],
+         "r2Ms": [
+          -0.05492403430672556,
+          0.012444299967912938
+         ],
+         "r2Log": [
+          -0.05625621628913478,
+          0.03638135937314598
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7923497267759563,
+         "medianWidthMs": 34198.10547208726
+        }
+       },
+       "board+form": {
+        "maeMs": 17457.37809481357,
+        "medianAbsErrorMs": 6475.608840982415,
+        "r2Ms": -0.01217722645102537,
+        "r2Log": 0.0294515507479417,
+        "ci95": {
+         "maeMs": [
+          10655.760226702772,
+          26722.60407584956
+         ],
+         "medianAbsErrorMs": [
+          5405.792102248743,
+          7982.694603438416
+         ],
+         "r2Ms": [
+          -0.048185848471170245,
+          0.0743524444649427
+         ],
+         "r2Log": [
+          -0.04026495542955821,
+          0.1405780498319524
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7540983606557377,
+         "medianWidthMs": 27449.64965170664
+        }
+       }
+      },
+      "ablation": {
+       "without workload": {
+        "maeMs": 17521.100414641776,
+        "r2Log": 0.035043516196674784,
+        "maeIncreaseMs": 63.72231982820449,
+        "r2LogDrop": -0.005591965448733083
+       },
+       "without openings": {
+        "maeMs": 17354.38911924423,
+        "r2Log": 0.03710345640545887,
+        "maeIncreaseMs": -102.98897556934025,
+        "r2LogDrop": -0.007651905657517166
+       },
+       "without work geometry": {
+        "maeMs": 17474.85520916838,
+        "r2Log": 0.011953194293730096,
+        "maeIncreaseMs": 17.4771143548096,
+        "r2LogDrop": 0.017498356454211605
+       },
+       "without number mix": {
+        "maeMs": 17372.027845152177,
+        "r2Log": 0.042349267063582885,
+        "maeIncreaseMs": -85.35024966139463,
+        "r2LogDrop": -0.012897716315641183
+       },
+       "without pattern mix": {
+        "maeMs": 18498.470370678893,
+        "r2Log": -0.023431453712595696,
+        "maeIncreaseMs": 1041.0922758653214,
+        "r2LogDrop": 0.0528830044605374
+       },
+       "without recent form": {
+        "maeMs": 17367.749547899435,
+        "r2Log": 0.021997140201501675,
+        "maeIncreaseMs": -89.62854691413668,
+        "r2LogDrop": 0.007454410546440027
+       }
+      }
+     }
+    },
+    "flowTime": {
+     "holdout": {
+      "testWins": 62,
+      "models": {
+       "median": {
+        "maeMs": 8912.258149621664,
+        "medianAbsErrorMs": 4833.997361728434,
+        "r2Ms": -0.05270337143066417,
+        "r2Log": -0.03397162187242597,
+        "ci95": {
+         "maeMs": [
+          6630.2074389137815,
+          11447.19775298385
+         ],
+         "medianAbsErrorMs": [
+          3639.502638271566,
+          7883.497361728427
+         ],
+         "r2Ms": [
+          -0.19564898867088854,
+          -0.0006281013807159236
+         ],
+         "r2Log": [
+          -0.17336348564024281,
+          -0.0003128159988645786
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 8582.645819132269,
+        "medianAbsErrorMs": 6794.476991101445,
+        "r2Ms": 0.05908850751483263,
+        "r2Log": 0.09345718750159915,
+        "ci95": {
+         "maeMs": [
+          6369.456299741897,
+          11070.581775372219
+         ],
+         "medianAbsErrorMs": [
+          4230.7491001220915,
+          8404.920119953385
+         ],
+         "r2Ms": [
+          -0.12209846338036771,
+          0.18982561252085994
+         ],
+         "r2Log": [
+          -0.09608185270837352,
+          0.22649887737510652
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8064516129032258,
+         "medianWidthMs": 22012.237603286027
+        },
+        "alpha": 10.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.03804429969237063
+        }
+       },
+       "workload": {
+        "maeMs": 8556.28913889152,
+        "medianAbsErrorMs": 6521.838077761611,
+        "r2Ms": 0.03514679034422796,
+        "r2Log": 0.06910917030591002,
+        "ci95": {
+         "maeMs": [
+          6392.147780453301,
+          11210.583403521508
+         ],
+         "medianAbsErrorMs": [
+          4464.165235355438,
+          7838.265474077845
+         ],
+         "r2Ms": [
+          -0.1792384583888445,
+          0.20265998142502156
+         ],
+         "r2Log": [
+          -0.14903399786240398,
+          0.22954186210406968
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7903225806451613,
+         "medianWidthMs": 21087.864846256904
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log HZiNi": 0.018994937366019923,
+         "log ZiNi": 0.016916367980558133,
+         "log 3BV": 0.00547922608627358
+        }
+       },
+       "board": {
+        "maeMs": 7708.2491027852875,
+        "medianAbsErrorMs": 5285.4786320650965,
+        "r2Ms": 0.041875968199722946,
+        "r2Log": 0.08818578393723486,
+        "ci95": {
+         "maeMs": [
+          5490.262272679123,
+          10368.161391960726
+         ],
+         "medianAbsErrorMs": [
+          3526.336359929279,
+          6885.659452063686
+         ],
+         "r2Ms": [
+          -0.262809522948351,
+          0.35686408686674
+         ],
+         "r2Log": [
+          -0.24933218805681753,
+          0.39928537134214326
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8387096774193549,
+         "medianWidthMs": 18664.303756621077
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log(1+safe cells first proven at overlap)": 0.01344769433627671,
+         "two-clue unsolved share": 0.013118239045858234,
+         "log HZiNi": 0.011746592893621427,
+         "log logic rounds": 0.010913857215650491,
+         "log ZiNi": 0.010837758894066055,
+         "one-clue unsolved share": 0.010820286329319919,
+         "3s share": 0.009062343449152167,
+         "log(1+safe cells first proven at allNumbers)": 0.008162086484345467,
+         "log(1+safe cells first proven at mineTotal)": 0.007459403138105553,
+         "log(1+mines first proven at mineTotal)": 0.007257800721531097,
+         "log(1+mines first proven at allNumbers)": 0.006423364663691608,
+         "1s share": -0.005741515627127881,
+         "log work tree length (cells)": 0.0052590750745683335,
+         "log(1+forced guesses)": 0.005158068545970109,
+         "0-1 share": 0.005100629543871141,
+         "log(1+two-clue rounds)": -0.004942483112207949,
+         "log(1+openings)": 0.004431805873973402,
+         "3BV spread (cells)": 0.0030938513187509236,
+         "log 3BV": 0.0028344691825773383,
+         "2s share": 0.0027390214530623037,
+         "zero-opening coverage": -0.0024865616734992446,
+         "4+ share": 0.0024665501921848497,
+         "log(1+isolated safe cells)": 0.0021467524378361016,
+         "log(1+mines first proven at overlap)": 0.0019007561763132337,
+         "largest remaining work cluster share": 0.001360355523335429,
+         "log(1+remaining work clusters)": 0.0009910055945609021,
+         "largest opening share": -0.0008756875267614594,
+         "first-click flood share": 9.57106316926254e-05
+        }
+       },
+       "bv3+form": {
+        "maeMs": 8493.304088558873,
+        "medianAbsErrorMs": 6091.723228052557,
+        "r2Ms": 0.03847446685571798,
+        "r2Log": 0.07702645631766569,
+        "ci95": {
+         "maeMs": [
+          6238.3069981116205,
+          11070.71781369749
+         ],
+         "medianAbsErrorMs": [
+          4187.134779758526,
+          7426.990499237625
+         ],
+         "r2Ms": [
+          -0.13061889884297007,
+          0.17380285382293703
+         ],
+         "r2Log": [
+          -0.0988812657932418,
+          0.20778677877554405
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7741935483870968,
+         "medianWidthMs": 22339.79907416037
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log 3BV": 0.027642201129608166,
+         "recent median log ms per 3BV": 0.007196311149459954,
+         "log(1+earlier wins)": -0.0026984971776696544
+        }
+       },
+       "board+form": {
+        "maeMs": 7813.568115088375,
+        "medianAbsErrorMs": 4975.463041492621,
+        "r2Ms": 0.02726624474609929,
+        "r2Log": 0.07430104646136071,
+        "ci95": {
+         "maeMs": [
+          5488.359208927052,
+          10361.921717287147
+         ],
+         "medianAbsErrorMs": [
+          3694.7218649887946,
+          6763.044041401445
+         ],
+         "r2Ms": [
+          -0.2707808738720701,
+          0.35680998486796484
+         ],
+         "r2Log": [
+          -0.2583337694671247,
+          0.3940254821309367
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8225806451612904,
+         "medianWidthMs": 18479.554685645577
+        },
+        "alpha": 100.0,
+        "standardizedCoefficients": {
+         "log(1+safe cells first proven at overlap)": 0.01349883224025775,
+         "two-clue unsolved share": 0.013455612818360824,
+         "log HZiNi": 0.011712409631373192,
+         "log logic rounds": 0.010716034324636529,
+         "one-clue unsolved share": 0.010484183783582748,
+         "log ZiNi": 0.010336617333243127,
+         "3s share": 0.009073990955558815,
+         "log(1+safe cells first proven at allNumbers)": 0.008453076592770219,
+         "log(1+safe cells first proven at mineTotal)": 0.007619123232834406,
+         "log(1+mines first proven at mineTotal)": 0.006959702816309124,
+         "recent median log ms per 3BV": 0.006860161779685905,
+         "log(1+mines first proven at allNumbers)": 0.006313129624521673,
+         "1s share": -0.005557425836209018,
+         "log work tree length (cells)": 0.004984853993658846,
+         "log(1+two-clue rounds)": -0.004952708277662328,
+         "log(1+forced guesses)": 0.004886543807944102,
+         "0-1 share": 0.00475301309433523,
+         "log(1+openings)": 0.004297947736809754,
+         "3BV spread (cells)": 0.0028673804286506303,
+         "4+ share": 0.002862896986948115,
+         "log 3BV": 0.0027078468887998036,
+         "log(1+mines first proven at overlap)": 0.0025582549946649167,
+         "zero-opening coverage": -0.0024943387692690075,
+         "log(1+earlier wins)": -0.002086640280750463,
+         "2s share": 0.0020862816939786503,
+         "log(1+isolated safe cells)": 0.0020148507680510515,
+         "largest remaining work cluster share": 0.0017234936106330033,
+         "largest opening share": -0.0011024453705370813,
+         "log(1+remaining work clusters)": 0.0008355851739699006,
+         "first-click flood share": -0.0002702096640469639
+        }
+       }
+      }
+     },
+     "rollingOrigin": {
+      "testWins": 183,
+      "models": {
+       "median": {
+        "maeMs": 8292.308492886255,
+        "medianAbsErrorMs": 5717.506543116586,
+        "r2Ms": -0.013277821871781281,
+        "r2Log": -0.008617513916689745,
+        "ci95": {
+         "maeMs": [
+          7084.750091097082,
+          9614.162551394835
+         ],
+         "medianAbsErrorMs": [
+          4876.000000000044,
+          6565.999999999869
+         ],
+         "r2Ms": [
+          -0.047798647463033556,
+          0.001412851611280789
+         ],
+         "r2Log": [
+          -0.03671654019689957,
+          0.002880046301042908
+         ]
+        }
+       },
+       "bv3": {
+        "maeMs": 7856.049667964851,
+        "medianAbsErrorMs": 5907.415146443876,
+        "r2Ms": 0.07157141514185794,
+        "r2Log": 0.09712331055361556,
+        "ci95": {
+         "maeMs": [
+          6719.792233678614,
+          9146.095752883724
+         ],
+         "medianAbsErrorMs": [
+          4844.604167448415,
+          7133.671328164593
+         ],
+         "r2Ms": [
+          -0.028008862491633844,
+          0.15568178231912144
+         ],
+         "r2Log": [
+          -0.010070638321710634,
+          0.18439633770830466
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.819672131147541,
+         "medianWidthMs": 21851.247001684853
+        }
+       },
+       "workload": {
+        "maeMs": 7719.182589423484,
+        "medianAbsErrorMs": 6004.460386425533,
+        "r2Ms": 0.08659666736000338,
+        "r2Log": 0.11791193933398081,
+        "ci95": {
+         "maeMs": [
+          6603.132409359293,
+          9002.894137392675
+         ],
+         "medianAbsErrorMs": [
+          4883.547205217343,
+          6588.13812664694
+         ],
+         "r2Ms": [
+          -0.00884993303034272,
+          0.17813784198417987
+         ],
+         "r2Log": [
+          0.016529276979126383,
+          0.210348497904874
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.7868852459016393,
+         "medianWidthMs": 20833.363103221753
+        }
+       },
+       "board": {
+        "maeMs": 6964.431887088167,
+        "medianAbsErrorMs": 4580.695237915541,
+        "r2Ms": 0.14705579837613036,
+        "r2Log": 0.1918062550963907,
+        "ci95": {
+         "maeMs": [
+          5749.393469469387,
+          8199.454357908528
+         ],
+         "medianAbsErrorMs": [
+          3957.343206217642,
+          5494.3777060876455
+         ],
+         "r2Ms": [
+          0.004488137284272756,
+          0.32201453265872043
+         ],
+         "r2Log": [
+          0.04269511488911797,
+          0.35637132059528426
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.825136612021858,
+         "medianWidthMs": 19053.34206840652
+        }
+       },
+       "bv3+form": {
+        "maeMs": 7908.374867967859,
+        "medianAbsErrorMs": 5808.32279611651,
+        "r2Ms": 0.030392768621350652,
+        "r2Log": 0.055800389051946175,
+        "ci95": {
+         "maeMs": [
+          6708.940299351285,
+          9231.652682920607
+         ],
+         "medianAbsErrorMs": [
+          4892.398746914667,
+          6452.292052136152
+         ],
+         "r2Ms": [
+          -0.056076599018481985,
+          0.1021264972570667
+         ],
+         "r2Log": [
+          -0.031864869283940965,
+          0.12437551093996528
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8142076502732241,
+         "medianWidthMs": 22270.514064827483
+        }
+       },
+       "board+form": {
+        "maeMs": 6983.461400742927,
+        "medianAbsErrorMs": 4463.042563530515,
+        "r2Ms": 0.1263618089835461,
+        "r2Log": 0.17280978329794572,
+        "ci95": {
+         "maeMs": [
+          5811.27534799429,
+          8222.552131093016
+         ],
+         "medianAbsErrorMs": [
+          3806.8688183043414,
+          5181.017786450029
+         ],
+         "r2Ms": [
+          -0.037172876610006816,
+          0.3059737255883388
+         ],
+         "r2Log": [
+          0.00024820610841630876,
+          0.3442023176932256
+         ]
+        },
+        "predictionInterval80": {
+         "heldOutCoverage": 0.8306010928961749,
+         "medianWidthMs": 19716.525176495925
+        }
+       }
+      },
+      "ablation": {
+       "without workload": {
+        "maeMs": 7127.887589325003,
+        "r2Log": 0.1667230518341939,
+        "maeIncreaseMs": 144.42618858207607,
+        "r2LogDrop": 0.006086731463751827
+       },
+       "without openings": {
+        "maeMs": 6937.360927602668,
+        "r2Log": 0.17950488089355576,
+        "maeIncreaseMs": -46.100473140259055,
+        "r2LogDrop": -0.0066950975956100445
+       },
+       "without work geometry": {
+        "maeMs": 6944.588119870129,
+        "r2Log": 0.17472830770722003,
+        "maeIncreaseMs": -38.873280872798205,
+        "r2LogDrop": -0.0019185244092743137
+       },
+       "without number mix": {
+        "maeMs": 7009.797781570154,
+        "r2Log": 0.18773799594348328,
+        "maeIncreaseMs": 26.336380827227003,
+        "r2LogDrop": -0.014928212645537564
+       },
+       "without pattern mix": {
+        "maeMs": 7710.584483309333,
+        "r2Log": 0.07631931494195632,
+        "maeIncreaseMs": 727.1230825664061,
+        "r2LogDrop": 0.0964904683559894
+       },
+       "without recent form": {
+        "maeMs": 6964.431887088167,
+        "r2Log": 0.1918062550963907,
+        "maeIncreaseMs": -19.029513654760194,
+        "r2LogDrop": -0.01899647179844499
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

@@ -2,6 +2,14 @@
 
 Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 
+- `reference/solve-time-prediction-2026-12-10.md` — held-out prediction of
+  won-game solve time from the board (`719 / 825 / 306` traced Beginner /
+  Intermediate / Expert wins, rolling-origin and latest-20% schemes, 95%
+  bootstrap intervals, 80% prediction intervals): board R² on log time
+  `0.59 / 0.23 / 0.02`, flow time (stalls over 3 s removed) `0.64 / 0.35 /
+  0.19`; stalls carry `75%` of Expert log-time variance; the logic-solve
+  pattern mix is the only group that matters beyond 3BV/ZiNi; recent form
+  adds nothing. Harness: `analysis/solve_time/`.
 - `reference/mentation-eval-2026-12-10.md` — second held-out next-move
   measurement on the same split: jumps (3+ cells) are two-thirds optional and
   mostly return to recent work, so return-to-work, relative-distance,

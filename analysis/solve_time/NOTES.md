@@ -1,0 +1,72 @@
+# Board solve-time prediction
+
+Held-out prediction of a won Standard game's solve time from its finished
+board and first click, with error bars. Results and findings:
+[reference/solve-time-prediction-2026-12-10.md](../../reference/solve-time-prediction-2026-12-10.md).
+
+## Pipeline
+
+It reuses the extraction and Python venv of
+[analysis/mentation_eval](../mentation_eval/NOTES.md): `extract_idb.py`
+writes `history.json` and `traces.jsonl.gz` into a git-ignored data folder,
+and both scripts here read and write that folder.
+
+1. **Board features** (`build-boards.js`, Node): for every traced
+   `9x9/10`, `16x16/40`, `30x16/99` `@standard` win, the finished layout comes
+   from the trace's `finalBoard` (as the game's board-metrics backfill reads
+   it) and the first click from `TrainingCore.replay`. The solve time comes
+   from the matching history record; its 3BV must equal the board's 3BV, or
+   the build throws. It writes `solve-boards.jsonl`, one line per win:
+   - shipped and research board measures: 3BV, openings, isolated safe
+     cells, 3BV spread, minimum spanning tree length of the work
+     (`reference/board-metric-calculators.js`), ZiNi and HZiNi (`zini.js`),
+     zero-opening coverage, 0–1 share, largest opening, remaining work
+     clusters (`reference/board-structure-metrics.js`), the count of safe
+     cells per clue number, and the first click's flood size.
+   - one- and two-clue deduction from all zeros (`deductionClosure`):
+     unsolved safe cells and rounds.
+   - `solve`: a canonical logic-only solve from the first click. Each round
+     opens every cell `GuardianAngel.proveLevels` proves safe and counts it
+     at the proof level that first proved it (mines too). When nothing is
+     provable, it opens the lowest-index safe cell touching the open area
+     and counts a forced guess.
+   - `longPressGapsMs`: every press-to-press gap of 1 s or more (`ldown` or
+     `rdown` to the next), for the flow-time target.
+
+   Older untraced wins are left out: about 100 per size (19 on Expert)
+   could be rebuilt from seed and first click, and keeping a second board
+   source for them is not worth it.
+2. **Evaluate** (`solve_time.py`): two targets on a log scale.
+   - `solveTime`: the record's solve time.
+   - `flowTime`: solve time minus every press gap over 3 s (stalls).
+
+   Models are ridge regressions on standardized features. The ridge strength
+   comes from forward-chaining cross-validation inside the training wins:
+   `median`, `bv3`, `workload` (3BV, ZiNi, HZiNi), `board` (all board
+   groups), and `bv3+form` and `board+form`. Form is the player's median log
+   time per 3BV over their previous 20 wins on that size, from the full
+   history, which is known before the game.
+
+   Two held-out schemes:
+   - `holdout`: the latest 20% of wins.
+   - `rollingOrigin`: wins in five time-ordered blocks; blocks 3–5 are each
+     predicted by a model fit on all earlier blocks, and the predictions are
+     pooled. Its intervals are tighter, and the group ablation runs on it.
+
+   Error bars:
+   - 95% bootstrap intervals (2,000 resamples, fixed seed) for MAE, median
+     absolute error, and R² on log and on ms.
+   - An 80% prediction interval per game from out-of-fold training
+     residuals, with its held-out coverage.
+
+## Run
+
+```
+cd analysis/mentation_eval              # its venv and data folder
+node ../solve_time/build-boards.js data # ~16 s
+.venv/bin/python ../solve_time/solve_time.py data data/solve-results.json   # ~5 s
+```
+
+`results-YYYY-MM-DD.json` beside this file is a committed snapshot of the
+output (metrics, coefficients, and stall shares only).
+`tests/solve-time-boards-test.js` holds the board builder's known answers.
