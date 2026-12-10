@@ -14,8 +14,11 @@ Next-move models (score every candidate move the visible clues prove, rank):
   relative to the nearest option, deducible-since age, action transition,
   return to recent work (distance to moves k-2 .. k-9), direction of travel
   (continuing or reversing the last hop), work density around the candidate,
+  recent cursor dwell around it before the previous move (a gaze proxy),
   proof level and payoff, direction and edge. Its weights are the "why";
-  ``logitAblation`` refits without each group to show what each one carries.
+  ``logitAblation`` refits without each group to show what each one carries,
+  and ``logitReasons`` names the group that decides each held-out pick
+  (explain.py prints the same split move by move).
 - ``cursorLead``: live-intent variant. At ``press - L`` ms (L in
   build-steps.js CURSOR_LEADS_MS) the ``logit`` features plus the cursor's
   position and heading so far. Scored only on rows where that moment falls
@@ -66,6 +69,11 @@ JUMP_DIST = 3
 TRAIL_LEN = 8
 CURSOR_LEADS_MS = (100, 200, 400)  # build-steps.js CURSOR_LEADS_MS
 MOVING_CELLS = 0.1  # cursor travel per HEADING_MS (50 ms) that counts as moving: 2 cells/s, mind-map.js hover speed
+# build-steps.js PREFIX_DWELL_WINDOWS_MS, relative to the previous move.
+PREFIX_DWELL_WINDOWS = ("in the last 1 s", "1-4 s before", "4-15 s before")
+# Per candidate: index, kind, age, level, extra, then cursor dwell ms over its
+# 3x3 block in each prefix window.
+CAND_FIELDS = 5 + len(PREFIX_DWELL_WINDOWS)
 NO_TRAIL_DIST = 10_000  # no such move yet: falls in the farthest band
 TRAIL_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 10_000))
 REL_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 10_000))
@@ -116,6 +124,7 @@ class Rows:
     c_age: np.ndarray
     c_level: np.ndarray
     c_extra: np.ndarray
+    c_dwell: np.ndarray  # (candidates, prefix windows) cursor ms over the 3x3 block
 
 
 def load(data_dir: pathlib.Path) -> dict[str, Rows]:
@@ -145,7 +154,9 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             trail[j:, j - 1] = np.where(same, prev_index[:-j], -1)
         offsets = np.zeros(n + 1, dtype=np.int64)
         offsets[1:] = np.cumsum([len(r["cands"]) for r in rows])
-        cands = np.array([c for r in rows for c in r["cands"]], dtype=np.int32).reshape(-1, 5)
+        cands = np.array([c for r in rows for c in r["cands"]], dtype=np.int32)
+        if cands.ndim != 2 or cands.shape[1] != CAND_FIELDS:
+            raise ValueError(f"candidates have shape {cands.shape}, want (n, {CAND_FIELDS}): rebuild steps.jsonl.gz with build-steps.js")
         tier = np.array([TIERS.index(r["tier"]) if r["tier"] in TIERS else (4 if r["kind"] == 3 else -1)
                          for r in rows], dtype=np.int8)
         width = WIDTHS[key]
@@ -181,7 +192,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
-            c_level=cands[:, 3], c_extra=cands[:, 4],
+            c_level=cands[:, 3], c_extra=cands[:, 4], c_dwell=cands[:, 5:].astype(np.float32),
         )
     return out
 
@@ -303,6 +314,16 @@ def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.nda
     for name, mask in (("reverses the last hop", valid & (cos <= -0.5)), ("continues the last hop", valid & (cos >= 0.5))):
         add("direction of travel", name, mask & ~far)
         add("direction of travel", f"{name}, {JUMP_DIST}+ cells away", mask & far)
+
+    # Gaze proxy: where the cursor lingered before the previous move took
+    # effect, including areas read and left without acting.
+    # Seconds, not ms: log(1+ms) spans 0-9 and slows the fit threefold.
+    for w, label in enumerate(PREFIX_DWELL_WINDOWS):
+        dwell = np.log1p(rows.c_dwell[:, w] / 1000.0)
+        add("recent cursor dwell", f"log(1+cursor seconds around it {label})", dwell)
+        if w > 0:
+            add("recent cursor dwell", f"log(1+cursor seconds around it {label}), {JUMP_DIST}+ cells away",
+                np.where(far, dwell, 0.0))
 
     # Frontier work density: clusters of proven moves around the candidate.
     add("work density", "log(1+other options touching it)", np.log1p(neighbor_counts(rows, row_of, 1)))
@@ -428,6 +449,49 @@ def regime_top1(scores: np.ndarray, rows: Rows, sel: np.ndarray) -> dict:
     return out
 
 
+def group_contributions(x: np.ndarray, w: np.ndarray, groups: list[str]) -> tuple[np.ndarray, list[str]]:
+    """Per candidate, the logit score split into one summand per feature group."""
+    names = list(dict.fromkeys(groups))
+    group_arr = np.array(groups)
+    return np.stack([x[:, group_arr == g] @ w[group_arr == g].astype(np.float32) for g in names], axis=1), names
+
+
+def deciding_groups(contrib: np.ndarray, group_names: list[str], scores: np.ndarray, rows: Rows,
+                    sel: np.ndarray) -> dict:
+    """Which feature group decides each pick.
+
+    Right picks (top-1 is the actual move, 2+ candidates): the pick's lead
+    over the runner-up, split by group; the group adding the most is the
+    deciding reason. Wrong picks (actual move ranked 2+): the pick's lead over
+    the actual move; the group adding the most is what led the model astray.
+    """
+    def summarize(diffs: list[np.ndarray], regimes: list[int]) -> dict:
+        d = np.array(diffs)
+        top = d.argmax(axis=1)
+        reg = np.array(regimes)
+        out = {"n": len(d), "share": {g: float((top == i).mean()) for i, g in enumerate(group_names)},
+               "meanLead": {g: float(d[:, i].mean()) for i, g in enumerate(group_names)}}
+        for name in ("fresh", "jump"):
+            in_regime = reg == REGIMES.index(name)
+            out[f"{name}Share"] = {g: float((top[in_regime] == i).mean()) for i, g in enumerate(group_names)}
+        return out
+
+    right, right_regime, wrong, wrong_regime = [], [], [], []
+    for r in sel:
+        a, b = rows.offsets[r], rows.offsets[r + 1]
+        t = rows.target[r]
+        if b - a < 2 or t < 0:
+            continue
+        order = np.argsort(-scores[a:b], kind="stable")
+        if order[0] == t and scores[a + order[1]] < scores[a + t]:
+            right.append(contrib[a + t] - contrib[a + order[1]])
+            right_regime.append(rows.regime[r])
+        elif order[0] != t:
+            wrong.append(contrib[a + order[0]] - contrib[a + t])
+            wrong_regime.append(rows.regime[r])
+    return {"rightPicks": summarize(right, right_regime), "wrongPicks": summarize(wrong, wrong_regime)}
+
+
 # ---------------------------------------------------------------- timing
 
 def timing_features(rows: Rows, given_move: bool) -> tuple[np.ndarray, list[str]]:
@@ -539,6 +603,10 @@ def evaluate_key(rows: Rows) -> dict:
                           for name, sc in (("nearest", nearest_scores(rows)), ("logit", logit_scores))}
     result["logitWeights"] = sorted(({"feature": n, "group": g, "weight": float(v)} for n, g, v in zip(names, groups, w)),
                                     key=lambda d: -abs(d["weight"]))
+
+    contrib, group_names = group_contributions(x, w, groups)
+    result["logitReasons"] = deciding_groups(contrib, group_names, logit_scores, rows, test_rows)
+    del contrib
 
     full = regime_top1(logit_scores, rows, test_rows)
     result["logitAblation"] = {"all groups": full}

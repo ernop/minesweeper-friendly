@@ -32,7 +32,10 @@ features per move. Results and findings:
      deducible-since in effective moves (chord: chord-ready since), `level` is
      the proof level, and `extra` is the cells a chord opens, the numbers a
      flag makes chord-ready, or whether a ready chord could open a reveal
-     candidate.
+     candidate. Three more numbers follow: cursor dwell (ms) over the
+     candidate's 3x3 block in the last 1 s, 1–4 s, and 4–15 s before the
+     previous move took effect (`PREFIX_DWELL_WINDOWS_MS`), a gaze proxy
+     known at prediction time.
    - the actual move (`index`, `kind`, `target` = its position in the
      candidates, or `-1` for guesses, unflags, and wrong flags), and
      press-to-press `gapMs` (`ldown`/`rdown` to `ldown`/`rdown`; the
@@ -61,10 +64,14 @@ features per move. Results and findings:
      action transition, return to recent work (distance to move k-2 and to
      moves k-3..k-9, x action), direction of travel (continuing or reversing
      the last hop), work density (other options touching the candidate and
-     two cells away), proof level and payoff (chord size, flag completes a
-     number, reveal reachable by a ready chord), direction and edge. Its
-     weights are the reasons; `logitAblation` refits without each group and
-     reports the top-1 drop overall, on jumps, and on detours.
+     two cells away), recent cursor dwell (the gaze proxy above), proof
+     level and payoff (chord size, flag completes a number, reveal reachable
+     by a ready chord), direction and edge. Its weights are the reasons;
+     `logitAblation` refits without each group and reports the top-1 drop
+     overall, on jumps, and on detours. `logitReasons` splits each held-out
+     pick's score lead into group summands: for right picks, the lead over
+     the runner-up (the group adding most is the deciding reason); for wrong
+     picks, the lead over the actual move (what misled the model).
    - `cursorLead`: the `logit` features plus the cursor at `press - L`
      (over the candidate, within one cell, log distance, heading toward or
      away at 2+ cells/s). Fit and scored only on rows that have a cursor at
@@ -92,8 +99,15 @@ python3 -m venv .venv
 .venv/bin/pip install --no-deps -r requirements.txt
 .venv/bin/python extract_idb.py <IDB_SQLITE> data
 node build-steps.js data            # ~25 s on 32 cores for 6,770 games
-.venv/bin/python evaluate.py data data/results.json   # ~7.5 min, ~11 GB peak (mostly the ablation refits)
+.venv/bin/python evaluate.py data data/results.json   # ~9 min on a busy 32-core PC, ~12 GB peak (mostly the ablation refits)
+.venv/bin/python explain.py data data/results.json 30x16/99@standard -1   # per-move readout, latest held-out game
 ```
+
+`explain.py` prints, for every move of one held-out game, the model's top
+candidates with probabilities and the three feature groups that make each
+stand out from the other candidates in that position (cells as `c<column>
+r<row>`, 1-based; `*` marks the actual move). It reads the weights from the
+results file and refuses one fit on a different feature set.
 
 `--no-deps` is required: `dfindexeddb` pins `python-snappy==0.6.1`, which
 does not build on Python 3.14; `python-snappy` 0.7 (pure Python over

@@ -53,8 +53,10 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   Standard game with `TrainingCore.replay` + `GuardianAngel.proveLevels`
   into per-move candidate rows (deducible-since age, proof level, mind-map
   technique and pointer annotations, cursor at fixed leads before the
-  press), and `evaluate.py` fits and scores next-move, live cursor-intent,
-  and timing models on a chronological per-size split, with a per-feature-
-  group ablation. `tests/mentation-eval-test.js` holds the row builder's
+  press, cursor dwell per candidate), and `evaluate.py` fits and scores
+  next-move, live cursor-intent, and timing models on a chronological
+  per-size split, with a per-feature-group ablation and deciding-group
+  shares; `explain.py` prints the per-move readout of the fitted model for
+  one held-out game. `tests/mentation-eval-test.js` holds the row builder's
   known answers. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
   (baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).

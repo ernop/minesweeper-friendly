@@ -2,7 +2,8 @@
 
 // Known answers for analysis/mentation_eval/build-steps.js: candidate sets,
 // deducible-since ages, press-to-press gaps, no-op counting, unproven moves,
-// and lead-time cursor positions on a hand-built 9x9 game.
+// lead-time cursor positions, and per-candidate cursor dwell on a hand-built
+// 9x9 game.
 
 const assert = require('assert');
 const path = require('path');
@@ -57,6 +58,24 @@ assert.deepStrictEqual(flag1.cursorLead, [
   [0.5, 0.5, 0.5, 0.5], // press-200 = 1200 still sees the 1000 sample
   null, // press-400 = 1000 precedes the first reveal taking effect at 1060
 ], 'cursor at each lead before the flag press, then HEADING_MS earlier');
+
+// Dwell appended per candidate over its 3x3 block, in windows [-1000,0),
+// [-4000,-1000), [-15000,-4000) relative to the previous move.
+assert.deepStrictEqual(Steps.PREFIX_DWELL_WINDOWS_MS, [[-1000, 0], [-4000, -1000], [-15000, -4000]]);
+assert(flag1.cands.every((c) => c.length === 8), 'five candidate facts plus three dwell windows');
+const dwellOf = (row, x, y) => row.cands.find((c) => c[0] === at(x, y)).slice(5);
+// Before the first reveal took effect at 1060 the cursor sat on (0,0), far
+// from the wall: no dwell.
+assert.deepStrictEqual(dwellOf(flag1, 4, 0), [0, 0, 0]);
+// The cursor sits at (0,0) until 1250, (2,0) until 1290, then (4,1). The
+// window before the flag at 1400 is [400, 1400): 110 ms on (4,1), which
+// touches (4,1) and (4,2) but not (4,3).
+assert.deepStrictEqual(dwellOf(flag2, 4, 1), [110, 0, 0]);
+assert.deepStrictEqual(dwellOf(flag2, 4, 2), [110, 0, 0]);
+assert.deepStrictEqual(dwellOf(flag2, 4, 3), [0, 0, 0], 'two rows away');
+// Previous move = flag 2 at 1700: [700, 1700) holds 250 ms on (0,0), 40 on
+// (2,0), 410 on (4,1); 1-4 s before is [-2300, 700): no samples yet.
+assert.deepStrictEqual(dwellOf(guess, 4, 2), [410, 0, 0]);
 
 assert.strictEqual(flag2.cands.length, 8, 'the placed flag leaves the candidate set');
 assert.strictEqual(flag2.cands[flag2.target][2], 1, 'proven one move earlier: age 1');

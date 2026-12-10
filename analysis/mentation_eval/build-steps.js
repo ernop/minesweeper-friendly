@@ -35,6 +35,9 @@ const FACT_SAFE = 2;
 // again HEADING_MS earlier for its direction of travel.
 const CURSOR_LEADS_MS = Object.freeze([100, 200, 400]);
 const HEADING_MS = 50;
+// Cursor dwell before the previous move took effect, as a gaze proxy known at
+// prediction time: [from, to) ms relative to the previous move.
+const PREFIX_DWELL_WINDOWS_MS = Object.freeze([[-1000, 0], [-4000, -1000], [-15000, -4000]]);
 
 function loadModules() {
   globalThis.GuardianAngel = require(path.join(REPO, 'guardian-angel.js'));
@@ -85,6 +88,44 @@ function cursorAt(trace, layouts, t) {
   if (lo === 0 || layout === null) throw new Error(`trace ${trace.endedAt}: no cursor sample or layout at t=${t}`);
   const [x, y] = mindMapToCell(layout, trace.sampleX[lo - 1], trace.sampleY[lo - 1]);
   return [Math.round(x * 100) / 100, Math.round(y * 100) / 100];
+}
+
+// Milliseconds the cursor spent over each board cell during [t0, t1): each
+// pointer sample holds until the next one.
+function dwellByCell(trace, layouts, t0, t1, board) {
+  const st = trace.sampleT;
+  const out = new Map();
+  if (t1 <= t0) return out;
+  let lo = 0;
+  let hi = st.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (st[mid] <= t0) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i = Math.max(0, lo - 1); i < st.length && st[i] < t1; i++) {
+    const from = Math.max(st[i], t0);
+    const to = Math.min(i + 1 < st.length ? st[i + 1] : t1, t1);
+    if (to <= from) continue;
+    const [x, y] = mindMapToCell(mindMapLayoutAt(layouts, from), trace.sampleX[i], trace.sampleY[i]);
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    if (cx < 0 || cy < 0 || cx >= board.width || cy >= board.height) continue;
+    const idx = cy * board.width + cx;
+    out.set(idx, (out.get(idx) || 0) + (to - from));
+  }
+  return out;
+}
+
+// Dwell over the 3x3 block centred on cell idx.
+function dwellAround(dwell, idx, width) {
+  const x = idx % width;
+  const y = Math.floor(idx / width);
+  let ms = 0;
+  for (const [cell, cellMs] of dwell) {
+    if (Math.abs(cell % width - x) <= 1 && Math.abs(Math.floor(cell / width) - y) <= 1) ms += cellMs;
+  }
+  return Math.round(ms);
 }
 
 function buildGame(trace, board, deps) {
@@ -215,6 +256,12 @@ function buildGame(trace, board, deps) {
       if (pressT === null || pressT - lead <= prev.t) return null;
       return [...cursorAt(trace, layouts, pressT - lead), ...cursorAt(trace, layouts, pressT - lead - HEADING_MS)];
     });
+    // Appended to each candidate: cursor dwell (ms) over its 3x3 block in each
+    // PREFIX_DWELL_WINDOWS_MS window.
+    const windows = PREFIX_DWELL_WINDOWS_MS.map(([from, to]) => dwellByCell(trace, layouts, prev.t + from, prev.t + to, board));
+    for (const c of b.cands) {
+      for (const dwell of windows) c.push(dwellAround(dwell, c[0], board.width));
+    }
     rows.push({
       key: trace.mode, endedAt: trace.endedAt, outcome: trace.outcome, k,
       remSafe: b.remSafe, revealedCount: b.revealedCount, flagCount: b.flagCount,
@@ -278,7 +325,7 @@ if (isMainThread && require.main === module) {
     process.exit(1);
   });
 } else if (isMainThread) {
-  module.exports = { BOARDS, KIND_CODE, LEVEL_CODE, CURSOR_LEADS_MS, HEADING_MS, loadModules, buildGame };
+  module.exports = { BOARDS, KIND_CODE, LEVEL_CODE, CURSOR_LEADS_MS, HEADING_MS, PREFIX_DWELL_WINDOWS_MS, loadModules, buildGame };
 } else {
   const { deps } = loadModules();
   parentPort.on('message', (line) => {
