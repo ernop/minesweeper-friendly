@@ -2090,10 +2090,19 @@ function coopStartOnPageReady() {
       });
     }
   };
-  if (typeof requestAnimationFrame === 'function') {
-    requestAnimationFrame(() => setTimeout(probeAndConnect, 0));
+  const scheduleAfterPaint = () => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => setTimeout(probeAndConnect, 0));
+    } else {
+      setTimeout(probeAndConnect, 0);
+    }
+  };
+  if (typeof document !== 'undefined' && document.readyState === 'complete') {
+    scheduleAfterPaint();
+  } else if (typeof window !== 'undefined') {
+    window.addEventListener('load', scheduleAfterPaint, { once: true });
   } else {
-    setTimeout(probeAndConnect, 0);
+    scheduleAfterPaint();
   }
 }
 
