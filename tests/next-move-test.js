@@ -29,24 +29,24 @@ const R = NextMove.KIND.reveal;
 const F = NextMove.KIND.flag;
 const C = NextMove.KIND.chord;
 const game1 = [
-  { k: 1, t: 100, remSafe: 60, prevIndex: at(4, 4), prevKind: R, noopsBefore: 0, target: 0, cands: [
+  { k: 1, input: 100, remSafe: 60, prevIndex: at(4, 4), prevKind: R, noopsBefore: 0, target: 0, cands: [
     [at(5, 4), R, 0, 0, 1, 0, 0, 0],
     [at(0, 0), F, 2, 1, 2, 500, 0, 0],
     [at(4, 5), C, 12, 0, 3, 0, 2000, 0],
   ] },
-  { k: 2, t: 200, remSafe: 59, prevIndex: at(5, 4), prevKind: R, noopsBefore: 1, target: -1, cands: [
+  { k: 2, input: 200, remSafe: 59, prevIndex: at(5, 4), prevKind: R, noopsBefore: 1, target: -1, cands: [
     [at(6, 4), R, 0, 0, 0, 0, 0, 0],
     [at(8, 8), F, 4, 2, 0, 0, 0, 0],
   ] },
-  { k: 3, t: 300, remSafe: 59, prevIndex: at(7, 4), prevKind: NextMove.KIND.unflag, noopsBefore: 0, target: 0, cands: [
+  { k: 3, input: 300, remSafe: 59, prevIndex: at(7, 4), prevKind: NextMove.KIND.unflag, noopsBefore: 0, target: 0, cands: [
     [at(6, 4), R, 1, 0, 0, 0, 0, 0],
   ] },
 ];
 const game2 = [
-  { k: 1, t: 50, remSafe: 70, prevIndex: at(0, 0), prevKind: R, noopsBefore: 0, target: 0, cands: [
+  { k: 1, input: 50, remSafe: 70, prevIndex: at(0, 0), prevKind: R, noopsBefore: 0, target: 0, cands: [
     [at(8, 8), R, 0, 0, 0, 0, 0, 0],
   ] },
-  { k: 2, t: 90, remSafe: 69, prevIndex: at(8, 8), prevKind: R, noopsBefore: 0, target: -1, cands: [] },
+  { k: 2, input: 90, remSafe: 69, prevIndex: at(8, 8), prevKind: R, noopsBefore: 0, target: -1, cands: [] },
 ];
 const pos = NextMove.positions([game1, game2], board);
 assert.strictEqual(pos.positionCount, 5);
@@ -152,6 +152,12 @@ xs.forEach((row, i) => {
 outside.coef.forEach((c, j) => { outsideGrad[j + 1] += 2e-3 * c; });
 assert(Math.max(...outsideGrad.map(Math.abs)) < 1e-9, `outside model gradient ${outsideGrad}`);
 assert.throws(() => NextMove.outsideShare({ ...outside, features: ['other'] }, xs[0]), /other features/);
+// Every move inside (or every move outside) the candidates: no finite
+// intercept, so the fit stops at the limiting share.
+const allInside = NextMove.fitOutside(xs, ys.map(() => 0));
+assert(xs.every((row) => NextMove.outsideShare(allInside, row) < 1e-8), 'all inside: share near 0');
+const allOutside = NextMove.fitOutside(xs, ys.map(() => 1));
+assert(xs.every((row) => NextMove.outsideShare(allOutside, row) > 1 - 1e-8), 'all outside: share near 1');
 
 // Recent window: the latest whole games within the cap.
 const sized = (n, endedAt) => ({ endedAt, rows: new Array(n).fill(null) });
@@ -171,7 +177,7 @@ const model = {
     mean: new Array(7).fill(0), std: new Array(7).fill(1) },
 };
 const readout = NextMove.readout(game1, board, model, 3, 2);
-assert.deepStrictEqual(readout.map((r) => [r.k, r.t, r.rank, r.candidateCount]), [[1, 100, 1, 3], [2, 200, 0, 2], [3, 300, 1, 1]]);
+assert.deepStrictEqual(readout.map((r) => [r.k, r.input, r.rank, r.candidateCount]), [[1, 100, 1, 3], [2, 200, 0, 2], [3, 300, 1, 1]]);
 const first = readout[0];
 assert(Math.abs(first.outsideShare - 0.25) < 1e-12);
 const e2 = Math.exp(2);
@@ -189,11 +195,11 @@ const flagFirst = NextMove.readout(game1, board, { ...model, weights: names.map(
 assert.deepStrictEqual(flagFirst[0].candidates.map((c) => [c.rank, c.index, c.isActual]), [[1, at(0, 0), false], [2, at(5, 4), true]]);
 assert.strictEqual(flagFirst[0].rank, 2);
 assert.deepStrictEqual(NextMove.readout(game2, board, model)[1],
-  { k: 2, t: 90, rank: 0, candidateCount: 0, candidates: [], outsideShare: null });
+  { k: 2, input: 90, rank: 0, candidateCount: 0, candidates: [], outsideShare: null });
 assert.throws(() => NextMove.readout(game1, board, { ...model, names: names.slice(1) }), /other features/);
 
 // gameRows without hooks gives build-steps.js's candidates, targets, and the
-// input times its replay decisions carry.
+// index in trace.events of each move's input event.
 const { deps } = Steps.loadModules();
 const mines = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8].map((y) => at(4, y)).concat([at(8, 0)]));
 const px = (c) => (c + 0.125) * 20;
@@ -214,6 +220,6 @@ const steps = Steps.buildGame(trace, board, deps);
 assert.strictEqual(plain.status, 'replayed');
 assert.deepStrictEqual(plain.rows.map((r) => [r.k, r.cands, r.target, r.remSafe, r.noopsBefore]),
   steps.rows.map((r) => [r.k, r.cands, r.target, r.remSafe, r.noopsBefore]));
-assert.deepStrictEqual(plain.rows.map((r) => r.t), [1400, 1700, 2570], 'the flag rdowns and the losing lup');
+assert.deepStrictEqual(plain.rows.map((r) => r.input), [3, 4, 8], 'the flag rdowns and the losing lup');
 
 console.log('next-move-test: ok');

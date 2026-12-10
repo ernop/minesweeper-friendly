@@ -83,15 +83,18 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `{ action: 'next-move', requestId, endedAt, database }`; the worker
   (`nextMoveReadoutOf`) takes the board key from the stored trace's `mode`,
   replays earlier traced records of that key newest first through
-  `NextMove.gameRows` (25 traces per IndexedDB transaction, rows of the last
-  request's games cached) until `NextMove.POSITION_CAP`, fits with
+  `NextMove.gameRows` (25 traces per IndexedDB transaction; rows of the last
+  finished request's games cached, each request keeping the map it started
+  with so overlapping requests never drop each other's rows) until `NextMove.POSITION_CAP`, fits with
   `NextMove.fit`, and replies `status` `'ready'` (`fit`, per-row `readout`),
   `'not-ready'`, or `'other-board'`, or `error` with its stack, which the page
   shows in the section and raises to the error bar. A reply for a game no
   longer shown is dropped; a worker load failure stays recorded so later
   requests show it. `replayNextMoveSection` joins the shown decision to a
-  readout row by input time `t` (every row joins exactly one decision event on
-  all 6,774 traced Standard games); `NEXT_MOVE_GROUP_WORDS` maps the
+  readout row by the index in `trace.events` of the decision's board input
+  (`boardInputIndexBefore`, shared with live capture; input times are
+  `performance.now()` values with no uniqueness guarantee), and every row
+  joins exactly one decision event on all 6,774 traced Standard games; `NEXT_MOVE_GROUP_WORDS` maps the
   model's feature groups to player words and throws on an unmapped one. The
   reply replaces only that section, so a note being typed keeps focus.
   Verified in Firefox on the test origin against `NextMove` in Node with

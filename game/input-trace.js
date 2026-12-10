@@ -189,13 +189,18 @@ function traceEvent(kind, event, index) {
 }
 
 // The input an accepted board action answers: the latest release or right
-// press on a cell.
-function latestBoardInput() {
-  for (let i = trace.events.length - 1; i >= 0; i--) {
-    const event = trace.events[i];
-    if ((event.kind === 'lup' || event.kind === 'rdown') && event.index !== null) return event;
+// press on a cell before events[end] (its index in events). The replay's
+// next-move readout finds a decision's input with it too.
+function boardInputIndexBefore(events, end) {
+  for (let i = end - 1; i >= 0; i--) {
+    const event = events[i];
+    if ((event.kind === 'lup' || event.kind === 'rdown') && event.index !== null) return i;
   }
   throw new Error('accepted board action has no input trace event');
+}
+
+function latestBoardInput() {
+  return trace.events[boardInputIndexBefore(trace.events, trace.events.length)];
 }
 
 // Every accepted board action gets one exact pre-action player view, from

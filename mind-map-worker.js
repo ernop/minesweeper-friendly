@@ -12,7 +12,7 @@
 importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js',
   'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
-  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261210-next-move');
+  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261210-next-move-audit');
 
 const mindMapDeps = {
   randomPlacement: Solver.randomPlacement,
@@ -102,7 +102,9 @@ async function readSingleTrace(database, endedAt) {
 // Traces of one board size read per transaction while gathering the fit window.
 const NEXT_MOVE_TRACE_BATCH = 25;
 // Candidate rows by endedAt (null: the game has no saved trace) of the last
-// request's games: an adjacent game's window shares nearly all of them.
+// finished request's games: an adjacent game's window shares nearly all of
+// them. Each request reads and fills the map it started with, so a request
+// finishing meanwhile cannot drop rows from under another.
 let nextMoveRows = new Map();
 
 // The replayed game's per-move readout from a model fit on this player's
@@ -118,17 +120,18 @@ async function nextMoveReadoutOf(database, endedAt) {
     if (spec === undefined) return { status: 'other-board' };
     const own = NextMove.gameRows(ownTrace, spec, mindMapDeps, NextMove.NO_HOOKS);
     if (own.status !== 'replayed') throw new Error(`this game's saved trace could not be replayed (${own.status})`);
+    const cache = nextMoveRows;
     const used = new Map([[endedAt, own]]);
     const rowsOf = async (endedAts) => {
-      const missing = endedAts.filter((e) => !nextMoveRows.has(e));
+      const missing = endedAts.filter((e) => !cache.has(e));
       if (missing.length > 0) {
         const store = db.transaction(database.traceStore).objectStore(database.traceStore);
         const traces = await Promise.all(missing.map((e) => requestResult(store.get(e))));
-        missing.forEach((e, i) => nextMoveRows.set(e, traces[i] === undefined ? null
+        missing.forEach((e, i) => cache.set(e, traces[i] === undefined ? null
           : NextMove.gameRows(traces[i], spec, mindMapDeps, NextMove.NO_HOOKS)));
       }
       return endedAts.map((e) => {
-        const result = nextMoveRows.get(e);
+        const result = cache.get(e);
         used.set(e, result);
         if (result !== null && result.status !== 'replayed') {
           throw new Error(`the saved trace of the game that ended at ${e} could not be replayed (${result.status})`);

@@ -517,7 +517,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
   }
   if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
   if (nextMoveWorker === null) {
-    nextMoveWorker = new Worker('mind-map-worker.js?v=20261210-next-move');
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261210-next-move-audit');
     nextMoveWorker.onmessage = ({ data }) => {
       if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
       nextMoveShown.reply = data;
@@ -586,8 +586,9 @@ function nextMoveWhy(reasons) {
 }
 
 // The readout section for the decision shown, from the worker's reply
-// (null while it fits).
-function replayNextMoveSection(decision, reply) {
+// (null while it fits). events is the trace decision belongs to, held by the
+// card: the global trace may change before the reply arrives.
+function replayNextMoveSection(events, decision, reply) {
   const sec = document.createElement('div');
   sec.className = 'replay-tom-section replay-tom-next-move';
   const label = document.createElement('div');
@@ -607,10 +608,13 @@ function replayNextMoveSection(decision, reply) {
     return say('not enough games', 'Needs ' + reply.needed.toLocaleString() + ' moves from your earlier traced '
       + reply.level + ' games; there are ' + reply.positions.toLocaleString() + '.');
   }
-  const row = reply.readout.find((r) => r.t === decision.t);
+  const at = events.indexOf(decision);
+  if (at < 0) throw new Error('replay decision is not an event of its trace');
+  const input = boardInputIndexBefore(events, at);
+  const row = reply.readout.find((r) => r.input === input);
   if (row === undefined) {
-    const firstT = reply.readout.length > 0 ? reply.readout[0].t : Infinity;
-    return say('no prediction', decision.t < firstT ? 'Predictions start after your first opening click.'
+    const firstInput = reply.readout.length > 0 ? reply.readout[0].input : Infinity;
+    return say('no prediction', input < firstInput ? 'Predictions start after your first opening click.'
       : 'This click changed nothing on the board.');
   }
   if (row.candidateCount === 0) {
@@ -646,6 +650,7 @@ function replayNextMoveSection(decision, reply) {
 
 function renderReplayMentation(step, decisions, evaluation, solver) {
   const tom = replayTheoryOfMind(step, decisions, trace, solver);
+  const events = trace.events;
   lastReplayToM = tom;
   for (const wIdx of tom.deduction.witnessClues || []) {
     if (cellElements[wIdx]) cellElements[wIdx].classList.add('replay-witness');
@@ -724,12 +729,12 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
           nextMoveSec.remove();
           return;
         }
-        const next = replayNextMoveSection(decisions[step], nextMoveShown.reply);
+        const next = replayNextMoveSection(events, decisions[step], nextMoveShown.reply);
         nextMoveSec.replaceWith(next);
         nextMoveSec = next;
       });
       if (reply === null || reply.status !== 'other-board') {
-        nextMoveSec = replayNextMoveSection(decisions[step], reply);
+        nextMoveSec = replayNextMoveSection(events, decisions[step], reply);
         box.appendChild(nextMoveSec);
       }
     }

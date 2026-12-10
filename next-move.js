@@ -37,6 +37,9 @@ const NEXT_MOVE_TRAIL_LEN = 8;
 const NEXT_MOVE_NO_TRAIL_DIST = 10000;
 const NEXT_MOVE_LOGIT_L2 = 1e-3;
 const NEXT_MOVE_LOGISTIC_L2 = 1e-3;
+// Newton reaches it in a few steps on mixed labels, and in about twenty when
+// every label is the same (each step then moves the log-odds by about 1).
+const NEXT_MOVE_OUTSIDE_GRADIENT_TOLERANCE = 1e-9;
 // reference/model-calibration-2026-12-10.md: 20,000 recent positions per
 // board size lose at most 0.7 top-1 points against all history.
 const NEXT_MOVE_POSITION_CAP = 20000;
@@ -106,8 +109,8 @@ function nextMoveDwellAround(dwell, idx, width) {
 // One position per effective move after the first reveal: what was knowable
 // just before it (the candidate moves the visible clues prove, each
 // [index, kind, age, level, extra, dwell ms per prefix window]) and what the
-// player did; t is the move's input event time, which its replay decision
-// event shares. hooks (analysis fields; the app passes NEXT_MOVE_NO_HOOKS):
+// player did; input is the index in trace.events of the move's input event,
+// the one its replay decision event answers. hooks (analysis fields; the app passes NEXT_MOVE_NO_HOOKS):
 //   before(event, view, ctx) -> fields kept with the position's state;
 //   start(step) -> sees the first reveal;
 //   row(step, prevStep, before) -> fields added to the row.
@@ -120,6 +123,7 @@ function nextMoveGameRows(trace, board, deps, hooks) {
   let proof;
   let lastRevealedCount = -1;
   let eff = 0;
+  const ordinalOf = new Map(trace.events.map((e, i) => [e, i]));
 
   const replay = TrainingCore.replay(trace, trace.outcome, board, deps, (event, view) => {
     if ((event.kind !== 'lup' && event.kind !== 'rdown') || !Number.isInteger(event.index)) return null;
@@ -180,7 +184,7 @@ function nextMoveGameRows(trace, board, deps, hooks) {
         chordCovered = st.covered;
       }
     }
-    const before = { cands, remSafe: view.safeCount - view.revealedCount,
+    const before = { cands, remSafe: view.safeCount - view.revealedCount, input: ordinalOf.get(event),
       ...hooks.before(event, view, { proof, willReveal, willFlag, willChord, chordCovered }) };
     if (willReveal || willFlag || willUnflag || willChord) eff++;
     return before;
@@ -212,7 +216,7 @@ function nextMoveGameRows(trace, board, deps, hooks) {
       for (const dwell of windows) c.push(nextMoveDwellAround(dwell, c[0], board.width));
     }
     const prevKind = prev.kind === 'first-reveal' ? 'reveal' : nextMoveEffectiveKind(prev.kind);
-    rows.push({ k, t: s.t, remSafe: b.remSafe, prevIndex: prev.index, prevKind: NEXT_MOVE_KIND[prevKind],
+    rows.push({ k, input: b.input, remSafe: b.remSafe, prevIndex: prev.index, prevKind: NEXT_MOVE_KIND[prevKind],
       index: s.index, kind: NEXT_MOVE_KIND[kind], opened: s.opened, noopsBefore, cands: b.cands, target,
       ...hooks.row(s, prev, b) });
     prev = s;
@@ -634,7 +638,10 @@ function nextMoveOutsideRows(pos, scores, positions) {
 }
 
 // Logistic regression on standardized features with L2 on the slopes, by
-// Newton's method (eight parameters).
+// Newton's method (eight parameters). Stops on the gradient, as
+// loss_cue.fit_logistic's L-BFGS does: when every move stayed inside (or
+// left) the candidates the unpenalized intercept has no finite optimum, and
+// the fit ends at the limiting share instead of stepping forever.
 function nextMoveFitOutside(x, y) {
   const n = x.length;
   const d = NEXT_MOVE_OUTSIDE_FEATURES.length;
@@ -662,15 +669,11 @@ function nextMoveFitOutside(x, y) {
       g[j] += 2 * NEXT_MOVE_LOGISTIC_L2 * w[j];
       h[j][j] += 2 * NEXT_MOVE_LOGISTIC_L2;
     }
-    const delta = nextMoveSolve(h, g);
-    let size = 0;
-    for (let j = 0; j <= d; j++) {
-      w[j] -= delta[j];
-      size = Math.max(size, Math.abs(delta[j]));
-    }
-    if (size < 1e-10) {
+    if (Math.max(...g.map(Math.abs)) < NEXT_MOVE_OUTSIDE_GRADIENT_TOLERANCE) {
       return { features: [...NEXT_MOVE_OUTSIDE_FEATURES], intercept: w[0], coef: w.slice(1), mean, std };
     }
+    const delta = nextMoveSolve(h, g);
+    for (let j = 0; j <= d; j++) w[j] -= delta[j];
   }
   throw new Error('outside model did not converge');
 }
@@ -759,7 +762,7 @@ function nextMoveReadout(rows, board, model, top = 3, groupsShown = 3) {
   return rows.map((r, p) => {
     const a = pos.posOffsets[p];
     const b = pos.posOffsets[p + 1];
-    if (b === a) return { k: r.k, t: r.t, rank: 0, candidateCount: 0, candidates: [], outsideShare: null };
+    if (b === a) return { k: r.k, input: r.input, rank: 0, candidateCount: 0, candidates: [], outsideShare: null };
     const out = nextMoveOutsideRows(pos, scores, [p]);
     const q = nextMoveOutsideShare(model.outside, out.x[0]);
     let max = -Infinity;
@@ -783,7 +786,7 @@ function nextMoveReadout(rows, board, model, top = 3, groupsShown = 3) {
       return { rank: order.indexOf(i) + 1, index: pos.candIndex[a + i], kind: NEXT_MOVE_KINDS[pos.candKind[a + i]],
         probability: (1 - q) * Math.exp(scores[a + i] - max) / z, isActual: i === r.target, reasons };
     });
-    return { k: r.k, t: r.t, rank, candidateCount: b - a, candidates, outsideShare: q };
+    return { k: r.k, input: r.input, rank, candidateCount: b - a, candidates, outsideShare: q };
   });
 }
 
