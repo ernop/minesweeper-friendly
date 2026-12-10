@@ -5,9 +5,9 @@ Reads ``solve-progress.jsonl`` (build-progress.js), ``solve-boards.jsonl``
 ``TEST_FRACTION`` of traced wins by ``endedAt`` are held out, as in
 solve_time.py.
 
-Checkpoints: for each progress share f in ``CHECKPOINTS``, the first moment
-the completed 3BV (3BV minus remaining 3BV) reaches f of the board's 3BV,
-after the first reveal and before the win. At that moment the app knows the
+Checkpoints (build-progress.js): for each progress share f in 0.05, 0.10,
+..., 0.95, the first moment the completed 3BV (3BV minus remaining 3BV)
+reaches f of the board's 3BV, after the first reveal and before the win. At that moment the app knows the
 elapsed time E, the remaining 3BV R, the completed 3BV D, the board, and
 the player's earlier games. The target is the time left (the win's time
 minus E).
@@ -21,7 +21,14 @@ Models:
   time left (read back as a median) on feature groups:
   - pace: log R, log E, log(E/D), progress, progress * log(E/D);
   - form: recent-form pace, progress * form, log(1 + earlier wins);
-  - board: every solve_time.board_features feature.
+  - board: every solve_time.board_features feature;
+  - remaining: the covered part at the checkpoint (build-progress.js): from
+    a logic solve started there, log(1 + forced guesses), log(1 + covered
+    safe cells first proven above the counting level), and log(1 + rounds);
+    the RMS distance of covered safe cells from their centroid over the
+    board diagonal; log of their 8-connected clusters.
+  ``pace+form+board+remaining`` was specified before its first held-out
+  run (STATUS.md, 2026-12-10) and is compared with ``pace+form+board``.
   The ridge strength is chosen by forward-chaining cross-validation over
   training games.
 
@@ -44,29 +51,27 @@ import numpy as np
 
 import solve_time as st
 
-CHECKPOINTS = tuple(round(f, 2) for f in np.arange(0.05, 0.951, 0.05))
 REPORT_AT = (0.1, 0.25, 0.5, 0.75, 0.9)
-GROUPS = {"pace fit": ("pace",), "pace+form": ("pace", "form"), "pace+form+board": ("pace", "form", "board")}
+GROUPS = {"pace fit": ("pace",), "pace+form": ("pace", "form"), "pace+form+board": ("pace", "form", "board"),
+          "pace+form+board+remaining": ("pace", "form", "board", "remaining")}
 RANGE_MODEL = "pace+form+board"
 # Each fitted model against the one with one fewer feature group.
-NESTED = {"pace+form": "pace fit", "pace+form+board": "pace+form"}
+NESTED = {"pace+form": "pace fit", "pace+form+board": "pace+form", "pace+form+board+remaining": "pace+form+board"}
 
 
 def checkpoint_rows(game: dict) -> list[tuple[float, float, int, int, float]]:
     """(progress share f, elapsed ms, remaining 3BV, completed 3BV, time left ms) per reached checkpoint."""
-    out = []
-    bv3 = game["bv3"]
-    for f in CHECKPOINTS:
-        for elapsed, remaining, _ in game["points"]:
-            done = bv3 - remaining
-            if done >= f * bv3 and elapsed > 0 and remaining > 0:
-                out.append((f, elapsed, remaining, done, game["finalMs"] - elapsed))
-                break
-    return out
+    return [(c["f"], c["elapsedMs"], c["remaining3BV"], game["bv3"] - c["remaining3BV"], game["finalMs"] - c["elapsedMs"])
+            for c in game["checkpoints"]]
+
+
+def remaining_features(game: dict, diagonal: float) -> list[list[float]]:
+    return [[np.log1p(c["guesses"]), np.log1p(c["hardSafe"]), np.log1p(c["rounds"]), c["spreadCells"] / diagonal,
+             np.log(c["clusters"])] for c in game["checkpoints"]]
 
 
 def design(rows: list[tuple], board_x: np.ndarray, form: np.ndarray, prior: np.ndarray,
-           game_of: np.ndarray) -> dict[str, np.ndarray]:
+           game_of: np.ndarray, remaining_x: np.ndarray) -> dict[str, np.ndarray]:
     f, elapsed, remaining, done, _ = (np.array(c, dtype=float) for c in zip(*rows))
     progress = done / (done + remaining)
     pace = np.log(elapsed / done)
@@ -75,6 +80,7 @@ def design(rows: list[tuple], board_x: np.ndarray, form: np.ndarray, prior: np.n
         "pace": np.column_stack([np.log(remaining), np.log(elapsed), pace, progress, progress * pace]),
         "form": np.column_stack([form[g], progress * form[g], prior[g]]),
         "board": board_x[g],
+        "remaining": remaining_x,
     }
 
 
@@ -112,15 +118,19 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
     ended = np.array([g["endedAt"] for g in games])
     form, prior = st.recent_form(ended, history_wins)
     board_x = np.array([[v for _, _, v in st.board_features(boards[g["endedAt"]])] for g in games])
-    rows, game_of = [], []
+    width, height = map(int, games[0]["key"].split("/")[0].split("x"))
+    diagonal = float(np.hypot(width - 1, height - 1))
+    rows, game_of, remaining_x = [], [], []
     for i, g in enumerate(games):
         for r in checkpoint_rows(g):
             rows.append(r)
             game_of.append(i)
+        remaining_x += remaining_features(g, diagonal)
+    remaining_x = np.array(remaining_x)
     game_of = np.array(game_of)
     f = np.array([r[0] for r in rows])
     elapsed, remaining, done, left = (np.array([r[k] for r in rows], dtype=float) for k in (1, 2, 3, 4))
-    groups = design(rows, board_x, form, prior, game_of)
+    groups = design(rows, board_x, form, prior, game_of, remaining_x)
     y = np.log(left)
 
     n_test = int(round(len(games) * st.TEST_FRACTION))
@@ -179,7 +189,7 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
     oof, f_train = fitted[RANGE_MODEL]["oof"], f[train]
     lo, hi = np.empty(len(actual)), np.empty(len(actual))
     width = {}
-    for p in CHECKPOINTS:
+    for p in np.unique(f):
         q_lo, q_hi = np.quantile(oof[np.isfinite(oof) & np.isclose(f_train, p)], st.INTERVAL)
         at = np.isclose(tf, p)
         lo[at], hi[at] = q_lo, q_hi
@@ -202,7 +212,8 @@ def main() -> None:
     boards = {b["endedAt"]: b for b in map(json.loads, (args.data_dir / "solve-boards.jsonl").read_text().splitlines())}
     history = json.loads((args.data_dir / "history.json").read_text())
     rng = np.random.default_rng(st.BOOTSTRAP_SEED)
-    report = {"testFraction": st.TEST_FRACTION, "checkpoints": list(CHECKPOINTS), "formWindow": st.FORM_WINDOW, "boards": {}}
+    checkpoints = sorted({c["f"] for g in progress for c in g["checkpoints"]})
+    report = {"testFraction": st.TEST_FRACTION, "checkpoints": checkpoints, "formWindow": st.FORM_WINDOW, "boards": {}}
     for key in st.KEYS:
         wins = [r for r in history[key] if r["outcome"] == "win"]
         report["boards"][key] = r = evaluate_key([g for g in progress if g["key"] == key], boards, wins, rng)
@@ -211,7 +222,7 @@ def main() -> None:
             line = "  ".join(f"{s}: {v['maeMs'] / 1000:5.2f}s ({v['maeMinusPaceMs'] / 1000:+.2f} "
                              f"[{v['maeMinusPaceCi95'][0] / 1000:+.2f},{v['maeMinusPaceCi95'][1] / 1000:+.2f}]) rel {v['medianRelativeError']:.2f}"
                              for s, v in m.items())
-            print(f"  {name:16s} {line}")
+            print(f"  {name:25s} {line}")
             if name in NESTED:
                 print(f"    vs {NESTED[name]}: " + "  ".join(
                     f"{s}: {v['maeMinusNestedMs'] / 1000:+.2f} [{v['maeMinusNestedCi95'][0] / 1000:+.2f},{v['maeMinusNestedCi95'][1] / 1000:+.2f}]"

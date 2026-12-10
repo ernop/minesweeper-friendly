@@ -34,15 +34,15 @@ function boardRows(mines, width) {
   return rows;
 }
 
-// Logic-only solve from the first click: each round reveals every cell the
-// visible clues prove safe (GuardianAngel.proveLevels, as the game's proofs
-// do) and counts it at the proof level that first proved it. When nothing
-// is provable it reveals the lowest-index safe cell touching the open area
-// and counts a forced guess.
-function canonicalSolve(b, first) {
+// Logic-only solve from a position (the revealed cells; no flags): each
+// round reveals every cell the visible clues prove safe
+// (GuardianAngel.proveLevels, as the game's proofs do) and counts it at the
+// proof level that first proved it. When nothing is provable it reveals the
+// lowest-index safe cell touching the open area and counts a forced guess.
+function logicSolveFrom(b, startRevealed) {
   const { width, height, mines, clues, floods, safes, neighbors } = b;
-  const revealed = new Array(mines.length).fill(false);
-  let revealedCount = 0;
+  const revealed = Array.from(startRevealed, Boolean);
+  let revealedCount = revealed.filter(Boolean).length;
   const open = (cell) => {
     for (const i of floods[cell]) {
       if (!revealed[i]) {
@@ -51,7 +51,6 @@ function canonicalSolve(b, first) {
       }
     }
   };
-  open(first);
   const safeByLevel = Object.fromEntries(LEVELS.map((l) => [l, 0]));
   const minesByLevel = Object.fromEntries(LEVELS.map((l) => [l, 0]));
   const knownMines = new Set();
@@ -85,6 +84,13 @@ function canonicalSolve(b, first) {
     open(guess);
   }
   return { safeByLevel, minesByLevel, guesses, rounds };
+}
+
+// The logic-only solve from the first click.
+function canonicalSolve(b, first) {
+  const revealed = new Array(b.mines.length).fill(false);
+  for (const i of b.floods[first]) revealed[i] = true;
+  return logicSolveFrom(b, revealed);
 }
 
 function boardFeatures(mines, width, height, first) {
@@ -163,5 +169,5 @@ if (require.main === module) {
     process.exit(1);
   });
 } else {
-  module.exports = { LONG_GAP_FLOOR_MS, boardFeatures, canonicalSolve, tracedWins };
+  module.exports = { LONG_GAP_FLOOR_MS, boardFeatures, boardRows, canonicalSolve, logicSolveFrom, tracedWins };
 }

@@ -33,7 +33,8 @@
    "alpha": {
     "pace fit": 10.0,
     "pace+form": 10.0,
-    "pace+form+board": 100.0
+    "pace+form+board": 100.0,
+    "pace+form+board+remaining": 100.0
    },
    "models": {
     "pace": {
@@ -537,6 +538,128 @@
        22.014540146481767
       ]
      }
+    },
+    "pace+form+board+remaining": {
+     "all": {
+      "checkpoints": 2575,
+      "maeMs": 798.7436336322232,
+      "medianRelativeError": 0.17924592042560544,
+      "maeCi95": [
+       702.8161703897289,
+       910.7540641874571
+      ],
+      "maeMinusPaceMs": -816.3997153020293,
+      "maeMinusPaceCi95": [
+       -952.2388510412771,
+       -682.0644140212698
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -31.516111469358066,
+      "maeMinusNestedCi95": [
+       -79.4449636754568,
+       14.066649425288482
+      ]
+     },
+     "0.10": {
+      "checkpoints": 144,
+      "maeMs": 1212.4267073593353,
+      "medianRelativeError": 0.13983223153595137,
+      "maeCi95": [
+       1027.872364387897,
+       1415.8690401260678
+      ],
+      "maeMinusPaceMs": -1759.1084778258498,
+      "maeMinusPaceCi95": [
+       -2203.7261372770117,
+       -1335.242838530105
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": 111.02851367514586,
+      "maeMinusNestedCi95": [
+       -0.09223575227587705,
+       223.09768276520379
+      ]
+     },
+     "0.25": {
+      "checkpoints": 144,
+      "maeMs": 979.7059914718858,
+      "medianRelativeError": 0.1339912080585251,
+      "maeCi95": [
+       825.634965426428,
+       1155.09274118054
+      ],
+      "maeMinusPaceMs": -1234.0126648332289,
+      "maeMinusPaceCi95": [
+       -1537.7631875247264,
+       -941.7951308048147
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": 18.58527347906204,
+      "maeMinusNestedCi95": [
+       -94.18100562198352,
+       135.64342518681426
+      ]
+     },
+     "0.50": {
+      "checkpoints": 144,
+      "maeMs": 818.3480366503084,
+      "medianRelativeError": 0.17227562696002913,
+      "maeCi95": [
+       686.0229406899707,
+       973.9300538842605
+      ],
+      "maeMinusPaceMs": -653.7269076183859,
+      "maeMinusPaceCi95": [
+       -866.4017115357581,
+       -457.1744973790962
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -88.14914486791258,
+      "maeMinusNestedCi95": [
+       -180.9446658407065,
+       -1.2877021020215584
+      ]
+     },
+     "0.75": {
+      "checkpoints": 143,
+      "maeMs": 506.85275062273536,
+      "medianRelativeError": 0.23634264892251927,
+      "maeCi95": [
+       429.08866201154336,
+       596.874836316182
+      ],
+      "maeMinusPaceMs": -226.41835979164125,
+      "maeMinusPaceCi95": [
+       -304.3657838656722,
+       -155.4216259146442
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -95.51662219952527,
+      "maeMinusNestedCi95": [
+       -141.38291860571834,
+       -53.371032400223626
+      ]
+     },
+     "0.90": {
+      "checkpoints": 115,
+      "maeMs": 296.5420666263801,
+      "medianRelativeError": 0.3110632425675157,
+      "maeCi95": [
+       246.5644915747024,
+       354.90602219476165
+      ],
+      "maeMinusPaceMs": -58.49530919288151,
+      "maeMinusPaceCi95": [
+       -86.31706166289146,
+       -29.524977158775066
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -16.198395077064163,
+      "maeMinusNestedCi95": [
+       -34.20783267652591,
+       0.3879038171274232
+      ]
+     }
     }
    },
    "range80": {
@@ -576,7 +699,8 @@
    "alpha": {
     "pace fit": 0.01,
     "pace+form": 0.01,
-    "pace+form+board": 10.0
+    "pace+form+board": 10.0,
+    "pace+form+board+remaining": 10.0
    },
    "models": {
     "pace": {
@@ -1080,6 +1204,128 @@
        46.2933333227485
       ]
      }
+    },
+    "pace+form+board+remaining": {
+     "all": {
+      "checkpoints": 3134,
+      "maeMs": 2781.066763359488,
+      "medianRelativeError": 0.13826484603680494,
+      "maeCi95": [
+       2404.0401365384437,
+       3285.0826322871126
+      ],
+      "maeMinusPaceMs": -1990.4607879185382,
+      "maeMinusPaceCi95": [
+       -2400.815734501563,
+       -1611.9428538604789
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -241.08101265742562,
+      "maeMinusNestedCi95": [
+       -393.28883805020405,
+       -89.56878992526352
+      ]
+     },
+     "0.10": {
+      "checkpoints": 165,
+      "maeMs": 3820.8047175836045,
+      "medianRelativeError": 0.08786265734209332,
+      "maeCi95": [
+       3199.7859429298283,
+       4574.893186172821
+      ],
+      "maeMinusPaceMs": -6236.20704637634,
+      "maeMinusPaceCi95": [
+       -7709.1668037957925,
+       -4929.7434407426945
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -209.29794599409888,
+      "maeMinusNestedCi95": [
+       -466.5359537115894,
+       72.87492032331373
+      ]
+     },
+     "0.25": {
+      "checkpoints": 165,
+      "maeMs": 3592.0413697680797,
+      "medianRelativeError": 0.10934973623534004,
+      "maeCi95": [
+       2999.382406373955,
+       4280.878980007927
+      ],
+      "maeMinusPaceMs": -3232.445817422068,
+      "maeMinusPaceCi95": [
+       -3938.1507325671064,
+       -2510.6013304411704
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -275.3660197419931,
+      "maeMinusNestedCi95": [
+       -556.9402888995744,
+       -5.883020057021913
+      ]
+     },
+     "0.50": {
+      "checkpoints": 165,
+      "maeMs": 3195.8277861969864,
+      "medianRelativeError": 0.14492270717759664,
+      "maeCi95": [
+       2664.861376862749,
+       3858.0826402355638
+      ],
+      "maeMinusPaceMs": -892.1718494655697,
+      "maeMinusPaceCi95": [
+       -1371.5058582212837,
+       -377.2445495066308
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -232.50009430258615,
+      "maeMinusNestedCi95": [
+       -533.4519320372075,
+       68.22480546712482
+      ]
+     },
+     "0.75": {
+      "checkpoints": 165,
+      "maeMs": 2104.254109679739,
+      "medianRelativeError": 0.17833405818530482,
+      "maeCi95": [
+       1770.7368979947437,
+       2550.153433968998
+      ],
+      "maeMinusPaceMs": -331.6363479202146,
+      "maeMinusPaceCi95": [
+       -613.053551879405,
+       -48.345160682710734
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -275.9749477039886,
+      "maeMinusNestedCi95": [
+       -478.3264071406574,
+       -75.13341383280464
+      ]
+     },
+     "0.90": {
+      "checkpoints": 165,
+      "maeMs": 1036.001236540168,
+      "medianRelativeError": 0.24393812158068748,
+      "maeCi95": [
+       896.9698094431482,
+       1175.0603858075217
+      ],
+      "maeMinusPaceMs": -225.26312318908253,
+      "maeMinusPaceCi95": [
+       -362.44150047320716,
+       -86.13461023526501
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -131.99701496620833,
+      "maeMinusNestedCi95": [
+       -239.50035004197306,
+       -26.655279377147643
+      ]
+     }
     }
    },
    "range80": {
@@ -1119,7 +1365,8 @@
    "alpha": {
     "pace fit": 10.0,
     "pace+form": 10.0,
-    "pace+form+board": 10.0
+    "pace+form+board": 10.0,
+    "pace+form+board+remaining": 100.0
    },
    "models": {
     "pace": {
@@ -1621,6 +1868,128 @@
       "maeMinusNestedCi95": [
        -250.90048264211,
        476.50278190874604
+      ]
+     }
+    },
+    "pace+form+board+remaining": {
+     "all": {
+      "checkpoints": 1159,
+      "maeMs": 9803.853935335192,
+      "medianRelativeError": 0.10725318845030091,
+      "maeCi95": [
+       5909.335325164982,
+       14195.497438083743
+      ],
+      "maeMinusPaceMs": -4231.386137020856,
+      "maeMinusPaceCi95": [
+       -5642.365206466302,
+       -2863.8463894507436
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -687.614124749487,
+      "maeMinusNestedCi95": [
+       -1275.5650743562414,
+       -115.30068384373553
+      ]
+     },
+     "0.10": {
+      "checkpoints": 61,
+      "maeMs": 13691.467314706524,
+      "medianRelativeError": 0.0751774048111627,
+      "maeCi95": [
+       8667.331136869469,
+       19323.678006534134
+      ],
+      "maeMinusPaceMs": -9018.145322428603,
+      "maeMinusPaceCi95": [
+       -13006.353870889225,
+       -5210.155829515618
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -1498.9087490694528,
+      "maeMinusNestedCi95": [
+       -2446.7677160735916,
+       -539.3796798312236
+      ]
+     },
+     "0.25": {
+      "checkpoints": 61,
+      "maeMs": 12931.7640246626,
+      "medianRelativeError": 0.09835044184793687,
+      "maeCi95": [
+       8074.983786172774,
+       18297.79101350856
+      ],
+      "maeMinusPaceMs": -6549.000669707719,
+      "maeMinusPaceCi95": [
+       -9884.708466760943,
+       -3533.094758853376
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -1263.4977985948735,
+      "maeMinusNestedCi95": [
+       -2398.481803556303,
+       -177.34174216010788
+      ]
+     },
+     "0.50": {
+      "checkpoints": 61,
+      "maeMs": 10056.181893496496,
+      "medianRelativeError": 0.07454582845896705,
+      "maeCi95": [
+       5522.502995959166,
+       15288.6528477042
+      ],
+      "maeMinusPaceMs": -2892.44385931336,
+      "maeMinusPaceCi95": [
+       -4985.294880019094,
+       -897.6509385678409
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -830.9362001837289,
+      "maeMinusNestedCi95": [
+       -1818.986470438091,
+       85.13093233717456
+      ]
+     },
+     "0.75": {
+      "checkpoints": 61,
+      "maeMs": 6746.153806720353,
+      "medianRelativeError": 0.10688685129039341,
+      "maeCi95": [
+       4026.961784946035,
+       9886.173248251898
+      ],
+      "maeMinusPaceMs": -1593.4934093404954,
+      "maeMinusPaceCi95": [
+       -2763.1678394845794,
+       -418.15306852379257
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -190.4778539343988,
+      "maeMinusNestedCi95": [
+       -817.747141356402,
+       407.9917484712014
+      ]
+     },
+     "0.90": {
+      "checkpoints": 61,
+      "maeMs": 4763.562073123709,
+      "medianRelativeError": 0.2054430981412966,
+      "maeCi95": [
+       2839.986113341925,
+       7274.301499227379
+      ],
+      "maeMinusPaceMs": -511.76351969231746,
+      "maeMinusPaceCi95": [
+       -1270.1610273386607,
+       235.4489651136914
+      ],
+      "versus": "pace+form+board",
+      "maeMinusNestedMs": -316.2329979151309,
+      "maeMinusNestedCi95": [
+       -662.2047509474525,
+       29.350826863747223
       ]
      }
     }

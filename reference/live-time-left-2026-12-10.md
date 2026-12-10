@@ -21,7 +21,7 @@ Snapshot: `analysis/solve_time/time-left-2026-12-10.json`.
   definition (`EndgameDrill.remaining3BV`). Completed 3BV is the board's 3BV
   minus the remaining 3BV.
 - **Checkpoints:** in each win, the first moment completed 3BV reaches 5%,
-  10%, ..., 95% of the board's 3BV. At that moment the app knows:
+  10%, ..., 95% of the board's 3BV (`build-progress.js` picks them). At that moment the app knows:
   - the elapsed time and the remaining and completed 3BV;
   - the board;
   - the player's earlier games.
@@ -34,6 +34,8 @@ Snapshot: `analysis/solve_time/time-left-2026-12-10.json`.
     3BV, elapsed time, pace so far, and progress.
   - *+ form*, *+ board:* the fitted pace plus recent form, then plus every
     board feature of the solve-time study.
+  - *+ remaining:* a follow-up, specified before its first held-out run
+    (see "The covered part of the board" below).
 - **Error bars:** paired 95% bootstrap intervals over held-out games
   (2,000 resamples).
 
@@ -89,6 +91,46 @@ The best model's median error, as a share of the time left:
   - *Width:* the range's top is 1.45–1.85 times its bottom at 10% done and
     2.4–5.4 times at 90% done.
 
+## The covered part of the board
+
+The models above see the remaining 3BV but no other feature of what is
+still covered. The follow-up model was fixed before its first held-out run.
+It adds five features of the covered part at each checkpoint:
+
+- **From a logic solve started at the checkpoint's position:**
+  - forced guesses;
+  - covered safe cells first proven above the counting level (by overlap,
+    all numbers, or the mine total);
+  - logic rounds.
+- **Spread:** the RMS distance of covered safe cells from their centroid,
+  over the board diagonal.
+- **Clusters:** the number of 8-connected clusters of covered safe cells.
+
+Mean absolute error of the time left (seconds), held-out wins:
+
+| Board | + board | + remaining | Change [95% interval] |
+| --- | ---: | ---: | ---: |
+| Beginner | 0.83 | 0.80 | −0.03 [−0.08, +0.01] |
+| Intermediate | 3.02 | 2.78 | −0.24 [−0.39, −0.09] |
+| Expert | 10.5 | 9.80 | −0.69 [−1.28, −0.12] |
+
+- **It helps on Intermediate and Expert overall: 8% and 7% lower error.**
+  Against pace only, the best model's error is now 51% / 42% / 30% lower.
+- **On Beginner and Intermediate, the late gains are real.**
+  - Beginner at 75% done: 0.60 → 0.51 s [−0.14, −0.05].
+  - Intermediate at 75% done: 2.38 → 2.10 s [−0.48, −0.08].
+  - Intermediate at 90% done: 1.17 → 1.04 s [−0.24, −0.03].
+  - Beginner at 10% done is slightly worse (+0.11 s [−0.00, +0.22]).
+- **On Expert, the gain comes early.**
+  - At 10% done: 15.2 → 13.7 s [−2.45, −0.54].
+  - At 25% done: 14.2 → 12.9 s [−2.40, −0.18].
+  - At 75% and 90% done, the intervals include zero.
+- **The late error stays large.** At 90% done the median error is still
+  31% / 24% / 21% of the time left (34% / 24% / 22% before); the
+  covered-board features barely move it.
+- The 80% range is still built on `+ board`, as specified, so its coverage
+  figures above are unchanged.
+
 ## What this means
 
 - A live "time left" or projected finishing time is honest early and in the
@@ -99,16 +141,17 @@ The best model's median error, as a share of the time left:
   known in advance predicts.
 - The model needs, per player, a ridge fit on their earlier wins plus the
   live remaining 3BV. The Endgame drill already computes the remaining 3BV
-  of a dealt position. Showing a projection in the app is a product decision for the
+  of a dealt position. The covered-board features add a logic solve from
+  the current position at each update. Showing a projection in the app is a product decision for the
   creator; this study only measures what one would be worth.
 
 ## Not covered
 
 - Losses and abandoned games. A projection during a game cannot know the
   outcome; this measures it on wins only.
-- Features of the remaining part of the board, such as forced guesses left
-  or how spread out the remaining work is. Only the remaining 3BV and
-  whole-board features enter.
+- Which of the five remaining-board features carries the gain. An ablation
+  on the held-out games would choose features on them; it needs a new
+  split or new games.
 - A fitted pace with board features but without form. It was not specified
   before the held-out run, and adding it afterwards would choose a model on
   the held-out games.

@@ -8,6 +8,7 @@
 const assert = require('assert');
 const path = require('path');
 const Boards = require(path.join(__dirname, '..', 'analysis', 'solve_time', 'build-boards.js'));
+const Calc = require(path.join(__dirname, '..', 'reference', 'board-metric-calculators.js'));
 
 // 3x3, mine in the centre, first click on the top-left corner. The corner's
 // 1 says one mine among its three covered neighbours; with one mine in
@@ -30,7 +31,7 @@ assert.deepStrictEqual(f.solve, {
 // 2x2, mine bottom-right, first click top-left: its 1 leaves three equally
 // possible cells, and the next clue still leaves two. Two forced guesses.
 const corner = Boards.canonicalSolve(
-  require(path.join(__dirname, '..', 'reference', 'board-metric-calculators.js')).boardOf(['..', '.*']), 0);
+  Calc.boardOf(['..', '.*']), 0);
 assert.strictEqual(corner.guesses, 2);
 assert.strictEqual(corner.rounds, 2);
 assert.deepStrictEqual(corner.safeByLevel, { counting: 0, overlap: 0, allNumbers: 0, mineTotal: 0 });
@@ -58,8 +59,35 @@ const wallTrace = {
     { t: 2800, kind: 'lup', index: 15 },
   ],
 };
-assert.deepStrictEqual(Progress.progressOf(wallTrace, { width: 4, height: 4, mines: 4 }, wallMines, deps),
-  [[0, 4, 8], [400, 3, 9], [1350, 2, 10], [2000, 1, 11], [2700, 0, 12]]);
+const wallProgress = Progress.progressOf(wallTrace, { width: 4, height: 4, mines: 4 }, wallMines, deps);
+assert.deepStrictEqual(wallProgress.points, [[0, 4, 8], [400, 3, 9], [1350, 2, 10], [2000, 1, 11], [2700, 0, 12]]);
+assert.deepStrictEqual(Array.from(wallProgress.revealedAt[1]), [1, 1, 0, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0]);
+
+// Checkpoints on the same win. From the first reveal, every column-3 cell is
+// safe only by the mine total (no open neighbour). After c4 r1 opens (40% of
+// the 3BV done, 400 ms) its 2 frees c4 r2 by counting; c4 r3 and c4 r4 still
+// need the mine total. The first point (0 ms) and the win are never
+// checkpoints, so 0.85-0.95 (only reached at the win) are absent.
+const wallBoard = Calc.boardOf(Boards.boardRows(wallMines, 4));
+assert.deepStrictEqual(Boards.logicSolveFrom(wallBoard, wallProgress.revealedAt[0]).safeByLevel,
+  { counting: 0, overlap: 0, allNumbers: 0, mineTotal: 4 });
+const wallCheckpoints = Progress.checkpointsOf(wallProgress, 5, wallBoard);
+assert.deepStrictEqual(wallCheckpoints.map((c) => c.f), Progress.CHECKPOINTS.slice(0, 16));
+const at = (f) => wallCheckpoints.find((c) => c.f === f);
+assert.deepStrictEqual(at(0.4), { f: 0.4, elapsedMs: 400, remaining3BV: 3, guesses: 0, hardSafe: 2, rounds: 1,
+  spreadCells: Math.sqrt(2 / 3), clusters: 1 });
+assert.deepStrictEqual(at(0.45), { f: 0.45, elapsedMs: 1350, remaining3BV: 2, guesses: 0, hardSafe: 1, rounds: 1,
+  spreadCells: 0.5, clusters: 1 });
+assert.deepStrictEqual(at(0.8), { f: 0.8, elapsedMs: 2000, remaining3BV: 1, guesses: 0, hardSafe: 0, rounds: 1,
+  spreadCells: 0, clusters: 1 });
+
+// Two covered pockets in opposite corners are two clusters; a 2x2 board with
+// one mine left needs forced guesses (see the corner solve above).
+const pockets = Calc.boardOf(['*..', '...', '..*']);
+const pocketsOpen = Array.from({ length: 9 }, (_, i) => (i === 1 || i === 3 || i === 4 || i === 5 || i === 7 ? 1 : 0));
+assert.strictEqual(Progress.remainingBoard(pockets, pocketsOpen).clusters, 2);
+const cornerBoard = Calc.boardOf(['..', '.*']);
+assert.strictEqual(Progress.remainingBoard(cornerBoard, [1, 0, 0, 0]).guesses, 2);
 assert.strictEqual(Boards.LONG_GAP_FLOOR_MS, 1000);
 
 console.log('solve-time-boards-test: ok');

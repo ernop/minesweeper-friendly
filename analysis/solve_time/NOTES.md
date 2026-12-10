@@ -65,16 +65,20 @@ and both scripts here read and write that folder.
 cd analysis/mentation_eval              # its venv and data folder
 node ../solve_time/build-boards.js data # ~16 s
 .venv/bin/python ../solve_time/solve_time.py data data/solve-results.json   # ~5 s
-node ../solve_time/build-progress.js data                                   # ~12 s
+node ../solve_time/build-progress.js data                                   # ~30 s
 .venv/bin/python ../solve_time/time_left.py data data/time-left.json        # ~2 s
 ```
 
 `build-progress.js` replays each traced win and records, after every input
 that opened cells, the time since the first reveal and the remaining 3BV
-(`EndgameDrill.remaining3BV`, the Endgame drill's definition).
-`time_left.py` predicts the time left at progress checkpoints (5%–95% of
-the 3BV completed), comparing pace-only extrapolation with ridge fits on the
-pace so far, recent form, and board features. It reports paired bootstrap
+(`EndgameDrill.remaining3BV`, the Endgame drill's definition). It picks the
+checkpoints (the first moment 5%, 10%, ..., 95% of the 3BV is completed) and
+describes the covered part there: a logic solve from that position
+(`build-boards.js` `logicSolveFrom`: forced guesses, cells proven above the
+counting level, rounds), the spread of covered safe cells, and their
+clusters. `time_left.py` predicts the time left at the checkpoints,
+comparing pace-only extrapolation with ridge fits on the pace so far,
+recent form, board features, and the covered-board features. It reports paired bootstrap
 intervals and per-checkpoint 80% ranges. Results:
 [reference/live-time-left-2026-12-10.md](../../reference/live-time-left-2026-12-10.md);
 snapshot `time-left-2026-12-10.json`.
