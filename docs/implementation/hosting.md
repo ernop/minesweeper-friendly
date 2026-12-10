@@ -42,7 +42,10 @@ Specification: [public hosting](../product/hosting.md).
   the label "play on Fuseki" (2026-09-27).
 - `deploy/runtime-files.json` owns the explicit public runtime list;
   `tests/hosting-release-test.py` fails when a page or worker loads a file
-  missing from it.
+  missing from it. A page's `src`/`href` and a worker's `importScripts`
+  resolve against their own file; a `new Worker` URL resolves against the
+  page (or creating worker), and pages and workers sit at the root, so the
+  builder rejects a page in a folder.
 - `deploy/build-release.py` builds deterministic tar bytes and hashes from one
   commit, including its allowlist; it never reads uncommitted runtime changes.
 - `deploy/publish.py` uses a pinned host key and the sole SSH command `publish`,

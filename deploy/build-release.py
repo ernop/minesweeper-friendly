@@ -35,23 +35,29 @@ def validate_files(files: dict[str, bytes]) -> None:
         path = PurePosixPath(name)
         if path.is_absolute() or any(part.startswith('.') for part in path.parts):
             raise ValueError(f'Invalid public path: {name}')
-        urls: list[str] = []
+        # (base, url): a page's src/href and a worker's importScripts resolve
+        # against their own file; new Worker resolves against the document
+        # of the page running the script (or the creating worker), and pages
+        # and workers sit at the root.
+        refs: list[tuple[PurePosixPath, str]] = []
         if name.endswith('.html'):
+            if len(path.parts) != 1:
+                raise ValueError(f'Pages must sit at the root, where worker URLs resolve: {name}')
             parser = References()
             parser.feed(content.decode())
-            urls.extend(parser.urls)
+            refs.extend((path.parent, url) for url in parser.urls)
         if name.endswith('.js'):
             text = content.decode()
-            urls.extend(re.findall(r'new Worker\([\'"]([^\'"]+)', text))
+            refs.extend((PurePosixPath('.'), url) for url in re.findall(r'new Worker\([\'"]([^\'"]+)', text))
             for call in re.findall(r'importScripts\((.*?)\)', text, re.S):
-                urls.extend(re.findall(r'[\'"]([^\'"]+)[\'"]', call))
-        for url in urls:
+                refs.extend((path.parent, url) for url in re.findall(r'[\'"]([^\'"]+)[\'"]', call))
+        for base, url in refs:
             parsed = urlsplit(url)
             if parsed.scheme or parsed.netloc or not parsed.path:
                 continue
             if parsed.path.startswith('/'):
                 raise ValueError(f'Root-relative runtime dependency in {name}: {url}')
-            dependency = str(path.parent / parsed.path)
+            dependency = str(base / parsed.path)
             if dependency not in files:
                 raise ValueError(f'Missing runtime dependency in {name}: {dependency}')
 

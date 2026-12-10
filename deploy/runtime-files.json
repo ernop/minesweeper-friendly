@@ -49,6 +49,7 @@
   "index.html",
   "mind-map-worker.js",
   "mind-map.js",
+  "next-move.js",
   "observation-context.js",
   "odds.js",
   "page-errors.js",

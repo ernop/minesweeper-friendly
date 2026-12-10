@@ -756,6 +756,21 @@ main {
   margin: 0;
 }
 
+.replay-next-move-table {
+  border-collapse: collapse;
+  margin: 2px 0 4px;
+}
+
+.replay-next-move-table td {
+  padding: 1px 10px 1px 0;
+  vertical-align: top;
+}
+
+.replay-next-move-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .replay-tom-calibrate {
   display: flex;
   flex-direction: column;

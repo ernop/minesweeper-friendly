@@ -76,7 +76,27 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `appendReplayLegend` / `renderReplayStatus` / `renderReplayMentation`
   render them (`pathLegendSwatch` draws one swatch per form: line, dot,
   ring, dashed, dashed-thin, fill, flag, badge, crosshair, leader; witness
-  clues carry `.replay-witness` on the board).
+  clues carry `.replay-witness` on the board). Mentation section 4
+  (next-move readout) comes from `nextMoveReadoutFor(endedAt, onReply)`,
+  which lazily starts one
+  `mind-map-worker.js` on the game page and posts
+  `{ action: 'next-move', requestId, endedAt, database }`; the worker
+  (`nextMoveReadoutOf`) takes the board key from the stored trace's `mode`,
+  replays earlier traced records of that key newest first through
+  `NextMove.gameRows` (25 traces per IndexedDB transaction, rows of the last
+  request's games cached) until `NextMove.POSITION_CAP`, fits with
+  `NextMove.fit`, and replies `status` `'ready'` (`fit`, per-row `readout`),
+  `'not-ready'`, or `'other-board'`, or `error` with its stack, which the page
+  shows in the section and raises to the error bar. A reply for a game no
+  longer shown is dropped; a worker load failure stays recorded so later
+  requests show it. `replayNextMoveSection` joins the shown decision to a
+  readout row by input time `t` (every row joins exactly one decision event on
+  all 6,774 traced Standard games); `NEXT_MOVE_GROUP_WORDS` maps the
+  model's feature groups to player words and throws on an unmapped one. The
+  reply replaces only that section, so a note being typed keeps focus.
+  Verified in Firefox on the test origin against `NextMove` in Node with
+  real games (ranks and percentages equal; Expert with a full window shows
+  the readout 7.2 s after page load), and by `tests/next-move-test.js`.
   Solver layers come from `replaySolverRead` (`Odds.analyzeView`'s exact
   counts and its structure's facts, every position measured since
   2026-11-02; until then bounded `GuardianAngel.proveFacts` facts and no

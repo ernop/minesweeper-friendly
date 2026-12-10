@@ -189,8 +189,10 @@ check(
 // 7. Shared ?v= cache-tag parity across all root HTML pages, workers, and worker creators
 const rootEntries = fs.readdirSync(repo);
 const htmlFiles = rootEntries.filter((f) => f.endsWith('.html')).sort();
+// game/*.js counts as a creator too: game/replay-view.js starts mind-map-worker.js.
 const workerAndCreatorJs = rootEntries
   .filter((f) => f.endsWith('-worker.js') || ['analysis-client.js', 'training-page.js', 'board-metrics-ui.js', 'archive.js'].includes(f))
+  .concat(fs.readdirSync(path.join(repo, 'game')).filter((f) => f.endsWith('.js')).map((f) => 'game/' + f))
   .sort();
 
 const tagsByAsset = new Map();

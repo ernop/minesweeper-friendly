@@ -28,6 +28,16 @@ discovered bug or gap awaiting action.
   with blocked-to-interleaved ARTS response-time scheduling, multi-orientation
   board symmetries, and automated before/after `Fresh Local P2P` latency & skip
   checks across `100` Intermediate games in `mind-map.js`.
+- **found** — **One definition of the next-move features:** the replay
+  readout's `next-move.js` and `analysis/mentation_eval/evaluate.py`
+  (`logit_features`) both define the 103 candidate features; they match bit
+  for bit today (`next_move_check.py`). Have `evaluate.py`, `calibration.py`,
+  `explain.py`, and `training_size.py` read the feature matrix `next-move.js`
+  writes and delete `logit_features`, with results unchanged.
+- **found** — **Committed browser check for the replay next-move readout:**
+  it was verified in Firefox with real games in a one-off script (not
+  committed: personal data). Add a check with synthetic traced games and
+  decision events that reaches the ready table.
 - **creator** — **Shield mode `+20 s` discipline penalty & exhaustive `4/5/6/7`
   rule:** keep death protection in `Coach: Scan shield`, add a configurable
   time penalty (default `+20 s`) when skipping a ready `4/5/6/7`, jumping past

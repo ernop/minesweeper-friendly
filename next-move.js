@@ -745,9 +745,10 @@ function nextMoveFit(games, board) {
   };
 }
 
-// Per position of one game: the top candidates with probabilities scaled by
-// one minus the outside share, each with the feature groups that make it
-// stand out (group score minus the position's mean), and the outside share.
+// Per position of one game: the top candidates, plus the actual move when it
+// ranks below them, with ranks and probabilities scaled by one minus the
+// outside share, each with the feature groups that make it stand out (group
+// score minus the position's mean), and the outside share.
 function nextMoveReadout(rows, board, model, top = 3, groupsShown = 3) {
   const pos = nextMovePositions([rows], board);
   if (pos.names.join('|') !== model.names.join('|')) throw new Error('the next-move model was fit on other features');
@@ -773,14 +774,15 @@ function nextMoveReadout(rows, board, model, top = 3, groupsShown = 3) {
     }
     const meanContrib = groupNames.map((_, g) => contrib.reduce((sum, row) => sum + row[g], 0) / (b - a));
     const order = Array.from({ length: b - a }, (_, i) => i).sort((i, j) => scores[a + j] - scores[a + i] || i - j);
-    const candidates = order.slice(0, top).map((i) => {
+    const rank = r.target < 0 ? 0 : order.indexOf(r.target) + 1;
+    const shown = rank > top ? [...order.slice(0, top), r.target] : order.slice(0, top);
+    const candidates = shown.map((i) => {
       const standOut = contrib[i].map((v, g) => v - meanContrib[g]);
       const reasons = groupNames.map((name, g) => ({ group: name, score: standOut[g] }))
         .sort((x, y) => Math.abs(y.score) - Math.abs(x.score)).slice(0, groupsShown);
-      return { index: pos.candIndex[a + i], kind: NEXT_MOVE_KINDS[pos.candKind[a + i]],
+      return { rank: order.indexOf(i) + 1, index: pos.candIndex[a + i], kind: NEXT_MOVE_KINDS[pos.candKind[a + i]],
         probability: (1 - q) * Math.exp(scores[a + i] - max) / z, isActual: i === r.target, reasons };
     });
-    const rank = r.target < 0 ? 0 : order.indexOf(r.target) + 1;
     return { k: r.k, t: r.t, rank, candidateCount: b - a, candidates, outsideShare: q };
   });
 }

@@ -163,7 +163,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261210-coop-observe');
+  const worker = new Worker('training-worker.js?v=20261210-next-move');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -178,7 +178,7 @@ function userdataReady() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261210-coop-observe');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261210-next-move');
   activeMindMapWorker = mindMapWorker;
   mindMapWorker.onmessage = ({ data }) => {
     if (data && data.action === 'inspect') {

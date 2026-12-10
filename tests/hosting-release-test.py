@@ -28,6 +28,18 @@ class BuildTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Missing runtime dependency'):
             builder.validate_files({'worker.js': b'importScripts("missing.js")'})
 
+    def test_worker_urls_resolve_against_the_root_page(self):
+        # A page script in a folder creates a root worker; the browser resolves
+        # the URL against the page, not the script.
+        builder.validate_files({'index.html': b'<script src="game/view.js"></script>',
+                                'game/view.js': b'new Worker("w.js")', 'w.js': b'importScripts("game/lib.js")',
+                                'game/lib.js': b''})
+        with self.assertRaisesRegex(ValueError, 'Missing runtime dependency in game/view.js: w.js'):
+            builder.validate_files({'index.html': b'<script src="game/view.js"></script>',
+                                    'game/view.js': b'new Worker("w.js")', 'game/w.js': b''})
+        with self.assertRaisesRegex(ValueError, 'Pages must sit at the root'):
+            builder.validate_files({'help/index.html': b''})
+
     def test_build_reads_committed_bytes_and_is_reproducible(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

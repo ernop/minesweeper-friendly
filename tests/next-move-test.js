@@ -175,8 +175,8 @@ assert.deepStrictEqual(readout.map((r) => [r.k, r.t, r.rank, r.candidateCount]),
 const first = readout[0];
 assert(Math.abs(first.outsideShare - 0.25) < 1e-12);
 const e2 = Math.exp(2);
-assert.deepStrictEqual(first.candidates.map((c) => [c.index, c.kind, c.isActual]),
-  [[at(5, 4), 'reveal', true], [at(0, 0), 'flag', false], [at(4, 5), 'chord', false]], 'ties keep candidate order');
+assert.deepStrictEqual(first.candidates.map((c) => [c.rank, c.index, c.kind, c.isActual]),
+  [[1, at(5, 4), 'reveal', true], [2, at(0, 0), 'flag', false], [3, at(4, 5), 'chord', false]], 'ties keep candidate order');
 [e2, 1, 1].forEach((v, i) => assert(Math.abs(first.candidates[i].probability - 0.75 * v / (e2 + 2)) < 1e-12));
 assert.deepStrictEqual(first.candidates[0].reasons[0].group, 'distance from previous move');
 assert(Math.abs(first.candidates[0].reasons[0].score - 4 / 3) < 1e-12, 'group score minus the position mean');
@@ -184,6 +184,10 @@ assert(Math.abs(first.candidates[1].reasons[0].score + 2 / 3) < 1e-12);
 assert.strictEqual(first.candidates[0].reasons.length, 2);
 const sum = (r) => r.candidates.reduce((s, c) => s + c.probability, 0) + r.outsideShare;
 assert(Math.abs(sum(first) - 1) < 1e-12 && Math.abs(sum(readout[2]) - 1) < 1e-12, 'candidates plus leaving them sum to 1');
+// The actual move ranked below the top shown still appears, with its rank.
+const flagFirst = NextMove.readout(game1, board, { ...model, weights: names.map((n) => (n === 'on board edge' ? 3 : 0)) }, 1, 1);
+assert.deepStrictEqual(flagFirst[0].candidates.map((c) => [c.rank, c.index, c.isActual]), [[1, at(0, 0), false], [2, at(5, 4), true]]);
+assert.strictEqual(flagFirst[0].rank, 2);
 assert.deepStrictEqual(NextMove.readout(game2, board, model)[1],
   { k: 2, t: 90, rank: 0, candidateCount: 0, candidates: [], outsideShare: null });
 assert.throws(() => NextMove.readout(game1, board, { ...model, names: names.slice(1) }), /other features/);

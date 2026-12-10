@@ -501,6 +501,149 @@ function renderReplayEndStatus(parts) {
   }
 }
 
+//-------NEXT-MOVE READOUT (next-move.js in the mind-map worker)-------
+
+// One request per shown game; a reply for a game no longer shown is dropped.
+let nextMoveWorker = null;
+let nextMoveWorkerError = null;
+let nextMoveRequestId = 0;
+// { endedAt, requestId, reply (null while fitting), onReply }
+let nextMoveShown = null;
+
+function nextMoveReadoutFor(endedAt, onReply) {
+  if (nextMoveShown !== null && nextMoveShown.endedAt === endedAt) {
+    nextMoveShown.onReply = onReply;
+    return nextMoveShown.reply;
+  }
+  if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
+  if (nextMoveWorker === null) {
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261210-next-move');
+    nextMoveWorker.onmessage = ({ data }) => {
+      if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
+      nextMoveShown.reply = data;
+      nextMoveShown.onReply();
+      if (data.error !== undefined) {
+        // The worker's own stack, so the error bar names where it threw.
+        const error = new Error('Next-move readout failed: ' + data.error);
+        error.stack = data.stack;
+        throw error;
+      }
+    };
+    nextMoveWorker.onerror = (event) => {
+      event.preventDefault();
+      nextMoveWorkerError = 'mind-map worker: ' + event.message;
+      nextMoveWorker.terminate();
+      if (nextMoveShown !== null && nextMoveShown.reply === null) {
+        nextMoveShown.reply = { error: nextMoveWorkerError };
+        nextMoveShown.onReply();
+      }
+      throw new Error('Next-move readout failed: ' + nextMoveWorkerError);
+    };
+  }
+  nextMoveShown = { endedAt, requestId: ++nextMoveRequestId, reply: null, onReply };
+  nextMoveWorker.postMessage({ action: 'next-move', requestId: nextMoveShown.requestId, endedAt,
+    database: { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE } });
+  return null;
+}
+
+// Player words for next-move.js feature groups.
+const NEXT_MOVE_GROUP_WORDS = Object.freeze({
+  'distance from previous move': 'distance from your last move',
+  'deducible-since age': 'how long it had been provable',
+  'action transition': 'what your last move was',
+  'return to recent work': 'nearness to your recent moves',
+  'proof level and payoff': 'how hard it was to prove and what it opens',
+  'direction and edge': 'direction and board edge',
+  'distance relative to nearest option': 'distance compared with the nearest candidate',
+  'direction of travel': 'your direction of travel',
+  'recent cursor dwell': 'where your cursor lingered',
+  'work density': 'other candidates around it',
+});
+const NEXT_MOVE_KIND_WORDS = Object.freeze({ reveal: 'open', flag: 'flag', chord: 'chord on' });
+const NEXT_MOVE_CANDIDATES_HELP = 'Candidate moves: every square the visible numbers prove safe (open) or a mine (flag), '
+  + 'and every number whose placed flags match it (chord). Chances come from a model of your habits fit on your '
+  + 'traced games of this size played before this one.';
+
+function nextMoveGroupWords(group) {
+  const words = NEXT_MOVE_GROUP_WORDS[group];
+  if (words === undefined) throw new Error('no player words for next-move feature group ' + group);
+  return words;
+}
+
+// Whole percent; a chance that rounds to 0 or 100 but is neither says so.
+function nextMovePercent(p) {
+  const pct = Math.round(p * 100);
+  if (pct === 0 && p > 0) return '<1%';
+  if (pct === 100 && p < 1) return '>99%';
+  return pct + '%';
+}
+
+function nextMoveWhy(reasons) {
+  const forWords = reasons.filter((r) => r.score > 0).map((r) => nextMoveGroupWords(r.group));
+  const againstWords = reasons.filter((r) => r.score < 0).map((r) => nextMoveGroupWords(r.group));
+  return [forWords.length > 0 ? 'for: ' + forWords.join(', ') : null,
+    againstWords.length > 0 ? 'against: ' + againstWords.join(', ') : null].filter((x) => x !== null).join('; ');
+}
+
+// The readout section for the decision shown, from the worker's reply
+// (null while it fits).
+function replayNextMoveSection(decision, reply) {
+  const sec = document.createElement('div');
+  sec.className = 'replay-tom-section replay-tom-next-move';
+  const label = document.createElement('div');
+  label.className = 'replay-tom-label';
+  label.title = NEXT_MOVE_CANDIDATES_HELP;
+  const detail = document.createElement('p');
+  detail.className = 'replay-tom-detail';
+  sec.append(label, detail);
+  const say = (headline, text) => {
+    label.textContent = '4. What your habits predicted: ' + headline;
+    detail.textContent = text;
+    return sec;
+  };
+  if (reply === null) return say('fitting', 'Fitting on your earlier traced games of this size.');
+  if (reply.error !== undefined) return say('failed', reply.error);
+  if (reply.status === 'not-ready') {
+    return say('not enough games', 'Needs ' + reply.needed.toLocaleString() + ' moves from your earlier traced '
+      + reply.level + ' games; there are ' + reply.positions.toLocaleString() + '.');
+  }
+  const row = reply.readout.find((r) => r.t === decision.t);
+  if (row === undefined) {
+    const firstT = reply.readout.length > 0 ? reply.readout[0].t : Infinity;
+    return say('no prediction', decision.t < firstT ? 'Predictions start after your first opening click.'
+      : 'This click changed nothing on the board.');
+  }
+  if (row.candidateCount === 0) {
+    return say('no candidate move', 'No square was proven safe or a mine and no number was ready to chord.');
+  }
+  const coord = (idx) => '(' + ((idx % config.width) + 1) + ', ' + (Math.floor(idx / config.width) + 1) + ')';
+  label.textContent = '4. What your habits predicted: ' + (row.rank === 0
+    ? 'your move was none of the ' + row.candidateCount + ' candidate moves'
+    : 'your move ranked ' + row.rank + ' of ' + row.candidateCount + ' candidate moves');
+  const table = document.createElement('table');
+  table.className = 'replay-next-move-table';
+  const addRow = (rank, move, chance, why) => {
+    const tr = document.createElement('tr');
+    for (const [text, cls] of [[rank, 'replay-next-move-num'], [move, ''], [chance, 'replay-next-move-num'], [why, '']]) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      if (cls) td.className = cls;
+      tr.appendChild(td);
+    }
+    table.appendChild(tr);
+  };
+  for (const c of row.candidates) {
+    addRow(String(c.rank), NEXT_MOVE_KIND_WORDS[c.kind] + ' ' + coord(c.index) + (c.isActual ? ' (your move)' : ''),
+      nextMovePercent(c.probability), nextMoveWhy(c.reasons));
+  }
+  addRow('', 'any other move' + (row.rank === 0 ? ' (your move)' : ''), nextMovePercent(row.outsideShare),
+    'a guess, a flag no number proves, or removing a flag');
+  detail.textContent = 'Fit on your ' + reply.fit.games.toLocaleString() + ' traced ' + reply.level
+    + ' games before this one (' + reply.fit.positions.toLocaleString() + ' moves).';
+  sec.insertBefore(table, detail);
+  return sec;
+}
+
 function renderReplayMentation(step, decisions, evaluation, solver) {
   const tom = replayTheoryOfMind(step, decisions, trace, solver);
   lastReplayToM = tom;
@@ -571,6 +714,26 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
       tom.deduction.howKnown + ' ' + tom.deduction.boardSummary + '.',
     );
 
+    // Only a saved game has the earlier games and stored trace the fit reads.
+    if (renderedResult !== null && renderedResult.record) {
+      let nextMoveSec = null;
+      const reply = nextMoveReadoutFor(renderedResult.record.endedAt, () => {
+        if (nextMoveSec === null || !nextMoveSec.isConnected) return;
+        // In place, so a note being typed below keeps its focus.
+        if (nextMoveShown.reply.status === 'other-board') {
+          nextMoveSec.remove();
+          return;
+        }
+        const next = replayNextMoveSection(decisions[step], nextMoveShown.reply);
+        nextMoveSec.replaceWith(next);
+        nextMoveSec = next;
+      });
+      if (reply === null || reply.status !== 'other-board') {
+        nextMoveSec = replayNextMoveSection(decisions[step], reply);
+        box.appendChild(nextMoveSec);
+      }
+    }
+
     // Inline ground-truth calibration persisted to userdata['mentationFeedback']
     const endedAt = (renderedResult && renderedResult.record && renderedResult.record.endedAt)
       || (trace && trace.endedAt) || 0;
@@ -583,7 +746,7 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
     fbWrap.className = 'replay-tom-calibrate';
     const fbTitle = document.createElement('div');
     fbTitle.className = 'replay-tom-label';
-    fbTitle.textContent = '4. Calibrate: did the model simulate your thinking accurately?';
+    fbTitle.textContent = '5. Calibrate: did the model simulate your thinking accurately?';
     const verdictRow = document.createElement('div');
     verdictRow.className = 'replay-tom-verdict-row';
     const badge = document.createElement('span');

@@ -43,7 +43,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `trend-fit.js` + shared modules), `board-metrics-worker.js`
   (`board-metrics-ui.js`), `archive-worker.js` (`archive.js`;
   `archive-format.js`, `problems-storage.js`), `training-worker.js`
-  (`training-core.js`), `mind-map-worker.js` (`mind-map.js`),
+  (`training-core.js`), `mind-map-worker.js` (`mind-map.js`, `next-move.js`;
+  `game/replay-view.js` also starts it for the replay next-move readout),
   `switch-cost-worker.js` (`switch-cost.js`).
 - **Hard invariants (enforced by tests):**
   - Every shipped page/worker/asset must be listed in `deploy/runtime-files.json`
@@ -56,7 +57,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
     imports in `analysis-worker.js` and `training-worker.js`); whenever a worker
     or its imports change, also bump that worker's creation URL
     (`analysis-client.js`, `training-page.js`, `board-metrics-ui.js`,
-    `archive.js`) and the creator script's tag in HTML.
+    `archive.js`, `game/replay-view.js`) and the creator script's tag in HTML.
   - `game/*.js` share one global scope in `index.html` order; `game/main.js`
     loads last and alone defines `storageFailure` / `userdataReady`
     (`tests/startup-presentation-test.js`; tests read via `tests/game-source.js`).
