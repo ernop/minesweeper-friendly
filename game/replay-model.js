@@ -769,7 +769,7 @@ function replayMentationExplanation(step, count, evaluation, solver) {
     };
   }
 
-  if (evaluation.action === 'flag' && fact === 1) {
+  if (evaluation.action === 'flag-place' && fact === 1) {
     const proof = replayExplainTargetProof(view, flaggedSet, trigger, 1, solver.facts);
     return {
       statusLabel: 'KNOWN MINE (' + proof.ruleLabel + ') at ' + shortCoord(trigger),
@@ -789,13 +789,24 @@ function replayMentationExplanation(step, count, evaluation, solver) {
     };
   }
 
-  if (evaluation.action === 'flag' && fact === 2) {
+  if (evaluation.action === 'flag-place' && fact === 2) {
     const proof = replayExplainTargetProof(view, flaggedSet, trigger, 2, solver.facts);
     return {
       statusLabel: 'WRONG FLAG ON KNOWN SAFE SQUARE at ' + shortCoord(trigger),
       howKnown: proof.howKnown,
       boardSummary,
       witnessClues: proof.witnessClues,
+    };
+  }
+
+  if (evaluation.action === 'flag-remove') {
+    return {
+      statusLabel: 'FLAG REMOVED at ' + shortCoord(trigger),
+      howKnown: fact === 1 ? 'The visible numbers prove ' + shortCoord(trigger) + ' is a mine, so this flag was right.'
+        : fact === 2 ? 'The visible numbers prove ' + shortCoord(trigger) + ' is safe, so this flag was wrong.'
+          : 'The visible numbers do not settle ' + shortCoord(trigger) + '.',
+      boardSummary,
+      witnessClues: [],
     };
   }
 
@@ -1115,8 +1126,8 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
   const fact = trigger !== null && solver ? solver.facts.get(trigger) : undefined;
   const isErrorLike = evaluation.action === 'no-op'
     || (evaluation.action === 'reveal' && fact === 1)
-    || (evaluation.action === 'flag' && fact === 2)
-    || ((evaluation.action === 'reveal' || evaluation.action === 'flag') && fact === undefined && solver && solver.provenSafe.length > 0);
+    || (evaluation.action === 'flag-place' && fact === 2)
+    || ((evaluation.action === 'reveal' || evaluation.action === 'flag-place') && fact === undefined && solver && solver.provenSafe.length > 0);
 
   let intent = {
     kind: 'deliberate',
@@ -1158,7 +1169,7 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
           const candIsMine = solver && !view.revealed[cand] && !flaggedSet.has(cand) && solver.facts.get(cand) === 1;
           const candIsChord = solver && solver.chords.some((ch) => ch.cell === cand && ch.safe);
           if ((evaluation.action === 'reveal' && (candIsSafe || candIsChord))
-              || (evaluation.action === 'flag' && candIsMine)
+              || (evaluation.action === 'flag-place' && candIsMine)
               || (evaluation.action === 'no-op' && (candIsSafe || candIsChord || candIsMine))) {
             aimCandidate = cand;
             const side = [dyEdge < -0.22 ? 'top' : dyEdge > 0.22 ? 'bottom' : '', dxEdge < -0.22 ? 'left' : dxEdge > 0.22 ? 'right' : ''].filter(Boolean).join('-');

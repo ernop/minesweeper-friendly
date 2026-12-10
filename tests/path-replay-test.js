@@ -354,6 +354,12 @@ check('only the cell\'s own glyph dims on a proven mine, not the mark-mine hint'
     ment.statusLabel.includes('KNOWN SAFE CHORD')
       && ment.howKnown.includes('the 1 at (1, 1)')
       && ment.witnessClues.includes(0));
+  // Flags are recorded as flag-place / flag-remove (game/evaluation.js).
+  const flagAt = (action, cell) => replayMentationExplanation(8, 19,
+    { ...evaluation, action, triggerCell: cell, selected: [cell] }, solver).statusLabel;
+  check('flagging a proven mine is a known mine, not a guess', flagAt('flag-place', 5).startsWith('KNOWN MINE'));
+  check('flagging a proven-safe square is a wrong flag', flagAt('flag-place', 4).startsWith('WRONG FLAG ON KNOWN SAFE SQUARE'));
+  check('removing a flag says so', flagAt('flag-remove', 3) === 'FLAG REMOVED at (1, 2)');
   // Theory-of-Mind spatial aim slip detection: click near left edge of proven mine (5)
   // directly beside proven-safe square (4) -> detects spatial-aim-slip toward cell 4.
   const slipEval = {
