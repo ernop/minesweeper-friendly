@@ -60,6 +60,8 @@ HOUR_BANDS = (("04-10", 4, 10), ("10-14", 10, 14), ("14-18", 14, 18), ("18-22", 
 MINUTE_BANDS = (("0-5", 0, 5), ("5-30", 5, 30), ("30-60", 30, 60), ("60-120", 60, 120), ("120+", 120, np.inf))
 SESSION_BANDS = (("under 30 min", 0, 30), ("30-120 min", 30, 120), ("120+ min", 120, np.inf))
 PREVIOUS = ("previous won", "previous lost", "first of session")
+FACTOR_LEVELS = {"hourBand": tuple(b[0] for b in HOUR_BANDS), "minuteBand": tuple(b[0] for b in MINUTE_BANDS),
+                 "sessionBand": tuple(b[0] for b in SESSION_BANDS), "previous": PREVIOUS}
 TREND_DAYS = 30
 SAFE_SQUARES = {k: int(k.split("x")[0]) * int(k.split("x")[1].split("/")[0]) - int(k.split("/")[1].split("@")[0])
                for k in KEYS}
@@ -267,9 +269,11 @@ def design(games: list[dict], extra: list[tuple[str, np.ndarray]] = ()) -> tuple
     cols.append(np.array([(datetime.fromisoformat(g["day"]) - first_day).days / TREND_DAYS for g in games]))
     names.append(f"trend per {TREND_DAYS} days")
     references = {}
-    for factor, levels in (("hourBand", [b[0] for b in HOUR_BANDS]), ("minuteBand", [b[0] for b in MINUTE_BANDS]),
-                           ("sessionBand", [b[0] for b in SESSION_BANDS]), ("previous", list(PREVIOUS))):
+    for factor, levels in FACTOR_LEVELS.items():
         values = [g[factor] for g in games]
+        undeclared = set(values) - set(levels)
+        if undeclared:
+            raise ValueError(f"{factor} values {sorted(undeclared)} are not in FACTOR_LEVELS")
         ref = max(levels, key=values.count)
         references[factor] = ref
         for level in levels:
@@ -309,8 +313,11 @@ def effects(games: list[dict], rng: np.random.Generator, tag_columns: list[tuple
         lo, hi = np.quantile(draws, [0.025, 0.975], axis=0)
         counts = {}
         for factor in references:
-            for level in {g[factor] for g in sub}:
-                counts[f"{factor}={level}"] = sum(g[factor] == level for g in sub)
+            # Declared order, not a set's: string hashing reorders a set per run.
+            for level in FACTOR_LEVELS[factor]:
+                n = sum(g[factor] == level for g in sub)
+                if n > 0:
+                    counts[f"{factor}={level}"] = n
         out[outcome] = {
             "unit": unit, "games": len(sub), "days": len(uniq),
             "mean": float(report_scale(outcome, False, np.array(y.mean()))) if not log_scale else None,
