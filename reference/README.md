@@ -20,6 +20,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   beyond the board position as a live loss cue; clock and
   session facts worsen held-out solve-time prediction, today's form adds at
   most `+0.026` R². Harness: `analysis/state_drift/`.
+- `reference/live-time-left-2026-12-10.md` — predicting the time left
+  partway through a win, at checkpoints of completed 3BV, on held-out wins:
+  pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted
+  pace cuts it `39% / 35% / 21%`; board features help early on Beginner and
+  Intermediate; recent form adds nothing; at 90% done the error stays a
+  quarter to a third of the time left. Per-checkpoint 80% ranges cover
+  `80–92%`. Harness: `analysis/solve_time/`.
 - `reference/solve-time-prediction-2026-12-10.md` — held-out prediction of
   won-game solve time from the board (`719 / 825 / 306` traced Beginner /
   Intermediate / Expert wins, rolling-origin and latest-20% schemes, 95%

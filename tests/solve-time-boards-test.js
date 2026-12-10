@@ -1,8 +1,9 @@
 'use strict';
 
-// Known answers for analysis/solve_time/build-boards.js: board features and
-// the canonical logic solve (cells first proven per proof level, forced
-// guesses) on hand-solved tiny boards.
+// Known answers for analysis/solve_time/build-boards.js (board features and
+// the canonical logic solve: cells first proven per proof level, forced
+// guesses) and build-progress.js (remaining 3BV through a win) on
+// hand-solved tiny boards.
 
 const assert = require('assert');
 const path = require('path');
@@ -35,6 +36,30 @@ assert.strictEqual(corner.rounds, 2);
 assert.deepStrictEqual(corner.safeByLevel, { counting: 0, overlap: 0, allNumbers: 0, mineTotal: 0 });
 
 assert.throws(() => Boards.boardFeatures(center, 3, 3, 4), /first click on a mine/);
+
+// Progress points (build-progress.js): 4x4 with column 2 all mines. The first
+// click opens columns 0-1 (one opening); column 3 is four isolated numbers,
+// so 3BV is 5. A point follows every input that opened cells, timed from the
+// first reveal; the flag opens nothing and adds no point.
+const Steps = require(path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-steps.js'));
+const Progress = require(path.join(__dirname, '..', 'analysis', 'solve_time', 'build-progress.js'));
+const { deps } = Steps.loadModules();
+const wall = new Set([2, 6, 10, 14]);
+const wallMines = Array.from({ length: 16 }, (_, i) => wall.has(i));
+const wallTrace = {
+  endedAt: 1,
+  finalBoard: { cells: wallMines.map((mine) => ({ mine })) },
+  events: [
+    { t: 100, kind: 'lup', index: 0 },
+    { t: 500, kind: 'lup', index: 3 },
+    { t: 800, kind: 'rdown', index: 2 },
+    { t: 1450, kind: 'lup', index: 7 },
+    { t: 2100, kind: 'lup', index: 11 },
+    { t: 2800, kind: 'lup', index: 15 },
+  ],
+};
+assert.deepStrictEqual(Progress.progressOf(wallTrace, { width: 4, height: 4, mines: 4 }, wallMines, deps),
+  [[0, 4, 8], [400, 3, 9], [1350, 2, 10], [2000, 1, 11], [2700, 0, 12]]);
 assert.strictEqual(Boards.LONG_GAP_FLOOR_MS, 1000);
 
 console.log('solve-time-boards-test: ok');

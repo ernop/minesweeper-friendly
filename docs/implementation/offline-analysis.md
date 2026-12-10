@@ -57,6 +57,7 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   features.
   Results: [reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md).
 - `analysis/solve_time/` (Node + the mentation_eval venv; see its NOTES.md)
+  holds the live time-left study (`build-progress.js`, `time_left.py`) and
   is the held-out board solve-time predictor: `build-boards.js` computes
   board features for every traced Standard win (shipped and research board
   measures, one-/two-clue deduction coverage, a canonical
