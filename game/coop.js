@@ -28,6 +28,7 @@ let coopPulseTimers = new Map();
 let coopTimerInterval = null;
 let coopTimerAnchor = 0;
 let coopPendingJoinCode = null;
+let coopAutoJoinSingleRoom = false;
 let coopJoinedViaUrl = false;
 let coopPriorPlayMode = null;
 let coopPendingAction = null; // { type: 'create'|'join', code? }
@@ -53,13 +54,42 @@ function coopNormalizeCode(raw) {
   return COOP_CODE_RE.test(code) ? code : null;
 }
 
+function coopIsLanHost() {
+  if (typeof location === 'undefined') return false;
+  let host = (location.hostname || '').toLowerCase();
+  if (!host) return false;
+  if (host.startsWith('[') && host.endsWith(']')) host = host.slice(1, -1);
+  if (host === 'localhost' || host.endsWith('.localhost') || host === '::1') return false;
+  const ipv4 = host.split('.');
+  if (ipv4.length === 4 && ipv4.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255)) {
+    const a = Number(ipv4[0]);
+    const b = Number(ipv4[1]);
+    if (a === 10) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 169 && b === 254) return true;
+    return false;
+  }
+  if (/^(?:fc|fd)[0-9a-f]{2}:/.test(host) || /^fe[89ab][0-9a-f]:/.test(host)) return true;
+  if (host.endsWith('.local') || host.endsWith('.lan')) return true;
+  return false;
+}
+
 function coopDetectUrlJoin() {
   if (typeof location === 'undefined' || typeof URLSearchParams === 'undefined') return null;
   const params = new URLSearchParams(location.search);
+  if (params.has('replay')) return null;
   const code = coopNormalizeCode(params.get('coop'));
-  if (code === null) return null;
-  coopPendingJoinCode = code;
-  if (!coopJoinedViaUrl) {
+  const onLanHost = coopIsLanHost();
+  if (code !== null) {
+    coopPendingJoinCode = code;
+    coopAutoJoinSingleRoom = false;
+  } else if (onLanHost) {
+    coopAutoJoinSingleRoom = true;
+  } else {
+    return null;
+  }
+  if (!onLanHost && !coopJoinedViaUrl) {
     coopPriorPlayMode = settings.playMode;
     coopJoinedViaUrl = true;
   }
@@ -972,6 +1002,7 @@ function coopBackToNormal() {
   const targetMode = (coopJoinedViaUrl && coopPriorPlayMode && coopPriorPlayMode !== 'coop')
     ? coopPriorPlayMode : 'standard';
   coopPendingJoinCode = null;
+  coopAutoJoinSingleRoom = false;
   coopJoinedViaUrl = false;
   coopPriorPlayMode = null;
   coopUpdateUrlCode(null);
@@ -1326,8 +1357,21 @@ async function coopConnectAndSync() {
   coopRenderLobby();
   const ok = await coopFetchInfoAndRender();
   if (!ok || !coopActive()) return;
+  if (coopAutoJoinSingleRoom && !coopInRoom() && coopPendingJoinCode === null && coopPendingAction === null) {
+    coopAutoJoinSingleRoom = false;
+    const rooms = coopServerInfo && Array.isArray(coopServerInfo.rooms) ? coopServerInfo.rooms : [];
+    if (rooms.length === 1) {
+      coopPendingJoinCode = rooms[0].code;
+    }
+  } else {
+    coopAutoJoinSingleRoom = false;
+  }
   if (coopSocket === null || coopSocket.readyState !== WebSocket.OPEN) {
     coopOpenWebSocket();
+  } else if (coopPendingJoinCode !== null) {
+    const code = coopPendingJoinCode;
+    coopPendingJoinCode = null;
+    coopSend({ type: 'join', code, name: settings.coopName || '' });
   }
 }
 
@@ -1367,6 +1411,7 @@ function coopStartIfActive() {
 function coopExitMode() {
   coopRoom = null;
   coopPendingJoinCode = null;
+  coopAutoJoinSingleRoom = false;
   coopPendingAction = null;
   coopJoinedViaUrl = false;
   coopPriorPlayMode = null;

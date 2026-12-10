@@ -102,6 +102,7 @@ async function ensureCoop8099() {
 
     await p1.goto('http://127.0.0.1:8099/');
     await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+    assert.equal(await p1.evaluate(() => settings.playMode), 'standard');
     await p1.selectOption('#play-mode-select', 'coop');
     await p1.waitForSelector('#coop-create-btn');
     await p1.fill('#coop-name-input', 'Alice');
@@ -258,7 +259,7 @@ async function ensureCoop8099() {
     await ctx2.close();
     console.log('coop-browser-check: two-player co-op flow passed');
 
-    // 3. Real plain-HTTP LAN IP origin (isSecureContext === false, navigator.storage absent)
+    // 3. Real plain-HTTP LAN IP origin: auto-enters LAN Co-op + auto-joins single room without secure context
     {
       const ctxLan = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       const pLan = await ctxLan.newPage();
@@ -268,12 +269,15 @@ async function ensureCoop8099() {
       await pLan.goto(lanUrl);
       await pLan.waitForFunction(() => !document.documentElement.classList.contains('game-booting')
         && typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      await pLan.waitForSelector('#coop-create-btn');
       const secState = await pLan.evaluate(() => ({
+        playMode: settings.playMode,
         isSecureContext: window.isSecureContext,
         hasStorage: typeof navigator.storage !== 'undefined',
         hasErrorBar: document.querySelector('.page-errors') !== null
           && document.querySelector('.page-errors').hidden === false,
       }));
+      assert.equal(secState.playMode, 'coop');
       assert.equal(secState.isSecureContext, false);
       assert.equal(secState.hasStorage, false);
       assert.equal(secState.hasErrorBar, false);
@@ -282,12 +286,31 @@ async function ensureCoop8099() {
       await pLan.waitForFunction(() => document.getElementById('export-file').hidden === false
         && document.getElementById('backup-status').textContent.includes('export ready to download'));
 
-      await pLan.selectOption('#play-mode-select', 'coop');
-      await pLan.waitForSelector('#coop-create-btn');
       await pLan.click('#coop-create-btn');
       await pLan.waitForFunction(() => coopInRoom() && document.querySelectorAll('#board .cell').length === 81);
+      const lanCode = await pLan.evaluate(() => coopRoom.code);
       await pLan.locator('#board .cell').first().click();
       await pLan.waitForFunction(() => revealedCount > 0);
+
+      // Second LAN visitor opening bare LAN URL auto-enters co-op and auto-joins the single open room
+      const ctxLan2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const pLan2 = await ctxLan2.newPage();
+      const errorsLan2 = [];
+      pLan2.on('pageerror', (e) => errorsLan2.push(e.message));
+
+      await pLan2.goto(lanUrl);
+      await pLan2.waitForFunction((expectedCode) => typeof preferenceUIReady !== 'undefined'
+        && preferenceUIReady
+        && coopInRoom()
+        && coopRoom.code === expectedCode
+        && coopRoom.players.length === 2, lanCode);
+      await pLan2.click('#coop-leave-btn');
+      await pLan2.waitForFunction(() => !coopInRoom() && document.getElementById('coop-lobby').hidden === false);
+      await pLan2.waitForSelector('#coop-create-btn');
+      await pLan2.selectOption('#play-mode-select', 'standard');
+      await pLan2.waitForFunction(() => settings.playMode === 'standard' && document.getElementById('game-frame').hidden === false);
+      assert.deepEqual(errorsLan2, []);
+      await ctxLan2.close();
 
       await pLan.goto(`${lanUrl}settings.html`);
       await pLan.waitForFunction(() => {
@@ -300,7 +323,7 @@ async function ensureCoop8099() {
       }), false);
       assert.deepEqual(errorsLan, []);
       await ctxLan.close();
-      console.log('LAN plain-HTTP non-secure context verified');
+      console.log('LAN plain-HTTP non-secure context and auto-coop verified');
     }
   } finally {
     await browser.close();

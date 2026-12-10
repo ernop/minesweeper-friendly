@@ -117,7 +117,10 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   dependencies and a loopback/RFC1918 `Host` + `Origin` guard. Client logic
   lives in `game/coop.js` (`coopActive` in `game/play-modes.js`, hooks in
   `play.js`, `controls.js`, `layout.js`, `main.js`, and `preferences-game.js`).
-  `applyReveal` guards simultaneous opening clicks (`seenSeq === 0` while
+  `coopIsLanHost()` + `coopDetectUrlJoin()` auto-enter `coop` when opened via a
+  LAN IP (`?replay=` excluded) and arm a one-shot auto-join when exactly one
+  room is open; loopback origins (`127.0.0.1`) stay in solo mode unless `?coop=`
+  is present. `applyReveal` guards simultaneous opening clicks (`seenSeq === 0` while
   `board.seq > 0` and `playing`) as `stale-start` no-ops; `applyFlag` takes
   explicit boolean `flagged` intent; `newBoard` guards duplicate restarts via
   `seenGameNumber`; room Guardian Angel toggles live solely on server room
