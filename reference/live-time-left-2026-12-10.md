@@ -10,6 +10,14 @@ Scripts: `analysis/solve_time/build-progress.js` and
 [analysis/solve_time/NOTES.md](../analysis/solve_time/NOTES.md)).
 Snapshot: `analysis/solve_time/time-left-2026-12-10.json`.
 
+Corrected 2026-12-10 after the Codex audit (Overseer event 58):
+- The board features use the corrected logic-solve counts (see
+  [solve-time-prediction-2026-12-10.md](solve-time-prediction-2026-12-10.md)).
+- The pooled-range comparison is now part of the script's output.
+- Checkpoint labels and the covered-board result are stated more narrowly.
+
+Every figure below comes from the corrected run.
+
 ## Setup
 
 - **Games:** the traced Standard wins of the solve-time study
@@ -20,22 +28,33 @@ Snapshot: `analysis/solve_time/time-left-2026-12-10.json`.
   finish the covered part of the board; it uses the Endgame drill's
   definition (`EndgameDrill.remaining3BV`). Completed 3BV is the board's 3BV
   minus the remaining 3BV.
-- **Checkpoints:** in each win, the first moment completed 3BV reaches 5%,
-  10%, ..., 95% of the board's 3BV (`build-progress.js` picks them). At that moment the app knows:
+- **Checkpoints:** for each share 5%, 10%, ..., 95%, the first position in
+  the win whose completed 3BV is at or past that share of the board's 3BV.
+  - The position just after the first reveal never counts, and neither does
+    the winning position. `build-progress.js` picks the checkpoints.
+  - One click can carry the game past a share, so a position can sit
+    beyond its label. At the 10% checkpoint, the median position is 14% /
+    11% / 10% done (90th percentile 22% / 13% / 11%). At the 50%
+    checkpoint it is 53% / 51% / 50%.
+  - "10% done" below means the 10% checkpoint.
+- **What the app knows at a checkpoint:**
   - the elapsed time and the remaining and completed 3BV;
   - the board;
   - the player's earlier games.
   The target is the time left until the win.
 - **Models:**
   - *Pace only:* the elapsed time times remaining over completed 3BV.
-  - *Form only:* the remaining 3BV times the player's median time per 3BV
-    over their previous 20 wins on that board size.
+  - *Form only:* the remaining 3BV times the player's recent pace. The
+    recent pace is exp of the median log time per 3BV over their previous
+    20 wins on that board size; with 20 wins, that is the geometric mean of
+    the two middle rates. Earlier held-out wins count toward a later
+    held-out game's form, as they would live.
   - *Fitted pace:* a ridge regression of log time left on the remaining
     3BV, elapsed time, pace so far, and progress.
   - *+ form*, *+ board:* the fitted pace plus recent form, then plus every
     board feature of the solve-time study.
-  - *+ remaining:* a follow-up, specified before its first held-out run
-    (see "The covered part of the board" below).
+  - *+ remaining:* an exploratory follow-up (see "The covered part of the
+    board" below).
 - **Error bars:** paired 95% bootstrap intervals over held-out games
   (2,000 resamples).
 
@@ -46,19 +65,19 @@ wins (seconds):
 
 | Board | Pace only | Fitted pace | + form + board |
 | --- | ---: | ---: | ---: |
-| Beginner | 1.62 | 0.99 | 0.83 |
-| Intermediate | 4.77 | 3.12 | 3.02 |
+| Beginner | 1.62 | 0.99 | 0.84 |
+| Intermediate | 4.77 | 3.12 | 3.04 |
 | Expert | 14.0 | 11.0 | 10.5 |
 
 The median time left across checkpoints is 3.6 / 17.2 / 52.9 s.
 
-The best model's median error, as a share of the time left:
+The `+ form + board` model's median error, as a share of the time left:
 
 | Board | 10% done | 50% done | 90% done |
 | --- | ---: | ---: | ---: |
-| Beginner | 12% | 19% | 34% |
+| Beginner | 13% | 18% | 32% |
 | Intermediate | 10% | 15% | 24% |
-| Expert | 8% | 9% | 22% |
+| Expert | 8% | 9% | 23% |
 
 - **Overall, pace only is the worst predictor on every board.** Fitting
   the pace cuts its error by 39% / 35% / 21%. Pace only does worst early: at
@@ -73,29 +92,31 @@ The best model's median error, as a share of the time left:
   The fitted pace already carries the player's typical speed. Form alone,
   without the pace so far, is still 17–34% better than pace only.
 - **Board features help early on the smaller boards.**
-  - Beginner: −0.16 s overall [−0.24, −0.08], and −0.47 s at 10% done.
-  - Intermediate: −0.23 s overall [−0.40, −0.05], and −0.81 s at 10% done.
-  - Expert: −0.38 s [−1.45, +0.67]; the interval includes zero with 61
+  - Beginner: −0.15 s overall [−0.23, −0.07], and −0.45 s at 10% done.
+  - Intermediate: −0.21 s overall [−0.38, −0.03], and −0.78 s at 10% done.
+  - Expert: −0.34 s [−1.45, +0.73]; the interval includes zero with 61
     held-out wins.
-- **Late in a game, no model does much better than pace only.**
-  - At 90% done, the error is a quarter to a third of the time left.
-  - No model beats pace only by more than 0.3 s.
-  - What is left is mostly a few clicks plus whether a stall happens. The
-    solve-time study found stalls carry 75% of Expert's log-time variance.
+- **Late in a game, these models do little better than pace only.**
+  - At 90% done, the error is 23–32% of the time left.
+  - The best of them beats pace only by about 0.05 / 0.11 / 0.31 s.
+  - The solve-time study found stalls carry 75% of Expert's log-time
+    variance, and the board predicts almost none of Expert's total time
+    (R² 0.02).
 - **Each checkpoint needs its own 80% range.**
-  - *One pooled range:* it covered 90–98% of held-out games at 10–25%
-    done and 52–67% at 90% done.
+  - *One pooled range* (out-of-fold training residuals from all
+    checkpoints): it covers 90–98% of held-out games at 10–25% done and
+    52–67% at 90% done.
   - *A range per checkpoint* (out-of-fold training residuals at that
-    checkpoint): it covers 80–92% at 10, 25, 50, 75, and 90% done, and
-    83–87% overall.
-  - *Width:* the range's top is 1.45–1.85 times its bottom at 10% done and
-    2.4–5.4 times at 90% done.
+    checkpoint): it covers 75–91% at 10, 25, 50, 75, and 90% done, and
+    83–86% overall. Expert at 90% done is the low point, at 75%.
+  - *Width:* the range's top is 1.44–1.80 times its bottom at 10% done and
+    2.4–5.5 times at 90% done.
 
 ## The covered part of the board
 
 The models above see the remaining 3BV but no other feature of what is
-still covered. The follow-up model was fixed before its first held-out run.
-It adds five features of the covered part at each checkpoint:
+still covered. The follow-up adds five features of the covered part at
+each checkpoint:
 
 - **From a logic solve started at the checkpoint's position:**
   - forced guesses;
@@ -106,30 +127,35 @@ It adds five features of the covered part at each checkpoint:
   over the board diagonal.
 - **Clusters:** the number of 8-connected clusters of covered safe cells.
 
+These features read the full layout, as the game engine could; the player
+cannot. The logic solve opens cells by their true floods and clues and
+picks forced guesses from the true safe cells.
+
 Mean absolute error of the time left (seconds), held-out wins:
 
 | Board | + board | + remaining | Change [95% interval] |
 | --- | ---: | ---: | ---: |
-| Beginner | 0.83 | 0.80 | −0.03 [−0.08, +0.01] |
-| Intermediate | 3.02 | 2.78 | −0.24 [−0.39, −0.09] |
-| Expert | 10.5 | 9.80 | −0.69 [−1.28, −0.12] |
+| Beginner | 0.84 | 0.80 | −0.04 [−0.08, +0.01] |
+| Intermediate | 3.04 | 2.80 | −0.24 [−0.40, −0.09] |
+| Expert | 10.5 | 9.97 | −0.56 [−1.11, −0.04] |
 
-- **It helps on Intermediate and Expert overall: 8% and 7% lower error.**
-  Against pace only, the best model's error is now 51% / 42% / 30% lower.
-- **On Beginner and Intermediate, the late gains are real.**
-  - Beginner at 75% done: 0.60 → 0.51 s [−0.14, −0.05].
-  - Intermediate at 75% done: 2.38 → 2.10 s [−0.48, −0.08].
-  - Intermediate at 90% done: 1.17 → 1.04 s [−0.24, −0.03].
-  - Beginner at 10% done is slightly worse (+0.11 s [−0.00, +0.22]).
-- **On Expert, the gain comes early.**
-  - At 10% done: 15.2 → 13.7 s [−2.45, −0.54].
-  - At 25% done: 14.2 → 12.9 s [−2.40, −0.18].
-  - At 75% and 90% done, the intervals include zero.
+- **This result is exploratory.** The model was fixed before its first
+  held-out run, but only in the gitignored STATUS.md, and the same held-out
+  games had already been used to report the models above. It needs
+  confirming on games played after 2026-12-10.
+- **On Intermediate and Expert it lowers the overall error by 8% and 5%.**
+  Against pace only, its error is 51% / 41% / 29% lower.
+- **It helps late on every board.**
+  - Beginner at 75% done: 0.60 → 0.49 s [−0.16, −0.07].
+  - Intermediate at 75% done: 2.40 → 2.12 s [−0.48, −0.09].
+  - Intermediate at 90% done: 1.17 → 1.03 s [−0.25, −0.04].
+  - Expert at 90% done: 5.09 → 4.72 s [−0.67, −0.07].
+- **On Expert it also helps early and midway.** At 10% done: 15.3 → 14.3 s
+  [−1.88, −0.08]. At 50% done: 10.9 → 10.1 s [−1.69, −0.05].
+- **Beginner at 10% done is slightly worse:** +0.12 s [+0.01, +0.22].
 - **The late error stays large.** At 90% done the median error is still
-  31% / 24% / 21% of the time left (34% / 24% / 22% before); the
-  covered-board features barely move it.
-- The 80% range is still built on `+ board`, as specified, so its coverage
-  figures above are unchanged.
+  30% / 24% / 21% of the time left (32% / 24% / 23% with `+ board`).
+- The 80% range is still built on `+ board`, as specified.
 
 ## What this means
 
@@ -137,13 +163,14 @@ Mean absolute error of the time left (seconds), held-out wins:
   middle of a game. On Intermediate and Expert, its median error is 8–15% of
   the time left in the first half.
 - Late in a game, the projection should show its wider range or stop
-  updating. Its error there is mostly whether a stall happens, which nothing
-  known in advance predicts.
+  updating. Its error there stays a quarter to a third of the time left
+  with every model tested here.
 - The model needs, per player, a ridge fit on their earlier wins plus the
   live remaining 3BV. The Endgame drill already computes the remaining 3BV
   of a dealt position. The covered-board features add a logic solve from
-  the current position at each update. Showing a projection in the app is a product decision for the
-  creator; this study only measures what one would be worth.
+  the current position at each update.
+- Showing a projection in the app is a product decision for the creator;
+  this study only measures what one would be worth.
 
 ## Not covered
 

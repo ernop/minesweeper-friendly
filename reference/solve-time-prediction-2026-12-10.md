@@ -7,6 +7,13 @@ wins the models never saw. Harness, commands, and data rules:
 [board-difficulty-review.md](board-difficulty-review.md): an expected time
 for this board, with uncertainty, tested on games not used to fit it.
 
+Corrected 2026-12-10 after the Codex audit (Overseer event 58). The logic
+solve skipped a proven cell when another proven cell's flood opened it
+first in the same round. It now counts every proven cell that was covered
+when the round began. The pattern-mix counts changed on 1,753 of 1,850
+boards, and every figure below comes from the corrected run. R² moved by at
+most 0.005.
+
 ## Data
 
 - **Wins used:** every traced Standard win in the player's hosted-origin
@@ -48,21 +55,21 @@ R² is on log time; the brackets are 95% bootstrap intervals.
 
 | Board | Target | Median MAE | Board MAE | Board R² |
 | --- | --- | ---: | ---: | ---: |
-| Beginner | solve | 2.04 s | **1.32 s** | **0.59** [0.51, 0.66] |
-| Beginner | flow | 1.87 s | **1.16 s** | **0.64** [0.58, 0.69] |
-| Intermediate | solve | 4.98 s | **4.30 s** | **0.23** [0.14, 0.31] |
+| Beginner | solve | 2.04 s | **1.31 s** | **0.59** [0.51, 0.66] |
+| Beginner | flow | 1.87 s | **1.15 s** | **0.64** [0.57, 0.69] |
+| Intermediate | solve | 4.98 s | **4.30 s** | **0.23** [0.13, 0.30] |
 | Intermediate | flow | 4.09 s | **3.29 s** | **0.35** [0.27, 0.41] |
 | Expert | solve | 18.3 s | 17.4 s | 0.02 [-0.05, 0.13] |
-| Expert | flow | 8.29 s | **6.96 s** | **0.19** [0.04, 0.36] |
+| Expert | flow | 8.29 s | **6.94 s** | **0.19** [0.05, 0.36] |
 
 What the models are:
 - **Median MAE:** the error of always predicting the training median.
 - **Board:** a ridge regression on all board features.
 
 MAE intervals:
-- Beginner solve: 1.14–1.53 s.
-- Intermediate solve: 3.83–4.81 s.
-- Expert flow: 5.75–8.20 s.
+- Beginner solve: 1.13–1.53 s.
+- Intermediate solve: 3.83–4.82 s.
+- Expert flow: 5.72–8.19 s.
 - Expert solve: 11.1–26.7 s, from a few very long games.
 
 How the models compare:
@@ -78,9 +85,9 @@ How the models compare:
   span about -0.25 to 0.40 on 62 wins.
 
 80% prediction intervals for the board model:
-- Beginner solve: about 4.4 s wide; held-out coverage 88%.
-- Intermediate solve: 15.6 s; 83%.
-- Expert solve: 26.3 s; 79%.
+- Beginner solve: about 4.4 s wide; held-out coverage 87%.
+- Intermediate solve: 15.7 s; 83%.
+- Expert solve: 26.4 s; 79%.
 
 The Expert intervals cover slightly less than 80% because a few long stalls
 fall outside them.
@@ -91,9 +98,9 @@ Refit without one group at a time (rolling-origin, drop in R² on log time):
 
 | Group removed | Beginner | Intermediate | Expert flow |
 | --- | ---: | ---: | ---: |
-| Pattern mix (logic solve) | 0.057 | 0.026 | 0.096 |
-| Workload (3BV, ZiNi, HZiNi) | 0.010 | -0.001 | 0.006 |
-| Number mix | 0.005 | 0.012 | -0.015 |
+| Pattern mix (logic solve) | 0.056 | 0.024 | 0.099 |
+| Workload (3BV, ZiNi, HZiNi) | 0.010 | -0.002 | 0.005 |
+| Number mix | 0.005 | 0.011 | -0.015 |
 | Openings | 0.008 | 0.006 | -0.007 |
 | Work geometry | 0.000 | 0.000 | -0.002 |
 
@@ -110,7 +117,7 @@ Beginner and Intermediate are solve time; Expert is flow time.
 - **Single features most correlated with log flow time, over all wins:**
   - Beginner: ZiNi 0.74, 3BV 0.71.
   - Intermediate: ZiNi 0.56, 3BV 0.53, zero-opening coverage -0.49.
-  - Expert: HZiNi 0.42; cells first proven at overlap level 0.37; logic
+  - Expert: HZiNi 0.42; cells first proven at overlap level 0.38; logic
     rounds 0.36.
 - **Recent form adds nothing.** The player's median time per 3BV over their
   previous 20 wins does not improve any held-out prediction; on

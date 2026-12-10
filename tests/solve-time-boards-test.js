@@ -36,6 +36,13 @@ assert.strictEqual(corner.guesses, 2);
 assert.strictEqual(corner.rounds, 2);
 assert.deepStrictEqual(corner.safeByLevel, { counting: 0, overlap: 0, allNumbers: 0, mineTotal: 0 });
 
+// 3x2, mine top-left, only the bottom-left 1 open: one mine among its three
+// covered neighbours and one mine in total leave the two right-column zeros
+// safe by the mine total. Opening either floods the other; both still count.
+assert.deepStrictEqual(Boards.logicSolveFrom(Calc.boardOf(['*..', '...']), [0, 0, 0, 1, 0, 0]),
+  { safeByLevel: { counting: 0, overlap: 0, allNumbers: 0, mineTotal: 2 },
+    minesByLevel: { counting: 0, overlap: 0, allNumbers: 0, mineTotal: 0 }, guesses: 0, rounds: 1 });
+
 assert.throws(() => Boards.boardFeatures(center, 3, 3, 4), /first click on a mine/);
 
 // Progress points (build-progress.js): 4x4 with column 2 all mines. The first

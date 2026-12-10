@@ -2,6 +2,14 @@
 
 Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.md](../../AGENTS.md).
 
+- **Held-out discipline:** a model run on held-out games that already
+  served an earlier report is confirmatory only if its exact specification
+  was committed before its first held-out run. The commit can be the code
+  itself, a NOTES file, or the report stub; a gitignored file such as
+  `STATUS.md` does not count. Otherwise report it as exploratory and
+  confirm it on games played later. Feature ablations chosen after seeing
+  held-out results need a new split or new games.
+
 - Offline analysis lives under `analysis/` (inputs: the exported trace
   JSON). `analysis/mousetrap/trace_measures.R` computes psychometric
   mouse-tracking measures per inter-click segment (offline-only since
@@ -79,6 +87,7 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   per-size split, with a per-feature-group ablation and deciding-group
   shares; `calibration.py` measures the reliability of the next-move
   probabilities and think-time ranges and saves the readout model;
-  `explain.py` prints that model's per-move readout for one held-out game. `tests/mentation-eval-test.js` holds the row builder's
-  known answers. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
+  `explain.py` prints that model's per-move readout for one held-out game;
+  `wrong-flag-chords.js` measures chord candidates resting on wrong flags.
+  `tests/mentation-eval-test.js` holds the row builder's known answers. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
   (baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).

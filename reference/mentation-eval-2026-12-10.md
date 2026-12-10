@@ -177,12 +177,11 @@ Every other group decides under 6% of right picks. What this shows:
 `explain.py DATA_DIR CALIBRATION KEY GAME_INDEX` prints every move of one
 held-out game. For each move it shows:
 - the actual move and its regime and press-to-press gap;
-- its rank among the proven moves, or that the visible clues did not prove
-  it;
+- its rank among the candidate moves, or that it was not a candidate;
 - the top three candidates with probabilities, each with the three feature
   groups that make it stand out from the other candidates in that position
   (group score minus the position's mean);
-- the chance that the player leaves the proven moves, with every
+- the chance that the player leaves the candidate moves, with every
   candidate's probability scaled by one minus it.
 
 It reads the model from a `calibration.py` results file

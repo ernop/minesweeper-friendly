@@ -112,7 +112,10 @@ node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 think-time ranges can be shown as they are. It fits the models on the first
 80% of the non-held-out games, fits calibration fixes on the rest, and
 scores the held-out games. The fixes are a temperature and a model of
-leaving the proven moves. Results:
+leaving the candidate moves (proven reveals and flags, plus chords on
+numbers whose placed flags match). `wrong-flag-chords.js` measures how
+often such a chord rests on a wrong flag (`node wrong-flag-chords.js data`,
+~1 min). Results:
 [reference/model-calibration-2026-12-10.md](../../reference/model-calibration-2026-12-10.md);
 snapshot `calibration-2026-12-10.json`.
 
@@ -137,11 +140,11 @@ the snapshot is `state-terms-2026-12-10.json`.
 candidates with probabilities and the three feature groups that make each
 stand out from the other candidates in that position (cells as `c<column>
 r<row>`, 1-based; `*` marks the actual move), then the chance of leaving the
-proven moves. It reads the model from `calibration.py`'s `readoutModel`
-(logit weights and the leaving-the-proven-moves model), so its
+candidate moves. It reads the model from `calibration.py`'s `readoutModel`
+(logit weights and the leaving-the-candidates model), so its
 probabilities are the ones whose held-out reliability that study measured,
 and it refuses a file fit on a different feature set. On the file's
-`checkGame` it recomputes that game's mean outside share and top
+`checkGame` it recomputes every position's outside share and top
 probability and fails on any mismatch with the file.
 
 `--no-deps` is required: `dfindexeddb` pins `python-snappy==0.6.1`, which

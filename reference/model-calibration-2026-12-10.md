@@ -10,25 +10,44 @@ Script: `analysis/mentation_eval/calibration.py` (see
 [analysis/mentation_eval/NOTES.md](../analysis/mentation_eval/NOTES.md)).
 Snapshot: `analysis/mentation_eval/calibration-2026-12-10.json`.
 
+Corrected 2026-12-10 after the Codex audit (Overseer event 58). The changes:
+- "Proven candidates" is now "candidate moves", defined below.
+- The populations are stated.
+- The outside model's log loss now scores the combined distribution.
+- The readout's self-check now compares every position.
+
+The ECE and coverage figures are unchanged.
+
 ## Setup
 
 - **Games:** traced Standard games from the 2026-12-10 extract.
   - Held out: the latest 20% of games (226 / 426 / 703 Beginner /
-    Intermediate / Expert; 3,566 / 22,341 / 44,586 positions).
+    Intermediate / Expert; 3,712 / 22,696 / 45,545 positions).
   - The earlier games split again in time. The models are fit on their
     first 80%; calibration fixes are fit on the remaining 20% (validation).
 - **Next move:** the conditional logit from
   [mentation-eval-2026-12-10.md](mentation-eval-2026-12-10.md), a softmax
-  over the position's proven candidates.
+  over the position's candidate moves.
+  - *Candidate moves:* proven reveals and flags, plus chords on numbers
+    whose placed flags match the number.
+  - *Chords on wrong flags:* such a chord rests on the player's flags, not
+    on proof. One is available at 1.4–1.6% of positions and is the actual
+    move at 0.15% (`wrong-flag-chords.js`).
+  - *Positions left out:* those with no candidate move, 2–4% of held-out
+    positions. The probabilities below cover the remaining 3,566 / 22,341 /
+    44,586.
   - *Reliability:* the top candidate's probability against how often it
     was the actual move, in ten probability bins.
   - *ECE (expected calibration error):* the move-weighted mean gap between
     probability and hit rate.
-  - A position where the player's move is not a proven candidate counts as
-    a miss.
-- **Think time:** an 80% range per move (10th to 90th percentile). It uses
-  the timing model given the move, with residual quantiles from the
-  validation games.
+  - A position where the player's move is not a candidate counts as a
+    miss.
+- **Think time:** an 80% range per move (10th to 90th percentile).
+  - It uses the timing model given the actual move, so it says how long
+    that move should take, not how long until the next move.
+  - Residual quantiles come from the validation games.
+  - It covers held-out moves with a press gap of 35 ms to 15 s: all but 8
+    Expert moves.
 
 ## Next-move probabilities
 
@@ -42,9 +61,9 @@ Snapshot: `analysis/mentation_eval/calibration-2026-12-10.json`.
   picks it gives 85% come true 79% of the time; picks it gives 95% come
   true 85% of the time. Below 60% it is close to exact.
 - **About half of that (a third on Intermediate) comes from moves outside
-  the proven candidates.** In 4–5%
-  of positions the player does something no proof supports: a guess, an
-  unproven flag, or a misread. The softmax gives those moves no probability.
+  the candidates.** In 4–5% of positions the player does something no
+  candidate covers: a guess, an unproven flag, or a misread. The softmax
+  gives those moves no probability.
   On positions where the actual move was a candidate, ECE is already 0.018
   (Expert) to 0.025.
 - **Temperature scaling makes it worse.** A single temperature fit by log
@@ -52,7 +71,7 @@ Snapshot: `analysis/mentation_eval/calibration-2026-12-10.json`.
   because log loss only sees the positions where the actual move was a
   candidate.
 - **An "outside" model fixes most of it.** A logistic model, fit on the
-  validation games, gives the chance q that the player leaves the proven
+  validation games, gives the chance q that the player leaves the candidate
   moves. Its inputs are the candidate count, the top probability, game
   progress, a no-op just before, and the previous action. Every candidate's
   probability is then scaled by (1 - q).
@@ -60,9 +79,13 @@ Snapshot: `analysis/mentation_eval/calibration-2026-12-10.json`.
   - *Remaining gap:* the top bin is still slightly overconfident: 92%
     stated against 82–87% observed.
   - *Predicting the leaving itself:* AUC 0.63–0.66, so the model only
-    roughly predicts when the player will leave the proven moves. It does
-    get the overall rate right (4.5% predicted against 4.0% observed on
-    Expert).
+    roughly predicts when the player will leave the candidate moves. It
+    does get the overall rate right (4.5% predicted against 4.0% observed
+    on Expert).
+  - *Log loss of the combined distribution:* 1.41 / 1.39 / 1.34 nats over
+    every position. Outside moves now count, at log q. The fitted softmax's
+    1.28 / 1.27 / 1.23 covers only positions where the actual move was a
+    candidate, so the two cannot be compared.
 
 ## Think-time ranges
 
@@ -84,17 +107,20 @@ The 80% range's top is about 2.3 times its bottom; its median width is
 
 ## What a readout should do
 
-- **Show the leaving-the-proven-moves share next to the candidates.** For
-  example: "62% c12 r4, 18% c13 r4, 5% outside the proven moves". This is
-  the change that makes the stated probabilities honest.
+- **Show the leaving-the-candidates share next to the candidates.** For
+  example: "62% c12 r4, 18% c13 r4, 5% outside the candidate moves". This
+  is the change that makes the stated probabilities honest.
 - **Do not apply a temperature.** It worsens calibration here.
 - **Present the think-time range as typical, not guaranteed.** It holds 80%
   of the time overall, but detour and jump moves fall outside it far more
   often.
 
-`explain.py`, the reference per-move readout, follows the first two points:
-it loads the logit weights and the leaving-the-proven-moves model that
+`explain.py`, the reference per-move readout, follows the first two points.
+It loads the logit weights and the leaving-the-candidates model that
 `calibration.py` saves, and prints the outside share below the candidates.
-Showing a readout in the app waits on the creator's choice of placement and
-model source (STATUS.md, summon event 23). These findings hold for any of
-the options.
+On one recorded held-out game per board, it checks every position's
+outside share and top probability against the saved values.
+
+The creator chose the app readout: a section of the replay Mentation panel
+with weights fit in the mind-map worker on each player's own games
+(`docs/product/replay.md`).

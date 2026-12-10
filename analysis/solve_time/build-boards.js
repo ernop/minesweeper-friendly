@@ -63,10 +63,12 @@ function logicSolveFrom(b, startRevealed) {
     const view = { width, height, mines: mineCount, revealed: revealed.slice(), adjacent: clues };
     proof = GuardianAngel.proveLevels(view, GuardianAngel.rawClues(view), proof, groupCounts);
     rounds++;
+    // Every safe fact covered when the round began counts at its level, even
+    // when an earlier opening's flood reveals it first.
     let opened = false;
     for (const [cell, fact] of proof.facts) {
       const level = proof.levelOf.get(cell);
-      if (fact === FACT_SAFE && !revealed[cell]) {
+      if (fact === FACT_SAFE && !view.revealed[cell]) {
         if (mines[cell]) throw new Error(`proof marks mine ${cell} safe`);
         safeByLevel[level]++;
         open(cell);

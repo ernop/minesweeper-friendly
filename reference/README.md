@@ -5,8 +5,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 - `reference/model-calibration-2026-12-10.md` — are the next-move
   probabilities and think-time ranges honest enough to show? Next-move ECE
   `0.033–0.042` as fitted (overconfident above `70%`), half of it from the
-  `4–5%` of moves outside the proven candidates; temperature scaling makes
-  it worse, a leaving-the-proven-moves model cuts ECE to `0.018–0.025`;
+  `4–5%` of moves outside the candidate moves; temperature scaling makes
+  it worse, a leaving-the-candidates model cuts ECE to `0.018–0.025`;
   80% think-time ranges cover `79–83%` overall but only `34–58%` of detour
   moves. Script: `analysis/mentation_eval/calibration.py`.
 - `reference/state-drift-2026-12-10.md` — internal-state drift over `7,545`
@@ -24,11 +24,11 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted
   pace cuts it `39% / 35% / 21%`; board features help early on Beginner and
-  Intermediate; recent form adds nothing; a pre-specified follow-up with
+  Intermediate; recent form adds nothing; an exploratory follow-up with
   features of the covered part (logic solve from the position, spread,
-  clusters) brings the total cut to `51% / 42% / 30%`; at 90% done the error
-  stays `21–31%` of the time left. Per-checkpoint 80% ranges cover
-  `80–92%`. Harness: `analysis/solve_time/`.
+  clusters) brings the total cut to `51% / 41% / 29%`; at 90% done the error
+  stays `21–30%` of the time left. Per-checkpoint 80% ranges cover
+  `75–91%`. Harness: `analysis/solve_time/`.
 - `reference/solve-time-prediction-2026-12-10.md` — held-out prediction of
   won-game solve time from the board (`719 / 825 / 306` traced Beginner /
   Intermediate / Expert wins, rolling-origin and latest-20% schemes, 95%

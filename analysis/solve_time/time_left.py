@@ -15,20 +15,26 @@ minus E).
 Models:
 
 - ``pace``: E * R / D, the pace so far carried to the end.
-- ``form``: R times the recent-form pace (the median ms per 3BV over the
-  previous ``FORM_WINDOW`` wins on that board size, solve_time.recent_form).
+- ``form``: R times exp(the median of log ms per 3BV over the previous
+  ``FORM_WINDOW`` wins on that board size, solve_time.recent_form); with an
+  even window that is the geometric mean of the two middle rates.
 - ``pace fit``, ``pace+form``, ``pace+form+board``: ridge regressions of log
   time left (read back as a median) on feature groups:
   - pace: log R, log E, log(E/D), progress, progress * log(E/D);
-  - form: recent-form pace, progress * form, log(1 + earlier wins);
+  - form: recent-form pace (the median of log ms per 3BV over the previous
+    ``FORM_WINDOW`` wins; earlier held-out wins count for later ones, as
+    they would live), progress * form, log(1 + earlier wins);
   - board: every solve_time.board_features feature;
-  - remaining: the covered part at the checkpoint (build-progress.js): from
+  - remaining: the covered part at the checkpoint (build-progress.js), read
+    from the full layout as the game engine could (the player cannot): from
     a logic solve started there, log(1 + forced guesses), log(1 + covered
     safe cells first proven above the counting level), and log(1 + rounds);
     the RMS distance of covered safe cells from their centroid over the
     board diagonal; log of their 8-connected clusters.
   ``pace+form+board+remaining`` was specified before its first held-out
-  run (STATUS.md, 2026-12-10) and is compared with ``pace+form+board``.
+  run, but only in the gitignored STATUS.md and on held-out games already
+  used for the other models, so its result is exploratory until confirmed
+  on later games. It is compared with ``pace+form+board``.
   The ridge strength is chosen by forward-chaining cross-validation over
   training games.
 
@@ -196,9 +202,20 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
         width[f"{p:.2f}"] = float(np.exp(q_hi - q_lo))
     log_pred = np.log(preds[RANGE_MODEL])
     inside = (np.log(actual) >= log_pred + lo) & (np.log(actual) <= log_pred + hi)
+    # The alternative it replaces: one residual spread for every checkpoint.
+    p_lo, p_hi = np.quantile(oof[np.isfinite(oof)], st.INTERVAL)
+    inside_pooled = (np.log(actual) >= log_pred + p_lo) & (np.log(actual) <= log_pred + p_hi)
     out["range80"] = {"model": RANGE_MODEL, "heldOutCoverage": float(inside.mean()),
                       "byCheckpoint": {k: float(inside[v].mean()) for k, v in scopes.items() if k != "all"},
-                      "widthRatioByCheckpoint": {k: width[k] for k in scopes if k != "all"}}
+                      "widthRatioByCheckpoint": {k: width[k] for k in scopes if k != "all"},
+                      "pooledSpread": {"heldOutCoverage": float(inside_pooled.mean()),
+                                       "byCheckpoint": {k: float(inside_pooled[v].mean()) for k, v in scopes.items() if k != "all"}}}
+    # A checkpoint is the first position at or past its share, so the
+    # position's actual completed share can be well past it after an opening.
+    progress = done / (done + remaining)
+    out["actualProgressAtCheckpoint"] = {f"{p:.2f}": {"median": float(np.median(progress[np.isclose(f, p)])),
+                                                      "p90": float(np.percentile(progress[np.isclose(f, p)], 90))}
+                                         for p in REPORT_AT}
     out["actualTimeLeftMedianMs"] = {k: float(np.median(actual[v])) for k, v in scopes.items()}
     return out
 
@@ -228,6 +245,9 @@ def main() -> None:
                     f"{s}: {v['maeMinusNestedMs'] / 1000:+.2f} [{v['maeMinusNestedCi95'][0] / 1000:+.2f},{v['maeMinusNestedCi95'][1] / 1000:+.2f}]"
                     for s, v in m.items()))
         rg = r["range80"]
+        print(f"  pooled-spread range: coverage {rg['pooledSpread']['heldOutCoverage']:.2f}"
+              f" {({k: round(v, 2) for k, v in rg['pooledSpread']['byCheckpoint'].items()})}")
+        print(f"  actual progress at checkpoint {({k: (round(v['median'], 3), round(v['p90'], 3)) for k, v in r['actualProgressAtCheckpoint'].items()})}")
         print(f"  80% range ({rg['model']}): coverage {rg['heldOutCoverage']:.2f}"
               f" {({k: round(v, 2) for k, v in rg['byCheckpoint'].items()})}, hi/lo"
               f" {({k: round(v, 2) for k, v in rg['widthRatioByCheckpoint'].items()})}")

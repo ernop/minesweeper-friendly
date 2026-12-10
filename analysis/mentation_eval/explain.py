@@ -4,14 +4,16 @@ For every move of the chosen game it prints the model's top candidates with
 their probabilities and, for each, the feature groups that make it stand out
 from the other candidates in that position (group score minus the mean over
 the position's candidates). Below them it prints the chance that the player
-leaves the proven moves (a guess, an unproven flag, a misread); every
-candidate's probability is scaled by one minus that chance.
+leaves the candidate moves (a guess, an unproven flag, a misread); every
+candidate's probability is scaled by one minus that chance. Candidate moves
+are proven reveals and flags plus chords on numbers whose placed flags
+match the number.
 
 The model comes from a ``calibration.py`` results file (its
 ``readoutModel``), so the printed probabilities are the ones whose held-out
 reliability that study measured. On the file's ``checkGame`` (the latest
-held-out game with a proven move) the readout checks its outside shares
-against the file's record of that game.
+held-out game with a candidate move) the readout checks every position's
+outside share and top probability against the file's record.
 
 Usage: .venv/bin/python explain.py DATA_DIR CALIBRATION_JSON KEY GAME_INDEX [--top N]
   GAME_INDEX counts held-out games of KEY in time order; -1 is the latest.
@@ -88,17 +90,15 @@ def main() -> None:
     outside = dict(zip(stats["row"].tolist(), shares.tolist()))
     known = board["checkGame"]
     if game == test_games[known["heldOutIndex"]]:
-        found = {"positions": len(shares), "meanOutsideShare": float(shares.mean()),
-                 "meanTopProbability": float(stats["topP"].mean())}
-        if found["positions"] != known["positions"] or not np.allclose(
-                [found["meanOutsideShare"], found["meanTopProbability"]],
-                [known["meanOutsideShare"], known["meanTopProbability"]], rtol=1e-9, atol=0):
-            raise ValueError(f"readout of the check game {found} != {args.calibration} {known}")
+        for name, found, expected in (("outside shares", shares, known["outsideShares"]),
+                                      ("top probabilities", stats["topP"], known["topProbabilities"])):
+            if len(found) != len(expected) or not np.allclose(found, expected, rtol=1e-9, atol=0):
+                raise ValueError(f"check game {name} differ from {args.calibration}: {found.tolist()} != {expected}")
 
     ranks = ev.rank_of_target(scores, sub, np.arange(len(sub.k)))
     print(f"{args.key} held-out game {args.game_index}: {len(sub.k)} moves, "
           f"top-1 {np.mean(ranks == 1):.0%}, top-3 {np.mean((ranks >= 1) & (ranks <= 3)):.0%}, "
-          f"left the proven moves {np.mean(ranks[stats['row']] == 0):.0%} (expected {shares.mean():.0%})")
+          f"left the candidate moves {np.mean(ranks[stats['row']] == 0):.0%} (expected {shares.mean():.0%})")
     for r in range(len(sub.k)):
         a, b = sub.offsets[r], sub.offsets[r + 1]
         actual = f"{ev.KINDS[sub.kind[r]]} {cell(sub.index[r], width)}"
@@ -118,7 +118,7 @@ def main() -> None:
             why = sorted(range(len(group_names)), key=lambda g: -abs(stand_out[c, g]))[:GROUPS_SHOWN]
             reasons = ", ".join(f"{group_names[g]} {stand_out[c, g]:+.2f}" for g in why)
             print(f" {mark}{prob[c]:4.0%} {ev.KINDS[sub.c_kind[a + c]]:6s} {cell(sub.c_index[a + c], width):8s} {reasons}")
-        print(f" {'*' if ranks[r] == 0 else ' '}{q:4.0%} outside the proven moves")
+        print(f" {'*' if ranks[r] == 0 else ' '}{q:4.0%} outside the candidate moves")
 
 
 if __name__ == "__main__":
