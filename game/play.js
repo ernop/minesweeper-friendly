@@ -791,7 +791,7 @@ function finish() {
   clearInterval(timerInterval);
   timerInterval = null;
   clearPresses();
-  coopScheduleSoloPresence();
+  coopScheduleSoloPresence(600);
 }
 
 //-------GUARDIAN ANGEL (sealed-pocket mercy)-------

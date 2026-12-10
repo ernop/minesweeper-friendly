@@ -5019,6 +5019,7 @@ body.vigilance-running #self-check-header {
 #coop-live-rooms[hidden] { display: none; }
 
 #coop-live-rooms {
+  contain: layout style;
   width: min(100%, 42em);
   margin: 4px auto 0;
   padding: 10px 14px;

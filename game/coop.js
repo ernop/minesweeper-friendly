@@ -39,6 +39,7 @@ let coopJoiningCode = null;
 let coopHandoffPending = false;
 let coopHandoffTimer = null;
 let coopSoloPresenceTimer = null;
+let coopSoloPresenceDelay = Infinity;
 let coopMainNotice = '';
 let coopMainNoticeIsError = false;
 let coopInFlightPressQueue = [];
@@ -972,12 +973,18 @@ function coopSendSoloPresence() {
   });
 }
 
-function coopScheduleSoloPresence() {
-  if (coopSoloPresenceTimer !== null) return;
+function coopScheduleSoloPresence(delayMs = 0) {
+  if (coopSoloPresenceTimer !== null) {
+    if (delayMs >= coopSoloPresenceDelay) return;
+    clearTimeout(coopSoloPresenceTimer);
+    coopSoloPresenceTimer = null;
+  }
+  coopSoloPresenceDelay = delayMs;
   coopSoloPresenceTimer = setTimeout(() => {
     coopSoloPresenceTimer = null;
+    coopSoloPresenceDelay = Infinity;
     coopSendSoloPresence();
-  }, 0);
+  }, delayMs);
 }
 
 function coopJoinFromMainPage(code) {
@@ -992,9 +999,24 @@ function coopJoinFromMainPage(code) {
   });
 }
 
+function coopLiveRowTexts(r) {
+  const gen = r.generatorId
+    ? { id: r.generatorId, params: r.generatorParams || {} }
+    : { id: BoardGenerators.DEFAULT_ID, params: {} };
+  const sizeText = coopBoardLabel(r.width, r.height, r.mines, gen);
+  const names = Array.isArray(r.players) && r.players.length > 0
+    ? r.players.map((p) => p.name).join(', ')
+    : (r.hostName || 'Player');
+  const playersText = r.playerCount > 1 ? `${names} (${r.playerCount})` : names;
+  const statusText = coopFormatGameState(r.state);
+  return { sizeText, playersText, statusText };
+}
+
 function coopBuildLiveRoomsTable(rooms, onJoin) {
   const table = document.createElement('table');
   table.className = 'coop-live-table';
+  table.dataset.selfCode = coopSelfPresenceCode || '';
+  table.dataset.joiningCode = coopJoiningCode || '';
   const thead = document.createElement('thead');
   const hrow = document.createElement('tr');
   for (const label of ['Size', 'Players', 'Status', '']) {
@@ -1006,20 +1028,20 @@ function coopBuildLiveRoomsTable(rooms, onJoin) {
   const tbody = document.createElement('tbody');
   for (const r of rooms) {
     const tr = document.createElement('tr');
+    tr.dataset.code = r.code || '';
+    const { sizeText, playersText, statusText } = coopLiveRowTexts(r);
+
     const sizeTd = document.createElement('td');
-    const gen = r.generatorId
-      ? { id: r.generatorId, params: r.generatorParams || {} }
-      : { id: BoardGenerators.DEFAULT_ID, params: {} };
-    sizeTd.textContent = coopBoardLabel(r.width, r.height, r.mines, gen);
+    sizeTd.className = 'coop-live-size';
+    sizeTd.textContent = sizeText;
 
     const playersTd = document.createElement('td');
-    const names = Array.isArray(r.players) && r.players.length > 0
-      ? r.players.map((p) => p.name).join(', ')
-      : (r.hostName || 'Player');
-    playersTd.textContent = r.playerCount > 1 ? `${names} (${r.playerCount})` : names;
+    playersTd.className = 'coop-live-players';
+    playersTd.textContent = playersText;
 
     const statusTd = document.createElement('td');
-    statusTd.textContent = coopFormatGameState(r.state);
+    statusTd.className = 'coop-live-status';
+    statusTd.textContent = statusText;
 
     const actTd = document.createElement('td');
     actTd.className = 'coop-live-action';
@@ -1043,6 +1065,26 @@ function coopBuildLiveRoomsTable(rooms, onJoin) {
   }
   table.append(thead, tbody);
   return table;
+}
+
+function coopPatchLiveRoomsTableInPlace(listEl, rooms) {
+  const table = listEl.firstElementChild;
+  if (!table || table.tagName !== 'TABLE' || !table.tBodies || table.tBodies.length === 0) return false;
+  if (table.dataset.selfCode !== (coopSelfPresenceCode || '')) return false;
+  if (table.dataset.joiningCode !== (coopJoiningCode || '')) return false;
+  const rows = table.tBodies[0].rows;
+  if (rows.length !== rooms.length) return false;
+  for (let i = 0; i < rooms.length; i++) {
+    if (rows[i].dataset.code !== (rooms[i].code || '')) return false;
+  }
+  for (let i = 0; i < rooms.length; i++) {
+    const tr = rows[i];
+    const { sizeText, playersText, statusText } = coopLiveRowTexts(rooms[i]);
+    if (tr.cells[0].textContent !== sizeText) tr.cells[0].textContent = sizeText;
+    if (tr.cells[1].textContent !== playersText) tr.cells[1].textContent = playersText;
+    if (tr.cells[2].textContent !== statusText) tr.cells[2].textContent = statusText;
+  }
+  return true;
 }
 
 function coopRenderLiveRooms() {
@@ -1144,8 +1186,10 @@ function coopRenderLiveRooms() {
   if (reconnectBtn) reconnectBtn.hidden = coopSocketConnected;
 
   if (coopMainNotice === '') {
-    noticeEl.hidden = true;
-    noticeEl.textContent = '';
+    if (!noticeEl.hidden) {
+      noticeEl.hidden = true;
+      noticeEl.textContent = '';
+    }
   } else {
     noticeEl.hidden = false;
     noticeEl.className = coopMainNoticeIsError ? 'coop-main-notice-error' : '';
@@ -1178,7 +1222,7 @@ function coopRenderLiveRooms() {
         ? 'No open games right now.'
         : 'No open games right now. Your game is private.';
       listEl.replaceChildren(empty);
-    } else {
+    } else if (!coopPatchLiveRoomsTableInPlace(listEl, coopLiveRooms)) {
       listEl.replaceChildren(coopBuildLiveRoomsTable(coopLiveRooms, coopJoinFromMainPage));
     }
   }
