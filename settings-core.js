@@ -31,8 +31,8 @@ const PLAY_MODES = [
   },
   {
     id: 'coop',
-    label: 'LAN Co-op',
-    description: 'Simultaneous cooperative play on one shared board over the local network.',
+    label: 'Co-op',
+    description: 'Simultaneous cooperative play on one shared board.',
   },
   { id: 'endgame-drill', label: 'Endgame drill' },
   {
@@ -741,7 +741,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => PLAY_MODE_IDS.has(v),
     group: 'gameplay',
     label: 'play mode',
-    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, LAN Co-op, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; LAN Co-op stores results in the room session).',
+    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Co-op, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; Co-op stores results in the room session).',
     control: 'none',
   },
   {
@@ -750,7 +750,16 @@ const SETTINGS_SCHEMA = [
     valid: (v) => typeof v === 'string' && v.length <= 20,
     group: 'gameplay',
     label: 'co-op player name',
-    describe: 'player name used in LAN Co-op rooms',
+    describe: 'player name shown in public games and co-op rooms',
+    control: 'none',
+  },
+  {
+    field: 'coopAllowJoin',
+    default: true,
+    valid: (v) => typeof v === 'boolean',
+    group: 'gameplay',
+    label: 'allow others to join',
+    describe: 'list your live games publicly so other players can join them; turning this off keeps you private until you turn it back on',
     control: 'none',
   },
   {

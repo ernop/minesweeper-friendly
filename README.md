@@ -15,7 +15,7 @@ and keeps the latest completed run highlighted in light blue; it never adds
 a distracting second live clock.
 Beginner, Intermediate, Expert, and Custom select the board size independently,
 the play-mode menu beside them defaults to Normal (including Mine-marking,
-LAN Co-op, Angelic, 3BV countdown, Endgame drill, Coach modes, Trials, and
+Co-op, Angelic, 3BV countdown, Endgame drill, Coach modes, Trials, and
 Board lab), and
 the Generator menu selects Default, pattern/noise generators, or exact
 conditional-uniform weird normal seeds (such as boards guaranteed to have an 8,
@@ -80,13 +80,13 @@ before 2 minutes of play that day
 
 ## Run
 
-No dependencies, no build step. Open `index.html` in a browser, or run the local server (which also powers `LAN Co-op` over WebSockets):
+No dependencies, no build step. Open `index.html` in a browser, or run the local server (which powers `Open games` and `Co-op` over WebSockets locally, matching `https://minesweeper-friendly.fuseki.net/`):
 
 ```bash
 node coop-server.js --bind 0.0.0.0 --port 8018
 ```
 
-Then open **http://127.0.0.1:8018/** locally (preserving your IndexedDB history origin), and share the room's `http://<LAN-IP>:8018/?coop=CODE` link with teammates on your local network. For static solo testing without co-op, `python3 -m http.server 8018 --bind 127.0.0.1` also serves all solo modes.
+Then open **http://127.0.0.1:8018/** locally (preserving your IndexedDB history origin). Teammates can join any open game from the main page's `Open games` table or via `?coop=CODE` links (and on LAN, opening `http://<LAN-IP>:8018/` enters Co-op directly). For static solo testing without co-op, `python3 -m http.server 8018 --bind 127.0.0.1` also serves all solo modes.
 
 ### Persistent local server (Linux)
 

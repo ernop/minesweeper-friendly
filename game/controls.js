@@ -114,6 +114,7 @@ function flagCell(index) {
 }
 
 function rightPress(event) {
+  if (coopHandoffPending) return;
   if (coopActive()) { coopHandleRightPress(event); return; }
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
@@ -154,6 +155,7 @@ function chordFromNumber(index) {
 }
 
 boardElement.addEventListener('mousedown', (event) => {
+  if (coopHandoffPending) return;
   if (coopActive()) { coopHandleMouseDown(event); return; }
   if (event.button === 2) {
     rightPress(event);
@@ -178,6 +180,7 @@ boardElement.addEventListener('mouseover', (event) => {
 });
 
 boardElement.addEventListener('mouseup', (event) => {
+  if (coopHandoffPending) return;
   if (coopActive()) { coopHandleMouseUp(event); return; }
   if (event.button !== 0 || !leftDown) return;
   const index = cellIndexFromEvent(event);

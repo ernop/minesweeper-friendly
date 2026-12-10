@@ -188,6 +188,8 @@ const context = vm.createContext({
   playDayStageNow: () => 'open',
   playSpanBegin: () => {},
   playSpanEnd: () => {},
+  coopHandoffPending: false,
+  coopScheduleSoloPresence: () => {},
   coachActive: () => false,
   coachReset: () => {},
   coachStopTimers: () => {},

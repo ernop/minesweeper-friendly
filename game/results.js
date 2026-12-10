@@ -1142,6 +1142,7 @@ async function renderResultAsync(record, modeRecords, options = {}) {
 
 function showScoresForCurrentMode() {
   resultViewRevision++;
+  coopScheduleSoloPresence();
   showGuardianAngelSurvivals(0);
   rememberPreference('resultView', 'scores');
   rememberPreference('reviewList', null);

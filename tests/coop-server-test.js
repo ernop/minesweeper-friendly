@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
 const crypto = require('node:crypto');
-const { createCoopServer, hostIsAllowed, originIsAllowed } = require('../coop-server.js');
+const { createCoopServer, hostIsAllowed, originIsAllowed, clientIpOf, parseCliArgs } = require('../coop-server.js');
 
 function httpRequest({ port, method = 'GET', path = '/', headers = {} }) {
   return new Promise((resolve, reject) => {
@@ -172,6 +172,27 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
   assert.equal(hostIsAllowed('rebind-check.invalid:8018'), false);
   assert.equal(originIsAllowed('http://192.168.1.27:8018'), true);
   assert.equal(originIsAllowed('https://evil.example'), false);
+  assert.equal(hostIsAllowed('minesweeper-friendly.fuseki.net', ['minesweeper-friendly.fuseki.net']), true);
+  assert.equal(originIsAllowed('https://minesweeper-friendly.fuseki.net', ['minesweeper-friendly.fuseki.net']), true);
+  assert.equal(originIsAllowed('https://other.fuseki.net', ['minesweeper-friendly.fuseki.net']), false);
+
+  // Proxy IP validation + CLI parsing
+  assert.equal(clientIpOf({ socket: { remoteAddress: '::ffff:127.0.0.1' }, headers: { 'x-real-ip': '203.0.113.9' } }, true), '203.0.113.9');
+  assert.equal(clientIpOf({ socket: { remoteAddress: '198.51.100.2' }, headers: { 'x-real-ip': '203.0.113.9' } }, true), '198.51.100.2');
+  assert.equal(clientIpOf({ socket: { remoteAddress: '127.0.0.1' }, headers: { 'x-real-ip': 'not-an-ip' } }, true), '127.0.0.1');
+  const parsedCli = parseCliArgs([
+    '--bind', '127.0.0.1',
+    '--port', '8705',
+    '--api-only',
+    '--trust-proxy',
+    '--public-host', 'minesweeper-friendly.fuseki.net',
+    '--public-origin', 'https://minesweeper-friendly.fuseki.net/',
+  ]);
+  assert.equal(parsedCli.port, 8705);
+  assert.equal(parsedCli.apiOnly, true);
+  assert.equal(parsedCli.trustProxy, true);
+  assert.equal(parsedCli.publicOrigin, 'https://minesweeper-friendly.fuseki.net');
+  assert.deepEqual(parsedCli.publicHosts, ['minesweeper-friendly.fuseki.net']);
 
   const { server, manager } = createCoopServer({ bind: '127.0.0.1', port: 0 });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -271,6 +292,184 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
     assert.equal(leftMsg.players.length, 1);
     assert.equal(leftMsg.hostId, s2.room.selfId);
     c2.close();
+
+    // Solo presence -> live `rooms` broadcast -> seamless `handoff-request`/`handoff-state` -> lock & kick
+    {
+      const h1 = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await h1.nextMessage((m) => m.type === 'rooms');
+      const g2 = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await g2.nextMessage((m) => m.type === 'rooms');
+
+      h1.send({
+        type: 'presence',
+        active: true,
+        name: 'SoloHost',
+        config: { width: 8, height: 2, mines: 1 },
+        generator: { id: 'uniform', params: {} },
+        guardianAngel: true,
+        state: 'playing',
+      });
+      const ack = await h1.nextMessage((m) => m.type === 'presence-ack');
+      assert.match(ack.code, /^[A-Z2-9]{4}$/);
+      const roomsBroadcast = await g2.nextMessage(
+        (m) => m.type === 'rooms' && m.rooms.some((r) => r.code === ack.code && r.kind === 'solo'));
+      assert.equal(roomsBroadcast.rooms.find((r) => r.code === ack.code).hostName, 'SoloHost');
+
+      // g2 joins h1's solo game -> triggers handoff-request to h1
+      g2.send({ type: 'join', code: ack.code, name: 'JoinerG2' });
+      const hreq = await h1.nextMessage((m) => m.type === 'handoff-request' && m.code === ack.code);
+      assert.equal(hreq.joinerName, 'JoinerG2');
+
+      const minesBits = '0'.repeat(15) + '1';
+      h1.send({
+        type: 'handoff-state',
+        handoffId: hreq.handoffId,
+        name: 'SoloHost',
+        allowJoin: true,
+        config: { width: 8, height: 2, mines: 1 },
+        generator: { id: 'uniform', params: {} },
+        guardianAngel: true,
+        snapshot: {
+          state: 'playing',
+          minesPlaced: true,
+          minesBits,
+          revealedBits: '1' + '0'.repeat(15),
+          flaggedBits: '0000000000000010',
+          elapsedMs: 1200,
+          ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 1 },
+        },
+      });
+      const hState = await h1.nextMessage((m) => m.type === 'room-state');
+      const gState = await g2.nextMessage((m) => m.type === 'room-state');
+      assert.equal(hState.joinedNotice, 'JoinerG2 joined your game');
+      assert.equal(hState.room.board.revealedCells.length, 1);
+      assert.equal(gState.room.board.flags.length, 1);
+
+      // h1 turns allowJoin off -> broadcasts room-meta, delists room, blocks g3 while keeping g2 in + preserving g3 solo presence
+      const g3 = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+      await g3.nextMessage((m) => m.type === 'rooms');
+      g3.send({
+        type: 'presence',
+        active: true,
+        name: 'WatcherG3',
+        config: { width: 9, height: 9, mines: 10 },
+        generator: { id: 'uniform', params: {} },
+        guardianAngel: true,
+        state: 'ready',
+      });
+      const g3Ack = await g3.nextMessage((m) => m.type === 'presence-ack');
+
+      h1.send({ type: 'set-allow-join', allowJoin: false });
+      const meta1 = await h1.nextMessage((m) => m.type === 'room-meta');
+      const meta2 = await g2.nextMessage((m) => m.type === 'room-meta');
+      assert.equal(meta1.allowJoin, false);
+      assert.equal(meta2.allowJoin, false);
+      await g3.nextMessage((m) => m.type === 'rooms' && !m.rooms.some((r) => r.code === ack.code));
+
+      g3.send({ type: 'join', code: ack.code, name: 'LateG3' });
+      const closedErr = await g3.nextMessage((m) => m.type === 'error');
+      assert.equal(closedErr.code, 'room_closed');
+      // g3's own solo presence must still be intact after joining a closed room failed
+      const infoAfterClosed = JSON.parse((await httpRequest({ port, path: '/api/coop/info' })).body);
+      assert.equal(infoAfterClosed.rooms.some((r) => r.code === g3Ack.code), true);
+
+      // h1 kicks g2 individually
+      h1.send({ type: 'kick', playerId: gState.room.selfId });
+      const kickedMsg = await g2.nextMessage((m) => m.type === 'kicked');
+      assert.equal(kickedMsg.code, ack.code);
+      const kickPlayersMsg = await h1.nextMessage((m) => m.type === 'players' && m.event === 'kicked');
+      assert.equal(kickPlayersMsg.kickedName, 'JoinerG2');
+      assert.equal(kickPlayersMsg.players.length, 1);
+
+      // Solo handoff decline case
+      g2.send({ type: 'join', code: g3Ack.code, name: 'RetryG2' });
+      const reqG3 = await g3.nextMessage((m) => m.type === 'handoff-request');
+      g3.send({ type: 'handoff-decline', handoffId: reqG3.handoffId, reason: 'room_closed' });
+      const declErr = await g2.nextMessage((m) => m.type === 'error');
+      assert.equal(declErr.code, 'room_closed');
+
+      h1.close();
+      g2.close();
+      g3.close();
+    }
+
+    // Hardened public-host mode: --api-only, --public-host, --public-origin, --trust-proxy, per-IP limits
+    {
+      const { server: pubSrv } = createCoopServer({
+        bind: '127.0.0.1',
+        port: 0,
+        apiOnly: true,
+        trustProxy: true,
+        publicHosts: ['minesweeper-friendly.fuseki.net'],
+        publicOrigin: 'https://minesweeper-friendly.fuseki.net',
+        limits: {
+          maxClientsPerIp: 2,
+          maxRoomsPerIp: 1,
+          commandBurst: 4,
+          commandRatePerSec: 1,
+          maxRateViolations: 3,
+        },
+      });
+      await new Promise((resolve) => pubSrv.listen(0, '127.0.0.1', resolve));
+      const pubPort = pubSrv.address().port;
+      try {
+        const staticBlocked = await httpRequest({
+          port: pubPort,
+          path: '/',
+          headers: { Host: 'minesweeper-friendly.fuseki.net' },
+        });
+        assert.equal(staticBlocked.status, 404);
+
+        const pubInfoRes = await httpRequest({
+          port: pubPort,
+          path: '/api/coop/info',
+          headers: { Host: 'minesweeper-friendly.fuseki.net' },
+        });
+        assert.equal(pubInfoRes.status, 200);
+        const pubInfo = JSON.parse(pubInfoRes.body);
+        assert.equal(pubInfo.publicOrigin, 'https://minesweeper-friendly.fuseki.net');
+        assert.deepEqual(pubInfo.lanUrls, ['https://minesweeper-friendly.fuseki.net/']);
+
+        // Public WS upgrade requires non-empty allowed Origin
+        await assert.rejects(() => connectWs(pubPort, { hostHeader: 'minesweeper-friendly.fuseki.net' }), /403/);
+        await assert.rejects(() => connectWs(pubPort, {
+          hostHeader: 'minesweeper-friendly.fuseki.net',
+          originHeader: 'https://evil.example',
+        }), /403/);
+
+        const pc1 = await connectWs(pubPort, {
+          hostHeader: 'minesweeper-friendly.fuseki.net',
+          originHeader: 'https://minesweeper-friendly.fuseki.net',
+        });
+        const pc2 = await connectWs(pubPort, {
+          hostHeader: 'minesweeper-friendly.fuseki.net',
+          originHeader: 'https://minesweeper-friendly.fuseki.net',
+        });
+        // 3rd concurrent client from same loopback IP rejected with 429
+        await assert.rejects(() => connectWs(pubPort, {
+          hostHeader: 'minesweeper-friendly.fuseki.net',
+          originHeader: 'https://minesweeper-friendly.fuseki.net',
+        }), /429/);
+
+        // Per-IP room cap (1 room allowed)
+        pc1.send({ type: 'create', name: 'Pub1', config: { width: 8, height: 2, mines: 1 } });
+        const ps1 = await pc1.nextMessage((m) => m.type === 'room-state');
+        assert.deepEqual(ps1.lanUrls, ['https://minesweeper-friendly.fuseki.net/']);
+        pc2.send({ type: 'create', name: 'Pub2', config: { width: 8, height: 2, mines: 1 } });
+        const capErr = await pc2.nextMessage((m) => m.type === 'error');
+        assert.equal(capErr.code, 'too_many_rooms_for_ip');
+
+        // Command rate limit returns rate_limited
+        for (let k = 0; k < 5; k++) pc2.send({ type: 'noop-probe' });
+        const rateErr = await pc2.nextMessage((m) => m.type === 'error' && m.code === 'rate_limited');
+        assert.equal(rateErr.code, 'rate_limited');
+
+        pc1.close();
+        pc2.close();
+      } finally {
+        await new Promise((resolve) => pubSrv.close(resolve));
+      }
+    }
 
     console.log('coop-server-test: all checks passed');
   } finally {

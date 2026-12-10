@@ -80,7 +80,8 @@ async function ensureCoop8099() {
       await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
       await page.selectOption('#play-mode-select', 'coop');
       await page.waitForFunction(() => document.getElementById('coop-lobby').innerText.includes('node coop-server.js'));
-      assert.equal(await page.locator('#coop-lobby').innerText().then((t) => t.includes('LAN Co-op requires the local Minesweeper server')), true);
+      assert.equal(await page.locator('#coop-lobby').innerText().then((t) => t.includes('Co-op requires a Minesweeper co-op server')), true);
+      assert.equal(await page.locator('#coop-live-rooms').isVisible(), false);
       await page.locator('#coop-lobby button', { hasText: 'Back to Normal' }).click();
       await page.waitForFunction(() => settings.playMode === 'standard' && document.getElementById('game-frame').hidden === false);
       await page.locator('#board .cell').first().click();
@@ -341,6 +342,112 @@ async function ensureCoop8099() {
       assert.deepEqual(errorsLan, []);
       await ctxLan.close();
       console.log('LAN plain-HTTP non-secure context and auto-coop verified');
+    }
+
+    // 4. Main-page Open games list, live solo handoff, persistent private toggle, and host kick on http://127.0.0.1:8099/
+    {
+      const ctx1 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const ctx3 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+      const p1 = await ctx1.newPage();
+      const p2 = await ctx2.newPage();
+      const p3 = await ctx3.newPage();
+      const errs = [];
+      for (const p of [p1, p2, p3]) p.on('pageerror', (e) => errs.push(e.message));
+
+      await p1.goto('http://127.0.0.1:8099/');
+      await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false
+        && coopSelfPresenceCode !== null);
+
+      // Player 1 plays solo Beginner: set name, open first square, flag a hidden square
+      await p1.fill('#coop-main-name-input', 'HostA');
+      await p1.locator('#board .cell').first().click();
+      await p1.waitForFunction(() => gameState === 'playing' && revealedCount > 0);
+      const hiddenIdx = await p1.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
+      assert(hiddenIdx >= 0);
+      await p1.locator('#board .cell').nth(hiddenIdx).click({ button: 'right' });
+      const soloSnap = await p1.evaluate((idx) => ({
+        revealedCount,
+        flaggedAt: cells[idx].flagged,
+        code: coopSelfPresenceCode,
+      }), hiddenIdx);
+      assert(soloSnap.revealedCount > 0);
+      assert.equal(soloSnap.flaggedAt, true);
+
+      // Wait for presence state update (Playing)
+      await p2.goto('http://127.0.0.1:8099/');
+      await p2.waitForFunction(() => {
+        const text = document.getElementById('coop-live-rooms').innerText;
+        return text.includes('HostA') && text.includes('Playing');
+      });
+      await p2.fill('#coop-main-name-input', 'GuestB');
+
+      // Player 2 clicks Join on Player 1's row -> seamless live handoff
+      await p2.locator('#coop-live-rooms tr', { hasText: 'HostA' }).locator('button.coop-live-join-btn').click();
+      await p1.waitForFunction(() => coopInRoom() && coopRoom.players.length === 2);
+      await p2.waitForFunction(() => coopInRoom() && coopRoom.players.length === 2);
+
+      assert.equal(await p1.locator('#coop-live-status').innerText().then((t) => t.includes('joined your game')), true);
+      const p2Synced = await p2.evaluate((idx) => ({
+        revealedCount,
+        flaggedAt: cells[idx].flagged,
+        roomCode: coopRoom.code,
+      }), hiddenIdx);
+      assert.equal(p2Synced.roomCode, soloSnap.code);
+      assert.equal(p2Synced.revealedCount, soloSnap.revealedCount);
+      assert.equal(p2Synced.flaggedAt, true);
+
+      // Player 1 turns Allow others to join off -> Player 2 stays in & can act; Player 3 cannot see or join
+      await p3.goto('http://127.0.0.1:8099/');
+      await p3.waitForFunction(() => document.getElementById('coop-live-rooms').hidden === false
+        && document.getElementById('coop-live-rooms').innerText.includes('HostA'));
+      await p1.click('#coop-allow-join-btn');
+      await p1.waitForFunction(() => coopRoom.allowJoin === false
+        && document.getElementById('coop-allow-join-btn').innerText.includes('off'));
+      await p2.waitForFunction(() => coopRoom.allowJoin === false
+        && document.getElementById('coop-allow-join-btn').disabled === true);
+      await p3.waitForFunction((code) => !coopLiveRooms.some((r) => r.code === code), soloSnap.code);
+
+      // Guest still in room can flag while locked
+      const p2FlagCell = await p2.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
+      assert(p2FlagCell >= 0);
+      await p2.locator('#board .cell').nth(p2FlagCell).click({ button: 'right' });
+      await p1.waitForFunction((idx) => cells[idx].flagged, p2FlagCell);
+
+      // Third player trying direct ?coop=CODE link is blocked with room_closed
+      const ctx3Direct = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const p3Direct = await ctx3Direct.newPage();
+      p3Direct.on('pageerror', (e) => errs.push(e.message));
+      await p3Direct.goto(`http://127.0.0.1:8099/?coop=${soloSnap.code}`);
+      await p3Direct.waitForFunction(() => document.getElementById('coop-lobby').innerText.includes('turned off others joining'));
+      await ctx3Direct.close();
+
+      // Player 1 kicks Player 2 -> Player 2 returns to solo mode with visible kick notice
+      await p1.locator('#coop-roster .coop-kick-btn').click();
+      await p1.waitForFunction(() => coopInRoom() && coopRoom.players.length === 1);
+      await p2.waitForFunction(() => !coopActive() && !coopInRoom()
+        && document.getElementById('coop-main-notice').innerText.includes('You were removed from the room by the host.'));
+
+      // Leave room & reload Player 1 at '/' -> Allow others to join stays off (private) persistently
+      await p1.click('#coop-leave-btn');
+      await p1.waitForFunction(() => !coopActive() && !coopInRoom());
+      await p1.goto('http://127.0.0.1:8099/');
+      await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false);
+      assert.equal(await p1.evaluate(() => settings.coopAllowJoin), false);
+      assert.equal(await p1.locator('#coop-solo-allow-join-btn').innerText().then((t) => t.includes('off')), true);
+      assert.equal(await p3.evaluate(() => coopLiveRooms.some((r) => r.hostName === 'HostA')), false);
+
+      // Toggling back on restores HostA in Open games
+      await p1.click('#coop-solo-allow-join-btn');
+      await p3.waitForFunction(() => coopLiveRooms.some((r) => r.hostName === 'HostA'));
+
+      assert.deepEqual(errs, []);
+      await ctx1.close();
+      await ctx2.close();
+      await ctx3.close();
+      console.log('Public main-page Open games, live handoff, privacy toggle, and kick verified');
     }
   } finally {
     await browser.close();

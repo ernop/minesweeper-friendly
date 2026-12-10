@@ -109,17 +109,17 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `game/results.js`) as `'flag-wrong'`. `guardianAngelAppliesToMode` and
   `guessLedgerAppliesTo` include `mine-marking` for plain reveals.
   `node tests/mine-marking-test.js`.
-- LAN Co-op mode (`coop`): authoritative room/board state lives in Node-only
+- Co-op mode (`coop`) and main-page live rooms: authoritative room/board state lives in Node-only
   `coop-room.js` (`CoopRoomManager`, reusing `rng.js`, `generators.js`,
   `guardian-angel.js`, `solver.js`, and `pregen.js`; never added to
-  `deploy/runtime-files.json`). `coop-server.js` serves static runtime files
-  plus `/api/coop/info` and RFC 6455 WebSocket `/api/coop/ws` with zero npm
-  dependencies and a loopback/RFC1918 `Host` + `Origin` guard. Client logic
+  `deploy/runtime-files.json`). `coop-server.js` serves `/api/coop/info` and RFC 6455 WebSocket `/api/coop/ws` (plus static runtime files unless `--api-only` is set) with zero npm
+  dependencies, `Host` + `Origin` + `Sec-Fetch-Site` guards (`--public-host`, `--public-origin`, `--trust-proxy` for nginx reverse proxying on `https://minesweeper-friendly.fuseki.net/`), and per-IP/token-bucket rate limits. Client logic
   lives in `game/coop.js` (`coopActive` in `game/play-modes.js`, hooks in
-  `play.js`, `controls.js`, `layout.js`, `main.js`, and `preferences-game.js`).
+  `play.js`, `controls.js`, `results.js`, `layout.js`, and `main.js`).
+  `coopStartOnPageReady()` probes `/api/coop/info` asynchronously via `setTimeout(..., 0)` after `game-booting` is removed (keeping solo startup and solo click latency at zero network overhead), renders `#coop-live-rooms` below `#top-stage`, and publishes `presence` at low-frequency transitions (`coopScheduleSoloPresence`). Joining a solo entry triggers `handoff-request` -> validated `handoff-state` (`createRoomFromHandoff` with compact `'0'`/`'1'` bitstrings), transitioning both players into the room with solo `settings` preserved via `coopSoloReturn`/`coopPersistSettingPatch`. `settings.coopAllowJoin` persists private status; `set-allow-join` hides rooms and blocks joins while keeping current guests in; `kick` removes an individual guest with a visible notice.
   `coopIsLanHost()` + `coopDetectUrlJoin()` auto-enter `coop` when opened via a
   LAN IP (`?replay=` excluded) and arm a one-shot auto-join when exactly one
-  room is open; loopback origins (`127.0.0.1`) stay in solo mode unless `?coop=`
+  room is open; loopback (`127.0.0.1`) and public origins stay in solo mode unless `?coop=`
   is present. `applyReveal` guards simultaneous opening clicks (`seenSeq === 0` while
   `board.seq > 0` and `playing`) as `stale-start` no-ops; `applyFlag` takes
   explicit boolean `flagged` intent; `newBoard` guards duplicate restarts via

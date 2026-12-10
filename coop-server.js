@@ -1,17 +1,28 @@
 #!/usr/bin/env node
 'use strict';
 
-// Local HTTP + WebSocket server for minesweeper-friendly LAN Co-op mode.
-// Serves static runtime files from the repo root (matching python3 http.server
-// behavior on 127.0.0.1:8018) plus /api/coop/info and /api/coop/ws, guarded
-// against DNS rebinding and cross-site requests.
+// HTTP + WebSocket server for minesweeper-friendly Co-op mode (local LAN and
+// public origin behind nginx). Serves static runtime files when not in
+// --api-only mode, plus /api/coop/info and /api/coop/ws guarded against DNS
+// rebinding, cross-site requests, and public flood abuse.
 
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const os = require('node:os');
-const { CoopRoomManager } = require('./coop-room.js');
+const net = require('node:net');
+const {
+  PLAYER_COLORS,
+  ROOM_CODE_ALPHABET,
+  ROOM_CODE_LENGTH,
+  MAX_PLAYERS,
+  CoopRoomManager,
+  sanitizePlayerName,
+  normalizeRoomCode,
+  validBoardConfig,
+  validateGeneratorConfig,
+} = require('./coop-room.js');
 
 const DEFAULT_BIND = '0.0.0.0';
 const DEFAULT_PORT = 8018;
@@ -19,6 +30,20 @@ const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_WS_PAYLOAD_BYTES = 64 * 1024;
 const HEARTBEAT_INTERVAL_MS = 20000;
 const HEARTBEAT_TIMEOUT_MS = 45000;
+const HANDOFF_TIMEOUT_MS = 3000;
+
+const DEFAULT_LIMITS = Object.freeze({
+  maxTotalClients: 256,
+  maxClientsPerIp: 8,
+  maxRoomsPerIp: 4,
+  maxSoloPresencePerIp: 4,
+  maxTotalSoloPresence: 128,
+  cursorBurst: 50,
+  cursorRatePerSec: 50,
+  commandBurst: 60,
+  commandRatePerSec: 25,
+  maxRateViolations: 120,
+});
 
 const MIME_TYPES = Object.freeze({
   '.html': 'text/html; charset=utf-8',
@@ -95,16 +120,79 @@ function hostWithoutPort(rawHost) {
   return trimmed;
 }
 
-function hostIsAllowed(rawHost) {
+function normalizePublicHosts(raw) {
+  const list = Array.isArray(raw) ? raw : (typeof raw === 'string' ? [raw] : []);
+  const out = [];
+  for (const item of list) {
+    if (typeof item !== 'string') continue;
+    for (const part of item.split(',')) {
+      const name = hostWithoutPort(part).toLowerCase();
+      if (name && !out.includes(name)) out.push(name);
+    }
+  }
+  return out;
+}
+
+function normalizePublicOrigin(raw) {
+  if (raw === undefined || raw === null || raw === '') return null;
+  if (typeof raw !== 'string') throw new Error('Invalid --public-origin');
+  let parsed;
+  try {
+    parsed = new URL(raw.trim());
+  } catch {
+    throw new Error('Invalid --public-origin URL: ' + raw);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('Public origin must use http: or https:');
+  }
+  return parsed.origin;
+}
+
+function normalizeIp(raw) {
+  if (typeof raw !== 'string') return '';
+  let trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.toLowerCase().startsWith('::ffff:')) {
+    const mapped = trimmed.slice('::ffff:'.length);
+    if (net.isIPv4(mapped)) trimmed = mapped;
+  }
+  return trimmed;
+}
+
+function isLoopbackIp(ip) {
+  return ip === '127.0.0.1' || ip === '::1';
+}
+
+function clientIpOf(req, trustProxy) {
+  const remote = normalizeIp(req.socket && req.socket.remoteAddress ? req.socket.remoteAddress : '');
+  if (trustProxy && isLoopbackIp(remote)) {
+    const forwarded = req.headers['x-real-ip'];
+    if (typeof forwarded === 'string') {
+      const candidate = normalizeIp(forwarded.split(',')[0]);
+      if (net.isIP(candidate)) return candidate;
+    }
+  }
+  return remote || 'unknown';
+}
+
+function hostIsPublicMatch(rawHost, publicHosts = []) {
+  const name = hostWithoutPort(rawHost).toLowerCase();
+  if (!name) return false;
+  const list = Array.isArray(publicHosts) ? publicHosts : normalizePublicHosts(publicHosts);
+  return list.includes(name);
+}
+
+function hostIsAllowed(rawHost, publicHosts = []) {
   const name = hostWithoutPort(rawHost).toLowerCase();
   if (!name) return false;
   if (name === 'localhost' || name.endsWith('.localhost')) return true;
   if (isAllowedIpv4(name)) return true;
   if (isAllowedIpv6(name)) return true;
+  if (hostIsPublicMatch(name, publicHosts)) return true;
   return false;
 }
 
-function originIsAllowed(rawOrigin) {
+function originIsAllowed(rawOrigin, publicHosts = []) {
   if (rawOrigin === undefined || rawOrigin === null) return true;
   if (typeof rawOrigin !== 'string' || !rawOrigin.trim()) return false;
   let parsed;
@@ -114,7 +202,16 @@ function originIsAllowed(rawOrigin) {
     return false;
   }
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-  return hostIsAllowed(parsed.host);
+  return hostIsAllowed(parsed.host, publicHosts);
+}
+
+function consumeToken(bucket, burst, ratePerSec, nowMs) {
+  const elapsedSec = Math.max(0, (nowMs - bucket.lastAt) / 1000);
+  bucket.tokens = Math.min(burst, bucket.tokens + elapsedSec * ratePerSec);
+  bucket.lastAt = nowMs;
+  if (bucket.tokens < 1) return false;
+  bucket.tokens -= 1;
+  return true;
 }
 
 function discoverLanUrls(port, bind) {
@@ -167,11 +264,12 @@ function buildWsFrame(opcode, payloadBuf) {
 }
 
 class WsConnection {
-  constructor(socket, { onMessage, onClose, now = Date.now }) {
+  constructor(socket, { onMessage, onClose, now = Date.now, ip = 'unknown', limits = DEFAULT_LIMITS }) {
     this.socket = socket;
     this.onMessage = onMessage;
     this.onClose = onClose;
     this.now = now;
+    this.ip = ip;
     this.buffer = Buffer.alloc(0);
     this.fragments = [];
     this.fragmentBytes = 0;
@@ -180,6 +278,11 @@ class WsConnection {
     this.lastSeenAt = now();
     this.roomCode = null;
     this.playerId = null;
+    this.presenceCode = null;
+    this.defaultSoloSeq = 0;
+    this.cursorBucket = { tokens: limits.cursorBurst, lastAt: this.lastSeenAt };
+    this.cmdBucket = { tokens: limits.commandBurst, lastAt: this.lastSeenAt };
+    this.rateViolations = 0;
 
     socket.setNoDelay(true);
     socket.on('data', (chunk) => this._onData(chunk));
@@ -349,14 +452,37 @@ function createCoopServer({
   port = DEFAULT_PORT,
   rootDir = __dirname,
   now = Date.now,
+  publicHosts = [],
+  publicOrigin = null,
+  apiOnly = false,
+  trustProxy = false,
+  limits: rawLimits = {},
 } = {}) {
-  const rootRealPath = fs.realpathSync(path.resolve(rootDir));
+  const limits = { ...DEFAULT_LIMITS, ...rawLimits };
+  const normalizedPublicOrigin = normalizePublicOrigin(publicOrigin);
+  const allowedPublicHosts = normalizePublicHosts(publicHosts);
+  if (normalizedPublicOrigin !== null) {
+    const originHost = new URL(normalizedPublicOrigin).hostname.toLowerCase();
+    if (!allowedPublicHosts.includes(originHost)) allowedPublicHosts.push(originHost);
+  }
+  const rootRealPath = apiOnly ? null : fs.realpathSync(path.resolve(rootDir));
   const manager = new CoopRoomManager({ now });
   const clients = new Set();
+  const liveSoloEntries = new Map(); // code -> { code, client, ip, name, config, generator, guardianAngel, state }
+  const pendingHandoffs = new Map(); // code -> { handoffId, code, hostClient, joiners: [{ client, name }], timer }
+  const roomCreatorIp = new Map();   // roomCode -> ip
+  let nextSoloPlayerSeq = 1;
+  let roomsBroadcastTimer = null;
+  let lastBroadcastRoomsJson = null;
 
   function activePort() {
     const addr = server.address();
     return addr && typeof addr === 'object' ? addr.port : port;
+  }
+
+  function shareUrls() {
+    if (normalizedPublicOrigin !== null) return [normalizedPublicOrigin + '/'];
+    return discoverLanUrls(activePort(), bind);
   }
 
   function roomClients(code) {
@@ -367,17 +493,107 @@ function createCoopServer({
     return list;
   }
 
+  function countClientsForIp(ip) {
+    let count = 0;
+    for (const c of clients) {
+      if (!c.closed && c.ip === ip) count++;
+    }
+    return count;
+  }
+
+  function pruneRoomTracking() {
+    manager.pruneExpiredRooms();
+    for (const code of roomCreatorIp.keys()) {
+      if (!manager.rooms.has(code)) roomCreatorIp.delete(code);
+    }
+  }
+
+  function countRoomsForIp(ip) {
+    pruneRoomTracking();
+    let count = 0;
+    for (const [code, ownerIp] of roomCreatorIp) {
+      if (ownerIp === ip && manager.rooms.has(code)) count++;
+    }
+    return count;
+  }
+
+  function countSoloPresenceForIp(ip) {
+    let count = 0;
+    for (const entry of liveSoloEntries.values()) {
+      if (entry.ip === ip) count++;
+    }
+    return count;
+  }
+
+  function allocateUniqueCode() {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const bytes = crypto.randomBytes(ROOM_CODE_LENGTH);
+      let code = '';
+      for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+        code += ROOM_CODE_ALPHABET[bytes[i] % ROOM_CODE_ALPHABET.length];
+      }
+      if (!manager.rooms.has(code) && !liveSoloEntries.has(code) && !pendingHandoffs.has(code)) {
+        return code;
+      }
+    }
+    throw new Error('Could not allocate a unique co-op code');
+  }
+
+  function listAllPublicGames() {
+    pruneRoomTracking();
+    const out = manager.listPublicRooms();
+    for (const e of liveSoloEntries.values()) {
+      out.push({
+        code: e.code,
+        kind: 'solo',
+        hostName: e.name,
+        width: e.config.width,
+        height: e.config.height,
+        mines: e.config.mines,
+        generatorId: e.generator.id,
+        generatorParams: { ...e.generator.params },
+        guardianAngel: e.guardianAngel,
+        allowJoin: true,
+        state: e.state,
+        playerCount: 1,
+        players: [{ name: e.name, color: PLAYER_COLORS[0] }],
+        gamesPlayed: 0,
+      });
+    }
+    out.sort((a, b) => a.code.localeCompare(b.code));
+    return out;
+  }
+
+  function flushRoomsBroadcast() {
+    roomsBroadcastTimer = null;
+    const rooms = listAllPublicGames();
+    const json = JSON.stringify(rooms);
+    if (json === lastBroadcastRoomsJson) return;
+    lastBroadcastRoomsJson = json;
+    const payload = { type: 'rooms', rooms };
+    for (const c of clients) {
+      if (!c.closed) c.sendJson(payload);
+    }
+  }
+
+  function scheduleRoomsBroadcast() {
+    if (roomsBroadcastTimer !== null) return;
+    roomsBroadcastTimer = setImmediate(flushRoomsBroadcast);
+    if (typeof roomsBroadcastTimer.unref === 'function') roomsBroadcastTimer.unref();
+  }
+
   function sendWsError(client, code, message) {
     process.stderr.write(`[coop-server] ws_error code=${code} room=${client.roomCode || '-'} msg=${JSON.stringify(String(message).slice(0, 120))}\n`);
     client.sendJson({ type: 'error', code, message });
   }
 
   function broadcastRoomState(room) {
+    const urls = shareUrls();
     for (const c of roomClients(room.code)) {
       c.sendJson({
         type: 'room-state',
         room: manager.snapshotForClient(room, c.playerId),
-        lanUrls: discoverLanUrls(activePort(), bind),
+        lanUrls: urls,
       });
     }
   }
@@ -405,76 +621,427 @@ function createCoopServer({
     }
   }
 
+  function cancelPendingHandoff(code, errorCode, errorMessage) {
+    const pending = pendingHandoffs.get(code);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingHandoffs.delete(code);
+    for (const j of pending.joiners) {
+      if (!j.client.closed) sendWsError(j.client, errorCode, errorMessage);
+    }
+  }
+
+  function removeWaitingJoiner(client) {
+    for (const [code, pending] of pendingHandoffs) {
+      const next = pending.joiners.filter((j) => j.client !== client);
+      if (next.length !== pending.joiners.length) {
+        pending.joiners = next;
+        if (next.length === 0) {
+          clearTimeout(pending.timer);
+          pendingHandoffs.delete(code);
+        }
+      }
+    }
+  }
+
+  function removeSoloPresence(client, reason = 'withdrawn') {
+    let changed = false;
+    if (client.presenceCode !== null) {
+      const code = client.presenceCode;
+      client.presenceCode = null;
+      const existing = liveSoloEntries.get(code);
+      if (existing && existing.client === client) {
+        liveSoloEntries.delete(code);
+        changed = true;
+      }
+      if (reason !== 'handoff-complete') {
+        const errorCode = reason === 'room_closed' ? 'room_closed' : 'room_unavailable';
+        const errorMsg = reason === 'room_closed'
+          ? 'The room owner turned off others joining.'
+          : 'That game is no longer available to join.';
+        cancelPendingHandoff(code, errorCode, errorMsg);
+      }
+    }
+    return changed;
+  }
+
   function detachClientFromRoom(client) {
-    if (client.roomCode === null || client.playerId === null) return;
+    if (client.roomCode === null || client.playerId === null) return false;
     const room = manager.getRoom(client.roomCode);
     const oldPlayerId = client.playerId;
     client.roomCode = null;
     client.playerId = null;
-    if (!room) return;
+    if (!room) return false;
     const res = manager.leaveRoom(room, oldPlayerId);
     if (res.remainingCount > 0) {
+      if (res.hostChanged) {
+        const newHost = roomClients(room.code).find((c) => c.playerId === room.hostId);
+        if (newHost) roomCreatorIp.set(room.code, newHost.ip);
+      }
       broadcastPlayers(room, 'left');
     } else {
-      manager.pruneExpiredRooms();
+      pruneRoomTracking();
     }
+    return true;
   }
 
   function handleWsMessage(client, text) {
+    let parsedType = null;
     let msg;
     try {
       msg = JSON.parse(text);
+      if (msg && typeof msg === 'object' && !Array.isArray(msg) && typeof msg.type === 'string') {
+        parsedType = msg.type;
+      }
     } catch {
+      if (!consumeToken(client.cmdBucket, limits.commandBurst, limits.commandRatePerSec, now())) {
+        client.rateViolations++;
+        if (client.rateViolations > limits.maxRateViolations) {
+          client.close(1008, 'rate limit exceeded');
+          return;
+        }
+        sendWsError(client, 'rate_limited', 'Too many messages; slow down.');
+        return;
+      }
       sendWsError(client, 'invalid_json', 'Malformed JSON message.');
       return;
     }
-    if (!msg || typeof msg !== 'object' || Array.isArray(msg) || typeof msg.type !== 'string') {
+
+    if (parsedType === 'cursor') {
+      if (!consumeToken(client.cursorBucket, limits.cursorBurst, limits.cursorRatePerSec, now())) {
+        return;
+      }
+    } else if (!consumeToken(client.cmdBucket, limits.commandBurst, limits.commandRatePerSec, now())) {
+      client.rateViolations++;
+      if (client.rateViolations > limits.maxRateViolations) {
+        client.close(1008, 'rate limit exceeded');
+        return;
+      }
+      sendWsError(client, 'rate_limited', 'Too many messages; slow down.');
+      return;
+    }
+
+    if (parsedType === null) {
       sendWsError(client, 'invalid_message', 'Message must be an object with a string type.');
       return;
     }
 
-    if (msg.type === 'create') {
+    if (msg.type === 'presence') {
+      if (client.roomCode !== null) return;
+      if (msg.active === false) {
+        const changed = removeSoloPresence(client, 'room_closed');
+        client.sendJson({ type: 'presence-ack', code: null });
+        if (changed) scheduleRoomsBroadcast();
+        return;
+      }
+      const cfg = validBoardConfig(msg.config);
+      if (cfg === null) {
+        sendWsError(client, 'invalid_config', 'Invalid board dimensions or mine count.');
+        return;
+      }
+      const genCheck = validateGeneratorConfig(msg.generator, cfg);
+      if (!genCheck.ok) {
+        sendWsError(client, genCheck.code, genCheck.message);
+        return;
+      }
+      if (!['ready', 'playing', 'won', 'lost'].includes(msg.state)) {
+        sendWsError(client, 'invalid_state', 'Invalid game state for presence.');
+        return;
+      }
+      if (client.presenceCode === null) {
+        if (liveSoloEntries.size >= limits.maxTotalSoloPresence) {
+          sendWsError(client, 'too_many_presence', 'Too many public solo games active right now.');
+          return;
+        }
+        if (countSoloPresenceForIp(client.ip) >= limits.maxSoloPresencePerIp) {
+          sendWsError(client, 'too_many_presence', 'Too many open solo games from your network.');
+          return;
+        }
+        client.presenceCode = allocateUniqueCode();
+        if (client.defaultSoloSeq === 0) client.defaultSoloSeq = nextSoloPlayerSeq++;
+      }
+      const prev = liveSoloEntries.get(client.presenceCode);
+      const nextEntry = {
+        code: client.presenceCode,
+        client,
+        ip: client.ip,
+        name: sanitizePlayerName(msg.name, client.defaultSoloSeq || 1),
+        config: cfg,
+        generator: genCheck.generator,
+        guardianAngel: Boolean(msg.guardianAngel),
+        state: msg.state,
+      };
+      const visibleChanged = !prev
+        || prev.name !== nextEntry.name
+        || prev.state !== nextEntry.state
+        || prev.guardianAngel !== nextEntry.guardianAngel
+        || prev.config.width !== nextEntry.config.width
+        || prev.config.height !== nextEntry.config.height
+        || prev.config.mines !== nextEntry.config.mines
+        || JSON.stringify(prev.generator) !== JSON.stringify(nextEntry.generator);
+      liveSoloEntries.set(client.presenceCode, nextEntry);
+      client.sendJson({ type: 'presence-ack', code: nextEntry.code, name: nextEntry.name });
+      if (visibleChanged) scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (msg.type === 'handoff-decline') {
+      const pending = [...pendingHandoffs.values()].find(
+        (p) => p.hostClient === client && p.handoffId === msg.handoffId);
+      if (!pending) return;
+      clearTimeout(pending.timer);
+      pendingHandoffs.delete(pending.code);
+      if (msg.reason === 'room_closed') {
+        const entry = liveSoloEntries.get(pending.code);
+        if (entry && entry.client === client) liveSoloEntries.delete(pending.code);
+        if (client.presenceCode === pending.code) client.presenceCode = null;
+      }
+      for (const j of pending.joiners) {
+        if (!j.client.closed) {
+          sendWsError(j.client, 'room_closed', 'The room owner turned off others joining.');
+        }
+      }
+      scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (msg.type === 'handoff-state') {
+      const pending = [...pendingHandoffs.values()].find(
+        (p) => p.hostClient === client && p.handoffId === msg.handoffId);
+      if (!pending) {
+        sendWsError(client, 'handoff_expired', 'Join request already expired.');
+        return;
+      }
+      clearTimeout(pending.timer);
+      pendingHandoffs.delete(pending.code);
+      const soloEntry = liveSoloEntries.get(pending.code);
+      if (soloEntry && soloEntry.client === client) liveSoloEntries.delete(pending.code);
+      if (client.presenceCode === pending.code) client.presenceCode = null;
+
+      if (msg.allowJoin === false) {
+        for (const j of pending.joiners) {
+          if (!j.client.closed) {
+            sendWsError(j.client, 'room_closed', 'The room owner turned off others joining.');
+          }
+        }
+        scheduleRoomsBroadcast();
+        return;
+      }
+      if (countRoomsForIp(client.ip) >= limits.maxRoomsPerIp) {
+        sendWsError(client, 'too_many_rooms_for_ip', 'Too many active rooms from your network.');
+        for (const j of pending.joiners) {
+          if (!j.client.closed) {
+            sendWsError(j.client, 'room_unavailable', 'Could not start shared room from that game.');
+          }
+        }
+        scheduleRoomsBroadcast();
+        return;
+      }
+
       detachClientFromRoom(client);
+      const created = manager.createRoomFromHandoff({
+        code: pending.code,
+        hostName: msg.name || (soloEntry ? soloEntry.name : ''),
+        allowJoin: true,
+        config: msg.config,
+        generator: msg.generator,
+        guardianAngel: msg.guardianAngel,
+        snapshot: msg.snapshot,
+      });
+      if (!created.ok) {
+        sendWsError(client, created.code, created.message);
+        for (const j of pending.joiners) {
+          if (!j.client.closed) {
+            sendWsError(j.client, 'handoff_failed', 'Could not join that board: ' + created.message);
+          }
+        }
+        scheduleRoomsBroadcast();
+        return;
+      }
+
+      roomCreatorIp.set(created.room.code, client.ip);
+      client.roomCode = created.room.code;
+      client.playerId = created.player.id;
+
+      const joinedClients = [];
+      const joinedNames = [];
+      for (const j of pending.joiners) {
+        if (j.client.closed) continue;
+        detachClientFromRoom(j.client);
+        removeSoloPresence(j.client, 'joined');
+        const jres = manager.joinRoom(created.room.code, { name: j.name });
+        if (!jres.ok) {
+          sendWsError(j.client, jres.code, jres.message);
+          continue;
+        }
+        j.client.roomCode = created.room.code;
+        j.client.playerId = jres.player.id;
+        joinedClients.push(j.client);
+        joinedNames.push(jres.player.name);
+      }
+
+      const urls = shareUrls();
+      client.sendJson({
+        type: 'room-state',
+        room: manager.snapshotForClient(created.room, client.playerId),
+        lanUrls: urls,
+        ...(joinedNames.length > 0 ? { joinedNotice: joinedNames.join(', ') + ' joined your game' } : {}),
+      });
+      for (const jc of joinedClients) {
+        jc.sendJson({
+          type: 'room-state',
+          room: manager.snapshotForClient(created.room, jc.playerId),
+          lanUrls: urls,
+        });
+      }
+      scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (msg.type === 'create') {
+      if (countRoomsForIp(client.ip) >= limits.maxRoomsPerIp) {
+        sendWsError(client, 'too_many_rooms_for_ip', 'Too many active rooms from your network.');
+        return;
+      }
+      removeWaitingJoiner(client);
+      const removedSolo = removeSoloPresence(client, 'created');
+      const detached = detachClientFromRoom(client);
       const res = manager.createRoom({
         config: msg.config,
         generator: msg.generator,
         guardianAngel: msg.guardianAngel,
         hostName: msg.name,
+        allowJoin: msg.allowJoin === undefined ? true : Boolean(msg.allowJoin),
       });
       if (!res.ok) {
+        if (removedSolo || detached) scheduleRoomsBroadcast();
         sendWsError(client, res.code, res.message);
         return;
       }
+      roomCreatorIp.set(res.room.code, client.ip);
       client.roomCode = res.room.code;
       client.playerId = res.player.id;
       client.sendJson({
         type: 'room-state',
         room: manager.snapshotForClient(res.room, res.player.id),
-        lanUrls: discoverLanUrls(activePort(), bind),
+        lanUrls: shareUrls(),
       });
+      scheduleRoomsBroadcast();
       return;
     }
 
     if (msg.type === 'join') {
-      detachClientFromRoom(client);
-      const res = manager.joinRoom(msg.code, { name: msg.name });
-      if (!res.ok) {
-        sendWsError(client, res.code, res.message);
+      const code = normalizeRoomCode(msg.code);
+      if (code === null) {
+        sendWsError(client, 'invalid_room_code', 'Room code must be 4 letters or numbers.');
         return;
       }
-      client.roomCode = res.room.code;
-      client.playerId = res.player.id;
-      client.sendJson({
-        type: 'room-state',
-        room: manager.snapshotForClient(res.room, res.player.id),
-        lanUrls: discoverLanUrls(activePort(), bind),
-      });
-      broadcastPlayers(res.room, 'joined', client);
+      const existingRoom = manager.getRoom(code);
+      if (existingRoom) {
+        if (client.roomCode !== code) {
+          if (!existingRoom.allowJoin) {
+            sendWsError(client, 'room_closed', 'The room owner turned off others joining.');
+            return;
+          }
+          if (existingRoom.players.length >= MAX_PLAYERS) {
+            sendWsError(client, 'room_full', `Room ${code} already has ${MAX_PLAYERS} players.`);
+            return;
+          }
+        }
+        removeWaitingJoiner(client);
+        removeSoloPresence(client, 'joined');
+        detachClientFromRoom(client);
+        const res = manager.joinRoom(code, { name: msg.name });
+        if (!res.ok) {
+          scheduleRoomsBroadcast();
+          sendWsError(client, res.code, res.message);
+          return;
+        }
+        client.roomCode = res.room.code;
+        client.playerId = res.player.id;
+        client.sendJson({
+          type: 'room-state',
+          room: manager.snapshotForClient(res.room, res.player.id),
+          lanUrls: shareUrls(),
+        });
+        broadcastPlayers(res.room, 'joined', client);
+        scheduleRoomsBroadcast();
+        return;
+      }
+
+      const existingPending = pendingHandoffs.get(code);
+      if (existingPending) {
+        if (existingPending.hostClient === client) {
+          sendWsError(client, 'cannot_join_self', 'You cannot join your own solo game.');
+          return;
+        }
+        if (1 + existingPending.joiners.length >= MAX_PLAYERS) {
+          sendWsError(client, 'room_full', `Room ${code} already has ${MAX_PLAYERS} players.`);
+          return;
+        }
+        removeWaitingJoiner(client);
+        removeSoloPresence(client, 'joined');
+        detachClientFromRoom(client);
+        existingPending.joiners.push({ client, name: msg.name });
+        scheduleRoomsBroadcast();
+        return;
+      }
+
+      const solo = liveSoloEntries.get(code);
+      if (solo) {
+        if (solo.client === client) {
+          sendWsError(client, 'cannot_join_self', 'You cannot join your own solo game.');
+          return;
+        }
+        if (countRoomsForIp(solo.ip) >= limits.maxRoomsPerIp) {
+          sendWsError(client, 'room_unavailable', 'That host already has too many active rooms.');
+          return;
+        }
+        removeWaitingJoiner(client);
+        const soloChanged = removeSoloPresence(client, 'joined');
+        const roomChanged = detachClientFromRoom(client);
+        const handoffId = crypto.randomBytes(8).toString('hex');
+        const timer = setTimeout(() => {
+          const entry = pendingHandoffs.get(code);
+          if (!entry || entry.handoffId !== handoffId) return;
+          pendingHandoffs.delete(code);
+          const staleSolo = liveSoloEntries.get(code);
+          if (staleSolo && staleSolo.client === solo.client) {
+            liveSoloEntries.delete(code);
+            if (solo.client.presenceCode === code) solo.client.presenceCode = null;
+          }
+          for (const j of entry.joiners) {
+            if (!j.client.closed) {
+              sendWsError(j.client, 'room_unavailable', 'The game owner did not answer in time.');
+            }
+          }
+          scheduleRoomsBroadcast();
+        }, HANDOFF_TIMEOUT_MS);
+        if (typeof timer.unref === 'function') timer.unref();
+        pendingHandoffs.set(code, {
+          handoffId,
+          code,
+          hostClient: solo.client,
+          joiners: [{ client, name: msg.name }],
+          timer,
+        });
+        solo.client.sendJson({
+          type: 'handoff-request',
+          handoffId,
+          code,
+          joinerName: sanitizePlayerName(msg.name, 2),
+        });
+        if (soloChanged || roomChanged) scheduleRoomsBroadcast();
+        return;
+      }
+
+      sendWsError(client, 'room_not_found', `Room ${code} was not found.`);
       return;
     }
 
     if (msg.type === 'leave') {
-      detachClientFromRoom(client);
+      removeWaitingJoiner(client);
+      if (detachClientFromRoom(client)) scheduleRoomsBroadcast();
       client.sendJson({ type: 'left' });
       return;
     }
@@ -498,6 +1065,50 @@ function createCoopServer({
         return;
       }
       broadcastPlayers(room, 'renamed');
+      scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (msg.type === 'set-allow-join') {
+      const res = manager.setAllowJoin(room, client.playerId, msg.allowJoin);
+      if (!res.ok) {
+        sendWsError(client, res.code, res.message);
+        return;
+      }
+      for (const c of roomClients(room.code)) {
+        c.sendJson({ type: 'room-meta', allowJoin: res.allowJoin, hostId: room.hostId });
+      }
+      scheduleRoomsBroadcast();
+      return;
+    }
+
+    if (msg.type === 'kick') {
+      const res = manager.kickPlayer(room, client.playerId, msg.playerId);
+      if (!res.ok) {
+        sendWsError(client, res.code, res.message);
+        return;
+      }
+      const target = roomClients(room.code).find((c) => c.playerId === msg.playerId);
+      if (target) {
+        target.roomCode = null;
+        target.playerId = null;
+        target.sendJson({
+          type: 'kicked',
+          code: room.code,
+          message: 'You were removed from the room by the host.',
+        });
+      }
+      const players = publicPlayersList(room);
+      for (const c of roomClients(room.code)) {
+        c.sendJson({
+          type: 'players',
+          event: 'kicked',
+          hostId: room.hostId,
+          players,
+          kickedName: res.kicked.name,
+        });
+      }
+      scheduleRoomsBroadcast();
       return;
     }
 
@@ -512,6 +1123,7 @@ function createCoopServer({
         return;
       }
       broadcastRoomState(room);
+      scheduleRoomsBroadcast();
       return;
     }
 
@@ -521,8 +1133,12 @@ function createCoopServer({
         sendWsError(client, res.code, res.message);
         return;
       }
-      if (res.kind === 'new-board') broadcastRoomState(room);
-      else client.sendJson({ type: 'noop', reason: res.reason, gameNumber: res.gameNumber });
+      if (res.kind === 'new-board') {
+        broadcastRoomState(room);
+        scheduleRoomsBroadcast();
+      } else {
+        client.sendJson({ type: 'noop', reason: res.reason, gameNumber: res.gameNumber });
+      }
       return;
     }
 
@@ -552,6 +1168,7 @@ function createCoopServer({
       for (const c of roomClients(room.code)) {
         c.sendJson(packet);
       }
+      if (res.startedAt !== null || res.finish !== null) scheduleRoomsBroadcast();
       return;
     }
 
@@ -595,6 +1212,7 @@ function createCoopServer({
   }
 
   function resolveStaticPath(urlPath) {
+    if (rootRealPath === null) return null;
     let decoded;
     try {
       decoded = decodeURIComponent(urlPath);
@@ -629,14 +1247,14 @@ function createCoopServer({
   }
 
   const server = http.createServer((req, res) => {
-    if (!hostIsAllowed(req.headers.host)) {
-      replyJson(req, res, 403, { error: 'forbidden_host', detail: 'Local or LAN Host required.' }, 'forbidden_host');
+    if (!hostIsAllowed(req.headers.host, allowedPublicHosts)) {
+      replyJson(req, res, 403, { error: 'forbidden_host', detail: 'Allowed Host required.' }, 'forbidden_host');
       return;
     }
     const method = req.method || 'GET';
     const safeMethod = method === 'GET' || method === 'HEAD' || method === 'OPTIONS';
     if (!safeMethod) {
-      if (!originIsAllowed(req.headers.origin)) {
+      if (!originIsAllowed(req.headers.origin, allowedPublicHosts)) {
         replyJson(req, res, 403, { error: 'forbidden_origin', detail: 'Cross-origin writes are refused.' }, 'forbidden_origin');
         return;
       }
@@ -664,14 +1282,20 @@ function createCoopServer({
         version: 1,
         port: activePort(),
         bind,
-        lanUrls: discoverLanUrls(activePort(), bind),
-        rooms: manager.listPublicRooms(),
+        publicOrigin: normalizedPublicOrigin,
+        lanUrls: shareUrls(),
+        rooms: listAllPublicGames(),
       });
       return;
     }
 
     if (pathname === '/api/coop/ws') {
       replyJson(req, res, 426, { error: 'upgrade_required', detail: 'WebSocket upgrade required.' }, 'upgrade_required');
+      return;
+    }
+
+    if (apiOnly) {
+      replyJson(req, res, 404, { error: 'not_found', detail: 'Not found.' }, 'not_found');
       return;
     }
 
@@ -720,16 +1344,26 @@ function createCoopServer({
       refuseUpgrade(404, 'Not Found', 'not_found');
       return;
     }
-    if (!hostIsAllowed(req.headers.host)) {
+    if (!hostIsAllowed(req.headers.host, allowedPublicHosts)) {
       refuseUpgrade(403, 'Forbidden', 'forbidden_host');
       return;
     }
-    if (!originIsAllowed(req.headers.origin)) {
+    const isPublicRequest = allowedPublicHosts.length > 0 && hostIsPublicMatch(req.headers.host, allowedPublicHosts);
+    if (isPublicRequest && (typeof req.headers.origin !== 'string' || !req.headers.origin.trim())) {
+      refuseUpgrade(403, 'Forbidden', 'forbidden_origin');
+      return;
+    }
+    if (!originIsAllowed(req.headers.origin, allowedPublicHosts)) {
       refuseUpgrade(403, 'Forbidden', 'forbidden_origin');
       return;
     }
     if (req.headers['sec-fetch-site'] === 'cross-site') {
       refuseUpgrade(403, 'Forbidden', 'cross_site');
+      return;
+    }
+    const clientIp = clientIpOf(req, trustProxy);
+    if (clients.size >= limits.maxTotalClients || countClientsForIp(clientIp) >= limits.maxClientsPerIp) {
+      refuseUpgrade(429, 'Too Many Requests', 'too_many_connections');
       return;
     }
     const upgradeHeader = String(req.headers.upgrade || '').toLowerCase();
@@ -751,13 +1385,19 @@ function createCoopServer({
 
     const conn = new WsConnection(socket, {
       now,
+      ip: clientIp,
+      limits,
       onMessage: handleWsMessage,
       onClose: (c) => {
         clients.delete(c);
-        detachClientFromRoom(c);
+        removeWaitingJoiner(c);
+        const soloChanged = removeSoloPresence(c, 'disconnected');
+        const roomChanged = detachClientFromRoom(c);
+        if (soloChanged || roomChanged) scheduleRoomsBroadcast();
       },
     });
     clients.add(conn);
+    conn.sendJson({ type: 'rooms', rooms: listAllPublicGames() });
   });
 
   const heartbeat = setInterval(() => {
@@ -769,24 +1409,37 @@ function createCoopServer({
         c.sendPing();
       }
     }
-    manager.pruneExpiredRooms();
+    const beforeRooms = manager.rooms.size;
+    pruneRoomTracking();
+    if (manager.rooms.size !== beforeRooms) scheduleRoomsBroadcast();
   }, HEARTBEAT_INTERVAL_MS);
   if (typeof heartbeat.unref === 'function') heartbeat.unref();
 
   const origClose = server.close.bind(server);
   server.close = (cb) => {
     clearInterval(heartbeat);
+    if (roomsBroadcastTimer !== null) {
+      clearImmediate(roomsBroadcastTimer);
+      roomsBroadcastTimer = null;
+    }
+    for (const pending of pendingHandoffs.values()) clearTimeout(pending.timer);
+    pendingHandoffs.clear();
+    liveSoloEntries.clear();
     for (const c of [...clients]) c.close(1001, 'server shutting down');
     return origClose(cb);
   };
 
-  return { server, manager, clients };
+  return { server, manager, clients, liveSoloEntries };
 }
 
 function parseCliArgs(argv) {
   let bind = DEFAULT_BIND;
   let port = DEFAULT_PORT;
   let dir = __dirname;
+  const publicHosts = [];
+  let publicOrigin = null;
+  let apiOnly = false;
+  let trustProxy = false;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--bind' && i + 1 < argv.length) {
@@ -798,26 +1451,37 @@ function parseCliArgs(argv) {
       }
     } else if (arg === '--dir' && i + 1 < argv.length) {
       dir = argv[++i];
+    } else if (arg === '--public-host' && i + 1 < argv.length) {
+      publicHosts.push(argv[++i]);
+    } else if (arg === '--public-origin' && i + 1 < argv.length) {
+      publicOrigin = normalizePublicOrigin(argv[++i]);
+    } else if (arg === '--api-only') {
+      apiOnly = true;
+    } else if (arg === '--trust-proxy') {
+      trustProxy = true;
     } else {
       throw new Error('Unknown or incomplete argument: ' + arg);
     }
   }
-  return { bind, port, dir };
+  return { bind, port, dir, publicHosts, publicOrigin, apiOnly, trustProxy };
 }
 
 if (require.main === module) {
-  const { bind, port, dir } = parseCliArgs(process.argv.slice(2));
-  const { server } = createCoopServer({ bind, port, rootDir: dir });
+  const { bind, port, dir, publicHosts, publicOrigin, apiOnly, trustProxy } = parseCliArgs(process.argv.slice(2));
+  const { server } = createCoopServer({ bind, port, rootDir: dir, publicHosts, publicOrigin, apiOnly, trustProxy });
   server.listen(port, bind, () => {
     const actualPort = server.address().port;
-    const urls = discoverLanUrls(actualPort, bind);
-    process.stdout.write(`minesweeper-friendly co-op server listening on http://${bind}:${actualPort}/ (LAN: ${urls.join(', ')})\n`);
+    const urls = publicOrigin ? [publicOrigin + '/'] : discoverLanUrls(actualPort, bind);
+    process.stdout.write(`minesweeper-friendly co-op server listening on http://${bind}:${actualPort}/ (${apiOnly ? 'api-only' : 'static+api'}; share: ${urls.join(', ')})\n`);
   });
 }
 
 module.exports = {
+  DEFAULT_LIMITS,
   hostIsAllowed,
   originIsAllowed,
+  clientIpOf,
   discoverLanUrls,
   createCoopServer,
+  parseCliArgs,
 };

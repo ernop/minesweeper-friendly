@@ -5012,10 +5012,110 @@ body.vigilance-running #self-check-header {
   #results-config-groups { grid-template-columns: 1fr; }
 }
 
-/*-------LAN CO-OP-------*/
+/*-------CO-OP-------*/
 
 #coop-bar[hidden],
-#coop-lobby[hidden] { display: none; }
+#coop-lobby[hidden],
+#coop-live-rooms[hidden] { display: none; }
+
+#coop-live-rooms {
+  width: min(100%, 42em);
+  margin: 4px auto 0;
+  padding: 10px 14px;
+  border: 1px solid #c5d0da;
+  border-radius: 5px;
+  background: #f7f9fb;
+  color: #000000;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+#coop-live-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+#coop-live-title {
+  font-size: 13px;
+}
+
+.ui-button.coop-private-active {
+  background: #000000;
+  color: #ffffff;
+  border-color: #000000;
+}
+
+.ui-button.coop-private-active:hover,
+.ui-button.coop-private-active:focus-visible {
+  background: #222222;
+  color: #ffffff;
+  border-color: #000000;
+}
+
+#coop-main-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 1px solid #c5d0da;
+  border-radius: 3px;
+  background: #ffffff;
+  font-weight: bold;
+}
+
+#coop-main-notice.coop-main-notice-error {
+  border-color: #9b0000;
+  color: #9b0000;
+}
+
+#coop-live-list {
+  margin-top: 8px;
+  overflow-x: auto;
+}
+
+.coop-live-empty {
+  margin: 0;
+  color: #333333;
+}
+
+.coop-live-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: #ffffff;
+}
+
+.coop-live-table th,
+.coop-live-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #e2e8ee;
+  text-align: left;
+}
+
+.coop-live-table th {
+  font-weight: bold;
+  border-bottom: 1px solid #c5d0da;
+}
+
+.coop-live-table td.coop-live-action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.coop-live-self {
+  font-weight: bold;
+}
+
+.ui-button.coop-kick-btn {
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 11px;
+}
 
 #coop-bar {
   display: flex;

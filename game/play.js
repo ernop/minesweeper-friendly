@@ -402,6 +402,7 @@ function newGame(deal = true) {
     gameSidebar.style.removeProperty('margin-top');
   }
   renderPlayLimits();
+  coopScheduleSoloPresence();
 }
 
 //-------BOARD PLAY (timer, face, reveal, flag, chord, win, loss)-------
@@ -419,6 +420,7 @@ function startTimer() {
     setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, seconds));
     scheduleMetricsUpdate({ elapsed: true });
   }, 200);
+  coopScheduleSoloPresence();
 }
 
 function elapsedMs() {
@@ -789,6 +791,7 @@ function finish() {
   clearInterval(timerInterval);
   timerInterval = null;
   clearPresses();
+  coopScheduleSoloPresence();
 }
 
 //-------GUARDIAN ANGEL (sealed-pocket mercy)-------

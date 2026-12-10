@@ -25,12 +25,20 @@ const PLAYER_COLORS = [
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 4;
 const MAX_PLAYERS = 8;
-const MAX_ROOMS = 32;
+const MAX_ROOMS = 64;
 const MAX_HISTORY = 200;
 const EMPTY_ROOM_TTL_MS = 60000;
 const MAX_NAME_LENGTH = 20;
+const MAX_HANDOFF_ELAPSED_MS = 86400000;
+const MAX_GUARDIAN_ANGEL_COUNT = 10000;
+const BITSTRING_RE = /^[01]*$/;
 
 const DEFAULT_CONFIG = Object.freeze({ width: 9, height: 9, mines: 10 });
+
+function nonNegInt(raw, fallback = 0, max = 1000000) {
+  if (!Number.isInteger(raw) || raw < 0) return fallback;
+  return Math.min(raw, max);
+}
 
 function sanitizePlayerName(raw, fallbackNumber = 1) {
   if (typeof raw !== 'string') return 'Player ' + fallbackNumber;
@@ -364,7 +372,7 @@ class CoopRoomManager {
     return room.players.find((p) => p.id === playerId) || null;
   }
 
-  createRoom({ config, generator, guardianAngel = true, hostName } = {}) {
+  createRoom({ config, generator, guardianAngel = true, hostName, allowJoin = true, forcedCode = null } = {}) {
     this.pruneExpiredRooms();
     if (this.rooms.size >= MAX_ROOMS) {
       return {
@@ -380,7 +388,18 @@ class CoopRoomManager {
     const genCheck = validateGeneratorConfig(generator, cfg);
     if (!genCheck.ok) return genCheck;
 
-    const code = this._generateCode();
+    let code;
+    if (forcedCode !== undefined && forcedCode !== null) {
+      code = normalizeRoomCode(forcedCode);
+      if (code === null) {
+        return { ok: false, code: 'invalid_room_code', message: 'Room code must be 4 letters or numbers.' };
+      }
+      if (this.rooms.has(code)) {
+        return { ok: false, code: 'room_code_taken', message: `Room ${code} already exists.` };
+      }
+    } else {
+      code = this._generateCode();
+    }
     const player = {
       id: this._newPlayerId(),
       name: sanitizePlayerName(hostName, 1),
@@ -392,6 +411,7 @@ class CoopRoomManager {
     const room = {
       code,
       hostId: player.id,
+      allowJoin: Boolean(allowJoin),
       config: cfg,
       generator: genCheck.generator,
       guardianAngel: Boolean(guardianAngel),
@@ -406,6 +426,189 @@ class CoopRoomManager {
     return { ok: true, room, player };
   }
 
+  createRoomFromHandoff({ code = null, hostName, allowJoin = true, config, generator, guardianAngel = true, snapshot } = {}) {
+    this.pruneExpiredRooms();
+    if (this.rooms.size >= MAX_ROOMS) {
+      return {
+        ok: false,
+        code: 'too_many_rooms',
+        message: `At most ${MAX_ROOMS} active co-op rooms can exist at once.`,
+      };
+    }
+    const cfg = config === undefined ? { ...DEFAULT_CONFIG } : validBoardConfig(config);
+    if (cfg === null) {
+      return { ok: false, code: 'invalid_config', message: 'Invalid board dimensions or mine count.' };
+    }
+    const genCheck = validateGeneratorConfig(generator, cfg);
+    if (!genCheck.ok) return genCheck;
+
+    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Invalid board snapshot.' };
+    }
+    const { state, minesPlaced, revealedBits, flaggedBits, minesBits } = snapshot;
+    if (!['ready', 'playing', 'won', 'lost'].includes(state) || typeof minesPlaced !== 'boolean') {
+      return { ok: false, code: 'invalid_snapshot', message: 'Invalid board state in snapshot.' };
+    }
+    const size = cfg.width * cfg.height;
+    if (typeof revealedBits !== 'string' || revealedBits.length !== size || !BITSTRING_RE.test(revealedBits)
+        || typeof flaggedBits !== 'string' || flaggedBits.length !== size || !BITSTRING_RE.test(flaggedBits)) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Invalid cell state bits in snapshot.' };
+    }
+    if ((state === 'playing' || state === 'won' || state === 'lost') && !minesPlaced) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Active or finished game requires placed mines.' };
+    }
+
+    const revealed = new Array(size).fill(false);
+    const flagged = new Array(size).fill(false);
+    let revealedCount = 0;
+    let flagsCount = 0;
+    for (let i = 0; i < size; i++) {
+      revealed[i] = revealedBits[i] === '1';
+      flagged[i] = flaggedBits[i] === '1';
+      if (revealed[i] && flagged[i]) {
+        return { ok: false, code: 'invalid_snapshot', message: 'Square cannot be both revealed and flagged.' };
+      }
+      if (revealed[i]) revealedCount++;
+      if (flagged[i]) flagsCount++;
+    }
+    if (!minesPlaced && revealedCount > 0) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Revealed cells require placed mines.' };
+    }
+
+    const mines = new Array(size).fill(false);
+    if (minesPlaced) {
+      if (typeof minesBits !== 'string' || minesBits.length !== size || !BITSTRING_RE.test(minesBits)) {
+        return { ok: false, code: 'invalid_snapshot', message: 'Invalid mine map bits in snapshot.' };
+      }
+      let mineCount = 0;
+      for (let i = 0; i < size; i++) {
+        mines[i] = minesBits[i] === '1';
+        if (mines[i]) {
+          mineCount++;
+          if (revealed[i]) {
+            return { ok: false, code: 'invalid_snapshot', message: 'Mine cannot be revealed on a live board.' };
+          }
+        }
+      }
+      if (mineCount !== cfg.mines) {
+        return { ok: false, code: 'invalid_snapshot', message: 'Snapshot mine count does not match board configuration.' };
+      }
+    }
+
+    const validHitMines = [];
+    if (snapshot.hitMines !== undefined) {
+      if (!Array.isArray(snapshot.hitMines)) {
+        return { ok: false, code: 'invalid_snapshot', message: 'Invalid hit mines list.' };
+      }
+      for (const idx of snapshot.hitMines) {
+        if (!Number.isInteger(idx) || idx < 0 || idx >= size || !mines[idx]) {
+          return { ok: false, code: 'invalid_snapshot', message: 'Invalid hit mine index.' };
+        }
+        if (!validHitMines.includes(idx)) validHitMines.push(idx);
+      }
+    }
+    if (state === 'lost' && validHitMines.length === 0) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Lost game requires at least one hit mine.' };
+    }
+
+    const created = this.createRoom({
+      config: cfg,
+      generator: genCheck.generator,
+      guardianAngel,
+      hostName,
+      allowJoin,
+      forcedCode: code,
+    });
+    if (!created.ok) return created;
+
+    const { room, player } = created;
+    const { board } = room;
+    const nowMs = this.now();
+    const rawElapsed = typeof snapshot.elapsedMs === 'number' && Number.isFinite(snapshot.elapsedMs)
+      ? Math.max(0, Math.min(MAX_HANDOFF_ELAPSED_MS, Math.round(snapshot.elapsedMs))) : 0;
+
+    board.minesPlaced = minesPlaced;
+    board.mines = mines;
+    board.adjacent = minesPlaced ? Solver.adjacentMap(cfg.width, cfg.height, mines) : new Array(size).fill(0);
+    board.revealed = revealed;
+    board.flagged = flagged;
+    board.revealedCount = revealedCount;
+    board.flagsCount = flagsCount;
+    board.guardianAngelCount = nonNegInt(snapshot.guardianAngelCount, 0, MAX_GUARDIAN_ANGEL_COUNT);
+    board.state = state;
+    board.seq = revealedCount > 0 || flagsCount > 0 || minesPlaced ? 1 : 0;
+    board.startedAt = state === 'ready' ? 0 : Math.max(1, nowMs - rawElapsed);
+
+    for (let i = 0; i < size; i++) {
+      if (revealed[i]) board.revealedBy[i] = player.id;
+      if (flagged[i]) {
+        board.flagOwner[i] = player.id;
+        board.flagSeq[i] = 1;
+      }
+    }
+
+    const rawStats = snapshot.ownerStats && typeof snapshot.ownerStats === 'object' && !Array.isArray(snapshot.ownerStats)
+      ? snapshot.ownerStats : {};
+    player.gameStats = {
+      clicks: nonNegInt(rawStats.clicks, revealedCount > 0 || flagsCount > 0 ? 1 : 0),
+      reveals: nonNegInt(rawStats.reveals, revealedCount > 0 ? 1 : 0),
+      chords: nonNegInt(rawStats.chords, 0),
+      flagsPlaced: nonNegInt(rawStats.flagsPlaced, flagsCount),
+      flagsRemoved: nonNegInt(rawStats.flagsRemoved, 0),
+      openedSafe: nonNegInt(rawStats.openedSafe, revealedCount, size),
+    };
+
+    if (state === 'won' || state === 'lost') {
+      const lossDetail = state === 'lost'
+        ? {
+          actorId: player.id,
+          actorName: player.name,
+          actorColor: player.color,
+          action: 'reveal',
+          cell: validHitMines[0],
+          wrongFlagOwners: [],
+        }
+        : null;
+      finishBoard(room, state === 'won' ? 'win' : 'loss', validHitMines, lossDetail, nowMs);
+    }
+
+    return { ok: true, room, player };
+  }
+
+  setAllowJoin(room, playerId, allowJoin) {
+    if (room.hostId !== playerId) {
+      return {
+        ok: false,
+        code: 'not_host',
+        message: 'Only the room host can change whether others can join.',
+      };
+    }
+    if (typeof allowJoin !== 'boolean') {
+      return { ok: false, code: 'invalid_allow_join', message: 'Allow join setting must be a boolean.' };
+    }
+    room.allowJoin = allowJoin;
+    return { ok: true, allowJoin: room.allowJoin };
+  }
+
+  kickPlayer(room, actorId, targetPlayerId) {
+    if (room.hostId !== actorId) {
+      return { ok: false, code: 'not_host', message: 'Only the room host can remove players.' };
+    }
+    if (typeof targetPlayerId !== 'string' || !targetPlayerId) {
+      return { ok: false, code: 'player_not_found', message: 'Player was not found in this room.' };
+    }
+    if (targetPlayerId === actorId) {
+      return { ok: false, code: 'cannot_kick_self', message: 'You cannot kick yourself.' };
+    }
+    const idx = room.players.findIndex((p) => p.id === targetPlayerId);
+    if (idx === -1) {
+      return { ok: false, code: 'player_not_found', message: 'Player was not found in this room.' };
+    }
+    const [removed] = room.players.splice(idx, 1);
+    recordParticipantStats(room, removed);
+    return { ok: true, kicked: removed, remainingCount: room.players.length };
+  }
+
   joinRoom(rawCode, { name } = {}) {
     this.pruneExpiredRooms();
     const code = normalizeRoomCode(rawCode);
@@ -415,6 +618,9 @@ class CoopRoomManager {
     const room = this.rooms.get(code);
     if (!room) {
       return { ok: false, code: 'room_not_found', message: `Room ${code} was not found.` };
+    }
+    if (!room.allowJoin) {
+      return { ok: false, code: 'room_closed', message: 'The room owner turned off others joining.' };
     }
     if (room.players.length >= MAX_PLAYERS) {
       return { ok: false, code: 'room_full', message: `Room ${code} already has ${MAX_PLAYERS} players.` };
@@ -537,6 +743,10 @@ class CoopRoomManager {
       board.state = 'playing';
       board.startedAt = nowMs;
       startedAt = nowMs;
+    } else if (board.state === 'ready') {
+      board.state = 'playing';
+      board.startedAt = nowMs;
+      startedAt = nowMs;
     }
 
     let guardianAngelSaved = false;
@@ -644,6 +854,14 @@ class CoopRoomManager {
       return { ok: true, kind: 'noop', reason: 'already-set', seq: board.seq };
     }
 
+    const nowMs = this.now();
+    let startedAt = null;
+    if (board.state === 'ready' && board.minesPlaced) {
+      board.state = 'playing';
+      board.startedAt = nowMs;
+      startedAt = nowMs;
+    }
+
     board.seq++;
     board.flagged[index] = wantFlagged;
     if (wantFlagged) {
@@ -669,7 +887,7 @@ class CoopRoomManager {
       actorColor: player.color,
       action: wantFlagged ? 'flag-place' : 'flag-remove',
       focusCell: index,
-      startedAt: null,
+      startedAt,
       opened: [],
       flagChange: {
         cell: index,
@@ -795,6 +1013,7 @@ class CoopRoomManager {
       code: room.code,
       selfId,
       hostId: room.hostId,
+      allowJoin: room.allowJoin,
       config: { ...room.config },
       generator: { id: room.generator.id, params: { ...room.generator.params } },
       guardianAngel: room.guardianAngel,
@@ -826,16 +1045,19 @@ class CoopRoomManager {
     this.pruneExpiredRooms();
     const out = [];
     for (const room of this.rooms.values()) {
-      if (room.players.length === 0) continue;
+      if (room.players.length === 0 || !room.allowJoin) continue;
       const host = this.getPlayer(room, room.hostId) || room.players[0];
       out.push({
         code: room.code,
+        kind: 'room',
         hostName: host.name,
         width: room.config.width,
         height: room.config.height,
         mines: room.config.mines,
         generatorId: room.generator.id,
+        generatorParams: { ...room.generator.params },
         guardianAngel: room.guardianAngel,
+        allowJoin: room.allowJoin,
         state: room.board.state,
         playerCount: room.players.length,
         players: room.players.map((p) => ({ name: p.name, color: p.color })),

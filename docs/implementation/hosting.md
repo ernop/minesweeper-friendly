@@ -136,8 +136,7 @@ commands, command injection, and rsync to Voice-Wei.
 Live since 2026-09-26, after the Fuseki editor moved to `edit.fuseki.net`
 (creator's order): DreamHost A record `minesweeper-friendly.fuseki.net ->
 146.190.147.109` plus CAA `0 issue "letsencrypt.org"` on fuseki.net, a separate
-Let's Encrypt certificate, the vhost with `connect-src 'self'` (music detection
-is local-only), and `fuseki.net/minesweeper`, `/minesweeper/`, and
+Let's Encrypt certificate, the vhost with `connect-src 'self' wss://minesweeper-friendly.fuseki.net` (added when public Co-op launched on `tpbeta`: nginx proxies `/api/coop/info` and `/api/coop/ws` to `minesweeper-friendly-coop.service` running `coop-server.js --api-only` on `127.0.0.1:8705`; `coop-server.js` and `coop-room.js` remain Node-only and outside `deploy/runtime-files.json`), and `fuseki.net/minesweeper`, `/minesweeper/`, and
 `/minesweeper-friendly/...` redirecting there with path and query kept.
 GitHub Pages (`ernop.github.io/minesweeper-friendly`) redirects visitors to
 the same origin, path, query, and hash kept; the redirect runs only on that

@@ -216,6 +216,173 @@ assert.equal(infeasible.ok, false);
 assert.equal(infeasible.code, 'infeasible_generator');
 assert.equal(pinkCreated.room.config.width, 9);
 
+// Private rooms (`allowJoin`), locking mid-room (`setAllowJoin`), and individual `kickPlayer`
+{
+  const priv = mgr.createRoom({
+    config: { width: 9, height: 9, mines: 10 },
+    hostName: 'PrivateHost',
+    allowJoin: false,
+  });
+  assert.equal(priv.ok, true);
+  assert.equal(priv.room.allowJoin, false);
+  assert.equal(mgr.listPublicRooms().some((r) => r.code === priv.room.code), false);
+  const rejJoin = mgr.joinRoom(priv.room.code, { name: 'Intruder' });
+  assert.equal(rejJoin.ok, false);
+  assert.equal(rejJoin.code, 'room_closed');
+
+  assert.equal(mgr.setAllowJoin(priv.room, priv.player.id, true).ok, true);
+  assert.equal(mgr.listPublicRooms().some((r) => r.code === priv.room.code), true);
+  const guest1 = mgr.joinRoom(priv.room.code, { name: 'Guest One' });
+  assert.equal(guest1.ok, true);
+  assert.equal(mgr.setAllowJoin(priv.room, guest1.player.id, false).code, 'not_host');
+
+  // Turning off allowJoin hides room from public list, blocks new joins, keeps Guest One in
+  assert.equal(mgr.setAllowJoin(priv.room, priv.player.id, false).allowJoin, false);
+  assert.equal(mgr.listPublicRooms().some((r) => r.code === priv.room.code), false);
+  assert.equal(priv.room.players.length, 2);
+  assert.equal(mgr.joinRoom(priv.room.code, { name: 'Blocked Two' }).code, 'room_closed');
+
+  // Guest cannot kick anyone; host cannot kick self; host kicks Guest One and records stats
+  assert.equal(mgr.kickPlayer(priv.room, guest1.player.id, priv.player.id).code, 'not_host');
+  assert.equal(mgr.kickPlayer(priv.room, priv.player.id, priv.player.id).code, 'cannot_kick_self');
+  const firstClick = mgr.applyReveal(priv.room, guest1.player.id, 0, 0);
+  assert.equal(firstClick.ok, true);
+  const kickRes = mgr.kickPlayer(priv.room, priv.player.id, guest1.player.id);
+  assert.equal(kickRes.ok, true);
+  assert.equal(kickRes.kicked.name, 'Guest One');
+  assert.equal(priv.room.players.length, 1);
+  assert.equal(priv.room.board.departedParticipants.has(guest1.player.id), true);
+  mgr.leaveRoom(priv.room, priv.player.id);
+}
+
+// `createRoomFromHandoff` across all 4 states + invalid snapshot rejections
+{
+  const unplaced = mgr.createRoomFromHandoff({
+    code: 'ZZZZ',
+    hostName: 'SoloReady',
+    config: { width: 8, height: 2, mines: 1 },
+    guardianAngel: true,
+    snapshot: {
+      state: 'ready',
+      minesPlaced: false,
+      revealedBits: '0'.repeat(16),
+      flaggedBits: '0'.repeat(16),
+      elapsedMs: 0,
+    },
+  });
+  assert.equal(unplaced.ok, true);
+  assert.equal(unplaced.room.code, 'ZZZZ');
+  assert.equal(unplaced.room.board.state, 'ready');
+  mgr.leaveRoom(unplaced.room, unplaced.player.id);
+
+  // Ready with mines already placed (Endgame drill style) transitions to playing on reveal or flag
+  const minesBits = '0'.repeat(15) + '1';
+  const preplaced = mgr.createRoomFromHandoff({
+    hostName: 'DrillReady',
+    config: { width: 8, height: 2, mines: 1 },
+    guardianAngel: false,
+    snapshot: {
+      state: 'ready',
+      minesPlaced: true,
+      minesBits,
+      revealedBits: '1' + '0'.repeat(15),
+      flaggedBits: '0'.repeat(16),
+      elapsedMs: 0,
+    },
+  });
+  assert.equal(preplaced.ok, true);
+  clock += 100;
+  const flagStart = mgr.applyFlag(preplaced.room, preplaced.player.id, 15, true, preplaced.room.board.seq);
+  assert.equal(flagStart.ok, true);
+  assert.equal(preplaced.room.board.state, 'playing');
+  assert(flagStart.startedAt !== null);
+  mgr.leaveRoom(preplaced.room, preplaced.player.id);
+
+  // Playing handoff preserves revealed + flagged + elapsed + owner stats
+  const playing = mgr.createRoomFromHandoff({
+    hostName: 'SoloPlaying',
+    config: { width: 8, height: 2, mines: 1 },
+    guardianAngel: true,
+    snapshot: {
+      state: 'playing',
+      minesPlaced: true,
+      minesBits,
+      revealedBits: '100' + '0'.repeat(13),
+      flaggedBits: '000' + '0'.repeat(12) + '1',
+      elapsedMs: 4200,
+      guardianAngelCount: 1,
+      ownerStats: { clicks: 3, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 1 },
+    },
+  });
+  assert.equal(playing.ok, true);
+  assert.equal(playing.room.board.state, 'playing');
+  assert.equal(playing.room.board.revealedCount, 1);
+  assert.equal(playing.room.board.flagsCount, 1);
+  assert.equal(playing.room.board.guardianAngelCount, 1);
+  assert.equal(playing.player.gameStats.clicks, 3);
+  mgr.leaveRoom(playing.room, playing.player.id);
+
+  // Won and Lost handoffs populate room summary & history
+  const won = mgr.createRoomFromHandoff({
+    hostName: 'Winner',
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: {
+      state: 'won',
+      minesPlaced: true,
+      minesBits,
+      revealedBits: '1'.repeat(15) + '0',
+      flaggedBits: '0'.repeat(16),
+      elapsedMs: 3500,
+    },
+  });
+  assert.equal(won.ok, true);
+  assert.equal(won.room.board.state, 'won');
+  assert.equal(won.room.history.length, 1);
+  assert.equal(won.room.history[0].outcome, 'win');
+  mgr.leaveRoom(won.room, won.player.id);
+
+  const lost = mgr.createRoomFromHandoff({
+    hostName: 'Loser',
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: {
+      state: 'lost',
+      minesPlaced: true,
+      minesBits,
+      revealedBits: '10' + '0'.repeat(14),
+      flaggedBits: '0'.repeat(16),
+      hitMines: [15],
+      elapsedMs: 2100,
+    },
+  });
+  assert.equal(lost.ok, true);
+  assert.equal(lost.room.board.state, 'lost');
+  assert.deepEqual(lost.room.board.hitMines, [15]);
+  assert.equal(lost.room.history[0].outcome, 'loss');
+  mgr.leaveRoom(lost.room, lost.player.id);
+
+  // Reject malformed snapshots cleanly
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'ready', minesPlaced: false, revealedBits: '01', flaggedBits: '0'.repeat(16) },
+  }).code, 'invalid_snapshot');
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'playing', minesPlaced: true, minesBits: '0'.repeat(16), revealedBits: '1' + '0'.repeat(15), flaggedBits: '0'.repeat(16) },
+  }).code, 'invalid_snapshot');
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'playing', minesPlaced: true, minesBits, revealedBits: '0'.repeat(15) + '1', flaggedBits: '0'.repeat(16) },
+  }).code, 'invalid_snapshot');
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'playing', minesPlaced: true, minesBits, revealedBits: '1' + '0'.repeat(15), flaggedBits: '1' + '0'.repeat(15) },
+  }).code, 'invalid_snapshot');
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'lost', minesPlaced: true, minesBits, revealedBits: '1' + '0'.repeat(15), flaggedBits: '0'.repeat(16), hitMines: [] },
+  }).code, 'invalid_snapshot');
+}
+
 // Host migration and TTL pruning
 const leaveHost = mgr.leaveRoom(room, p1.id);
 assert.equal(leaveHost.hostChanged, true);
