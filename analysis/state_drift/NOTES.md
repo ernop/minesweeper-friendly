@@ -9,7 +9,7 @@ the previous game's result. Results and findings:
 
 It reads the git-ignored data folder of
 [analysis/mentation_eval](../mentation_eval/NOTES.md) (`history.json`,
-`steps.jsonl.gz`) and of [analysis/solve_time](../solve_time/NOTES.md)
+`play-spans.json`, `steps.jsonl.gz`) and of [analysis/solve_time](../solve_time/NOTES.md)
 (`solve-boards.jsonl`), and uses the mentation_eval venv.
 
 1. **Style per win** (`build-style.js`, Node): runs the shipped
@@ -23,10 +23,12 @@ It reads the git-ignored data folder of
      - *Play day:* local date of the start, with the day running from 04:00
        to 04:00. No game starts between 04:00 and 06:00.
      - *Time-of-day band:* by local start hour.
-     - *Session:* games of any mode with no more than 15 idle minutes
-       between them. Each game gets its minutes into the session, the
-       session's total length, and whether the previous game in the session
-       was won, lost, or there was none.
+     - *Session:* a run of play with no more than 15 idle minutes between
+       intervals. The intervals are finished games of any mode plus every
+       board put into play, including abandoned ones (`play-spans.json`,
+       recorded since 2026-10-12). Each game gets its minutes into the
+       session, the session's total length, and whether the previous
+       finished game in the session was won, lost, or there was none.
    - **Outcomes:**
      - *Wins with a trace:*
        - flow-time residual: log(solve time minus press gaps over 3 s)
@@ -65,6 +67,12 @@ It reads the git-ignored data folder of
          column.
 
        Differences have paired bootstrap intervals.
+     - `withinGame`: per move, the next-move top-1 hit, the think-time
+       residual, and whether a no-op click came just before it. Each game is
+       compared with itself: each third of the game (by safe squares open)
+       against its middle third, and the 5 moves before its final move
+       against its earlier moves. Wins and losses are kept apart; intervals
+       resample games.
    - **Player state tags:** the same fits with one column per tag used on at
      least 100 games are written only to `drift-state-tags.json` in the data
      folder. The tags are personal context, so whether any of that is

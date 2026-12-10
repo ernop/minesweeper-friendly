@@ -2,8 +2,8 @@
 and error modes vary with the play day, the time of day, the point in a
 session, and the previous game's result.
 
-Inputs in DATA_DIR (see NOTES.md): history.json and steps.jsonl.gz
-(analysis/mentation_eval), solve-boards.jsonl (analysis/solve_time),
+Inputs in DATA_DIR (see NOTES.md): history.json, play-spans.json, and
+steps.jsonl.gz (analysis/mentation_eval), solve-boards.jsonl (analysis/solve_time),
 style-wins.jsonl (build-style.js).
 
 Games: every Standard Beginner/Intermediate/Expert game whose record carries
@@ -29,6 +29,9 @@ Analyses:
   rolling-origin solve-time prediction over the board model: the clock and
   session (time-of-day band, minutes and games into the session, previous
   result), or how the same day's earlier wins ran.
+- ``withinGame``: next-move top-1, think time, and no-op clicks before a
+  move by how far into the game it is, and in the moves before the final
+  move, each game against itself.
 - player state tags go to a separate file (STATE_TAGS_OUT) that stays in the
   data folder.
 """
@@ -58,6 +61,12 @@ MINUTE_BANDS = (("0-5", 0, 5), ("5-30", 5, 30), ("30-60", 30, 60), ("60-120", 60
 SESSION_BANDS = (("under 30 min", 0, 30), ("30-120 min", 30, 120), ("120+ min", 120, np.inf))
 PREVIOUS = ("previous won", "previous lost", "first of session")
 TREND_DAYS = 30
+SAFE_SQUARES = {k: int(k.split("x")[0]) * int(k.split("x")[1].split("/")[0]) - int(k.split("/")[1].split("@")[0])
+               for k in KEYS}
+# How far into the game a move is: the share of safe squares already open.
+PROGRESS_BANDS = (("first third", 0.0, 1 / 3), ("middle third", 1 / 3, 2 / 3), ("last third", 2 / 3, 1.0))
+LEAD_IN_MOVES = 5
+MOVE_MEASURES = (("next-move top-1", False), ("think time", True), ("no-op before", False))
 CROSS_FOLDS = 5
 MIN_SCORED_MOVES = 10
 MIN_EARLIER_TODAY = 3
@@ -93,27 +102,37 @@ def local_start(record: dict) -> datetime:
     return datetime.fromtimestamp(start_ms / 1000, timezone(timedelta(minutes=record["utcOffsetMin"])))
 
 
-def session_table(history: dict) -> dict[tuple[str, int], dict]:
-    """Session facts per (mode, endedAt) over every finished game of any mode."""
-    games = sorted(((r["endedAt"] - r["timeMs"], r["endedAt"], mode, r["outcome"])
-                    for mode, recs in history.items() for r in recs))
+def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dict]:
+    """Session facts per (mode, endedAt) finished game.
+
+    A session is a run of play intervals with at most SESSION_BREAK_MS idle
+    between them: every finished game of any mode, and every board put into
+    play (play spans, abandoned ones included; recorded since 2026-10-12).
+    Games into the session and the previous result count finished games."""
+    intervals = [(r["endedAt"] - r["timeMs"], r["endedAt"], (mode, r["endedAt"], r["outcome"]))
+                 for mode, recs in history.items() for r in recs]
+    intervals += [(sp["startedAt"], sp["lastSeenAt"] if sp["endedAt"] is None else sp["endedAt"], None)
+                  for sp in spans]
+    intervals.sort(key=lambda iv: (iv[0], iv[1]))
     out, members = {}, []
 
     def close(group):
-        length_min = (max(g[1] for g in group) - group[0][0]) / 60000
-        for i, (start, ended, mode, _) in enumerate(group):
+        start = group[0][0]
+        length_min = (max(iv[1] for iv in group) - start) / 60000
+        games = [iv for iv in group if iv[2] is not None]
+        for i, (game_start, _, (mode, ended, _)) in enumerate(games):
             out[(mode, ended)] = {
-                "session": group[0][0], "index": i, "minutesIn": (start - group[0][0]) / 60000,
+                "session": start, "index": i, "minutesIn": (game_start - start) / 60000,
                 "sessionMinutes": length_min, "previous": PREVIOUS[2] if i == 0 else
-                (PREVIOUS[1] if group[i - 1][3] == "loss" else PREVIOUS[0])}
+                (PREVIOUS[1] if games[i - 1][2][2] == "loss" else PREVIOUS[0])}
 
     last_end = None
-    for g in games:
-        if last_end is not None and g[0] - last_end > SESSION_BREAK_MS:
+    for iv in intervals:
+        if last_end is not None and iv[0] - last_end > SESSION_BREAK_MS:
             close(members)
             members = []
-        members.append(g)
-        last_end = g[1] if last_end is None else max(last_end, g[1])
+        members.append(iv)
+        last_end = iv[1] if last_end is None else max(last_end, iv[1])
     close(members)
     return out
 
@@ -145,8 +164,9 @@ def board_residuals(boards: list[dict]) -> dict[int, dict]:
             for e, r, s, t in zip(ended, resid, stall_ms, solve_ms)}
 
 
-def move_residuals(rows: ev.Rows) -> dict[int, dict]:
-    """Cross-fitted per-game next-move top-1 rate and mean think-time log residual."""
+def move_residuals(rows: ev.Rows) -> tuple[dict[int, dict], dict[str, np.ndarray]]:
+    """Cross-fitted next-move top-1 rate and mean think-time log residual per
+    game, and the per-move values (nan where a move is not scored)."""
     fold = contiguous_folds(rows.game)
     x, _, _, row_of = ev.logit_features(rows)
     hit = np.full(len(rows.k), np.nan)
@@ -176,12 +196,15 @@ def move_residuals(rows: ev.Rows) -> dict[int, dict]:
         if np.isfinite(t).sum() >= MIN_SCORED_MOVES:
             entry["think time"] = float(np.nanmean(t))
         out[int(g)] = entry
-    return out
+    safe_total = SAFE_SQUARES[rows.key]
+    per_move = {"game": rows.game, "progress": 1 - rows.rem_safe / safe_total,
+                "next-move top-1": hit, "think time": think, "no-op before": (rows.noops > 0).astype(float)}
+    return out, per_move
 
 
 def game_table(data_dir: pathlib.Path) -> list[dict]:
     history = json.loads((data_dir / "history.json").read_text())
-    sessions = session_table(history)
+    sessions = session_table(history, json.loads((data_dir / "play-spans.json").read_text()))
     boards: dict[str, list[dict]] = {k: [] for k in KEYS}
     for line in (data_dir / "solve-boards.jsonl").read_text().splitlines():
         b = json.loads(line)
@@ -192,9 +215,9 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
         style[(s["key"], s["endedAt"])] = s
     per_win = {k: board_residuals(boards[k]) for k in KEYS}
     rows_by_key = ev.load(data_dir)
-    per_move = {}
+    per_move, moves = {}, {}
     for k in KEYS:
-        per_move[k] = move_residuals(rows_by_key[k])
+        per_move[k], moves[k] = move_residuals(rows_by_key[k])
         del rows_by_key[k]
     games = []
     for key in KEYS:
@@ -228,7 +251,8 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
                 g["y"].update(per_move[key][r["endedAt"]])
             games.append(g)
     games.sort(key=lambda g: g["endedAt"])
-    return games
+    outcome_of = {(k, r["endedAt"]): r["outcome"] for k in KEYS for r in history[k]}
+    return games, moves, outcome_of
 
 
 def design(games: list[dict], extra: list[tuple[str, np.ndarray]] = ()) -> tuple[np.ndarray, list[str], dict]:
@@ -360,6 +384,53 @@ def today_form(boards: list[dict], days: list[str], flow_log: np.ndarray) -> np.
     return out
 
 
+def within_game(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict, rng: np.random.Generator) -> dict:
+    """Per-move measures inside each game, each game its own control.
+
+    ``progress``: the mean in each third of the game (by safe squares open)
+    minus the same game's middle-third mean. ``leadIn``: the LEAD_IN_MOVES
+    moves before the game's final move minus the game's earlier moves. Both
+    are averaged over games, wins and losses apart; 95% intervals resample
+    games."""
+    def summarize(diffs: np.ndarray, log_scale: bool) -> dict:
+        draws = np.array([diffs[rng.integers(0, len(diffs), len(diffs))].mean() for _ in range(BOOTSTRAP)])
+        scale = (lambda v: 100 * (np.exp(v) - 1)) if log_scale else (lambda v: 100 * v)
+        lo, hi = np.quantile(draws, [0.025, 0.975])
+        return {"games": len(diffs), "estimate": float(scale(diffs.mean())), "ci95": [float(scale(lo)), float(scale(hi))]}
+
+    out = {"progress": {}, "leadIn": {}}
+    for measure, log_scale in MOVE_MEASURES:
+        band_diffs = {(o, b[0]): [] for o in ("win", "loss") for b in PROGRESS_BANDS if b[0] != "middle third"}
+        lead_diffs = {"win": [], "loss": []}
+        for key in KEYS:
+            m = moves[key]
+            values, progress, game = m[measure], m["progress"], m["game"]
+            bounds = np.flatnonzero(np.r_[True, game[1:] != game[:-1], True])
+            for a, b in zip(bounds[:-1], bounds[1:]):
+                outcome = outcome_of[(key, int(game[a]))]
+                v, prog = values[a:b], progress[a:b]
+                ok = np.isfinite(v)
+                means = {}
+                for label, lo, hi in PROGRESS_BANDS:
+                    sel = ok & (prog >= lo) & ((prog < hi) if hi < 1 else (prog <= hi))
+                    if sel.sum() >= MIN_SCORED_MOVES // 2:
+                        means[label] = v[sel].mean()
+                if "middle third" in means:
+                    for label in means:
+                        if label != "middle third":
+                            band_diffs[(outcome, label)].append(means[label] - means["middle third"])
+                lead = np.zeros(b - a, dtype=bool)
+                lead[-1 - LEAD_IN_MOVES:-1] = True
+                if (ok & lead).sum() >= LEAD_IN_MOVES - 1 and (ok & ~lead).sum() >= MIN_SCORED_MOVES:
+                    earlier = ok & ~lead
+                    earlier[-1] = False
+                    lead_diffs[outcome].append(v[ok & lead].mean() - v[earlier].mean())
+        out["progress"][measure] = {f"{o} {label} minus middle": summarize(np.array(d), log_scale)
+                                    for (o, label), d in band_diffs.items()}
+        out["leadIn"][measure] = {o: summarize(np.array(d), log_scale) for o, d in lead_diffs.items()}
+    return out
+
+
 def held_out_state(data_dir: pathlib.Path, games: list[dict], rng: np.random.Generator) -> dict:
     """Rolling-origin solve-time prediction: the board model against the board
     model plus facts known when the game starts. ``board+state``: time-of-day
@@ -424,7 +495,7 @@ def main() -> None:
         raise SystemExit("usage: drift.py DATA_DIR OUT_JSON")
     data_dir, out_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     rng = np.random.default_rng(BOOTSTRAP_SEED)
-    games = game_table(data_dir)
+    games, moves, outcome_of = game_table(data_dir)
     sessions = {g["session"] for g in games}
     report = {
         "definitions": {"sessionBreakMinutes": SESSION_BREAK_MS / 60000, "dayStartHour": DAY_START_HOUR,
@@ -436,6 +507,7 @@ def main() -> None:
         "effects": effects(games, rng),
         "carryover": carryover(games, rng),
         "heldOutState": held_out_state(data_dir, games, rng),
+        "withinGame": within_game(moves, outcome_of, rng),
     }
     out_path.write_text(json.dumps(report, indent=1))
 
@@ -456,6 +528,10 @@ def main() -> None:
     for outcome, r in report["carryover"].items():
         print(f"carryover {outcome:16s} today {r['earlierToday']['r']:+.3f} {r['earlierToday']['ci95']}"
               f"  prevDay {r['previousDay']['r']:+.3f}  diff {r['difference']['r']:+.3f} {r['difference']['ci95']}")
+    for part, measures in report["withinGame"].items():
+        for measure, r in measures.items():
+            for name, e in r.items():
+                print(f"within {part} {measure:16s} {name:32s} {e['estimate']:+7.2f} [{e['ci95'][0]:+7.2f}, {e['ci95'][1]:+7.2f}] ({e['games']} games)")
     for key, r in report["heldOutState"].items():
         for target, t in r.items():
             for name, d in t["versusBoard"].items():

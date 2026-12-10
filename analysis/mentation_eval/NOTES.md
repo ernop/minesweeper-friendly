@@ -10,8 +10,10 @@ features per move. Results and findings:
 
 1. **Extract** (`extract_idb.py`, Python venv): reads the game's IndexedDB
    SQLite file read-only in place (`file:...?mode=ro`) from a Firefox profile
-   and writes `data/history.json` (the "export history" shape) and
-   `data/traces.jsonl.gz` (one "export traces" object per line). It decodes
+   and writes `data/history.json` (the "export history" shape),
+   `data/traces.jsonl.gz` (one "export traces" object per line), and
+   `data/play-spans.json` (every board put into play, for session edges in
+   `analysis/state_drift`). It decodes
    Firefox's snappy structured clones with `dfindexeddb`, subclassed to keep
    typed-array element types and signed int32s (the library returns raw
    bytes and unsigned values). Records and traces still `evaluationPending`

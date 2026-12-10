@@ -49,10 +49,12 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
 - `analysis/state_drift/` (Node + the mentation_eval venv; see its NOTES.md)
   measures internal-state drift: `build-style.js` runs `MindMap.analyzeGame`
   with the pointer scan on every traced Standard win (chunks, detours), and
-  `drift.py` joins session, play-day, and local-hour facts to per-game
-  outcomes (cross-fitted board-model, next-move, and timing residuals;
-  errors from the record), then fits clock/session effects with day-resampled
-  intervals, same-day carryover, and a rolling-origin test of state features.
+  `drift.py` joins session (finished games plus `play-spans.json` from
+  `extract_idb.py`), play-day, and local-hour facts to per-game outcomes
+  (cross-fitted board-model, next-move, and timing residuals; errors from the
+  record), then fits clock/session effects with day-resampled intervals,
+  same-day carryover, within-game drift, and a rolling-origin test of state
+  features.
   Results: [reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md).
 - `analysis/solve_time/` (Node + the mentation_eval venv; see its NOTES.md)
   is the held-out board solve-time predictor: `build-boards.js` computes

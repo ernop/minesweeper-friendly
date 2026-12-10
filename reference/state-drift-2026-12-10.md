@@ -1,16 +1,16 @@
 # Internal-State Drift in Play (2026-12-10)
 
 How the player's speed, chunk size, detours, move predictability, and error
-modes shift with the play day, the time of day, the point in a session, and
-the previous game's result. Harness, definitions, and commands:
-[analysis/state_drift/NOTES.md](../analysis/state_drift/NOTES.md).
+modes shift with the play day, the time of day, the point in a session, the
+previous game's result, and the point inside a game. Harness, definitions,
+and commands: [analysis/state_drift/NOTES.md](../analysis/state_drift/NOTES.md).
 Snapshot: `analysis/state_drift/results-2026-12-10.json`.
 
 ## Data
 
 - **Games:** every Standard Beginner, Intermediate, and Expert game from
-  2026-09-26 to 2026-12-09 whose record stores its local UTC offset: 7,541
-  games over 62 play days and 275 sessions.
+  2026-09-26 to 2026-12-10 whose record stores its local UTC offset: 7,545
+  games over 63 play days and 267 sessions.
 - **Outcomes per game:**
   - *1,841 traced wins:*
     - *flow speed:* the solve-time board model's residual on flow time,
@@ -21,16 +21,18 @@ Snapshot: `analysis/state_drift/results-2026-12-10.json`.
     - next-move top-1 rate.
     - *think time:* each press gap against the timing model's prediction
       for that move.
-  - *All 7,541 games:* loss, misclicks per 100 board-changing clicks, and
+  - *All 7,545 games:* loss, misclicks per 100 board-changing clicks, and
     no-op share of clicks.
 - **No game is scored by a model that saw it.** Each model residual comes
   from a model fit on the other four of five time-ordered blocks.
 - **Day and session definitions:**
   - *Play day:* runs from 04:00 to 04:00 local time. No game starts between
     04:00 and 06:00.
-  - *Session:* finished games of any mode with at most 15 idle minutes
-    between them. Abandoned boards are not in the extract, so play on
-    abandoned boards alone can split a session.
+  - *Session:* a run of play with at most 15 idle minutes between play
+    intervals. The intervals are finished games of any mode plus every
+    board put into play, abandoned ones included. Abandoned boards are
+    recorded from 2026-10-12. Counting them merges 9 sessions that finished
+    games alone would split.
 
 ## The day matters, the clock does not
 
@@ -80,41 +82,83 @@ trend. Each factor is compared with its most common level:
 - session length: 30–120 min;
 - previous game: a loss.
 
-Of 117 effects, 15 have 95% intervals that exclude zero. About 6 would by
+Of 117 effects, 12 have 95% intervals that exclude zero. About 6 would by
 chance, so single effects are leads rather than findings. The ones that
 agree across two measures are the most credible.
 
 - **Warm-up (most credible):**
   - The first 5 minutes of a session are slower:
-    - flow speed 3.2% slower [0.8, 5.5];
-    - think time 2.5% slower [1.5, 3.5].
-  - The first game of a session has 2.3% more think time [0.8, 3.8].
+    - flow speed 3.2% slower [0.7, 5.6];
+    - think time 2.6% slower [1.6, 3.6].
+  - The first game of a session has 2.4% more think time [0.9, 4.0].
   - Errors are unchanged.
-- **Short sessions (under 30 min in total):**
-  - flow 3.3% slower [0.5, 6.7];
-  - detours +0.5 pct points [0.04, 1.1];
-  - losses +3.2 pct points [0.01, 6.6].
-
-  A session's length is known only once it ends, so this may mean the
-  player stops early after poor play rather than that short sessions
-  cause it.
+- **Short sessions (under 30 min in total)** have 3.2 pct points more
+  losses [0.1, 6.7]. Their slower flow (+3.2% [-0.1, 6.7]) does not
+  exclude zero. A session's length is known only once it ends, so the
+  player may simply stop early after losing.
 - **No fatigue in speed or losses.** None of the measures slows after
-  60–120 minutes or 120+ minutes of play. Misclicks drop 30–120 minutes in
-  (-0.5 and -0.6 per 100 clicks, against a mean of 2.6). Chunks may
-  shorten after 2 hours (-0.36 moves [-0.49, 0.00], 68 wins).
+  60–120 minutes or 120+ minutes of play. Misclicks drop 60–120 minutes in
+  (-0.5 per 100 clicks [-0.9, -0.1], against a mean of 2.6). Chunks may
+  shorten after 2 hours (-0.31 moves [-0.48, 0.02], 68 wins).
 - **Afternoons and evenings are less predictable.** From 14:00 to 22:00 the
   next-move model's top-1 rate is about 3 pct points lower than in the
-  morning (-2.9 [-4.7, -0.6] and -3.0 [-6.6, -0.5], against a mean of
-  57%). Speed does not change with the hour. Two error effects are single
-  leads: misclicks are 0.5 per 100 clicks higher at 10–14 [0.1, 1.0], and
-  no-op share is 1.0 pct point lower at 18–22 [0.2, 1.9].
+  morning (-3.0 [-4.7, -1.0] and -3.4 [-6.2, -0.5], against a mean of 57%).
+  Speed does not change with the hour. Two error effects are single leads:
+  - misclicks are 0.5 per 100 clicks higher at 10–14 [0.1, 0.9];
+  - no-op share is 0.9 pct points lower at 18–22 [0.1, 1.8].
 - **No tilt.** After a loss, the next game has 0.6 pct points more detours
   than after a win [0.1, 1.0]. Its speed, losses, and misclicks are
   unchanged.
 - **Slow trends:**
-  - no-op share rises 0.5 pct points per 30 days [0.1, 0.8];
-  - misclicks rise 0.17 per 100 clicks per 30 days [0.02, 0.36];
+  - no-op share rises 0.5 pct points per 30 days [0.1, 0.9];
+  - misclicks rise 0.17 per 100 clicks per 30 days [0.02, 0.39];
   - flow speed shows no trend.
+
+## Inside a game
+
+These are per-move measures, with each game compared with itself:
+- the next-move model's top-1 hit;
+- think time against the timing model's prediction for that move;
+- whether a no-op click came just before the move. 13% of moves have one.
+
+95% intervals resample games.
+
+**By how far into the game the move is** (share of safe squares open),
+against the same game's middle third:
+
+| Measure | Wins, first | Wins, last | Losses, last |
+| --- | ---: | ---: | ---: |
+| Next-move top-1 | +1.3 pts | +2.0 pts | +1.7 pts |
+| Think time | -0.3% | +3.0% | +4.1% |
+| No-op before | -2.4 pts | +1.7 pts | +1.6 pts |
+
+Every one of these has a 95% interval that excludes zero except think time
+in the first third of wins.
+
+- **The middle of a game is the least predictable part.** It is the hardest
+  part for the next-move model, with 1–2 pct points fewer top-1 hits than
+  either end.
+- **Think time rises in the last third**, beyond what the moves
+  themselves need: 3% on wins, 4% on losses.
+- **No-op clicks rise through a game:** from 2.4 points below the middle in
+  the first third to 1.6–1.7 points above it in the last.
+
+**The 5 moves before a game's final move**, against that game's earlier
+moves:
+
+| Measure | Before a win | Before a loss |
+| --- | ---: | ---: |
+| Next-move top-1 | +6.5 pts [5.3, 7.6] | +3.0 pts [1.8, 4.1] |
+| Think time | 0.0% [-1.0, 1.0] | +5.4% [4.4, 6.4] |
+| No-op before | +2.2 pts [1.5, 3.0] | +2.9 pts [2.2, 3.7] |
+
+- **Play slows before a loss, not before a win.** The moves leading into a
+  loss take 5.4% longer than the timing model expects for those moves. The
+  moves leading into a win take exactly as long as expected. This is a
+  model-adjusted counterpart to the Training page's pre-death flow
+  breakdown, over all sizes.
+- **Endgames are predictable.** The last moves before a win are the easiest
+  to predict (+6.5 points).
 
 ## Does state improve solve-time prediction?
 
@@ -130,34 +174,42 @@ Change in held-out R² on log time (95% paired bootstrap):
 
 | Board | Target | Clock and session | Today's form |
 | --- | --- | ---: | ---: |
-| Beginner | flow | -0.046 | -0.003 |
+| Beginner | flow | -0.045 | -0.003 |
 | Intermediate | flow | -0.051 | +0.026 |
-| Intermediate | solve | -0.056 | +0.025 |
-| Expert | flow | -0.013 | +0.005 |
+| Intermediate | solve | -0.054 | +0.025 |
+| Expert | flow | -0.003 | +0.005 |
 
 - **Clock and session facts make predictions worse.** The fit picks up noise
   from their many levels; on Beginner and Intermediate the intervals are
   below zero.
 - **Today's form helps a little at most.** On Intermediate it lowers flow
-  MAE by 57 ms [-133, +21]; the R² gain's interval also includes zero
-  (-0.003 to 0.054). On Beginner and Expert it gives nothing.
+  MAE by 57 ms [-136, +22]; the R² gain's interval also includes zero
+  (-0.002 to 0.054). On Beginner and Expert it gives nothing.
 - **The day-level state is real but small.** A correlation of about 0.17
   with the remaining error explains about 3% of it. Two or three earlier
   wins estimate the day's level too loosely to gain more.
 
 ## What this means
 
-- The player's internal state shows up as a **day-level shift in pace and
-  style**, not as time-of-day or fatigue patterns. Within a day it is
-  consistent enough to see in think time and move predictability, but it
-  is too small to make a better solve-time prediction.
-- **Errors are not state-driven** at this resolution. Losses and misclicks
-  do not cluster within days and do not rise late in sessions.
-- **The warm-up cost is about 3% for the first 5 minutes.** It is the one
+- **Day-level shift:** the player's internal state shows up as a shift in
+  pace and style from day to day, not as time-of-day or fatigue patterns.
+  - Within a day it is consistent enough to see in think time and move
+    predictability.
+  - It is too small to make a better solve-time prediction.
+- **Errors are not state-driven** at the game level: losses and misclicks
+  do not cluster within days and do not rise late in sessions. Within a
+  game, no-op clicks rise toward the end.
+- **Warm-up:** about 3% slower in the first 5 minutes. It is the one
   session effect worth showing a player.
-- **The next-move model works better in the morning.** A per-player
-  mentation model may need a time-of-day term, or a day-level offset fit
-  from the day's first games.
+- **Slowdown before a loss:** about 5% slower over the moves before a loss,
+  beyond what those moves need. That is a candidate cue for a live coach,
+  though it has not been tested as a prediction.
+- **Next-move model improvements:** the model works better in the morning
+  and in the opening and endgame of a game. A per-player mentation model may
+  need:
+  - a time-of-day term or a day-level offset fit from the day's first
+    games;
+  - a progress term for the middle of the game.
 
 ## Not covered
 
@@ -166,7 +218,5 @@ Change in held-out R² on log time (95% paired bootstrap):
   are personal context. Most tagged games predate 2026-09-26 and have no
   stored UTC offset. Whether to analyze or publish them is the creator's
   decision.
-- **Exact session edges** need the `playSpans` store, which the extract
-  does not read yet.
-- **Drift inside a single game** (early against late moves) is not measured
-  here.
+- **Losses as a prediction target:** whether the slowdown before a loss
+  predicts the loss before it happens is not tested.

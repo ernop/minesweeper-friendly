@@ -8,6 +8,8 @@ reads one format:
 - ``history.json``: ``{historyKey: [records in play order]}`` ("export history")
 - ``traces.jsonl.gz``: one "export traces" object per line (typed arrays as
   plain lists)
+- ``play-spans.json``: every board put into play, finished or abandoned, in
+  start order (play-limits.js; recorded since 2026-10-12)
 
 Records and traces still marked ``evaluationPending`` are skipped, as the
 exports skip them.
@@ -37,6 +39,7 @@ from dfindexeddb.indexeddb.firefox import definitions, gecko
 DB_NAME = "minesweeper-friendly"
 TRACE_STORE = "traces"
 RECORD_STORE = "records"
+PLAY_SPAN_STORE = "playSpans"
 
 # SpiderMonkey Scalar::Type -> struct format of one element.
 SCALAR_FORMATS: dict[int, str] = {
@@ -135,8 +138,11 @@ def main() -> None:
                 continue
             out.write(json.dumps(trace, separators=(",", ":")) + "\n")
             traces += 1
+    spans = sorted((to_json(decode_value(idb_path, data, file_ids)) for _key, data, file_ids
+                    in store_rows(conn, PLAY_SPAN_STORE)), key=lambda span: span["startedAt"])
+    (args.out_dir / "play-spans.json").write_text(json.dumps(spans, separators=(",", ":")))
     print(json.dumps({"records": sum(len(v) for v in history.values()), "historyKeys": len(history),
-                      "traces": traces, "skippedPending": pending}))
+                      "traces": traces, "playSpans": len(spans), "skippedPending": pending}))
 
 
 if __name__ == "__main__":
