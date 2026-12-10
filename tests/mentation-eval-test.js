@@ -1,8 +1,8 @@
 'use strict';
 
 // Known answers for analysis/mentation_eval/build-steps.js: candidate sets,
-// deducible-since ages, press-to-press gaps, no-op counting, and unproven
-// moves on a hand-built 9x9 game.
+// deducible-since ages, press-to-press gaps, no-op counting, unproven moves,
+// and lead-time cursor positions on a hand-built 9x9 game.
 
 const assert = require('assert');
 const path = require('path');
@@ -14,13 +14,20 @@ const at = (x, y) => y * W + x;
 // A full mine wall in column 4 plus one mine at (8,0): the first reveal at
 // (0,0) opens columns 0-3, whose numbers prove every wall cell a mine at the
 // counting level; nothing right of the wall is provable.
+// Layout: 20 px cells and a 1/8-cell border, so cell coordinate c sits at
+// pixel (c + 0.125) * 20.
+const px = (c) => (c + 0.125) * 20;
 const mines = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8].map((y) => at(4, y)).concat([at(8, 0)]));
 const trace = {
   mode: '9x9/10@standard',
   outcome: 'loss',
   endedAt: 1,
   finalBoard: { cells: Array.from({ length: 81 }, (_, i) => ({ mine: mines.has(i) })), hitIndices: [at(8, 0)] },
+  sampleT: [1000, 1250, 1290],
+  sampleX: [px(0.5), px(2.5), px(4.5)],
+  sampleY: [px(0.5), px(0.5), px(1.5)],
   events: [
+    { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
     { t: 1000, kind: 'ldown', index: at(0, 0) },
     { t: 1060, kind: 'lup', index: at(0, 0) },
     { t: 1400, kind: 'rdown', index: at(4, 0) },
@@ -44,6 +51,12 @@ assert(flag1.cands.every((c) => c[1] === Steps.KIND_CODE.flag && c[2] === 0 && c
 assert.strictEqual(flag1.cands[flag1.target][0], at(4, 0), 'target points at the actual flag');
 assert.strictEqual(flag1.gapMs, 400, 'press-to-press: ldown of the first reveal to rdown of the flag');
 assert.strictEqual(flag1.techId, 'flag-exh-1-3');
+assert.deepStrictEqual(Steps.CURSOR_LEADS_MS, [100, 200, 400]);
+assert.deepStrictEqual(flag1.cursorLead, [
+  [4.5, 1.5, 2.5, 0.5], // press-100 = 1300 sees the 1290 sample; 50 ms earlier the 1250 one
+  [0.5, 0.5, 0.5, 0.5], // press-200 = 1200 still sees the 1000 sample
+  null, // press-400 = 1000 precedes the first reveal taking effect at 1060
+], 'cursor at each lead before the flag press, then HEADING_MS earlier');
 
 assert.strictEqual(flag2.cands.length, 8, 'the placed flag leaves the candidate set');
 assert.strictEqual(flag2.cands[flag2.target][2], 1, 'proven one move earlier: age 1');
@@ -53,6 +66,6 @@ assert.strictEqual(guess.target, -1, 'a cell no clue proves is not a candidate')
 assert.strictEqual(guess.tier, 'guess');
 assert.strictEqual(guess.noopsBefore, 1, 'the click on a blank counts as a no-op before the move');
 assert.strictEqual(guess.gapMs, 800, 'press-to-press skips the no-op: flag rdown to the guess ldown');
-assert.strictEqual(guess.pointer, null, 'no pointer samples, no pointer annotation');
+assert.strictEqual(guess.pointer, null, 'no pointer samples in its interval, no pointer annotation');
 
 console.log('mentation-eval-test: ok');

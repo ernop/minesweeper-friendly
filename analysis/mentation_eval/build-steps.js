@@ -31,6 +31,10 @@ const KIND_CODE = Object.freeze({ reveal: 0, flag: 1, chord: 2, unflag: 3 });
 const LEVEL_CODE = Object.freeze({ counting: 0, overlap: 1, allNumbers: 2, mineTotal: 3 });
 const FACT_MINE = 1;
 const FACT_SAFE = 2;
+// Live-intent horizons: the cursor as seen this long before the press, and
+// again HEADING_MS earlier for its direction of travel.
+const CURSOR_LEADS_MS = Object.freeze([100, 200, 400]);
+const HEADING_MS = 50;
 
 function loadModules() {
   globalThis.GuardianAngel = require(path.join(REPO, 'guardian-angel.js'));
@@ -62,6 +66,25 @@ function numberState(view, idx) {
     else if (!view.revealed[n]) covered++;
   }
   return { flags, covered, rem: view.adjacent[idx] - flags };
+}
+
+// Cursor in board-cell coordinates (cell (c, r) spans [c, c+1) x [r, r+1)) at
+// time t: the last pointer sample at or before t, through the layout active then.
+function cursorAt(trace, layouts, t) {
+  const st = trace.sampleT;
+  let lo = 0;
+  let hi = st.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (st[mid] <= t) lo = mid + 1;
+    else hi = mid;
+  }
+  const layout = mindMapLayoutAt(layouts, t);
+  // Every stored trace samples the pointer from before its first press and
+  // records a layout at t=0; a gap here is a capture bug to surface.
+  if (lo === 0 || layout === null) throw new Error(`trace ${trace.endedAt}: no cursor sample or layout at t=${t}`);
+  const [x, y] = mindMapToCell(layout, trace.sampleX[lo - 1], trace.sampleY[lo - 1]);
+  return [Math.round(x * 100) / 100, Math.round(y * 100) / 100];
 }
 
 function buildGame(trace, board, deps) {
@@ -185,6 +208,13 @@ function buildGame(trace, board, deps) {
       slowOnClueMs: dis.slowOnClueMs, hoverMs: dis.hoverMs, driftMs: dis.driftMs, fastMs: dis.fastMs,
       pathRatio: dis.pathRatio,
     };
+    // Per lead L: [x, y, x', y'] = cursor at press-L and at press-L-HEADING_MS,
+    // or null when press-L is not after the previous move took effect (the
+    // candidate set would not exist yet) or the press time is unknown.
+    const cursorLead = CURSOR_LEADS_MS.map((lead) => {
+      if (pressT === null || pressT - lead <= prev.t) return null;
+      return [...cursorAt(trace, layouts, pressT - lead), ...cursorAt(trace, layouts, pressT - lead - HEADING_MS)];
+    });
     rows.push({
       key: trace.mode, endedAt: trace.endedAt, outcome: trace.outcome, k,
       remSafe: b.remSafe, revealedCount: b.revealedCount, flagCount: b.flagCount,
@@ -192,7 +222,7 @@ function buildGame(trace, board, deps) {
       index: s.index, kind: KIND_CODE[kind], opened: s.opened,
       gapMs: pressT !== null && prev.pressT !== null ? pressT - prev.pressT : null,
       noopsBefore, techId: b.techId, tier: b.tier,
-      cands: b.cands, target: targetCand, pointer,
+      cands: b.cands, target: targetCand, pointer, cursorLead,
     });
     prev = { index: s.index, kind, pressT, t: s.t };
     noopsBefore = 0;
@@ -248,7 +278,7 @@ if (isMainThread && require.main === module) {
     process.exit(1);
   });
 } else if (isMainThread) {
-  module.exports = { BOARDS, KIND_CODE, LEVEL_CODE, loadModules, buildGame };
+  module.exports = { BOARDS, KIND_CODE, LEVEL_CODE, CURSOR_LEADS_MS, HEADING_MS, loadModules, buildGame };
 } else {
   const { deps } = loadModules();
   parentPort.on('message', (line) => {

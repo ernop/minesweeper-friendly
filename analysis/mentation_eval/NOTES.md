@@ -3,7 +3,8 @@
 Held-out evaluation of next-move prediction (cell + action) and press-to-press
 timing over the player's real traced Standard games, with interpretable reason
 features per move. Results and findings:
-[reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md).
+[reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
+(first baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).
 
 ## Pipeline
 
@@ -41,6 +42,11 @@ features per move. Results and findings:
      budget, path ratio from `mindMapDissectInterval`). Pointer annotations
      use cursor samples after the previous move, so they explain a move and
      never feed a prefix-only prediction.
+   - `cursorLead`: per lead L in `CURSOR_LEADS_MS` (100, 200, 400 ms), the
+     cursor in cell units at `press - L` and 50 ms earlier (`[x, y, x', y']`),
+     or `null` when `press - L` is not after the previous move took effect or
+     the press time is unknown. A missing pointer sample or layout throws:
+     every stored trace has both.
    - `mind-map.js` exports only its page API, so the builder loads its
      source with `vm.runInThisContext` to reach the pure classifier and
      interval dissection without editing a shipped file.
@@ -50,16 +56,30 @@ features per move. Results and findings:
    - `nearest`: closest candidate to the previous move, ties to the
      youngest age, then chord > flag > reveal.
    - `logit`: conditional logit (softmax within the row's candidates,
-     L-BFGS, L2 `1e-3`) on distance band x action, deducible-since band x
-     action, action transition, proof level, chord size, flag-completes-a-
-     number, reveal-reachable-by-chord, direction, edge. Its weights are the
-     reasons.
+     L-BFGS, L2 `1e-3`) on feature groups: distance from the previous move,
+     distance relative to the nearest option, deducible-since age x action,
+     action transition, return to recent work (distance to move k-2 and to
+     moves k-3..k-9, x action), direction of travel (continuing or reversing
+     the last hop), work density (other options touching the candidate and
+     two cells away), proof level and payoff (chord size, flag completes a
+     number, reveal reachable by a ready chord), direction and edge. Its
+     weights are the reasons; `logitAblation` refits without each group and
+     reports the top-1 drop overall, on jumps, and on detours.
+   - `cursorLead`: the `logit` features plus the cursor at `press - L`
+     (over the candidate, within one cell, log distance, heading toward or
+     away at 2+ cells/s). Fit and scored only on rows that have a cursor at
+     that lead, against `logit` on the same rows. It is conditioned on the
+     press coming L ms later, so it measures how early the cursor gives the
+     target away; it is not a forecast of when the press comes.
 
    Timing models (ridge on log gap; gaps outside the mind-map 35 ms–15 s
    window excluded):
    - `median`: the training median.
-   - `prefix`: only what is known before the move.
-   - `given_move`: plus the actual move's transition, distance, age, and tier.
+   - `prefix`: only what is known before the move, including how far the
+     nearest option is and how many options lie within two cells.
+   - `given_move`: plus the actual move's transition, distance, age, tier,
+     how many cells closer the options it skipped were, and whether it
+     returns next to move k-2.
 
    Breakdowns by actual action, technique tier, and mind-map regime (fresh,
    queued, deferred, jump, detour, post-no-op, unproven).
@@ -72,7 +92,7 @@ python3 -m venv .venv
 .venv/bin/pip install --no-deps -r requirements.txt
 .venv/bin/python extract_idb.py <IDB_SQLITE> data
 node build-steps.js data            # ~25 s on 32 cores for 6,770 games
-.venv/bin/python evaluate.py data data/results.json   # ~2 min
+.venv/bin/python evaluate.py data data/results.json   # ~7.5 min, ~11 GB peak (mostly the ablation refits)
 ```
 
 `--no-deps` is required: `dfindexeddb` pins `python-snappy==0.6.1`, which

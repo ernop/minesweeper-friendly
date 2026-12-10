@@ -10,9 +10,19 @@ Next-move models (score every candidate move the visible clues prove, rank):
 - ``nearest``: closest candidate to the previous move (Chebyshev), ties by
   youngest deducible-since age, then chord > flag > reveal.
 - ``logit``: conditional logit (softmax over the row's candidates) on
-  interpretable features: distance band x action, action transition,
-  deducible-since age band x action, proof level, chord size, flag-completes-
-  a-number, direction from the previous move. Its weights are the "why".
+  interpretable feature groups: distance from the previous move, distance
+  relative to the nearest option, deducible-since age, action transition,
+  return to recent work (distance to moves k-2 .. k-9), direction of travel
+  (continuing or reversing the last hop), work density around the candidate,
+  proof level and payoff, direction and edge. Its weights are the "why";
+  ``logitAblation`` refits without each group to show what each one carries.
+- ``cursorLead``: live-intent variant. At ``press - L`` ms (L in
+  build-steps.js CURSOR_LEADS_MS) the ``logit`` features plus the cursor's
+  position and heading so far. Scored only on rows where that moment falls
+  after the previous move took effect, and compared with ``logit`` on the
+  same rows. Each lead is fit separately, so the model is conditioned on the
+  press coming L ms later: it measures how early the cursor gives the target
+  away, not a forecast of when the press comes.
 
 A move outside the candidate set (guess, unflag, wrong flag) is a miss for
 every model; ``coverage`` reports how often the actual move was a candidate.
@@ -50,6 +60,15 @@ LEVELS = ("counting", "overlap", "allNumbers", "mineTotal")
 DIST_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 7), (8, 10_000))
 AGE_BANDS = ((0, 0), (1, 1), (2, 3), (4, 9), (10, 10_000))
 TIERS = ("counting", "overlap", "coupled", "guess", "unflag")
+# Moves this many cells (Chebyshev) from the previous one are jumps (mind-map.js regime).
+JUMP_DIST = 3
+# Moves k-2 .. k-(TRAIL_LEN+1) count as recent work for the return-to-work features.
+TRAIL_LEN = 8
+CURSOR_LEADS_MS = (100, 200, 400)  # build-steps.js CURSOR_LEADS_MS
+MOVING_CELLS = 0.1  # cursor travel per HEADING_MS (50 ms) that counts as moving: 2 cells/s, mind-map.js hover speed
+NO_TRAIL_DIST = 10_000  # no such move yet: falls in the farthest band
+TRAIL_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 10_000))
+REL_BANDS = ((0, 0), (1, 1), (2, 2), (3, 4), (5, 10_000))
 # mind-map.js regimes (reference/mentation-model-2026-11-26.md section 2), plus
 # "unproven" for moves no visible clue proves.
 REGIMES = ("fresh", "queued", "deferred", "jump", "detour", "post-noop", "unproven")
@@ -89,6 +108,8 @@ class Rows:
     prev_gap: np.ndarray
     rem_safe: np.ndarray
     regime: np.ndarray  # index into REGIMES
+    trail: np.ndarray  # (rows, TRAIL_LEN) cells of moves k-2, k-3, ...; -1 before the game's first reveal
+    cursor: np.ndarray  # (rows, leads, 4) cursor x, y at press-L and 50 ms earlier, cell units; nan when unavailable
     offsets: np.ndarray  # candidate slice per row
     c_index: np.ndarray
     c_kind: np.ndarray
@@ -115,6 +136,13 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
         # not a row; mark it -1 (its own band) rather than inventing a value.
         prev_opened = np.where(same_game_prev, np.r_[0, opened[:-1]], -1)
         prev_gap = np.where(same_game_prev, np.r_[np.nan, gap[:-1]], np.nan)
+        prev_index = np.array([r["prevIndex"] for r in rows], dtype=np.int32)
+        # Rows of one game are contiguous and consecutive in k, so row r-j's
+        # previous move is move k-1-j of the same game when both share endedAt.
+        trail = np.full((n, TRAIL_LEN), -1, dtype=np.int32)
+        for j in range(1, TRAIL_LEN + 1):
+            same = game[j:] == game[:-j]
+            trail[j:, j - 1] = np.where(same, prev_index[:-j], -1)
         offsets = np.zeros(n + 1, dtype=np.int64)
         offsets[1:] = np.cumsum([len(r["cands"]) for r in rows])
         cands = np.array([c for r in rows for c in r["cands"]], dtype=np.int32).reshape(-1, 5)
@@ -129,7 +157,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
                 name = "post-noop"
             elif r["pointer"] is not None and r["pointer"]["detourMs"] > 0:
                 name = "detour"
-            elif dist >= 3:
+            elif dist >= JUMP_DIST:
                 name = "jump"
             elif age < 0:
                 name = "unproven"
@@ -140,13 +168,18 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             else:
                 name = "deferred"
             regime[i] = REGIMES.index(name)
+        cursor = np.array([[c if c is not None else [np.nan] * 4 for c in r["cursorLead"]] for r in rows],
+                          dtype=np.float64)
+        if cursor.shape != (n, len(CURSOR_LEADS_MS), 4):
+            raise ValueError(f"cursorLead shape {cursor.shape}: rebuild steps.jsonl.gz with build-steps.js")
         out[key] = Rows(
             key=key, game=game, k=np.array([r["k"] for r in rows]),
-            prev_index=np.array([r["prevIndex"] for r in rows]), prev_kind=np.array([r["prevKind"] for r in rows]),
+            prev_index=prev_index, prev_kind=np.array([r["prevKind"] for r in rows]),
             index=np.array([r["index"] for r in rows]), kind=np.array([r["kind"] for r in rows]),
             gap=gap, noops=np.array([r["noopsBefore"] for r in rows]), tier=tier,
             tech=[r["techId"] for r in rows], target=np.array([r["target"] for r in rows]),
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
+            trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
             c_level=cands[:, 3], c_extra=cands[:, 4],
         )
@@ -175,54 +208,119 @@ def candidate_geometry(rows: Rows) -> tuple[np.ndarray, np.ndarray, np.ndarray, 
     return row_of, dx, dy, dist, edge
 
 
-def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], np.ndarray]:
+def neighbor_counts(rows: Rows, row_of: np.ndarray, ring: int) -> np.ndarray:
+    """Per candidate: other candidates of the same row at Chebyshev distance exactly ``ring``."""
+    width, height = WIDTHS[rows.key], HEIGHTS[rows.key]
+    cx, cy = rows.c_index % width, rows.c_index // width
+    base = row_of.astype(np.int64) * (width * height)
+    # A cell is a candidate at most once per row: chords sit on revealed
+    # numbers, reveals and flags on covered cells, and a proof fact is one or
+    # the other.
+    keys = np.sort(base + rows.c_index)
+    count = np.zeros(len(keys), dtype=np.int16)
+    for ox in range(-ring, ring + 1):
+        for oy in range(-ring, ring + 1):
+            if max(abs(ox), abs(oy)) != ring:
+                continue
+            nx, ny = cx + ox, cy + oy
+            inside = (nx >= 0) & (nx < width) & (ny >= 0) & (ny < height)
+            want = base + ny * width + nx
+            pos = np.minimum(np.searchsorted(keys, want), len(keys) - 1)
+            count += inside & (keys[pos] == want)
+    return count
+
+
+def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.ndarray]:
+    """Candidate features, their names, the feature group of each, and row_of."""
     row_of, dx, dy, dist, edge = candidate_geometry(rows)
+    width = WIDTHS[rows.key]
     dist_band = band_of(dist, DIST_BANDS)
     age_band = band_of(rows.c_age, AGE_BANDS)
     prev_kind = rows.prev_kind[row_of]
     cols: list[np.ndarray] = []
     names: list[str] = []
+    groups: list[str] = []
+
+    def add(group: str, name: str, col: np.ndarray) -> None:
+        cols.append(col)
+        names.append(name)
+        groups.append(group)
+
+    # Where the player's hand and attention were over the last few moves.
+    cx, cy = rows.c_index % width, rows.c_index // width
+    trail = rows.trail[row_of]
+    trail_dist = np.maximum(np.abs(trail % width - cx[:, None]), np.abs(trail // width - cy[:, None]))
+    trail_dist = np.where(trail >= 0, trail_dist, NO_TRAIL_DIST).astype(np.int16)
+    k2_band = band_of(trail_dist[:, 0], TRAIL_BANDS)
+    older_band = band_of(trail_dist[:, 1:].min(axis=1), TRAIL_BANDS)
+    del trail, trail_dist
+    has_cands = np.diff(rows.offsets) > 0
+    row_min = np.full(len(rows.k), -1)
+    row_min[has_cands] = np.minimum.reduceat(dist, rows.offsets[:-1][has_cands])
+    min_dist = row_min[row_of]
+    rel_band = band_of(dist - min_dist, REL_BANDS)
+    local_empty = min_dist >= JUMP_DIST
+
     for kind in range(3):
         is_kind = rows.c_kind == kind
+        k = KINDS[kind]
         for b in range(len(DIST_BANDS)):
-            cols.append(is_kind & (dist_band == b))
-            names.append(f"{KINDS[kind]} at distance {band_label(DIST_BANDS, b)}")
+            add("distance from previous move", f"{k} at distance {band_label(DIST_BANDS, b)}", is_kind & (dist_band == b))
         for b in range(len(AGE_BANDS)):
-            cols.append(is_kind & (age_band == b))
-            names.append(f"{KINDS[kind]} deducible for {band_label(AGE_BANDS, b)} moves")
+            add("deducible-since age", f"{k} deducible for {band_label(AGE_BANDS, b)} moves", is_kind & (age_band == b))
         for p in range(4):
-            cols.append(is_kind & (prev_kind == p))
-            names.append(f"{KINDS[p]} -> {KINDS[kind]}")
+            add("action transition", f"{KINDS[p]} -> {k}", is_kind & (prev_kind == p))
+        for b in range(len(TRAIL_BANDS)):
+            add("return to recent work", f"{k} at distance {band_label(TRAIL_BANDS, b)} from move k-2",
+                is_kind & (k2_band == b))
+            add("return to recent work", f"{k} at distance {band_label(TRAIL_BANDS, b)} from moves k-3..k-{TRAIL_LEN + 1}",
+                is_kind & (older_band == b))
     for lv in range(1, 4):
-        cols.append(rows.c_level == lv)
-        names.append(f"proof level {LEVELS[lv]}")
-    cols.append(np.where(rows.c_kind == 2, np.log1p(rows.c_extra), 0.0))
-    names.append("chord opens log(1+cells)")
-    cols.append((rows.c_kind == 1) & (rows.c_extra > 0))
-    names.append("flag completes a number")
-    cols.append((rows.c_kind == 0) & (rows.c_extra > 0))
-    names.append("reveal also reachable by a ready chord")
+        add("proof level and payoff", f"proof level {LEVELS[lv]}", rows.c_level == lv)
+    add("proof level and payoff", "chord opens log(1+cells)", np.where(rows.c_kind == 2, np.log1p(rows.c_extra), 0.0))
+    add("proof level and payoff", "flag completes a number", (rows.c_kind == 1) & (rows.c_extra > 0))
+    add("proof level and payoff", "reveal also reachable by a ready chord", (rows.c_kind == 0) & (rows.c_extra > 0))
     for name, mask in (("right of previous", dx > 0), ("left of previous", dx < 0),
                        ("below previous", dy > 0), ("above previous", dy < 0)):
-        cols.append(mask)
-        names.append(name)
-    cols.append(edge)
-    names.append("on board edge")
-    cols.append(np.log1p(np.hypot(dx, dy)))
-    names.append("log(1+euclidean distance)")
+        add("direction and edge", name, mask)
+    add("direction and edge", "on board edge", edge)
+    add("distance from previous move", "log(1+euclidean distance)", np.log1p(np.hypot(dx, dy)))
+    for b in range(1, len(REL_BANDS)):
+        add("distance relative to nearest option", f"{band_label(REL_BANDS, b)} farther than the nearest option",
+            rel_band == b)
+    add("distance relative to nearest option", f"nearest option when nothing is within {JUMP_DIST - 1}",
+        local_empty & (rel_band == 0))
+
+    # Direction of travel: does the candidate continue the last hop or reverse it?
+    prev = rows.prev_index[row_of]
+    k2 = rows.trail[:, 0][row_of]
+    hx, hy = prev % width - k2 % width, prev // width - k2 // width
+    hop = np.hypot(hx, hy)
+    reach = np.hypot(dx, dy)
+    valid = (k2 >= 0) & (hop > 0) & (reach > 0)
+    cos = np.where(valid, (hx * dx + hy * dy) / np.where(valid, hop * reach, 1.0), 0.0)
+    far = dist >= JUMP_DIST
+    for name, mask in (("reverses the last hop", valid & (cos <= -0.5)), ("continues the last hop", valid & (cos >= 0.5))):
+        add("direction of travel", name, mask & ~far)
+        add("direction of travel", f"{name}, {JUMP_DIST}+ cells away", mask & far)
+
+    # Frontier work density: clusters of proven moves around the candidate.
+    add("work density", "log(1+other options touching it)", np.log1p(neighbor_counts(rows, row_of, 1)))
+    add("work density", "log(1+other options two cells away)", np.log1p(neighbor_counts(rows, row_of, 2)))
     x = np.stack([c.astype(np.float32) for c in cols], axis=1)
-    return x, names, row_of
+    return x, names, groups, row_of
 
 
 def segment_softmax_loss(w: np.ndarray, x: np.ndarray, row_of: np.ndarray, offsets: np.ndarray,
-                         target_pos: np.ndarray, n_rows: int) -> tuple[float, np.ndarray]:
+                         target_pos: np.ndarray, target_sum: np.ndarray) -> tuple[float, np.ndarray]:
+    n_rows = len(target_pos)
     s = x @ w
     seg_max = np.maximum.reduceat(s, offsets[:-1])
     e = np.exp(s - seg_max[row_of])
     z = np.add.reduceat(e, offsets[:-1])
     p = e / z[row_of]
     loss = -(s[target_pos] - seg_max - np.log(z)).sum() / n_rows + LOGIT_L2 * (w @ w)
-    grad = -(x[target_pos].sum(axis=0) - (p[:, None] * x).sum(axis=0)) / n_rows + 2 * LOGIT_L2 * w
+    grad = -(target_sum - x.T @ p) / n_rows + 2 * LOGIT_L2 * w
     return float(loss), grad
 
 
@@ -238,7 +336,7 @@ def fit_logit(rows: Rows, x: np.ndarray, row_of: np.ndarray, train_rows: np.ndar
     target_pos = sub_offsets[:-1] + rows.target[keep_rows]
     w0 = np.zeros(x.shape[1])
     res = minimize(segment_softmax_loss, w0, jac=True, method="L-BFGS-B",
-                   args=(sub_x, sub_row_of, sub_offsets, target_pos, len(keep_rows)))
+                   args=(sub_x, sub_row_of, sub_offsets, target_pos, sub_x[target_pos].sum(axis=0)))
     if not res.success:
         raise RuntimeError(f"logit fit failed: {res.message}")
     return res.x
@@ -282,6 +380,54 @@ def move_metrics(ranks: np.ndarray, pred_kind: np.ndarray, actual_kind: np.ndarr
     }
 
 
+def breakdown(ranks: np.ndarray, labels: np.ndarray, names: tuple[str, ...]) -> dict:
+    out = {}
+    for i, label in enumerate(names):
+        sel = labels == i
+        if sel.any():
+            out[label] = {"n": int(sel.sum()), "top1": float((ranks[sel] == 1).mean()),
+                          "top3": float(((ranks[sel] >= 1) & (ranks[sel] <= 3)).mean())}
+    return out
+
+
+def cursor_features(rows: Rows, row_of: np.ndarray, lead: int) -> tuple[np.ndarray, list[str]]:
+    """Where the cursor is ``lead`` ms before the press relative to each candidate."""
+    width = WIDTHS[rows.key]
+    cur = rows.cursor[:, CURSOR_LEADS_MS.index(lead)][row_of]
+    # Candidate cell centres in the same cell units as the cursor.
+    ux = rows.c_index % width + 0.5 - cur[:, 0]
+    uy = rows.c_index // width + 0.5 - cur[:, 1]
+    vx, vy = cur[:, 0] - cur[:, 2], cur[:, 1] - cur[:, 3]
+    speed = np.hypot(vx, vy)
+    reach = np.hypot(ux, uy)
+    moving = speed >= MOVING_CELLS
+    cos = np.where(moving & (reach > 0), (vx * ux + vy * uy) / np.maximum(speed * reach, 1e-9), 0.0)
+    cheb = np.maximum(np.abs(ux), np.abs(uy))
+    cols = [cheb < 0.5, cheb < 1.5, np.log1p(reach), moving & (cos >= 0.8), moving & (cos <= -0.5),
+            np.where(moving & (cos >= 0.8), np.log1p(reach), 0.0)]
+    names = ["cursor over it", "cursor within one cell", "log(1+distance from cursor)",
+             "cursor heading toward it", "cursor heading away from it", "heading toward it x log(1+distance)"]
+    return np.stack([np.asarray(c, dtype=np.float32) for c in cols], axis=1), names
+
+
+def next_move_report(scores: np.ndarray, rows: Rows, sel: np.ndarray) -> dict:
+    ranks = rank_of_target(scores, rows, sel)
+    m = move_metrics(ranks, predicted_kind(scores, rows, sel), rows.kind[sel])
+    m["byActualKind"] = breakdown(ranks, rows.kind[sel], KINDS)
+    m["byActualTier"] = breakdown(ranks, rows.tier[sel], TIERS)
+    m["byRegime"] = breakdown(ranks, rows.regime[sel], REGIMES)
+    return m
+
+
+def regime_top1(scores: np.ndarray, rows: Rows, sel: np.ndarray) -> dict:
+    ranks = rank_of_target(scores, rows, sel)
+    out = {"top1": float((ranks == 1).mean()), "top3": float(((ranks >= 1) & (ranks <= 3)).mean())}
+    for name in ("jump", "detour"):
+        in_regime = rows.regime[sel] == REGIMES.index(name)
+        out[f"{name}Top1"] = float((ranks[in_regime] == 1).mean())
+    return out
+
+
 # ---------------------------------------------------------------- timing
 
 def timing_features(rows: Rows, given_move: bool) -> tuple[np.ndarray, list[str]]:
@@ -309,11 +455,33 @@ def timing_features(rows: Rows, given_move: bool) -> tuple[np.ndarray, list[str]
     names.append("no-op click before this move")
     cols.append(rows.rem_safe <= 5)
     names.append("5 or fewer safe cells left")
+    # Is there work next to the hand, or must the eyes search for it?
+    row_of, _, _, c_dist, _ = candidate_geometry(rows)
+    has_cands = ncand > 0
+    nearest = np.full(len(rows.k), NO_TRAIL_DIST)
+    nearest[has_cands] = np.minimum.reduceat(c_dist, rows.offsets[:-1][has_cands])
+    for name, mask in (("nearest option 2 cells away", nearest == 2), ("nearest option 3-4 cells away", (nearest >= 3) & (nearest <= 4)),
+                       ("nearest option 5+ cells away", (nearest >= 5) & has_cands)):
+        cols.append(mask)
+        names.append(name)
+    cols.append(np.log1p(np.bincount(row_of, weights=c_dist <= 2, minlength=len(rows.k))))
+    names.append("log(1+options within 2 cells)")
+    cols.append(np.log1p(np.bincount(row_of, weights=rows.c_age == 0, minlength=len(rows.k))))
+    names.append("log(1+options proven by the previous move)")
     if given_move:
         width = WIDTHS[rows.key]
         dist = np.maximum(np.abs(rows.index % width - rows.prev_index % width),
                           np.abs(rows.index // width - rows.prev_index // width))
         dist_band = band_of(dist, DIST_BANDS)
+        skipped = np.where(has_cands, dist - nearest, 0)
+        for name, mask in (("move skips options 1-2 cells closer", (skipped >= 1) & (skipped <= 2)),
+                           ("move skips options 3+ cells closer", skipped >= 3)):
+            cols.append(mask)
+            names.append(name)
+        k2 = rows.trail[:, 0]
+        k2_dist = np.maximum(np.abs(rows.index % width - k2 % width), np.abs(rows.index // width - k2 // width))
+        cols.append((k2 >= 0) & (k2_dist <= 1) & (dist >= JUMP_DIST))
+        names.append(f"move returns next to move k-2 from {JUMP_DIST}+ cells away")
         for k in range(4):
             for p in range(4):
                 if k == 0 and p == 0:
@@ -364,28 +532,43 @@ def evaluate_key(rows: Rows) -> dict:
         "coverage": float((rows.target[test] >= 0).mean()),
         "noCandidateRows": float((np.diff(rows.offsets)[test] == 0).mean()),
     }
-    x, names, row_of = logit_features(rows)
+    x, names, groups, row_of = logit_features(rows)
     w = fit_logit(rows, x, row_of, train)
-    scores = {"nearest": nearest_scores(rows), "logit": (x.astype(np.float64) @ w)}
-    result["nextMove"] = {}
-    for name, sc in scores.items():
-        ranks = rank_of_target(sc, rows, test_rows)
-        pk = predicted_kind(sc, rows, test_rows)
-        m = move_metrics(ranks, pk, rows.kind[test_rows])
-        def breakdown(labels: np.ndarray, names: tuple[str, ...]) -> dict:
-            out = {}
-            for i, label in enumerate(names):
-                sel = labels == i
-                if sel.any():
-                    out[label] = {"n": int(sel.sum()), "top1": float((ranks[sel] == 1).mean()),
-                                  "top3": float(((ranks[sel] >= 1) & (ranks[sel] <= 3)).mean())}
-            return out
-        m["byActualKind"] = breakdown(rows.kind[test_rows], KINDS)
-        m["byActualTier"] = breakdown(rows.tier[test_rows], TIERS)
-        m["byRegime"] = breakdown(rows.regime[test_rows], REGIMES)
-        result["nextMove"][name] = m
-    result["logitWeights"] = sorted(({"feature": n, "weight": float(v)} for n, v in zip(names, w)),
+    logit_scores = x.astype(np.float64) @ w
+    result["nextMove"] = {name: next_move_report(sc, rows, test_rows)
+                          for name, sc in (("nearest", nearest_scores(rows)), ("logit", logit_scores))}
+    result["logitWeights"] = sorted(({"feature": n, "group": g, "weight": float(v)} for n, g, v in zip(names, groups, w)),
                                     key=lambda d: -abs(d["weight"]))
+
+    full = regime_top1(logit_scores, rows, test_rows)
+    result["logitAblation"] = {"all groups": full}
+    group_arr = np.array(groups)
+    for group in dict.fromkeys(groups):
+        keep = group_arr != group
+        xg = x[:, keep]
+        wg = fit_logit(rows, xg, row_of, train)
+        r = regime_top1(xg.astype(np.float64) @ wg, rows, test_rows)
+        r["top1Drop"] = full["top1"] - r["top1"]
+        result["logitAblation"][f"without {group}"] = r
+        del xg
+
+    result["cursorLead"] = {}
+    for lead in CURSOR_LEADS_MS:
+        available = np.isfinite(rows.cursor[:, CURSOR_LEADS_MS.index(lead), 0])
+        lead_test = np.flatnonzero(test & available)
+        cx, cnames = cursor_features(rows, row_of, lead)
+        # Rows without a cursor at this lead are neither fit nor scored; zeroing
+        # their nan features only keeps the matrix product finite.
+        xl = np.hstack([x, np.nan_to_num(cx)])
+        del cx
+        wl = fit_logit(rows, xl, row_of, train & available)
+        result["cursorLead"][str(lead)] = {
+            "testRowsWithCursor": float(available[test].mean()),
+            "logit": next_move_report(logit_scores, rows, lead_test),
+            "logitWithCursor": next_move_report(xl.astype(np.float64) @ wl, rows, lead_test),
+            "cursorWeights": {n: float(v) for n, v in zip(cnames, wl[len(names):])},
+        }
+        del xl
 
     valid = np.isfinite(rows.gap) & (rows.gap >= MIN_GAP_MS) & (rows.gap <= MAX_GAP_MS)
     result["timing"] = {"excludedGapRows": float((~valid[test]).mean())}
@@ -423,6 +606,13 @@ def main() -> None:
         print(f"{key}: test games {r['games']['test']} rows {r['rows']['test']} coverage {r['coverage']:.3f}")
         for name, m in nm.items():
             print(f"  move {name:8s} top1 {m['top1']:.3f} top3 {m['top3']:.3f} type {m['actionTypeAccuracy']:.3f} mrr {m['meanReciprocalRank']:.3f}")
+        for name, m in r["logitAblation"].items():
+            print(f"  ablate {name:42s} top1 {m['top1']:.3f} jump {m['jumpTop1']:.3f} detour {m['detourTop1']:.3f}")
+        for lead, m in r["cursorLead"].items():
+            a, c = m["logit"], m["logitWithCursor"]
+            print(f"  lead {lead:>3s} ms rows {m['testRowsWithCursor']:.2f}  top1 {a['top1']:.3f} -> {c['top1']:.3f}"
+                  f"  jump {a['byRegime']['jump']['top1']:.3f} -> {c['byRegime']['jump']['top1']:.3f}"
+                  f"  detour {a['byRegime']['detour']['top1']:.3f} -> {c['byRegime']['detour']['top1']:.3f}")
         for name in ("median", "prefix", "given_move"):
             m = tm[name]
             print(f"  time {name:10s} MAE {m['maeMs']:.0f} ms  medAE {m['medianAbsErrorMs']:.0f} ms  med|log2| {m['medianAbsLog2Ratio']:.3f}")

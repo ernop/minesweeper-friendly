@@ -2,6 +2,14 @@
 
 Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 
+- `reference/mentation-eval-2026-12-10.md` — second held-out next-move
+  measurement on the same split: jumps (3+ cells) are two-thirds optional and
+  mostly return to recent work, so return-to-work, relative-distance,
+  direction-of-travel, and work-density features lift top-1 to `50–53%`
+  (`+1.4–3.1` points; fresh moves `64% → 70%` on Expert) but jumps only
+  `20% → 21%`; the cursor `100 ms` before the press lifts top-1 to `74–81%`
+  (jumps `79%`, detours `72%` on Expert), `200 ms` before to `54–59%`;
+  per-group ablation; prefix timing `MedAE 88 → 75 ms` on Expert.
 - `reference/mentation-eval-2026-12-09.md` — first held-out baseline for
   next-move (cell + action) and press-to-press timing prediction over `6,770`
   traced Standard games (`357,370` moves, latest 20% of games held out per

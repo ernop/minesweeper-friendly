@@ -52,7 +52,9 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   profile into export-shaped files, `build-steps.js` replays every traced
   Standard game with `TrainingCore.replay` + `GuardianAngel.proveLevels`
   into per-move candidate rows (deducible-since age, proof level, mind-map
-  technique and pointer annotations), and `evaluate.py` fits and scores
-  next-move and timing models on a chronological per-size split.
-  `tests/mentation-eval-test.js` holds the row builder's known answers.
-  Results: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md).
+  technique and pointer annotations, cursor at fixed leads before the
+  press), and `evaluate.py` fits and scores next-move, live cursor-intent,
+  and timing models on a chronological per-size split, with a per-feature-
+  group ablation. `tests/mentation-eval-test.js` holds the row builder's
+  known answers. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
+  (baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).
