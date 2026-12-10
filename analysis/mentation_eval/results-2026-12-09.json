@@ -1,0 +1,1890 @@
+{
+ "testFraction": 0.2,
+ "split": "chronological by game endedAt, per board size",
+ "boards": {
+  "16x16/40@standard": {
+   "games": {
+    "train": 1704,
+    "test": 426
+   },
+   "rows": {
+    "train": 85729,
+    "test": 22696
+   },
+   "coverage": 0.9411790623898484,
+   "noCandidateRows": 0.015641522735283752,
+   "nextMove": {
+    "nearest": {
+     "n": 22696,
+     "top1": 0.2825167430384209,
+     "top3": 0.6663288685230878,
+     "actionTypeAccuracy": 0.6758019034191047,
+     "meanReciprocalRank": 0.4996993389186003,
+     "byActualKind": {
+      "reveal": {
+       "n": 3617,
+       "top1": 0.17362455073265137,
+       "top3": 0.49682056953276194
+      },
+      "flag": {
+       "n": 8956,
+       "top1": 0.2606074140241179,
+       "top3": 0.5918937025457793
+      },
+      "chord": {
+       "n": 9709,
+       "top1": 0.35534040580904314,
+       "top3": 0.8265526830775569
+      },
+      "unflag": {
+       "n": 414,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byActualTier": {
+      "counting": {
+       "n": 19377,
+       "top1": 0.3016978892501419,
+       "top3": 0.7133715229395675
+      },
+      "overlap": {
+       "n": 1905,
+       "top1": 0.2719160104986877,
+       "top3": 0.6503937007874016
+      },
+      "coupled": {
+       "n": 79,
+       "top1": 0.6075949367088608,
+       "top3": 0.7721518987341772
+      },
+      "guess": {
+       "n": 921,
+       "top1": 0.0,
+       "top3": 0.0
+      },
+      "unflag": {
+       "n": 414,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byRegime": {
+      "fresh": {
+       "n": 6168,
+       "top1": 0.4040207522697795,
+       "top3": 0.9238002594033723
+      },
+      "queued": {
+       "n": 5316,
+       "top1": 0.2870579382994733,
+       "top3": 0.7170805116629044
+      },
+      "deferred": {
+       "n": 4609,
+       "top1": 0.24061618572358429,
+       "top3": 0.6109785202863962
+      },
+      "jump": {
+       "n": 2108,
+       "top1": 0.15227703984819735,
+       "top3": 0.3515180265654649
+      },
+      "detour": {
+       "n": 384,
+       "top1": 0.12760416666666666,
+       "top3": 0.359375
+      },
+      "post-noop": {
+       "n": 3126,
+       "top1": 0.2927063339731286,
+       "top3": 0.6135636596289188
+      },
+      "unproven": {
+       "n": 985,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     }
+    },
+    "logit": {
+     "n": 22696,
+     "top1": 0.4900863588297497,
+     "top3": 0.8230084596404653,
+     "actionTypeAccuracy": 0.7519386676066268,
+     "meanReciprocalRank": 0.66231924110628,
+     "byActualKind": {
+      "reveal": {
+       "n": 3617,
+       "top1": 0.3290019353055018,
+       "top3": 0.5789328172518662
+      },
+      "flag": {
+       "n": 8956,
+       "top1": 0.47867351496203664,
+       "top3": 0.8269316659222867
+      },
+      "chord": {
+       "n": 9709,
+       "top1": 0.5815222988979297,
+       "top3": 0.945411473890205
+      },
+      "unflag": {
+       "n": 414,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byActualTier": {
+      "counting": {
+       "n": 19377,
+       "top1": 0.5301646281674149,
+       "top3": 0.886618155545234
+      },
+      "overlap": {
+       "n": 1905,
+       "top1": 0.4204724409448819,
+       "top3": 0.7522309711286089
+      },
+      "coupled": {
+       "n": 79,
+       "top1": 0.620253164556962,
+       "top3": 0.8354430379746836
+      },
+      "guess": {
+       "n": 921,
+       "top1": 0.0,
+       "top3": 0.0
+      },
+      "unflag": {
+       "n": 414,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byRegime": {
+      "fresh": {
+       "n": 6168,
+       "top1": 0.60878728923476,
+       "top3": 0.9539559014267186
+      },
+      "queued": {
+       "n": 5316,
+       "top1": 0.5861550037622273,
+       "top3": 0.9381113619262603
+      },
+      "deferred": {
+       "n": 4609,
+       "top1": 0.540681275764808,
+       "top3": 0.9069212410501193
+      },
+      "jump": {
+       "n": 2108,
+       "top1": 0.16793168880455409,
+       "top3": 0.49620493358633777
+      },
+      "detour": {
+       "n": 384,
+       "top1": 0.15625,
+       "top3": 0.4244791666666667
+      },
+      "post-noop": {
+       "n": 3126,
+       "top1": 0.4305822136916187,
+       "top3": 0.7738323736404351
+      },
+      "unproven": {
+       "n": 985,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     }
+    }
+   },
+   "logitWeights": [
+    {
+     "feature": "log(1+euclidean distance)",
+     "weight": -3.371634824924234
+    },
+    {
+     "feature": "reveal deducible for 0 moves",
+     "weight": -1.516907122796202
+    },
+    {
+     "feature": "reveal -> flag",
+     "weight": -1.493567646235389
+    },
+    {
+     "feature": "reveal -> reveal",
+     "weight": 1.0869518500617559
+    },
+    {
+     "feature": "flag -> reveal",
+     "weight": -1.0146405602020203
+    },
+    {
+     "feature": "proof level mineTotal",
+     "weight": -1.0024458431007623
+    },
+    {
+     "feature": "chord at distance 0",
+     "weight": -0.9649180895500513
+    },
+    {
+     "feature": "chord at distance 1",
+     "weight": 0.9534794156660233
+    },
+    {
+     "feature": "flag at distance 2",
+     "weight": 0.8959624835174989
+    },
+    {
+     "feature": "chord deducible for 1 moves",
+     "weight": 0.8335062004133176
+    },
+    {
+     "feature": "chord at distance 2",
+     "weight": 0.8138163831531684
+    },
+    {
+     "feature": "reveal also reachable by a ready chord",
+     "weight": -0.7858416035259446
+    },
+    {
+     "feature": "chord opens log(1+cells)",
+     "weight": 0.7421434784405723
+    },
+    {
+     "feature": "flag deducible for 0 moves",
+     "weight": -0.7323964069827646
+    },
+    {
+     "feature": "flag at distance 8+",
+     "weight": -0.6932095128016554
+    },
+    {
+     "feature": "chord -> flag",
+     "weight": 0.6771684239106252
+    },
+    {
+     "feature": "flag -> flag",
+     "weight": 0.6700869297836166
+    },
+    {
+     "feature": "flag at distance 1",
+     "weight": 0.6030542163995103
+    },
+    {
+     "feature": "flag at distance 0",
+     "weight": -0.598096723650422
+    },
+    {
+     "feature": "reveal at distance 5-7",
+     "weight": -0.5329306703453291
+    },
+    {
+     "feature": "chord -> reveal",
+     "weight": -0.5286628212816022
+    },
+    {
+     "feature": "flag completes a number",
+     "weight": 0.5001174839594983
+    },
+    {
+     "feature": "reveal deducible for 2-3 moves",
+     "weight": 0.4890886893884829
+    },
+    {
+     "feature": "flag at distance 5-7",
+     "weight": -0.4771215190334233
+    },
+    {
+     "feature": "chord deducible for 2-3 moves",
+     "weight": 0.47023518758633037
+    },
+    {
+     "feature": "reveal at distance 8+",
+     "weight": -0.4613808212419405
+    },
+    {
+     "feature": "reveal -> chord",
+     "weight": 0.40661579617424826
+    },
+    {
+     "feature": "flag -> chord",
+     "weight": 0.3445536304183242
+    },
+    {
+     "feature": "chord deducible for 10+ moves",
+     "weight": -0.3268257140828345
+    },
+    {
+     "feature": "flag deducible for 2-3 moves",
+     "weight": 0.30938381655383274
+    },
+    {
+     "feature": "reveal at distance 2",
+     "weight": 0.285355314200499
+    },
+    {
+     "feature": "reveal deducible for 4-9 moves",
+     "weight": 0.28008431176978776
+    },
+    {
+     "feature": "chord deducible for 0 moves",
+     "weight": -0.267715582675281
+    },
+    {
+     "feature": "proof level allNumbers",
+     "weight": -0.26659549277694977
+    },
+    {
+     "feature": "unflag -> reveal",
+     "weight": -0.262579255145597
+    },
+    {
+     "feature": "proof level overlap",
+     "weight": -0.2542389110504998
+    },
+    {
+     "feature": "right of previous",
+     "weight": -0.2474801905557975
+    },
+    {
+     "feature": "chord at distance 3-4",
+     "weight": 0.22956539080622032
+    },
+    {
+     "feature": "flag at distance 3-4",
+     "weight": 0.1934814479859902
+    },
+    {
+     "feature": "unflag -> chord",
+     "weight": 0.19219657018633549
+    },
+    {
+     "feature": "flag deducible for 4-9 moves",
+     "weight": 0.17923140597741868
+    },
+    {
+     "feature": "chord -> chord",
+     "weight": -0.14850560262891632
+    },
+    {
+     "feature": "chord at distance 5-7",
+     "weight": -0.12757915633036168
+    },
+    {
+     "feature": "chord at distance 8+",
+     "weight": -0.10950354959499149
+    },
+    {
+     "feature": "on board edge",
+     "weight": -0.10190354037545807
+    },
+    {
+     "feature": "reveal at distance 1",
+     "weight": 0.08836900172659992
+    },
+    {
+     "feature": "flag deducible for 10+ moves",
+     "weight": 0.0857361035114026
+    },
+    {
+     "feature": "chord deducible for 4-9 moves",
+     "weight": 0.08566030290840863
+    },
+    {
+     "feature": "below previous",
+     "weight": -0.0821437820014669
+    },
+    {
+     "feature": "flag deducible for 1 moves",
+     "weight": 0.08211547335670623
+    },
+    {
+     "feature": "reveal at distance 3-4",
+     "weight": -0.07738421420951745
+    },
+    {
+     "feature": "unflag -> flag",
+     "weight": 0.07038268495925804
+    },
+    {
+     "feature": "left of previous",
+     "weight": 0.05403641114797142
+    },
+    {
+     "feature": "reveal deducible for 1 moves",
+     "weight": 0.03133619061507148
+    },
+    {
+     "feature": "above previous",
+     "weight": -0.031187407700907402
+    },
+    {
+     "feature": "reveal at distance 0",
+     "weight": -0.02095939669794641
+    },
+    {
+     "feature": "reveal deducible for 10+ moves",
+     "weight": -0.002532855545254921
+    }
+   ],
+   "timing": {
+    "excludedGapRows": 0.0,
+    "median": {
+     "n": 22696,
+     "maeMs": 167.05260838914347,
+     "medianAbsErrorMs": 90.0,
+     "medianAbsLog2Ratio": 0.488499661219865,
+     "trainMedianMs": 282.0
+    },
+    "prefix": {
+     "n": 22696,
+     "maeMs": 132.05971844519937,
+     "medianAbsErrorMs": 80.26670499907351,
+     "medianAbsLog2Ratio": 0.38981311990196177,
+     "byRegime": {
+      "fresh": {
+       "n": 6168,
+       "maeMs": 73.85862322419652,
+       "medianAbsErrorMs": 55.40764366842268,
+       "medianAbsLog2Ratio": 0.33966700247362736,
+       "actualMedianMs": 212.0,
+       "predictedMedianMs": 257.5643621334398
+      },
+      "queued": {
+       "n": 5316,
+       "maeMs": 100.35579888577854,
+       "medianAbsErrorMs": 85.95547454216603,
+       "medianAbsLog2Ratio": 0.4726034469804224,
+       "actualMedianMs": 232.0,
+       "predictedMedianMs": 294.02329501976976
+      },
+      "deferred": {
+       "n": 4609,
+       "maeMs": 95.26395138659379,
+       "medianAbsErrorMs": 61.81129634261168,
+       "medianAbsLog2Ratio": 0.3196318564815516,
+       "actualMedianMs": 282.0,
+       "predictedMedianMs": 290.52214536509325
+      },
+      "jump": {
+       "n": 2108,
+       "maeMs": 210.5683045048146,
+       "medianAbsErrorMs": 148.00011737335387,
+       "medianAbsLog2Ratio": 0.6005911325421857,
+       "actualMedianMs": 442.0,
+       "predictedMedianMs": 290.99193714036545
+      },
+      "detour": {
+       "n": 384,
+       "maeMs": 899.9364265902535,
+       "medianAbsErrorMs": 626.7420995723586,
+       "medianAbsLog2Ratio": 1.5923013011758917,
+       "actualMedianMs": 967.5,
+       "predictedMedianMs": 313.8777547283737
+      },
+      "post-noop": {
+       "n": 3126,
+       "maeMs": 213.10817464360386,
+       "medianAbsErrorMs": 149.93012737397333,
+       "medianAbsLog2Ratio": 0.3438290887327625,
+       "actualMedianMs": 624.0,
+       "predictedMedianMs": 646.7102848653367
+      },
+      "unproven": {
+       "n": 985,
+       "maeMs": 115.20271606606947,
+       "medianAbsErrorMs": 78.06243423490292,
+       "medianAbsLog2Ratio": 0.39700476363814036,
+       "actualMedianMs": 292.0,
+       "predictedMedianMs": 281.7725811017732
+      }
+     },
+     "coefficientsLogMs": {
+      "intercept": 4.813818024949611,
+      "previous reveal": 0.22654726530022268,
+      "previous flag": -0.17262943655901059,
+      "previous chord": 0.06777952811013802,
+      "previous unflag": -0.12169735692484454,
+      "previous move: first after opening": 0.03343213588866258,
+      "previous opened 2-5 cells": 0.03394323486394238,
+      "previous opened 6+ cells": 0.18805639453202583,
+      "log previous gap": 0.13199298930246234,
+      "no previous gap": 1.0379793214328785,
+      "log(1+proven candidates)": 0.024164570939348574,
+      "no proven move available": -0.03639521714393765,
+      "no-op click before this move": 0.7674338357019729,
+      "5 or fewer safe cells left": 0.20449616324329528
+     }
+    },
+    "given_move": {
+     "n": 22696,
+     "maeMs": 110.06821518540029,
+     "medianAbsErrorMs": 59.572734318098696,
+     "medianAbsLog2Ratio": 0.29134207152214003,
+     "byRegime": {
+      "fresh": {
+       "n": 6168,
+       "maeMs": 56.77582965955211,
+       "medianAbsErrorMs": 35.46921175262749,
+       "medianAbsLog2Ratio": 0.22643599140142454,
+       "actualMedianMs": 212.0,
+       "predictedMedianMs": 226.87060479600538
+      },
+      "queued": {
+       "n": 5316,
+       "maeMs": 76.57793515266582,
+       "medianAbsErrorMs": 50.51758872462332,
+       "medianAbsLog2Ratio": 0.2915738028239663,
+       "actualMedianMs": 232.0,
+       "predictedMedianMs": 263.0446215814287
+      },
+      "deferred": {
+       "n": 4609,
+       "maeMs": 92.46503374885332,
+       "medianAbsErrorMs": 65.23055125312857,
+       "medianAbsLog2Ratio": 0.3286615033137162,
+       "actualMedianMs": 282.0,
+       "predictedMedianMs": 322.04014509641235
+      },
+      "jump": {
+       "n": 2108,
+       "maeMs": 156.33167788801734,
+       "medianAbsErrorMs": 117.7608561661055,
+       "medianAbsLog2Ratio": 0.3698690737767285,
+       "actualMedianMs": 442.0,
+       "predictedMedianMs": 482.97619826657046
+      },
+      "detour": {
+       "n": 384,
+       "maeMs": 638.9795094061693,
+       "medianAbsErrorMs": 341.026526584064,
+       "medianAbsLog2Ratio": 0.7311675622618844,
+       "actualMedianMs": 967.5,
+       "predictedMedianMs": 622.0877654858812
+      },
+      "post-noop": {
+       "n": 3126,
+       "maeMs": 203.6563257744604,
+       "medianAbsErrorMs": 140.82284673087332,
+       "medianAbsLog2Ratio": 0.319771944754098,
+       "actualMedianMs": 624.0,
+       "predictedMedianMs": 652.8759041686326
+      },
+      "unproven": {
+       "n": 985,
+       "maeMs": 104.68047483940943,
+       "medianAbsErrorMs": 71.13593281376149,
+       "medianAbsLog2Ratio": 0.35680524028614435,
+       "actualMedianMs": 292.0,
+       "predictedMedianMs": 305.947874467229
+      }
+     },
+     "coefficientsLogMs": {
+      "intercept": 5.009332001334762,
+      "previous reveal": 0.18848126191466638,
+      "previous flag": -0.08786917010963863,
+      "previous chord": -0.0008047771197185557,
+      "previous unflag": -0.09980731085284389,
+      "previous move: first after opening": -0.11843061103220488,
+      "previous opened 2-5 cells": 0.0651323869163408,
+      "previous opened 6+ cells": 0.07799245553481261,
+      "log previous gap": 0.09922287946848775,
+      "no previous gap": 0.7957340445350731,
+      "log(1+proven candidates)": 0.05995958298795205,
+      "no proven move available": 0.06629839077482125,
+      "no-op click before this move": 0.6236686154290734,
+      "5 or fewer safe cells left": 0.1594599626695867,
+      "move flag -> reveal": 0.1882381952496252,
+      "move chord -> reveal": 0.07992581993593106,
+      "move unflag -> reveal": -0.22142549618909366,
+      "move reveal -> flag": -0.04882210025163334,
+      "move flag -> flag": 0.0030479792284018106,
+      "move chord -> flag": -0.012831037164846898,
+      "move unflag -> flag": 0.20597293603255412,
+      "move reveal -> chord": -0.17408980483693406,
+      "move flag -> chord": -0.19744450002067154,
+      "move chord -> chord": -0.13893643704149616,
+      "move unflag -> chord": 0.007963367482191619,
+      "move reveal -> unflag": 0.06678443505877323,
+      "move flag -> unflag": -0.08171084476676012,
+      "move chord -> unflag": 0.07103687739950947,
+      "move unflag -> unflag": -0.0923181181567605,
+      "move distance 1": -0.11479754693604907,
+      "move distance 2": 0.179450507865268,
+      "move distance 3-4": 0.4747994093835238,
+      "move distance 5-7": 0.8411239792339612,
+      "move distance 8+": 1.1345823070529073,
+      "move deducible for 1 moves": -0.1963875882716683,
+      "move deducible for 2-3 moves": -0.21877671125480455,
+      "move deducible for 4-9 moves": -0.13988876861212793,
+      "move deducible for 10+ moves": -0.0924186833167702,
+      "move tier overlap": 0.07370920967140869,
+      "move tier coupled": 0.3154143675086889,
+      "move tier guess": -0.014778586955020942,
+      "move tier unflag": -0.03620765046098667
+     }
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "games": {
+    "train": 2808,
+    "test": 703
+   },
+   "rows": {
+    "train": 184758,
+    "test": 45513
+   },
+   "coverage": 0.9397534770285413,
+   "noCandidateRows": 0.021026959330301232,
+   "nextMove": {
+    "nearest": {
+     "n": 45513,
+     "top1": 0.29481686551095293,
+     "top3": 0.6621185155889526,
+     "actionTypeAccuracy": 0.6655461077054907,
+     "meanReciprocalRank": 0.5063782855080797,
+     "byActualKind": {
+      "reveal": {
+       "n": 9397,
+       "top1": 0.1731403639459402,
+       "top3": 0.4836649994679153
+      },
+      "flag": {
+       "n": 17518,
+       "top1": 0.25893366822696656,
+       "top3": 0.6018951935152415
+      },
+      "chord": {
+       "n": 17911,
+       "top1": 0.4050583440343923,
+       "top3": 0.8400424320250126
+      },
+      "unflag": {
+       "n": 687,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byActualTier": {
+      "counting": {
+       "n": 37098,
+       "top1": 0.3146800366596582,
+       "top3": 0.7097956763167825
+      },
+      "overlap": {
+       "n": 5486,
+       "top1": 0.2952971199416697,
+       "top3": 0.6642362376959533
+      },
+      "coupled": {
+       "n": 187,
+       "top1": 0.6631016042780749,
+       "top3": 0.8502673796791443
+      },
+      "guess": {
+       "n": 2055,
+       "top1": 0.0,
+       "top3": 0.0
+      },
+      "unflag": {
+       "n": 687,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byRegime": {
+      "fresh": {
+       "n": 11329,
+       "top1": 0.451496160296584,
+       "top3": 0.9405066643128255
+      },
+      "queued": {
+       "n": 11506,
+       "top1": 0.3015817834173475,
+       "top3": 0.7179732313575525
+      },
+      "deferred": {
+       "n": 9047,
+       "top1": 0.2446114734166022,
+       "top3": 0.6077152647286393
+      },
+      "jump": {
+       "n": 4340,
+       "top1": 0.1488479262672811,
+       "top3": 0.35737327188940093
+      },
+      "detour": {
+       "n": 1146,
+       "top1": 0.15008726003490402,
+       "top3": 0.3481675392670157
+      },
+      "post-noop": {
+       "n": 6214,
+       "top1": 0.28999034438364985,
+       "top3": 0.6068554876086257
+      },
+      "unproven": {
+       "n": 1931,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     }
+    },
+    "logit": {
+     "n": 45513,
+     "top1": 0.5036582954320743,
+     "top3": 0.8224683057587941,
+     "actionTypeAccuracy": 0.7326478149100257,
+     "meanReciprocalRank": 0.6698767304654094,
+     "byActualKind": {
+      "reveal": {
+       "n": 9397,
+       "top1": 0.2439076300947111,
+       "top3": 0.5537937639672236
+      },
+      "flag": {
+       "n": 17518,
+       "top1": 0.5351067473455874,
+       "top3": 0.8680214636374015
+      },
+      "chord": {
+       "n": 17911,
+       "top1": 0.6284964546926469,
+       "top3": 0.9504215286695327
+      },
+      "unflag": {
+       "n": 687,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byActualTier": {
+      "counting": {
+       "n": 37098,
+       "top1": 0.5538034395385196,
+       "top3": 0.8899940697611731
+      },
+      "overlap": {
+       "n": 5486,
+       "top1": 0.4132336857455341,
+       "top3": 0.7763397739701057
+      },
+      "coupled": {
+       "n": 187,
+       "top1": 0.5935828877005348,
+       "top3": 0.839572192513369
+      },
+      "guess": {
+       "n": 2055,
+       "top1": 0.0,
+       "top3": 0.0
+      },
+      "unflag": {
+       "n": 687,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byRegime": {
+      "fresh": {
+       "n": 11329,
+       "top1": 0.6443640215376467,
+       "top3": 0.9533939447435784
+      },
+      "queued": {
+       "n": 11506,
+       "top1": 0.5896923344342082,
+       "top3": 0.9448114027463932
+      },
+      "deferred": {
+       "n": 9047,
+       "top1": 0.5485796396595557,
+       "top3": 0.9173206587819167
+      },
+      "jump": {
+       "n": 4340,
+       "top1": 0.19838709677419356,
+       "top3": 0.502073732718894
+      },
+      "detour": {
+       "n": 1146,
+       "top1": 0.17452006980802792,
+       "top3": 0.4048865619546248
+      },
+      "post-noop": {
+       "n": 6214,
+       "top1": 0.45284840682330224,
+       "top3": 0.7755069198583843
+      },
+      "unproven": {
+       "n": 1931,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     }
+    }
+   },
+   "logitWeights": [
+    {
+     "feature": "log(1+euclidean distance)",
+     "weight": -3.4213848531604487
+    },
+    {
+     "feature": "chord at distance 0",
+     "weight": -1.3006993426882387
+    },
+    {
+     "feature": "reveal deducible for 0 moves",
+     "weight": -1.1977497615214352
+    },
+    {
+     "feature": "flag at distance 2",
+     "weight": 1.0072469974772988
+    },
+    {
+     "feature": "chord at distance 1",
+     "weight": 1.0053624551178255
+    },
+    {
+     "feature": "reveal also reachable by a ready chord",
+     "weight": -0.9706119445681903
+    },
+    {
+     "feature": "flag deducible for 0 moves",
+     "weight": -0.93394694876005
+    },
+    {
+     "feature": "chord at distance 2",
+     "weight": 0.8923123429062191
+    },
+    {
+     "feature": "flag at distance 1",
+     "weight": 0.8027746377558503
+    },
+    {
+     "feature": "flag at distance 8+",
+     "weight": -0.7497629847551653
+    },
+    {
+     "feature": "reveal -> flag",
+     "weight": -0.7398165986543022
+    },
+    {
+     "feature": "chord deducible for 1 moves",
+     "weight": 0.7244645038961401
+    },
+    {
+     "feature": "flag -> reveal",
+     "weight": -0.7060956697258367
+    },
+    {
+     "feature": "flag at distance 0",
+     "weight": -0.7026787133182738
+    },
+    {
+     "feature": "reveal at distance 5-7",
+     "weight": -0.663421968096475
+    },
+    {
+     "feature": "chord -> flag",
+     "weight": 0.614221747800796
+    },
+    {
+     "feature": "chord -> reveal",
+     "weight": -0.5729249133231044
+    },
+    {
+     "feature": "reveal -> reveal",
+     "weight": 0.5127991952625567
+    },
+    {
+     "feature": "reveal at distance 8+",
+     "weight": -0.5086274671981392
+    },
+    {
+     "feature": "chord opens log(1+cells)",
+     "weight": 0.48322964807101054
+    },
+    {
+     "feature": "chord deducible for 2-3 moves",
+     "weight": 0.46697697904887964
+    },
+    {
+     "feature": "reveal deducible for 2-3 moves",
+     "weight": 0.446603510307783
+    },
+    {
+     "feature": "flag at distance 5-7",
+     "weight": -0.4184235746722817
+    },
+    {
+     "feature": "flag deducible for 2-3 moves",
+     "weight": 0.416669319278086
+    },
+    {
+     "feature": "chord at distance 3-4",
+     "weight": 0.38746633232271466
+    },
+    {
+     "feature": "flag -> flag",
+     "weight": 0.37649648636064864
+    },
+    {
+     "feature": "flag deducible for 4-9 moves",
+     "weight": 0.34946607484667336
+    },
+    {
+     "feature": "flag -> chord",
+     "weight": 0.3295991833657305
+    },
+    {
+     "feature": "right of previous",
+     "weight": -0.30899825721794016
+    },
+    {
+     "feature": "reveal at distance 2",
+     "weight": 0.293243494311162
+    },
+    {
+     "feature": "reveal at distance 1",
+     "weight": -0.2921264390895208
+    },
+    {
+     "feature": "chord deducible for 0 moves",
+     "weight": -0.289624741083251
+    },
+    {
+     "feature": "reveal deducible for 10+ moves",
+     "weight": -0.2886000365837926
+    },
+    {
+     "feature": "proof level mineTotal",
+     "weight": -0.283831397417642
+    },
+    {
+     "feature": "proof level allNumbers",
+     "weight": -0.27346011707404
+    },
+    {
+     "feature": "unflag -> chord",
+     "weight": 0.2720553904279784
+    },
+    {
+     "feature": "flag at distance 3-4",
+     "weight": 0.2568082867200187
+    },
+    {
+     "feature": "flag deducible for 10+ moves",
+     "weight": 0.2512629647990545
+    },
+    {
+     "feature": "reveal at distance 3-4",
+     "weight": 0.2401264878719956
+    },
+    {
+     "feature": "reveal -> chord",
+     "weight": 0.2270174033911536
+    },
+    {
+     "feature": "unflag -> reveal",
+     "weight": -0.21711840412827996
+    },
+    {
+     "feature": "chord deducible for 10+ moves",
+     "weight": -0.21293154745255785
+    },
+    {
+     "feature": "proof level overlap",
+     "weight": -0.20273661353911496
+    },
+    {
+     "feature": "flag completes a number",
+     "weight": 0.17600652564224512
+    },
+    {
+     "feature": "chord at distance 8+",
+     "weight": -0.15806119360072002
+    },
+    {
+     "feature": "below previous",
+     "weight": -0.14647464089379975
+    },
+    {
+     "feature": "flag deducible for 1 moves",
+     "weight": 0.1125132390427756
+    },
+    {
+     "feature": "chord deducible for 4-9 moves",
+     "weight": 0.09848994829861821
+    },
+    {
+     "feature": "above previous",
+     "weight": -0.07655922968427355
+    },
+    {
+     "feature": "on board edge",
+     "weight": -0.06557112500407433
+    },
+    {
+     "feature": "unflag -> flag",
+     "weight": -0.05493698629970458
+    },
+    {
+     "feature": "reveal at distance 0",
+     "weight": -0.05253389971327858
+    },
+    {
+     "feature": "chord -> chord",
+     "weight": -0.04129683447647999
+    },
+    {
+     "feature": "reveal deducible for 4-9 moves",
+     "weight": 0.04108980868467619
+    },
+    {
+     "feature": "chord at distance 5-7",
+     "weight": -0.039005451350627926
+    },
+    {
+     "feature": "reveal deducible for 1 moves",
+     "weight": 0.01531668719875271
+    },
+    {
+     "feature": "left of previous",
+     "weight": -0.0038916115808786834
+    }
+   ],
+   "timing": {
+    "excludedGapRows": 0.00017577395469426318,
+    "median": {
+     "n": 45505,
+     "maeMs": 213.68774859905506,
+     "medianAbsErrorMs": 90.0,
+     "medianAbsLog2Ratio": 0.511500338780135,
+     "trainMedianMs": 282.0
+    },
+    "prefix": {
+     "n": 45505,
+     "maeMs": 173.56486073864232,
+     "medianAbsErrorMs": 87.64006334304975,
+     "medianAbsLog2Ratio": 0.42227510709800975,
+     "byRegime": {
+      "fresh": {
+       "n": 11329,
+       "maeMs": 89.33083301883124,
+       "medianAbsErrorMs": 59.11876707632456,
+       "medianAbsLog2Ratio": 0.3575178794592267,
+       "actualMedianMs": 221.0,
+       "predictedMedianMs": 260.742873437622
+      },
+      "queued": {
+       "n": 11506,
+       "maeMs": 110.06207195911568,
+       "medianAbsErrorMs": 90.12999654024586,
+       "medianAbsLog2Ratio": 0.478869175572463,
+       "actualMedianMs": 241.0,
+       "predictedMedianMs": 303.94042491680415
+      },
+      "deferred": {
+       "n": 9047,
+       "maeMs": 109.91670380308723,
+       "medianAbsErrorMs": 67.98028373933337,
+       "medianAbsLog2Ratio": 0.35348191677374446,
+       "actualMedianMs": 282.0,
+       "predictedMedianMs": 300.1822175195163
+      },
+      "jump": {
+       "n": 4333,
+       "maeMs": 253.6189555305682,
+       "medianAbsErrorMs": 158.29000758980567,
+       "medianAbsLog2Ratio": 0.628271778593602,
+       "actualMedianMs": 453.0,
+       "predictedMedianMs": 299.80522774857394
+      },
+      "detour": {
+       "n": 1146,
+       "maeMs": 1381.8862413579152,
+       "medianAbsErrorMs": 916.7097728921844,
+       "medianAbsLog2Ratio": 1.937989306422275,
+       "actualMedianMs": 1242.0,
+       "predictedMedianMs": 336.56156059140824
+      },
+      "post-noop": {
+       "n": 6214,
+       "maeMs": 269.0013394077741,
+       "medianAbsErrorMs": 174.8922372709253,
+       "medianAbsLog2Ratio": 0.3686820247821109,
+       "actualMedianMs": 673.0,
+       "predictedMedianMs": 715.8592919127342
+      },
+      "unproven": {
+       "n": 1930,
+       "maeMs": 140.4676017530739,
+       "medianAbsErrorMs": 96.72482531318059,
+       "medianAbsLog2Ratio": 0.4599456264599555,
+       "actualMedianMs": 283.5,
+       "predictedMedianMs": 326.4848923158463
+      }
+     },
+     "coefficientsLogMs": {
+      "intercept": 5.034799455109113,
+      "previous reveal": 0.1729372239730661,
+      "previous flag": -0.17880964689440004,
+      "previous chord": 0.08623051415568589,
+      "previous unflag": -0.08035809076202603,
+      "previous move: first after opening": -0.27961373824563707,
+      "previous opened 2-5 cells": -0.0018068977897150586,
+      "previous opened 6+ cells": 0.11374378292248294,
+      "log previous gap": 0.12714876280733703,
+      "no previous gap": 1.0410845291821422,
+      "log(1+proven candidates)": -0.030824641878264347,
+      "no proven move available": 0.08927258728275843,
+      "no-op click before this move": 0.8455037114029822,
+      "5 or fewer safe cells left": 0.16960305583536356
+     }
+    },
+    "given_move": {
+     "n": 45505,
+     "maeMs": 144.16072457395424,
+     "medianAbsErrorMs": 64.01499222776016,
+     "medianAbsLog2Ratio": 0.31147790937284064,
+     "byRegime": {
+      "fresh": {
+       "n": 11329,
+       "maeMs": 70.10431123375685,
+       "medianAbsErrorMs": 35.31636851543536,
+       "medianAbsLog2Ratio": 0.2256317774167501,
+       "actualMedianMs": 221.0,
+       "predictedMedianMs": 225.4144435177438
+      },
+      "queued": {
+       "n": 11506,
+       "maeMs": 85.4492045775242,
+       "medianAbsErrorMs": 53.68591307822206,
+       "medianAbsLog2Ratio": 0.3076376914827333,
+       "actualMedianMs": 241.0,
+       "predictedMedianMs": 265.10105161316494
+      },
+      "deferred": {
+       "n": 9047,
+       "maeMs": 103.35971170448185,
+       "medianAbsErrorMs": 65.24965759264083,
+       "medianAbsLog2Ratio": 0.33804455422995205,
+       "actualMedianMs": 282.0,
+       "predictedMedianMs": 319.3759489998351
+      },
+      "jump": {
+       "n": 4333,
+       "maeMs": 194.5167694018693,
+       "medianAbsErrorMs": 129.66411749736096,
+       "medianAbsLog2Ratio": 0.40540265472264014,
+       "actualMedianMs": 453.0,
+       "predictedMedianMs": 483.3014746706219
+      },
+      "detour": {
+       "n": 1146,
+       "maeMs": 1087.9219605482897,
+       "medianAbsErrorMs": 618.5377381940318,
+       "medianAbsLog2Ratio": 1.0562523249353932,
+       "actualMedianMs": 1242.0,
+       "predictedMedianMs": 629.4543917951416
+      },
+      "post-noop": {
+       "n": 6214,
+       "maeMs": 244.1917962346064,
+       "medianAbsErrorMs": 158.58902340811713,
+       "medianAbsLog2Ratio": 0.3342885998039853,
+       "actualMedianMs": 673.0,
+       "predictedMedianMs": 700.8141566872662
+      },
+      "unproven": {
+       "n": 1930,
+       "maeMs": 124.63244544177844,
+       "medianAbsErrorMs": 78.81323304214783,
+       "medianAbsLog2Ratio": 0.390829803921791,
+       "actualMedianMs": 283.5,
+       "predictedMedianMs": 330.81323304214783
+      }
+     },
+     "coefficientsLogMs": {
+      "intercept": 5.115641847121737,
+      "previous reveal": 0.10207121495810903,
+      "previous flag": -0.08237589435577453,
+      "previous chord": 0.03278506953637593,
+      "previous unflag": -0.05248039492443771,
+      "previous move: first after opening": -0.31210995777870276,
+      "previous opened 2-5 cells": 0.05119857747839416,
+      "previous opened 6+ cells": 0.04098398156027035,
+      "log previous gap": 0.08765002612969655,
+      "no previous gap": 0.8020559271400044,
+      "log(1+proven candidates)": 0.02530871614964241,
+      "no proven move available": 0.07738829088843681,
+      "no-op click before this move": 0.6676365126986714,
+      "5 or fewer safe cells left": 0.14661346490508415,
+      "move flag -> reveal": 0.10996332273980255,
+      "move chord -> reveal": 0.1146771964734656,
+      "move unflag -> reveal": -0.1829013170269641,
+      "move reveal -> flag": 0.12248474522094163,
+      "move flag -> flag": 0.02036363865440507,
+      "move chord -> flag": 0.03916023841986194,
+      "move unflag -> flag": 0.22479207005824922,
+      "move reveal -> chord": -0.0053487683807973765,
+      "move flag -> chord": -0.15363211991290565,
+      "move chord -> chord": -0.09927647532756097,
+      "move unflag -> chord": -0.015131382914291551,
+      "move reveal -> unflag": 0.14274356744325867,
+      "move flag -> unflag": -0.05907073670947578,
+      "move chord -> unflag": -0.02177589338744624,
+      "move unflag -> unflag": -0.07923976508843204,
+      "move distance 1": -0.0922874018466689,
+      "move distance 2": 0.18068426874336405,
+      "move distance 3-4": 0.49892449675163314,
+      "move distance 5-7": 0.9596479261828642,
+      "move distance 8+": 1.371287245472485,
+      "move deducible for 1 moves": -0.16636452349820594,
+      "move deducible for 2-3 moves": -0.19269471777506858,
+      "move deducible for 4-9 moves": -0.12568543040244703,
+      "move deducible for 10+ moves": -0.08215725903043261,
+      "move tier overlap": 0.09436558346195809,
+      "move tier coupled": 0.45294329583706994,
+      "move tier guess": 0.10879404501690161,
+      "move tier unflag": -0.017342827729746352
+     }
+    }
+   }
+  },
+  "9x9/10@standard": {
+   "games": {
+    "train": 903,
+    "test": 226
+   },
+   "rows": {
+    "train": 14962,
+    "test": 3712
+   },
+   "coverage": 0.9148706896551724,
+   "noCandidateRows": 0.03933189655172414,
+   "nextMove": {
+    "nearest": {
+     "n": 3712,
+     "top1": 0.26589439655172414,
+     "top3": 0.6430495689655172,
+     "actionTypeAccuracy": 0.6592133620689655,
+     "meanReciprocalRank": 0.4824324474869265,
+     "byActualKind": {
+      "reveal": {
+       "n": 1037,
+       "top1": 0.11764705882352941,
+       "top3": 0.4513018322082932
+      },
+      "flag": {
+       "n": 1254,
+       "top1": 0.30303030303030304,
+       "top3": 0.6419457735247209
+      },
+      "chord": {
+       "n": 1367,
+       "top1": 0.3547915142648135,
+       "top3": 0.8149231894659839
+      },
+      "unflag": {
+       "n": 54,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byActualTier": {
+      "counting": {
+       "n": 2948,
+       "top1": 0.29850746268656714,
+       "top3": 0.7082767978290366
+      },
+      "overlap": {
+       "n": 428,
+       "top1": 0.23130841121495327,
+       "top3": 0.6682242990654206
+      },
+      "coupled": {
+       "n": 20,
+       "top1": 0.4,
+       "top3": 0.65
+      },
+      "guess": {
+       "n": 262,
+       "top1": 0.0,
+       "top3": 0.0
+      },
+      "unflag": {
+       "n": 54,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byRegime": {
+      "fresh": {
+       "n": 1020,
+       "top1": 0.4,
+       "top3": 0.8921568627450981
+      },
+      "queued": {
+       "n": 943,
+       "top1": 0.2523860021208908,
+       "top3": 0.6776246023329798
+      },
+      "deferred": {
+       "n": 564,
+       "top1": 0.25,
+       "top3": 0.6382978723404256
+      },
+      "jump": {
+       "n": 421,
+       "top1": 0.14489311163895488,
+       "top3": 0.41092636579572445
+      },
+      "detour": {
+       "n": 81,
+       "top1": 0.07407407407407407,
+       "top3": 0.345679012345679
+      },
+      "post-noop": {
+       "n": 439,
+       "top1": 0.30296127562642367,
+       "top3": 0.6309794988610479
+      },
+      "unproven": {
+       "n": 244,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     }
+    },
+    "logit": {
+     "n": 3712,
+     "top1": 0.4854525862068966,
+     "top3": 0.7947198275862069,
+     "actionTypeAccuracy": 0.7330280172413793,
+     "meanReciprocalRank": 0.645962636461852,
+     "byActualKind": {
+      "reveal": {
+       "n": 1037,
+       "top1": 0.33365477338476374,
+       "top3": 0.6084860173577628
+      },
+      "flag": {
+       "n": 1254,
+       "top1": 0.47607655502392343,
+       "top3": 0.8125996810207337
+      },
+      "chord": {
+       "n": 1367,
+       "top1": 0.6283833211411851,
+       "top3": 0.9509875640087784
+      },
+      "unflag": {
+       "n": 54,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byActualTier": {
+      "counting": {
+       "n": 2948,
+       "top1": 0.5359565807327001,
+       "top3": 0.8734735413839891
+      },
+      "overlap": {
+       "n": 428,
+       "top1": 0.49065420560747663,
+       "top3": 0.8411214953271028
+      },
+      "coupled": {
+       "n": 20,
+       "top1": 0.6,
+       "top3": 0.75
+      },
+      "guess": {
+       "n": 262,
+       "top1": 0.0,
+       "top3": 0.0
+      },
+      "unflag": {
+       "n": 54,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     },
+     "byRegime": {
+      "fresh": {
+       "n": 1020,
+       "top1": 0.634313725490196,
+       "top3": 0.957843137254902
+      },
+      "queued": {
+       "n": 943,
+       "top1": 0.6055143160127253,
+       "top3": 0.9236479321314952
+      },
+      "deferred": {
+       "n": 564,
+       "top1": 0.5088652482269503,
+       "top3": 0.8953900709219859
+      },
+      "jump": {
+       "n": 421,
+       "top1": 0.21377672209026127,
+       "top3": 0.5439429928741093
+      },
+      "detour": {
+       "n": 81,
+       "top1": 0.20987654320987653,
+       "top3": 0.4691358024691358
+      },
+      "post-noop": {
+       "n": 439,
+       "top1": 0.4328018223234624,
+       "top3": 0.7517084282460137
+      },
+      "unproven": {
+       "n": 244,
+       "top1": 0.0,
+       "top3": 0.0
+      }
+     }
+    }
+   },
+   "logitWeights": [
+    {
+     "feature": "log(1+euclidean distance)",
+     "weight": -2.707611927203935
+    },
+    {
+     "feature": "proof level mineTotal",
+     "weight": -1.9543502535225372
+    },
+    {
+     "feature": "reveal deducible for 0 moves",
+     "weight": -1.6787861249078926
+    },
+    {
+     "feature": "reveal -> flag",
+     "weight": -1.6369510589124836
+    },
+    {
+     "feature": "reveal -> reveal",
+     "weight": 1.4015387754157782
+    },
+    {
+     "feature": "chord opens log(1+cells)",
+     "weight": 1.3804410674611998
+    },
+    {
+     "feature": "flag completes a number",
+     "weight": 0.9500333905885494
+    },
+    {
+     "feature": "flag -> reveal",
+     "weight": -0.8893131868736797
+    },
+    {
+     "feature": "flag -> flag",
+     "weight": 0.8633668542071609
+    },
+    {
+     "feature": "chord at distance 1",
+     "weight": 0.8589387950607347
+    },
+    {
+     "feature": "chord at distance 0",
+     "weight": -0.8467497490990361
+    },
+    {
+     "feature": "chord deducible for 1 moves",
+     "weight": 0.7021200286751964
+    },
+    {
+     "feature": "flag at distance 2",
+     "weight": 0.6988783378757949
+    },
+    {
+     "feature": "chord at distance 2",
+     "weight": 0.6356841052860387
+    },
+    {
+     "feature": "reveal also reachable by a ready chord",
+     "weight": -0.6287521401538602
+    },
+    {
+     "feature": "flag at distance 5-7",
+     "weight": -0.6247508299267458
+    },
+    {
+     "feature": "reveal deducible for 10+ moves",
+     "weight": 0.5854993848415843
+    },
+    {
+     "feature": "reveal deducible for 2-3 moves",
+     "weight": 0.516515055164633
+    },
+    {
+     "feature": "reveal at distance 5-7",
+     "weight": -0.5149888493049195
+    },
+    {
+     "feature": "reveal deducible for 4-9 moves",
+     "weight": 0.4863863609933757
+    },
+    {
+     "feature": "proof level overlap",
+     "weight": -0.4670667595988941
+    },
+    {
+     "feature": "chord -> flag",
+     "weight": 0.44723285191092366
+    },
+    {
+     "feature": "chord deducible for 0 moves",
+     "weight": -0.37126200553716465
+    },
+    {
+     "feature": "flag at distance 8+",
+     "weight": -0.36514762136882595
+    },
+    {
+     "feature": "flag at distance 1",
+     "weight": 0.3516877452231951
+    },
+    {
+     "feature": "chord deducible for 10+ moves",
+     "weight": -0.3487311191382928
+    },
+    {
+     "feature": "chord deducible for 2-3 moves",
+     "weight": 0.3077307973868981
+    },
+    {
+     "feature": "chord at distance 5-7",
+     "weight": -0.2949393387680926
+    },
+    {
+     "feature": "flag at distance 0",
+     "weight": -0.28322694650063013
+    },
+    {
+     "feature": "unflag -> reveal",
+     "weight": -0.2794349329660749
+    },
+    {
+     "feature": "right of previous",
+     "weight": -0.2632206673960108
+    },
+    {
+     "feature": "reveal at distance 1",
+     "weight": 0.26236401207869575
+    },
+    {
+     "feature": "flag deducible for 2-3 moves",
+     "weight": 0.2548712923047496
+    },
+    {
+     "feature": "chord at distance 3-4",
+     "weight": -0.2374746084013977
+    },
+    {
+     "feature": "reveal -> chord",
+     "weight": 0.23541228349684884
+    },
+    {
+     "feature": "below previous",
+     "weight": -0.23537026695476274
+    },
+    {
+     "feature": "reveal at distance 2",
+     "weight": 0.23522294810882965
+    },
+    {
+     "feature": "chord -> reveal",
+     "weight": -0.22863562333061807
+    },
+    {
+     "feature": "unflag -> flag",
+     "weight": 0.21958894603774268
+    },
+    {
+     "feature": "on board edge",
+     "weight": -0.21945300150159475
+    },
+    {
+     "feature": "chord -> chord",
+     "weight": -0.21859722858032976
+    },
+    {
+     "feature": "reveal at distance 8+",
+     "weight": 0.21518516654362213
+    },
+    {
+     "feature": "proof level allNumbers",
+     "weight": -0.20753823328773216
+    },
+    {
+     "feature": "flag deducible for 10+ moves",
+     "weight": -0.20748552943673787
+    },
+    {
+     "feature": "above previous",
+     "weight": -0.20358713234358744
+    },
+    {
+     "feature": "flag deducible for 0 moves",
+     "weight": -0.1972392728652217
+    },
+    {
+     "feature": "reveal at distance 3-4",
+     "weight": -0.18772653349059054
+    },
+    {
+     "feature": "chord deducible for 4-9 moves",
+     "weight": -0.18725032687525944
+    },
+    {
+     "feature": "flag at distance 3-4",
+     "weight": 0.11579690794059845
+    },
+    {
+     "feature": "reveal deducible for 1 moves",
+     "weight": 0.09454035615355548
+    },
+    {
+     "feature": "left of previous",
+     "weight": -0.0853919293898102
+    },
+    {
+     "feature": "unflag -> chord",
+     "weight": 0.059845986928332894
+    },
+    {
+     "feature": "flag deducible for 1 moves",
+     "weight": 0.05132494597648901
+    },
+    {
+     "feature": "flag -> chord",
+     "weight": 0.025946332666512667
+    },
+    {
+     "feature": "chord at distance 8+",
+     "weight": -0.012851829566854527
+    },
+    {
+     "feature": "flag deducible for 4-9 moves",
+     "weight": -0.008233842735837228
+    },
+    {
+     "feature": "reveal at distance 0",
+     "weight": -0.0059017116904277415
+    }
+   ],
+   "timing": {
+    "excludedGapRows": 0.0,
+    "median": {
+     "n": 3712,
+     "maeMs": 164.95554956896552,
+     "medianAbsErrorMs": 99.0,
+     "medianAbsLog2Ratio": 0.5316130761282224,
+     "trainMedianMs": 292.0
+    },
+    "prefix": {
+     "n": 3712,
+     "maeMs": 124.58150554402256,
+     "medianAbsErrorMs": 79.41949013767426,
+     "medianAbsLog2Ratio": 0.37992673772083035,
+     "byRegime": {
+      "fresh": {
+       "n": 1020,
+       "maeMs": 73.07213800633667,
+       "medianAbsErrorMs": 53.75059580634971,
+       "medianAbsLog2Ratio": 0.31674384202688644,
+       "actualMedianMs": 213.0,
+       "predictedMedianMs": 261.2487380974981
+      },
+      "queued": {
+       "n": 943,
+       "maeMs": 91.17813959999802,
+       "medianAbsErrorMs": 75.1710974986994,
+       "medianAbsLog2Ratio": 0.4121013918212659,
+       "actualMedianMs": 242.0,
+       "predictedMedianMs": 293.9828144832307
+      },
+      "deferred": {
+       "n": 564,
+       "maeMs": 99.62067702118034,
+       "medianAbsErrorMs": 67.3081680081086,
+       "medianAbsLog2Ratio": 0.3587050728682661,
+       "actualMedianMs": 282.0,
+       "predictedMedianMs": 295.56614176507605
+      },
+      "jump": {
+       "n": 421,
+       "maeMs": 201.64281924543687,
+       "medianAbsErrorMs": 140.0077759108949,
+       "medianAbsLog2Ratio": 0.543158005883517,
+       "actualMedianMs": 492.0,
+       "predictedMedianMs": 317.8462428436624
+      },
+      "detour": {
+       "n": 81,
+       "maeMs": 561.3034859668368,
+       "medianAbsErrorMs": 461.9813188454988,
+       "medianAbsLog2Ratio": 1.1979679863932522,
+       "actualMedianMs": 876.0,
+       "predictedMedianMs": 336.50614749740515
+      },
+      "post-noop": {
+       "n": 439,
+       "maeMs": 183.85235217963788,
+       "medianAbsErrorMs": 134.55503471833958,
+       "medianAbsLog2Ratio": 0.31313900015855956,
+       "actualMedianMs": 634.0,
+       "predictedMedianMs": 607.5093696129543
+      },
+      "unproven": {
+       "n": 244,
+       "maeMs": 142.12101826926576,
+       "medianAbsErrorMs": 97.60071879499137,
+       "medianAbsLog2Ratio": 0.44986868454967355,
+       "actualMedianMs": 302.0,
+       "predictedMedianMs": 307.5842899452252
+      }
+     },
+     "coefficientsLogMs": {
+      "intercept": 4.9127039223442726,
+      "previous reveal": 0.2240662173245284,
+      "previous flag": -0.144942126339651,
+      "previous chord": 0.06068636143837174,
+      "previous unflag": -0.13981045226424385,
+      "previous move: first after opening": -0.22720464868434367,
+      "previous opened 2-5 cells": 0.09018899055584716,
+      "previous opened 6+ cells": 0.2934482612068896,
+      "log previous gap": 0.11166784007137254,
+      "no previous gap": 1.3901562702953218,
+      "log(1+proven candidates)": 0.008888578546947662,
+      "no proven move available": -0.1273540275446287,
+      "no-op click before this move": 0.6818616738736172,
+      "5 or fewer safe cells left": 0.1424708726639258
+     }
+    },
+    "given_move": {
+     "n": 3712,
+     "maeMs": 103.00961004208098,
+     "medianAbsErrorMs": 60.2752901582069,
+     "medianAbsLog2Ratio": 0.29213917791897653,
+     "byRegime": {
+      "fresh": {
+       "n": 1020,
+       "maeMs": 57.328988918158295,
+       "medianAbsErrorMs": 35.33522606626907,
+       "medianAbsLog2Ratio": 0.2207700857112207,
+       "actualMedianMs": 213.0,
+       "predictedMedianMs": 223.72610818119153
+      },
+      "queued": {
+       "n": 943,
+       "maeMs": 72.9803413949836,
+       "medianAbsErrorMs": 47.81851514225991,
+       "medianAbsLog2Ratio": 0.28208013035909546,
+       "actualMedianMs": 242.0,
+       "predictedMedianMs": 257.8564797913679
+      },
+      "deferred": {
+       "n": 564,
+       "maeMs": 95.03868437618056,
+       "medianAbsErrorMs": 70.38643103244021,
+       "medianAbsLog2Ratio": 0.3601834871561569,
+       "actualMedianMs": 282.0,
+       "predictedMedianMs": 312.2649394012821
+      },
+      "jump": {
+       "n": 421,
+       "maeMs": 155.63767666235097,
+       "medianAbsErrorMs": 120.92326849369363,
+       "medianAbsLog2Ratio": 0.3672358879239291,
+       "actualMedianMs": 492.0,
+       "predictedMedianMs": 517.4356167548341
+      },
+      "detour": {
+       "n": 81,
+       "maeMs": 358.00540561802944,
+       "medianAbsErrorMs": 231.22980921704635,
+       "medianAbsLog2Ratio": 0.5721080045889347,
+       "actualMedianMs": 876.0,
+       "predictedMedianMs": 611.3154309094873
+      },
+      "post-noop": {
+       "n": 439,
+       "maeMs": 182.06972808559075,
+       "medianAbsErrorMs": 132.55338497631521,
+       "medianAbsLog2Ratio": 0.3061299029297223,
+       "actualMedianMs": 634.0,
+       "predictedMedianMs": 624.3977007030751
+      },
+      "unproven": {
+       "n": 244,
+       "maeMs": 110.75128482198068,
+       "medianAbsErrorMs": 70.57646173395113,
+       "medianAbsLog2Ratio": 0.3394946093587313,
+       "actualMedianMs": 302.0,
+       "predictedMedianMs": 357.1283737080053
+      }
+     },
+     "coefficientsLogMs": {
+      "intercept": 5.153879663398872,
+      "previous reveal": 0.17253520104500453,
+      "previous flag": -0.09317942828829358,
+      "previous chord": 0.0032138972831079623,
+      "previous unflag": -0.0825696698828682,
+      "previous move: first after opening": -0.5011734451413175,
+      "previous opened 2-5 cells": 0.09906426684343866,
+      "previous opened 6+ cells": 0.11038163511768727,
+      "log previous gap": 0.07553177943021679,
+      "no previous gap": 1.1214963598753542,
+      "log(1+proven candidates)": 0.054655617609597563,
+      "no proven move available": 0.0786152726364305,
+      "no-op click before this move": 0.568932925479875,
+      "5 or fewer safe cells left": 0.08254205610825502,
+      "move flag -> reveal": 0.2725099992765544,
+      "move chord -> reveal": 0.08835952388601376,
+      "move unflag -> reveal": -0.2230413341120172,
+      "move reveal -> flag": -0.013296904103371187,
+      "move flag -> flag": 0.04073660505060846,
+      "move chord -> flag": 0.022785310721904813,
+      "move unflag -> flag": 0.13792031285350842,
+      "move reveal -> chord": -0.143573575341633,
+      "move flag -> chord": -0.18084775015743237,
+      "move chord -> chord": -0.17694499853765097,
+      "move unflag -> chord": 0.010222896257444042,
+      "move reveal -> unflag": 0.31534001781646376,
+      "move flag -> unflag": -0.22557828246586445,
+      "move chord -> unflag": 0.06901406121832165,
+      "move unflag -> unflag": -0.007671544881774611,
+      "move distance 1": -0.11544388170850653,
+      "move distance 2": 0.16640156226564315,
+      "move distance 3-4": 0.45287621497821223,
+      "move distance 5-7": 0.7302225534364297,
+      "move distance 8+": 0.8224402849225778,
+      "move deducible for 1 moves": -0.1946710368300685,
+      "move deducible for 2-3 moves": -0.22943972868060447,
+      "move deducible for 4-9 moves": -0.14035657225620168,
+      "move deducible for 10+ moves": -0.12770038527757946,
+      "move tier overlap": 0.03896439152992537,
+      "move tier coupled": 0.29446344233699284,
+      "move tier guess": -0.03181386274476305,
+      "move tier unflag": 0.15110425168708083
+     }
+    }
+   }
+  }
+ }
+}

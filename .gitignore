@@ -1,5 +1,6 @@
 analysis/biometrics/.venv/
 analysis/switch-cost/.venv/
+analysis/mentation_eval/.venv/
 __pycache__/
 # editor swap files
 *.kate-swp
@@ -10,3 +11,5 @@ __pycache__/
 /analysis/history/out/
 # which machine runs the latency check; each machine names itself
 /tests/latency-machine.txt
+# personal data extracted from the browser profile for the mentation harness
+/analysis/mentation_eval/data/

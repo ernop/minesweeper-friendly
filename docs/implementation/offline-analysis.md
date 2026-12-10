@@ -46,3 +46,13 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   switch cost line under game data ([Switch cost line](../product/game-data.md#historical-tracking-and-button-switch-cost)):
   the study's model P1 over transitions as `switch-cost.js` emits them.
   `tests/switch-cost-reference.json` is its output on the synthetic fixture.
+- `analysis/mentation_eval/` (Node + Python venv; see its NOTES.md) is the
+  held-out next-move and press-to-press timing evaluation harness:
+  `extract_idb.py` reads the game's IndexedDB read-only from a Firefox
+  profile into export-shaped files, `build-steps.js` replays every traced
+  Standard game with `TrainingCore.replay` + `GuardianAngel.proveLevels`
+  into per-move candidate rows (deducible-since age, proof level, mind-map
+  technique and pointer annotations), and `evaluate.py` fits and scores
+  next-move and timing models on a chronological per-size split.
+  `tests/mentation-eval-test.js` holds the row builder's known answers.
+  Results: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md).

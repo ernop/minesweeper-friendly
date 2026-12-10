@@ -2,6 +2,14 @@
 
 Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 
+- `reference/mentation-eval-2026-12-09.md` — first held-out baseline for
+  next-move (cell + action) and press-to-press timing prediction over `6,770`
+  traced Standard games (`357,370` moves, latest 20% of games held out per
+  size): conditional-logit chooser `~50%` top-1 / `82%` top-3 vs `28–30%` /
+  `66%` nearest-proven-move, `92–95%` top-3 inside local chunks but weak on
+  jumps and detours; timing `MedAE 60–64 ms` given the move; interpretable
+  weights for distance, deducible-since age, and transitions. Harness:
+  `analysis/mentation_eval/`.
 - `reference/mentation-model-2026-11-26.md` — empirical cognitive-mentation
   study across `140` Ernest Expert wins, `111` late Expert losses, `240`
   Beg/Int/Exp wins, and `175` stratified pro replays (`1.6` to `5.99 3BV/s`):
