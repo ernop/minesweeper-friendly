@@ -1,0 +1,980 @@
+{
+ "9x9/10@standard": {
+  "games": {
+   "fit": 722,
+   "validation": 181,
+   "test": 226
+  },
+  "temperature": 0.939433281432599,
+  "nextMove": {
+   "raw": {
+    "moves": 3566,
+    "ece": 0.04165222990184276,
+    "meanTopProbability": 0.5604853838444954,
+    "top1": 0.5204711160964667,
+    "logLossActual": 1.2810003581687825,
+    "actualNotCandidate": 0.04767246214245653,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 11,
+      "meanTopProbability": 0.17896313228831257,
+      "topHitRate": 0.2727272727272727
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 205,
+      "meanTopProbability": 0.2639557025589183,
+      "topHitRate": 0.2731707317073171
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 576,
+      "meanTopProbability": 0.3551502550223073,
+      "topHitRate": 0.3159722222222222
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 757,
+      "meanTopProbability": 0.4496917985945948,
+      "topHitRate": 0.42668428005284015
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 650,
+      "meanTopProbability": 0.547572860180916,
+      "topHitRate": 0.536923076923077
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 501,
+      "meanTopProbability": 0.6443186848761215,
+      "topHitRate": 0.6167664670658682
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 367,
+      "meanTopProbability": 0.7473973997218053,
+      "topHitRate": 0.6811989100817438
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 300,
+      "meanTopProbability": 0.8484689782581959,
+      "topHitRate": 0.74
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 199,
+      "meanTopProbability": 0.9551083792204526,
+      "topHitRate": 0.8140703517587939
+     }
+    ]
+   },
+   "calibrated": {
+    "moves": 3566,
+    "ece": 0.059709705714170835,
+    "meanTopProbability": 0.5801808218106373,
+    "top1": 0.5204711160964667,
+    "logLossActual": 1.2858215315508699,
+    "actualNotCandidate": 0.04767246214245653,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 7,
+      "meanTopProbability": 0.17541818815810747,
+      "topHitRate": 0.0
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 162,
+      "meanTopProbability": 0.26344915688923026,
+      "topHitRate": 0.25925925925925924
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 518,
+      "meanTopProbability": 0.3554978365966863,
+      "topHitRate": 0.3185328185328185
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 722,
+      "meanTopProbability": 0.45056086935163636,
+      "topHitRate": 0.4099722991689751
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 642,
+      "meanTopProbability": 0.547411265842598,
+      "topHitRate": 0.5031152647975078
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 535,
+      "meanTopProbability": 0.6450288818894406,
+      "topHitRate": 0.6093457943925233
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 397,
+      "meanTopProbability": 0.7489987247953342,
+      "topHitRate": 0.6498740554156172
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 332,
+      "meanTopProbability": 0.8511415250735745,
+      "topHitRate": 0.7349397590361446
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 251,
+      "meanTopProbability": 0.9526108695802114,
+      "topHitRate": 0.8047808764940239
+     }
+    ]
+   },
+   "rawActualIsCandidate": {
+    "moves": 3396,
+    "ece": 0.021422370186717072,
+    "meanTopProbability": 0.5601845646850364,
+    "top1": 0.5465253239104829,
+    "logLossActual": 1.2810003581687825,
+    "actualNotCandidate": 0.0,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 11,
+      "meanTopProbability": 0.17896313228831257,
+      "topHitRate": 0.2727272727272727
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 197,
+      "meanTopProbability": 0.264123885891298,
+      "topHitRate": 0.28426395939086296
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 544,
+      "meanTopProbability": 0.3551679118084443,
+      "topHitRate": 0.33455882352941174
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 717,
+      "meanTopProbability": 0.4491135796311305,
+      "topHitRate": 0.4504881450488145
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 624,
+      "meanTopProbability": 0.547760848857161,
+      "topHitRate": 0.5592948717948718
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 480,
+      "meanTopProbability": 0.6442901255503929,
+      "topHitRate": 0.64375
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 351,
+      "meanTopProbability": 0.7474455130687981,
+      "topHitRate": 0.7122507122507122
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 292,
+      "meanTopProbability": 0.8485675196264315,
+      "topHitRate": 0.7602739726027398
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 180,
+      "meanTopProbability": 0.955349335034383,
+      "topHitRate": 0.9
+     }
+    ]
+   },
+   "withOutsideModel": {
+    "moves": 3566,
+    "ece": 0.02419225151925248,
+    "meanTopProbability": 0.5326063741653985,
+    "top1": 0.5204711160964667,
+    "logLossActual": 1.2810003581687825,
+    "actualNotCandidate": 0.04767246214245653,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 18,
+      "meanTopProbability": 0.18169498337833154,
+      "topHitRate": 0.3333333333333333
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 245,
+      "meanTopProbability": 0.26218938151850674,
+      "topHitRate": 0.27346938775510204
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 690,
+      "meanTopProbability": 0.35409245635564696,
+      "topHitRate": 0.33043478260869563
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 756,
+      "meanTopProbability": 0.4498398648314542,
+      "topHitRate": 0.46164021164021163
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 673,
+      "meanTopProbability": 0.5466813294095911,
+      "topHitRate": 0.5572065378900446
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 452,
+      "meanTopProbability": 0.6478177313429008,
+      "topHitRate": 0.6216814159292036
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 361,
+      "meanTopProbability": 0.7503904730610623,
+      "topHitRate": 0.7146814404432132
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 337,
+      "meanTopProbability": 0.8442002996005814,
+      "topHitRate": 0.7804154302670623
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 34,
+      "meanTopProbability": 0.9190611294972254,
+      "topHitRate": 0.8529411764705882
+     }
+    ]
+   }
+  },
+  "outsideModel": {
+   "heldOutShare": 0.04767246214245653,
+   "auc": 0.6343708861636528,
+   "meanPredicted": 0.04755855440438717
+  },
+  "thinkTime": {
+   "interval": [
+    0.1,
+    0.9
+   ],
+   "heldOutMoves": 3712,
+   "heldOutCoverage": 0.8316271551724138,
+   "medianWidthMs": 258.96091859955516,
+   "widthRatio": 2.320206492172572,
+   "coverageByRegime": {
+    "fresh": 0.9009803921568628,
+    "queued": 0.8515376458112407,
+    "deferred": 0.776595744680851,
+    "jump": 0.7885985748218527,
+    "detour": 0.5802469135802469,
+    "post-noop": 0.8041002277904328,
+    "unproven": 0.7991803278688525
+   }
+  }
+ },
+ "16x16/40@standard": {
+  "games": {
+   "fit": 1363,
+   "validation": 341,
+   "test": 426
+  },
+  "temperature": 0.9880658618564467,
+  "nextMove": {
+   "raw": {
+    "moves": 22341,
+    "ece": 0.03871984312649595,
+    "meanTopProbability": 0.5685115118703439,
+    "top1": 0.529967324649747,
+    "logLossActual": 1.2747927233778593,
+    "actualNotCandidate": 0.043865538695671634,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 86,
+      "meanTopProbability": 0.17485855468783026,
+      "topHitRate": 0.19767441860465115
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 901,
+      "meanTopProbability": 0.2670262529470963,
+      "topHitRate": 0.24972253052164262
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 3424,
+      "meanTopProbability": 0.3565673453060113,
+      "topHitRate": 0.35192757009345793
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 4891,
+      "meanTopProbability": 0.4512554122111322,
+      "topHitRate": 0.44264976487425883
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 4236,
+      "meanTopProbability": 0.5472666248625564,
+      "topHitRate": 0.5309254013220018
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 3299,
+      "meanTopProbability": 0.6482378583884316,
+      "topHitRate": 0.596241285237951
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 2400,
+      "meanTopProbability": 0.7478613673520194,
+      "topHitRate": 0.65875
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 1774,
+      "meanTopProbability": 0.8479329370537245,
+      "topHitRate": 0.7553551296505073
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 1330,
+      "meanTopProbability": 0.9486104931692154,
+      "topHitRate": 0.8203007518796992
+     }
+    ]
+   },
+   "calibrated": {
+    "moves": 22341,
+    "ece": 0.042826491111911315,
+    "meanTopProbability": 0.572611962140719,
+    "top1": 0.529967324649747,
+    "logLossActual": 1.275204118226764,
+    "actualNotCandidate": 0.043865538695671634,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 80,
+      "meanTopProbability": 0.1746075515912186,
+      "topHitRate": 0.2
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 859,
+      "meanTopProbability": 0.2668524418916298,
+      "topHitRate": 0.2479627473806752
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 3342,
+      "meanTopProbability": 0.35685390687301966,
+      "topHitRate": 0.3497905445840814
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 4829,
+      "meanTopProbability": 0.45151389567238603,
+      "topHitRate": 0.4406709463657072
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 4217,
+      "meanTopProbability": 0.5469991965622278,
+      "topHitRate": 0.5259663267725871
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 3334,
+      "meanTopProbability": 0.6477962838947959,
+      "topHitRate": 0.593881223755249
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 2463,
+      "meanTopProbability": 0.7476814250743452,
+      "topHitRate": 0.6540803897685749
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 1816,
+      "meanTopProbability": 0.8478837776726836,
+      "topHitRate": 0.7477973568281938
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 1401,
+      "meanTopProbability": 0.9484781747909665,
+      "topHitRate": 0.8187009279086367
+     }
+    ]
+   },
+   "rawActualIsCandidate": {
+    "moves": 21361,
+    "ece": 0.025406453034209152,
+    "meanTopProbability": 0.5685612754018953,
+    "top1": 0.55428116661205,
+    "logLossActual": 1.2747927233778595,
+    "actualNotCandidate": 0.0,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 79,
+      "meanTopProbability": 0.17461900316126489,
+      "topHitRate": 0.21518987341772153
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 847,
+      "meanTopProbability": 0.267192915049463,
+      "topHitRate": 0.26564344746162927
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 3258,
+      "meanTopProbability": 0.3567972404845305,
+      "topHitRate": 0.3698588090853284
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 4677,
+      "meanTopProbability": 0.4512789723779685,
+      "topHitRate": 0.4629035706649562
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 4076,
+      "meanTopProbability": 0.5471768929680996,
+      "topHitRate": 0.5517664376840039
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 3181,
+      "meanTopProbability": 0.6482213753356851,
+      "topHitRate": 0.6183590066016976
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 2296,
+      "meanTopProbability": 0.7476597068745563,
+      "topHitRate": 0.688588850174216
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 1698,
+      "meanTopProbability": 0.8478104778678114,
+      "topHitRate": 0.7891637220259128
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 1249,
+      "meanTopProbability": 0.9474450369644354,
+      "topHitRate": 0.8734987990392313
+     }
+    ]
+   },
+   "withOutsideModel": {
+    "moves": 22341,
+    "ece": 0.024740244947531086,
+    "meanTopProbability": 0.5413041081086931,
+    "top1": 0.529967324649747,
+    "logLossActual": 1.2747927233778593,
+    "actualNotCandidate": 0.043865538695671634,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 118,
+      "meanTopProbability": 0.17373761218504777,
+      "topHitRate": 0.211864406779661
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 1240,
+      "meanTopProbability": 0.2658403152053032,
+      "topHitRate": 0.26048387096774195
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 4043,
+      "meanTopProbability": 0.3546079411981952,
+      "topHitRate": 0.36977491961414793
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 5117,
+      "meanTopProbability": 0.449844289725737,
+      "topHitRate": 0.46609341410982996
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 4068,
+      "meanTopProbability": 0.5482405256669186,
+      "topHitRate": 0.5484267453294002
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 3108,
+      "meanTopProbability": 0.6478405871853639,
+      "topHitRate": 0.611003861003861
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 2217,
+      "meanTopProbability": 0.7480409162122824,
+      "topHitRate": 0.6892196662156067
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 1810,
+      "meanTopProbability": 0.8493462496864522,
+      "topHitRate": 0.7972375690607735
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 620,
+      "meanTopProbability": 0.9163620755044458,
+      "topHitRate": 0.8241935483870968
+     }
+    ]
+   }
+  },
+  "outsideModel": {
+   "heldOutShare": 0.043865538695671634,
+   "auc": 0.6407335416728369,
+   "meanPredicted": 0.0483149171040219
+  },
+  "thinkTime": {
+   "interval": [
+    0.1,
+    0.9
+   ],
+   "heldOutMoves": 22696,
+   "heldOutCoverage": 0.788200563976031,
+   "medianWidthMs": 254.18719459512806,
+   "widthRatio": 2.2490160528445853,
+   "coverageByRegime": {
+    "fresh": 0.876621271076524,
+    "queued": 0.7964635063957863,
+    "deferred": 0.7602516814927316,
+    "jump": 0.7139468690702088,
+    "detour": 0.4661458333333333,
+    "post-noop": 0.754638515674984,
+    "unproven": 0.7116751269035533
+   }
+  }
+ },
+ "30x16/99@standard": {
+  "games": {
+   "fit": 2249,
+   "validation": 563,
+   "test": 703
+  },
+  "temperature": 0.9792115275981864,
+  "nextMove": {
+   "raw": {
+    "moves": 44586,
+    "ece": 0.03287642443417521,
+    "meanTopProbability": 0.5783391257305462,
+    "top1": 0.5454627012963711,
+    "logLossActual": 1.2260114633652757,
+    "actualNotCandidate": 0.04010227425649307,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 233,
+      "meanTopProbability": 0.1800771933455058,
+      "topHitRate": 0.15450643776824036
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 2298,
+      "meanTopProbability": 0.26072219709337857,
+      "topHitRate": 0.2410791993037424
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 6264,
+      "meanTopProbability": 0.3550408860344763,
+      "topHitRate": 0.34434865900383144
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 9005,
+      "meanTopProbability": 0.45098383095323824,
+      "topHitRate": 0.4486396446418656
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 8096,
+      "meanTopProbability": 0.547608969769337,
+      "topHitRate": 0.5305088932806324
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 6445,
+      "meanTopProbability": 0.6479722264856715,
+      "topHitRate": 0.6046547711404189
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 4912,
+      "meanTopProbability": 0.7481503737656906,
+      "topHitRate": 0.6811889250814332
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 3913,
+      "meanTopProbability": 0.8480348651338392,
+      "topHitRate": 0.7881420904676718
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 3420,
+      "meanTopProbability": 0.9522651680817802,
+      "topHitRate": 0.8511695906432749
+     }
+    ]
+   },
+   "calibrated": {
+    "moves": 44586,
+    "ece": 0.03988485807523975,
+    "meanTopProbability": 0.5853475593716108,
+    "top1": 0.5454627012963711,
+    "logLossActual": 1.2262492019911928,
+    "actualNotCandidate": 0.04010227425649307,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 209,
+      "meanTopProbability": 0.18078938279163712,
+      "topHitRate": 0.15311004784688995
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 2171,
+      "meanTopProbability": 0.2614850299280458,
+      "topHitRate": 0.23767848917549517
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 5954,
+      "meanTopProbability": 0.3553581713248671,
+      "topHitRate": 0.33993953644608665
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 8870,
+      "meanTopProbability": 0.4513048117951961,
+      "topHitRate": 0.4419391206313416
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 8095,
+      "meanTopProbability": 0.5478608141390773,
+      "topHitRate": 0.5248919085855467
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 6508,
+      "meanTopProbability": 0.6483254346140093,
+      "topHitRate": 0.5997234173325138
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 5029,
+      "meanTopProbability": 0.7482732628300724,
+      "topHitRate": 0.672499502883277
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 4086,
+      "meanTopProbability": 0.8484358226942673,
+      "topHitRate": 0.7765540871267743
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 3664,
+      "meanTopProbability": 0.9524974997949612,
+      "topHitRate": 0.8518013100436681
+     }
+    ]
+   },
+   "rawActualIsCandidate": {
+    "moves": 42798,
+    "ece": 0.01790675470249727,
+    "meanTopProbability": 0.577870382257712,
+    "top1": 0.5682508528435908,
+    "logLossActual": 1.2260114633652757,
+    "actualNotCandidate": 0.0,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 221,
+      "meanTopProbability": 0.1807635815587034,
+      "topHitRate": 0.16289592760180996
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 2187,
+      "meanTopProbability": 0.2608941098117875,
+      "topHitRate": 0.25331504343850025
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 6018,
+      "meanTopProbability": 0.35513635313215614,
+      "topHitRate": 0.3584247258225324
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 8654,
+      "meanTopProbability": 0.4509342711223009,
+      "topHitRate": 0.4668361451351976
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 7807,
+      "meanTopProbability": 0.5475939426940355,
+      "topHitRate": 0.5501473037018061
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 6216,
+      "meanTopProbability": 0.6478782410908487,
+      "topHitRate": 0.6269305019305019
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 4717,
+      "meanTopProbability": 0.748238273603811,
+      "topHitRate": 0.7093491626033496
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 3762,
+      "meanTopProbability": 0.8479960695504176,
+      "topHitRate": 0.8197767145135566
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 3216,
+      "meanTopProbability": 0.9513987833551321,
+      "topHitRate": 0.9051616915422885
+     }
+    ]
+   },
+   "withOutsideModel": {
+    "moves": 44586,
+    "ece": 0.017895721794147668,
+    "meanTopProbability": 0.5524998556110147,
+    "top1": 0.5454627012963711,
+    "logLossActual": 1.2260114633652757,
+    "actualNotCandidate": 0.04010227425649307,
+    "bins": [
+     {
+      "from": 0.1,
+      "to": 0.2,
+      "moves": 309,
+      "meanTopProbability": 0.17835286401085856,
+      "topHitRate": 0.1488673139158576
+     },
+     {
+      "from": 0.2,
+      "to": 0.30000000000000004,
+      "moves": 2895,
+      "meanTopProbability": 0.26081722891023046,
+      "topHitRate": 0.2566493955094991
+     },
+     {
+      "from": 0.30000000000000004,
+      "to": 0.4,
+      "moves": 7211,
+      "meanTopProbability": 0.3543873147003511,
+      "topHitRate": 0.3652752738871169
+     },
+     {
+      "from": 0.4,
+      "to": 0.5,
+      "moves": 9475,
+      "meanTopProbability": 0.449459672413112,
+      "topHitRate": 0.46406332453825855
+     },
+     {
+      "from": 0.5,
+      "to": 0.6000000000000001,
+      "moves": 7934,
+      "meanTopProbability": 0.5479975589565098,
+      "topHitRate": 0.5511721704058482
+     },
+     {
+      "from": 0.6000000000000001,
+      "to": 0.7000000000000001,
+      "moves": 6119,
+      "meanTopProbability": 0.6472675865174474,
+      "topHitRate": 0.6231410361170125
+     },
+     {
+      "from": 0.7000000000000001,
+      "to": 0.8,
+      "moves": 4666,
+      "meanTopProbability": 0.7483749768165024,
+      "topHitRate": 0.7119588512644663
+     },
+     {
+      "from": 0.8,
+      "to": 0.9,
+      "moves": 4244,
+      "meanTopProbability": 0.8507050780446688,
+      "topHitRate": 0.8213949104618284
+     },
+     {
+      "from": 0.9,
+      "to": 1.0,
+      "moves": 1733,
+      "meanTopProbability": 0.9225108710162593,
+      "topHitRate": 0.8690132717830352
+     }
+    ]
+   }
+  },
+  "outsideModel": {
+   "heldOutShare": 0.04010227425649307,
+   "auc": 0.6558908816538187,
+   "meanPredicted": 0.044525176587179506
+  },
+  "thinkTime": {
+   "interval": [
+    0.1,
+    0.9
+   ],
+   "heldOutMoves": 45537,
+   "heldOutCoverage": 0.7849221512176912,
+   "medianWidthMs": 273.5293506565923,
+   "widthRatio": 2.3401535100456923,
+   "coverageByRegime": {
+    "fresh": 0.8811077791497619,
+    "queued": 0.7968560013896127,
+    "deferred": 0.7743289517287087,
+    "jump": 0.6883356385431074,
+    "detour": 0.3423344947735192,
+    "post-noop": 0.7725370251126851,
+    "unproven": 0.718717683557394
+   }
+  }
+ }
+}

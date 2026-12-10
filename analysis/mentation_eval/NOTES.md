@@ -105,7 +105,16 @@ node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 .venv/bin/python explain.py data data/results.json 30x16/99@standard -1   # per-move readout, latest held-out game
 .venv/bin/python state_terms.py data data/state-terms.json   # ~6 min, ~19 GB peak; needs analysis/state_drift
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
+.venv/bin/python calibration.py data data/calibration.json   # ~1 min
 ```
+
+`calibration.py` checks whether the next-move probabilities and per-move
+think-time ranges can be shown as they are. It fits the models on the first
+80% of the non-held-out games, fits calibration fixes on the rest, and
+scores the held-out games. The fixes are a temperature and a model of
+leaving the proven moves. Results:
+[reference/model-calibration-2026-12-10.md](../../reference/model-calibration-2026-12-10.md);
+snapshot `calibration-2026-12-10.json`.
 
 `loss_cue.py` is another held-out experiment. It asks whether the player's
 recent think-time residual and no-op clicks predict a loss within the next

@@ -2,6 +2,13 @@
 
 Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 
+- `reference/model-calibration-2026-12-10.md` — are the next-move
+  probabilities and think-time ranges honest enough to show? Next-move ECE
+  `0.033–0.042` as fitted (overconfident above `70%`), half of it from the
+  `4–5%` of moves outside the proven candidates; temperature scaling makes
+  it worse, a leaving-the-proven-moves model cuts ECE to `0.018–0.025`;
+  80% think-time ranges cover `79–83%` overall but only `34–58%` of detour
+  moves. Script: `analysis/mentation_eval/calibration.py`.
 - `reference/state-drift-2026-12-10.md` — internal-state drift over `7,545`
   Standard games (63 play days, 267 sessions with abandoned boards counted):
   pace, think time, chunk length, detours, and next-move predictability carry
