@@ -148,13 +148,13 @@ async function ensureCoop8099() {
     await p2.keyboard.press('Enter');
     await p1.waitForFunction(() => document.getElementById('coop-roster').innerText.includes('Bob'));
 
-    // Right-click flag on p2 appears on p1 with owner badge
+    // Right-click flag on p2 appears on p1 without an owner corner badge
     const hiddenCell = await p2.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
     assert(hiddenCell >= 0);
     await p2.locator('#board .cell').nth(hiddenCell).click({ button: 'right' });
     await p1.waitForFunction((idx) => {
       const el = document.querySelectorAll('#board .cell')[idx];
-      return cells[idx].flagged && el.classList.contains('coop-flag-owned');
+      return cells[idx].flagged && !el.classList.contains('coop-flag-owned');
     }, hiddenCell);
     await p2.locator('#board .cell').nth(hiddenCell).click({ button: 'right' });
     await p1.waitForFunction((idx) => !cells[idx].flagged, hiddenCell);

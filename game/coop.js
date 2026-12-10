@@ -20,7 +20,6 @@ let coopSocket = null;
 let coopSocketConnected = false;
 let coopRoom = null;
 let coopLanUrls = [];
-let coopFlagOwners = new Map(); // cell index -> playerId
 let coopPlayerMap = new Map();  // playerId -> player
 let coopCursors = new Map();    // playerId -> { el, col, row, inside }
 let coopCursorLayer = null;
@@ -175,7 +174,6 @@ function coopResetGameShell() {
   coopClearRestartArm();
   for (const timer of coopPulseTimers.values()) clearTimeout(timer);
   coopPulseTimers.clear();
-  coopFlagOwners.clear();
   coopCursors.clear();
   coopCursorLayer = null;
   clearInterval(timerInterval);
@@ -209,21 +207,6 @@ function coopResetGameShell() {
   chordGesture = false;
   pendingRightPress = null;
   pressedIndices = [];
-}
-
-function coopSyncFlagOwnerClass(index) {
-  const el = cellElements[index];
-  if (el === undefined) return;
-  const cell = cells[index];
-  const ownerId = coopFlagOwners.get(index);
-  if (!cell.revealed && cell.flagged && ownerId !== undefined) {
-    const owner = coopPlayerMap.get(ownerId);
-    el.classList.add('coop-flag-owned');
-    el.style.setProperty('--coop-flag-color', owner ? owner.color : '#1976d2');
-  } else {
-    el.classList.remove('coop-flag-owned');
-    el.style.removeProperty('--coop-flag-color');
-  }
 }
 
 function coopFlashCell(index, color) {
@@ -392,7 +375,6 @@ function coopApplyFinishedBoard(finalMines, hitMines) {
     } else if (!cells[i].mine && cells[i].flagged) {
       el.className = 'cell revealed';
       el.innerHTML = wrongFlag;
-      el.classList.remove('coop-flag-owned');
     }
   }
   for (const i of hitSet) {
@@ -405,7 +387,6 @@ function coopRebuildPlayerMap() {
   coopPlayerMap.clear();
   if (coopRoom === null) return;
   for (const p of coopRoom.players) coopPlayerMap.set(p.id, p);
-  for (const idx of coopFlagOwners.keys()) coopSyncFlagOwnerClass(idx);
   coopPruneMissingCursors();
 }
 
@@ -661,7 +642,6 @@ function coopApplyRoomState(room, lanUrls) {
     }
   }
 
-  coopFlagOwners.clear();
   coopRebuildPlayerMap();
 
   for (const [idx, adj] of room.board.revealedCells) {
@@ -669,9 +649,8 @@ function coopApplyRoomState(room, lanUrls) {
     cells[idx].adjacent = adj;
     updateCell(idx);
   }
-  for (const [idx, ownerId] of room.board.flags) {
+  for (const [idx] of room.board.flags) {
     cells[idx].flagged = true;
-    coopFlagOwners.set(idx, ownerId);
     updateCell(idx);
   }
 
@@ -722,7 +701,6 @@ function coopApplyPatch(patch) {
       cells[idx].revealed = true;
       cells[idx].flagged = false;
       cells[idx].adjacent = adj;
-      coopFlagOwners.delete(idx);
       updateCell(idx);
     }
     if (patch.actorId !== coopRoom.selfId) {
@@ -733,8 +711,6 @@ function coopApplyPatch(patch) {
   if (patch.flagChange !== null) {
     const fc = patch.flagChange;
     cells[fc.cell].flagged = fc.flagged;
-    if (fc.flagged) coopFlagOwners.set(fc.cell, fc.ownerId);
-    else coopFlagOwners.delete(fc.cell);
     updateCell(fc.cell);
     if (patch.actorId !== coopRoom.selfId) {
       coopFlashCell(fc.cell, patch.actorColor);

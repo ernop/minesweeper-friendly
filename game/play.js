@@ -447,7 +447,6 @@ function updateCell(i) {
   } else {
     el.className = 'cell hidden';
     el.innerHTML = cell.flagged ? chosenFlagSvg() : '';
-    if (coopActive()) coopSyncFlagOwnerClass(i);
   }
 }
 

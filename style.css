@@ -5237,19 +5237,6 @@ body.vigilance-running #self-check-header {
   box-shadow: inset 0 0 0 2.5px var(--coop-actor-color, #1976d2);
 }
 
-.cell.hidden.coop-flag-owned::after {
-  content: "";
-  position: absolute;
-  right: 2px;
-  bottom: 2px;
-  width: 5px;
-  height: 5px;
-  border-radius: 1px;
-  background: var(--coop-flag-color, #1976d2);
-  border: 1px solid #ffffff;
-  pointer-events: none;
-}
-
 .coop-result-block {
   margin-bottom: 10px;
 }
