@@ -8,6 +8,7 @@
 const assert = require('assert');
 const path = require('path');
 const Steps = require(path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-steps.js'));
+const NextMove = require(path.join(__dirname, '..', 'next-move.js'));
 
 const { deps } = Steps.loadModules();
 const W = 9;
@@ -47,7 +48,7 @@ assert.deepStrictEqual(result.rows.map((r) => r.k), [1, 2, 3], 'one row per effe
 const [flag1, flag2, guess] = result.rows;
 const wallFlags = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((y) => at(4, y));
 assert.deepStrictEqual(flag1.cands.map((c) => c[0]).sort((a, b) => a - b), wallFlags, 'every wall cell is a flag candidate');
-assert(flag1.cands.every((c) => c[1] === Steps.KIND_CODE.flag && c[2] === 0 && c[3] === Steps.LEVEL_CODE.counting),
+assert(flag1.cands.every((c) => c[1] === NextMove.KIND.flag && c[2] === 0 && c[3] === NextMove.LEVEL.counting),
   'freshly proven counting flags have age 0');
 assert.strictEqual(flag1.cands[flag1.target][0], at(4, 0), 'target points at the actual flag');
 assert.strictEqual(flag1.gapMs, 400, 'press-to-press: ldown of the first reveal to rdown of the flag');
@@ -61,7 +62,7 @@ assert.deepStrictEqual(flag1.cursorLead, [
 
 // Dwell appended per candidate over its 3x3 block, in windows [-1000,0),
 // [-4000,-1000), [-15000,-4000) relative to the previous move.
-assert.deepStrictEqual(Steps.PREFIX_DWELL_WINDOWS_MS, [[-1000, 0], [-4000, -1000], [-15000, -4000]]);
+assert.deepStrictEqual(NextMove.PREFIX_DWELL_MS, [[-1000, 0], [-4000, -1000], [-15000, -4000]]);
 assert(flag1.cands.every((c) => c.length === 8), 'five candidate facts plus three dwell windows');
 const dwellOf = (row, x, y) => row.cands.find((c) => c[0] === at(x, y)).slice(5);
 // Before the first reveal took effect at 1060 the cursor sat on (0,0), far

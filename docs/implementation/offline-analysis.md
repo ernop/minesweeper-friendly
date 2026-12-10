@@ -79,8 +79,8 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   held-out next-move and press-to-press timing evaluation harness:
   `extract_idb.py` reads the game's IndexedDB read-only from a Firefox
   profile into export-shaped files, `build-steps.js` replays every traced
-  Standard game with `TrainingCore.replay` + `GuardianAngel.proveLevels`
-  into per-move candidate rows (deducible-since age, proof level, mind-map
+  Standard game through `NextMove.gameRows` (repo-root `next-move.js`, shared
+  with the app's replay readout) into per-move candidate rows (deducible-since age, proof level, mind-map
   technique and pointer annotations, cursor at fixed leads before the
   press, cursor dwell per candidate), and `evaluate.py` fits and scores
   next-move, live cursor-intent, and timing models on a chronological
@@ -88,6 +88,11 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   shares; `calibration.py` measures the reliability of the next-move
   probabilities and think-time ranges and saves the readout model;
   `explain.py` prints that model's per-move readout for one held-out game;
-  `wrong-flag-chords.js` measures chord candidates resting on wrong flags.
-  `tests/mentation-eval-test.js` holds the row builder's known answers. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
+  `wrong-flag-chords.js` measures chord candidates resting on wrong flags;
+  `training_size.py` measures held-out accuracy against the number of recent
+  positions fit; `next-move-check.js` + `next_move_check.py` check the app's
+  features and fits (`next-move.js`) against `evaluate.py` and scipy on every
+  real game and raise on any mismatch.
+  `tests/mentation-eval-test.js` holds the row builder's known answers and
+  `tests/next-move-test.js` those of `next-move.js`. Results: [reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
   (baseline: [reference/mentation-eval-2026-12-09.md](../../reference/mentation-eval-2026-12-09.md)).

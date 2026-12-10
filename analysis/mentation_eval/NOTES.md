@@ -24,10 +24,11 @@ features per move. Results and findings:
    - On linux-pc the hosted origin's database is
      `~/.mozilla/firefox/lfnt5ahn.default-release/storage/default/https+++minesweeper-friendly.fuseki.net/idb/1772811732myilndensewierefp-er.sqlite`.
 2. **Build rows** (`build-steps.js`, Node, all cores): replays every
-   `9x9/10`, `16x16/40`, `30x16/99` `@standard` trace with
-   `TrainingCore.replay` and `GuardianAngel.proveLevels`, exactly as
-   `mind-map.js` does, and writes `data/steps.jsonl.gz`: one row per
-   effective move after the first reveal. The row holds:
+   `9x9/10`, `16x16/40`, `30x16/99` `@standard` trace through
+   `NextMove.gameRows` (the repo-root `next-move.js`, which the app's replay
+   readout also uses; `TrainingCore.replay` and
+   `GuardianAngel.proveLevels`) and writes `data/steps.jsonl.gz`: one row
+   per effective move after the first reveal. The row holds:
    - the candidate set before the move: every proven-safe covered cell
      (reveal), proven mine not yet flagged (flag), and chord-ready number
      (chord), each `[index, kind, age, level, extra]`. `age` is
@@ -107,6 +108,7 @@ node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
 .venv/bin/python training_size.py data data/training-size.json   # ~2 min; held-out accuracy vs recent positions fit
+node next-move-check.js data && .venv/bin/python next_move_check.py data   # ~1 min; app readout (next-move.js) vs this harness
 ```
 
 `calibration.py` checks whether the next-move probabilities and per-move

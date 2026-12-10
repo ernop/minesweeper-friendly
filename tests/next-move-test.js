@@ -1,0 +1,215 @@
+'use strict';
+
+// Known answers for next-move.js: the features of hand-built positions (every
+// nonzero feature of every candidate), the conditional-logit gradient, the
+// optimizer, the outside model, the recent-game window, the readiness rule,
+// the readout's probabilities and ranks, and candidate rows matching
+// build-steps.js on its hand-built game. The match with evaluate.py on real
+// games is analysis/mentation_eval/next-move-check.js + next_move_check.py.
+
+const assert = require('assert');
+const path = require('path');
+const NextMove = require(path.join(__dirname, '..', 'next-move.js'));
+const Steps = require(path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-steps.js'));
+
+const W = 9;
+const board = { width: 9, height: 9, mines: 10 };
+const at = (x, y) => y * W + x;
+const f = Math.fround;
+const dwell = (ms) => f(Math.log1p(f(f(ms) / 1000)));
+const { names, groups } = NextMove.featureNames();
+assert.strictEqual(names.length, 103, 'evaluate.py logit_features has 103 columns');
+assert.strictEqual(new Set(names).size, names.length);
+assert.deepStrictEqual([...new Set(groups)], ['distance from previous move', 'deducible-since age', 'action transition',
+  'return to recent work', 'proof level and payoff', 'direction and edge', 'distance relative to nearest option',
+  'direction of travel', 'recent cursor dwell', 'work density']);
+
+// Candidates: [index, kind, age, level, extra, dwell ms in -1..0 s, -4..-1 s, -15..-4 s].
+const R = NextMove.KIND.reveal;
+const F = NextMove.KIND.flag;
+const C = NextMove.KIND.chord;
+const game1 = [
+  { k: 1, t: 100, remSafe: 60, prevIndex: at(4, 4), prevKind: R, noopsBefore: 0, target: 0, cands: [
+    [at(5, 4), R, 0, 0, 1, 0, 0, 0],
+    [at(0, 0), F, 2, 1, 2, 500, 0, 0],
+    [at(4, 5), C, 12, 0, 3, 0, 2000, 0],
+  ] },
+  { k: 2, t: 200, remSafe: 59, prevIndex: at(5, 4), prevKind: R, noopsBefore: 1, target: -1, cands: [
+    [at(6, 4), R, 0, 0, 0, 0, 0, 0],
+    [at(8, 8), F, 4, 2, 0, 0, 0, 0],
+  ] },
+  { k: 3, t: 300, remSafe: 59, prevIndex: at(7, 4), prevKind: NextMove.KIND.unflag, noopsBefore: 0, target: 0, cands: [
+    [at(6, 4), R, 1, 0, 0, 0, 0, 0],
+  ] },
+];
+const game2 = [
+  { k: 1, t: 50, remSafe: 70, prevIndex: at(0, 0), prevKind: R, noopsBefore: 0, target: 0, cands: [
+    [at(8, 8), R, 0, 0, 0, 0, 0, 0],
+  ] },
+  { k: 2, t: 90, remSafe: 69, prevIndex: at(8, 8), prevKind: R, noopsBefore: 0, target: -1, cands: [] },
+];
+const pos = NextMove.positions([game1, game2], board);
+assert.strictEqual(pos.positionCount, 5);
+assert.strictEqual(pos.candidateCount, 7);
+assert.deepStrictEqual(Array.from(pos.posOffsets), [0, 3, 5, 6, 7, 7]);
+assert.deepStrictEqual(Array.from(pos.gameOf), [0, 0, 0, 1, 1]);
+const featuresOf = (c) => {
+  const out = {};
+  for (let j = pos.indptr[c]; j < pos.indptr[c + 1]; j++) out[names[pos.col[j]]] = pos.val[j];
+  return out;
+};
+const expected = [
+  { // (6,5) reveal, one square right of the first reveal, next to the chord
+    'reveal at distance 1': 1, 'reveal deducible for 0 moves': 1, 'reveal -> reveal': 1,
+    'reveal at distance 5+ from move k-2': 1, 'reveal at distance 5+ from moves k-3..k-9': 1,
+    'reveal also reachable by a ready chord': 1, 'right of previous': 1,
+    'log(1+euclidean distance)': f(Math.log1p(1)), 'log(1+other options touching it)': f(Math.log1p(1)),
+  },
+  { // (1,1) flag, four squares up-left: far, so 3 farther than the nearest option
+    'flag at distance 3-4': 1, 'flag deducible for 2-3 moves': 1, 'reveal -> flag': 1,
+    'flag at distance 5+ from move k-2': 1, 'flag at distance 5+ from moves k-3..k-9': 1,
+    'proof level overlap': 1, 'flag completes a number': 1, 'left of previous': 1, 'above previous': 1,
+    'on board edge': 1, 'log(1+euclidean distance)': f(Math.log1p(Math.hypot(4, 4))),
+    '3-4 farther than the nearest option': 1, 'log(1+cursor seconds around it in the last 1 s)': dwell(500),
+  },
+  { // (5,6) chord opening three squares, ready for 12 moves
+    'chord at distance 1': 1, 'chord deducible for 10+ moves': 1, 'reveal -> chord': 1,
+    'chord at distance 5+ from move k-2': 1, 'chord at distance 5+ from moves k-3..k-9': 1,
+    'chord opens log(1+cells)': f(Math.log1p(3)), 'below previous': 1, 'log(1+euclidean distance)': f(Math.log1p(1)),
+    'log(1+cursor seconds around it 1-4 s before)': dwell(2000), 'log(1+other options touching it)': f(Math.log1p(1)),
+  },
+  { // (7,5) continues the hop (5,5) -> (6,5); two squares from move k-2 at (5,5)
+    'reveal at distance 1': 1, 'reveal deducible for 0 moves': 1, 'reveal -> reveal': 1,
+    'reveal at distance 2 from move k-2': 1, 'reveal at distance 5+ from moves k-3..k-9': 1,
+    'right of previous': 1, 'log(1+euclidean distance)': f(Math.log1p(1)), 'continues the last hop': 1,
+  },
+  { // (9,9) flag: (3,4) from (6,5), cosine 0.6 with the hop, far
+    'flag at distance 3-4': 1, 'flag deducible for 4-9 moves': 1, 'reveal -> flag': 1,
+    'flag at distance 3-4 from move k-2': 1, 'flag at distance 5+ from moves k-3..k-9': 1,
+    'proof level allNumbers': 1, 'right of previous': 1, 'below previous': 1, 'on board edge': 1,
+    'log(1+euclidean distance)': f(Math.log1p(5)), '3-4 farther than the nearest option': 1,
+    'continues the last hop, 3+ cells away': 1,
+  },
+  { // (7,5) after an unflag at (8,5): reverses the hop (6,5) -> (8,5)
+    'reveal at distance 1': 1, 'reveal deducible for 1 moves': 1, 'unflag -> reveal': 1,
+    'reveal at distance 1 from move k-2': 1, 'reveal at distance 2 from moves k-3..k-9': 1,
+    'left of previous': 1, 'log(1+euclidean distance)': f(Math.log1p(1)), 'reverses the last hop': 1,
+  },
+  { // second game: no trail from the first; the only option is eight squares away
+    'reveal at distance 8+': 1, 'reveal deducible for 0 moves': 1, 'reveal -> reveal': 1,
+    'reveal at distance 5+ from move k-2': 1, 'reveal at distance 5+ from moves k-3..k-9': 1,
+    'right of previous': 1, 'below previous': 1, 'on board edge': 1,
+    'log(1+euclidean distance)': f(Math.log1p(Math.hypot(8, 8))), 'nearest option when nothing is within 2': 1,
+  },
+];
+expected.forEach((want, c) => assert.deepStrictEqual(featuresOf(c), want, `candidate ${c} features`));
+
+// Loss gradient against central finite differences.
+const all = [0, 1, 2, 3, 4];
+const w0 = Float64Array.from(names, (_, j) => Math.sin(j + 1) / 3);
+const { grad } = NextMove.logitLoss(pos, all.filter((p) => pos.target[p] >= 0), w0);
+for (let j = 0; j < names.length; j++) {
+  const h = 1e-6;
+  const up = Float64Array.from(w0);
+  const down = Float64Array.from(w0);
+  up[j] += h;
+  down[j] -= h;
+  const keep = all.filter((p) => pos.target[p] >= 0);
+  const numeric = (NextMove.logitLoss(pos, keep, up).loss - NextMove.logitLoss(pos, keep, down).loss) / (2 * h);
+  assert(Math.abs(numeric - grad[j]) < 1e-7, `gradient of ${names[j]}: ${grad[j]} vs ${numeric}`);
+}
+
+// The optimizer on a separable quadratic with a known minimum.
+const quad = NextMove.lbfgs((w) => {
+  let loss = 0;
+  const g = new Float64Array(w.length);
+  for (let j = 0; j < w.length; j++) {
+    loss += (j + 1) * (w[j] - j) ** 2;
+    g[j] = 2 * (j + 1) * (w[j] - j);
+  }
+  return { loss, grad: g };
+}, new Float64Array(6));
+assert(quad.converged);
+quad.w.forEach((v, j) => assert(Math.abs(v - j) < 1e-5, `quadratic minimum ${j}: ${v}`));
+
+// The fitted logit has a zero gradient.
+const fitted = NextMove.fitLogit(pos, all);
+const atFit = NextMove.logitLoss(pos, all.filter((p) => pos.target[p] >= 0), fitted);
+assert(Math.max(...atFit.grad.map(Math.abs)) < 1e-4, 'fitted logit gradient');
+
+// The outside model: zero penalized gradient (slopes only) on standardized features.
+const xs = [[1, 0.2, 0.1, 0, 0, 0, 0], [2, 0.5, 0.4, 1, 1, 0, 0], [1.5, 0.9, 0.6, 0, 0, 1, 0], [0.5, 0.3, 0.9, 1, 0, 0, 1],
+  [2.5, 0.7, 0.2, 0, 1, 0, 0], [1.2, 0.4, 0.5, 1, 0, 1, 0]];
+const ys = [0, 1, 0, 1, 0, 1];
+const outside = NextMove.fitOutside(xs, ys);
+assert.deepStrictEqual(outside.features, [...NextMove.OUTSIDE_FEATURES]);
+const outsideGrad = new Array(8).fill(0);
+xs.forEach((row, i) => {
+  const p = NextMove.outsideShare(outside, row);
+  const z = [1, ...row.map((v, j) => (v - outside.mean[j]) / outside.std[j])];
+  z.forEach((v, j) => { outsideGrad[j] += (p - ys[i]) * v / xs.length; });
+});
+outside.coef.forEach((c, j) => { outsideGrad[j + 1] += 2e-3 * c; });
+assert(Math.max(...outsideGrad.map(Math.abs)) < 1e-9, `outside model gradient ${outsideGrad}`);
+assert.throws(() => NextMove.outsideShare({ ...outside, features: ['other'] }, xs[0]), /other features/);
+
+// Recent window: the latest whole games within the cap.
+const sized = (n, endedAt) => ({ endedAt, rows: new Array(n).fill(null) });
+const games = [sized(5, 1), sized(3, 2), sized(4, 3)];
+assert.deepStrictEqual(NextMove.recentWindow(games, 7).map((g) => g.endedAt), [2, 3]);
+assert.deepStrictEqual(NextMove.recentWindow(games, 11).map((g) => g.endedAt), [2, 3]);
+assert.deepStrictEqual(NextMove.recentWindow(games, 12).map((g) => g.endedAt), [1, 2, 3]);
+assert.deepStrictEqual(NextMove.recentWindow(games, 2), []);
+assert.deepStrictEqual(NextMove.fit([{ endedAt: 1, rows: game1 }, { endedAt: 2, rows: game2 }], board),
+  { ready: false, games: 2, positions: 5 }, 'below the minimum the fit reports how many positions it has');
+
+// Readout: hand-set weights favour a reveal one square away; a constant
+// outside model leaves the candidates a quarter of the time.
+const model = {
+  names, groups, weights: names.map((n) => (n === 'reveal at distance 1' ? 2 : 0)),
+  outside: { features: [...NextMove.OUTSIDE_FEATURES], intercept: Math.log(0.25 / 0.75), coef: new Array(7).fill(0),
+    mean: new Array(7).fill(0), std: new Array(7).fill(1) },
+};
+const readout = NextMove.readout(game1, board, model, 3, 2);
+assert.deepStrictEqual(readout.map((r) => [r.k, r.t, r.rank, r.candidateCount]), [[1, 100, 1, 3], [2, 200, 0, 2], [3, 300, 1, 1]]);
+const first = readout[0];
+assert(Math.abs(first.outsideShare - 0.25) < 1e-12);
+const e2 = Math.exp(2);
+assert.deepStrictEqual(first.candidates.map((c) => [c.index, c.kind, c.isActual]),
+  [[at(5, 4), 'reveal', true], [at(0, 0), 'flag', false], [at(4, 5), 'chord', false]], 'ties keep candidate order');
+[e2, 1, 1].forEach((v, i) => assert(Math.abs(first.candidates[i].probability - 0.75 * v / (e2 + 2)) < 1e-12));
+assert.deepStrictEqual(first.candidates[0].reasons[0].group, 'distance from previous move');
+assert(Math.abs(first.candidates[0].reasons[0].score - 4 / 3) < 1e-12, 'group score minus the position mean');
+assert(Math.abs(first.candidates[1].reasons[0].score + 2 / 3) < 1e-12);
+assert.strictEqual(first.candidates[0].reasons.length, 2);
+const sum = (r) => r.candidates.reduce((s, c) => s + c.probability, 0) + r.outsideShare;
+assert(Math.abs(sum(first) - 1) < 1e-12 && Math.abs(sum(readout[2]) - 1) < 1e-12, 'candidates plus leaving them sum to 1');
+assert.deepStrictEqual(NextMove.readout(game2, board, model)[1],
+  { k: 2, t: 90, rank: 0, candidateCount: 0, candidates: [], outsideShare: null });
+assert.throws(() => NextMove.readout(game1, board, { ...model, names: names.slice(1) }), /other features/);
+
+// gameRows without hooks gives build-steps.js's candidates, targets, and the
+// input times its replay decisions carry.
+const { deps } = Steps.loadModules();
+const mines = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8].map((y) => at(4, y)).concat([at(8, 0)]));
+const px = (c) => (c + 0.125) * 20;
+const trace = {
+  mode: '9x9/10@standard', outcome: 'loss', endedAt: 1,
+  finalBoard: { cells: Array.from({ length: 81 }, (_, i) => ({ mine: mines.has(i) })), hitIndices: [at(8, 0)] },
+  sampleT: [1000, 1250, 1290], sampleX: [px(0.5), px(2.5), px(4.5)], sampleY: [px(0.5), px(0.5), px(1.5)],
+  events: [
+    { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+    { t: 1000, kind: 'ldown', index: at(0, 0) }, { t: 1060, kind: 'lup', index: at(0, 0) },
+    { t: 1400, kind: 'rdown', index: at(4, 0) }, { t: 1700, kind: 'rdown', index: at(4, 1) },
+    { t: 1990, kind: 'ldown', index: at(0, 0) }, { t: 2000, kind: 'lup', index: at(0, 0) },
+    { t: 2500, kind: 'ldown', index: at(8, 0) }, { t: 2570, kind: 'lup', index: at(8, 0) },
+  ],
+};
+const plain = NextMove.gameRows(trace, board, deps, NextMove.NO_HOOKS);
+const steps = Steps.buildGame(trace, board, deps);
+assert.strictEqual(plain.status, 'replayed');
+assert.deepStrictEqual(plain.rows.map((r) => [r.k, r.cands, r.target, r.remSafe, r.noopsBefore]),
+  steps.rows.map((r) => [r.k, r.cands, r.target, r.remSafe, r.noopsBefore]));
+assert.deepStrictEqual(plain.rows.map((r) => r.t), [1400, 1700, 2570], 'the flag rdowns and the losing lup');
+
+console.log('next-move-test: ok');

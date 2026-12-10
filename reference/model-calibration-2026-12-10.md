@@ -127,6 +127,15 @@ them.
   1.229). On Intermediate, the recent window does better than all history.
 - At 20,000 positions the Expert fit uses about 400,000 candidate rows,
   which a worker can hold and fit in seconds.
+- **The app needs at least 1,000 positions**, the smallest window measured:
+  there top-1 is at most 1.1 points below all history (Expert 53.3% against
+  54.4%). Fewer is untested.
+
+The app's port (`next-move.js`) reproduces this harness: on every
+candidate of every game its features equal `evaluate.py`'s bit for bit;
+fit on the same 20,000-position windows, its loss matches scipy's to within
+1e-6 (lower on Beginner), its held-out top-1 to within 0.01
+points, and its outside shares to within 0.03 points (`next_move_check.py`).
 
 ## What a readout should do
 
