@@ -103,7 +103,20 @@ python3 -m venv .venv
 node build-steps.js data            # ~25 s on 32 cores for 6,770 games
 .venv/bin/python evaluate.py data data/results.json   # ~9 min on a busy 32-core PC, ~12 GB peak (mostly the ablation refits)
 .venv/bin/python explain.py data data/results.json 30x16/99@standard -1   # per-move readout, latest held-out game
+.venv/bin/python state_terms.py data data/state-terms.json   # ~6 min, ~19 GB peak; needs analysis/state_drift
 ```
+
+`state_terms.py` is a held-out experiment, not part of the fitted model. It
+tests state terms from the drift study:
+- for the next-move logit: interactions of the distance and
+  deducible-since features with game progress and with a 14:00–22:00 start;
+- for the timing model: progress, clock and session facts, and the base
+  model's mean residual so far in the game and in the session.
+
+It uses only games with a stored UTC offset, and reports paired-bootstrap
+intervals per change. The results and the decision not to merge them are in
+[reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md);
+the snapshot is `state-terms-2026-12-10.json`.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

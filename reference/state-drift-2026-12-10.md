@@ -189,6 +189,48 @@ Change in held-out R² on log time (95% paired bootstrap):
   with the remaining error explains about 3% of it. Two or three earlier
   wins estimate the day's level too loosely to gain more.
 
+## Do state terms improve per-move prediction?
+
+`analysis/mentation_eval/state_terms.py` adds the drift study's state terms
+to the next-move and timing models and scores them on the latest 20% of
+traced games with a stored UTC offset. The held-out set is 3,396 / 21,361 /
+42,798 moves (Beginner / Intermediate / Expert). Intervals are paired
+bootstrap over games.
+
+- **Next-move model:** a per-move fact cancels out among one move's
+  candidates. So the terms are interactions of the distance and
+  deducible-since features with game progress (first and last third) and
+  with a 14:00–22:00 start.
+
+  | Board | Top-1 base | Top-1 with both | Change |
+  | --- | ---: | ---: | ---: |
+  | Beginner | 54.7% | 55.2% | +0.6 [0.03, 1.1] |
+  | Intermediate | 55.5% | 55.9% | +0.4 [0.2, 0.6] |
+  | Expert | 56.7% | 57.0% | +0.3 [0.1, 0.5] |
+
+  Progress carries the Intermediate gain; the afternoon term carries the
+  Expert gain.
+- **Timing model (log press gap given the move):** held-out R² on log gap.
+
+  | Board | Base | With all terms | Largest piece |
+  | --- | ---: | ---: | --- |
+  | Beginner | 0.609 | 0.623 | game so far |
+  | Intermediate | 0.591 | 0.599 | game or session so far |
+  | Expert | 0.572 | 0.586 | game so far |
+
+  - *Game so far:* the base model's mean residual over the game's earlier
+    moves. It is the within-game state, and the largest single piece on
+    Beginner and Expert (+0.012).
+  - *Clock and session facts and progress:* add almost nothing.
+  - *Mean absolute error:* changes by 1.5 ms or less, on gaps of
+    100–140 ms.
+- **Not merged into `evaluate.py`.** The gains are real but small: under
+  0.6 pct points of top-1 and 0.014 of timing R². They would cost about 80
+  more next-move columns (a slower fit), and the time-of-day term would drop
+  the untimed older games from training. The one cheap, time-zone-free
+  piece, game-so-far pace for the timing model, belongs in the timing model
+  if the replay readout ships it.
+
 ## What this means
 
 - **Day-level shift:** the player's internal state shows up as a shift in
@@ -204,12 +246,10 @@ Change in held-out R² on log time (95% paired bootstrap):
 - **Slowdown before a loss:** about 5% slower over the moves before a loss,
   beyond what those moves need. That is a candidate cue for a live coach,
   though it has not been tested as a prediction.
-- **Next-move model improvements:** the model works better in the morning
-  and in the opening and endgame of a game. A per-player mentation model may
-  need:
-  - a time-of-day term or a day-level offset fit from the day's first
-    games;
-  - a progress term for the middle of the game.
+- **Next-move model:** the model works better in the morning and in the
+  opening and endgame of a game. Terms for those raise held-out top-1 by
+  only 0.3–0.6 points (above), so most of that variation is not a pattern
+  these terms capture.
 
 ## Not covered
 
