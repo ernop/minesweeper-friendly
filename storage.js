@@ -206,8 +206,11 @@ dbRequest.onsuccess = (event) => {
   };
   // Browsers may evict a site's storage under disk pressure unless it is
   // persistent. The browser decides (Chrome from site engagement, Firefox by
-  // asking); the settings page shows the answer.
-  navigator.storage.persist().catch((error) => storageFailure('persistent storage request failed: ' + error.message));
+  // asking); the settings page shows the answer. Plain-HTTP LAN origins are
+  // not secure contexts, so navigator.storage is absent there.
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch((error) => storageFailure('persistent storage request failed: ' + error.message));
+  }
   maybeAnnounceReady();
 };
 dbRequest.onerror = () => reportStorageOpenFailure('database failed to open: ' + dbRequest.error);

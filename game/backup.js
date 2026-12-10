@@ -30,14 +30,19 @@ document.getElementById('export-btn').addEventListener('click', () => {
   }
   const status = 'export copied to clipboard (' + games.gameCount + ' games)'
     + (cleanup.length > 0 ? '; ' + cleanup.join(', ') : '');
-  navigator.clipboard.writeText(json).then(
-    () => { backupStatus.textContent = status; },
-    (err) => { backupStatus.textContent = 'clipboard copy failed: ' + err.message; },
-  );
   if (exportFileLink.href) URL.revokeObjectURL(exportFileLink.href);
   exportFileLink.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
   exportFileLink.download = 'minesweeper-friendly-history-' + new Date().toISOString().slice(0, 10) + '.json';
   exportFileLink.hidden = false;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(json).then(
+      () => { backupStatus.textContent = status; },
+      (err) => { backupStatus.textContent = 'clipboard copy failed: ' + err.message; },
+    );
+  } else {
+    backupStatus.textContent = 'export ready to download (' + games.gameCount + ' games'
+      + (cleanup.length > 0 ? '; ' + cleanup.join(', ') : '') + ')';
+  }
 });
 
 // Traces export as a JSON array of per-game trace objects (typed arrays

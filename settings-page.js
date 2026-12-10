@@ -454,10 +454,12 @@ const archiveChooseButton = document.getElementById('archive-choose');
 const archiveNowButton = document.getElementById('archive-now');
 
 let storagePersisted = null;  // the browser's answer, once known
-navigator.storage.persisted().then((persisted) => {
-  storagePersisted = persisted;
-  if (archiveState.render !== null) renderArchiveSettings();
-});
+if (navigator.storage && typeof navigator.storage.persisted === 'function') {
+  navigator.storage.persisted().then((persisted) => {
+    storagePersisted = persisted;
+    if (archiveState.render !== null) renderArchiveSettings();
+  });
+}
 
 function renderArchiveSettings() {
   document.getElementById('archive-status-text').textContent = archiveStatusText();

@@ -1,14 +1,17 @@
 'use strict';
 // Two-player LAN Co-op browser verification on http://127.0.0.1:8099/
 // plus static-hosting unavailability check.
-// Usage: node tests/coop-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE
+// Usage: node tests/coop-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE [chromium|firefox]
 
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { chromium } = require(process.argv[2]);
-const { createCoopServer } = require('../coop-server.js');
+const playwright = require(process.argv[2]);
+const executablePath = process.argv[3];
+const browserName = process.argv[4]
+  || (path.basename(executablePath).toLowerCase().includes('firefox') ? 'firefox' : 'chromium');
+const { createCoopServer, discoverLanUrls } = require('../coop-server.js');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -56,10 +59,14 @@ async function ensureCoop8099() {
   const own8099 = await ensureCoop8099();
   const staticSrv = await startStaticFallbackServer();
   const staticPort = staticSrv.address().port;
-  const browser = await chromium.launch({
-    executablePath: process.argv[3],
+  const { server: lanSrv } = createCoopServer({ bind: '0.0.0.0', port: 0 });
+  await new Promise((resolve) => lanSrv.listen(0, '0.0.0.0', resolve));
+  const lanUrl = discoverLanUrls(lanSrv.address().port, '0.0.0.0').find((u) => !u.includes('127.0.0.1'));
+  assert(lanUrl, 'expected a non-loopback LAN URL for plain-HTTP non-secure context check');
+  const browser = await playwright[browserName].launch({
+    executablePath,
     headless: true,
-    args: ['--no-sandbox'],
+    ...(browserName === 'chromium' ? { args: ['--no-sandbox'] } : {}),
   });
 
   try {
@@ -250,8 +257,54 @@ async function ensureCoop8099() {
     await ctx1.close();
     await ctx2.close();
     console.log('coop-browser-check: two-player co-op flow passed');
+
+    // 3. Real plain-HTTP LAN IP origin (isSecureContext === false, navigator.storage absent)
+    {
+      const ctxLan = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const pLan = await ctxLan.newPage();
+      const errorsLan = [];
+      pLan.on('pageerror', (e) => errorsLan.push(e.message));
+
+      await pLan.goto(lanUrl);
+      await pLan.waitForFunction(() => !document.documentElement.classList.contains('game-booting')
+        && typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      const secState = await pLan.evaluate(() => ({
+        isSecureContext: window.isSecureContext,
+        hasStorage: typeof navigator.storage !== 'undefined',
+        hasErrorBar: document.querySelector('.page-errors') !== null
+          && document.querySelector('.page-errors').hidden === false,
+      }));
+      assert.equal(secState.isSecureContext, false);
+      assert.equal(secState.hasStorage, false);
+      assert.equal(secState.hasErrorBar, false);
+
+      await pLan.click('#export-btn');
+      await pLan.waitForFunction(() => document.getElementById('export-file').hidden === false
+        && document.getElementById('backup-status').textContent.includes('export ready to download'));
+
+      await pLan.selectOption('#play-mode-select', 'coop');
+      await pLan.waitForSelector('#coop-create-btn');
+      await pLan.click('#coop-create-btn');
+      await pLan.waitForFunction(() => coopInRoom() && document.querySelectorAll('#board .cell').length === 81);
+      await pLan.locator('#board .cell').first().click();
+      await pLan.waitForFunction(() => revealedCount > 0);
+
+      await pLan.goto(`${lanUrl}settings.html`);
+      await pLan.waitForFunction(() => {
+        const el = document.getElementById('archive-status-text');
+        return el !== null && el.textContent.trim().length > 0;
+      });
+      assert.equal(await pLan.evaluate(() => {
+        const bar = document.querySelector('.page-errors');
+        return bar !== null && bar.hidden === false;
+      }), false);
+      assert.deepEqual(errorsLan, []);
+      await ctxLan.close();
+      console.log('LAN plain-HTTP non-secure context verified');
+    }
   } finally {
     await browser.close();
+    await new Promise((resolve) => lanSrv.close(resolve));
     await new Promise((resolve) => staticSrv.close(resolve));
     if (own8099) await new Promise((resolve) => own8099.close(resolve));
   }
