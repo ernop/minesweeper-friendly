@@ -158,6 +158,19 @@ const allInside = NextMove.fitOutside(xs, ys.map(() => 0));
 assert(xs.every((row) => NextMove.outsideShare(allInside, row) < 1e-8), 'all inside: share near 0');
 const allOutside = NextMove.fitOutside(xs, ys.map(() => 1));
 assert(xs.every((row) => NextMove.outsideShare(allOutside, row) > 1 - 1e-8), 'all outside: share near 1');
+// Labels one feature separates, exactly or with a few exceptions: the
+// penalty on the slopes keeps the optimum finite, and Newton reaches it.
+let lcg = 7;
+const uniform = () => (lcg = (lcg * 1103515245 + 12345) % 2147483648) / 2147483648;
+const sepX = Array.from({ length: 2000 }, () => NextMove.OUTSIDE_FEATURES.map(() => uniform() * 4 - 2));
+for (const exceptions of [0, 1, 10]) {
+  const sepY = sepX.map((row, i) => ((row[0] > 0) !== (i % 37 === 0 && i / 37 < exceptions) ? 1 : 0));
+  const sep = NextMove.fitOutside(sepX, sepY);
+  assert([sep.intercept, ...sep.coef].every(Number.isFinite), `${exceptions} exceptions: finite fit`);
+  assert(sep.coef[0] > 4, `${exceptions} exceptions: the separating feature dominates (${sep.coef[0]})`);
+  assert(sepX.every((row) => Math.abs(row[0]) < 0.1 || (NextMove.outsideShare(sep, row) > 0.5) === (row[0] > 0)),
+    `${exceptions} exceptions: every row off the boundary on its side`);
+}
 
 // Recent window: the latest whole games within the cap.
 const sized = (n, endedAt) => ({ endedAt, rows: new Array(n).fill(null) });

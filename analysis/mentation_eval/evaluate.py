@@ -47,9 +47,9 @@ Usage: .venv/bin/python evaluate.py DATA_DIR OUT_JSON
 from __future__ import annotations
 
 import argparse
-import functools
 import gzip
 import hashlib
+import io
 import json
 import pathlib
 from dataclasses import dataclass
@@ -78,6 +78,9 @@ MOVING_CELLS = 0.1  # cursor travel per HEADING_MS (50 ms) that counts as moving
 CAND_FIELDS = 8
 NO_TRAIL_DIST = 10_000  # no such move yet: falls in the farthest band
 FEATURES_DIR = "next-move-features"  # build-features.js output in the data dir
+REPO = pathlib.Path(__file__).resolve().parents[2]
+# build-features.js FEATURE_SOURCES: the code that decides the matrix.
+FEATURE_SOURCES = ("next-move.js", "analysis/mentation_eval/build-features.js")
 # mind-map.js regimes (reference/mentation-model-2026-11-26.md section 2), plus
 # "unproven" for moves no visible clue proves.
 REGIMES = ("fresh", "queued", "deferred", "jump", "detour", "post-noop", "unproven")
@@ -124,12 +127,15 @@ class Rows:
     c_kind: np.ndarray
     c_age: np.ndarray
     data_dir: pathlib.Path  # holds the steps.jsonl.gz these rows came from and its feature matrix
-    c_first: int  # this Rows' first candidate's number in the feature matrix (0 unless a subset)
+    steps_sha256: str  # of the steps.jsonl.gz bytes these rows were parsed from
+    row_first: int  # this Rows' first row's position number in the feature matrix (0 unless a subset)
 
 
 def load(data_dir: pathlib.Path) -> dict[str, Rows]:
     by_key: dict[str, list[dict]] = {}
-    with gzip.open(data_dir / "steps.jsonl.gz", "rt") as f:
+    raw = (data_dir / "steps.jsonl.gz").read_bytes()
+    steps_sha256 = hashlib.sha256(raw).hexdigest()
+    with gzip.open(io.BytesIO(raw), "rt") as f:
         for line in f:
             r = json.loads(line)
             by_key.setdefault(r["key"], []).append(r)
@@ -192,7 +198,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
-            data_dir=data_dir, c_first=0,
+            data_dir=data_dir, steps_sha256=steps_sha256, row_first=0,
         )
     return out
 
@@ -219,31 +225,47 @@ def candidate_geometry(rows: Rows) -> tuple[np.ndarray, np.ndarray, np.ndarray, 
     return row_of, dx, dy, dist, edge
 
 
-@functools.cache
-def file_sha256(path: pathlib.Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
 def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.ndarray]:
     """Candidate features as next-move.js builds them (build-features.js
-    output), their names, the feature group of each, and row_of."""
+    output), their names, the feature group of each, and row_of. Raises
+    unless the matrix was built from the same steps bytes by the current
+    feature code and its positions and candidates are exactly these rows'."""
     out_dir = rows.data_dir / FEATURES_DIR
     rebuild = f"rerun node build-features.js {rows.data_dir}"
     meta = json.loads((out_dir / "features.json").read_text())
-    if meta["stepsSha256"] != file_sha256(rows.data_dir / "steps.jsonl.gz"):
-        raise ValueError(f"{out_dir} was built from another steps.jsonl.gz: {rebuild}")
+    if meta["stepsSha256"] != rows.steps_sha256:
+        raise ValueError(f"{out_dir} was built from other steps.jsonl.gz bytes than these rows: {rebuild}")
+    current = {f: hashlib.sha256((REPO / f).read_bytes()).hexdigest() for f in FEATURE_SOURCES}
+    if meta["sources"] != current:
+        changed = sorted(f for f in set(meta["sources"]) | set(current) if meta["sources"].get(f) != current.get(f))
+        raise ValueError(f"{out_dir} was built by other feature code ({', '.join(changed)}): {rebuild}")
     size = meta["sizes"][rows.key]
     prefix = out_dir / size["file"]
-    a, b = rows.c_first, rows.c_first + int(rows.offsets[-1])
-    cell = np.memmap(f"{prefix}.cell.i32", dtype=np.int32, mode="r")
-    if len(cell) != size["candidates"] or not np.array_equal(cell[a:b], rows.c_index):
-        raise ValueError(f"{prefix}: candidates do not line up with these rows: {rebuild}")
-    indptr = np.array(np.memmap(f"{prefix}.indptr.i32", dtype=np.int32, mode="r")[a:b + 1], dtype=np.int64)
-    col = np.memmap(f"{prefix}.col.i32", dtype=np.int32, mode="r")[indptr[0]:indptr[-1]]
-    val = np.memmap(f"{prefix}.val.f32", dtype=np.float32, mode="r")[indptr[0]:indptr[-1]]
+
+    def column(suffix: str, dtype: type, length: int) -> np.memmap:
+        values = np.memmap(f"{prefix}.{suffix}", dtype=dtype, mode="r")
+        if len(values) != length:
+            raise ValueError(f"{prefix}.{suffix} holds {len(values)} values, not {length}: {rebuild}")
+        return values
+
+    p, n = rows.row_first, len(rows.k)
+    pos = column("pos.i32", np.int32, size["positions"] + 1)
+    if p + n > size["positions"]:
+        raise ValueError(f"{prefix}: rows {p}..{p + n} lie past its {size['positions']} positions: {rebuild}")
+    a, b = int(pos[p]), int(pos[p + n])
+    lined_up = (np.array_equal(pos[p:p + n + 1] - a, rows.offsets)
+                and np.array_equal(column("game.f64", np.float64, size["positions"])[p:p + n], rows.game)
+                and np.array_equal(column("move.i32", np.int32, size["positions"])[p:p + n], rows.k)
+                and np.array_equal(column("cell.i32", np.int32, size["candidates"])[a:b], rows.c_index)
+                and np.array_equal(column("kind.i8", np.int8, size["candidates"])[a:b], rows.c_kind))
+    if not lined_up:
+        raise ValueError(f"{prefix}: positions or candidates do not line up with these rows: {rebuild}")
+    indptr = np.array(column("indptr.i32", np.int32, size["candidates"] + 1)[a:b + 1], dtype=np.int64)
+    col = column("col.i32", np.int32, size["nonzeros"])[indptr[0]:indptr[-1]]
+    val = column("val.f32", np.float32, size["nonzeros"])[indptr[0]:indptr[-1]]
     x = np.zeros((b - a, len(meta["names"])), dtype=np.float32)
     x[np.repeat(np.arange(b - a), np.diff(indptr)), col] = val
-    row_of = np.repeat(np.arange(len(rows.k)), np.diff(rows.offsets))
+    row_of = np.repeat(np.arange(n), np.diff(rows.offsets))
     return x, meta["names"], meta["groups"], row_of
 
 

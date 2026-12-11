@@ -94,20 +94,26 @@ assert.strictEqual(guess.gapMs, 800, 'press-to-press skips the no-op: flag rdown
 assert.strictEqual(guess.pointer, null, 'no pointer samples in its interval, no pointer annotation');
 
 // build-features.js writes NextMove.positions's matrix for the rows of
-// steps.jsonl.gz in evaluate.load order (games by endedAt, moves by k): here
-// the hand-built game twice, written later game first and moves reversed.
+// steps.jsonl.gz in evaluate.load order (games by endedAt, moves by k). Two
+// different games, the later one (two moves, one candidate's cursor dwell
+// changed) written first and each game's moves reversed.
 const featureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'build-features-'));
-const laterGame = result.rows.map((r) => ({ ...r, endedAt: trace.endedAt + 1000 }));
-const stepsGz = zlib.gzipSync([...laterGame, ...result.rows].reverse().map((r) => JSON.stringify(r) + '\n').join(''));
+const laterGame = result.rows.slice(0, 2).map((r, i) => ({ ...r, endedAt: trace.endedAt + 1000,
+  cands: r.cands.map((c, j) => (i === 0 && j === 0 ? [...c.slice(0, 5), c[5] + 500, ...c.slice(6)] : c)) }));
+const stepsGz = zlib.gzipSync([...laterGame.slice().reverse(), ...result.rows.slice().reverse()]
+  .map((r) => JSON.stringify(r) + '\n').join(''));
 fs.writeFileSync(path.join(featureDir, 'steps.jsonl.gz'), stepsGz);
 execFileSync(process.execPath, [path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-features.js'), featureDir],
   { stdio: 'pipe' });
 const featureOut = path.join(featureDir, 'next-move-features');
 const meta = JSON.parse(fs.readFileSync(path.join(featureOut, 'features.json'), 'utf8'));
 const expected = NextMove.positions([result.rows, laterGame], Steps.BOARDS['9x9/10@standard']);
-assert.strictEqual(meta.stepsSha256, crypto.createHash('sha256').update(stepsGz).digest('hex'));
+const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+assert.strictEqual(meta.stepsSha256, sha256(stepsGz));
+assert.deepStrictEqual(meta.sources, Object.fromEntries(['next-move.js', 'analysis/mentation_eval/build-features.js']
+  .map((file) => [file, sha256(fs.readFileSync(path.join(__dirname, '..', file)))])));
 assert.deepStrictEqual([meta.names, meta.groups], [expected.names, expected.groups]);
-assert.deepStrictEqual(meta.sizes['9x9/10@standard'], { file: '9x9_10_standard', games: 2, positions: 6,
+assert.deepStrictEqual(meta.sizes['9x9/10@standard'], { file: '9x9_10_standard', games: 2, positions: 5,
   candidates: expected.candidateCount, nonzeros: expected.indptr[expected.candidateCount] });
 assert.strictEqual(meta.sizes['30x16/99@standard'].candidates, 0, 'a board size with no rows gets empty files');
 const written = (suffix, Type) => {
@@ -117,7 +123,15 @@ const written = (suffix, Type) => {
 assert.deepStrictEqual(written('.indptr.i32', Int32Array), Array.from(expected.indptr));
 assert.deepStrictEqual(written('.col.i32', Int32Array), Array.from(expected.col));
 assert.deepStrictEqual(written('.val.f32', Float32Array), Array.from(expected.val));
-assert.deepStrictEqual(written('.cell.i32', Int32Array), [...result.rows, ...laterGame].flatMap((r) => r.cands.map((c) => c[0])));
+const inOrder = [...result.rows, ...laterGame];
+assert.deepStrictEqual(written('.cell.i32', Int32Array), inOrder.flatMap((r) => r.cands.map((c) => c[0])));
+assert.deepStrictEqual(written('.kind.i8', Int8Array), inOrder.flatMap((r) => r.cands.map((c) => c[1])));
+assert.deepStrictEqual(written('.pos.i32', Int32Array), Array.from(expected.posOffsets));
+assert.deepStrictEqual(written('.game.f64', Float64Array), inOrder.map((r) => r.endedAt));
+assert.deepStrictEqual(written('.move.i32', Int32Array), [1, 2, 3, 1, 2]);
+assert.notDeepStrictEqual(expected.val.slice(0, expected.indptr[result.rows[0].cands.length]),
+  expected.val.slice(expected.indptr[expected.posOffsets[3]], expected.indptr[expected.posOffsets[3] + result.rows[0].cands.length]),
+  'the two games\' first moves have different features, so a swapped game order would show');
 fs.rmSync(featureDir, { recursive: true });
 
 console.log('mentation-eval-test: ok');

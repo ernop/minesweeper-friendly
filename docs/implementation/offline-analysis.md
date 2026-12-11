@@ -84,8 +84,10 @@ Spec: [docs/product/measurement.md](../product/measurement.md). Index: [AGENTS.m
   technique and pointer annotations, cursor at fixed leads before the
   press, cursor dwell per candidate), `build-features.js` writes their
   next-move features as `NextMove.positions` builds them (the one feature
-  definition: `evaluate.logit_features` reads it and raises on a stale or
-  misaligned matrix), and `evaluate.py` fits and scores
+  definition: `evaluate.logit_features` reads it and raises when the steps
+  bytes or the feature code differ from what built it or its rows do not
+  line up; `test_features.py` holds the loader's known answers), and
+  `evaluate.py` fits and scores
   next-move, live cursor-intent, and timing models on a chronological
   per-size split, with a per-feature-group ablation and deciding-group
   shares; `calibration.py` measures the reliability of the next-move
