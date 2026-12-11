@@ -101,11 +101,11 @@ function fitOn(key) {
       // The bare origin: a ?replay= link would deal the replayed game's board.
       await settle();
       await page.goto(ORIGIN);
-      await page.waitForFunction(() => typeof db !== 'undefined' && db !== null && typeof cellElements !== 'undefined');
+      // Startup enables the face button when it is done, after settings load.
+      await page.waitForFunction(() => typeof db !== 'undefined' && db !== null
+        && !document.getElementById('face-button').disabled);
       const { width, height, mines } = MindMap.KEYS[key];
       assert.deepEqual(await page.evaluate(() => ({ ...config })), { width, height, mines }, `the page deals ${key}`);
-      // Startup enables the face button when it is done.
-      await page.waitForFunction(() => !document.getElementById('face-button').disabled);
       await page.evaluate((seed) => { GameRandom.createSeed = () => seed; }, SEED);
       const faceAt = await page.evaluate(() => {
         const r = document.getElementById('face-button').getBoundingClientRect();
@@ -177,6 +177,13 @@ function fitOn(key) {
     const readout = NextMove.readout(own.rows, board, model);
     const decisions = pathDecisionEvents(trace.events);
     const rowOf = (step) => readout.find((r) => r.input === boardInputIndexBefore(trace.events, trace.events.indexOf(decisions[step])));
+    // The page's join against one by input time, which is unambiguous here
+    // (no two inputs of this game share a time), so a fault inside the
+    // shared helper cannot pass unseen.
+    const inputTimes = trace.events.filter((e) => e.kind === 'lup' || e.kind === 'rdown').map((e) => e.t);
+    assert.equal(new Set(inputTimes).size, inputTimes.length, 'the played game has no two inputs at one time');
+    decisions.forEach((d, i) => assert.equal(rowOf(i), readout.find((r) => trace.events[r.input].t === d.t),
+      `move ${i + 1} joins the same row by input time`));
     // A move the model ranked below its top three, so the table also carries
     // the player's own move as a fourth row.
     const step = decisions.findIndex((d, i) => rowOf(i) !== undefined && rowOf(i).rank > 3);
@@ -196,6 +203,17 @@ function fitOn(key) {
       ['', 'any other move' + (want.rank === 0 ? ' (your move)' : ''), nextMovePercent(want.outsideShare),
         'a guess, a flag no number proves, or removing a flag'],
     ]);
+    // Each chance read back against its probability, apart from the shared
+    // formatter: whole percents, with <1% and >99% at the ends.
+    const chances = [...want.candidates.map((c) => c.probability), want.outsideShare];
+    shown.rows.forEach((row, i) => {
+      const m = /^(<1|>99|\d{1,3})%$/.exec(row[2]);
+      assert.ok(m !== null, `chance cell ${row[2]}`);
+      const p = chances[i] * 100;
+      if (m[1] === '<1') assert.ok(p > 0 && p < 0.5, `${row[2]} for ${p}`);
+      else if (m[1] === '>99') assert.ok(p >= 99.5 && p < 100, `${row[2]} for ${p}`);
+      else assert.ok(Math.abs(Number(m[1]) - p) <= 0.5, `${row[2]} for ${p}`);
+    });
     assert.equal(shown.detail, `Fit on your ${model.games.toLocaleString('en-US')} traced Intermediate games before this one`
       + ` (${model.positions.toLocaleString('en-US')} moves).`);
     const first = await section(trace.endedAt, 0);
