@@ -11,7 +11,7 @@ const playwright = require(process.argv[2]);
 const executablePath = process.argv[3];
 const browserName = process.argv[4]
   || (path.basename(executablePath).toLowerCase().includes('firefox') ? 'firefox' : 'chromium');
-const { createCoopServer, discoverLanUrls } = require('../coop-server.js');
+const { COOP_PROTOCOL_VERSION, createCoopServer, discoverLanUrls } = require('../coop-server.js');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -89,6 +89,30 @@ async function ensureCoop8099() {
       assert.deepEqual(errors, []);
       await ctx.close();
       console.log('Static-hosting unavailable recovery verified');
+    }
+
+    // 1b. A co-op server of another protocol version (one not yet updated):
+    // the lobby names the cause with Reload page and Back to Normal.
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.route('**/api/coop/info', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+        body: JSON.stringify({ ok: true, protocol: COOP_PROTOCOL_VERSION - 1, rooms: [], lanUrls: [] }) }));
+      await page.goto('http://127.0.0.1:8099/');
+      await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      await page.selectOption('#play-mode-select', 'coop');
+      await page.waitForFunction(() => document.getElementById('coop-lobby').dataset.mode === 'mismatch');
+      assert.equal(await page.locator('#coop-lobby').innerText().then((t) =>
+        t.includes('This page is newer than the co-op server, which is still being updated. Reload the page in a minute.')), true);
+      assert.equal(await page.locator('#coop-lobby button', { hasText: 'Reload page' }).isVisible(), true);
+      assert.equal(await page.locator('#coop-live-rooms').isVisible(), false);
+      await page.locator('#coop-lobby button', { hasText: 'Back to Normal' }).click();
+      await page.waitForFunction(() => settings.playMode === 'standard' && document.getElementById('game-frame').hidden === false);
+      assert.deepEqual(errors, []);
+      await ctx.close();
+      console.log('Co-op server version mismatch recovery verified');
     }
 
     // 2. Two-player real co-op flow on http://127.0.0.1:8099/

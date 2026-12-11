@@ -4,7 +4,11 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const net = require('node:net');
 const crypto = require('node:crypto');
-const { createCoopServer, hostIsAllowed, originIsAllowed, clientIpOf, parseCliArgs } = require('../coop-server.js');
+const fs = require('node:fs');
+const path = require('node:path');
+const {
+  COOP_PROTOCOL_VERSION, createCoopServer, hostIsAllowed, originIsAllowed, clientIpOf, parseCliArgs,
+} = require('../coop-server.js');
 
 function httpRequest({ port, method = 'GET', path = '/', headers = {} }) {
   return new Promise((resolve, reject) => {
@@ -47,7 +51,9 @@ function buildClientWsFrame(opcode, payloadBuf) {
   return Buffer.concat([header, mask, masked]);
 }
 
-function connectWs(port, { hostHeader, originHeader } = {}) {
+// protocol: the page's COOP_PROTOCOL_VERSION in the URL; null leaves it out
+// (a page from before the version check).
+function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VERSION } = {}) {
   return new Promise((resolve, reject) => {
     const socket = net.connect(port, '127.0.0.1');
     const key = crypto.randomBytes(16).toString('base64');
@@ -96,7 +102,7 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
 
     socket.on('connect', () => {
       const lines = [
-        'GET /api/coop/ws HTTP/1.1',
+        `GET /api/coop/ws${protocol === null ? '' : `?protocol=${protocol}`} HTTP/1.1`,
         `Host: ${hostHeader || `127.0.0.1:${port}`}`,
         'Upgrade: websocket',
         'Connection: Upgrade',
@@ -141,6 +147,10 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
               }
             };
             waiters.push(waitFn);
+          }),
+          closed: () => new Promise((resClosed) => {
+            if (socket.destroyed) resClosed();
+            else socket.on('close', resClosed);
           }),
           close: () => {
             if (socket.writable) socket.end(buildClientWsFrame(0x8, Buffer.alloc(0)));
@@ -231,6 +241,21 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
     const infoJson = JSON.parse(infoEmpty.body);
     assert.equal(infoJson.ok, true);
     assert.deepEqual(infoJson.rooms, []);
+
+    // The page and the server name one protocol version; a page of another
+    // version is told which side to update, then disconnected.
+    const pageSource = fs.readFileSync(path.join(__dirname, '..', 'game', 'coop.js'), 'utf8');
+    assert.equal(Number(/^const COOP_PROTOCOL_VERSION = (\d+);$/m.exec(pageSource)[1]), COOP_PROTOCOL_VERSION,
+      'game/coop.js and coop-server.js name the same protocol version');
+    assert.equal(infoJson.protocol, COOP_PROTOCOL_VERSION);
+    for (const [protocol, text] of [[null, 'The co-op server was updated. Reload the page to play co-op.'],
+      [COOP_PROTOCOL_VERSION - 1, 'The co-op server was updated. Reload the page to play co-op.'],
+      [COOP_PROTOCOL_VERSION + 1, 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.']]) {
+      const stale = await connectWs(port, { originHeader: `http://127.0.0.1:${port}`, protocol });
+      const first = await stale.nextMessage();
+      assert.deepEqual([first.type, first.code, first.message], ['error', 'protocol_mismatch', text], `protocol ${protocol}`);
+      await stale.closed();
+    }
 
     // WebSocket Upgrade rejects foreign Host / Origin
     await assert.rejects(() => connectWs(port, { hostHeader: `rebind-check.invalid:${port}` }), /403/);

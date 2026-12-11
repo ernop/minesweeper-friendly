@@ -17,7 +17,10 @@ const COOP_HANDOFF_TIMEOUT_MS = 4000;
 const COOP_LOCKOUT_TICK_MS = 200;
 const COOP_CURSOR_SVG = '<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 L1 14 L4.6 10.6 L7.6 15 L9.4 13.8 L6.4 9.5 L11.5 9.2 Z" stroke="#000000" stroke-width="1.1" stroke-linejoin="round" fill="currentColor"/></svg>';
 
-let coopServerState = 'idle'; // idle | checking | ready | unavailable
+// Equal to coop-server.js COOP_PROTOCOL_VERSION (tests/coop-server-test.js).
+const COOP_PROTOCOL_VERSION = 2;
+
+let coopServerState = 'idle'; // idle | checking | ready | unavailable | mismatch (page and server versions differ)
 let coopServerError = '';
 let coopServerInfo = null;
 let coopSocket = null;
@@ -2731,6 +2734,29 @@ function coopRenderLobby() {
     return;
   }
 
+  if (coopServerState === 'mismatch') {
+    coopLobby.dataset.mode = 'mismatch';
+    const p = document.createElement('p');
+    p.className = 'coop-lobby-lead';
+    p.setAttribute('role', 'alert');
+    p.textContent = coopServerError;
+    const row = document.createElement('div');
+    row.className = 'coop-lobby-row';
+    const reloadBtn = document.createElement('button');
+    reloadBtn.type = 'button';
+    reloadBtn.className = 'ui-button';
+    reloadBtn.textContent = 'Reload page';
+    reloadBtn.addEventListener('click', () => location.reload());
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.className = 'ui-button';
+    backBtn.textContent = 'Back to Normal';
+    backBtn.addEventListener('click', coopBackToNormal);
+    row.append(reloadBtn, backBtn);
+    coopLobby.append(head, p, row);
+    return;
+  }
+
   if (coopServerState === 'unavailable') {
     coopLobby.dataset.mode = 'unavailable';
     const p = document.createElement('p');
@@ -2920,7 +2946,7 @@ function coopOpenWebSocket() {
     return;
   }
   const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
-  const wsUrl = proto + location.host + '/api/coop/ws';
+  const wsUrl = proto + location.host + '/api/coop/ws?protocol=' + COOP_PROTOCOL_VERSION;
   let sock;
   try {
     sock = new WebSocket(wsUrl);
@@ -3151,6 +3177,10 @@ function coopOpenWebSocket() {
         coopReleaseOneInFlightPress();
       }
     } else if (msg.type === 'error') {
+      if (msg.code === 'protocol_mismatch') {
+        coopServerState = 'mismatch';
+        coopServerError = msg.message;
+      }
       const wasHandoff = coopHandoffPending;
       coopClearHandoffPending();
       const wasJoiningFromMain = coopJoiningCode !== null || coopObservingCode !== null;
@@ -3241,6 +3271,16 @@ async function coopFetchInfo() {
   if (!data || data.ok !== true) {
     coopServerState = 'unavailable';
     coopServerError = 'Unexpected co-op server response.';
+    coopLiveRooms = [];
+    if (coopActive() && !coopViewingBoard()) coopRenderLobby();
+    else coopRenderLiveRooms();
+    return false;
+  }
+  if (data.protocol !== COOP_PROTOCOL_VERSION) {
+    coopServerState = 'mismatch';
+    coopServerError = data.protocol > COOP_PROTOCOL_VERSION
+      ? 'The co-op server was updated. Reload the page to play co-op.'
+      : 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.';
     coopLiveRooms = [];
     if (coopActive() && !coopViewingBoard()) coopRenderLobby();
     else coopRenderLiveRooms();

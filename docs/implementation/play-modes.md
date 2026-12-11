@@ -134,4 +134,12 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `tests/coop-browser-check.js`. `coop-server.js` and `coop-room.js` are not
   part of the static deploy: a change to them reaches players only after
   `minesweeper-friendly-coop.service` (tpbeta) and `minesweeper-friendly.service`
-  (PC) restart on the new code.
+  (PC) restart on the new code. The page and the server name one
+  `COOP_PROTOCOL_VERSION` (`game/coop.js`, `coop-server.js`; equal by
+  `tests/coop-server-test.js`); raise it with any message change a page loaded
+  earlier would mishandle. `/api/coop/info` reports it and the page sends it
+  as `?protocol=` on `/api/coop/ws`; on a mismatch the server sends a
+  `protocol_mismatch` error naming which side to update and closes, and the
+  page shows the lobby's `mismatch` state (`Reload page`, `Back to Normal`), so
+  either deploy order between page and server leaves a reload prompt, not a
+  broken game.

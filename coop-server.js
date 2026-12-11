@@ -32,6 +32,13 @@ const MAX_WS_PAYLOAD_BYTES = 64 * 1024;
 const HEARTBEAT_INTERVAL_MS = 20000;
 const HEARTBEAT_TIMEOUT_MS = 45000;
 const HANDOFF_TIMEOUT_MS = 3000;
+// The message set a page and this server share. Raise it with any change a
+// page loaded earlier would mishandle; game/coop.js COOP_PROTOCOL_VERSION
+// must equal it (tests/coop-server-test.js). The server is updated apart
+// from the static deploy, so a mismatch shows the player a reload prompt.
+const COOP_PROTOCOL_VERSION = 2;
+const PROTOCOL_MESSAGE_SERVER_NEWER = 'The co-op server was updated. Reload the page to play co-op.';
+const PROTOCOL_MESSAGE_PAGE_NEWER = 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxTotalClients: 256,
@@ -1903,7 +1910,7 @@ function createCoopServer({
       }
       replyJson(req, res, 200, {
         ok: true,
-        version: 1,
+        protocol: COOP_PROTOCOL_VERSION,
         port: activePort(),
         bind,
         publicOrigin: normalizedPublicOrigin,
@@ -1958,8 +1965,11 @@ function createCoopServer({
     };
 
     let pathname;
+    let pageProtocol;
     try {
-      pathname = new URL(req.url || '/', 'http://127.0.0.1').pathname;
+      const url = new URL(req.url || '/', 'http://127.0.0.1');
+      pathname = url.pathname;
+      pageProtocol = Number(url.searchParams.get('protocol'));
     } catch {
       refuseUpgrade(400, 'Bad Request', 'bad_url');
       return;
@@ -2021,6 +2031,14 @@ function createCoopServer({
         if (obsChanged || soloChanged || roomChanged) scheduleRoomsBroadcast();
       },
     });
+    if (pageProtocol !== COOP_PROTOCOL_VERSION) {
+      // Accept, then explain and close: a refused upgrade would reach the
+      // page as a bare network error with nothing to tell the player.
+      sendWsError(conn, 'protocol_mismatch', Number.isInteger(pageProtocol) && pageProtocol > COOP_PROTOCOL_VERSION
+        ? PROTOCOL_MESSAGE_PAGE_NEWER : PROTOCOL_MESSAGE_SERVER_NEWER);
+      conn.close(1008, 'protocol mismatch');
+      return;
+    }
     clients.add(conn);
     conn.sendJson({ type: 'rooms', rooms: listAllPublicGames() });
   });
@@ -2102,6 +2120,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  COOP_PROTOCOL_VERSION,
   DEFAULT_LIMITS,
   hostIsAllowed,
   originIsAllowed,
