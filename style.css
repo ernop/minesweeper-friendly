@@ -5474,6 +5474,26 @@ body.vigilance-running #self-check-header {
   margin-bottom: 10px;
 }
 
+.coop-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.coop-inspect-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border: 1px solid #1f5f8b;
+  border-radius: 4px;
+  background: #dcebf7;
+  font-size: 12px;
+  font-weight: bold;
+}
+
 .coop-result-title {
   margin: 0 0 6px;
   padding-bottom: 3px;
@@ -5503,8 +5523,39 @@ body.vigilance-running #self-check-header {
   text-align: right;
 }
 
+.coop-table tfoot tr.coop-total-row th,
+.coop-table tfoot tr.coop-total-row td {
+  border-top: 1.5px solid #000000;
+  border-bottom: none;
+  font-weight: bold;
+  background: #f3f6f9;
+}
+
+.coop-player-chip.coop-player-departed {
+  opacity: 0.72;
+  font-style: italic;
+}
+
+.coop-table tr.coop-history-row {
+  cursor: pointer;
+}
+
+.coop-table tr.coop-history-row:hover td {
+  background: #eef4fa;
+}
+
+.ui-button.coop-history-btn {
+  padding: 1px 5px;
+  font-size: 11px;
+}
+
 .coop-table tr.coop-row-latest td {
   background: var(--this-game);
+  font-weight: bold;
+}
+
+.coop-table tr.coop-row-selected td {
+  background: #dcebf7;
   font-weight: bold;
 }
 

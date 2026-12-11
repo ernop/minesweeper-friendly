@@ -281,7 +281,17 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
       if (room.board.mines[i] || room.board.revealed[i]) continue;
       c2.send({ type: 'reveal', index: i, seenSeq: room.board.seq });
       const patch = await c2.nextMessage((m) => m.type === 'patch');
-      await c1.nextMessage((m) => m.type === 'patch' && m.seq === patch.seq);
+      const peerPatch = await c1.nextMessage((m) => m.type === 'patch' && m.seq === patch.seq);
+      if (patch.finish !== null) {
+        assert.equal(patch.finish.summary.solvedBv3, patch.finish.summary.bv3);
+        const sumBv3 = patch.finish.summary.players.reduce((a, p) => a + p.bv3, 0);
+        assert.equal(sumBv3, patch.finish.summary.bv3);
+        assert.equal(Array.isArray(patch.sessionTotals), true);
+        assert.equal(Array.isArray(peerPatch.sessionTotals), true);
+        const sessSum = patch.sessionTotals.reduce((a, p) => a + p.bv3, 0);
+        assert.equal(sessSum, patch.finish.summary.bv3);
+        assert.equal(patch.sessionTotals.every((p) => p.wins === 1 && p.gamesPlayed === 1), true);
+      }
     }
     assert.equal(room.board.state, 'won');
     assert.equal(room.history.length, 1);

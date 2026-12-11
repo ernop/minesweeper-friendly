@@ -124,6 +124,6 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `board.seq > 0` and `playing`) as `stale-start` no-ops; `applyFlag` takes
   explicit boolean `flagged` intent; `newBoard` guards duplicate restarts via
   `seenGameNumber`; room Guardian Angel toggles live solely on server room
-  state without mutating `settings.guardianAngel`. Verified by
+  state without mutating `settings.guardianAngel`. `computePlayer3BV` in `coop-room.js` credits each zero component (by earliest `revealedSeq`) and each isolated safe number only in `finishBoard` (so hidden zeros never leak mid-game), populates `summary.players` with per-player `bv3`/`bvs`/`efficiency`, accumulates per-player totals (preserving departed contributors) in `room.sessionPlayers` -> `sessionTotals`, and `game/coop.js` renders live `Current game`, post-game per-player + `Session total`, and clickable `Room session` inspection (`coopInspectedGameNumber`). Verified by
   `tests/coop-room-test.js`, `tests/coop-server-test.js`, and
   `tests/coop-browser-check.js`.

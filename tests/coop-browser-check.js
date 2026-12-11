@@ -166,6 +166,12 @@ async function ensureCoop8099() {
     await p2.keyboard.press('Enter');
     await p1.waitForFunction(() => document.getElementById('coop-roster').innerText.includes('Bob'));
 
+    // Live current-game table appears during active play with Clears and placeholder 3BV
+    await p1.waitForFunction(() => {
+      const liveBlock = document.getElementById('coop-live-game-block');
+      return liveBlock !== null && liveBlock.innerText.includes('Clears') && liveBlock.innerText.includes('Alice');
+    });
+
     // Right-click flag on p2 appears on p1 without an owner corner badge
     const hiddenCell = await p2.evaluate(() => cells.findIndex((c) => !c.revealed && !c.flagged));
     assert(hiddenCell >= 0);
@@ -223,7 +229,13 @@ async function ensureCoop8099() {
     // Unflagged mines stay covered on a win (no mine SVGs or mine-hit cells shown)
     assert.equal(await p1.locator('#board .cell.mine-hit').count(), 0);
     assert.equal(await p1.locator('#result-summary').innerText().then((t) => t.startsWith('Team win')), true);
-    assert.equal(await p2.locator('#result-stats').innerText().then((t) => t.includes('Bob')), true);
+    assert.equal(await p2.locator('#result-stats').innerText().then((t) =>
+      t.includes('Bob') && t.includes('3BV') && t.includes('Session total')), true);
+    assert.equal(await p1.evaluate(() => {
+      const s = coopRoom.board.summary;
+      return s.players.reduce((a, p) => a + p.bv3, 0) === s.bv3
+        && coopRoom.sessionTotals.reduce((a, p) => a + p.bv3, 0) === s.bv3;
+    }), true);
     assert.equal(await p1.locator('#result-ranks .coop-row-latest').count(), 1);
 
     // Start second game with 2 mines and Guardian Angel off, then verify timed lockout & simultaneous wipe
@@ -327,6 +339,33 @@ async function ensureCoop8099() {
     assert.equal(await p1.locator('#board .cell.mine-hit').count(), 2);
     assert.equal(await p2.locator('#result-summary').innerText().then((t) => t.startsWith('Team loss')), true);
     assert.equal(await p1.locator('#result-stats').innerText().then((t) => t.includes('Mine hits') && t.includes('2')), true);
+
+    // Verify cumulative Session total table and clickable past-game breakdown in Room session
+    const sessionCheck = await p1.evaluate(() => {
+      const count = coopRoom.history.length;
+      const sumSessionBv3 = coopRoom.sessionTotals.reduce((a, p) => a + p.bv3, 0);
+      const sumHistorySolvedBv3 = coopRoom.history.reduce((a, g) => a + g.solvedBv3, 0);
+      return {
+        count,
+        firstGameNum: coopRoom.history[0].gameNumber,
+        text: document.getElementById('result-stats').innerText,
+        sumSessionBv3,
+        sumHistorySolvedBv3,
+      };
+    });
+    assert(sessionCheck.count >= 2);
+    assert.equal(sessionCheck.sumSessionBv3, sessionCheck.sumHistorySolvedBv3);
+    assert.equal(sessionCheck.text.includes(`Session total (${sessionCheck.count} games)`), true);
+
+    await p1.locator(`#result-ranks tr[data-game-number="${sessionCheck.firstGameNum}"]`).click();
+    await p1.waitForFunction((num) => {
+      const b = document.getElementById('coop-inspect-banner');
+      return b !== null && b.innerText.includes(`Game #${num}`);
+    }, sessionCheck.firstGameNum);
+    assert.equal(await p1.locator('#result-summary').innerText().then((t) => t.startsWith(`Game #${sessionCheck.firstGameNum}`)), true);
+    await p1.click('#coop-inspect-back-btn');
+    await p1.waitForFunction(() => document.getElementById('coop-inspect-banner') === null);
+    assert.equal(await p1.locator('#result-summary').innerText().then((t) => t.startsWith('Team loss')), true);
 
     // Leaving room returns p1 to lobby cleanly and promotes p2 to host
     await p1.click('#coop-leave-btn');

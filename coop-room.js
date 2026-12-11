@@ -100,6 +100,7 @@ function emptyGameStats() {
     flagsPlaced: 0,
     flagsRemoved: 0,
     openedSafe: 0,
+    bv3: 0,
     mineHits: 0,
   };
 }
@@ -110,8 +111,14 @@ function emptySessionStats() {
     wins: 0,
     losses: 0,
     openedSafe: 0,
+    bv3: 0,
+    winBv3: 0,
+    winTimeMs: 0,
+    totalTimeMs: 0,
     clicks: 0,
+    reveals: 0,
     flagsPlaced: 0,
+    flagsRemoved: 0,
     chords: 0,
     mineHits: 0,
   };
@@ -131,6 +138,7 @@ function createBoardState(cfg, gameNumber) {
     adjacent: new Array(size).fill(0),
     revealed: new Array(size).fill(false),
     revealedBy: new Array(size).fill(null),
+    revealedSeq: new Array(size).fill(0),
     flagged: new Array(size).fill(false),
     flagOwner: new Array(size).fill(null),
     flagSeq: new Array(size).fill(0),
@@ -224,6 +232,81 @@ function publicPlayer(player) {
   };
 }
 
+function registerSessionPlayer(room, player) {
+  room.sessionPlayers.set(player.id, {
+    id: player.id,
+    name: player.name,
+    color: player.color,
+    active: true,
+    sessionStats: player.sessionStats,
+  });
+}
+
+// Attaches each zero component and each isolated number (matching Pregen.board3BV)
+// to the player who revealed its earliest cell on the board. Never call while a
+// game is still playing, because zero-opening borders leak unrevealed numbers.
+function computePlayer3BV(width, height, mines, adjacent, revealed, revealedBy, revealedSeq) {
+  const size = width * height;
+  const seenZero = new Uint8Array(size);
+  const inOpening = new Uint8Array(size);
+  const byPlayer = new Map();
+  const credit = (pid) => {
+    if (pid) byPlayer.set(pid, (byPlayer.get(pid) || 0) + 1);
+  };
+
+  let zeroRegions = 0;
+  let solvedZeroRegions = 0;
+  for (let i = 0; i < size; i++) {
+    if (mines[i] || adjacent[i] !== 0 || seenZero[i]) continue;
+    zeroRegions++;
+    seenZero[i] = 1;
+    inOpening[i] = 1;
+    const stack = [i];
+    let firstRevealedCell = -1;
+    let firstRevealedSeq = Infinity;
+    while (stack.length > 0) {
+      const cur = stack.pop();
+      if (revealed[cur]) {
+        const seq = revealedSeq[cur];
+        if (seq < firstRevealedSeq
+            || (seq === firstRevealedSeq && (firstRevealedCell === -1 || cur < firstRevealedCell))) {
+          firstRevealedSeq = seq;
+          firstRevealedCell = cur;
+        }
+      }
+      for (const nb of boardNeighbors(cur, width, height)) {
+        if (mines[nb]) continue;
+        inOpening[nb] = 1;
+        if (adjacent[nb] === 0 && !seenZero[nb]) {
+          seenZero[nb] = 1;
+          stack.push(nb);
+        }
+      }
+    }
+    if (firstRevealedCell !== -1) {
+      solvedZeroRegions++;
+      credit(revealedBy[firstRevealedCell]);
+    }
+  }
+
+  let isolatedCount = 0;
+  let solvedIsolated = 0;
+  for (let i = 0; i < size; i++) {
+    if (mines[i] || inOpening[i]) continue;
+    isolatedCount++;
+    if (revealed[i]) {
+      solvedIsolated++;
+      credit(revealedBy[i]);
+    }
+  }
+
+  return {
+    totalBv3: zeroRegions + isolatedCount,
+    solvedBv3: solvedZeroRegions + solvedIsolated,
+    byPlayer,
+  };
+}
+
 function recordParticipantStats(room, player) {
   const stats = player.gameStats;
   if (stats.clicks === 0 && stats.openedSafe === 0 && stats.mineHits === 0) return;
@@ -269,6 +352,12 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
 
   const timeMs = board.startedAt > 0 ? Math.max(0, nowMs - board.startedAt) : 0;
   const bv3 = Pregen.board3BV(config.width, config.height, board.mines);
+  const bv3Res = computePlayer3BV(
+    config.width, config.height, board.mines, board.adjacent,
+    board.revealed, board.revealedBy, board.revealedSeq);
+  if (bv3Res.totalBv3 !== bv3) {
+    throw new Error(`3BV attribution mismatch: ${bv3Res.totalBv3} !== ${bv3}`);
+  }
   const totalSafe = config.width * config.height - config.mines;
   const participants = collectParticipants(room);
 
@@ -278,42 +367,73 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
   let teamFlagsRemoved = 0;
   for (const participant of participants) {
     const g = participant.gameStats;
+    g.bv3 = bv3Res.byPlayer.get(participant.id) || 0;
     teamClicks += g.clicks;
     teamChords += g.chords;
     teamFlagsPlaced += g.flagsPlaced;
     teamFlagsRemoved += g.flagsRemoved;
   }
 
+  const activeById = new Map();
   for (const player of room.players) {
-    const g = player.gameStats;
-    const s = player.sessionStats;
-    s.gamesPlayed++;
-    if (outcome === 'win') s.wins++;
-    else s.losses++;
-    s.openedSafe += g.openedSafe;
-    s.clicks += g.clicks;
-    s.flagsPlaced += g.flagsPlaced;
-    s.chords += g.chords;
-    s.mineHits += g.mineHits;
+    player.gameStats.bv3 = bv3Res.byPlayer.get(player.id) || 0;
+    activeById.set(player.id, player);
   }
 
   const playersSummary = participants
     .filter((p) => p.gameStats.clicks > 0 || p.gameStats.openedSafe > 0 || p.gameStats.mineHits > 0
-      || room.players.some((ap) => ap.id === p.id))
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      color: p.color,
-      openedSafe: p.gameStats.openedSafe,
-      share: totalSafe > 0 ? p.gameStats.openedSafe / totalSafe : 0,
-      clicks: p.gameStats.clicks,
-      reveals: p.gameStats.reveals,
-      chords: p.gameStats.chords,
-      flagsPlaced: p.gameStats.flagsPlaced,
-      flagsRemoved: p.gameStats.flagsRemoved,
-      mineHits: p.gameStats.mineHits,
-    }))
-    .sort((a, b) => b.openedSafe - a.openedSafe || b.clicks - a.clicks || a.name.localeCompare(b.name));
+      || activeById.has(p.id))
+    .map((p) => {
+      const g = p.gameStats;
+      let sessionEntry = room.sessionPlayers.get(p.id);
+      if (!sessionEntry) {
+        sessionEntry = {
+          id: p.id,
+          name: p.name,
+          color: p.color,
+          active: activeById.has(p.id),
+          sessionStats: emptySessionStats(),
+        };
+        room.sessionPlayers.set(p.id, sessionEntry);
+      }
+      const s = sessionEntry.sessionStats;
+      s.gamesPlayed++;
+      if (outcome === 'win') {
+        s.wins++;
+        s.winBv3 += g.bv3;
+        s.winTimeMs += timeMs;
+      } else {
+        s.losses++;
+      }
+      s.openedSafe += g.openedSafe;
+      s.bv3 += g.bv3;
+      s.totalTimeMs += timeMs;
+      s.clicks += g.clicks;
+      s.reveals += g.reveals;
+      s.flagsPlaced += g.flagsPlaced;
+      s.flagsRemoved += g.flagsRemoved;
+      s.chords += g.chords;
+      s.mineHits += g.mineHits;
+
+      return {
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        openedSafe: g.openedSafe,
+        share: totalSafe > 0 ? g.openedSafe / totalSafe : 0,
+        bv3: g.bv3,
+        bv3Share: bv3Res.solvedBv3 > 0 ? g.bv3 / bv3Res.solvedBv3 : 0,
+        bvs: timeMs > 0 ? g.bv3 / (timeMs / 1000) : 0,
+        efficiency: g.clicks > 0 ? g.bv3 / g.clicks : 0,
+        clicks: g.clicks,
+        reveals: g.reveals,
+        chords: g.chords,
+        flagsPlaced: g.flagsPlaced,
+        flagsRemoved: g.flagsRemoved,
+        mineHits: g.mineHits,
+      };
+    })
+    .sort((a, b) => b.bv3 - a.bv3 || b.openedSafe - a.openedSafe || b.clicks - a.clicks || a.name.localeCompare(b.name));
 
   const summary = {
     gameNumber: board.gameNumber,
@@ -321,6 +441,7 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
     outcome,
     timeMs,
     bv3,
+    solvedBv3: bv3Res.solvedBv3,
     width: config.width,
     height: config.height,
     mines: config.mines,
@@ -353,6 +474,7 @@ function floodRevealCells(room, playerId, startIndex) {
     if (board.revealed[idx] || board.flagged[idx] || board.exploded[idx]) continue;
     board.revealed[idx] = true;
     board.revealedBy[idx] = playerId;
+    board.revealedSeq[idx] = board.seq;
     board.revealedCount++;
     opened.push([idx, board.adjacent[idx]]);
     if (board.adjacent[idx] === 0) {
@@ -474,6 +596,7 @@ class CoopRoomManager {
       guardianAngel: Boolean(guardianAngel),
       players: [player],
       observers: [],
+      sessionPlayers: new Map(),
       nextPlayerSeq: 1,
       nextObserverSeq: 0,
       board: createBoardState(cfg, 1),
@@ -481,6 +604,7 @@ class CoopRoomManager {
       emptySince: null,
       createdAt: this.now(),
     };
+    registerSessionPlayer(room, player);
     this.rooms.set(code, room);
     return { ok: true, room, player };
   }
@@ -599,7 +723,10 @@ class CoopRoomManager {
     board.startedAt = state === 'ready' ? 0 : Math.max(1, nowMs - rawElapsed);
 
     for (let i = 0; i < size; i++) {
-      if (revealed[i]) board.revealedBy[i] = player.id;
+      if (revealed[i]) {
+        board.revealedBy[i] = player.id;
+        board.revealedSeq[i] = 1;
+      }
       if (flagged[i]) {
         board.flagOwner[i] = player.id;
         board.flagSeq[i] = 1;
@@ -615,6 +742,7 @@ class CoopRoomManager {
       flagsPlaced: nonNegInt(rawStats.flagsPlaced, flagsCount),
       flagsRemoved: nonNegInt(rawStats.flagsRemoved, 0),
       openedSafe: nonNegInt(rawStats.openedSafe, revealedCount, size),
+      bv3: 0,
       mineHits: state === 'lost' && validHitMines.length > 0 ? 1 : 0,
     };
 
@@ -687,6 +815,8 @@ class CoopRoomManager {
     }
     const [removed] = room.players.splice(idx, 1);
     room.board.lockouts.delete(targetPlayerId);
+    const sessEntry = room.sessionPlayers.get(targetPlayerId);
+    if (sessEntry) sessEntry.active = false;
     recordParticipantStats(room, removed);
     return { ok: true, kicked: removed, remainingCount: room.players.length };
   }
@@ -799,6 +929,7 @@ class CoopRoomManager {
     if (room.players.length === 0) room.hostId = player.id;
     room.emptySince = null;
     room.players.push(player);
+    registerSessionPlayer(room, player);
     return { ok: true, room, player };
   }
 
@@ -841,6 +972,7 @@ class CoopRoomManager {
     if (room.players.length === 0) room.hostId = player.id;
     room.emptySince = null;
     room.players.push(player);
+    registerSessionPlayer(room, player);
     return { ok: true, room, player };
   }
 
@@ -849,6 +981,8 @@ class CoopRoomManager {
     if (idx === -1) return { remainingCount: room.players.length, hostChanged: false };
     const [removed] = room.players.splice(idx, 1);
     room.board.lockouts.delete(playerId);
+    const sessEntry = room.sessionPlayers.get(playerId);
+    if (sessEntry) sessEntry.active = false;
     recordParticipantStats(room, removed);
     let hostChanged = false;
     if (room.players.length === 0) {
@@ -865,6 +999,9 @@ class CoopRoomManager {
     if (!player) return { ok: false, code: 'not_in_room', message: 'Player is not in this room.' };
     const nextName = sanitizePlayerName(rawName, 1);
     player.name = nextName;
+    if (room.sessionPlayers.has(playerId)) {
+      room.sessionPlayers.get(playerId).name = nextName;
+    }
     if (room.board.departedParticipants.has(playerId)) {
       room.board.departedParticipants.get(playerId).name = nextName;
     }
@@ -901,6 +1038,11 @@ class CoopRoomManager {
     room.board = createBoardState(room.config, nextNum);
     for (const p of room.players) {
       p.gameStats = emptyGameStats();
+    }
+    for (const [id, entry] of room.sessionPlayers) {
+      if (!entry.active && entry.sessionStats.gamesPlayed === 0) {
+        room.sessionPlayers.delete(id);
+      }
     }
   }
 
@@ -1252,6 +1394,52 @@ class CoopRoomManager {
     }, nowMs);
   }
 
+  publicSessionTotals(room) {
+    const out = [];
+    for (const entry of room.sessionPlayers.values()) {
+      if (!entry.active && entry.sessionStats.gamesPlayed === 0) continue;
+      const s = entry.sessionStats;
+      out.push({
+        id: entry.id,
+        name: entry.name,
+        color: entry.color,
+        active: entry.active,
+        gamesPlayed: s.gamesPlayed,
+        wins: s.wins,
+        losses: s.losses,
+        openedSafe: s.openedSafe,
+        bv3: s.bv3,
+        bvs: s.totalTimeMs > 0 ? s.bv3 / (s.totalTimeMs / 1000) : 0,
+        efficiency: s.clicks > 0 ? s.bv3 / s.clicks : 0,
+        clicks: s.clicks,
+        reveals: s.reveals,
+        flagsPlaced: s.flagsPlaced,
+        flagsRemoved: s.flagsRemoved,
+        chords: s.chords,
+        mineHits: s.mineHits,
+        totalTimeMs: s.totalTimeMs,
+        winBv3: s.winBv3,
+        winTimeMs: s.winTimeMs,
+      });
+    }
+    out.sort((a, b) =>
+      b.bv3 - a.bv3 || b.openedSafe - a.openedSafe || b.gamesPlayed - a.gamesPlayed || a.name.localeCompare(b.name));
+    return out;
+  }
+
+  publicDepartedPlayers(room) {
+    const out = [];
+    for (const p of room.board.departedParticipants.values()) {
+      out.push({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        gameStats: { ...p.gameStats },
+      });
+    }
+    return out;
+  }
+
   snapshotForClient(room, selfId = null, selfRole = 'player') {
     const { board } = room;
     const revealedCells = [];
@@ -1272,6 +1460,7 @@ class CoopRoomManager {
       generator: { id: room.generator.id, params: { ...room.generator.params } },
       guardianAngel: room.guardianAngel,
       players: room.players.map(publicPlayer),
+      sessionTotals: this.publicSessionTotals(room),
       observers: this.publicObserversList(room),
       board: {
         gameNumber: board.gameNumber,
@@ -1287,6 +1476,7 @@ class CoopRoomManager {
         guardianAngelCount: board.guardianAngelCount,
         mineHitCount: board.mineHits.length,
         lockouts: board.state === 'playing' ? publicLockouts(room, nowMs) : [],
+        departedPlayers: this.publicDepartedPlayers(room),
         revealedCells,
         flags,
         ...(finished ? {
@@ -1354,5 +1544,6 @@ module.exports = {
   normalizeRoomCode,
   validBoardConfig,
   validateGeneratorConfig,
+  computePlayer3BV,
   CoopRoomManager,
 };

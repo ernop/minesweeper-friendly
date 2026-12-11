@@ -10,6 +10,7 @@ const {
   DEATH_LOCKOUT_MS,
   sanitizePlayerName,
   normalizeRoomCode,
+  computePlayer3BV,
   CoopRoomManager,
 } = require('../coop-room.js');
 
@@ -566,6 +567,126 @@ assert.equal(pinkCreated.room.config.width, 9);
     config: { width: 8, height: 2, mines: 1 },
     snapshot: { state: 'lost', minesPlaced: true, minesBits, revealedBits: '1' + '0'.repeat(15), flaggedBits: '0'.repeat(16), hitMines: [] },
   }).code, 'invalid_snapshot');
+}
+
+// Per-player 3BV attribution, wrong-flag split opening no-double-count, partial loss 3BV, and sessionTotals + departed contributors
+{
+  const sr = mgr.createRoom({ config: { width: 8, height: 2, mines: 2 }, guardianAngel: false, hostName: 'Alpha' });
+  const rm = sr.room;
+  const pa = sr.player;
+  const pb = mgr.joinRoom(rm.code, { name: 'Beta' }).player;
+
+  // Deterministic 8x2/2 board:
+  // Mines at 7 and 15 (rightmost column).
+  // Adjacent: col 6 (6, 14) = 2; cols 0..5 = 0 (one big zero opening covering cols 0..6!).
+  // Board 3BV = 1 (entire opening)!
+  // Let's also test multiple regions: put mines at 2 and 10 (splitting board into left 2x2 zero opening at 0,8,
+  // isolated border at 1,9? Wait: 2(1),10(1) -> neighbors of mines are col 1 (1,9) and col 3 (3,11).
+  // Col 0 (0,8) = 0 -> covers cols 0..1 -> 1 zero region!
+  // Cols 4..7 (4,5,6,7,12,13,14,15) = 0? No, col 3 has mines at 2,10 -> col 3 adjacent=2, cols 4..7 = 0!
+  // So left zero opening (0,8 -> covers 0,1,8,9), middle isolated? Wait: every cell in col 3 touches col 4 (0)!
+  // So cols 4..7 + col 3 = 1 zero opening! Total 3BV = 2 zero openings!
+  // Plus let's add a third mine at 7 so 6,14,15 touch mine 7 (15 is beside zero? Wait 14 is in col 6 which touches 5 (0)).
+  // Wait let's use 8x3/2? Even simpler: mines at 2 and 11 on 8x2:
+  // Row 0: 0 1 2* 3  4  5  6  7
+  // Row 1: 8 9 10 11* 12 13 14 15
+  // 0, 8 = 0 (touches 1, 9; opening covers 0,1,8,9).
+  // 10 touches 2* and 11* -> isolated number! (Wait: 10 only touches 1,2*,3,8(0)! Wait 8 is 0 so 10 touches zero 8? Wait: 8 touches 9,0,1 — NOT 10! Yes, (0,1) does NOT touch (2,1)!)
+  // Wait: what touches 10? (1,0)=1, (2,0)=2*, (3,0)=3, (1,1)=9, (3,1)=11*. Zero cells are at 0,8 (don't touch 10) and 5,6,7,13,14,15 (col 5..7 don't touch col 2)!
+  //Wait: col 4 (4,12) touches 3,5,11*,13 -> 4 and 12 have adjacent=1! So 5,6,7,13,14,15 are ALL 0! And 3 has adjacent=2 (touches 2*,11*) and DOES NOT touch col 5!
+  // So isolated numbers: 3 and 10 (2 isolated) + 2 zero openings ({0,1,8,9} and {4..7,12..15}) -> total 3BV = 4!
+  const b = rm.board;
+  b.mines = new Array(16).fill(false);
+  b.mines[2] = true;
+  b.mines[11] = true;
+  b.adjacent = Solver.adjacentMap(8, 2, b.mines);
+  b.minesPlaced = true;
+  b.state = 'ready';
+
+  // Wrong flag on zero cell 8 by pb splits left opening {0, 8} temporarily: pa opens 0 at seq 1, pb opens 8 later -> left opening must credit pa ONCE
+  clock += 100;
+  assert.equal(mgr.applyFlag(rm, pb.id, 8, true, 0).flagsCount, 1);
+  clock += 100;
+  const openLeft = mgr.applyReveal(rm, pa.id, 0, rm.board.seq);
+  assert.equal(openLeft.kind, 'patch');
+  assert.equal(rm.board.revealed[8], false); // paused by flag
+  // Verify during active play gameStats.bv3 stays 0 (no hidden-zero info exposed)
+  assert.equal(pa.gameStats.bv3, 0);
+
+  // pb unflags 8 and reveals 8 (second click in same left opening!), plus reveals isolated cell 3
+  assert.equal(mgr.applyFlag(rm, pb.id, 8, false, rm.board.seq).flagsCount, 0);
+  assert.equal(mgr.applyReveal(rm, pb.id, 8, rm.board.seq).kind, 'patch');
+  assert.equal(mgr.applyReveal(rm, pb.id, 3, rm.board.seq).kind, 'patch');
+
+  // pb leaves mid-game after contributing; pa finishes right opening (5) and isolated cell 10 -> WIN!
+  assert.equal(mgr.leaveRoom(rm, pb.id).remainingCount, 1);
+  // While pb left mid-game after finishing 0 prior games, sessionTotals still includes pa (active)
+  assert.equal(mgr.applyReveal(rm, pa.id, 5, rm.board.seq).kind, 'patch');
+  clock += 1900;
+  const winLast = mgr.applyReveal(rm, pa.id, 10, rm.board.seq);
+  assert.equal(rm.board.state, 'won');
+  assert.equal(winLast.finish.summary.bv3, 4);
+  assert.equal(winLast.finish.summary.solvedBv3, 4);
+
+  const paSum1 = winLast.finish.summary.players.find((p) => p.id === pa.id);
+  const pbSum1 = winLast.finish.summary.players.find((p) => p.id === pb.id);
+  // Left opening credited ONCE to pa (opened 0 before pb opened 8); right opening (5) + isolated (10) -> pa = 3; isolated (3) -> pb = 1
+  assert.equal(paSum1.bv3, 3);
+  assert.equal(pbSum1.bv3, 1);
+  assert.equal(paSum1.bv3 + pbSum1.bv3, winLast.finish.summary.bv3);
+
+  // Departed contributor pb is preserved in room sessionTotals with active: false!
+  const sess1 = mgr.publicSessionTotals(rm);
+  const pbSess = sess1.find((s) => s.id === pb.id);
+  const paSess = sess1.find((s) => s.id === pa.id);
+  assert.equal(pbSess.active, false);
+  assert.equal(pbSess.gamesPlayed, 1);
+  assert.equal(pbSess.wins, 1);
+  assert.equal(pbSess.bv3, 1);
+  assert.equal(paSess.bv3, 3);
+  assert.equal(paSess.wins, 1);
+
+  // Rename updates sessionTotals name; second game loss adds partial solvedBv3 & accumulates losses/hits
+  mgr.renamePlayer(rm, pa.id, 'AlphaRenamed');
+  const pc = mgr.joinRoom(rm.code, { name: 'Gamma' }).player;
+  assert.equal(mgr.newBoard(rm, pa.id, rm.board.gameNumber).kind, 'new-board');
+  const b2 = rm.board;
+  b2.mines = new Array(16).fill(false);
+  b2.mines[2] = true;
+  b2.mines[11] = true;
+  b2.adjacent = Solver.adjacentMap(8, 2, b2.mines);
+  b2.minesPlaced = true;
+  b2.state = 'ready';
+
+  assert.equal(mgr.applyReveal(rm, pc.id, 5, 0).kind, 'patch'); // right opening (+1 solvedBv3)
+  clock += 500;
+  // pc hits mine 2 (locks out pc), then pa hits mine 11 -> Team loss with partial solvedBv3 = 1 < 4!
+  assert.equal(mgr.applyReveal(rm, pc.id, 2, rm.board.seq).mineHit.fatal, false);
+  const loss2 = mgr.applyReveal(rm, pa.id, 11, rm.board.seq);
+  assert.equal(rm.board.state, 'lost');
+  assert.equal(loss2.finish.summary.bv3, 4);
+  assert.equal(loss2.finish.summary.solvedBv3, 1);
+  assert.equal(loss2.finish.summary.players.find((p) => p.id === pc.id).bv3, 1);
+  assert.equal(loss2.finish.summary.players.find((p) => p.id === pa.id).bv3, 0);
+
+  const sess2 = mgr.publicSessionTotals(rm);
+  const paSess2 = sess2.find((s) => s.id === pa.id);
+  assert.equal(paSess2.name, 'AlphaRenamed');
+  assert.equal(paSess2.gamesPlayed, 2);
+  assert.equal(paSess2.wins, 1);
+  assert.equal(paSess2.losses, 1);
+  assert.equal(paSess2.bv3, 3);
+  assert.equal(paSess2.mineHits, 1);
+  assert.equal(sess2.find((s) => s.id === pb.id).gamesPlayed, 1); // pb did not participate in game 2
+  assert.equal(sess2.find((s) => s.id === pc.id).bv3, 1);
+
+  // Direct check of computePlayer3BV against Pregen.board3BV
+  const checkRes = computePlayer3BV(8, 2, b2.mines, b2.adjacent, b2.revealed, b2.revealedBy, b2.revealedSeq);
+  assert.equal(checkRes.totalBv3, Pregen.board3BV(8, 2, b2.mines));
+  assert.equal(checkRes.solvedBv3, 1);
+
+  mgr.leaveRoom(rm, pa.id);
+  mgr.leaveRoom(rm, pc.id);
 }
 
 // Host migration and TTL pruning

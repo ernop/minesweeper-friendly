@@ -618,6 +618,8 @@ function createCoopServer({
   function broadcastPlayers(room, eventKind = 'players', excludeClient = null, extra = {}) {
     const players = publicPlayersList(room);
     const observers = manager.publicObserversList(room);
+    const sessionTotals = manager.publicSessionTotals(room);
+    const departedPlayers = manager.publicDepartedPlayers(room);
     for (const c of roomClients(room.code)) {
       if (c === excludeClient) continue;
       c.sendJson({
@@ -626,6 +628,8 @@ function createCoopServer({
         hostId: room.hostId,
         players,
         observers,
+        sessionTotals,
+        departedPlayers,
         ...extra,
       });
     }
@@ -1778,7 +1782,12 @@ function createCoopServer({
         });
         return;
       }
-      const packet = { ...res, type: 'patch', players: publicPlayersList(room) };
+      const packet = {
+        ...res,
+        type: 'patch',
+        players: publicPlayersList(room),
+        ...(res.finish !== null ? { sessionTotals: manager.publicSessionTotals(room) } : {}),
+      };
       for (const c of roomClients(room.code)) {
         c.sendJson(packet);
       }

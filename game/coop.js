@@ -65,6 +65,7 @@ let coopTouchMode = 'open'; // open | flag
 let coopLastPointerType = 'mouse';
 let coopShowTouchControls = false;
 let coopCustomEditing = false;
+let coopInspectedGameNumber = null;
 
 let coopLastCursorSentAt = 0;
 let coopLastCursorState = { inside: false, col: 0, row: 0 };
@@ -386,6 +387,7 @@ function coopResetGameShell() {
   coopStopLockoutTimer();
   coopClearRestartArm();
   coopExplodedCount = 0;
+  coopInspectedGameNumber = null;
   for (const timer of coopPulseTimers.values()) clearTimeout(timer);
   coopPulseTimers.clear();
   coopInFlightPressQueue = [];
@@ -667,90 +669,313 @@ function coopBoardLabel(width, height, mines, generator) {
   return base;
 }
 
-function coopBuildPlayerContributionTable(summary) {
+function coopNumTd(text) {
+  const td = document.createElement('td');
+  td.className = 'num';
+  td.textContent = String(text);
+  return td;
+}
+
+function coopFormatBvs(bv3, ms) {
+  return ms > 0 ? (bv3 / (ms / 1000)).toFixed(2) : '\u2014';
+}
+
+function coopFormatEff(bv3, clicks) {
+  return clicks > 0 ? Math.round((bv3 / clicks) * 100) + '%' : '\u2014';
+}
+
+function coopPlayerChipCell(p, selfId, suffix = '', departed = false) {
+  const td = document.createElement('td');
+  const chip = document.createElement('span');
+  chip.className = 'coop-player-chip'
+    + (p.id === selfId ? ' coop-self' : '')
+    + (departed ? ' coop-player-departed' : '');
+  const dot = document.createElement('span');
+  dot.className = 'coop-dot';
+  dot.style.setProperty('--coop-color', p.color || '#1976d2');
+  chip.append(dot, p.name + suffix);
+  td.appendChild(chip);
+  return td;
+}
+
+function coopCreateTableShell(titleText, cols, blockId = null) {
   const wrap = document.createElement('div');
   wrap.className = 'coop-result-block';
+  if (blockId) wrap.id = blockId;
   const title = document.createElement('h4');
   title.className = 'coop-result-title';
-  title.textContent = 'Players';
+  title.textContent = titleText;
+  const scroll = document.createElement('div');
+  scroll.className = 'coop-table-wrap';
   const table = document.createElement('table');
   table.className = 'coop-table';
   const thead = document.createElement('thead');
   const hrow = document.createElement('tr');
-  const showHits = (summary.teamMineHits || 0) > 0;
-  const cols = [['Player', false], ['Opened', true], ['Share', true], ['Clicks', true], ['Flags', true], ['Chords', true]];
-  if (showHits) cols.push(['Hits', true]);
-  for (const [label, num] of cols) {
+  for (const [label, num, tip] of cols) {
     const th = document.createElement('th');
     th.textContent = label;
     if (num) th.className = 'num';
+    if (tip) th.title = tip;
     hrow.appendChild(th);
   }
   thead.appendChild(hrow);
+  table.appendChild(thead);
+  scroll.appendChild(table);
+  wrap.append(title, scroll);
+  return { wrap, table };
+}
+
+function coopAppendFooterRow(table, values) {
+  const tfoot = document.createElement('tfoot');
+  const tr = document.createElement('tr');
+  tr.className = 'coop-total-row';
+  const th = document.createElement('th');
+  th.textContent = 'Team';
+  tr.appendChild(th);
+  for (const v of values) tr.appendChild(coopNumTd(v));
+  tfoot.appendChild(tr);
+  table.appendChild(tfoot);
+}
+
+function coopBuildLivePlayersTable() {
+  const board = coopRoom.board;
+  const departed = Array.isArray(board.departedPlayers) ? board.departedPlayers : [];
+  const activeIds = new Set(coopRoom.players.map((p) => p.id));
+  const list = [
+    ...coopRoom.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      color: p.color,
+      departed: false,
+      stats: p.gameStats,
+    })),
+    ...departed
+      .filter((p) => !activeIds.has(p.id))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        color: p.color,
+        departed: true,
+        stats: p.gameStats,
+      })),
+  ].sort((a, b) =>
+    b.stats.openedSafe - a.stats.openedSafe || b.stats.clicks - a.stats.clicks || a.name.localeCompare(b.name));
+
+  let teamClicks = 0;
+  let teamFlags = 0;
+  let teamChords = 0;
+  let teamHits = 0;
+  for (const entry of list) {
+    teamClicks += entry.stats.clicks || 0;
+    teamFlags += entry.stats.flagsPlaced || 0;
+    teamChords += entry.stats.chords || 0;
+    teamHits += entry.stats.mineHits || 0;
+  }
+  const showHits = teamHits > 0 || coopExplodedCount > 0;
+  const cols = [
+    ['Player', false],
+    ['Clears', true, 'Safe squares opened in the current game'],
+    ['Share', true, 'Share of squares opened so far'],
+    ['3BV', true, 'Exact per-player 3BV is calculated when the game finishes'],
+    ['Clicks', true],
+    ['Flags', true],
+    ['Chords', true],
+  ];
+  if (showHits) cols.push(['Hits', true]);
+
+  const title = gameState === 'playing' ? 'Current game (live)' : 'Current game';
+  const { wrap, table } = coopCreateTableShell(title, cols, 'coop-live-game-block');
   const tbody = document.createElement('tbody');
-  for (const p of summary.players) {
+  for (const p of list) {
     const tr = document.createElement('tr');
-    const nameTd = document.createElement('td');
-    const chip = document.createElement('span');
-    chip.className = 'coop-player-chip' + (coopRoom && p.id === coopRoom.selfId ? ' coop-self' : '');
-    const dot = document.createElement('span');
-    dot.className = 'coop-dot';
-    dot.style.setProperty('--coop-color', p.color);
-    chip.append(dot, p.name);
-    nameTd.appendChild(chip);
-
-    const openedTd = document.createElement('td');
-    openedTd.className = 'num';
-    openedTd.textContent = String(p.openedSafe);
-
-    const shareTd = document.createElement('td');
-    shareTd.className = 'num';
-    shareTd.textContent = Math.round(p.share * 100) + '%';
-
-    const clicksTd = document.createElement('td');
-    clicksTd.className = 'num';
-    clicksTd.textContent = String(p.clicks);
-
-    const flagsTd = document.createElement('td');
-    flagsTd.className = 'num';
-    flagsTd.textContent = String(p.flagsPlaced);
-
-    const chordsTd = document.createElement('td');
-    chordsTd.className = 'num';
-    chordsTd.textContent = String(p.chords);
-
-    tr.append(nameTd, openedTd, shareTd, clicksTd, flagsTd, chordsTd);
-    if (showHits) {
-      const hitsTd = document.createElement('td');
-      hitsTd.className = 'num';
-      hitsTd.textContent = String(p.mineHits || 0);
-      tr.appendChild(hitsTd);
-    }
+    const g = p.stats;
+    const suffix = p.departed ? ' (left)' : '';
+    const shareText = revealedCount > 0 ? Math.round((g.openedSafe / revealedCount) * 100) + '%' : '\u2014';
+    tr.append(
+      coopPlayerChipCell(p, coopRoom.selfId, suffix, p.departed),
+      coopNumTd(g.openedSafe),
+      coopNumTd(shareText),
+      coopNumTd('\u2014'),
+      coopNumTd(g.clicks),
+      coopNumTd(g.flagsPlaced),
+      coopNumTd(g.chords),
+    );
+    if (showHits) tr.appendChild(coopNumTd(g.mineHits || 0));
     tbody.appendChild(tr);
   }
-  table.append(thead, tbody);
-  wrap.append(title, table);
+  table.appendChild(tbody);
+
+  const totalSafe = Math.max(0, coopRoom.config.width * coopRoom.config.height - coopRoom.config.mines);
+  const footerVals = [
+    `${revealedCount}/${totalSafe}`,
+    revealedCount > 0 ? '100%' : '\u2014',
+    '\u2014',
+    teamClicks,
+    teamFlags,
+    teamChords,
+  ];
+  if (showHits) footerVals.push(teamHits);
+  coopAppendFooterRow(table, footerVals);
   return wrap;
 }
 
-function coopBuildTeamStatsTable(summary) {
+function coopBuildPlayerContributionTable(summary, headingText = 'Current game \u2014 Players') {
+  const showHits = (summary.teamMineHits || 0) > 0;
+  const cols = [
+    ['Player', false],
+    ['Clears', true, 'Safe squares opened'],
+    ['Share', true, 'Share of safe squares on this board'],
+    ['3BV', true, 'Board 3BV components opened first by this player'],
+    ['3BV/s', true],
+    ['Clicks', true],
+    ['Eff', true, '3BV divided by clicks'],
+    ['Flags', true],
+    ['Chords', true],
+  ];
+  if (showHits) cols.push(['Hits', true]);
+  const { wrap, table } = coopCreateTableShell(headingText, cols);
+  const selfId = coopRoom ? coopRoom.selfId : null;
+  const tbody = document.createElement('tbody');
+  for (const p of summary.players) {
+    const tr = document.createElement('tr');
+    const pBv3 = p.bv3 || 0;
+    const pBvs = p.bvs !== undefined ? (p.bvs > 0 ? p.bvs.toFixed(2) : '\u2014') : coopFormatBvs(pBv3, summary.timeMs);
+    tr.append(
+      coopPlayerChipCell(p, selfId),
+      coopNumTd(p.openedSafe),
+      coopNumTd(Math.round(p.share * 100) + '%'),
+      coopNumTd(pBv3),
+      coopNumTd(pBvs),
+      coopNumTd(p.clicks),
+      coopNumTd(coopFormatEff(pBv3, p.clicks)),
+      coopNumTd(p.flagsPlaced),
+      coopNumTd(p.chords),
+    );
+    if (showHits) tr.appendChild(coopNumTd(p.mineHits || 0));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+
+  const solvedBv3 = summary.solvedBv3 !== undefined
+    ? summary.solvedBv3
+    : summary.players.reduce((sum, p) => sum + (p.bv3 || 0), 0);
+  const teamClearsText = summary.outcome === 'win'
+    ? String(summary.revealedCount)
+    : `${summary.revealedCount}/${summary.totalSafe}`;
+  const teamShareText = summary.totalSafe > 0
+    ? Math.round((summary.revealedCount / summary.totalSafe) * 100) + '%'
+    : '0%';
+  const teamBv3Text = summary.outcome === 'win'
+    ? String(summary.bv3)
+    : `${solvedBv3}/${summary.bv3}`;
+  const footerVals = [
+    teamClearsText,
+    teamShareText,
+    teamBv3Text,
+    coopFormatBvs(solvedBv3, summary.timeMs),
+    summary.teamClicks,
+    coopFormatEff(solvedBv3, summary.teamClicks),
+    summary.teamFlagsPlaced,
+    summary.teamChords,
+  ];
+  if (showHits) footerVals.push(summary.teamMineHits || 0);
+  coopAppendFooterRow(table, footerVals);
+  return wrap;
+}
+
+function coopBuildSessionTotalsTable(totals, historyList) {
+  const count = historyList.length;
+  const showHits = totals.some((p) => (p.mineHits || 0) > 0);
+  const cols = [
+    ['Player', false],
+    ['W\u2013L', true, 'Wins and losses across finished games in this room'],
+    ['Clears', true, 'Total safe squares opened'],
+    ['3BV', true, 'Total 3BV credited across finished games'],
+    ['3BV/s', true],
+    ['Clicks', true],
+    ['Eff', true, 'Total 3BV divided by total clicks'],
+    ['Flags', true],
+    ['Chords', true],
+  ];
+  if (showHits) cols.push(['Hits', true]);
+  const title = `Session total (${count} ${count === 1 ? 'game' : 'games'})`;
+  const { wrap, table } = coopCreateTableShell(title, cols);
+  const selfId = coopRoom ? coopRoom.selfId : null;
+  const tbody = document.createElement('tbody');
+  let sumClears = 0;
+  let sumBv3 = 0;
+  let sumClicks = 0;
+  let sumFlags = 0;
+  let sumChords = 0;
+  let sumHits = 0;
+  for (const p of totals) {
+    sumClears += p.openedSafe || 0;
+    sumBv3 += p.bv3 || 0;
+    sumClicks += p.clicks || 0;
+    sumFlags += p.flagsPlaced || 0;
+    sumChords += p.chords || 0;
+    sumHits += p.mineHits || 0;
+
+    const tr = document.createElement('tr');
+    const suffix = p.active === false ? ' (left)' : '';
+    const bvsText = p.totalTimeMs > 0
+      ? coopFormatBvs(p.bv3 || 0, p.totalTimeMs)
+      : (p.bvs > 0 ? p.bvs.toFixed(2) : '\u2014');
+    tr.append(
+      coopPlayerChipCell(p, selfId, suffix, p.active === false),
+      coopNumTd(`${p.wins}\u2013${p.losses}`),
+      coopNumTd(p.openedSafe),
+      coopNumTd(p.bv3),
+      coopNumTd(bvsText),
+      coopNumTd(p.clicks),
+      coopNumTd(coopFormatEff(p.bv3, p.clicks)),
+      coopNumTd(p.flagsPlaced),
+      coopNumTd(p.chords),
+    );
+    if (showHits) tr.appendChild(coopNumTd(p.mineHits || 0));
+    tbody.appendChild(tr);
+  }
+  table.appendChild(tbody);
+
+  const teamWins = historyList.filter((g) => g.outcome === 'win').length;
+  const teamLosses = count - teamWins;
+  const teamTimeMs = historyList.reduce((acc, g) => acc + (g.timeMs || 0), 0);
+  const footerVals = [
+    `${teamWins}\u2013${teamLosses}`,
+    sumClears,
+    sumBv3,
+    coopFormatBvs(sumBv3, teamTimeMs),
+    sumClicks,
+    coopFormatEff(sumBv3, sumClicks),
+    sumFlags,
+    sumChords,
+  ];
+  if (showHits) footerVals.push(sumHits);
+  coopAppendFooterRow(table, footerVals);
+  return wrap;
+}
+
+function coopBuildTeamStatsTable(summary, titleText = 'Team game') {
   const wrap = document.createElement('div');
   wrap.className = 'coop-result-block';
   const title = document.createElement('h4');
   title.className = 'coop-result-title';
-  title.textContent = 'Team game';
+  title.textContent = titleText;
+  const scroll = document.createElement('div');
+  scroll.className = 'coop-table-wrap';
   const table = document.createElement('table');
   table.className = 'coop-table';
   const tbody = document.createElement('tbody');
   const sec = summary.timeMs / 1000;
+  const solvedBv3 = summary.solvedBv3 !== undefined ? summary.solvedBv3 : summary.bv3;
   const rows = [
     ['Time', sec.toFixed(3) + 's'],
-    ['3BV', String(summary.bv3)],
+    ['3BV', summary.outcome === 'win' ? String(summary.bv3) : `${solvedBv3} / ${summary.bv3}`],
   ];
   if (summary.outcome === 'win' && sec > 0) {
     rows.push(['3BV/s', (summary.bv3 / sec).toFixed(2)]);
   } else {
-    rows.push(['Opened', `${summary.revealedCount} / ${summary.totalSafe}`]);
+    rows.push(['Clears', `${summary.revealedCount} / ${summary.totalSafe}`]);
   }
   rows.push(['Clicks', String(summary.teamClicks)]);
   if (summary.outcome === 'win' && summary.teamClicks > 0) {
@@ -775,17 +1000,20 @@ function coopBuildTeamStatsTable(summary) {
     tbody.appendChild(tr);
   }
   table.appendChild(tbody);
-  wrap.append(title, table);
+  scroll.appendChild(table);
+  wrap.append(title, scroll);
   return wrap;
 }
 
-function coopBuildHistoryTable(historyList, highlightGameNumber) {
+function coopBuildHistoryTable(historyList, highlightGameNumber, inspectedGameNumber = null) {
   const wrap = document.createElement('div');
   wrap.className = 'coop-result-block';
   const wins = historyList.filter((g) => g.outcome === 'win').length;
   const title = document.createElement('h4');
   title.className = 'coop-result-title';
   title.textContent = `Room session (${wins} / ${historyList.length} won)`;
+  const scroll = document.createElement('div');
+  scroll.className = 'coop-table-wrap';
   const table = document.createElement('table');
   table.className = 'coop-table';
   const thead = document.createElement('thead');
@@ -801,11 +1029,30 @@ function coopBuildHistoryTable(historyList, highlightGameNumber) {
   const ordered = [...historyList].reverse();
   for (const g of ordered) {
     const tr = document.createElement('tr');
-    tr.className = g.outcome === 'win' ? 'coop-row-win' : 'coop-row-loss';
+    tr.className = 'coop-history-row ' + (g.outcome === 'win' ? 'coop-row-win' : 'coop-row-loss');
     if (g.gameNumber === highlightGameNumber) tr.classList.add('coop-row-latest');
+    if (g.gameNumber === inspectedGameNumber) tr.classList.add('coop-row-selected');
+    tr.dataset.gameNumber = String(g.gameNumber);
+    tr.title = 'Click to inspect per-player stats for game #' + g.gameNumber;
+    const toggleInspect = () => {
+      coopInspectedGameNumber = coopInspectedGameNumber === g.gameNumber ? null : g.gameNumber;
+      coopRenderResults();
+    };
+    tr.addEventListener('click', toggleInspect);
+
     const numTd = document.createElement('td');
     numTd.className = 'num';
-    numTd.textContent = String(g.gameNumber);
+    const numBtn = document.createElement('button');
+    numBtn.type = 'button';
+    numBtn.className = 'ui-button coop-history-btn';
+    numBtn.textContent = '#' + g.gameNumber;
+    numBtn.setAttribute('aria-pressed', g.gameNumber === inspectedGameNumber ? 'true' : 'false');
+    numBtn.setAttribute('aria-label', 'Inspect game ' + g.gameNumber);
+    numBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleInspect();
+    });
+    numTd.appendChild(numBtn);
 
     const boardTd = document.createElement('td');
     boardTd.textContent = `${g.width}\u00d7${g.height}/${g.mines}`;
@@ -833,13 +1080,17 @@ function coopBuildHistoryTable(historyList, highlightGameNumber) {
     clicksTd.textContent = String(g.teamClicks);
 
     const playersTd = document.createElement('td');
-    playersTd.textContent = g.players.map((p) => p.name).join(', ');
+    playersTd.textContent = g.players.map((p) => {
+      const bv3Text = p.bv3 !== undefined ? `${p.bv3} 3BV (${p.openedSafe})` : `${p.openedSafe}`;
+      return `${p.name}: ${bv3Text}`;
+    }).join(', ');
 
     tr.append(numTd, boardTd, resTd, timeTd, bv3Td, bvsTd, clicksTd, playersTd);
     tbody.appendChild(tr);
   }
   table.append(thead, tbody);
-  wrap.append(title, table);
+  scroll.appendChild(table);
+  wrap.append(title, scroll);
   return wrap;
 }
 
@@ -901,7 +1152,46 @@ function coopRenderResults() {
   if (!coopInRoom()) return;
   const board = coopRoom.board;
   const finished = board.state === 'won' || board.state === 'lost';
-  if (finished && board.summary) {
+  const sessionTotals = Array.isArray(coopRoom.sessionTotals) ? coopRoom.sessionTotals : [];
+  const inspected = coopInspectedGameNumber !== null
+    ? coopRoom.history.find((g) => g.gameNumber === coopInspectedGameNumber) || null
+    : null;
+  if (coopInspectedGameNumber !== null && inspected === null) {
+    coopInspectedGameNumber = null;
+  }
+
+  if (inspected !== null) {
+    const banner = document.createElement('div');
+    banner.id = 'coop-inspect-banner';
+    banner.className = 'coop-inspect-banner';
+    const label = document.createElement('span');
+    const secText = (inspected.timeMs / 1000).toFixed(3) + 's';
+    label.textContent = `Game #${inspected.gameNumber} \u00b7 ${inspected.outcome} \u00b7 ${secText}`;
+    const backBtn = document.createElement('button');
+    backBtn.type = 'button';
+    backBtn.id = 'coop-inspect-back-btn';
+    backBtn.className = 'ui-button';
+    backBtn.textContent = 'Back to current game';
+    backBtn.addEventListener('click', () => {
+      coopInspectedGameNumber = null;
+      coopRenderResults();
+    });
+    banner.append(label, backBtn);
+
+    setResultSummary(
+      `Game #${inspected.gameNumber} (${inspected.outcome})`,
+      `${inspected.width}\u00d7${inspected.height}/${inspected.mines} \u00b7 ${inspected.bv3} 3BV \u00b7 ${secText}`,
+    );
+    const blocks = [
+      banner,
+      coopBuildTeamStatsTable(inspected, 'Team \u2014 Game #' + inspected.gameNumber),
+      coopBuildPlayerContributionTable(inspected, 'Players \u2014 Game #' + inspected.gameNumber),
+    ];
+    if (sessionTotals.length > 0 && coopRoom.history.length > 0) {
+      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.history));
+    }
+    resultStats.replaceChildren(...blocks);
+  } else if (finished && board.summary) {
     const s = board.summary;
     const lead = s.outcome === 'win' ? 'Team win' : 'Team loss';
     const hitsNote = s.outcome === 'win' && (s.teamMineHits || 0) > 0
@@ -911,26 +1201,45 @@ function coopRenderResults() {
       ? `${(s.timeMs / 1000).toFixed(3)}s \u00b7 ${s.bv3} 3BV${hitsNote}`
       : coopLossSummaryText(s.lossDetail, s.width);
     setResultSummary(lead, note);
-    resultStats.replaceChildren(
+    const blocks = [
       coopBuildTeamStatsTable(s),
-      coopBuildPlayerContributionTable(s),
-    );
+      coopBuildPlayerContributionTable(s, 'Current game \u2014 Players'),
+    ];
+    if (sessionTotals.length > 0 && coopRoom.history.length > 0) {
+      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.history));
+    }
+    resultStats.replaceChildren(...blocks);
   } else {
     resultSummary.textContent = '';
-    clearResultStats();
+    const blocks = [coopBuildLivePlayersTable()];
+    if (sessionTotals.length > 0 && coopRoom.history.length > 0) {
+      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.history));
+    }
+    resultStats.replaceChildren(...blocks);
   }
 
   resultAnalysis.textContent = '';
   if (coopRoom.history.length > 0) {
     const highlightGame = finished && board.summary ? board.summary.gameNumber : -1;
     resultRanks.classList.remove('sectioned-results');
-    resultRanks.replaceChildren(coopBuildHistoryTable(coopRoom.history, highlightGame));
+    resultRanks.replaceChildren(coopBuildHistoryTable(coopRoom.history, highlightGame, coopInspectedGameNumber));
   } else {
     resultRanks.textContent = '';
   }
   resultRanks.removeAttribute('aria-busy');
   syncGameSidebar();
   syncResultClearance();
+}
+
+function coopUpdateLiveStatsOnly() {
+  if (!coopInRoom() || coopInspectedGameNumber !== null) return;
+  if (gameState !== 'ready' && gameState !== 'playing') return;
+  const existing = document.getElementById('coop-live-game-block');
+  if (!existing) {
+    coopRenderResults();
+    return;
+  }
+  existing.replaceWith(coopBuildLivePlayersTable());
 }
 
 function coopApplyRoomState(room, lanUrls) {
@@ -944,6 +1253,9 @@ function coopApplyRoomState(room, lanUrls) {
 
   coopSoloWatch = null;
   coopObservingCode = null;
+  if (prevBoard === null || prevBoard.gameNumber !== room.board.gameNumber) {
+    coopInspectedGameNumber = null;
+  }
   coopRoom = room;
   if (Array.isArray(lanUrls)) coopLanUrls = lanUrls;
   coopPendingJoinCode = null;
@@ -1024,6 +1336,9 @@ function coopApplyPatch(patch) {
     coopRoom.players = patch.players;
     coopRebuildPlayerMap();
   }
+  if (Array.isArray(patch.sessionTotals)) {
+    coopRoom.sessionTotals = patch.sessionTotals;
+  }
 
   if (patch.startedAt !== null && gameState === 'ready') {
     gameState = 'playing';
@@ -1097,6 +1412,8 @@ function coopApplyPatch(patch) {
       for (let i = 0; i < cells.length; i++) cells[i].mine = Boolean(fin.finalMines[i]);
     }
     coopRoom.history.push(fin.summary);
+    if (coopRoom.history.length > 200) coopRoom.history.shift();
+    coopInspectedGameNumber = null;
     showGuardianAngelSurvivals(board.guardianAngelCount);
     coopRenderResults();
   } else {
@@ -1116,6 +1433,7 @@ function coopApplyPatch(patch) {
     if (patch.actorId === coopRoom.selfId && patch.flagChange === null) {
       coopReleaseOneInFlightPress();
     }
+    coopUpdateLiveStatsOnly();
   }
   coopRenderBar();
 }
@@ -2779,6 +3097,8 @@ function coopOpenWebSocket() {
         coopRoom.hostId = msg.hostId;
         coopRoom.players = msg.players;
         if (Array.isArray(msg.observers)) coopRoom.observers = msg.observers;
+        if (Array.isArray(msg.sessionTotals)) coopRoom.sessionTotals = msg.sessionTotals;
+        if (Array.isArray(msg.departedPlayers)) coopRoom.board.departedPlayers = msg.departedPlayers;
         coopSyncInviteFromRoomObservers();
         coopRebuildPlayerMap();
         for (const id of [...coopLockouts.keys()]) {
@@ -2786,6 +3106,7 @@ function coopOpenWebSocket() {
         }
         coopSyncBoardStateClasses();
         coopRenderBar();
+        coopRenderResults();
         if (msg.event === 'kicked' && typeof msg.kickedName === 'string' && msg.kickedName !== '') {
           coopSetLiveStatus(`${msg.kickedName} was removed from the room.`, false, 4000);
         } else if (msg.event === 'promoted' && typeof msg.promotedName === 'string' && msg.promotedName !== '') {
