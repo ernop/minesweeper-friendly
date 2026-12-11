@@ -351,10 +351,18 @@ async function ensureCoop8099() {
         text: document.getElementById('result-stats').innerText,
         sumSessionBv3,
         sumHistorySolvedBv3,
+        team: coopRoom.sessionTeam,
+        historyTeam: {
+          wins: coopRoom.history.filter((g) => g.outcome === 'win').length,
+          losses: coopRoom.history.filter((g) => g.outcome === 'loss').length,
+          totalTimeMs: coopRoom.history.reduce((a, g) => a + g.timeMs, 0),
+        },
       };
     });
     assert(sessionCheck.count >= 2);
     assert.equal(sessionCheck.sumSessionBv3, sessionCheck.sumHistorySolvedBv3);
+    // Below the history cap the room's own counts equal the history's.
+    assert.deepEqual(sessionCheck.team, sessionCheck.historyTeam);
     assert.equal(sessionCheck.text.includes(`Session total (${sessionCheck.count} games)`), true);
 
     await p1.locator(`#result-ranks tr[data-game-number="${sessionCheck.firstGameNum}"]`).click();

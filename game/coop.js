@@ -883,8 +883,10 @@ function coopBuildPlayerContributionTable(summary, headingText = 'Current game \
   return wrap;
 }
 
-function coopBuildSessionTotalsTable(totals, historyList) {
-  const count = historyList.length;
+// team: the room's wins, losses, and summed game time over every finished
+// game (the room history list keeps only the latest games).
+function coopBuildSessionTotalsTable(totals, team) {
+  const count = team.wins + team.losses;
   const showHits = totals.some((p) => (p.mineHits || 0) > 0);
   const cols = [
     ['Player', false],
@@ -937,14 +939,11 @@ function coopBuildSessionTotalsTable(totals, historyList) {
   }
   table.appendChild(tbody);
 
-  const teamWins = historyList.filter((g) => g.outcome === 'win').length;
-  const teamLosses = count - teamWins;
-  const teamTimeMs = historyList.reduce((acc, g) => acc + (g.timeMs || 0), 0);
   const footerVals = [
-    `${teamWins}\u2013${teamLosses}`,
+    `${team.wins}\u2013${team.losses}`,
     sumClears,
     sumBv3,
-    coopFormatBvs(sumBv3, teamTimeMs),
+    coopFormatBvs(sumBv3, team.totalTimeMs),
     sumClicks,
     coopFormatEff(sumBv3, sumClicks),
     sumFlags,
@@ -1188,7 +1187,7 @@ function coopRenderResults() {
       coopBuildPlayerContributionTable(inspected, 'Players \u2014 Game #' + inspected.gameNumber),
     ];
     if (sessionTotals.length > 0 && coopRoom.history.length > 0) {
-      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.history));
+      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.sessionTeam));
     }
     resultStats.replaceChildren(...blocks);
   } else if (finished && board.summary) {
@@ -1206,14 +1205,14 @@ function coopRenderResults() {
       coopBuildPlayerContributionTable(s, 'Current game \u2014 Players'),
     ];
     if (sessionTotals.length > 0 && coopRoom.history.length > 0) {
-      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.history));
+      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.sessionTeam));
     }
     resultStats.replaceChildren(...blocks);
   } else {
     resultSummary.textContent = '';
     const blocks = [coopBuildLivePlayersTable()];
     if (sessionTotals.length > 0 && coopRoom.history.length > 0) {
-      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.history));
+      blocks.push(coopBuildSessionTotalsTable(sessionTotals, coopRoom.sessionTeam));
     }
     resultStats.replaceChildren(...blocks);
   }
@@ -1339,6 +1338,7 @@ function coopApplyPatch(patch) {
   if (Array.isArray(patch.sessionTotals)) {
     coopRoom.sessionTotals = patch.sessionTotals;
   }
+  if (patch.sessionTeam !== undefined) coopRoom.sessionTeam = patch.sessionTeam;
 
   if (patch.startedAt !== null && gameState === 'ready') {
     gameState = 'playing';
@@ -2178,7 +2178,6 @@ function coopHandleHandoffRequest(msg) {
     chords: chordClicks,
     flagsPlaced,
     flagsRemoved,
-    openedSafe: revealedCount,
   };
   const gaCount = Array.isArray(guardianAngelDetails) ? guardianAngelDetails.length : 0;
 
@@ -3128,6 +3127,8 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'kicked') {
       coopExitToOrigin(msg.message || 'You were removed from the room by the host.', true);
     } else if (msg.type === 'noop') {
+      // 'other-game' (an action that reached the server after a new board)
+      // needs nothing: that board's room-state already dropped held presses.
       if (msg.reason === 'already-restarted') {
         coopClearRestartArm();
       } else if (msg.reason === 'locked-out') {
@@ -3473,7 +3474,7 @@ function coopHandleRightPress(event) {
     type: 'flag',
     index,
     flagged: !cells[index].flagged,
-    seenSeq: coopRoom.board.seq,
+    seenSeq: coopRoom.board.seq, gameNumber: coopRoom.board.gameNumber,
   });
 }
 
@@ -3509,18 +3510,18 @@ function coopHandleMouseUp(event) {
   const cell = cells[index];
   if (chordGesture) {
     if (cell.revealed && chordTargets(index) !== null) {
-      if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
+      if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq, gameNumber: coopRoom.board.gameNumber })) coopHoldPressedUntilReply();
     }
     return;
   }
   if (coopLastPointerType === 'touch' && coopTouchMode === 'flag' && !cell.revealed && !cell.exploded) {
-    coopSend({ type: 'flag', index, flagged: !cell.flagged, seenSeq: coopRoom.board.seq });
+    coopSend({ type: 'flag', index, flagged: !cell.flagged, seenSeq: coopRoom.board.seq, gameNumber: coopRoom.board.gameNumber });
     return;
   }
   if (!cell.revealed && !cell.flagged && !cell.exploded) {
-    if (coopSend({ type: 'reveal', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
+    if (coopSend({ type: 'reveal', index, seenSeq: coopRoom.board.seq, gameNumber: coopRoom.board.gameNumber })) coopHoldPressedUntilReply();
   } else if (cell.revealed && chordTargets(index) !== null) {
-    if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq })) coopHoldPressedUntilReply();
+    if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq, gameNumber: coopRoom.board.gameNumber })) coopHoldPressedUntilReply();
   }
 }
 

@@ -124,6 +124,16 @@ function emptySessionStats() {
   };
 }
 
+// Actions name the board they were made on, so one delayed past a rematch
+// cannot open or flag the next board.
+function otherBoardAction(board, gameNumber) {
+  if (!Number.isInteger(gameNumber) || gameNumber < 1) {
+    return { ok: false, code: 'invalid_game', message: 'Invalid game number.' };
+  }
+  if (gameNumber !== board.gameNumber) return { ok: true, kind: 'noop', reason: 'other-game', seq: board.seq };
+  return null;
+}
+
 function createBoardState(cfg, gameNumber) {
   const size = cfg.width * cfg.height;
   const seed = GameRandom.createSeed();
@@ -351,6 +361,9 @@ function finishBoard(room, outcome, hitMines, lossDetail, nowMs) {
   board.lockouts.clear();
 
   const timeMs = board.startedAt > 0 ? Math.max(0, nowMs - board.startedAt) : 0;
+  // Every finished game counts here; room.history keeps only the last MAX_HISTORY.
+  room.sessionTeam[outcome === 'win' ? 'wins' : 'losses']++;
+  room.sessionTeam.totalTimeMs += timeMs;
   const bv3 = Pregen.board3BV(config.width, config.height, board.mines);
   const bv3Res = computePlayer3BV(
     config.width, config.height, board.mines, board.adjacent,
@@ -597,6 +610,7 @@ class CoopRoomManager {
       players: [player],
       observers: [],
       sessionPlayers: new Map(),
+      sessionTeam: { wins: 0, losses: 0, totalTimeMs: 0 },
       nextPlayerSeq: 1,
       nextObserverSeq: 0,
       board: createBoardState(cfg, 1),
@@ -693,6 +707,12 @@ class CoopRoomManager {
     if (state === 'lost' && validHitMines.length === 0) {
       return { ok: false, code: 'invalid_snapshot', message: 'Lost game requires at least one hit mine.' };
     }
+    if (state !== 'lost' && snapshot.hitMines !== undefined) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Only a lost game has hit mines.' };
+    }
+    if (state === 'won' && revealedCount !== size - cfg.mines) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Won game requires every safe square opened.' };
+    }
 
     const created = this.createRoom({
       config: cfg,
@@ -741,7 +761,7 @@ class CoopRoomManager {
       chords: nonNegInt(rawStats.chords, 0),
       flagsPlaced: nonNegInt(rawStats.flagsPlaced, flagsCount),
       flagsRemoved: nonNegInt(rawStats.flagsRemoved, 0),
-      openedSafe: nonNegInt(rawStats.openedSafe, revealedCount, size),
+      openedSafe: revealedCount,
       bv3: 0,
       mineHits: state === 'lost' && validHitMines.length > 0 ? 1 : 0,
     };
@@ -1170,9 +1190,11 @@ class CoopRoomManager {
     }, nowMs);
   }
 
-  applyReveal(room, playerId, index, seenSeq) {
+  applyReveal(room, playerId, index, seenSeq, gameNumber) {
     const player = this.getPlayer(room, playerId);
     if (!player) return { ok: false, code: 'not_in_room', message: 'Player is not in this room.' };
+    const otherBoard = otherBoardAction(room.board, gameNumber);
+    if (otherBoard !== null) return otherBoard;
     const { config, board } = room;
     const size = config.width * config.height;
     if (!Number.isInteger(index) || index < 0 || index >= size) {
@@ -1260,9 +1282,11 @@ class CoopRoomManager {
     }, nowMs);
   }
 
-  applyFlag(room, playerId, index, wantFlagged, seenSeq) {
+  applyFlag(room, playerId, index, wantFlagged, seenSeq, gameNumber) {
     const player = this.getPlayer(room, playerId);
     if (!player) return { ok: false, code: 'not_in_room', message: 'Player is not in this room.' };
+    const otherBoard = otherBoardAction(room.board, gameNumber);
+    if (otherBoard !== null) return otherBoard;
     const { config, board } = room;
     const size = config.width * config.height;
     if (!Number.isInteger(index) || index < 0 || index >= size) {
@@ -1327,9 +1351,11 @@ class CoopRoomManager {
     }, nowMs);
   }
 
-  applyChord(room, playerId, index, seenSeq) {
+  applyChord(room, playerId, index, seenSeq, gameNumber) {
     const player = this.getPlayer(room, playerId);
     if (!player) return { ok: false, code: 'not_in_room', message: 'Player is not in this room.' };
+    const otherBoard = otherBoardAction(room.board, gameNumber);
+    if (otherBoard !== null) return otherBoard;
     const { config, board } = room;
     const size = config.width * config.height;
     if (!Number.isInteger(index) || index < 0 || index >= size) {
@@ -1461,6 +1487,7 @@ class CoopRoomManager {
       guardianAngel: room.guardianAngel,
       players: room.players.map(publicPlayer),
       sessionTotals: this.publicSessionTotals(room),
+      sessionTeam: { ...room.sessionTeam },
       observers: this.publicObserversList(room),
       board: {
         gameNumber: board.gameNumber,
@@ -1511,7 +1538,7 @@ class CoopRoomManager {
         playerCount: room.players.length,
         observerCount: room.observers.length,
         players: room.players.map((p) => ({ name: p.name, color: p.color })),
-        gamesPlayed: room.history.length,
+        gamesPlayed: room.sessionTeam.wins + room.sessionTeam.losses,
       });
     }
     out.sort((a, b) => a.code.localeCompare(b.code));

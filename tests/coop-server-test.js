@@ -265,13 +265,13 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
     assert.equal(cursorMsg.inside, true);
 
     // Simultaneous start: c1 opens 0, c2 sends lagging reveal on 15 with seenSeq 0
-    c1.send({ type: 'reveal', index: 0, seenSeq: 0 });
+    c1.send({ type: 'reveal', index: 0, seenSeq: 0, gameNumber: 1 });
     const p1Open = await c1.nextMessage((m) => m.type === 'patch');
     const p2Open = await c2.nextMessage((m) => m.type === 'patch');
     assert.equal(p1Open.seq, 1);
     assert.equal(p2Open.seq, 1);
 
-    c2.send({ type: 'reveal', index: 15, seenSeq: 0 });
+    c2.send({ type: 'reveal', index: 15, seenSeq: 0, gameNumber: 1 });
     const noopMsg = await c2.nextMessage((m) => m.type === 'noop');
     assert.equal(noopMsg.reason, 'stale-start');
 
@@ -279,7 +279,7 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
     const room = manager.getRoom(code);
     for (let i = 0; i < 16; i++) {
       if (room.board.mines[i] || room.board.revealed[i]) continue;
-      c2.send({ type: 'reveal', index: i, seenSeq: room.board.seq });
+      c2.send({ type: 'reveal', index: i, seenSeq: room.board.seq, gameNumber: room.board.gameNumber });
       const patch = await c2.nextMessage((m) => m.type === 'patch');
       const peerPatch = await c1.nextMessage((m) => m.type === 'patch' && m.seq === patch.seq);
       if (patch.finish !== null) {
@@ -530,9 +530,9 @@ function connectWs(port, { hostHeader, originHeader } = {}) {
 
       // Observer cannot mutate the board
       for (const action of [
-        { type: 'reveal', index: 2, seenSeq: hostRoom.room.board.seq },
-        { type: 'flag', index: 2, flagged: true, seenSeq: hostRoom.room.board.seq },
-        { type: 'chord', index: 0, seenSeq: hostRoom.room.board.seq },
+        { type: 'reveal', index: 2, seenSeq: hostRoom.room.board.seq, gameNumber: hostRoom.room.board.gameNumber },
+        { type: 'flag', index: 2, flagged: true, seenSeq: hostRoom.room.board.seq, gameNumber: hostRoom.room.board.gameNumber },
+        { type: 'chord', index: 0, seenSeq: hostRoom.room.board.seq, gameNumber: hostRoom.room.board.gameNumber },
         { type: 'new-game', seenGameNumber: hostRoom.room.board.gameNumber },
       ]) {
         obs2.send(action);

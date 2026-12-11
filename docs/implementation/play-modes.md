@@ -120,10 +120,18 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `coopIsLanHost()` + `coopDetectUrlJoin()` auto-enter `coop` when opened via a
   LAN IP (`?replay=` excluded) and arm a one-shot auto-join when exactly one
   room is open; loopback (`127.0.0.1`) and public origins stay in solo mode unless `?coop=`
-  is present. `applyReveal` guards simultaneous opening clicks (`seenSeq === 0` while
+  is present. Every `reveal`/`flag`/`chord` carries the `gameNumber` of the
+  board it was made on (`invalid_game` without one; `other-game` no-op once a
+  new board replaced it, so a late action never touches the next board);
+  `applyReveal` guards simultaneous opening clicks (`seenSeq === 0` while
   `board.seq > 0` and `playing`) as `stale-start` no-ops; `applyFlag` takes
   explicit boolean `flagged` intent; `newBoard` guards duplicate restarts via
-  `seenGameNumber`; room Guardian Angel toggles live solely on server room
-  state without mutating `settings.guardianAngel`. `computePlayer3BV` in `coop-room.js` credits each zero component (by earliest `revealedSeq`) and each isolated safe number only in `finishBoard` (so hidden zeros never leak mid-game), populates `summary.players` with per-player `bv3`/`bvs`/`efficiency`, accumulates per-player totals (preserving departed contributors) in `room.sessionPlayers` -> `sessionTotals`, and `game/coop.js` renders live `Current game`, post-game per-player + `Session total`, and clickable `Room session` inspection (`coopInspectedGameNumber`). Verified by
+  `seenGameNumber`; `createRoomFromHandoff` takes the owner's opened count
+  from the board and refuses a `won` snapshot without every safe square open
+  or hit mines on anything but a loss; room Guardian Angel toggles live solely on server room
+  state without mutating `settings.guardianAngel`. `computePlayer3BV` in `coop-room.js` credits each zero component (by earliest `revealedSeq`) and each isolated safe number only in `finishBoard` (so hidden zeros never leak mid-game), populates `summary.players` with per-player `bv3`/`bvs`/`efficiency`, accumulates per-player totals (preserving departed contributors) in `room.sessionPlayers` -> `sessionTotals` and the room's wins, losses, and summed game time in `room.sessionTeam` (every finished game; `room.history` keeps the last `MAX_HISTORY` = 200, so the `Session total` footer and `Open games` counts read `sessionTeam`), and `game/coop.js` renders live `Current game`, post-game per-player + `Session total`, and clickable `Room session` inspection (`coopInspectedGameNumber`). Verified by
   `tests/coop-room-test.js`, `tests/coop-server-test.js`, and
-  `tests/coop-browser-check.js`.
+  `tests/coop-browser-check.js`. `coop-server.js` and `coop-room.js` are not
+  part of the static deploy: a change to them reaches players only after
+  `minesweeper-friendly-coop.service` (tpbeta) and `minesweeper-friendly.service`
+  (PC) restart on the new code.

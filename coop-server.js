@@ -1759,11 +1759,11 @@ function createCoopServer({
       let res;
       try {
         if (msg.type === 'reveal') {
-          res = manager.applyReveal(room, client.playerId, msg.index, msg.seenSeq);
+          res = manager.applyReveal(room, client.playerId, msg.index, msg.seenSeq, msg.gameNumber);
         } else if (msg.type === 'flag') {
-          res = manager.applyFlag(room, client.playerId, msg.index, msg.flagged, msg.seenSeq);
+          res = manager.applyFlag(room, client.playerId, msg.index, msg.flagged, msg.seenSeq, msg.gameNumber);
         } else {
-          res = manager.applyChord(room, client.playerId, msg.index, msg.seenSeq);
+          res = manager.applyChord(room, client.playerId, msg.index, msg.seenSeq, msg.gameNumber);
         }
       } catch (err) {
         sendWsError(client, 'action_failed', err.message);
@@ -1786,7 +1786,8 @@ function createCoopServer({
         ...res,
         type: 'patch',
         players: publicPlayersList(room),
-        ...(res.finish !== null ? { sessionTotals: manager.publicSessionTotals(room) } : {}),
+        ...(res.finish !== null
+          ? { sessionTotals: manager.publicSessionTotals(room), sessionTeam: { ...room.sessionTeam } } : {}),
       };
       for (const c of roomClients(room.code)) {
         c.sendJson(packet);

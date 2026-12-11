@@ -55,7 +55,7 @@ const snapReady = mgr.snapshotForClient(room, p1.id);
 assert.equal('finalMines' in snapReady.board, false);
 
 // Simultaneous start race: p1 opens cell 0 (seenSeq 0), then lagging p2 clicks cell 15 with seenSeq 0
-const r1 = mgr.applyReveal(room, p1.id, 0, 0);
+const r1 = mgr.applyReveal(room, p1.id, 0, 0, room.board.gameNumber);
 assert.equal(r1.ok, true);
 assert.equal(r1.kind, 'patch');
 assert.equal(room.board.state, 'playing');
@@ -64,7 +64,7 @@ assert.equal(room.board.seq, 1);
 const snapPlaying = mgr.snapshotForClient(room, p2.id);
 assert.equal('finalMines' in snapPlaying.board, false);
 
-const staleStart = mgr.applyReveal(room, p2.id, 15, 0);
+const staleStart = mgr.applyReveal(room, p2.id, 15, 0, room.board.gameNumber);
 assert.deepEqual(staleStart, { ok: true, kind: 'noop', reason: 'stale-start', seq: 1 });
 assert.equal(room.board.seq, 1);
 
@@ -76,13 +76,13 @@ assert.equal(lockedCfg.code, 'mid_game_config_locked');
 // Intent-based flags avoid double-toggle race
 const unrevealedCell = room.board.revealed.findIndex((rev) => !rev);
 assert(unrevealedCell >= 0);
-const f1 = mgr.applyFlag(room, p1.id, unrevealedCell, true, room.board.seq);
+const f1 = mgr.applyFlag(room, p1.id, unrevealedCell, true, room.board.seq, room.board.gameNumber);
 assert.equal(f1.ok, true);
 assert.equal(f1.kind, 'patch');
 assert.equal(f1.flagsCount, 1);
 assert.equal(f1.flagChange.ownerId, p1.id);
 
-const f2Duplicate = mgr.applyFlag(room, p2.id, unrevealedCell, true, room.board.seq - 1);
+const f2Duplicate = mgr.applyFlag(room, p2.id, unrevealedCell, true, room.board.seq - 1, room.board.gameNumber);
 assert.equal(f2Duplicate.ok, true);
 assert.equal(f2Duplicate.kind, 'noop');
 assert.equal(f2Duplicate.reason, 'already-set');
@@ -90,12 +90,12 @@ assert.equal(room.board.flagsCount, 1);
 assert.equal(room.board.flagOwner[unrevealedCell], p1.id);
 
 // Reveal on a flagged cell is a harmless noop
-const revFlagged = mgr.applyReveal(room, p2.id, unrevealedCell, room.board.seq);
+const revFlagged = mgr.applyReveal(room, p2.id, unrevealedCell, room.board.seq, room.board.gameNumber);
 assert.equal(revFlagged.kind, 'noop');
 assert.equal(revFlagged.reason, 'occupied');
 
 // Unflag cleanly
-const unflag = mgr.applyFlag(room, p2.id, unrevealedCell, false, room.board.seq);
+const unflag = mgr.applyFlag(room, p2.id, unrevealedCell, false, room.board.seq, room.board.gameNumber);
 assert.equal(unflag.kind, 'patch');
 assert.equal(unflag.flagsCount, 0);
 
@@ -110,7 +110,7 @@ for (let k = 0; k < safeToOpen.length; k++) {
   if (room.board.revealed[idx]) continue;
   clock += 150;
   const actor = k % 2 === 0 ? p1.id : p2.id;
-  const res = mgr.applyReveal(room, actor, idx, room.board.seq);
+  const res = mgr.applyReveal(room, actor, idx, room.board.seq, room.board.gameNumber);
   assert.equal(res.ok, true);
 }
 assert.equal(room.board.state, 'won');
@@ -152,10 +152,10 @@ assert.equal(mgr.configureRoom(room, p1.id, {
     b.revealedCount++;
   }
   // p1 wrongly flags cell 7 (safe), then p2 chords on cell 6 -> hits mine at 15, locks p2 out 10s
-  const wrongFlag = mgr.applyFlag(room, p1.id, 7, true, b.seq);
+  const wrongFlag = mgr.applyFlag(room, p1.id, 7, true, b.seq, room.board.gameNumber);
   assert.equal(wrongFlag.kind, 'patch');
   clock += 500;
-  const chordHit = mgr.applyChord(room, p2.id, 6, b.seq);
+  const chordHit = mgr.applyChord(room, p2.id, 6, b.seq, room.board.gameNumber);
   assert.equal(chordHit.kind, 'patch');
   assert.equal(room.board.state, 'playing');
   assert.equal(chordHit.finish, null);
@@ -174,20 +174,20 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   assert.equal(chordHit.lockouts[0].remainingMs, DEATH_LOCKOUT_MS);
 
   // Locked-out p2 cannot reveal, flag, chord, or restart mid-game
-  const lockedReveal = mgr.applyReveal(room, p2.id, 7, b.seq);
+  const lockedReveal = mgr.applyReveal(room, p2.id, 7, b.seq, room.board.gameNumber);
   assert.equal(lockedReveal.kind, 'noop');
   assert.equal(lockedReveal.reason, 'locked-out');
   assert.equal(lockedReveal.lockoutRemainingMs, DEATH_LOCKOUT_MS);
-  assert.equal(mgr.applyFlag(room, p2.id, 7, false, b.seq).reason, 'locked-out');
-  assert.equal(mgr.applyChord(room, p2.id, 14, b.seq).reason, 'locked-out');
+  assert.equal(mgr.applyFlag(room, p2.id, 7, false, b.seq, room.board.gameNumber).reason, 'locked-out');
+  assert.equal(mgr.applyChord(room, p2.id, 14, b.seq, room.board.gameNumber).reason, 'locked-out');
   assert.equal(mgr.newBoard(room, p2.id, room.board.gameNumber).code, 'locked_out');
   // Exploded mine itself cannot be flagged or clicked
-  assert.equal(mgr.applyFlag(room, p1.id, 15, true, b.seq).reason, 'occupied');
-  assert.equal(mgr.applyReveal(room, p1.id, 15, b.seq).reason, 'occupied');
+  assert.equal(mgr.applyFlag(room, p1.id, 15, true, b.seq, room.board.gameNumber).reason, 'occupied');
+  assert.equal(mgr.applyReveal(room, p1.id, 15, b.seq, room.board.gameNumber).reason, 'occupied');
 
   // Surviving p1 removes the wrong flag on 7 and chords 14 off exploded mine 15 to WIN!
-  assert.equal(mgr.applyFlag(room, p1.id, 7, false, b.seq).flagsCount, 0);
-  const winChord = mgr.applyChord(room, p1.id, 14, b.seq);
+  assert.equal(mgr.applyFlag(room, p1.id, 7, false, b.seq, room.board.gameNumber).flagsCount, 0);
+  const winChord = mgr.applyChord(room, p1.id, 14, b.seq, room.board.gameNumber);
   assert.equal(winChord.kind, 'patch');
   assert.equal(room.board.state, 'won');
   assert.equal(winChord.finish.outcome, 'win');
@@ -216,16 +216,16 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   b.revealedCount = 1;
 
   // p2 hits mine 14 -> locked out for 10s
-  const hit1 = mgr.applyReveal(room, p2.id, 14, b.seq);
+  const hit1 = mgr.applyReveal(room, p2.id, 14, b.seq, room.board.gameNumber);
   assert.equal(hit1.mineHit.fatal, false);
   assert.equal(room.board.state, 'playing');
 
   // After DEATH_LOCKOUT_MS elapses, p2 automatically rejoins on the same board
   clock += DEATH_LOCKOUT_MS;
   assert.deepEqual(mgr.snapshotForClient(room, p2.id).board.lockouts, []);
-  const p2After = mgr.applyFlag(room, p2.id, 15, true, b.seq);
+  const p2After = mgr.applyFlag(room, p2.id, 15, true, b.seq, room.board.gameNumber);
   assert.equal(p2After.kind, 'patch');
-  assert.equal(mgr.applyFlag(room, p2.id, 15, false, b.seq).kind, 'patch');
+  assert.equal(mgr.applyFlag(room, p2.id, 15, false, b.seq, room.board.gameNumber).kind, 'patch');
 
   // p1 hits mine 15 -> p1 locked out; while p1 is locked out, p2 hits mine... wait only 1 mine left
   // Let's configure a 2-mine simultaneous wipe directly on a fresh game:
@@ -242,19 +242,19 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   b2.revealed[5] = true;
   b2.revealedCount = 1;
 
-  const firstHit = mgr.applyReveal(room, p2.id, 14, b2.seq);
+  const firstHit = mgr.applyReveal(room, p2.id, 14, b2.seq, room.board.gameNumber);
   assert.equal(firstHit.mineHit.fatal, false);
   assert.equal(room.board.state, 'playing');
   clock += 1000;
   // Wrong-flag chord by p1 onto 15 while p2 is still locked out -> Team loss with wrong-flag attribution
-  assert.equal(mgr.applyFlag(room, p2.id, 7, true, b2.seq).reason, 'locked-out'); // p2 still locked
-  assert.equal(mgr.applyFlag(room, p1.id, 15, false, b2.seq).kind, 'noop');
+  assert.equal(mgr.applyFlag(room, p2.id, 7, true, b2.seq, room.board.gameNumber).reason, 'locked-out'); // p2 still locked
+  assert.equal(mgr.applyFlag(room, p1.id, 15, false, b2.seq, room.board.gameNumber).kind, 'noop');
   // Put wrong flag at 7 by p1 and chord on 13? Wait 13 touches 4,5,6,12,14 (14 is exploded).
   // Reveal 6 (touches 5,7,13,14,15; adjacent=2 since 14 & 15 are mines), flag 7 wrongly by p1, chord 6 -> hits 15 fatally!
   b2.revealed[6] = true;
   b2.revealedCount++;
-  assert.equal(mgr.applyFlag(room, p1.id, 7, true, b2.seq).kind, 'patch');
-  const secondFatal = mgr.applyChord(room, p1.id, 6, b2.seq);
+  assert.equal(mgr.applyFlag(room, p1.id, 7, true, b2.seq, room.board.gameNumber).kind, 'patch');
+  const secondFatal = mgr.applyChord(room, p1.id, 6, b2.seq, room.board.gameNumber);
   assert.equal(secondFatal.mineHit.fatal, true);
   assert.equal(room.board.state, 'lost');
   assert.deepEqual(secondFatal.finish.hitMines, [14, 15]);
@@ -285,7 +285,7 @@ assert.equal(mgr.configureRoom(room, p1.id, {
     b.revealedCount++;
   }
   // p1 hits proven mine 0 -> 0 explodes and locks out p1 (Guardian Angel never saves proven mines)
-  const expHit = mgr.applyReveal(room, p1.id, 0, b.seq);
+  const expHit = mgr.applyReveal(room, p1.id, 0, b.seq, room.board.gameNumber);
   assert.equal(expHit.mineHit.fatal, false);
   assert.equal(room.board.exploded[0], true);
   assert.equal(room.board.state, 'playing');
@@ -303,7 +303,7 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   assert.equal(proofWithExploded.get(8), 2);
 
   // p2 clicks 6 (50/50 between 6 and 14) -> GA saves 6->14 without moving exploded mine 0
-  const gaRes = mgr.applyReveal(room, p2.id, 6, b.seq);
+  const gaRes = mgr.applyReveal(room, p2.id, 6, b.seq, room.board.gameNumber);
   assert.equal(gaRes.ok, true);
   assert.equal(gaRes.kind, 'patch');
   assert.equal(gaRes.guardianAngelSaved, true);
@@ -315,7 +315,7 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   assert.equal(room.board.mines[14], true);
 
   // Clicking now-proven mine 14 while p1 is still locked out causes simultaneous wipe
-  const fatalRes = mgr.applyReveal(room, p2.id, 14, b.seq);
+  const fatalRes = mgr.applyReveal(room, p2.id, 14, b.seq, room.board.gameNumber);
   assert.equal(room.board.state, 'lost');
   assert.equal(fatalRes.finish.outcome, 'loss');
   assert.deepEqual(fatalRes.finish.hitMines, [0, 14]);
@@ -334,7 +334,7 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   sb.seq = 1;
   sb.revealed[0] = true;
   sb.revealedCount = 1;
-  const soloHit = mgr.applyReveal(soloRoom.room, soloRoom.player.id, 15, 1);
+  const soloHit = mgr.applyReveal(soloRoom.room, soloRoom.player.id, 15, 1, soloRoom.room.board.gameNumber);
   assert.equal(soloRoom.room.board.state, 'lost');
   assert.equal(soloHit.mineHit.fatal, true);
   mgr.leaveRoom(soloRoom.room, soloRoom.player.id);
@@ -431,7 +431,7 @@ assert.equal(pinkCreated.room.config.width, 9);
   // Guest cannot kick anyone; host cannot kick self; host kicks Guest One and records stats
   assert.equal(mgr.kickPlayer(priv.room, guest1.player.id, priv.player.id).code, 'not_host');
   assert.equal(mgr.kickPlayer(priv.room, priv.player.id, priv.player.id).code, 'cannot_kick_self');
-  const firstClick = mgr.applyReveal(priv.room, guest1.player.id, 0, 0);
+  const firstClick = mgr.applyReveal(priv.room, guest1.player.id, 0, 0, priv.room.board.gameNumber);
   assert.equal(firstClick.ok, true);
   const kickRes = mgr.kickPlayer(priv.room, priv.player.id, guest1.player.id);
   assert.equal(kickRes.ok, true);
@@ -478,7 +478,7 @@ assert.equal(pinkCreated.room.config.width, 9);
   });
   assert.equal(preplaced.ok, true);
   clock += 100;
-  const flagStart = mgr.applyFlag(preplaced.room, preplaced.player.id, 15, true, preplaced.room.board.seq);
+  const flagStart = mgr.applyFlag(preplaced.room, preplaced.player.id, 15, true, preplaced.room.board.seq, preplaced.room.board.gameNumber);
   assert.equal(flagStart.ok, true);
   assert.equal(preplaced.room.board.state, 'playing');
   assert(flagStart.startedAt !== null);
@@ -497,10 +497,11 @@ assert.equal(pinkCreated.room.config.width, 9);
       flaggedBits: '000' + '0'.repeat(12) + '1',
       elapsedMs: 4200,
       guardianAngelCount: 1,
-      ownerStats: { clicks: 3, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 1 },
+      ownerStats: { clicks: 3, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 9 },
     },
   });
   assert.equal(playing.ok, true);
+  assert.equal(playing.player.gameStats.openedSafe, 1, 'opened squares come from the board, not the sent counter');
   assert.equal(playing.room.board.state, 'playing');
   assert.equal(playing.room.board.revealedCount, 1);
   assert.equal(playing.room.board.flagsCount, 1);
@@ -567,6 +568,15 @@ assert.equal(pinkCreated.room.config.width, 9);
     config: { width: 8, height: 2, mines: 1 },
     snapshot: { state: 'lost', minesPlaced: true, minesBits, revealedBits: '1' + '0'.repeat(15), flaggedBits: '0'.repeat(16), hitMines: [] },
   }).code, 'invalid_snapshot');
+  // A win needs every safe square open, and only a loss has hit mines.
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'won', minesPlaced: true, minesBits, revealedBits: '1'.repeat(14) + '00', flaggedBits: '0'.repeat(16) },
+  }).message, 'Won game requires every safe square opened.');
+  assert.equal(mgr.createRoomFromHandoff({
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'won', minesPlaced: true, minesBits, revealedBits: '1'.repeat(15) + '0', flaggedBits: '0'.repeat(16), hitMines: [15] },
+  }).message, 'Only a lost game has hit mines.');
 }
 
 // Per-player 3BV attribution, wrong-flag split opening no-double-count, partial loss 3BV, and sessionTotals + departed contributors
@@ -605,25 +615,25 @@ assert.equal(pinkCreated.room.config.width, 9);
 
   // Wrong flag on zero cell 8 by pb splits left opening {0, 8} temporarily: pa opens 0 at seq 1, pb opens 8 later -> left opening must credit pa ONCE
   clock += 100;
-  assert.equal(mgr.applyFlag(rm, pb.id, 8, true, 0).flagsCount, 1);
+  assert.equal(mgr.applyFlag(rm, pb.id, 8, true, 0, rm.board.gameNumber).flagsCount, 1);
   clock += 100;
-  const openLeft = mgr.applyReveal(rm, pa.id, 0, rm.board.seq);
+  const openLeft = mgr.applyReveal(rm, pa.id, 0, rm.board.seq, rm.board.gameNumber);
   assert.equal(openLeft.kind, 'patch');
   assert.equal(rm.board.revealed[8], false); // paused by flag
   // Verify during active play gameStats.bv3 stays 0 (no hidden-zero info exposed)
   assert.equal(pa.gameStats.bv3, 0);
 
   // pb unflags 8 and reveals 8 (second click in same left opening!), plus reveals isolated cell 3
-  assert.equal(mgr.applyFlag(rm, pb.id, 8, false, rm.board.seq).flagsCount, 0);
-  assert.equal(mgr.applyReveal(rm, pb.id, 8, rm.board.seq).kind, 'patch');
-  assert.equal(mgr.applyReveal(rm, pb.id, 3, rm.board.seq).kind, 'patch');
+  assert.equal(mgr.applyFlag(rm, pb.id, 8, false, rm.board.seq, rm.board.gameNumber).flagsCount, 0);
+  assert.equal(mgr.applyReveal(rm, pb.id, 8, rm.board.seq, rm.board.gameNumber).kind, 'patch');
+  assert.equal(mgr.applyReveal(rm, pb.id, 3, rm.board.seq, rm.board.gameNumber).kind, 'patch');
 
   // pb leaves mid-game after contributing; pa finishes right opening (5) and isolated cell 10 -> WIN!
   assert.equal(mgr.leaveRoom(rm, pb.id).remainingCount, 1);
   // While pb left mid-game after finishing 0 prior games, sessionTotals still includes pa (active)
-  assert.equal(mgr.applyReveal(rm, pa.id, 5, rm.board.seq).kind, 'patch');
+  assert.equal(mgr.applyReveal(rm, pa.id, 5, rm.board.seq, rm.board.gameNumber).kind, 'patch');
   clock += 1900;
-  const winLast = mgr.applyReveal(rm, pa.id, 10, rm.board.seq);
+  const winLast = mgr.applyReveal(rm, pa.id, 10, rm.board.seq, rm.board.gameNumber);
   assert.equal(rm.board.state, 'won');
   assert.equal(winLast.finish.summary.bv3, 4);
   assert.equal(winLast.finish.summary.solvedBv3, 4);
@@ -658,11 +668,11 @@ assert.equal(pinkCreated.room.config.width, 9);
   b2.minesPlaced = true;
   b2.state = 'ready';
 
-  assert.equal(mgr.applyReveal(rm, pc.id, 5, 0).kind, 'patch'); // right opening (+1 solvedBv3)
+  assert.equal(mgr.applyReveal(rm, pc.id, 5, 0, rm.board.gameNumber).kind, 'patch'); // right opening (+1 solvedBv3)
   clock += 500;
   // pc hits mine 2 (locks out pc), then pa hits mine 11 -> Team loss with partial solvedBv3 = 1 < 4!
-  assert.equal(mgr.applyReveal(rm, pc.id, 2, rm.board.seq).mineHit.fatal, false);
-  const loss2 = mgr.applyReveal(rm, pa.id, 11, rm.board.seq);
+  assert.equal(mgr.applyReveal(rm, pc.id, 2, rm.board.seq, rm.board.gameNumber).mineHit.fatal, false);
+  const loss2 = mgr.applyReveal(rm, pa.id, 11, rm.board.seq, rm.board.gameNumber);
   assert.equal(rm.board.state, 'lost');
   assert.equal(loss2.finish.summary.bv3, 4);
   assert.equal(loss2.finish.summary.solvedBv3, 1);
@@ -687,6 +697,46 @@ assert.equal(pinkCreated.room.config.width, 9);
 
   mgr.leaveRoom(rm, pa.id);
   mgr.leaveRoom(rm, pc.id);
+}
+
+// Actions carry their board's game number: one that arrives after a rematch
+// is a no-op on the new board. Room game counts cover every finished game,
+// past the history list's cap.
+{
+  const made = mgr.createRoom({ config: { width: 8, height: 2, mines: 1 }, hostName: 'Rematcher' });
+  const rm = made.room;
+  const pr = made.player;
+  const plant = () => {
+    rm.board.mines = new Array(16).fill(false);
+    rm.board.mines[15] = true;
+    rm.board.adjacent = Solver.adjacentMap(8, 2, rm.board.mines);
+    rm.board.minesPlaced = true;
+  };
+  plant();
+  assert.equal(mgr.applyReveal(rm, pr.id, 0, 0).code, 'invalid_game', 'an action without a game number is refused');
+  for (let i = 0; i < 200; i++) rm.history.push({ placeholder: i });
+  clock += 100;
+  assert.equal(mgr.applyReveal(rm, pr.id, 0, 0, 1).kind, 'patch');
+  clock += 1000;
+  const winSeq = rm.board.seq;
+  assert.notEqual(mgr.applyReveal(rm, pr.id, 7, winSeq, 1).finish, null);
+  assert.equal(rm.history.length, 200);
+  assert.deepEqual(rm.sessionTeam, { wins: 1, losses: 0, totalTimeMs: 1000 });
+  assert.deepEqual(mgr.snapshotForClient(rm, pr.id).sessionTeam, rm.sessionTeam);
+  assert.equal(mgr.listPublicRooms().find((r) => r.code === rm.code).gamesPlayed, 1);
+
+  assert.equal(mgr.newBoard(rm, pr.id, 1).kind, 'new-board');
+  plant();
+  const late = mgr.applyReveal(rm, pr.id, 0, winSeq, 1);
+  assert.deepEqual([late.kind, late.reason], ['noop', 'other-game']);
+  assert.equal(mgr.applyFlag(rm, pr.id, 3, true, winSeq, 1).reason, 'other-game');
+  assert.equal(mgr.applyChord(rm, pr.id, 6, winSeq, 1).reason, 'other-game');
+  assert.deepEqual([rm.board.revealedCount, rm.board.flagsCount, rm.board.seq, rm.board.state], [0, 0, 0, 'ready']);
+  assert.equal(pr.gameStats.clicks, 0, 'a late action is not credited on the new board');
+  clock += 100;
+  assert.equal(mgr.applyReveal(rm, pr.id, 15, 0, 2).finish.outcome, 'loss');
+  assert.deepEqual(rm.sessionTeam, { wins: 1, losses: 1, totalTimeMs: 1000 });
+  mgr.leaveRoom(rm, pr.id);
 }
 
 // Host migration and TTL pruning
