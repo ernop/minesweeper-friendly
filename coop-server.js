@@ -507,21 +507,16 @@ function createCoopServer({
     return list;
   }
 
-  // A page of another version keeps its socket only to go on showing the
-  // reload reason (heartbeats keep it alive), so a page of this version
-  // takes its slot instead of getting 429.
-  function reclaimMismatchedSlots(ip) {
-    for (const c of [...clients]) {
-      const overTotal = clients.size >= limits.maxTotalClients;
-      if (!overTotal && countClientsForIp(ip) < limits.maxClientsPerIp) return;
-      if (c.protocolMismatch !== null && (overTotal || c.ip === ip)) c.close(1013, 'slot taken by a current page');
-    }
-  }
-
-  function countClientsForIp(ip) {
+  // Pages of this protocol version and pages of another one meet the
+  // connection limits separately. A page of another version keeps its
+  // socket open (heartbeats keep it alive) only to go on showing the reload
+  // reason, which a close would replace with "Disconnected" on a page from
+  // before the version check; counted apart, such sockets never refuse a
+  // current page, and both kinds stay bounded.
+  function countClients(mismatched, ip = null) {
     let count = 0;
     for (const c of clients) {
-      if (!c.closed && c.ip === ip) count++;
+      if (!c.closed && (c.protocolMismatch !== null) === mismatched && (ip === null || c.ip === ip)) count++;
     }
     return count;
   }
@@ -2017,8 +2012,9 @@ function createCoopServer({
       return;
     }
     const clientIp = clientIpOf(req, trustProxy);
-    if (pageProtocol === COOP_PROTOCOL_VERSION) reclaimMismatchedSlots(clientIp);
-    if (clients.size >= limits.maxTotalClients || countClientsForIp(clientIp) >= limits.maxClientsPerIp) {
+    const mismatched = pageProtocol !== COOP_PROTOCOL_VERSION;
+    if (countClients(mismatched) >= limits.maxTotalClients
+        || countClients(mismatched, clientIp) >= limits.maxClientsPerIp) {
       refuseUpgrade(429, 'Too Many Requests', 'too_many_connections');
       return;
     }
@@ -2054,7 +2050,7 @@ function createCoopServer({
       },
     });
     clients.add(conn);
-    if (pageProtocol !== COOP_PROTOCOL_VERSION) {
+    if (mismatched) {
       // Kept open rather than refused or closed: a page loaded before this
       // check shows "Disconnected" on close, so it would lose the reason. It
       // gets the reason now and on each command, and no room traffic.

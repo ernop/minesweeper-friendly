@@ -148,10 +148,6 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
             };
             waiters.push(waitFn);
           }),
-          closed: () => new Promise((resClosed) => {
-            if (socket.destroyed) resClosed();
-            else socket.on('close', resClosed);
-          }),
           close: () => {
             if (socket.writable) socket.end(buildClientWsFrame(0x8, Buffer.alloc(0)));
             else socket.destroy();
@@ -689,7 +685,8 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
       }
     }
 
-    // Pages of another version give up their slots to pages of this one.
+    // Pages of this version and of another one meet the limits separately:
+    // stale pages never refuse current ones, and stay open with their reason.
     {
       const { server: capSrv } = createCoopServer({ bind: '127.0.0.1', port: 0, limits: { maxClientsPerIp: 2 } });
       await new Promise((resolve) => capSrv.listen(0, '127.0.0.1', resolve));
@@ -704,12 +701,14 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
           'a page of another version takes no slot from another');
         const fresh = await connectWs(capPort, { originHeader: origin });
         assert.equal((await fresh.nextMessage()).type, 'hello');
-        await old1.closed();
         const fresh2 = await connectWs(capPort, { originHeader: origin });
         assert.equal((await fresh2.nextMessage()).type, 'hello');
-        await old2.closed();
         await assert.rejects(() => connectWs(capPort, { originHeader: origin }), /429/,
           'pages of this version still meet the limit among themselves');
+        old1.send({ type: 'join', code: 'ABCD', name: 'Stale' });
+        assert.equal((await old1.nextMessage()).code, 'protocol_mismatch', 'the stale page stayed open with its reason');
+        old1.close();
+        old2.close();
         fresh.close();
         fresh2.close();
       } finally {
