@@ -93,6 +93,13 @@ discovered bug or gap awaiting action.
   each (`4,184/4,266` stopped guesses require listing `>= 10^8` layouts).
   Options: (1, recommended) keep `10^5` and show exact stopped work count on
   the card; (2) run uncapped on demand when the card opens; (3) raise to `10^6`.
+- **open decision** — **Co-op reconnect identity:** a player whose connection
+  drops is removed; rejoining makes a new player with empty counters, so
+  `Session total` shows the earlier games under a separate `(left)` row even
+  with the same name. Options: (1, recommended) rejoining the same room from
+  the same tab within the empty-room window resumes the old player (id,
+  color, counters) via a per-tab rejoin token; (2) merge by name (a teammate
+  could take over another's row); (3) keep separate rows.
 
 ---
 
