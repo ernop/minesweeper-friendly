@@ -507,6 +507,17 @@ function createCoopServer({
     return list;
   }
 
+  // A page of another version keeps its socket only to go on showing the
+  // reload reason (heartbeats keep it alive), so a page of this version
+  // takes its slot instead of getting 429.
+  function reclaimMismatchedSlots(ip) {
+    for (const c of [...clients]) {
+      const overTotal = clients.size >= limits.maxTotalClients;
+      if (!overTotal && countClientsForIp(ip) < limits.maxClientsPerIp) return;
+      if (c.protocolMismatch !== null && (overTotal || c.ip === ip)) c.close(1013, 'slot taken by a current page');
+    }
+  }
+
   function countClientsForIp(ip) {
     let count = 0;
     for (const c of clients) {
@@ -2006,6 +2017,7 @@ function createCoopServer({
       return;
     }
     const clientIp = clientIpOf(req, trustProxy);
+    if (pageProtocol === COOP_PROTOCOL_VERSION) reclaimMismatchedSlots(clientIp);
     if (clients.size >= limits.maxTotalClients || countClientsForIp(clientIp) >= limits.maxClientsPerIp) {
       refuseUpgrade(429, 'Too Many Requests', 'too_many_connections');
       return;

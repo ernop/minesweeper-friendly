@@ -137,6 +137,21 @@ async function ensureCoop8099() {
       await ready(bPage);
       assert.equal(await mainNotice(bPage), pageNewer + ' Reload page');
       assert.deepEqual(toOldServer, [], 'nothing sent to a server that never said hello');
+      // An info reply requested before the mismatch arrives after it: it is
+      // dropped, so the reason stays.
+      let releaseInfo;
+      const infoHeld = new Promise((resolve) => { releaseInfo = resolve; });
+      await bPage.route('**/api/coop/info', async (route) => {
+        await infoHeld;
+        await route.fulfill({ status: 200, contentType: 'application/json',
+          body: JSON.stringify({ ok: true, protocol: COOP_PROTOCOL_VERSION, rooms: [], lanUrls: [] }) });
+      });
+      await bPage.evaluate(() => { window.lateInfoReply = coopFetchInfo(); });
+      await bPage.evaluate(() => coopEnterMismatch(COOP_MISMATCH_PAGE_NEWER));
+      releaseInfo();
+      assert.equal(await bPage.evaluate(() => window.lateInfoReply), false);
+      assert.equal(await bPage.evaluate(() => coopServerState), 'mismatch');
+      assert.equal(await mainNotice(bPage), pageNewer + ' Reload page');
       await ctxB.close();
 
       // In a room when the server is replaced by a newer one: Reconnect

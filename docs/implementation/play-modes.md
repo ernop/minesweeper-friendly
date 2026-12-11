@@ -143,10 +143,12 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   does. A page of another version gets a `protocol_mismatch` error (with the
   server's `protocol`) and stays connected, receiving the same error for every
   command and no room or `rooms` traffic, so a page loaded before the check
-  keeps seeing the reason instead of "Disconnected". On a mismatch from the
+  keeps seeing the reason instead of "Disconnected"; a page of this version
+  takes such a socket's slot (`reclaimMismatchedSlots`) rather than getting
+  429. On a mismatch from the
   info probe, a `protocol_mismatch` error, or a first message other than
-  `hello` (a server older than the check), `coopEnterMismatch` drops the socket
-  and queued intents and shows the reason with `Reload page` in the lobby
+  `hello` (a server older than the check), `coopEnterMismatch` drops the socket,
+  queued intents, and any info reply still in flight (`coopInfoRequest`) and shows the reason with `Reload page` in the lobby
   (`mismatch` state, plus `Back to Normal`), on a room's status line, or in
   place of the main page's `Open games`, so either deploy order between page
   and server leaves a reload prompt, not a broken game.

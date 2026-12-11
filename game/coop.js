@@ -24,6 +24,9 @@ const COOP_MISMATCH_PAGE_NEWER = 'This page is newer than the co-op server, whic
 
 let coopServerState = 'idle'; // idle | checking | ready | unavailable | mismatch (page and server versions differ)
 let coopServerError = '';
+// Bumped by each info request and by entering the mismatch state, so a
+// reply that arrives after either is dropped instead of overwriting it.
+let coopInfoRequest = 0;
 let coopServerInfo = null;
 let coopSocket = null;
 let coopSocketConnected = false;
@@ -2959,6 +2962,7 @@ function coopMismatchText(serverProtocol) {
 // talking to it, drop queued intents, and show the reason with Reload page
 // wherever the player is (lobby, a board, or the main page's Open games).
 function coopEnterMismatch(text) {
+  coopInfoRequest++;
   coopServerState = 'mismatch';
   coopServerError = text;
   coopLiveRooms = [];
@@ -3286,12 +3290,14 @@ function coopOpenWebSocket() {
 }
 
 async function coopFetchInfo() {
+  const request = ++coopInfoRequest;
   let res;
   let rawText = '';
   try {
     res = await fetch('/api/coop/info', { cache: 'no-store' });
     rawText = await res.text();
   } catch (err) {
+    if (request !== coopInfoRequest) return false;
     coopServerState = 'unavailable';
     coopServerError = err && err.message ? err.message : 'Network error contacting co-op server.';
     coopLiveRooms = [];
@@ -3299,6 +3305,7 @@ async function coopFetchInfo() {
     else coopRenderLiveRooms();
     return false;
   }
+  if (request !== coopInfoRequest) return false;
   if (!res.ok) {
     coopServerState = 'unavailable';
     coopServerError = `Co-op endpoint returned HTTP ${res.status}.`;
