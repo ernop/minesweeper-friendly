@@ -148,10 +148,6 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
             };
             waiters.push(waitFn);
           }),
-          closed: () => new Promise((resClosed) => {
-            if (socket.destroyed) resClosed();
-            else socket.on('close', resClosed);
-          }),
           close: () => {
             if (socket.writable) socket.end(buildClientWsFrame(0x8, Buffer.alloc(0)));
             else socket.destroy();
@@ -242,20 +238,32 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
     assert.equal(infoJson.ok, true);
     assert.deepEqual(infoJson.rooms, []);
 
-    // The page and the server name one protocol version; a page of another
-    // version is told which side to update, then disconnected.
+    // The page and the server name one protocol version. A page of this
+    // version gets hello first; a page of another version is told which side
+    // to update, again on each command, and gets no room traffic.
     const pageSource = fs.readFileSync(path.join(__dirname, '..', 'game', 'coop.js'), 'utf8');
     assert.equal(Number(/^const COOP_PROTOCOL_VERSION = (\d+);$/m.exec(pageSource)[1]), COOP_PROTOCOL_VERSION,
       'game/coop.js and coop-server.js name the same protocol version');
     assert.equal(infoJson.protocol, COOP_PROTOCOL_VERSION);
+    const current = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
+    assert.equal((await current.nextMessage()).type, 'hello');
+    assert.equal((await current.nextMessage()).type, 'rooms');
+    current.close();
     for (const [protocol, text] of [[null, 'The co-op server was updated. Reload the page to play co-op.'],
       [COOP_PROTOCOL_VERSION - 1, 'The co-op server was updated. Reload the page to play co-op.'],
       [COOP_PROTOCOL_VERSION + 1, 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.']]) {
       const stale = await connectWs(port, { originHeader: `http://127.0.0.1:${port}`, protocol });
-      const first = await stale.nextMessage();
-      assert.deepEqual([first.type, first.code, first.message], ['error', 'protocol_mismatch', text], `protocol ${protocol}`);
-      await stale.closed();
+      const expected = { type: 'error', code: 'protocol_mismatch', message: text, protocol: COOP_PROTOCOL_VERSION };
+      assert.deepEqual(await stale.nextMessage(), expected, `protocol ${protocol}`);
+      stale.send({ type: 'create', name: 'Stale', config: { width: 9, height: 9, mines: 10 } });
+      assert.deepEqual(await stale.nextMessage(), expected, `protocol ${protocol}: a command gets the reason again`);
+      stale.send({ type: 'cursor', col: 1, row: 1, inside: true });
+      stale.send({ type: 'join', code: 'ABCD', name: 'Stale' });
+      assert.deepEqual(await stale.nextMessage(), expected, `protocol ${protocol}: cursor moves get no reply`);
+      stale.close();
     }
+    assert.deepEqual(JSON.parse((await httpRequest({ port, path: '/api/coop/info' })).body).rooms, [],
+      'pages of another version created no room');
 
     // WebSocket Upgrade rejects foreign Host / Origin
     await assert.rejects(() => connectWs(port, { hostHeader: `rebind-check.invalid:${port}` }), /403/);

@@ -138,8 +138,15 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `COOP_PROTOCOL_VERSION` (`game/coop.js`, `coop-server.js`; equal by
   `tests/coop-server-test.js`); raise it with any message change a page loaded
   earlier would mishandle. `/api/coop/info` reports it and the page sends it
-  as `?protocol=` on `/api/coop/ws`; on a mismatch the server sends a
-  `protocol_mismatch` error naming which side to update and closes, and the
-  page shows the lobby's `mismatch` state (`Reload page`, `Back to Normal`), so
-  either deploy order between page and server leaves a reload prompt, not a
-  broken game.
+  as `?protocol=` on `/api/coop/ws`. A matching connection gets `hello` first,
+  and the page sends nothing (`coopSocketConnected` stays false) until it
+  does. A page of another version gets a `protocol_mismatch` error (with the
+  server's `protocol`) and stays connected, receiving the same error for every
+  command and no room or `rooms` traffic, so a page loaded before the check
+  keeps seeing the reason instead of "Disconnected". On a mismatch from the
+  info probe, a `protocol_mismatch` error, or a first message other than
+  `hello` (a server older than the check), `coopEnterMismatch` drops the socket
+  and queued intents and shows the reason with `Reload page` in the lobby
+  (`mismatch` state, plus `Back to Normal`), on a room's status line, or in
+  place of the main page's `Open games`, so either deploy order between page
+  and server leaves a reload prompt, not a broken game.

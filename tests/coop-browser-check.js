@@ -91,28 +91,77 @@ async function ensureCoop8099() {
       console.log('Static-hosting unavailable recovery verified');
     }
 
-    // 1b. A co-op server of another protocol version (one not yet updated):
-    // the lobby names the cause with Reload page and Back to Normal.
+    // 1b. A co-op server of another protocol version: wherever the player
+    // is (main page, lobby, a room's board), the reason stays on screen with
+    // Reload page, and the page sends nothing to a server that has not said
+    // hello.
     {
-      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-      const page = await ctx.newPage();
+      const pageNewer = 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.';
+      const serverNewer = 'The co-op server was updated. Reload the page to play co-op.';
       const errors = [];
-      page.on('pageerror', (e) => errors.push(e.message));
-      await page.route('**/api/coop/info', (route) => route.fulfill({ status: 200, contentType: 'application/json',
+      const ready = async (page) => {
+        page.on('pageerror', (e) => errors.push(e.message));
+        await page.goto('http://127.0.0.1:8099/');
+        await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      };
+      const mainNotice = (page) => page.waitForFunction(() => {
+        const n = document.getElementById('coop-mismatch-notice');
+        return n !== null && n.closest('#coop-live-rooms').hidden === false ? n.innerText.replace(/\s+/g, ' ') : false;
+      }).then((h) => h.jsonValue());
+
+      // An older server's info: main page, then lobby, then back.
+      const ctxA = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const a = await ctxA.newPage();
+      await a.route('**/api/coop/info', (route) => route.fulfill({ status: 200, contentType: 'application/json',
         body: JSON.stringify({ ok: true, protocol: COOP_PROTOCOL_VERSION - 1, rooms: [], lanUrls: [] }) }));
-      await page.goto('http://127.0.0.1:8099/');
-      await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
-      await page.selectOption('#play-mode-select', 'coop');
-      await page.waitForFunction(() => document.getElementById('coop-lobby').dataset.mode === 'mismatch');
-      assert.equal(await page.locator('#coop-lobby').innerText().then((t) =>
-        t.includes('This page is newer than the co-op server, which is still being updated. Reload the page in a minute.')), true);
-      assert.equal(await page.locator('#coop-lobby button', { hasText: 'Reload page' }).isVisible(), true);
-      assert.equal(await page.locator('#coop-live-rooms').isVisible(), false);
-      await page.locator('#coop-lobby button', { hasText: 'Back to Normal' }).click();
-      await page.waitForFunction(() => settings.playMode === 'standard' && document.getElementById('game-frame').hidden === false);
+      await ready(a);
+      assert.equal(await mainNotice(a), pageNewer + ' Reload page');
+      await a.selectOption('#play-mode-select', 'coop');
+      await a.waitForFunction(() => document.getElementById('coop-lobby').dataset.mode === 'mismatch');
+      assert.equal(await a.locator('#coop-lobby').innerText().then((t) => t.includes(pageNewer)), true);
+      assert.equal(await a.locator('#coop-lobby button', { hasText: 'Reload page' }).isVisible(), true);
+      await a.locator('#coop-lobby button', { hasText: 'Back to Normal' }).click();
+      await a.waitForFunction(() => settings.playMode === 'standard' && document.getElementById('game-frame').hidden === false);
+      assert.equal(await mainNotice(a), pageNewer + ' Reload page');
+      await ctxA.close();
+
+      // A server older than the version check (no hello; rooms first): the
+      // solo page publishes nothing.
+      const ctxB = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const bPage = await ctxB.newPage();
+      const toOldServer = [];
+      await bPage.routeWebSocket(/\/api\/coop\/ws/, (ws) => {
+        ws.onMessage((m) => toOldServer.push(m));
+        ws.send(JSON.stringify({ type: 'rooms', rooms: [] }));
+      });
+      await ready(bPage);
+      assert.equal(await mainNotice(bPage), pageNewer + ' Reload page');
+      assert.deepEqual(toOldServer, [], 'nothing sent to a server that never said hello');
+      await ctxB.close();
+
+      // In a room when the server is replaced by a newer one: Reconnect
+      // reaches it, and the board's status line keeps the reason.
+      const ctxC = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const c = await ctxC.newPage();
+      await ready(c);
+      await c.selectOption('#play-mode-select', 'coop');
+      await c.waitForSelector('#coop-create-btn');
+      await c.click('#coop-create-btn');
+      await c.waitForFunction(() => coopInRoom());
+      const toNewServer = [];
+      await c.routeWebSocket(/\/api\/coop\/ws/, (ws) => {
+        ws.onMessage((m) => toNewServer.push(m));
+        ws.send(JSON.stringify({ type: 'error', code: 'protocol_mismatch', message: serverNewer, protocol: COOP_PROTOCOL_VERSION + 1 }));
+      });
+      await c.evaluate(() => coopSocket.close());
+      await c.locator('#coop-live-status button', { hasText: 'Reconnect' }).click();
+      await c.waitForFunction(() => coopServerState === 'mismatch');
+      assert.equal(await c.locator('#coop-live-status').innerText().then((t) => t.replace(/\s+/g, ' ')), serverNewer + ' Reload page');
+      assert.equal(await c.locator('#coop-live-status button', { hasText: 'Reconnect' }).count(), 0);
+      assert.deepEqual(toNewServer, [], 'the rejoin waits for hello, so nothing reached the newer server');
+      await ctxC.close();
       assert.deepEqual(errors, []);
-      await ctx.close();
-      console.log('Co-op server version mismatch recovery verified');
+      console.log('Co-op server version mismatch recovery verified (main page, lobby, room board)');
     }
 
     // 2. Two-player real co-op flow on http://127.0.0.1:8099/

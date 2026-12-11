@@ -289,6 +289,7 @@ class WsConnection {
     this.role = null; // 'player' | 'observer' | null
     this.presenceCode = null;
     this.observingSoloCode = null;
+    this.protocolMismatch = null; // the reload reason for a page of another protocol version
     this.soloObserverId = null;
     this.soloObserverName = null;
     this.defaultSoloSeq = 0;
@@ -586,7 +587,7 @@ function createCoopServer({
     lastBroadcastRoomsJson = json;
     const payload = { type: 'rooms', rooms };
     for (const c of clients) {
-      if (!c.closed) c.sendJson(payload);
+      if (!c.closed && c.protocolMismatch === null) c.sendJson(payload);
     }
   }
 
@@ -596,9 +597,9 @@ function createCoopServer({
     if (typeof roomsBroadcastTimer.unref === 'function') roomsBroadcastTimer.unref();
   }
 
-  function sendWsError(client, code, message) {
+  function sendWsError(client, code, message, extra = {}) {
     process.stderr.write(`[coop-server] ws_error code=${code} room=${client.roomCode || '-'} msg=${JSON.stringify(String(message).slice(0, 120))}\n`);
-    client.sendJson({ type: 'error', code, message });
+    client.sendJson({ type: 'error', code, message, ...extra });
   }
 
   function broadcastRoomState(room) {
@@ -926,6 +927,15 @@ function createCoopServer({
 
     if (parsedType === null) {
       sendWsError(client, 'invalid_message', 'Message must be an object with a string type.');
+      return;
+    }
+
+    if (client.protocolMismatch !== null) {
+      // A page of another version: every command gets the reload reason
+      // again (cursor and view streams are dropped), and nothing reaches rooms.
+      if (parsedType !== 'cursor' && parsedType !== 'solo-cursor' && parsedType !== 'solo-view') {
+        sendWsError(client, 'protocol_mismatch', client.protocolMismatch, { protocol: COOP_PROTOCOL_VERSION });
+      }
       return;
     }
 
@@ -2031,15 +2041,18 @@ function createCoopServer({
         if (obsChanged || soloChanged || roomChanged) scheduleRoomsBroadcast();
       },
     });
+    clients.add(conn);
     if (pageProtocol !== COOP_PROTOCOL_VERSION) {
-      // Accept, then explain and close: a refused upgrade would reach the
-      // page as a bare network error with nothing to tell the player.
-      sendWsError(conn, 'protocol_mismatch', Number.isInteger(pageProtocol) && pageProtocol > COOP_PROTOCOL_VERSION
-        ? PROTOCOL_MESSAGE_PAGE_NEWER : PROTOCOL_MESSAGE_SERVER_NEWER);
-      conn.close(1008, 'protocol mismatch');
+      // Kept open rather than refused or closed: a page loaded before this
+      // check shows "Disconnected" on close, so it would lose the reason. It
+      // gets the reason now and on each command, and no room traffic.
+      conn.protocolMismatch = Number.isInteger(pageProtocol) && pageProtocol > COOP_PROTOCOL_VERSION
+        ? PROTOCOL_MESSAGE_PAGE_NEWER : PROTOCOL_MESSAGE_SERVER_NEWER;
+      sendWsError(conn, 'protocol_mismatch', conn.protocolMismatch, { protocol: COOP_PROTOCOL_VERSION });
       return;
     }
-    clients.add(conn);
+    // The page sends nothing until hello: a server without it is of another version.
+    conn.sendJson({ type: 'hello' });
     conn.sendJson({ type: 'rooms', rooms: listAllPublicGames() });
   });
 
