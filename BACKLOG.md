@@ -28,10 +28,6 @@ discovered bug or gap awaiting action.
   with blocked-to-interleaved ARTS response-time scheduling, multi-orientation
   board symmetries, and automated before/after `Fresh Local P2P` latency & skip
   checks across `100` Intermediate games in `mind-map.js`.
-- **found** — **Committed browser check for the replay next-move readout:**
-  it was verified in Firefox with real games in a one-off script (not
-  committed: personal data). Add a check with synthetic traced games and
-  decision events that reaches the ready table.
 - **creator** — **Shield mode `+20 s` discipline penalty & exhaustive `4/5/6/7`
   rule:** keep death protection in `Coach: Scan shield`, add a configurable
   time penalty (default `+20 s`) when skipping a ready `4/5/6/7`, jumping past

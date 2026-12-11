@@ -99,7 +99,10 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   reply replaces only that section, so a note being typed keeps focus.
   Verified in Firefox on the test origin against `NextMove` in Node with
   real games (ranks and percentages equal; Expert with a full window shows
-  the readout 7.2 s after page load), and by `tests/next-move-test.js`.
+  the readout 7.2 s after page load), by `tests/next-move-test.js`, and by
+  `tests/next-move-readout-browser-check.js` (synthetic earlier games plus
+  games played in the page; every table cell, the rank and fit lines, and
+  the first-click and not-enough-games states equal `NextMove` in Node).
   Solver layers come from `replaySolverRead` (`Odds.analyzeView`'s exact
   counts and its structure's facts, every position measured since
   2026-11-02; until then bounded `GuardianAngel.proveFacts` facts and no

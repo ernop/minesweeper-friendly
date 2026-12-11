@@ -1,0 +1,220 @@
+'use strict';
+// Replay next-move readout end to end, only on the permanent test origin and
+// in an isolated profile. Earlier traced games come from the switch-cost
+// fixture (a scripted player on seed-built boards); then one Intermediate and
+// one Beginner game are played in the page with the solver. Section 4 of the
+// replay Mentation panel must equal NextMove run in Node on the same games:
+// every cell of the table, the rank line, and the fit line on Intermediate,
+// whose earlier games pass NextMove.MIN_POSITIONS; "not enough games" with
+// the exact count on Beginner, whose earlier games do not; and no prediction
+// before the first opening click. No page errors.
+//
+// Usage: node tests/next-move-readout-browser-check.js <playwright-core> chromium|firefox <exe>
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const MindMap = require('../mind-map.js');
+const NextMove = require('../next-move.js');
+// The worker's globals (mind-map.js, guardian-angel.js, training-core.js)
+// and replay deps, as the offline row builder sets them up.
+const { deps } = require('../analysis/mentation_eval/build-steps.js').loadModules();
+const { source } = require('./game-source.js');
+const { switchCostFixtureGames } = require('./switch-cost-fixture.js');
+
+const [playwrightPath, engine, executablePath] = process.argv.slice(2);
+const ORIGIN = 'http://127.0.0.1:8099/';
+const SEED = '3a7e5c1d9b2f48e6a0c4d8b1f2e3a5c7';
+
+// The page's own helpers, from game/*.js, so expected text is built the way
+// the panel builds it.
+function functionSource(name) {
+  const start = source.indexOf(`function ${name}(`);
+  if (start < 0) throw new Error(`game source has no function ${name}`);
+  let depth = 0;
+  for (let i = source.indexOf('{', start); i < source.length; i++) {
+    if (source[i] === '{') depth++;
+    else if (source[i] === '}' && --depth === 0) return source.slice(start, i + 1);
+  }
+  throw new Error(`function ${name} does not close`);
+}
+function constSource(name) {
+  const match = new RegExp(`const ${name} = Object\\.freeze\\(\\{[\\s\\S]*?\\}\\);`).exec(source);
+  if (match === null) throw new Error(`game source has no frozen const ${name}`);
+  return match[0];
+}
+const helperContext = vm.createContext({});
+vm.runInContext([constSource('NEXT_MOVE_GROUP_WORDS'), constSource('NEXT_MOVE_KIND_WORDS'),
+  ...['pathDecisionEvents', 'boardInputIndexBefore', 'nextMovePercent', 'nextMoveGroupWords', 'nextMoveWhy'].map(functionSource),
+  'this.helpers = { NEXT_MOVE_KIND_WORDS, pathDecisionEvents, boardInputIndexBefore, nextMovePercent, nextMoveWhy };'].join('\n'),
+helperContext);
+const { NEXT_MOVE_KIND_WORDS, pathDecisionEvents, boardInputIndexBefore, nextMovePercent, nextMoveWhy } = helperContext.helpers;
+
+const fixture = switchCostFixtureGames();
+const lastFixtureEndedAt = Math.max(...fixture.map((g) => g.record.endedAt));
+function fitOn(key) {
+  const games = fixture.filter((g) => g.key === key).sort((a, b) => a.record.endedAt - b.record.endedAt)
+    .map((g) => ({ endedAt: g.record.endedAt, rows: NextMove.gameRows(g.trace, MindMap.KEYS[key], deps, NextMove.NO_HOOKS).rows }));
+  return NextMove.fit(games, MindMap.KEYS[key]);
+}
+
+(async () => {
+  const browser = await require(playwrightPath)[engine].launch({ executablePath, headless: true,
+    ...(engine === 'chromium' ? { args: ['--no-sandbox'] } : {}) });
+  try {
+    const page = await (await browser.newContext({ viewport: { width: 1500, height: 1200 }, locale: 'en-US' })).newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    // The test origin's static server has no co-op API: the page's open-games
+    // probe gets a 404, which it shows as co-op unavailable, and Chromium also
+    // logs that response. Any other failed load still counts.
+    const coopProbe = ORIGIN + 'api/coop/info';
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      if (message.location().url === coopProbe && message.text().includes('status of 404')) return;
+      errors.push(message.text());
+    });
+
+    await page.goto(ORIGIN);
+    await page.waitForFunction(() => typeof db !== 'undefined' && db !== null);
+    await page.evaluate(async (games) => {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([RECORD_STORE, TRACE_STORE], 'readwrite');
+        for (const { key, record, trace } of games) {
+          tx.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
+          tx.objectStore(TRACE_STORE).put(trace);
+        }
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }, fixture);
+
+    // Leaving a page while it still loads a worker aborts the load, which the
+    // page reports as a worker error: navigate only once nothing is busy.
+    const settle = () => page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null
+      && [...analysisLanes.values()].every((lane) => lane.pending.size === 0), null, { polling: 100, timeout: 30000 });
+
+    // Plays one game of `difficulty` on a fixed board to a win: a proven mine
+    // is flagged every third move, else a proven-safe square opened, else a
+    // safe square as a lucky guess. Returns the game's stored trace once its
+    // judged record is saved.
+    const play = async (difficulty, key) => {
+      await page.evaluate((d) => updateSettings({ difficulty: d }), difficulty);
+      // The bare origin: a ?replay= link would deal the replayed game's board.
+      await settle();
+      await page.goto(ORIGIN);
+      await page.waitForFunction(() => typeof db !== 'undefined' && db !== null && typeof cellElements !== 'undefined');
+      const { width, height, mines } = MindMap.KEYS[key];
+      assert.deepEqual(await page.evaluate(() => ({ ...config })), { width, height, mines }, `the page deals ${key}`);
+      // Startup enables the face button when it is done.
+      await page.waitForFunction(() => !document.getElementById('face-button').disabled);
+      await page.evaluate((seed) => { GameRandom.createSeed = () => seed; }, SEED);
+      const faceAt = await page.evaluate(() => {
+        const r = document.getElementById('face-button').getBoundingClientRect();
+        return [r.left + r.width / 2, r.top + r.height / 2];
+      });
+      await page.mouse.click(...faceAt);
+      await page.waitForFunction((seed) => gameSeed === seed && gameState === 'ready', SEED, { timeout: 5000 });
+      const nextMove = (n) => page.evaluate((moveNumber) => {
+        if (gameState === 'won' || gameState === 'lost') return null;
+        let target = Math.floor(config.height / 2) * config.width + Math.floor(config.width / 2);
+        let flag = false;
+        if (gameState === 'playing') {
+          const view = { width: config.width, height: config.height, mines: config.mines,
+            revealed: cells.map((c) => c.revealed), adjacent: cells.map((c) => (c.revealed ? c.adjacent : 0)) };
+          const facts = [...GuardianAngel.proveFacts(view, GuardianAngel.rawClues(view))].filter(([cell]) => !cells[cell].flagged);
+          const mine = facts.find(([, fact]) => fact === 1);
+          const safe = facts.find(([, fact]) => fact === 2);
+          if (mine !== undefined && (moveNumber % 3 === 2 || safe === undefined)) [target, flag] = [mine[0], true];
+          else target = safe !== undefined ? safe[0] : cells.findIndex((c) => !c.revealed && !c.mine);
+        }
+        const r = cellElements[target].getBoundingClientRect();
+        return { at: [r.left + r.width / 2, r.top + r.height / 2], flag };
+      }, n);
+      let n = 0;
+      for (let move = await nextMove(n); move !== null; move = await nextMove(++n)) {
+        await page.mouse.click(...move.at, { button: move.flag ? 'right' : 'left' });
+      }
+      assert.equal(await page.evaluate(() => gameState), 'won', `the ${difficulty} game ended in a win`);
+      // The record joins history once judged, in the task that starts saving
+      // it with its trace; a read transaction opened later sees that save.
+      await page.waitForFunction(({ k, after }) => history[k].some((r) => r.endedAt > after && r.evaluationPending !== true),
+        { k: key, after: lastFixtureEndedAt }, { polling: 100, timeout: 30000 });
+      const stored = await page.evaluate(async ({ k, after }) => {
+        const played = history[k].filter((r) => r.endedAt > after);
+        if (played.length !== 1) throw new Error(`${played.length} played ${k} games in history`);
+        const trace = await new Promise((resolve, reject) => {
+          const request = db.transaction(TRACE_STORE).objectStore(TRACE_STORE).get(played[0].endedAt);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        return JSON.parse(JSON.stringify(trace, (_, v) => (ArrayBuffer.isView(v) ? Array.from(v) : v)));
+      }, { k: key, after: lastFixtureEndedAt });
+      assert.equal(stored.evaluationPending, undefined, `the played ${difficulty} game's trace is saved judged`);
+      return stored;
+    };
+    const section = async (endedAt, step) => {
+      await settle();
+      await page.goto(`${ORIGIN}?replay=${endedAt}&step=${step}`);
+      await page.waitForFunction(() => {
+        const label = document.querySelector('.replay-tom-next-move .replay-tom-label');
+        return label !== null && !label.textContent.endsWith('fitting');
+      }, null, { timeout: 30000 });
+      return page.evaluate(() => {
+        const sec = document.querySelector('.replay-tom-next-move');
+        return { label: sec.querySelector('.replay-tom-label').textContent,
+          rows: [...sec.querySelectorAll('tr')].map((tr) => [...tr.children].map((td) => td.textContent)),
+          detail: sec.querySelector('.replay-tom-detail').textContent };
+      });
+    };
+
+    // Intermediate: the earlier games are enough, so the table shows.
+    const intermediate = '16x16/40@standard';
+    const model = fitOn(intermediate);
+    assert.ok(model.ready, `the fixture's Intermediate games give ${model.positions} positions, below the minimum`);
+    const trace = await play('intermediate', intermediate);
+    const board = MindMap.KEYS[intermediate];
+    const own = NextMove.gameRows(trace, board, deps, NextMove.NO_HOOKS);
+    assert.equal(own.status, 'replayed');
+    const readout = NextMove.readout(own.rows, board, model);
+    const decisions = pathDecisionEvents(trace.events);
+    const rowOf = (step) => readout.find((r) => r.input === boardInputIndexBefore(trace.events, trace.events.indexOf(decisions[step])));
+    // A move the model ranked below its top three, so the table also carries
+    // the player's own move as a fourth row.
+    const step = decisions.findIndex((d, i) => rowOf(i) !== undefined && rowOf(i).rank > 3);
+    assert.ok(step > 0, `no move of the played game ranked below third: ${decisions.length} decisions,`
+      + ` ${readout.length} readout rows, ${decisions.filter((_, i) => rowOf(i) !== undefined).length} joined,`
+      + ` candidate counts ${JSON.stringify(readout.map((r) => r.candidateCount))}, trace ${trace.endedAt} event kinds`
+      + ` ${JSON.stringify(trace.events.reduce((n, e) => ({ ...n, [e.kind]: (n[e.kind] || 0) + 1 }), {}))}`);
+    const want = rowOf(step);
+    const coord = (index) => `(${(index % board.width) + 1}, ${Math.floor(index / board.width) + 1})`;
+    const shown = await section(trace.endedAt, step);
+    assert.equal(shown.label, '4. What your habits predicted: ' + (want.rank === 0
+      ? `your move was none of the ${want.candidateCount} candidate moves`
+      : `your move ranked ${want.rank} of ${want.candidateCount} candidate moves`));
+    assert.deepEqual(shown.rows, [
+      ...want.candidates.map((c) => [String(c.rank), `${NEXT_MOVE_KIND_WORDS[c.kind]} ${coord(c.index)}${c.isActual ? ' (your move)' : ''}`,
+        nextMovePercent(c.probability), nextMoveWhy(c.reasons)]),
+      ['', 'any other move' + (want.rank === 0 ? ' (your move)' : ''), nextMovePercent(want.outsideShare),
+        'a guess, a flag no number proves, or removing a flag'],
+    ]);
+    assert.equal(shown.detail, `Fit on your ${model.games.toLocaleString('en-US')} traced Intermediate games before this one`
+      + ` (${model.positions.toLocaleString('en-US')} moves).`);
+    const first = await section(trace.endedAt, 0);
+    assert.deepEqual(first, { label: '4. What your habits predicted: no prediction', rows: [],
+      detail: 'Predictions start after your first opening click.' });
+
+    // Beginner: too few earlier positions, with the exact count.
+    const beginner = fitOn('9x9/10@standard');
+    assert.ok(!beginner.ready, `the fixture's Beginner games give ${beginner.positions} positions, at or above the minimum`);
+    const beginnerTrace = await play('beginner', '9x9/10@standard');
+    assert.deepEqual(await section(beginnerTrace.endedAt, 1), { label: '4. What your habits predicted: not enough games', rows: [],
+      detail: `Needs ${NextMove.MIN_POSITIONS.toLocaleString('en-US')} moves from your earlier traced Beginner games;`
+        + ` there are ${beginner.positions.toLocaleString('en-US')}.` });
+
+    assert.deepEqual(errors, []);
+    console.log(`next-move readout (${engine}): Intermediate move ${step + 1} ranked ${want.rank} of ${want.candidateCount}`
+      + ` equals Node (fit on ${model.games} games, ${model.positions} moves); first click and Beginner`
+      + ` (${beginner.positions} moves) states; no page errors`);
+  } finally {
+    await browser.close();
+  }
+})().catch((error) => { console.error(error); process.exitCode = 1; });
