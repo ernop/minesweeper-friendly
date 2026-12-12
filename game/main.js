@@ -60,6 +60,7 @@ function userdataReady() {
       loadSettings(got);
       loadPlayLimits(got.playLimits, got.playLimitPenalty, spans);
       trialSession = got.trial === undefined ? null : got.trial;
+      loadReplayFeedback(got.mentationFeedback);
       return init();
     }).catch(startupFailure);
   })));

@@ -52,34 +52,13 @@ const replayOverlayButtons =
 const replayMentation = document.getElementById('replay-mentation');
 const replayMentationPanel = document.getElementById('replay-mentation-panel');
 let lastReplayToM = null;
-let replayFeedbackCache = null;
-let replayFeedbackLoading = false;
+// Calibration ratings (userdata 'mentationFeedback'), filled by userdataReady
+// before any replay renders, so a rating can never start from an empty copy
+// and overwrite the stored ones.
+let replayFeedback = null;
 
-function ensureReplayFeedbackLoaded(onReady) {
-  if (replayFeedbackCache !== null) {
-    if (onReady) onReady();
-    return;
-  }
-  if (replayFeedbackLoading || typeof db === 'undefined' || db === null) return;
-  replayFeedbackLoading = true;
-  try {
-    const req = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get('mentationFeedback');
-    req.onsuccess = () => {
-      replayFeedbackLoading = false;
-      const val = req.result;
-      replayFeedbackCache = (val && typeof val === 'object' && val.entries && typeof val.entries === 'object')
-        ? val
-        : { version: 1, entries: {} };
-      if (onReady) onReady();
-    };
-    req.onerror = () => {
-      replayFeedbackLoading = false;
-      replayFeedbackCache = { version: 1, entries: {} };
-    };
-  } catch (_err) {
-    replayFeedbackLoading = false;
-    replayFeedbackCache = { version: 1, entries: {} };
-  }
+function loadReplayFeedback(stored) {
+  replayFeedback = stored === undefined ? { version: 1, entries: {} } : stored;
 }
 
 function jumpNotableReplayStep(direction) {
@@ -743,7 +722,7 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
     const endedAt = (renderedResult && renderedResult.record && renderedResult.record.endedAt)
       || (trace && trace.endedAt) || 0;
     const fbKey = endedAt + ':' + step;
-    const existing = replayFeedbackCache && replayFeedbackCache.entries ? replayFeedbackCache.entries[fbKey] || null : null;
+    const existing = replayFeedback.entries[fbKey] || null;
     let currentVerdict = existing ? existing.verdict : null;
     const selectedReasons = new Set(existing && Array.isArray(existing.reasons) ? existing.reasons : []);
 
@@ -761,10 +740,9 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
     let noteInput = null;
     const persistFeedback = () => {
       if (!currentVerdict || !endedAt) return;
-      if (replayFeedbackCache === null) replayFeedbackCache = { version: 1, entries: {} };
       const claimType = tom.intent.kind !== 'deliberate' ? tom.intent.kind : tom.attention.mode;
       const claimHeadline = tom.intent.kind !== 'deliberate' ? tom.intent.headline : tom.attention.headline;
-      replayFeedbackCache.entries[fbKey] = {
+      replayFeedback.entries[fbKey] = {
         endedAt,
         level: config.width === 30 ? 'Expert' : config.width === 16 ? 'Intermediate' : 'Beginner',
         outcome: gameState === 'won' ? 'win' : 'loss',
@@ -784,7 +762,7 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
         note: noteInput ? noteInput.value.trim() : '',
         updatedAt: Date.now(),
       };
-      if (typeof persistUserdata === 'function') persistUserdata('mentationFeedback', replayFeedbackCache);
+      persistUserdata('mentationFeedback', replayFeedback);
       badge.textContent = 'Saved: ' + currentVerdict.toUpperCase();
     };
 
@@ -854,11 +832,6 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
     replayMentationPanel.hidden = false;
   };
 
-  if (replayFeedbackCache === null) {
-    ensureReplayFeedbackLoaded(() => {
-      if (replayEnabled && lastReplayToM === tom) buildCard();
-    });
-  }
   buildCard();
 }
 

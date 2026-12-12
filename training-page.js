@@ -75,27 +75,6 @@ function storageFailure(what) {
   throw new Error(what);
 }
 
-function loadMentationFeedback(onDone) {
-  const tx = db.transaction(USERDATA_STORE);
-  const store = tx.objectStore(USERDATA_STORE);
-  const req = store.get('mentationFeedback');
-  req.onsuccess = () => {
-    const val = req.result;
-    if (val && typeof val === 'object' && val.entries && typeof val.entries === 'object') {
-      mentationFeedbackState = val;
-    }
-  };
-  const setReq = store.get('settings');
-  setReq.onsuccess = () => {
-    const s = setReq.result;
-    if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
-      playerGameCellSize = s.cellSize;
-    }
-  };
-  tx.oncomplete = () => onDone();
-  tx.onerror = () => onDone();
-}
-
 function saveMentationFeedback() {
   persistUserdata('mentationFeedback', mentationFeedbackState);
 }
@@ -157,13 +136,18 @@ function userdataReady() {
   const database = { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE };
   activeDatabaseInfo = database;
 
-  loadMentationFeedback(() => {
+  readAllUserdata((got) => {
+    if (got.mentationFeedback !== undefined) mentationFeedbackState = got.mentationFeedback;
+    const s = got.settings;
+    if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
+      playerGameCellSize = s.cellSize;
+    }
     loadProblemsDrillProgress().then(() => {
       if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261211-replay-move-kind');
+  const worker = new Worker('training-worker.js?v=20261211-ratings-at-startup');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

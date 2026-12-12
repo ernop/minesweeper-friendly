@@ -228,10 +228,24 @@ function fitOn(key) {
       detail: `Needs ${NextMove.MIN_POSITIONS.toLocaleString('en-US')} moves from your earlier traced Beginner games;`
         + ` there are ${beginner.positions.toLocaleString('en-US')}.` });
 
+    // A calibration rating saves at once and shows again after a reload
+    // (ratings load with the rest of userdata, before any replay renders).
+    await page.click('#replay-mentation-panel button[data-verdict="accurate"]');
+    await page.waitForFunction(() => document.querySelector('.replay-tom-badge').textContent === 'Saved: ACCURATE');
+    const ratings = await page.evaluate(() => new Promise((resolve, reject) => {
+      const req = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get('mentationFeedback');
+      req.onsuccess = () => resolve(Object.values(req.result.entries).map((e) => [e.endedAt, e.stepIndex, e.verdict]));
+      req.onerror = () => reject(req.error);
+    }));
+    assert.deepEqual(ratings, [[beginnerTrace.endedAt, 1, 'accurate']]);
+    await page.reload();
+    await page.waitForSelector('#replay-mentation-panel:not([hidden]) .replay-tom-badge', { timeout: 30000 });
+    assert.equal(await page.textContent('.replay-tom-badge'), 'Saved: ACCURATE', 'a saved rating shows after a reload');
+
     assert.deepEqual(errors, []);
     console.log(`next-move readout (${engine}): Intermediate move ${step + 1} ranked ${want.rank} of ${want.candidateCount}`
       + ` equals Node (fit on ${model.games} games, ${model.positions} moves); first click and Beginner`
-      + ` (${beginner.positions} moves) states; no page errors`);
+      + ` (${beginner.positions} moves) states; a rating saves and shows after reload; no page errors`);
   } finally {
     await browser.close();
   }
