@@ -161,6 +161,11 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **bug** — **Replay status line clipped:** at a 1400 px window the replay
+  status wraps past its fixed two lines and is cut off (`next: flag-` /
+  `place · 2 measured choices`; `reference/replay-compare-2026-12-12/replay-step-5-full-page.png`).
+  The game-identical replay proposal replaces this area; fix it on its own
+  if that proposal is declined.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:
