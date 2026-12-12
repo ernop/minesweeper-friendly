@@ -8,9 +8,10 @@ extracted read-only from the Firefox IndexedDB. Code:
 `analysis/mentation_eval/patterns.py` (method in its docstring); aggregates:
 `analysis/mentation_eval/patterns-2026-12-12.json`. Pattern names are the
 mind-map classes the Training page uses (`mind-map.js`); "overlap chain" is
-that classifier's name for overlap proofs matching no named shape. Two
-Codex audits found method and wording errors (six, then five); this
-version fixes them.
+that classifier's name for overlap proofs matching no named shape. Codex
+audits found method and wording errors (six, then five, then two); this
+version fixes them. Where each guess's press began (section 2) was added
+after them.
 
 ## Method in brief
 
@@ -29,6 +30,10 @@ version fixes them.
 - **Alone:** only one pattern family was on offer at any point of the
   episode, so a find or a miss belongs to that pattern. Intervals are 95%
   game-bootstrap intervals.
+- **Press and release:** an open happens where the left button comes up.
+  Each guessed open's press is placed on a square too; a release on
+  another square than the press means the pointer moved while the button
+  was down.
 
 ## 1. Finding a pattern when it is the only way forward
 
@@ -76,15 +81,30 @@ The 1,350 stuck episodes without a find:
 | chorded on a flag no clue proves | 34 | 0.96 s | 19 |
 | opened a square the clues prove is a mine | 102 | | 102 |
 
-These describe where the release lay and how long the move took, not what
-the player intended:
+These describe where the button went down and came up and how long the
+move took, not what the player intended:
 
 - **Edge releases far exceed the player's normal spread.** 245 guesses
   were released within a quarter square of the border facing a proven
   safe neighbor; the player's own releases on proven-safe opens would put
-  71 there (the 1-1: 174 against 47). One explanation is aim slips, the
-  hand missing the square the eyes chose. The region's size is a choice
-  and slips can land deeper in the square, so 174 is no count of slips.
+  71 there (the 1-1: 174 against 47).
+- **Some are slips during the click.** 42 of the 245 (17% [12, 22]) began
+  as a press on the proven-safe square and ended as a release on the
+  guess: the pointer left that square while the button was down. The
+  player's proven-safe opens end on another square than pressed 3.9% of
+  the time, in any direction (2,353 of 60,548); guesses near the pattern
+  began on a proven-safe square 4 times in 701, guesses elsewhere never.
+  These 46 slips lost 7 games.
+- **The other 199 edge guesses were pressed on the guessed square
+  itself.** Whether the pointer stopped short of the square the player
+  chose, or the player chose that square, the trace cannot tell.
+- **Guesses are pressed in motion.** In the 100 ms before the press, the
+  pointer covers more ground for a guess than for a pattern find with the
+  same press-to-press time and distance from the previous move: 1.13
+  times [1.02, 1.24] for edge guesses pressed on their square, 1.18
+  [1.13, 1.24] near the pattern, 1.21 [1.12, 1.34] elsewhere, 1.27 [1.13,
+  1.44] for the slips during the click (14,688 finds). Every kind of guess
+  shows it, so it does not single out the edge releases as aim slips.
 - **Guesses near the pattern are as fast as finds.** The 701 near the
   pattern and the 245 at its edge take a median 0.35 s, the time of a find
   (0.37 s); the 268 elsewhere take 0.96 s. One reading: the near guesses
@@ -164,9 +184,11 @@ tested, and it needs more games before it is taken as a trend.
 
 ## Hypotheses to test next
 
-- If the edge releases are aim slips, slowing the final approach to the
-  chosen square (or a pointing drill) should cut them; the release
-  position against the player's spread is the measure.
+- Slips during the click are measured, and small: 46 guesses, 7 lost
+  games. The rest of the edge excess (199 guesses pressed on the guessed
+  square) is open. If the pointer stops short of the chosen square there,
+  slowing the final approach (or a pointing drill) should cut it; the
+  release position against the player's spread is the measure.
 - If the fast near-pattern guesses are misreads of known shapes, drilling
   the player's own missed 1-1 and 1-2 positions (`problems.html` takes
   real-game positions) should raise their find rate without slowing finds.

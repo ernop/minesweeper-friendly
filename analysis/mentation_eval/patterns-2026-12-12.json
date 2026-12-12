@@ -4,6 +4,11 @@
    "games": 2132,
    "moves": 108590,
    "lostGames": 1305,
+   "dragRate": {
+    "opens": 20561,
+    "dragged": 719,
+    "rate": 0.03496911628811828
+   },
    "referenceMedianGapMs": {
     "reveal-counting-noflag": 371.0,
     "chord-multi": 222.0
@@ -52,6 +57,44 @@
       }
      },
      "edgeExpected": 22.709936287145567,
+     "guessPresses": {
+      "edge": {
+       "pressedSafe": 16,
+       "pressedThere": 64,
+       "pressedOther": 1,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 3,
+       "pressedSafe95": [
+        0.11593821510297483,
+        0.2963064713064713
+       ]
+      },
+      "near": {
+       "pressedSafe": 1,
+       "pressedThere": 211,
+       "pressedOther": 2,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.01476427823979732
+       ]
+      },
+      "elsewhere": {
+       "pressedSafe": 0,
+       "pressedThere": 42,
+       "pressedOther": 4,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      }
+     },
      "findTimeMs": {
       "n": 4479,
       "median": 342.0,
@@ -115,6 +158,44 @@
        }
       },
       "edgeExpected": 14.457127571616166,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 9,
+        "pressedThere": 46,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.06661290322580646,
+         0.2712249614791987
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 119,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 10,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 2057,
        "median": 252.0,
@@ -177,6 +258,44 @@
        }
       },
       "edgeExpected": 0.3058217012791207,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 50,
        "median": 486.5,
@@ -239,6 +358,41 @@
        }
       },
       "edgeExpected": 1.2598609017071154,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 1,
+        "pressedThere": 8,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.3340909090909084
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 48,
        "median": 422.5,
@@ -305,6 +459,44 @@
        }
       },
       "edgeExpected": 0.45586304168085207,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 23,
        "median": 1161.0,
@@ -366,7 +558,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "multi-clue": {
       "episodes": 195,
@@ -409,6 +630,44 @@
        }
       },
       "edgeExpected": 1.1456641213948737,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 1,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         1.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 16,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 6,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 160,
        "median": 543.5,
@@ -471,6 +730,44 @@
        }
       },
       "edgeExpected": 0.7547784640824863,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 10,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 44,
        "median": 1201.5,
@@ -585,6 +882,44 @@
        }
       },
       "edgeExpected": 1.1456641213948737,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 1,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         1.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 16,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 6,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 160,
        "median": 543.5,
@@ -646,7 +981,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "flag-1-2-interior": {
       "episodes": 0,
@@ -705,6 +1069,44 @@
        }
       },
       "edgeExpected": 0.7547784640824863,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 10,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 44,
        "median": 1201.5,
@@ -771,6 +1173,44 @@
        }
       },
       "edgeExpected": 0.45586304168085207,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 13,
        "median": 701.0,
@@ -833,6 +1273,44 @@
        }
       },
       "edgeExpected": 1.6065852828169835,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 1,
+        "pressedThere": 6,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.3849999999999997
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 14,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 6,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 399,
        "median": 301.0,
@@ -895,6 +1373,44 @@
        }
       },
       "edgeExpected": 12.266475365984144,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 6,
+        "pressedThere": 39,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.044444444444444446,
+         0.23812111801242233
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 103,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 1495,
        "median": 249.0,
@@ -957,6 +1473,38 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 19,
        "median": 212.0,
@@ -1211,6 +1759,11 @@
    "games": 3522,
    "moves": 230684,
    "lostGames": 3216,
+   "dragRate": {
+    "opens": 34059,
+    "dragged": 1457,
+    "rate": 0.04277870753692122
+   },
    "referenceMedianGapMs": {
     "reveal-counting-noflag": 392.0,
     "chord-multi": 223.0
@@ -1259,6 +1812,44 @@
       }
      },
      "edgeExpected": 38.23755835461992,
+     "guessPresses": {
+      "edge": {
+       "pressedSafe": 23,
+       "pressedThere": 114,
+       "pressedOther": 2,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 3,
+       "pressedSafe95": [
+        0.10948619981751825,
+        0.22919146825396822
+       ]
+      },
+      "near": {
+       "pressedSafe": 3,
+       "pressedThere": 375,
+       "pressedOther": 16,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.016323782852218863
+       ]
+      },
+      "elsewhere": {
+       "pressedSafe": 0,
+       "pressedThere": 201,
+       "pressedOther": 11,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      }
+     },
      "findTimeMs": {
       "n": 11514,
       "median": 383.0,
@@ -1322,6 +1913,44 @@
        }
       },
       "edgeExpected": 25.657359288293843,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 14,
+        "pressedThere": 84,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 2,
+        "pressedSafe95": [
+         0.07690217391304348,
+         0.21430831826401445
+        ]
+       },
+       "near": {
+        "pressedSafe": 2,
+        "pressedThere": 179,
+        "pressedOther": 7,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.027932960893854747
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 58,
+        "pressedOther": 3,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 4585,
        "median": 281.0,
@@ -1384,6 +2013,41 @@
        }
       },
       "edgeExpected": 0.40776299950086614,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 9,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 10,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 171,
        "median": 681.0,
@@ -1446,6 +2110,41 @@
        }
       },
       "edgeExpected": 0.7759769811209959,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 117,
        "median": 361.0,
@@ -1512,6 +2211,41 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 29,
        "median": 722.0,
@@ -1564,6 +2298,35 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 10,
        "median": 717.5,
@@ -1616,6 +2379,44 @@
        }
       },
       "edgeExpected": 3.515810798907778,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 3,
+        "pressedThere": 12,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.4166666666666667
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 62,
+        "pressedOther": 3,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 31,
+        "pressedOther": 4,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 492,
        "median": 563.0,
@@ -1678,6 +2479,44 @@
        }
       },
       "edgeExpected": 0.37009307378372824,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 7,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 55,
        "median": 1406.0,
@@ -1792,6 +2631,44 @@
        }
       },
       "edgeExpected": 3.515810798907778,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 3,
+        "pressedThere": 12,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.4166666666666667
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 62,
+        "pressedOther": 3,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 31,
+        "pressedOther": 4,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 492,
        "median": 563.0,
@@ -1854,6 +2731,35 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 10,
        "median": 717.5,
@@ -1922,6 +2828,44 @@
        }
       },
       "edgeExpected": 0.37009307378372824,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 7,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 55,
        "median": 1406.0,
@@ -1988,6 +2932,38 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 15,
        "median": 642.0,
@@ -2040,6 +3016,44 @@
        }
       },
       "edgeExpected": 4.52053789013183,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 3,
+        "pressedThere": 15,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.35304621848739487
+        ]
+       },
+       "near": {
+        "pressedSafe": 2,
+        "pressedThere": 26,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.1724137931034483
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 46,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 1577,
        "median": 342.0,
@@ -2102,6 +3116,44 @@
        }
       },
       "edgeExpected": 20.40647112363839,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 9,
+        "pressedThere": 66,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.05331578947368421,
+         0.19356042368801155
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 152,
+        "pressedOther": 5,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 12,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 2760,
        "median": 261.0,
@@ -2164,6 +3216,38 @@
        }
       },
       "edgeExpected": 0.11330338530197598,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 37,
        "median": 213.0,
@@ -2215,7 +3299,39 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "reveal-edge-1-2-1": {
       "episodes": 0,
@@ -2456,6 +3572,11 @@
    "games": 1134,
    "moves": 18779,
    "lostGames": 410,
+   "dragRate": {
+    "opens": 5928,
+    "dragged": 177,
+    "rate": 0.0298582995951417
+   },
    "referenceMedianGapMs": {
     "reveal-counting-noflag": 381.0,
     "chord-multi": 212.0
@@ -2504,6 +3625,44 @@
       }
      },
      "edgeExpected": 10.131241565452092,
+     "guessPresses": {
+      "edge": {
+       "pressedSafe": 3,
+       "pressedThere": 21,
+       "pressedOther": 1,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 1,
+       "pressedSafe95": [
+        0.0,
+        0.2580943847072879
+       ]
+      },
+      "near": {
+       "pressedSafe": 0,
+       "pressedThere": 91,
+       "pressedOther": 2,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      },
+      "elsewhere": {
+       "pressedSafe": 0,
+       "pressedThere": 9,
+       "pressedOther": 1,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      }
+     },
      "findTimeMs": {
       "n": 1594,
       "median": 332.0,
@@ -2567,6 +3726,44 @@
        }
       },
       "edgeExpected": 7.124493927125506,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 3,
+        "pressedThere": 15,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.3333333333333333
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 60,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 759,
        "median": 252.0,
@@ -2629,6 +3826,38 @@
        }
       },
       "edgeExpected": 0.014844804318488529,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 19,
        "median": 223.0,
@@ -2681,6 +3910,38 @@
        }
       },
       "edgeExpected": 0.300944669365722,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 27,
        "median": 352.0,
@@ -2737,6 +3998,41 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 8,
        "median": 671.5,
@@ -2793,6 +4089,44 @@
        }
       },
       "edgeExpected": 0.47064777327935226,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 54,
        "median": 542.0,
@@ -2855,6 +4189,38 @@
        }
       },
       "edgeExpected": 0.014676113360323886,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 33,
        "median": 815.0,
@@ -2959,6 +4325,44 @@
        }
       },
       "edgeExpected": 0.47064777327935226,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 54,
        "median": 542.0,
@@ -3041,6 +4445,38 @@
        }
       },
       "edgeExpected": 0.014676113360323886,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 33,
        "median": 815.0,
@@ -3097,6 +4533,38 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 8,
        "median": 671.5,
@@ -3149,6 +4617,41 @@
        }
       },
       "edgeExpected": 0.6885964912280702,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 1,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         1.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 9,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 88,
        "median": 302.0,
@@ -3211,6 +4714,44 @@
        }
       },
       "edgeExpected": 6.345647773279352,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 1,
+        "pressedThere": 15,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.2
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 51,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 621,
        "median": 243.0,
@@ -3273,6 +4814,38 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 11,
        "median": 212.0,
@@ -3324,7 +4897,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "reveal-edge-1-2-1": {
       "episodes": 0,
@@ -3596,6 +5198,44 @@
     }
    },
    "edgeExpected": 71.07873620721759,
+   "guessPresses": {
+    "edge": {
+     "pressedSafe": 42,
+     "pressedThere": 199,
+     "pressedOther": 4,
+     "noPress": 0,
+     "draggedOnBorder": 0,
+     "pressedSafeLost": 7,
+     "pressedSafe95": [
+      0.12287054652369422,
+      0.22093889163780306
+     ]
+    },
+    "near": {
+     "pressedSafe": 4,
+     "pressedThere": 677,
+     "pressedOther": 20,
+     "noPress": 0,
+     "draggedOnBorder": 0,
+     "pressedSafeLost": 0,
+     "pressedSafe95": [
+      0.0013509900274606159,
+      0.012050939319588382
+     ]
+    },
+    "elsewhere": {
+     "pressedSafe": 0,
+     "pressedThere": 252,
+     "pressedOther": 16,
+     "noPress": 0,
+     "draggedOnBorder": 0,
+     "pressedSafeLost": 0,
+     "pressedSafe95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
    "findTimeMs": {
     "n": 17587,
     "median": 371.0,
@@ -3659,6 +5299,44 @@
      }
     },
     "edgeExpected": 47.238980787035516,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 26,
+      "pressedThere": 145,
+      "pressedOther": 3,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 4,
+      "pressedSafe95": [
+       0.09623880241152627,
+       0.20284925432154557
+      ]
+     },
+     "near": {
+      "pressedSafe": 2,
+      "pressedThere": 358,
+      "pressedOther": 8,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.013701468250964955
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 69,
+      "pressedOther": 4,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 7401,
      "median": 264.0,
@@ -3721,6 +5399,44 @@
      }
     },
     "edgeExpected": 0.7284295050984754,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 1,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 14,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 12,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 240,
      "median": 623.0,
@@ -3783,6 +5499,41 @@
      }
     },
     "edgeExpected": 2.3367825521938332,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 4,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "near": {
+      "pressedSafe": 1,
+      "pressedThere": 13,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.23536414565826325
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     }
+    },
     "findTimeMs": {
      "n": 192,
      "median": 372.0,
@@ -3849,6 +5600,44 @@
      }
     },
     "edgeExpected": 0.45586304168085207,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 1,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 4,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 5,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 60,
      "median": 817.0,
@@ -3911,6 +5700,35 @@
      }
     },
     "edgeExpected": 0.0,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     }
+    },
     "findTimeMs": {
      "n": 12,
      "median": 902.5,
@@ -3963,6 +5781,44 @@
      }
     },
     "edgeExpected": 5.132122693582003,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 4,
+      "pressedThere": 17,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 1,
+      "pressedSafe95": [
+       0.034482758620689655,
+       0.33359374999999974
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 80,
+      "pressedOther": 4,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 38,
+      "pressedOther": 4,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 706,
      "median": 562.0,
@@ -4025,6 +5881,44 @@
      }
     },
     "edgeExpected": 1.1395476512265383,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 3,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 20,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 10,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 132,
      "median": 1226.5,
@@ -4139,6 +6033,44 @@
      }
     },
     "edgeExpected": 5.132122693582003,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 4,
+      "pressedThere": 17,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 1,
+      "pressedSafe95": [
+       0.034482758620689655,
+       0.33359374999999974
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 80,
+      "pressedOther": 4,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 38,
+      "pressedOther": 4,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 706,
      "median": 562.0,
@@ -4201,6 +6133,35 @@
      }
     },
     "edgeExpected": 0.0,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     }
+    },
     "findTimeMs": {
      "n": 12,
      "median": 902.5,
@@ -4269,6 +6230,44 @@
      }
     },
     "edgeExpected": 1.1395476512265383,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 3,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 20,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 10,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 132,
      "median": 1226.5,
@@ -4335,6 +6334,44 @@
      }
     },
     "edgeExpected": 0.45586304168085207,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 1,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 3,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 3,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 36,
      "median": 667.5,
@@ -4397,6 +6434,44 @@
      }
     },
     "edgeExpected": 6.815719664176884,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 5,
+      "pressedThere": 21,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 3,
+      "pressedSafe95": [
+       0.060561497326203216,
+       0.34377693965517236
+      ]
+     },
+     "near": {
+      "pressedSafe": 2,
+      "pressedThere": 49,
+      "pressedOther": 2,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.1
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 52,
+      "pressedOther": 2,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 2064,
      "median": 332.0,
@@ -4459,6 +6534,44 @@
      }
     },
     "edgeExpected": 39.018594262901885,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 16,
+      "pressedThere": 120,
+      "pressedOther": 2,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 1,
+      "pressedSafe95": [
+       0.06503801076971809,
+       0.17124309957063993
+      ]
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 306,
+      "pressedOther": 6,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 16,
+      "pressedOther": 2,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 4876,
      "median": 252.0,
@@ -4521,6 +6634,41 @@
      }
     },
     "edgeExpected": 0.11330338530197598,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 2,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 2,
+      "pressedOther": 1,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     }
+    },
     "findTimeMs": {
      "n": 67,
      "median": 212.0,
@@ -4582,11 +6730,86 @@
       "medianTimeMs": null
      }
     },
-    "edgeExpected": 0.0
+    "edgeExpected": 0.0,
+    "guessPresses": {
+     "edge": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     },
+     "near": {
+      "pressedSafe": 0,
+      "pressedThere": 1,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": [
+       0.0,
+       0.0
+      ]
+     },
+     "elsewhere": {
+      "pressedSafe": 0,
+      "pressedThere": 0,
+      "pressedOther": 0,
+      "noPress": 0,
+      "draggedOnBorder": 0,
+      "pressedSafeLost": 0,
+      "pressedSafe95": null
+     }
+    }
    },
    "reveal-edge-1-2-1": {
     "episodes": 0,
     "decided": 0
+   }
+  },
+  "dragRate": {
+   "opens": 60548,
+   "dragged": 2353,
+   "rate": 0.038861729536896344
+  },
+  "pressSpeed": {
+   "finds": 14688,
+   "leadMs": 100,
+   "groups": {
+    "edge, pressed there": {
+     "n": 198,
+     "factor": 1.1273238177396236,
+     "factor95": [
+      1.020788033215014,
+      1.2392272726182907
+     ]
+    },
+    "near, pressed there": {
+     "n": 672,
+     "factor": 1.1816454817409465,
+     "factor95": [
+      1.126626736703936,
+      1.2417142299975525
+     ]
+    },
+    "elsewhere, pressed there": {
+     "n": 251,
+     "factor": 1.210207115292147,
+     "factor95": [
+      1.115557361745818,
+      1.3375122417570446
+     ]
+    },
+    "pressed a safe square": {
+     "n": 46,
+     "factor": 1.2729157423971114,
+     "factor95": [
+      1.1252586703252074,
+      1.4422389629886228
+     ]
+    }
    }
   }
  },
@@ -4637,6 +6860,44 @@
       }
      },
      "edgeExpected": 21.42867644939779,
+     "guessPresses": {
+      "edge": {
+       "pressedSafe": 11,
+       "pressedThere": 55,
+       "pressedOther": 2,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 3,
+       "pressedSafe95": [
+        0.08108108108108109,
+        0.2537439919048824
+       ]
+      },
+      "near": {
+       "pressedSafe": 0,
+       "pressedThere": 231,
+       "pressedOther": 3,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      },
+      "elsewhere": {
+       "pressedSafe": 0,
+       "pressedThere": 84,
+       "pressedOther": 2,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      }
+     },
      "findTimeMs": {
       "n": 5896,
       "median": 372.0,
@@ -4700,6 +6961,44 @@
        }
       },
       "edgeExpected": 14.210582204306693,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 7,
+        "pressedThere": 36,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 2,
+        "pressedSafe95": [
+         0.05878151260504202,
+         0.2727272727272727
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 120,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 22,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 2438,
        "median": 263.0,
@@ -4762,6 +7061,41 @@
        }
       },
       "edgeExpected": 0.106550397839044,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 4,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 94,
        "median": 651.5,
@@ -4824,6 +7158,41 @@
        }
       },
       "edgeExpected": 0.7960148666608776,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 4,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 71,
        "median": 383.0,
@@ -4890,6 +7259,41 @@
        }
       },
       "edgeExpected": 0.2397743300423131,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 12,
        "median": 662.5,
@@ -4941,7 +7345,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "multi-clue": {
       "episodes": 311,
@@ -4984,6 +7417,44 @@
        }
       },
       "edgeExpected": 1.798202668160682,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 2,
+        "pressedThere": 6,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.5
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 31,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 19,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 240,
        "median": 565.5,
@@ -5046,6 +7517,44 @@
        }
       },
       "edgeExpected": 0.252087663904967,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 5,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 61,
        "median": 1133.0,
@@ -5160,6 +7669,44 @@
        }
       },
       "edgeExpected": 1.798202668160682,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 2,
+        "pressedThere": 6,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.5
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 31,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 19,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 240,
        "median": 565.5,
@@ -5221,7 +7768,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "flag-1-2-interior": {
       "episodes": 0,
@@ -5280,6 +7856,44 @@
        }
       },
       "edgeExpected": 0.252087663904967,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 5,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 61,
        "median": 1133.0,
@@ -5346,6 +7960,41 @@
        }
       },
       "edgeExpected": 0.2397743300423131,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 10,
        "median": 702.5,
@@ -5398,6 +8047,44 @@
        }
       },
       "edgeExpected": 2.341354996010897,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 1,
+        "pressedThere": 6,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.5
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 18,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 17,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 697,
        "median": 322.0,
@@ -5460,6 +8147,44 @@
        }
       },
       "edgeExpected": 11.37191336730499,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 5,
+        "pressedThere": 28,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.04756493506493507,
+         0.29038158929976393
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 101,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 5,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 1608,
        "median": 252.0,
@@ -5522,6 +8247,35 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 21,
        "median": 201.0,
@@ -5573,7 +8327,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "reveal-edge-1-2-1": {
       "episodes": 0,
@@ -5628,6 +8411,44 @@
       }
      },
      "edgeExpected": 25.28896008909588,
+     "guessPresses": {
+      "edge": {
+       "pressedSafe": 16,
+       "pressedThere": 74,
+       "pressedOther": 0,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 2,
+       "pressedSafe95": [
+        0.10203609221466364,
+        0.26191964285714286
+       ]
+      },
+      "near": {
+       "pressedSafe": 1,
+       "pressedThere": 228,
+       "pressedOther": 6,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.013826484895033282
+       ]
+      },
+      "elsewhere": {
+       "pressedSafe": 0,
+       "pressedThere": 76,
+       "pressedOther": 3,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      }
+     },
      "findTimeMs": {
       "n": 5752,
       "median": 362.0,
@@ -5691,6 +8512,44 @@
        }
       },
       "edgeExpected": 15.832541216650881,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 9,
+        "pressedThere": 52,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.06779661016949153,
+         0.23685325602140944
+        ]
+       },
+       "near": {
+        "pressedSafe": 1,
+        "pressedThere": 117,
+        "pressedOther": 3,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.027039424745846755
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 23,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 2399,
        "median": 262.0,
@@ -5753,6 +8612,44 @@
        }
       },
       "edgeExpected": 0.2095049319193584,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 78,
        "median": 530.5,
@@ -5815,6 +8712,41 @@
        }
       },
       "edgeExpected": 0.9090317055805136,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 5,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 68,
        "median": 352.5,
@@ -5881,6 +8813,44 @@
        }
       },
       "edgeExpected": 0.216088711638539,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 4,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 34,
        "median": 1003.0,
@@ -5943,6 +8913,35 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 6,
        "median": 1522.5,
@@ -5995,6 +8994,44 @@
        }
       },
       "edgeExpected": 2.441231044155368,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 2,
+        "pressedThere": 9,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.4444444444444444
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 27,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 11,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 221,
        "median": 548.0,
@@ -6057,6 +9094,44 @@
        }
       },
       "edgeExpected": 0.3449766450716808,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 7,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 37,
        "median": 1254.0,
@@ -6171,6 +9246,44 @@
        }
       },
       "edgeExpected": 2.441231044155368,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 2,
+        "pressedThere": 9,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.4444444444444444
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 27,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 11,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 221,
        "median": 548.0,
@@ -6233,6 +9346,35 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 6,
        "median": 1522.5,
@@ -6301,6 +9443,44 @@
        }
       },
       "edgeExpected": 0.3449766450716808,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 7,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 37,
        "median": 1254.0,
@@ -6367,6 +9547,44 @@
        }
       },
       "edgeExpected": 0.216088711638539,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 19,
        "median": 652.0,
@@ -6419,6 +9637,44 @@
        }
       },
       "edgeExpected": 2.1203967839701767,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 2,
+        "pressedThere": 7,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.5555555555555556
+        ]
+       },
+       "near": {
+        "pressedSafe": 1,
+        "pressedThere": 18,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.16666666666666666
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 14,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 626,
        "median": 332.5,
@@ -6481,6 +9737,44 @@
        }
       },
       "edgeExpected": 13.226480732883564,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 4,
+        "pressedThere": 44,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0196078431372549,
+         0.1707737594617325
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 99,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 1617,
        "median": 253.0,
@@ -6543,6 +9837,38 @@
        }
       },
       "edgeExpected": 0.11330338530197598,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 27,
        "median": 213.0,
@@ -6611,6 +9937,44 @@
       }
      },
      "edgeExpected": 24.361099668723906,
+     "guessPresses": {
+      "edge": {
+       "pressedSafe": 15,
+       "pressedThere": 70,
+       "pressedOther": 2,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 2,
+       "pressedSafe95": [
+        0.09302325581395349,
+        0.25252791068580543
+       ]
+      },
+      "near": {
+       "pressedSafe": 3,
+       "pressedThere": 218,
+       "pressedOther": 11,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.028115283715507186
+       ]
+      },
+      "elsewhere": {
+       "pressedSafe": 0,
+       "pressedThere": 92,
+       "pressedOther": 11,
+       "noPress": 0,
+       "draggedOnBorder": 0,
+       "pressedSafeLost": 0,
+       "pressedSafe95": [
+        0.0,
+        0.0
+       ]
+      }
+     },
      "findTimeMs": {
       "n": 5939,
       "median": 371.0,
@@ -6674,6 +10038,44 @@
        }
       },
       "edgeExpected": 17.19585736607794,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 10,
+        "pressedThere": 57,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.07039808294209703,
+         0.2317182055749129
+        ]
+       },
+       "near": {
+        "pressedSafe": 1,
+        "pressedThere": 121,
+        "pressedOther": 5,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.025423728813559324
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 24,
+        "pressedOther": 4,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 2564,
        "median": 272.0,
@@ -6736,6 +10138,41 @@
        }
       },
       "edgeExpected": 0.4123741753400729,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 7,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 7,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 68,
        "median": 687.0,
@@ -6798,6 +10235,41 @@
        }
       },
       "edgeExpected": 0.631735979952442,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 1,
+        "pressedThere": 4,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.6666666666666666
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 53,
        "median": 352.0,
@@ -6864,6 +10336,38 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 14,
        "median": 778.0,
@@ -6915,7 +10419,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "multi-clue": {
       "episodes": 288,
@@ -6958,6 +10491,44 @@
        }
       },
       "edgeExpected": 0.8926889812659536,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 22,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 245,
        "median": 555.0,
@@ -7020,6 +10591,44 @@
        }
       },
       "edgeExpected": 0.5424833422498906,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 5,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 4,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 34,
        "median": 1247.0,
@@ -7134,6 +10743,44 @@
        }
       },
       "edgeExpected": 0.8926889812659536,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 22,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 8,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 245,
        "median": 555.0,
@@ -7195,7 +10842,36 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "flag-1-2-interior": {
       "episodes": 0,
@@ -7254,6 +10930,44 @@
        }
       },
       "edgeExpected": 0.5424833422498906,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 5,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 4,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 34,
        "median": 1247.0,
@@ -7320,6 +11034,35 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      },
       "findTimeMs": {
        "n": 7,
        "median": 652.0,
@@ -7372,6 +11115,44 @@
        }
       },
       "edgeExpected": 2.3539678841958103,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 2,
+        "pressedThere": 8,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 1,
+        "pressedSafe95": [
+         0.0,
+         0.45454545454545453
+        ]
+       },
+       "near": {
+        "pressedSafe": 1,
+        "pressedThere": 13,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.2222222222222222
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 21,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 741,
        "median": 341.0,
@@ -7434,6 +11215,44 @@
        }
       },
       "edgeExpected": 14.420200162713336,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 7,
+        "pressedThere": 48,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0425531914893617,
+         0.21153846153846154
+        ]
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 106,
+        "pressedOther": 4,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 3,
+        "pressedOther": 2,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 1651,
        "median": 252.0,
@@ -7496,6 +11315,38 @@
        }
       },
       "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 2,
+        "pressedOther": 1,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       }
+      },
       "findTimeMs": {
        "n": 19,
        "median": 262.0,
@@ -7547,7 +11398,39 @@
         "medianTimeMs": null
        }
       },
-      "edgeExpected": 0.0
+      "edgeExpected": 0.0,
+      "guessPresses": {
+       "edge": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       },
+       "near": {
+        "pressedSafe": 0,
+        "pressedThere": 1,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": [
+         0.0,
+         0.0
+        ]
+       },
+       "elsewhere": {
+        "pressedSafe": 0,
+        "pressedThere": 0,
+        "pressedOther": 0,
+        "noPress": 0,
+        "draggedOnBorder": 0,
+        "pressedSafeLost": 0,
+        "pressedSafe95": null
+       }
+      }
      },
      "reveal-edge-1-2-1": {
       "episodes": 0,

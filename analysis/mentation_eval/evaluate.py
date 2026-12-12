@@ -117,6 +117,7 @@ class Rows:
     tech: list[str | None]
     target: np.ndarray
     action_xy: np.ndarray  # (rows, 2) where the move's deciding button event happened, cell units
+    press_xy: np.ndarray  # (rows, 2) where an open's or chord's left press happened, cell units; nan for a flag or no matched press
     prev_opened: np.ndarray
     prev_gap: np.ndarray
     rem_safe: np.ndarray
@@ -206,6 +207,8 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             gap=gap, noops=np.array([r["noopsBefore"] for r in rows]), tier=tier,
             tech=[r["techId"] for r in rows], target=np.array([r["target"] for r in rows]),
             action_xy=np.array([r["actionXY"] for r in rows], dtype=np.float64).reshape(n, 2),
+            press_xy=np.array([r["pressXY"] if r["pressXY"] is not None else [np.nan, np.nan] for r in rows],
+                              dtype=np.float64).reshape(n, 2),
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],

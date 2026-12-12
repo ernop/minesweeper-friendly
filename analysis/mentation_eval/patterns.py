@@ -48,7 +48,21 @@ technique class and every move's deciding button event) through
    than expected point to aim slips; this is a geometric observation, not a
    count of slips. A guess is also marked ``onOwnFlag`` when, within the
    game's last ``FLAG_LOOKBACK`` moves, the player placed a flag no clue
-   proved within ``NEAR_CELLS`` of it.
+   proved within ``NEAR_CELLS`` of it. Each guessed open is also sorted by
+   where its left press began (``press``): on the square it opened
+   (``pressedThere``), on a proven-safe square and released on the guess
+   (``pressedSafe``: the pointer left the chosen square while the button was
+   down), on another square (``pressedOther``), or with no matched press
+   (``noPress``). A press counts as on the opened square unless it lies more
+   than ``BORDER_TOLERANCE`` outside it; ``dragRate`` is how often the
+   player's proven-safe opens were released on another square than pressed,
+   the rate to read ``pressedSafe`` against. ``pressSpeed``: how far the
+   pointer moved in the ``CURSOR_LEADS_MS[0]`` ms before the press of each
+   kind of guessed open, as a factor on a pattern find's opening press with
+   the same press-to-press time and distance from the previous move (a
+   least-squares fit of log distance moved on quadratic terms of log gap and
+   log distance, board size, and the guess kinds; game-bootstrap
+   intervals).
 2. **What not finding it cost:** episodes whose deciding move lost the game.
 3. **Its time cost in every move:** the ``given_move`` timing ridge of
    evaluate.py with the move's technique class and action (open, flag,
@@ -103,6 +117,7 @@ PATTERN_FAMILY = {
 FAMILIES = ("1-1", "1-2", "1-2-1 edge", "1-2-2-1 edge", "overlap chain", "1-3-1 corner", "multi-clue", "mine count")
 FOUND, GUESSED, OPENED_MINE, LEFT = "found", "guessed", "openedMine", "left"
 PLACES = ("edge", "near", "elsewhere", "chord")
+PRESSES = ("pressedSafe", "pressedThere", "pressedOther", "noPress")
 NEAR_CELLS = 2
 SLIP_EDGE = 0.25
 # The layout mapping of a button event and the browser's own hit test differ
@@ -117,12 +132,25 @@ def within_square(rows: ev.Rows, r: np.ndarray, width: int) -> tuple[np.ndarray,
     """Where rows r's deciding button events lay inside their squares, 0..1 per axis."""
     fx = rows.action_xy[r, 0] - rows.index[r] % width
     fy = rows.action_xy[r, 1] - rows.index[r] // width
-    bad = (fx < -BORDER_TOLERANCE) | (fx > 1 + BORDER_TOLERANCE) | (fy < -BORDER_TOLERANCE) | (fy > 1 + BORDER_TOLERANCE)
+    bad = outside_square(fx, fy)
     if bad.any():
         first = r[np.flatnonzero(bad)[0]]
         raise ValueError(f"{rows.key} game {rows.game[first]} move {rows.k[first]}: button event at "
                          f"{rows.action_xy[first]} outside square {rows.index[first]}")
     return np.clip(fx, 0.0, 1.0), np.clip(fy, 0.0, 1.0)
+
+
+def outside_square(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
+    """Offsets (0..1 inside a square) that lie beyond the square and its border tolerance."""
+    return (fx < -BORDER_TOLERANCE) | (fx > 1 + BORDER_TOLERANCE) | (fy < -BORDER_TOLERANCE) | (fy > 1 + BORDER_TOLERANCE)
+
+
+def drag_counts(rows: ev.Rows, width: int) -> dict:
+    """How many of the player's proven-safe opens with a matched press were released on another square."""
+    opens = np.flatnonzero((rows.kind == KIND_REVEAL) & (rows.target >= 0) & np.isfinite(rows.press_xy[:, 0]))
+    fx = rows.press_xy[opens, 0] - rows.index[opens] % width
+    fy = rows.press_xy[opens, 1] - rows.index[opens] // width
+    return {"opens": int(len(opens)), "dragged": int(outside_square(fx, fy).sum())}
 
 
 def release_spread(rows: ev.Rows, width: int) -> tuple[np.ndarray, np.ndarray]:
@@ -134,7 +162,7 @@ def release_spread(rows: ev.Rows, width: int) -> tuple[np.ndarray, np.ndarray]:
 def episodes(rows: ev.Rows, lost_games: set[int], spread: tuple[np.ndarray, np.ndarray]) -> tuple[list[dict], int]:
     """Stuck episodes of one board size, in game order, and the count of mine-only runs."""
     n = len(rows.k)
-    width = ev.WIDTHS[rows.key]
+    width, height = ev.WIDTHS[rows.key], ev.HEIGHTS[rows.key]
     row_of = np.repeat(np.arange(n), np.diff(rows.offsets))
     counting_reveal = np.bincount(row_of, weights=(rows.c_kind == KIND_REVEAL) & (rows.c_level == LEVEL_COUNTING), minlength=n) > 0
     chord = np.bincount(row_of, weights=rows.c_kind == KIND_CHORD, minlength=n) > 0
@@ -201,6 +229,22 @@ def episodes(rows: ev.Rows, lost_games: set[int], spread: tuple[np.ndarray, np.n
             return "edge", expected
         return ("near" if np.maximum(np.abs(dx), np.abs(dy)).min() <= NEAR_CELLS else "elsewhere"), expected
 
+    def pressed(r: int) -> tuple[str, bool]:
+        """Where a guessed open's left press began, and whether that press lay within the border tolerance of a square border."""
+        px, py = rows.press_xy[r]
+        if np.isnan(px):
+            return "noPress", False
+        gx, gy = rows.index[r] % width, rows.index[r] // width
+        if not outside_square(np.array([px - gx]), np.array([py - gy]))[0]:
+            return "pressedThere", False
+        on_border = bool(min(abs(px - round(px)), abs(py - round(py))) <= BORDER_TOLERANCE)
+        if not (0 <= px < width and 0 <= py < height):
+            return "pressedOther", on_border
+        cell = int(py) * width + int(px)
+        a, b = rows.offsets[r], rows.offsets[r + 1]
+        safe = rows.c_index[a:b][rows.c_kind[a:b] == KIND_REVEAL]
+        return ("pressedSafe" if cell in safe else "pressedOther"), on_border
+
     out = []
     mine_only_runs = int(np.sum(mine_only & ~np.r_[False, mine_only[:-1] & ~last_of_game[:-1]]))
     r = 0
@@ -221,22 +265,25 @@ def episodes(rows: ev.Rows, lost_games: set[int], spread: tuple[np.ndarray, np.n
         unknown = [rows.tech_names[t] for t in techs if tech_family[t] == ""]
         if unknown:
             raise ValueError(f"{rows.key} game {rows.game[start]} move {rows.k[start]}: pattern-level candidates classed {unknown}")
-        where, edge_expected, on_own_flag = None, None, None
+        where, edge_expected, on_own_flag, press, press_on_border = None, None, None, None, None
         if result == GUESSED:
             where, edge_expected = place(r)
+            if where != "chord":
+                press, press_on_border = pressed(r)
             back = np.arange(max(0, r - FLAG_LOOKBACK), r)
             back = back[(rows.game[back] == rows.game[r]) & (rows.kind[back] == KIND_FLAG) & (rows.target[back] < 0)]
             gx, gy = rows.index[r] % width, rows.index[r] // width
             on_own_flag = bool(np.any(np.maximum(np.abs(rows.index[back] % width - gx),
                                                  np.abs(rows.index[back] // width - gy)) <= NEAR_CELLS))
         out.append({
-            "game": int(rows.game[start]), "k": int(rows.k[start]),
+            "game": int(rows.game[start]), "k": int(rows.k[start]), "row": r,
             "offered": sorted(rows.tech_names[t] for t in techs),
             "families": sorted({tech_family[t] for t in techs}),
             "result": LEFT if result is None else result,
             "tech": rows.tech_names[tech] if tech >= 0 else None,
             "family": tech_family[tech] if tech >= 0 else None,
             "where": where, "edgeExpected": edge_expected, "onOwnFlag": on_own_flag,
+            "press": press, "pressOnBorder": press_on_border,
             "timeMs": None if np.isnan(time_ms) else time_ms,
             "moves": r - start + 1,
             "lost": bool(result in (GUESSED, OPENED_MINE) and last_of_game[r] and int(rows.game[r]) in lost_games),
@@ -269,6 +316,14 @@ def median_of(times: list[float | None]) -> float | None:
     return float(np.median(timed)) if timed else None
 
 
+def press_share95(guesses: list[dict], rng: np.random.Generator) -> tuple[float, float] | None:
+    pressed = [e for e in guesses if e["press"] != "noPress"]
+    if not pressed:
+        return None
+    hit = np.array([e["press"] == "pressedSafe" for e in pressed], dtype=float)
+    return game_bootstrap(np.array([e["game"] for e in pressed]), hit, np.ones_like(hit), rng)
+
+
 def summarize(eps: list[dict], select, rng: np.random.Generator) -> dict:
     """Find rate, what happened instead, time to find and to guess, and lost games over the selected episodes."""
     chosen = [e for e in eps if select(e)]
@@ -291,6 +346,13 @@ def summarize(eps: list[dict], select, rng: np.random.Generator) -> dict:
                             "medianTimeMs": median_of([e["timeMs"] for e in guesses if e["where"] == p])}
                         for p in PLACES},
         "edgeExpected": float(sum(e["edgeExpected"] for e in guesses)),
+        # Per place: how each guessed open's left press began; pressedSafe95 is its game-bootstrap share.
+        "guessPresses": {p: {**{c: int(sum(e["where"] == p and e["press"] == c for e in guesses)) for c in PRESSES},
+                             "draggedOnBorder": int(sum(e["where"] == p and bool(e["pressOnBorder"]) for e in guesses)),
+                             "pressedSafeLost": int(sum(e["where"] == p and e["press"] == "pressedSafe" and e["lost"] for e in guesses)),
+                             # Its own generator: the other intervals do not move with this one.
+                             "pressedSafe95": press_share95([e for e in guesses if e["where"] == p], np.random.default_rng(SEED))}
+                         for p in PLACES if p != "chord"},
     }
     for name, result in (("find", FOUND), ("guess", GUESSED)):
         timed = [e for e in decided if e["result"] == result and e["timeMs"] is not None]
@@ -301,6 +363,57 @@ def summarize(eps: list[dict], select, rng: np.random.Generator) -> dict:
                                     "median95": median_interval(g, t, rng),
                                     "p25": float(np.percentile(t, 25)), "p75": float(np.percentile(t, 75))}
     return out
+
+
+SPEED_GROUPS = ("edge, pressed there", "near, pressed there", "elsewhere, pressed there", "pressed a safe square")
+
+
+def press_speed_rows(rows: ev.Rows, eps: list[dict]) -> list[tuple]:
+    """(log distance moved before the press, log gap, log(1 + move distance), board key, group, game) per opening find or guess."""
+    width = ev.WIDTHS[rows.key]
+    out = []
+    for e in eps:
+        r = e["row"]
+        if rows.kind[r] != KIND_REVEAL:
+            continue
+        if e["result"] == FOUND:
+            group = 0
+        elif e["result"] == GUESSED and e["press"] == "pressedThere":
+            group = 1 + ("edge", "near", "elsewhere").index(e["where"])
+        elif e["result"] == GUESSED and e["press"] == "pressedSafe":
+            group = 4
+        else:
+            continue
+        moved = float(np.hypot(*(rows.press_xy[r] - rows.cursor[r, 0, :2])))
+        # No cursor lead (the press came within the lead of the previous move), no gap, or a still pointer: no log.
+        if not (np.isfinite(moved) and moved > 0 and np.isfinite(rows.gap[r])):
+            continue
+        dist = max(abs(rows.index[r] % width - rows.prev_index[r] % width), abs(rows.index[r] // width - rows.prev_index[r] // width))
+        out.append((np.log(moved), np.log(rows.gap[r]), np.log1p(dist), rows.key, group, e["game"]))
+    return out
+
+
+def press_speed(samples: list[tuple]) -> dict:
+    y = np.array([s[0] for s in samples])
+    lg, ld = np.array([s[1] for s in samples]), np.array([s[2] for s in samples])
+    keys, group, games = [s[3] for s in samples], np.array([s[4] for s in samples]), np.array([s[5] for s in samples])
+    cols = [np.ones(len(y)), lg, lg ** 2, ld, ld ** 2, lg * ld]
+    cols += [np.array([k == key for k in keys], dtype=float) for key in sorted(ev.WIDTHS)[1:]]
+    cols += [(group == g).astype(float) for g in range(1, len(SPEED_GROUPS) + 1)]
+    design = np.column_stack(cols)
+    first = design.shape[1] - len(SPEED_GROUPS)
+    beta = np.linalg.lstsq(design, y, rcond=None)[0]
+    uniq, inv = np.unique(games, return_inverse=True)
+    rng = np.random.default_rng(SEED)
+    boots = []
+    for _ in range(RIDGE_BOOTSTRAP):
+        w = np.sqrt(rng.poisson(1.0, len(uniq))[inv].astype(float))
+        boots.append(np.linalg.lstsq(design * w[:, None], y * w, rcond=None)[0][first:])
+    boots = np.array(boots)
+    return {"finds": int(np.sum(group == 0)), "leadMs": ev.CURSOR_LEADS_MS[0], "groups": {
+        name: {"n": int(np.sum(group == g + 1)), "factor": float(np.exp(beta[first + g])),
+               "factor95": tuple(float(np.exp(q)) for q in np.quantile(boots[:, g], [0.025, 0.975]))}
+        for g, name in enumerate(SPEED_GROUPS)}}
 
 
 def pattern_tables(eps: list[dict], rng: np.random.Generator) -> dict:
@@ -393,6 +506,8 @@ def main() -> None:
     report: dict = {"sizes": {}, "pooled": {}, "byThird": {}, "learning": {}}
     pooled: list[dict] = []
     all_games: set[int] = set()
+    drag_total = {"opens": 0, "dragged": 0}
+    speed_samples: list[tuple] = []
     for key in sorted(ev.WIDTHS):
         rows = data[key]
         games = {int(g) for g in np.unique(rows.game)}
@@ -400,9 +515,14 @@ def main() -> None:
         lost = {r["endedAt"] for r in history[key] if r["outcome"] == "loss"} & games
         eps, mine_only = episodes(rows, lost, release_spread(rows, ev.WIDTHS[key]))
         pooled.extend(eps)
+        speed_samples += press_speed_rows(rows, eps)
         move_tech = np.array([t or "" for t in rows.tech])
         timed = np.isfinite(rows.gap)
+        drags = drag_counts(rows, ev.WIDTHS[key])
+        for f in drags:
+            drag_total[f] += drags[f]
         report["sizes"][key] = {"games": len(games), "moves": int(len(rows.k)), "lostGames": len(lost),
+                                "dragRate": {**drags, "rate": drags["dragged"] / drags["opens"]},
                                 # Press-to-press medians of the counting moves the find times are read against.
                                 "referenceMedianGapMs": {t: float(np.median(rows.gap[timed & (move_tech == t)]))
                                                          for t in ("reveal-counting-noflag", "chord-multi")},
@@ -412,6 +532,8 @@ def main() -> None:
                                 "timing": timing_study(rows, np.random.default_rng(SEED))}
         print(key, "episodes", len(eps), flush=True)
     report["pooled"] = pattern_tables(pooled, rng)
+    report["pooled"]["dragRate"] = {**drag_total, "rate": drag_total["dragged"] / drag_total["opens"]}
+    report["pooled"]["pressSpeed"] = press_speed(speed_samples)
     # Thirds of all traced games, not only of games with a stuck episode.
     ends = np.array(sorted(all_games))
     cuts = [ends[int(len(ends) * i / THIRDS)] for i in range(1, THIRDS)]

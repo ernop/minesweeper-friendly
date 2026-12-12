@@ -41,7 +41,7 @@ const trace = {
     { t: 1700, kind: 'rdown', index: at(4, 1), x: px(4.5), y: px(1.5) },
     { t: 1990, kind: 'ldown', index: at(0, 0), x: px(0.5), y: px(0.5) },
     { t: 2000, kind: 'lup', index: at(0, 0), x: px(0.5), y: px(0.5) },
-    { t: 2500, kind: 'ldown', index: at(8, 0), x: px(8.2), y: px(0.5) },
+    { t: 2500, kind: 'ldown', index: at(7, 0), x: px(7.6), y: px(0.5) },
     { t: 2570, kind: 'lup', index: at(8, 0), x: px(8.2), y: px(0.5) },
   ],
 };
@@ -61,6 +61,8 @@ assert.strictEqual(flag1.techId, 'flag-exh-1-3');
 assert.deepStrictEqual(flag1.candTech, flag1.cands.map(() => 'flag-exh-1-3'), 'every wall flag is classed as the move playing it');
 assert.deepStrictEqual(result.rows.map((r) => r.actionXY), [[4.5, 0.9], [4.5, 1.5], [8.2, 0.5]],
   'where the deciding button event happened: the right press of a flag, the release of an open');
+assert.deepStrictEqual(result.rows.map((r) => r.pressXY), [null, null, [7.6, 0.5]],
+  'where an open\'s left press happened (pressed one square left, released on the mine); flags have none');
 assert.deepStrictEqual(Steps.CURSOR_LEADS_MS, [100, 200, 400]);
 assert.deepStrictEqual(flag1.cursorLead, [
   [4.5, 1.5, 2.5, 0.5], // press-100 = 1300 sees the 1290 sample; 50 ms earlier the 1250 one

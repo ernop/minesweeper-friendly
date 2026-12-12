@@ -45,7 +45,9 @@ features per move. Results and findings:
    - the actual move (`index`, `kind`, `target` = its position in the
      candidates, or `-1` for guesses, unflags, and wrong flags), `actionXY`
      (where its deciding button event happened, cell units: the release of
-     an open or chord, the right press of a flag), and press-to-press
+     an open or chord, the right press of a flag), `pressXY` (where the
+     left press of an open or chord happened, cell units; `null` for a flag
+     or when no press matched), and press-to-press
      `gapMs` (`ldown`/`rdown` to `ldown`/`rdown`; the
      mind-map 2 s press-matching window).
    - reason annotations: `noopsBefore`, mind-map technique `techId`/`tier`,
@@ -149,7 +151,13 @@ own release spread on correct opens; a guess near the pattern or
 elsewhere; a chord on an unproven flag; an opened proven mine; all from
 `actionXY` and the candidates). A chord during an episode counts as found
 when every square it opens is proven safe (its candidate `extra`, the
-squares it opens, equals its proven-safe neighbors), else as a guess. It also fits `evaluate.py`'s timing model
+squares it opens, equals its proven-safe neighbors), else as a guess.
+Each guessed open is also sorted by where its press began (`pressXY`): on
+the guessed square, or on a proven-safe square and released on the guess
+(a slip during the click), read against the player's rate of releasing
+proven-safe opens on another square than pressed; and how far the pointer
+moved in the 100 ms before each kind of guess's press, against a pattern
+find with the same gap and distance. It also fits `evaluate.py`'s timing model
 with the move's technique class and action in place of its tier (factor
 against the counting move of the same action; held-out gain) and compares
 the first and last third of all traced games. Results:

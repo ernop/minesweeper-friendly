@@ -76,8 +76,11 @@ discovered bug or gap awaiting action.
   is on the board), multi-clue shapes and the mine count are weaker (82%,
   75%). The misses that cost games cluster at known shapes: releases at
   the edge facing the proven square run 3.4x the player's normal spread,
-  and guesses near the pattern are as fast as finds. Aim slips and fast
-  misreads are the leading hypotheses, untested.
+  and guesses near the pattern are as fast as finds. Slips during the
+  click (pressed on the proven square, released on the guess) are measured
+  and small: 46 guesses, 7 lost games. Whether the pointer stops short of
+  the chosen square (the other 199 edge guesses) and whether the near
+  guesses are fast misreads stay open.
   Open: whether to show per-pattern find rates on the Training page and to
   turn the misread positions into `problems.html` drills (needs Ernest's
   decision); and whether to put the pattern class in the timing model

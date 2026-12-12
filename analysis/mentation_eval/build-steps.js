@@ -7,7 +7,9 @@
 // Every candidate carries its technique class too, so a position shows which
 // patterns the board offered as well as the one the player used, and every
 // move carries where on the board its deciding button event happened
-// (actionXY, cell units), which tells an aim slip from a misread.
+// (actionXY, cell units) and, for an open or a chord, where its left press
+// happened (pressXY): a release on another square than the press means the
+// pointer moved while the button was down.
 //
 // The positions and candidates come from next-move.js (NextMove.gameRows),
 // the same code the app's next-move readout fits on; this file adds the
@@ -78,7 +80,7 @@ function cursorAt(trace, layouts, t) {
 // Field order of a steps.jsonl.gz row.
 const ROW_FIELDS = Object.freeze(['key', 'endedAt', 'outcome', 'k', 'remSafe', 'revealedCount', 'flagCount',
   'prevIndex', 'prevKind', 'index', 'kind', 'opened', 'gapMs', 'noopsBefore', 'techId', 'tier', 'cands', 'candTech',
-  'target', 'actionXY', 'pointer', 'cursorLead']);
+  'target', 'actionXY', 'pressXY', 'pointer', 'cursorLead']);
 
 // A candidate's technique class, as mindMapClassifyStep would name the move
 // that plays it in the position it was read from.
@@ -91,7 +93,9 @@ function candidateTech(cand, view, board, proof) {
 }
 
 function buildGame(trace, board, deps) {
-  const ldowns = trace.events.filter((e) => e.kind === 'ldown').map((e) => e.t);
+  const ldownEvents = trace.events.filter((e) => e.kind === 'ldown');
+  const ldowns = ldownEvents.map((e) => e.t);
+  const ldownAt = new Map(ldownEvents.map((e) => [e.t, e]));
   let ldPtr = 0;
   const pressOf = (step) => {
     if (step.kind === 'flag' || step.kind === 'unflag') return step.t;
@@ -148,9 +152,18 @@ function buildGame(trace, board, deps) {
       if (action === undefined || !Number.isFinite(action.x) || !Number.isFinite(action.y)) {
         throw new Error(`trace ${trace.endedAt}: no button event with a position for the move at t=${s.t}`);
       }
-      const actionXY = mindMapToCell(mindMapLayoutAt(layouts, action.t), action.x, action.y).map((v) => Math.round(v * 100) / 100);
+      const cellXY = (e) => {
+        if (!Number.isFinite(e.x) || !Number.isFinite(e.y)) {
+          throw new Error(`trace ${trace.endedAt}: ${e.kind} at t=${e.t} has no position`);
+        }
+        return mindMapToCell(mindMapLayoutAt(layouts, e.t), e.x, e.y).map((v) => Math.round(v * 100) / 100);
+      };
+      const actionXY = cellXY(action);
+      // Where the left press that began an open or a chord happened: a release
+      // on another square means the pointer moved while the button was down.
+      const pressXY = s.kind === 'flag' || s.kind === 'unflag' || pressT === null ? null : cellXY(ldownAt.get(pressT));
       const fields = { key: trace.mode, endedAt: trace.endedAt, outcome: trace.outcome,
-        revealedCount: b.revealedCount, flagCount: b.flagCount, candTech, actionXY,
+        revealedCount: b.revealedCount, flagCount: b.flagCount, candTech, actionXY, pressXY,
         gapMs: pressT !== null && prevPressT !== null ? pressT - prevPressT : null,
         techId: b.techId, tier: b.tier, pointer, cursorLead };
       prevPressT = pressT;
