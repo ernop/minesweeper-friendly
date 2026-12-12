@@ -45,24 +45,26 @@ technique class and every move's deciding button event) through
    the player's own release spread would give: for each guess, the share of
    the player's releases on proven-safe opens of that size, placed within
    their square, that fall in that guess's edge region. More edge releases
-   than expected point to aim slips; this is a geometric observation, not a
+   than expected fit aim slips; this is a geometric observation, not a
    count of slips. A guess is also marked ``onOwnFlag`` when, within the
    game's last ``FLAG_LOOKBACK`` moves, the player placed a flag no clue
    proved within ``NEAR_CELLS`` of it. Each guessed open is also sorted by
    where its left press began (``press``): on the square it opened
    (``pressedThere``), on a proven-safe square and released on the guess
-   (``pressedSafe``: the pointer left the chosen square while the button was
-   down), on another square (``pressedOther``), or with no matched press
+   (``pressedSafe``: the pointer left that square while the button was down;
+   an unintended slip or a change of mind, which the trace cannot tell
+   apart), on another square (``pressedOther``), or with no matched press
    (``noPress``). A press counts as on the opened square unless it lies more
-   than ``BORDER_TOLERANCE`` outside it; ``dragRate`` is how often the
-   player's proven-safe opens were released on another square than pressed,
-   the rate to read ``pressedSafe`` against. ``pressSpeed``: how far the
-   pointer moved in the ``CURSOR_LEADS_MS[0]`` ms before the press of each
-   kind of guessed open, as a factor on a pattern find's opening press with
-   the same press-to-press time and distance from the previous move (a
-   least-squares fit of log distance moved on quadratic terms of log gap and
-   log distance, board size, and the guess kinds; game-bootstrap
-   intervals).
+   than ``BORDER_TOLERANCE`` outside it. ``dragRate`` is background, not a
+   matched baseline: how often any proven-safe open was released on another
+   square than pressed. ``pressDisplacement``: the straight-line distance
+   between the pointer ``CURSOR_LEADS_MS[0]`` ms before the press and at
+   the press (net displacement, not path length or speed at the press;
+   presses with none are left out), for each kind of guessed open, as a
+   factor on a pattern find's opening press with the same press-to-press
+   time and distance from the previous move (a least-squares fit of log
+   displacement on quadratic terms of log gap and log distance, board size,
+   and the guess kinds; game-bootstrap intervals).
 2. **What not finding it cost:** episodes whose deciding move lost the game.
 3. **Its time cost in every move:** the ``given_move`` timing ridge of
    evaluate.py with the move's technique class and action (open, flag,
@@ -365,11 +367,11 @@ def summarize(eps: list[dict], select, rng: np.random.Generator) -> dict:
     return out
 
 
-SPEED_GROUPS = ("edge, pressed there", "near, pressed there", "elsewhere, pressed there", "pressed a safe square")
+DISPLACEMENT_GROUPS = ("edge, pressed there", "near, pressed there", "elsewhere, pressed there", "pressed a safe square")
 
 
-def press_speed_rows(rows: ev.Rows, eps: list[dict]) -> list[tuple]:
-    """(log distance moved before the press, log gap, log(1 + move distance), board key, group, game) per opening find or guess."""
+def press_displacement_rows(rows: ev.Rows, eps: list[dict]) -> list[tuple]:
+    """(log net displacement before the press, log gap, log(1 + move distance), board key, group, game) per opening find or guess."""
     width = ev.WIDTHS[rows.key]
     out = []
     for e in eps:
@@ -385,7 +387,7 @@ def press_speed_rows(rows: ev.Rows, eps: list[dict]) -> list[tuple]:
         else:
             continue
         moved = float(np.hypot(*(rows.press_xy[r] - rows.cursor[r, 0, :2])))
-        # No cursor lead (the press came within the lead of the previous move), no gap, or a still pointer: no log.
+        # No cursor lead (the press came within the lead of the previous move), no gap, or no net displacement: no log.
         if not (np.isfinite(moved) and moved > 0 and np.isfinite(rows.gap[r])):
             continue
         dist = max(abs(rows.index[r] % width - rows.prev_index[r] % width), abs(rows.index[r] // width - rows.prev_index[r] // width))
@@ -393,15 +395,15 @@ def press_speed_rows(rows: ev.Rows, eps: list[dict]) -> list[tuple]:
     return out
 
 
-def press_speed(samples: list[tuple]) -> dict:
+def press_displacement(samples: list[tuple]) -> dict:
     y = np.array([s[0] for s in samples])
     lg, ld = np.array([s[1] for s in samples]), np.array([s[2] for s in samples])
     keys, group, games = [s[3] for s in samples], np.array([s[4] for s in samples]), np.array([s[5] for s in samples])
     cols = [np.ones(len(y)), lg, lg ** 2, ld, ld ** 2, lg * ld]
     cols += [np.array([k == key for k in keys], dtype=float) for key in sorted(ev.WIDTHS)[1:]]
-    cols += [(group == g).astype(float) for g in range(1, len(SPEED_GROUPS) + 1)]
+    cols += [(group == g).astype(float) for g in range(1, len(DISPLACEMENT_GROUPS) + 1)]
     design = np.column_stack(cols)
-    first = design.shape[1] - len(SPEED_GROUPS)
+    first = design.shape[1] - len(DISPLACEMENT_GROUPS)
     beta = np.linalg.lstsq(design, y, rcond=None)[0]
     uniq, inv = np.unique(games, return_inverse=True)
     rng = np.random.default_rng(SEED)
@@ -413,7 +415,7 @@ def press_speed(samples: list[tuple]) -> dict:
     return {"finds": int(np.sum(group == 0)), "leadMs": ev.CURSOR_LEADS_MS[0], "groups": {
         name: {"n": int(np.sum(group == g + 1)), "factor": float(np.exp(beta[first + g])),
                "factor95": tuple(float(np.exp(q)) for q in np.quantile(boots[:, g], [0.025, 0.975]))}
-        for g, name in enumerate(SPEED_GROUPS)}}
+        for g, name in enumerate(DISPLACEMENT_GROUPS)}}
 
 
 def pattern_tables(eps: list[dict], rng: np.random.Generator) -> dict:
@@ -507,7 +509,7 @@ def main() -> None:
     pooled: list[dict] = []
     all_games: set[int] = set()
     drag_total = {"opens": 0, "dragged": 0}
-    speed_samples: list[tuple] = []
+    displacement_samples: list[tuple] = []
     for key in sorted(ev.WIDTHS):
         rows = data[key]
         games = {int(g) for g in np.unique(rows.game)}
@@ -515,7 +517,7 @@ def main() -> None:
         lost = {r["endedAt"] for r in history[key] if r["outcome"] == "loss"} & games
         eps, mine_only = episodes(rows, lost, release_spread(rows, ev.WIDTHS[key]))
         pooled.extend(eps)
-        speed_samples += press_speed_rows(rows, eps)
+        displacement_samples += press_displacement_rows(rows, eps)
         move_tech = np.array([t or "" for t in rows.tech])
         timed = np.isfinite(rows.gap)
         drags = drag_counts(rows, ev.WIDTHS[key])
@@ -533,7 +535,7 @@ def main() -> None:
         print(key, "episodes", len(eps), flush=True)
     report["pooled"] = pattern_tables(pooled, rng)
     report["pooled"]["dragRate"] = {**drag_total, "rate": drag_total["dragged"] / drag_total["opens"]}
-    report["pooled"]["pressSpeed"] = press_speed(speed_samples)
+    report["pooled"]["pressDisplacement"] = press_displacement(displacement_samples)
     # Thirds of all traced games, not only of games with a stuck episode.
     ends = np.array(sorted(all_games))
     cuts = [ends[int(len(ends) * i / THIRDS)] for i in range(1, THIRDS)]

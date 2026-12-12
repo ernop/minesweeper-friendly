@@ -7,10 +7,10 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   1-2, 1-2-1) are found about `90%` of the time, multi-clue shapes `82%`,
   the mine count `75%`; the `1,350` misses cost `451` games (`9.1%` of
   losses, the 1-1 alone `162`); releases at the edge facing the proven
-  square run `3.4x` the player's normal spread, `46` guesses were slips
-  during the click (pressed on the proven square, released on the guess;
-  `7` lost games), and guesses near the pattern are as fast as finds
-  (possible misreads, untested); per-pattern time factors against same-action counting
+  square run `3.4x` the player's normal spread, `46` guesses were drags
+  off the proven square (pressed on it, released on the guess: a slip or
+  a change of mind; `7` lost games), and guesses near the pattern are as
+  fast as finds (possible misreads, untested); per-pattern time factors against same-action counting
   moves; no overall learning detected over 11 weeks; naming the pattern
   trims held-out timing error slightly. Script:
   `analysis/mentation_eval/patterns.py`.

@@ -6774,7 +6774,7 @@
    "dragged": 2353,
    "rate": 0.038861729536896344
   },
-  "pressSpeed": {
+  "pressDisplacement": {
    "finds": 14688,
    "leadMs": 100,
    "groups": {

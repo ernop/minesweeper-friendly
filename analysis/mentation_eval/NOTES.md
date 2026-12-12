@@ -154,10 +154,10 @@ when every square it opens is proven safe (its candidate `extra`, the
 squares it opens, equals its proven-safe neighbors), else as a guess.
 Each guessed open is also sorted by where its press began (`pressXY`): on
 the guessed square, or on a proven-safe square and released on the guess
-(a slip during the click), read against the player's rate of releasing
-proven-safe opens on another square than pressed; and how far the pointer
-moved in the 100 ms before each kind of guess's press, against a pattern
-find with the same gap and distance. It also fits `evaluate.py`'s timing model
+(a drag: a slip or a change of mind), with the player's overall rate of
+releasing proven-safe opens on another square as background; and the
+pointer's net displacement in the 100 ms before each kind of guess's
+press, against a pattern find with the same gap and distance. It also fits `evaluate.py`'s timing model
 with the move's technique class and action in place of its tier (factor
 against the counting move of the same action; held-out gain) and compares
 the first and last third of all traced games. Results:
