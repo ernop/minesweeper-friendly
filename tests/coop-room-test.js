@@ -739,6 +739,74 @@ assert.equal(pinkCreated.room.config.width, 9);
   mgr.leaveRoom(rm, pr.id);
 }
 
+// Merge by name: a player who rejoins under the same name resumes the
+// departed player (id, color when free, session counts, counts on the board in
+// play), through a join or an accepted invite; no merge while an active player
+// holds the name.
+{
+  const made = mgr.createRoom({ config: { width: 8, height: 2, mines: 2 }, hostName: 'Ana' });
+  const rm = made.room;
+  const ana = made.player;
+  const plant = () => {
+    rm.board.mines = new Array(16).fill(false);
+    rm.board.mines[2] = true;
+    rm.board.mines[11] = true;
+    rm.board.adjacent = Solver.adjacentMap(8, 2, rm.board.mines);
+    rm.board.minesPlaced = true;
+  };
+  plant();
+  const bo = mgr.joinRoom(rm.code, { name: 'Bo' }).player;
+  assert.equal(bo.color, PLAYER_COLORS[1]);
+  clock += 100;
+  assert.equal(mgr.applyReveal(rm, bo.id, 0, 0, 1).kind, 'patch'); // left opening: 4 safe squares
+  mgr.leaveRoom(rm, bo.id);
+  assert.equal(mgr.publicDepartedPlayers(rm).length, 1);
+
+  const back = mgr.joinRoom(rm.code, { name: ' Bo ' }).player;
+  assert.equal(back.id, bo.id, 'the same name resumes the departed player');
+  assert.equal(back.color, PLAYER_COLORS[1]);
+  assert.deepEqual([back.gameStats.openedSafe, back.gameStats.clicks], [4, 1], 'counts on the board in play return');
+  assert.deepEqual(mgr.publicDepartedPlayers(rm), [], 'no separate (left) row for the current game');
+  assert.deepEqual(mgr.publicSessionTotals(rm).filter((s) => s.name === 'Bo').map((s) => s.active), [true]);
+
+  clock += 1000;
+  for (const cell of [3, 5]) assert.equal(mgr.applyReveal(rm, ana.id, cell, rm.board.seq, 1).kind, 'patch');
+  const win = mgr.applyReveal(rm, ana.id, 10, rm.board.seq, 1);
+  assert.equal(win.finish.outcome, 'win');
+  assert.deepEqual(win.finish.summary.players.filter((p) => p.name === 'Bo').map((p) => [p.id, p.bv3, p.openedSafe]),
+    [[bo.id, 1, 4]], 'one row credits the left opening to the resumed player');
+
+  // Leave after the game; another player takes the free color; the rejoin keeps
+  // the session counts with a new color.
+  mgr.leaveRoom(rm, bo.id);
+  assert.equal(mgr.newBoard(rm, ana.id, 1).kind, 'new-board');
+  const cy = mgr.joinRoom(rm.code, { name: 'Cy' }).player;
+  assert.equal(cy.color, PLAYER_COLORS[1]);
+  const again = mgr.joinRoom(rm.code, { name: 'Bo' }).player;
+  assert.equal(again.id, bo.id);
+  assert.equal(again.color, PLAYER_COLORS[2], 'a color taken meanwhile is not reused');
+  assert.deepEqual([again.gameStats.openedSafe, again.sessionStats.wins, again.sessionStats.gamesPlayed], [0, 1, 1]);
+  const boTotals = mgr.publicSessionTotals(rm).filter((s) => s.name === 'Bo');
+  assert.deepEqual(boTotals.map((s) => [s.id, s.active, s.wins, s.color]), [[bo.id, true, 1, PLAYER_COLORS[2]]]);
+
+  // An active holder of the name blocks the merge.
+  const twin = mgr.joinRoom(rm.code, { name: 'Bo' }).player;
+  assert.notEqual(twin.id, bo.id);
+  assert.equal(mgr.publicSessionTotals(rm).filter((s) => s.name === 'Bo').length, 2);
+  mgr.leaveRoom(rm, twin.id);
+
+  // An accepted invite resumes the departed player too.
+  mgr.leaveRoom(rm, bo.id);
+  const watcher = mgr.observeRoom(rm.code, { name: 'Bo' }).observer;
+  assert.equal(mgr.inviteObserver(rm, ana.id, watcher.id).ok, true);
+  const accepted = mgr.acceptInvite(rm, watcher.id);
+  assert.equal(accepted.player.id, bo.id);
+  assert.equal(accepted.player.sessionStats.wins, 1);
+  assert.equal(mgr.publicSessionTotals(rm).filter((s) => s.name === 'Bo').length, 1);
+
+  for (const p of [...rm.players]) mgr.leaveRoom(rm, p.id);
+}
+
 // Host migration and TTL pruning
 const leaveHost = mgr.leaveRoom(room, p1.id);
 assert.equal(leaveHost.hostChanged, true);

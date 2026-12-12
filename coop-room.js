@@ -252,6 +252,44 @@ function registerSessionPlayer(room, player) {
   });
 }
 
+// Seats a joining player. Merge by name: a player who joins under the name of
+// a player who left this room resumes that player's id, color (when free),
+// session counts, and counts on the board still in play, so a dropped
+// connection does not split one person into two rows. No merge while an
+// active player holds the name; among several departed holders, the earliest
+// to join is resumed.
+function seatPlayer(room, name, newId, nowMs) {
+  const holder = room.players.some((p) => p.name === name) ? undefined
+    : [...room.sessionPlayers.values()].find((entry) => !entry.active && entry.name === name);
+  let player;
+  if (holder === undefined) {
+    player = {
+      id: newId(),
+      name,
+      color: pickPlayerColor(room),
+      joinedAt: nowMs,
+      gameStats: emptyGameStats(),
+      sessionStats: emptySessionStats(),
+    };
+  } else {
+    const onBoard = room.board.departedParticipants.get(holder.id);
+    room.board.departedParticipants.delete(holder.id);
+    player = {
+      id: holder.id,
+      name,
+      color: room.players.some((p) => p.color === holder.color) ? pickPlayerColor(room) : holder.color,
+      joinedAt: nowMs,
+      gameStats: onBoard === undefined ? emptyGameStats() : { ...onBoard.gameStats },
+      sessionStats: holder.sessionStats,
+    };
+  }
+  if (room.players.length === 0) room.hostId = player.id;
+  room.emptySince = null;
+  room.players.push(player);
+  registerSessionPlayer(room, player);
+  return player;
+}
+
 // Attaches each zero component and each isolated number (matching Pregen.board3BV)
 // to the player who revealed its earliest cell on the board. Never call while a
 // game is still playing, because zero-opening borders leak unrevealed numbers.
@@ -938,18 +976,7 @@ class CoopRoomManager {
       return { ok: false, code: 'room_full', message: `Room ${room.code} already has ${MAX_PLAYERS} players.` };
     }
     room.observers.splice(idx, 1);
-    const player = {
-      id: observer.id,
-      name: observer.name,
-      color: pickPlayerColor(room),
-      joinedAt: this.now(),
-      gameStats: emptyGameStats(),
-      sessionStats: emptySessionStats(),
-    };
-    if (room.players.length === 0) room.hostId = player.id;
-    room.emptySince = null;
-    room.players.push(player);
-    registerSessionPlayer(room, player);
+    const player = seatPlayer(room, observer.name, () => observer.id, this.now());
     return { ok: true, room, player };
   }
 
@@ -981,18 +1008,7 @@ class CoopRoomManager {
     }
     const fallbackNum = room.nextPlayerSeq + 1;
     room.nextPlayerSeq++;
-    const player = {
-      id: this._newPlayerId(),
-      name: sanitizePlayerName(name, fallbackNum),
-      color: pickPlayerColor(room),
-      joinedAt: this.now(),
-      gameStats: emptyGameStats(),
-      sessionStats: emptySessionStats(),
-    };
-    if (room.players.length === 0) room.hostId = player.id;
-    room.emptySince = null;
-    room.players.push(player);
-    registerSessionPlayer(room, player);
+    const player = seatPlayer(room, sanitizePlayerName(name, fallbackNum), () => this._newPlayerId(), this.now());
     return { ok: true, room, player };
   }
 

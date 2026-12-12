@@ -131,7 +131,11 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   or hit mines on anything but a loss; room Guardian Angel toggles live solely on server room
   state without mutating `settings.guardianAngel`. `computePlayer3BV` in `coop-room.js` credits each zero component (by earliest `revealedSeq`) and each isolated safe number only in `finishBoard` (so hidden zeros never leak mid-game), populates `summary.players` with per-player `bv3`/`bvs`/`efficiency`, accumulates per-player totals (preserving departed contributors) in `room.sessionPlayers` -> `sessionTotals` and the room's wins, losses, and summed game time in `room.sessionTeam` (every finished game; `room.history` keeps the last `MAX_HISTORY` = 200, so the `Session total` footer and `Open games` counts read `sessionTeam`), and `game/coop.js` renders live `Current game`, post-game per-player + `Session total`, and clickable `Room session` inspection (`coopInspectedGameNumber`). Verified by
   `tests/coop-room-test.js`, `tests/coop-server-test.js`, and
-  `tests/coop-browser-check.js`. `coop-server.js` and `coop-room.js` are not
+  `tests/coop-browser-check.js`. `seatPlayer` (used by `joinRoom` and
+  `acceptInvite`) merges by name: an inactive `room.sessionPlayers` entry with
+  the joining name hands over its id, `sessionStats` object, color when free,
+  and its `board.departedParticipants` counts (removed from that map); the
+  earliest such entry wins when several share the name. `coop-server.js` and `coop-room.js` are not
   part of the static deploy: a change to them reaches players only after
   `minesweeper-friendly-coop.service` (tpbeta) and `minesweeper-friendly.service`
   (PC) restart on the new code. The page and the server name one
