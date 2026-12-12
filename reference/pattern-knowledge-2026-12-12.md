@@ -44,7 +44,8 @@ version fixes them.
 
 The 1-3-1 corner was alone only 12 times (all found); the 1-2-2-1 edge
 never was. For comparison, the median press-to-press time of an ordinary
-counting reveal is 0.37–0.39 s and of a multi-square chord 0.21–0.22 s.
+counting reveal is 0.37–0.39 s and of a multi-square chord 0.21–0.22 s
+across the three sizes (`referenceMedianGapMs` in the aggregates).
 
 Whenever a pattern was on offer, alone or with others:
 
@@ -157,7 +158,8 @@ tested, and it needs more games before it is taken as a trend.
   another way.
 - A position with a ready chord resting on a wrong flag is not stuck, so
   no episode starts there (such a chord is on offer at 1.4–1.6% of
-  positions); chords that become ready during an episode are scored by
+  positions, per `wrong-flag-chords.js` in
+  [model-calibration-2026-12-10.md](model-calibration-2026-12-10.md)); chords that become ready during an episode are scored by
   whether every square they open is proven safe.
 
 ## Hypotheses to test next
@@ -169,8 +171,9 @@ tested, and it needs more games before it is taken as a trend.
   the player's own missed 1-1 and 1-2 positions (`problems.html` takes
   real-game positions) should raise their find rate without slowing finds.
 - Multi-clue and mine-count positions have the lowest find rates, but
-  they are rarer; their share of lost games (78 of 451) is smaller than
-  the 1-1's (162).
+  they are rarer: when each was the only pattern on offer, their misses
+  lost 78 games together against the 1-1's 162 (of 451 over all stuck
+  positions).
 - **Mentation model:** the pattern class (not only the proof tier) belongs
   in the press-to-press timing model; small held-out gain on Intermediate
   and Expert.

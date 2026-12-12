@@ -4,6 +4,10 @@
    "games": 2132,
    "moves": 108590,
    "lostGames": 1305,
+   "referenceMedianGapMs": {
+    "reveal-counting-noflag": 371.0,
+    "chord-multi": 222.0
+   },
    "mineOnly": 139,
    "left": 16,
    "patterns": {
@@ -1207,6 +1211,10 @@
    "games": 3522,
    "moves": 230684,
    "lostGames": 3216,
+   "referenceMedianGapMs": {
+    "reveal-counting-noflag": 392.0,
+    "chord-multi": 223.0
+   },
    "mineOnly": 511,
    "left": 31,
    "patterns": {
@@ -2448,6 +2456,10 @@
    "games": 1134,
    "moves": 18779,
    "lostGames": 410,
+   "referenceMedianGapMs": {
+    "reveal-counting-noflag": 381.0,
+    "chord-multi": 212.0
+   },
    "mineOnly": 34,
    "left": 3,
    "patterns": {

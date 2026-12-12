@@ -400,7 +400,12 @@ def main() -> None:
         lost = {r["endedAt"] for r in history[key] if r["outcome"] == "loss"} & games
         eps, mine_only = episodes(rows, lost, release_spread(rows, ev.WIDTHS[key]))
         pooled.extend(eps)
+        move_tech = np.array([t or "" for t in rows.tech])
+        timed = np.isfinite(rows.gap)
         report["sizes"][key] = {"games": len(games), "moves": int(len(rows.k)), "lostGames": len(lost),
+                                # Press-to-press medians of the counting moves the find times are read against.
+                                "referenceMedianGapMs": {t: float(np.median(rows.gap[timed & (move_tech == t)]))
+                                                         for t in ("reveal-counting-noflag", "chord-multi")},
                                 "mineOnly": mine_only, "left": int(sum(e["result"] == LEFT for e in eps)),
                                 "patterns": pattern_tables(eps, rng),
                                 # Its own generator: the timing intervals do not move when episode code changes.
