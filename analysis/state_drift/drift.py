@@ -12,6 +12,9 @@ its local UTC offset (2026-09-26 on). Per-game outcomes:
   share of the time in stalls, mean chunk length, detour rate;
 - games with a trace: next-move top-1 rate and think-time residual (log
   press gap minus the timing model's prediction for that move);
+- games with a decided stuck episode (analysis/mentation_eval/patterns.py:
+  no counting reveal or ready chord, but a harder pattern proves a safe
+  square): the share of those episodes in which the player found a pattern;
 - all games: loss, misclicks per 100 board-changing clicks, no-op share.
 Model residuals are cross-fitted: each of CROSS_FOLDS time-ordered blocks is
 predicted by a model fit on the other blocks, so no game is scored by a model
@@ -29,6 +32,11 @@ Analyses:
   rolling-origin solve-time prediction over the board model: the clock and
   session (time-of-day band, minutes and games into the session, previous
   result), or how the same day's earlier wins ran.
+- ``patternDays``: whether stuck-episode find rates differ between play days
+  more than chance, pooling each day's episodes (per-game shares rest on a
+  few episodes, which hides a day state from ``carryover``): the spread of
+  day rates around each size's rate, against games shuffled between days of
+  the same size (PERMUTATIONS draws).
 - ``withinGame``: next-move top-1, think time, and no-op clicks before a
   move by how far into the game it is, and in the moves before the final
   move, each game against itself.
@@ -49,6 +57,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "solve_time"))
 sys.path.insert(0, str(HERE.parent / "mentation_eval"))
 import evaluate as ev  # noqa: E402
+import patterns as pt  # noqa: E402
 import solve_time as st  # noqa: E402
 
 KEYS = st.KEYS
@@ -76,6 +85,7 @@ MIN_TAG_GAMES = 100
 BOOTSTRAP = 2000
 BOOTSTRAP_SEED = 20261210
 STATE_TAGS_OUT = "drift-state-tags.json"
+PERMUTATIONS = 2000
 
 OUTCOMES = (
     # name, unit, log scale (effects reported as percent)
@@ -88,8 +98,9 @@ OUTCOMES = (
     ("loss", "pct points", False),
     ("misclicks", "per 100 clicks", False),
     ("no-op share", "pct points", False),
+    ("pattern found", "pct points", False),
 )
-PERCENT_POINTS = {"stall share", "detour rate", "next-move top-1", "loss", "no-op share"}
+PERCENT_POINTS = {"stall share", "detour rate", "next-move top-1", "loss", "no-op share", "pattern found"}
 
 
 def band(value: float, bands) -> str:
@@ -217,9 +228,17 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
         style[(s["key"], s["endedAt"])] = s
     per_win = {k: board_residuals(boards[k]) for k in KEYS}
     rows_by_key = ev.load(data_dir)
-    per_move, moves = {}, {}
+    per_move, moves, found_share = {}, {}, {}
     for k in KEYS:
-        per_move[k], moves[k] = move_residuals(rows_by_key[k])
+        rows = rows_by_key[k]
+        per_move[k], moves[k] = move_residuals(rows)
+        lost = {r["endedAt"] for r in history[k] if r["outcome"] == "loss"}
+        eps, _ = pt.episodes(rows, lost, pt.release_spread(rows, ev.WIDTHS[k]))
+        tally: dict[int, list[int]] = {}
+        for e in eps:
+            if e["result"] != pt.LEFT:
+                tally.setdefault(e["game"], []).append(e["result"] == pt.FOUND)
+        found_share[k] = {game: (int(np.sum(v)), len(v)) for game, v in tally.items()}
         del rows_by_key[k]
     games = []
     for key in KEYS:
@@ -251,6 +270,9 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
                     g["y"]["detour rate"] = sw["detourMoves"] / sw["moves"]
             if r["endedAt"] in per_move[key]:
                 g["y"].update(per_move[key][r["endedAt"]])
+            if r["endedAt"] in found_share[key]:
+                g["patternEpisodes"] = found_share[key][r["endedAt"]]
+                g["y"]["pattern found"] = g["patternEpisodes"][0] / g["patternEpisodes"][1]
             games.append(g)
     games.sort(key=lambda g: g["endedAt"])
     outcome_of = {(k, r["endedAt"]): r["outcome"] for k in KEYS for r in history[k]}
@@ -328,6 +350,39 @@ def effects(games: list[dict], rng: np.random.Generator, tag_columns: list[tuple
                         for j, n in enumerate(names) if n != "intercept" and not n.startswith("size ")},
         }
     return out
+
+
+def pattern_days(games: list[dict], rng: np.random.Generator) -> dict:
+    """Spread of play days' stuck-episode find rates beyond chance: the
+    episode-weighted variance of each day-and-size rate around that size's
+    rate, against the same with games shuffled between days within a size."""
+    sub = [g for g in games if "patternEpisodes" in g]
+    key = np.array([g["key"] for g in sub])
+    day = np.array([g["day"] for g in sub])
+    found = np.array([g["patternEpisodes"][0] for g in sub], dtype=float)
+    decided = np.array([g["patternEpisodes"][1] for g in sub], dtype=float)
+    cells = {k: np.unique(day[key == k], return_inverse=True)[1] for k in KEYS}
+
+    def spread(day_index: dict[str, np.ndarray]) -> float:
+        num = den = 0.0
+        for k in KEYS:
+            m = key == k
+            rate = found[m].sum() / decided[m].sum()
+            f = np.bincount(day_index[k], weights=found[m])
+            d = np.bincount(day_index[k], weights=decided[m])
+            num += float(np.sum(d * (f / d - rate) ** 2))
+            den += float(d.sum())
+        return num / den
+
+    observed = spread(cells)
+    null = np.array([spread({k: rng.permutation(cells[k]) for k in KEYS}) for _ in range(PERMUTATIONS)])
+    excess = observed - float(null.mean())
+    return {"games": len(sub), "days": len(np.unique(day)), "episodes": int(decided.sum()),
+            "observedVariance": observed, "nullVarianceMean": float(null.mean()),
+            "nullVariance95": [float(q) for q in np.quantile(null, [0.025, 0.975])],
+            "p": float((1 + np.sum(null >= observed)) / (1 + PERMUTATIONS)),
+            # A day-level spread beyond chance, as a standard deviation in percentage points; 0 when none.
+            "dayStdPctPoints": 100 * float(np.sqrt(max(excess, 0.0)))}
 
 
 def carryover(games: list[dict], rng: np.random.Generator) -> dict:
@@ -513,6 +568,7 @@ def main() -> None:
                  "outcomeGames": {o: sum(o in g["y"] for g in games) for o, _, _ in OUTCOMES}},
         "effects": effects(games, rng),
         "carryover": carryover(games, rng),
+        "patternDays": pattern_days(games, np.random.default_rng(BOOTSTRAP_SEED)),
         "heldOutState": held_out_state(data_dir, games, rng),
         "withinGame": within_game(moves, outcome_of, rng),
     }

@@ -41,6 +41,9 @@ It reads the git-ignored data folder of
        - think-time residual: mean log press gap minus the timing model's
          prediction for each move.
        - Both need at least 10 scored moves.
+       - pattern found: the share of the game's decided stuck episodes
+         (`analysis/mentation_eval/patterns.py`) in which the player found
+         a pattern; games with at least one.
      - *All games:*
        - loss.
        - misclicks per 100 board-changing clicks.
@@ -56,6 +59,13 @@ It reads the git-ignored data folder of
      - `carryover`: correlation of each game's size-centred outcome with the
        mean of the same day's earlier games (at least 3), against the
        previous play day's mean.
+     - `patternDays`: whether stuck-episode find rates differ between play
+       days more than chance. Each day's episodes are pooled (a per-game
+       share rests on about 5 episodes, too noisy for `carryover` to show
+       a small day state), the episode-weighted spread of day rates around
+       each size's rate is compared with 2,000 shuffles of games between
+       days of the same size, and the excess is given as a day-to-day
+       standard deviation.
      - `heldOutState`: rolling-origin solve-time prediction (as in
        solve_time), the board model against two additions known when a
        game starts:

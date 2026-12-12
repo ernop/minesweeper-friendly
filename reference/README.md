@@ -10,7 +10,9 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   square run `3.4x` the player's normal spread, `46` guesses were drags
   off the proven square (pressed on it, released on the guess: a slip or
   a change of mind; `7` lost games), and guesses near the pattern are as
-  fast as finds (possible misreads, untested); per-pattern time factors against same-action counting
+  fast as finds (possible misreads, untested); finding patterns shows no
+  day-level state, unlike pace, and no warm-up, fatigue, or tilt effect
+  was detected; per-pattern time factors against same-action counting
   moves; no overall learning detected over 11 weeks; naming the pattern
   trims held-out timing error slightly. Script:
   `analysis/mentation_eval/patterns.py`.
@@ -40,6 +42,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   beyond the board position as a live loss cue; clock and
   session facts worsen held-out solve-time prediction, today's form adds at
   most `+0.026` R². Harness: `analysis/state_drift/`.
+  A 2026-12-12 rerun adds pattern finding as an outcome (no day state;
+  `reference/pattern-knowledge-2026-12-12.md` section 5).
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted
