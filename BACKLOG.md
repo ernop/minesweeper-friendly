@@ -66,6 +66,18 @@ discovered bug or gap awaiting action.
 
 ## Play modes, solver, generators, and replay
 
+- **creator (top priority for research)** — **Replay that looks exactly like
+  the real game:** scrubbing the replay slider plays the game back on a board
+  that looks and behaves like live play, with the moves and the recorded mouse
+  movements both driven by the slider. Ernest dislikes how the current replay
+  view and its analysis symbols diverge from the real game's look. Later
+  goals built on it: characterize what is going on in the player's mind
+  (which patterns they know, how well they know them) and, after that, how
+  they are feeling. Implemented today: an action-stepped replay on the main
+  board with solver/choice overlays and a separate mouse-path canvas
+  ([docs/product/replay.md](docs/product/replay.md)). First step: compare
+  the live game and the replay at the same moments, list every visual
+  difference, and bring Ernest a concrete proposal before building.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new
@@ -179,6 +191,11 @@ discovered bug or gap awaiting action.
 
 ## Lifelong self-measurement and longitudinal research
 
+- **creator (low priority)** — **Health-state tags:** Ernest allows comparing
+  games by his self-reported health-related player-state tags, with results
+  reported only in chat and nothing written to this public repo (no tag
+  names, no aggregates). Low value for now: he does not keep these tags up
+  consistently.
 - **creator** — **Nothing lost:** archive folder import (rebuild DB on a new
   machine), record restarted/abandoned attempts with partial traces and end
   reason, full-rate Pointer Events capture (coalesced samples, paint times,
