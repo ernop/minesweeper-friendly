@@ -137,8 +137,12 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   and its `board.departedParticipants` counts (removed from that map); the
   earliest such entry wins when several share the name. `coop-server.js` and `coop-room.js` are not
   part of the static deploy: a change to them reaches players only after
-  `minesweeper-friendly-coop.service` (tpbeta) and `minesweeper-friendly.service`
-  (PC) restart on the new code. The page and the server name one
+  `systemctl --user restart minesweeper-friendly.service` (PC; it serves this
+  checkout) and `~/proj/fuseki4_ai/scripts/install_minesweeper_coop.sh`
+  (tpbeta; copies the committed backend to root-owned `/srv/minesweeper-coop/`,
+  restarts `minesweeper-friendly-coop.service`, and health-checks it; a plain
+  restart there reloads the old copy). Both servers' `/api/coop/info` report
+  `protocol` once updated. The page and the server name one
   `COOP_PROTOCOL_VERSION` (`game/coop.js`, `coop-server.js`; equal by
   `tests/coop-server-test.js`); raise it with any message change a page loaded
   earlier would mishandle. `/api/coop/info` reports it and the page sends it
