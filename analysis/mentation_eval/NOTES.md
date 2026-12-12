@@ -143,12 +143,14 @@ snapshot `calibration-2026-12-10.json`.
 `patterns.py` asks which patterns the player knows. It finds *stuck*
 positions (no counting reveal or ready chord, but a harder pattern proves a
 safe square) and scores, per pattern, how often the player plays a square
-the pattern proves before guessing, how fast, and where the guesses made
-instead went (an aim slip at the edge facing a proven square, near the
-pattern, or elsewhere, from `actionXY`). It also fits `evaluate.py`'s
-timing model with the move's technique class in place of its tier (time
-factor per pattern; held-out gain) and compares the first and last third
-of games. Results:
+the pattern proves before guessing, how fast, and what happened instead
+(a release at the edge facing a proven square, compared with the player's
+own release spread on correct opens; a guess near the pattern or
+elsewhere; a chord on an unproven flag; an opened proven mine; all from
+`actionXY` and the candidates). It also fits `evaluate.py`'s timing model
+with the move's technique class and action in place of its tier (factor
+against the counting move of the same action; held-out gain) and compares
+the first and last third of all traced games. Results:
 [reference/pattern-knowledge-2026-12-12.md](../../reference/pattern-knowledge-2026-12-12.md);
 snapshot `patterns-2026-12-12.json`.
 
