@@ -171,7 +171,7 @@ stuck position -0.5 points [-1.6, +0.5]; 1-1 -1.0 [-2.6, +0.7]; 1-2 -12.1
 1-2 decline (101 and 84 episodes) is exploratory: five patterns were
 tested, and it needs more games before it is taken as a trend.
 
-## 5. Does finding patterns follow the day's state?
+## 5. Is finding patterns tied to the day?
 
 The [state-drift study](state-drift-2026-12-10.md) found that pace and
 style follow a day-level state (a slow day stays slow) while losses and
@@ -187,10 +187,11 @@ pattern (3,764 games with one, 64 play days;
   think time shows 0.27 [+0.20, +0.35] and next-move
   predictability 0.21 [+0.08, +0.35].
 - **Days do not differ detectably.** Pooling each day's stuck positions
-  (18,884 in all), the spread of day find rates is within what
-  shuffling games between days of the same size gives (p = 0.18); the
-  excess amounts to a day-to-day standard deviation of 0.9 points
-  around the 92% mean.
+  (18,884 in all), the spread of day find rates around each size's rate
+  is within what shuffling games between days of the same size gives
+  (p = 0.18). The square root of the excess over the shuffled spread is
+  0.9 points, a summary of the excess, not an estimate of how much a day
+  state moves the find rate. (Games average a 92% find share.)
 - **No warm-up, fatigue, tilt, or time-of-day effect detected.** Against the 5–30
   minute stretch of a session: first 5 minutes -0.3 points [-2.2, +1.6],
   60–120 minutes +1.9 points [-0.9, +4.4], past 120 minutes
@@ -199,10 +200,12 @@ pattern (3,764 games with one, 64 play days;
   under 30 minutes run +2.4 points [+0.5, +4.2] against 30–120
   minute sessions; it is one of 13 effects tested, so it is exploratory.
 
-Reading: in these data, finding patterns behaves like losses and
-misclicks, a per-game event, not like pace and style, a day-level state.
-Past 120 minutes the interval is wide (185 games), so long-session
-fatigue is not ruled out.
+Reading: no day-level association of finding patterns was detected, as
+for losses and misclicks and unlike pace and style. That is not proof of
+absence: a small day state could hide in these tests, whose sensitivity
+was not computed, and they cannot separate an internal state from
+day-to-day differences in the boards. Past 120 minutes the interval is
+wide (185 games), so long-session fatigue is not ruled out.
 
 ## Limits
 

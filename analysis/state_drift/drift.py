@@ -381,8 +381,9 @@ def pattern_days(games: list[dict], rng: np.random.Generator) -> dict:
             "observedVariance": observed, "nullVarianceMean": float(null.mean()),
             "nullVariance95": [float(q) for q in np.quantile(null, [0.025, 0.975])],
             "p": float((1 + np.sum(null >= observed)) / (1 + PERMUTATIONS)),
-            # A day-level spread beyond chance, as a standard deviation in percentage points; 0 when none.
-            "dayStdPctPoints": 100 * float(np.sqrt(max(excess, 0.0)))}
+            # Square root of the observed minus the mean shuffled spread, in percentage points (0 when
+            # not above it): a summary of the excess, not an estimate of a day state's standard deviation.
+            "excessSpreadPctPoints": 100 * float(np.sqrt(max(excess, 0.0)))}
 
 
 def carryover(games: list[dict], rng: np.random.Generator) -> dict:

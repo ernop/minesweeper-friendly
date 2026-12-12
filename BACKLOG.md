@@ -80,9 +80,9 @@ discovered bug or gap awaiting action.
   square (pressed on it, released on the guess: a slip or a change of
   mind) are few: 46 guesses, 7 lost games. Whether the pointer stops short
   of the chosen square (the other 203 edge guesses) and whether the near
-  guesses are fast misreads stay open. Finding patterns shows no
-  day-level state (unlike pace): no carry-over within a day and no
-  warm-up, fatigue, or tilt effect detected (report section 5).
+  guesses are fast misreads stay open. No day-level association of
+  finding patterns was detected (unlike pace), nor a warm-up, fatigue, or
+  tilt effect (report section 5; not proof of absence).
   Open: whether to show per-pattern find rates on the Training page and to
   turn the misread positions into `problems.html` drills (needs Ernest's
   decision); and whether to put the pattern class in the timing model

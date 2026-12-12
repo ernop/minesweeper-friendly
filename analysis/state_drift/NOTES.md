@@ -64,8 +64,11 @@ It reads the git-ignored data folder of
        share rests on about 5 episodes, too noisy for `carryover` to show
        a small day state), the episode-weighted spread of day rates around
        each size's rate is compared with 2,000 shuffles of games between
-       days of the same size, and the excess is given as a day-to-day
-       standard deviation.
+       days of the same size. The excess (observed minus mean shuffled
+       spread) is given as its square root, a summary rather than an
+       estimate of a day state's size. The test finds day association; it
+       does not separate an internal state from day-to-day differences in
+       the boards, and a test that finds nothing does not show absence.
      - `heldOutState`: rolling-origin solve-time prediction (as in
        solve_time), the board model against two additions known when a
        game starts:
