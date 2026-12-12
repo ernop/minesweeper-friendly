@@ -11,13 +11,13 @@
      "episodes": 4874,
      "decided": 4858,
      "games": 1121,
-     "found": 4476,
-     "foundRate": 0.9213668176204199,
+     "found": 4479,
+     "foundRate": 0.9219843557019349,
      "foundRate95": [
-      0.9126169837068661,
-      0.9293123628192459
+      0.9135878569832032,
+      0.9296305107341516
      ],
-     "guessed": 353,
+     "guessed": 350,
      "openedMine": 29,
      "lostOnGuess": 88,
      "lostOnOpenedMine": 29,
@@ -25,44 +25,48 @@
       "edge": {
        "guesses": 81,
        "lost": 18,
-       "onOwnFlag": 3
+       "onOwnFlag": 3,
+       "medianTimeMs": 342.0
       },
       "near": {
        "guesses": 214,
        "lost": 59,
-       "onOwnFlag": 4
+       "onOwnFlag": 4,
+       "medianTimeMs": 342.0
       },
       "elsewhere": {
        "guesses": 46,
        "lost": 7,
-       "onOwnFlag": 1
+       "onOwnFlag": 1,
+       "medianTimeMs": 611.5
       },
       "chord": {
-       "guesses": 12,
+       "guesses": 9,
        "lost": 4,
-       "onOwnFlag": 10
+       "onOwnFlag": 9,
+       "medianTimeMs": 931.0
       }
      },
      "edgeExpected": 22.709936287145567,
      "findTimeMs": {
-      "n": 4476,
+      "n": 4479,
       "median": 342.0,
       "median95": [
        324.0,
        352.0
       ],
-      "p25": 212.75,
+      "p25": 213.0,
       "p75": 622.0
      },
      "guessTimeMs": {
-      "n": 353,
+      "n": 350,
       "median": 362.0,
       "median95": [
        342.0,
        402.0
       ],
       "p25": 282.0,
-      "p75": 631.0
+      "p75": 623.5
      }
     },
     "alone": {
@@ -73,8 +77,8 @@
       "found": 2057,
       "foundRate": 0.9150355871886121,
       "foundRate95": [
-       0.9037322641143374,
-       0.9260523895822481
+       0.9037673571864885,
+       0.9256513721868315
       ],
       "guessed": 191,
       "openedMine": 0,
@@ -84,22 +88,26 @@
        "edge": {
         "guesses": 56,
         "lost": 10,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 297.0
        },
        "near": {
         "guesses": 119,
         "lost": 26,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 322.0
        },
        "elsewhere": {
         "guesses": 11,
         "lost": 3,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 422.0
        },
        "chord": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 5
+        "onOwnFlag": 5,
+        "medianTimeMs": 943.0
        }
       },
       "edgeExpected": 14.457127571616166,
@@ -131,8 +139,8 @@
       "found": 50,
       "foundRate": 0.8620689655172413,
       "foundRate95": [
-       0.7413633461047254,
-       0.9762043189368771
+       0.7288135593220338,
+       0.975015243902439
       ],
       "guessed": 8,
       "openedMine": 0,
@@ -142,22 +150,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2945.0
        },
        "near": {
         "guesses": 4,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 532.5
        },
        "elsewhere": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 522.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.3058217012791207,
@@ -176,7 +188,7 @@
        "median": 567.0,
        "median95": [
         453.0,
-        4235.73749999995
+        5142.0
        ],
        "p25": 425.0,
        "p75": 1540.25
@@ -189,8 +201,8 @@
       "found": 48,
       "foundRate": 0.8135593220338984,
       "foundRate95": [
-       0.7230769230769231,
-       0.9117776057791538
+       0.7030841884328358,
+       0.9130622188905546
       ],
       "guessed": 11,
       "openedMine": 0,
@@ -200,22 +212,26 @@
        "edge": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 377.0
        },
        "near": {
         "guesses": 9,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 322.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 1.2598609017071154,
@@ -223,8 +239,8 @@
        "n": 48,
        "median": 422.5,
        "median95": [
-        345.9,
-        542.0
+        342.0,
+        542.2374999999997
        ],
        "p25": 328.75,
        "p75": 628.5
@@ -251,8 +267,8 @@
       "found": 23,
       "foundRate": 0.7931034482758621,
       "foundRate95": [
-       0.6315302144249513,
-       0.9333870967741935
+       0.6086956521739131,
+       0.9310919540229884
       ],
       "guessed": 6,
       "openedMine": 0,
@@ -262,22 +278,26 @@
        "edge": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 373.0
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 610.0
        },
        "elsewhere": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2887.5
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.45586304168085207,
@@ -295,7 +315,7 @@
        "n": 6,
        "median": 710.5,
        "median95": [
-        192.0,
+        282.5,
         2887.5
        ],
        "p25": 432.25,
@@ -320,22 +340,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -347,8 +371,8 @@
       "found": 160,
       "foundRate": 0.837696335078534,
       "foundRate95": [
-       0.7751282051282051,
-       0.8942307692307693
+       0.7708138368983958,
+       0.8930861776552894
       ],
       "guessed": 28,
       "openedMine": 3,
@@ -358,22 +382,26 @@
        "edge": {
         "guesses": 4,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 487.5
        },
        "near": {
         "guesses": 17,
         "lost": 6,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 357.0
        },
        "elsewhere": {
         "guesses": 6,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1338.5
        },
        "chord": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 931.0
        }
       },
       "edgeExpected": 1.1456641213948737,
@@ -381,8 +409,8 @@
        "n": 160,
        "median": 543.5,
        "median95": [
-        501.0,
-        567.5
+        502.0,
+        567.0
        ],
        "p25": 372.0,
        "p75": 623.25
@@ -391,7 +419,7 @@
        "n": 28,
        "median": 487.5,
        "median95": [
-        362.0,
+        359.5,
         653.0
        ],
        "p25": 339.5,
@@ -405,8 +433,8 @@
       "found": 44,
       "foundRate": 0.7213114754098361,
       "foundRate95": [
-       0.6060499359795135,
-       0.8214285714285714
+       0.611859182349124,
+       0.8214484126984126
       ],
       "guessed": 13,
       "openedMine": 4,
@@ -416,22 +444,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1684.0
        },
        "near": {
         "guesses": 10,
         "lost": 2,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 1313.0
        },
        "elsewhere": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2583.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.7547784640824863,
@@ -439,8 +471,8 @@
        "n": 44,
        "median": 1201.5,
        "median95": [
-        1064.0,
-        1358.5624999999995
+        1063.4875,
+        1380.5
        ],
        "p25": 787.0,
        "p75": 1479.25
@@ -449,8 +481,8 @@
        "n": 13,
        "median": 1555.0,
        "median95": [
-        1002.0,
-        2205.0
+        1011.75,
+        2253.0
        ],
        "p25": 1012.0,
        "p75": 2174.0
@@ -460,9 +492,9 @@
     "offered": {
      "1-1": {
       "decided": 4001,
-      "playedIt": 0.8507873031742065,
-      "playedAnother": 0.0854786303424144,
-      "notFound": 0.06373406648337916
+      "playedIt": 0.8510372406898276,
+      "playedAnother": 0.08597850537365659,
+      "notFound": 0.06298425393651587
      },
      "1-2": {
       "decided": 1059,
@@ -484,9 +516,9 @@
      },
      "overlap chain": {
       "decided": 1778,
-      "playedIt": 0.0703037120359955,
-      "playedAnother": 0.8723284589426322,
-      "notFound": 0.05736782902137233
+      "playedIt": 0.07142857142857142,
+      "playedAnother": 0.8728908886389202,
+      "notFound": 0.05568053993250844
      },
      "1-3-1 corner": {
       "decided": 174,
@@ -515,8 +547,8 @@
       "found": 160,
       "foundRate": 0.837696335078534,
       "foundRate95": [
-       0.7765194567520709,
-       0.8958418715846995
+       0.7777467411545624,
+       0.8947368421052632
       ],
       "guessed": 28,
       "openedMine": 3,
@@ -526,22 +558,26 @@
        "edge": {
         "guesses": 4,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 487.5
        },
        "near": {
         "guesses": 17,
         "lost": 6,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 357.0
        },
        "elsewhere": {
         "guesses": 6,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1338.5
        },
        "chord": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 931.0
        }
       },
       "edgeExpected": 1.1456641213948737,
@@ -549,7 +585,7 @@
        "n": 160,
        "median": 543.5,
        "median95": [
-        501.0,
+        502.0,
         572.0
        ],
        "p25": 372.0,
@@ -559,8 +595,8 @@
        "n": 28,
        "median": 487.5,
        "median95": [
-        359.4375,
-        653.0
+        357.0,
+        657.2499999999998
        ],
        "p25": 339.5,
        "p75": 802.25
@@ -584,22 +620,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -627,8 +667,8 @@
       "found": 44,
       "foundRate": 0.7213114754098361,
       "foundRate95": [
-       0.5999253731343284,
-       0.8275862068965517
+       0.6196665285832642,
+       0.828176591981132
       ],
       "guessed": 13,
       "openedMine": 4,
@@ -638,22 +678,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1684.0
        },
        "near": {
         "guesses": 10,
         "lost": 2,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 1313.0
        },
        "elsewhere": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2583.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.7547784640824863,
@@ -662,7 +706,7 @@
        "median": 1201.5,
        "median95": [
         1023.0,
-        1382.5249999999996
+        1380.5375
        ],
        "p25": 787.0,
        "p75": 1479.25
@@ -671,8 +715,8 @@
        "n": 13,
        "median": 1555.0,
        "median95": [
-        1012.0,
-        2253.0
+        1011.75,
+        2174.0
        ],
        "p25": 1012.0,
        "p75": 2174.0
@@ -700,22 +744,26 @@
        "edge": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 373.0
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 610.0
        },
        "elsewhere": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2887.5
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.45586304168085207,
@@ -724,7 +772,7 @@
        "median": 701.0,
        "median95": [
         492.0,
-        1285.0
+        1332.0
        ],
        "p25": 492.0,
        "p75": 1238.0
@@ -733,7 +781,7 @@
        "n": 6,
        "median": 710.5,
        "median95": [
-        192.0,
+        282.5,
         4162.0
        ],
        "p25": 432.25,
@@ -747,8 +795,8 @@
       "found": 399,
       "foundRate": 0.9322429906542056,
       "foundRate95": [
-       0.9058275346631617,
-       0.9573094657621369
+       0.9043054892368859,
+       0.9601147124152444
       ],
       "guessed": 29,
       "openedMine": 0,
@@ -758,22 +806,26 @@
        "edge": {
         "guesses": 8,
         "lost": 2,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 410.5
        },
        "near": {
         "guesses": 14,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 352.0
        },
        "elsewhere": {
         "guesses": 6,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 432.5
        },
        "chord": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 624.0
        }
       },
       "edgeExpected": 1.6065852828169835,
@@ -781,8 +833,8 @@
        "n": 399,
        "median": 301.0,
        "median95": [
-        243.0,
-        327.5874999999999
+        251.0,
+        323.0
        ],
        "p25": 194.0,
        "p75": 462.5
@@ -791,8 +843,8 @@
        "n": 29,
        "median": 383.0,
        "median95": [
-        342.0,
-        553.7749999999993
+        341.7625,
+        584.0
        ],
        "p25": 312.0,
        "p75": 599.0
@@ -805,8 +857,8 @@
       "found": 1495,
       "foundRate": 0.905511811023622,
       "foundRate95": [
-       0.8929783943381591,
-       0.9182328501363477
+       0.8933647663686847,
+       0.9172890223836444
       ],
       "guessed": 156,
       "openedMine": 0,
@@ -816,22 +868,26 @@
        "edge": {
         "guesses": 45,
         "lost": 8,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 292.0
        },
        "near": {
         "guesses": 103,
         "lost": 22,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 302.0
        },
        "elsewhere": {
         "guesses": 4,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 322.5
        },
        "chord": {
         "guesses": 4,
         "lost": 0,
-        "onOwnFlag": 4
+        "onOwnFlag": 4,
+        "medianTimeMs": 954.5
        }
       },
       "edgeExpected": 12.266475365984144,
@@ -840,7 +896,7 @@
        "median": 249.0,
        "median95": [
         242.0,
-        259.0
+        253.0
        ],
        "p25": 211.0,
        "p75": 421.0
@@ -863,7 +919,7 @@
       "found": 19,
       "foundRate": 0.8636363636363636,
       "foundRate95": [
-       0.5714285714285714,
+       0.571031746031746,
        1.0
       ],
       "guessed": 3,
@@ -874,22 +930,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 522.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -930,8 +990,8 @@
      },
      "meanAbsLogErrorChange": -0.0030579698720697543,
      "meanAbsLogErrorChange95": [
-      -0.003697152629668403,
-      -0.0024078718711370646
+      -0.0037665361630486245,
+      -0.0024301615610363043
      ]
     },
     "baselines": {
@@ -944,200 +1004,200 @@
       "moves": 16,
       "timeFactor": 2.615544647518408,
       "timeFactor95": [
-       1.8687857954221496,
-       3.513721256516689
+       1.85336948181851,
+       3.599066258345182
       ]
      },
      "all-numbers|reveal": {
       "moves": 234,
       "timeFactor": 1.0683265133419226,
       "timeFactor95": [
-       1.000938606895606,
-       1.1496443865356933
+       1.003883976554443,
+       1.1382825906507534
       ]
      },
      "chord-single-other|chord": {
       "moves": 9800,
       "timeFactor": 1.0169228411758557,
       "timeFactor95": [
-       1.0088686478682216,
-       1.025421121778144
+       1.0079123264617125,
+       1.025648666970359
       ]
      },
      "chord-single-rim|chord": {
       "moves": 12282,
       "timeFactor": 0.9949519119019664,
       "timeFactor95": [
-       0.988857218963297,
-       1.0010320094927632
+       0.9895089837355009,
+       1.0027734109696325
       ]
      },
      "corner-1-3-1|flag": {
       "moves": 103,
       "timeFactor": 1.4178707087981868,
       "timeFactor95": [
-       1.3037863198077673,
-       1.5545737179773031
+       1.2693715858948533,
+       1.5614935188351389
       ]
      },
      "corner-1-3-1|reveal": {
       "moves": 71,
       "timeFactor": 1.283612598159327,
       "timeFactor95": [
-       1.1324002209868815,
-       1.4428297714473375
+       1.099137759631436,
+       1.4759886046505069
       ]
      },
      "flag-1-2-interior|flag": {
       "moves": 708,
       "timeFactor": 1.310056460581108,
       "timeFactor95": [
-       1.2679536740368078,
-       1.3458042588153234
+       1.277126828435759,
+       1.346647957114396
       ]
      },
      "flag-1-2-wall|flag": {
       "moves": 393,
       "timeFactor": 1.256703459120006,
       "timeFactor95": [
-       1.2006583865526879,
-       1.3135681936627672
+       1.2069000244241224,
+       1.3042873668961836
       ]
      },
      "flag-edge-1-2-1|flag": {
       "moves": 580,
       "timeFactor": 1.3024657472919123,
       "timeFactor95": [
-       1.2556219442042627,
-       1.350322106823485
+       1.2591142486826294,
+       1.3429636755257583
       ]
      },
      "flag-edge-1-2-2-1|flag": {
       "moves": 106,
       "timeFactor": 1.2832274658378213,
       "timeFactor95": [
-       1.1770699025376594,
-       1.3894739830826786
+       1.1810077949188589,
+       1.3844584277560292
       ]
      },
      "flag-exh-4-fresh|flag": {
       "moves": 148,
       "timeFactor": 1.0071697192022235,
       "timeFactor95": [
-       0.9597745858009782,
-       1.0570670462110472
+       0.9596125512619609,
+       1.064249223569868
       ]
      },
      "flag-exh-4-partial|flag": {
       "moves": 2755,
       "timeFactor": 1.0159027950299335,
       "timeFactor95": [
-       1.004934489087131,
-       1.0287460933457224
+       1.0035057698547376,
+       1.0292668081014986
       ]
      },
      "flag-exh-5plus|flag": {
       "moves": 601,
       "timeFactor": 1.0435838875431858,
       "timeFactor95": [
-       1.0151616420536538,
-       1.0760990489937217
+       1.0132045442157438,
+       1.0740397282934966
       ]
      },
      "mine-total|flag": {
       "moves": 2,
       "timeFactor": 1.1356213219613966,
       "timeFactor95": [
-       0.946473516487563,
-       1.3605564404077874
+       0.9474637233193708,
+       1.3596938650423063
       ]
      },
      "mine-total|reveal": {
       "moves": 76,
       "timeFactor": 1.3905288713851247,
       "timeFactor95": [
-       1.193128224373187,
-       1.627642221395425
+       1.147091105708027,
+       1.6977499438195018
       ]
      },
      "overlap-chain-flag|flag": {
       "moves": 266,
       "timeFactor": 0.9851470184215856,
       "timeFactor95": [
-       0.9423332394787814,
-       1.0288394660759244
+       0.9420450945257126,
+       1.0267239438111246
       ]
      },
      "overlap-chain-reveal|reveal": {
       "moves": 339,
       "timeFactor": 1.6939666530583768,
       "timeFactor95": [
-       1.5433986764818939,
-       1.8401540006152695
+       1.5535904874394855,
+       1.8302532942109306
       ]
      },
      "reveal-1-1-interior|reveal": {
       "moves": 2775,
       "timeFactor": 0.8669420430449061,
       "timeFactor95": [
-       0.8511399110723415,
-       0.8854381649686698
+       0.8473680799929342,
+       0.8883640294266436
       ]
      },
      "reveal-1-1-wall|reveal": {
       "moves": 3456,
       "timeFactor": 0.915524624470739,
       "timeFactor95": [
-       0.89789240396337,
-       0.9366259406415763
+       0.8969417366326908,
+       0.9384565508911712
       ]
      },
      "reveal-1-2-interior|reveal": {
       "moves": 294,
       "timeFactor": 1.145478416261815,
       "timeFactor95": [
-       1.038942075250101,
-       1.2945395571338376
+       1.057110516957521,
+       1.2531783221609474
       ]
      },
      "reveal-1-2-wall|reveal": {
       "moves": 46,
       "timeFactor": 1.0597326148881903,
       "timeFactor95": [
-       0.9146712330276946,
-       1.2471107956464609
+       0.9320169198508073,
+       1.270688185230766
       ]
      },
      "reveal-counting-after-flag|reveal": {
       "moves": 1879,
       "timeFactor": 0.8269604082521893,
       "timeFactor95": [
-       0.8041119678932958,
-       0.8525455218141008
+       0.8057043285024974,
+       0.8483508114043403
       ]
      },
      "reveal-edge-1-2-1|reveal": {
       "moves": 218,
       "timeFactor": 1.1724703597193777,
       "timeFactor95": [
-       1.0840762387312861,
-       1.2769854378915424
+       1.1020521554573335,
+       1.272670572762287
       ]
      },
      "unproven-guess|flag": {
       "moves": 1413,
       "timeFactor": 0.9203887287542086,
       "timeFactor95": [
-       0.9032884192619118,
-       0.9392852866613116
+       0.900419483266164,
+       0.9451992624101794
       ]
      },
      "unproven-guess|reveal": {
       "moves": 2995,
       "timeFactor": 0.9989806744312173,
       "timeFactor95": [
-       0.9608520890017231,
-       1.0471345517149655
+       0.9608589156942635,
+       1.0376554702977459
       ]
      }
     }
@@ -1154,13 +1214,13 @@
      "episodes": 12377,
      "decided": 12346,
      "games": 2137,
-     "found": 11477,
-     "foundRate": 0.9296128300664183,
+     "found": 11514,
+     "foundRate": 0.9326097521464441,
      "foundRate95": [
-      0.9240598993354497,
-      0.9348972106429135
+      0.9267897218773198,
+      0.9378146877205583
      ],
-     "guessed": 805,
+     "guessed": 768,
      "openedMine": 64,
      "lostOnGuess": 232,
      "lostOnOpenedMine": 64,
@@ -1168,44 +1228,48 @@
       "edge": {
        "guesses": 139,
        "lost": 43,
-       "onOwnFlag": 1
+       "onOwnFlag": 1,
+       "medianTimeMs": 361.0
       },
       "near": {
        "guesses": 394,
        "lost": 122,
-       "onOwnFlag": 11
+       "onOwnFlag": 11,
+       "medianTimeMs": 362.0
       },
       "elsewhere": {
        "guesses": 212,
        "lost": 53,
-       "onOwnFlag": 2
+       "onOwnFlag": 2,
+       "medianTimeMs": 1042.0
       },
       "chord": {
-       "guesses": 60,
+       "guesses": 23,
        "lost": 14,
-       "onOwnFlag": 27
+       "onOwnFlag": 23,
+       "medianTimeMs": 1157.0
       }
      },
      "edgeExpected": 38.23755835461992,
      "findTimeMs": {
-      "n": 11477,
-      "median": 382.0,
+      "n": 11514,
+      "median": 383.0,
       "median95": [
-       376.95,
+       381.0,
        393.0
       ],
       "p25": 221.0,
-      "p75": 702.0
+      "p75": 703.0
      },
      "guessTimeMs": {
-      "n": 805,
-      "median": 482.0,
+      "n": 768,
+      "median": 459.5,
       "median95": [
-       442.0,
-       531.0
+       424.0,
+       512.5125
       ],
-      "p25": 303.0,
-      "p75": 1028.0
+      "p25": 301.75,
+      "p75": 1001.25
      }
     },
     "alone": {
@@ -1216,8 +1280,8 @@
       "found": 4585,
       "foundRate": 0.9287016406724732,
       "foundRate95": [
-       0.9206844948955222,
-       0.9364623512635295
+       0.9203814167481381,
+       0.9364576226787825
       ],
       "guessed": 351,
       "openedMine": 1,
@@ -1227,22 +1291,26 @@
        "edge": {
         "guesses": 99,
         "lost": 33,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 313.0
        },
        "near": {
         "guesses": 188,
         "lost": 56,
-        "onOwnFlag": 3
+        "onOwnFlag": 3,
+        "medianTimeMs": 311.5
        },
        "elsewhere": {
         "guesses": 61,
         "lost": 16,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 915.0
        },
        "chord": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 3
+        "onOwnFlag": 3,
+        "medianTimeMs": 824.0
        }
       },
       "edgeExpected": 25.657359288293843,
@@ -1261,7 +1329,7 @@
        "median": 342.0,
        "median95": [
         313.0,
-        371.0
+        372.0
        ],
        "p25": 272.0,
        "p75": 568.5
@@ -1274,8 +1342,8 @@
       "found": 171,
       "foundRate": 0.890625,
       "foundRate95": [
-       0.8429300673148841,
-       0.9354838709677419
+       0.8404208107767847,
+       0.9343672014260249
       ],
       "guessed": 19,
       "openedMine": 2,
@@ -1285,22 +1353,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 9,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1066.0
        },
        "elsewhere": {
         "guesses": 10,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 853.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.40776299950086614,
@@ -1308,8 +1380,8 @@
        "n": 171,
        "median": 681.0,
        "median95": [
-        593.4875,
-        782.1874999999998
+        582.0,
+        782.0999999999999
        ],
        "p25": 327.5,
        "p75": 1118.0
@@ -1319,7 +1391,7 @@
        "median": 983.0,
        "median95": [
         694.0,
-        1398.0
+        1292.0
        ],
        "p25": 607.5,
        "p75": 1398.0
@@ -1332,8 +1404,8 @@
       "found": 117,
       "foundRate": 0.9435483870967742,
       "foundRate95": [
-       0.8974137931034483,
-       0.9790352504638219
+       0.897420634920635,
+       0.9802028732284993
       ],
       "guessed": 5,
       "openedMine": 2,
@@ -1343,22 +1415,26 @@
        "edge": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 522.0
        },
        "near": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 362.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.7759769811209959,
@@ -1366,7 +1442,7 @@
        "n": 117,
        "median": 361.0,
        "median95": [
-        331.0,
+        327.0,
         382.0
        ],
        "p25": 293.0,
@@ -1394,7 +1470,7 @@
       "found": 29,
       "foundRate": 0.90625,
       "foundRate95": [
-       0.7824879227053141,
+       0.7811631944444445,
        1.0
       ],
       "guessed": 2,
@@ -1405,22 +1481,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1710.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1173.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -1428,7 +1508,7 @@
        "n": 29,
        "median": 722.0,
        "median95": [
-        626.1375,
+        612.0,
         1213.0
        ],
        "p25": 541.0,
@@ -1453,22 +1533,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -1476,8 +1560,8 @@
        "n": 10,
        "median": 717.5,
        "median95": [
-        387.0,
-        2452.0
+        397.0,
+        1732.0
        ],
        "p25": 459.5,
        "p75": 1007.0
@@ -1490,8 +1574,8 @@
       "found": 492,
       "foundRate": 0.7987012987012987,
       "foundRate95": [
-       0.7582930146301257,
-       0.836561615163054
+       0.7569595058624146,
+       0.8377028318110598
       ],
       "guessed": 118,
       "openedMine": 6,
@@ -1501,22 +1585,26 @@
        "edge": {
         "guesses": 16,
         "lost": 6,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 539.5
        },
        "near": {
         "guesses": 65,
         "lost": 23,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 471.0
        },
        "elsewhere": {
         "guesses": 35,
         "lost": 12,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1451.0
        },
        "chord": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 2825.0
        }
       },
       "edgeExpected": 3.515810798907778,
@@ -1524,8 +1612,8 @@
        "n": 492,
        "median": 563.0,
        "median95": [
-        553.0,
-        576.1249999999999
+        552.0,
+        581.0125
        ],
        "p25": 412.75,
        "p75": 742.0
@@ -1535,7 +1623,7 @@
        "median": 726.5,
        "median95": [
         535.0,
-        956.5625
+        962.0
        ],
        "p25": 427.75,
        "p75": 1492.75
@@ -1548,8 +1636,8 @@
       "found": 55,
       "foundRate": 0.7051282051282052,
       "foundRate95": [
-       0.6164120126448894,
-       0.7857589285714285
+       0.625,
+       0.7838128451031676
       ],
       "guessed": 19,
       "openedMine": 4,
@@ -1559,22 +1647,26 @@
        "edge": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 957.0
        },
        "near": {
         "guesses": 7,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2131.0
        },
        "elsewhere": {
         "guesses": 9,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1202.0
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 5084.0
        }
       },
       "edgeExpected": 0.37009307378372824,
@@ -1582,8 +1674,8 @@
        "n": 55,
        "median": 1406.0,
        "median95": [
-        1252.0,
-        1559.0625
+        1256.3875,
+        1559.0
        ],
        "p25": 1028.5,
        "p75": 2066.5
@@ -1593,7 +1685,7 @@
        "median": 1223.0,
        "median95": [
         604.0,
-        2584.0
+        2695.0
        ],
        "p25": 528.0,
        "p75": 2695.0
@@ -1603,21 +1695,21 @@
     "offered": {
      "1-1": {
       "decided": 9837,
-      "playedIt": 0.8399918674392599,
-      "playedAnother": 0.10531666158381621,
-      "notFound": 0.05469147097692386
+      "playedIt": 0.8400935244485107,
+      "playedAnother": 0.1086713428890922,
+      "notFound": 0.05123513266239707
      },
      "1-2": {
       "decided": 3512,
-      "playedIt": 0.37841685649202733,
-      "playedAnother": 0.5589407744874715,
-      "notFound": 0.06264236902050115
+      "playedIt": 0.3787015945330296,
+      "playedAnother": 0.5634965831435079,
+      "notFound": 0.05780182232346241
      },
      "1-2-1 edge": {
       "decided": 1051,
       "playedIt": 0.6175071360608944,
-      "playedAnother": 0.3263558515699334,
-      "notFound": 0.056137012369172214
+      "playedAnother": 0.33111322549952427,
+      "notFound": 0.05137963843958135
      },
      "1-2-2-1 edge": {
       "decided": 235,
@@ -1627,9 +1719,9 @@
      },
      "overlap chain": {
       "decided": 5074,
-      "playedIt": 0.050650374458021286,
-      "playedAnother": 0.8921955065037446,
-      "notFound": 0.057154119038234134
+      "playedIt": 0.05754828537642885,
+      "playedAnother": 0.8925896728419394,
+      "notFound": 0.049862041781631845
      },
      "1-3-1 corner": {
       "decided": 438,
@@ -1640,14 +1732,14 @@
      "multi-clue": {
       "decided": 1454,
       "playedIt": 0.44222833562585967,
-      "playedAnother": 0.4470426409903714,
-      "notFound": 0.11072902338376892
+      "playedAnother": 0.4477303988995873,
+      "notFound": 0.11004126547455295
      },
      "mine count": {
       "decided": 183,
       "playedIt": 0.33879781420765026,
-      "playedAnother": 0.4808743169398907,
-      "notFound": 0.18032786885245902
+      "playedAnother": 0.48633879781420764,
+      "notFound": 0.17486338797814208
      }
     },
     "techniqueAlone": {
@@ -1658,8 +1750,8 @@
       "found": 492,
       "foundRate": 0.7987012987012987,
       "foundRate95": [
-       0.7536212611779217,
-       0.8357517117964194
+       0.7562059409791434,
+       0.8350971077854381
       ],
       "guessed": 118,
       "openedMine": 6,
@@ -1669,22 +1761,26 @@
        "edge": {
         "guesses": 16,
         "lost": 6,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 539.5
        },
        "near": {
         "guesses": 65,
         "lost": 23,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 471.0
        },
        "elsewhere": {
         "guesses": 35,
         "lost": 12,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1451.0
        },
        "chord": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 2825.0
        }
       },
       "edgeExpected": 3.515810798907778,
@@ -1693,7 +1789,7 @@
        "median": 563.0,
        "median95": [
         553.0,
-        578.5625
+        582.0
        ],
        "p25": 412.75,
        "p75": 742.0
@@ -1702,8 +1798,8 @@
        "n": 118,
        "median": 726.5,
        "median95": [
-        539.5,
-        951.0
+        534.975,
+        926.525
        ],
        "p25": 427.75,
        "p75": 1492.75
@@ -1727,22 +1823,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -1750,8 +1850,8 @@
        "n": 10,
        "median": 717.5,
        "median95": [
-        397.0,
-        1320.0124999999928
+        387.0,
+        1527.2499999999998
        ],
        "p25": 459.5,
        "p75": 1007.0
@@ -1780,8 +1880,8 @@
       "found": 55,
       "foundRate": 0.7051282051282052,
       "foundRate95": [
-       0.6195522774327122,
-       0.7895129615082482
+       0.6184017027863777,
+       0.7957217058501913
       ],
       "guessed": 19,
       "openedMine": 4,
@@ -1791,22 +1891,26 @@
        "edge": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 957.0
        },
        "near": {
         "guesses": 7,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2131.0
        },
        "elsewhere": {
         "guesses": 9,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1202.0
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 5084.0
        }
       },
       "edgeExpected": 0.37009307378372824,
@@ -1815,7 +1919,7 @@
        "median": 1406.0,
        "median95": [
         1252.0,
-        1559.0625
+        1559.0
        ],
        "p25": 1028.5,
        "p75": 2066.5
@@ -1842,7 +1946,7 @@
       "found": 15,
       "foundRate": 0.8823529411764706,
       "foundRate95": [
-       0.75,
+       0.7390732265446224,
        1.0
       ],
       "guessed": 1,
@@ -1853,22 +1957,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1173.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -1876,7 +1984,7 @@
        "n": 15,
        "median": 642.0,
        "median95": [
-        570.3750000000001,
+        506.8625,
         832.0
        ],
        "p25": 467.0,
@@ -1890,8 +1998,8 @@
       "found": 1577,
       "foundRate": 0.9420549581839904,
       "foundRate95": [
-       0.9256410655386065,
-       0.955419915160617
+       0.9258758049963802,
+       0.9575528550311114
       ],
       "guessed": 97,
       "openedMine": 0,
@@ -1901,22 +2009,26 @@
        "edge": {
         "guesses": 18,
         "lost": 7,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 356.5
        },
        "near": {
         "guesses": 30,
         "lost": 7,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 492.5
        },
        "elsewhere": {
         "guesses": 48,
         "lost": 12,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 814.0
        },
        "chord": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 524.0
        }
       },
       "edgeExpected": 4.52053789013183,
@@ -1935,7 +2047,7 @@
        "median": 553.0,
        "median95": [
         442.0,
-        683.0
+        667.6499999999999
        ],
        "p25": 342.0,
        "p75": 1082.0
@@ -1948,8 +2060,8 @@
       "found": 2760,
       "foundRate": 0.9175531914893617,
       "foundRate95": [
-       0.9079305127852113,
-       0.9265428923144763
+       0.908558065828904,
+       0.9263380749582104
       ],
       "guessed": 248,
       "openedMine": 0,
@@ -1959,22 +2071,26 @@
        "edge": {
         "guesses": 76,
         "lost": 24,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 307.5
        },
        "near": {
         "guesses": 157,
         "lost": 48,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 303.0
        },
        "elsewhere": {
         "guesses": 13,
         "lost": 4,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 1196.0
        },
        "chord": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 933.0
        }
       },
       "edgeExpected": 20.40647112363839,
@@ -1983,7 +2099,7 @@
        "median": 261.0,
        "median95": [
         252.0,
-        265.5
+        263.0
        ],
        "p25": 212.0,
        "p75": 416.25
@@ -1993,7 +2109,7 @@
        "median": 312.0,
        "median95": [
         302.0,
-        331.0125
+        332.0
        ],
        "p25": 263.0,
        "p75": 422.0
@@ -2017,22 +2133,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1504.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.11330338530197598,
@@ -2065,22 +2185,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1102.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -2107,8 +2231,8 @@
      },
      "meanAbsLogErrorChange": -0.0027180360313151684,
      "meanAbsLogErrorChange95": [
-      -0.0033413490987111542,
-      -0.0021452330756942953
+      -0.0033520019604834617,
+      -0.0020931155977901125
      ]
     },
     "baselines": {
@@ -2121,104 +2245,104 @@
       "moves": 118,
       "timeFactor": 2.4542406792439846,
       "timeFactor95": [
-       2.1411861496913485,
-       2.769701362202108
+       2.1679791355697526,
+       2.840616676952351
       ]
      },
      "all-numbers|reveal": {
       "moves": 806,
       "timeFactor": 1.1469848193129797,
       "timeFactor95": [
-       1.0936761274938671,
-       1.2001005080876241
+       1.1015560700596525,
+       1.1986576621405374
       ]
      },
      "chord-single-other|chord": {
       "moves": 25165,
       "timeFactor": 1.0134577452520892,
       "timeFactor95": [
-       1.0086657178286944,
-       1.018465547812852
+       1.008007794554249,
+       1.0192690685541814
       ]
      },
      "chord-single-rim|chord": {
       "moves": 22900,
       "timeFactor": 0.9851346420568853,
       "timeFactor95": [
-       0.9812848891288171,
-       0.9897413333905288
+       0.9811440916676512,
+       0.9899693947758456
       ]
      },
      "corner-1-3-1|flag": {
       "moves": 399,
       "timeFactor": 1.4489156169207102,
       "timeFactor95": [
-       1.3806160158745253,
-       1.5270191146266756
+       1.3807665256368828,
+       1.5195469149622094
       ]
      },
      "corner-1-3-1|reveal": {
       "moves": 208,
       "timeFactor": 0.9093938713428013,
       "timeFactor95": [
-       0.8454260943518767,
-       0.9797940529168128
+       0.8514818689557445,
+       0.9794396617676756
       ]
      },
      "flag-1-2-interior|flag": {
       "moves": 3553,
       "timeFactor": 1.4150960550416927,
       "timeFactor95": [
-       1.390847039299533,
-       1.43322534277057
+       1.390797496550477,
+       1.437064665138305
       ]
      },
      "flag-1-2-wall|flag": {
       "moves": 1409,
       "timeFactor": 1.2191234127520654,
       "timeFactor95": [
-       1.1890412929176237,
-       1.2478937158587995
+       1.1898989956247366,
+       1.2458772250355985
       ]
      },
      "flag-edge-1-2-1|flag": {
       "moves": 1719,
       "timeFactor": 1.3146630908997978,
       "timeFactor95": [
-       1.2833691027617842,
-       1.339106883989298
+       1.288607348147156,
+       1.3374023468650993
       ]
      },
      "flag-edge-1-2-2-1|flag": {
       "moves": 344,
       "timeFactor": 1.3806801783176013,
       "timeFactor95": [
-       1.32594846255792,
-       1.4410003863897807
+       1.3134279165867866,
+       1.4416934808730029
       ]
      },
      "flag-exh-4-fresh|flag": {
       "moves": 510,
       "timeFactor": 1.0066583419209774,
       "timeFactor95": [
-       0.973772651514598,
-       1.0398705618196515
+       0.9759006541692137,
+       1.0409682683698287
       ]
      },
      "flag-exh-4-partial|flag": {
       "moves": 10242,
       "timeFactor": 1.0372644524914123,
       "timeFactor95": [
-       1.0311711593088648,
-       1.0447456079942303
+       1.0309417211260923,
+       1.0442817535884483
       ]
      },
      "flag-exh-5plus|flag": {
       "moves": 3137,
       "timeFactor": 1.0479483240627565,
       "timeFactor95": [
-       1.0370076116798337,
-       1.0622897009314776
+       1.0353401805440148,
+       1.0599060957614501
       ]
      },
      "mine-total|flag": {
@@ -2226,95 +2350,95 @@
       "timeFactor": 3.3739971625963707,
       "timeFactor95": [
        1.0,
-       6.213275963012161
+       6.97600437318382
       ]
      },
      "mine-total|reveal": {
       "moves": 80,
       "timeFactor": 1.3789319611717064,
       "timeFactor95": [
-       1.1694261893727504,
-       1.6259556919568965
+       1.1876242898606393,
+       1.6490019757499308
       ]
      },
      "overlap-chain-flag|flag": {
       "moves": 715,
       "timeFactor": 1.0522289419576605,
       "timeFactor95": [
-       1.01920701479472,
-       1.0909550406380768
+       1.0189375999015065,
+       1.0807876707005721
       ]
      },
      "overlap-chain-reveal|reveal": {
       "moves": 599,
       "timeFactor": 1.4634473124621075,
       "timeFactor95": [
-       1.3456669161661015,
-       1.587380053694008
+       1.3373471667464139,
+       1.593238543527104
       ]
      },
      "reveal-1-1-interior|reveal": {
       "moves": 11408,
       "timeFactor": 0.8088488271120912,
       "timeFactor95": [
-       0.7933831161909671,
-       0.8310020664432146
+       0.792610185993752,
+       0.8294559917563246
       ]
      },
      "reveal-1-1-wall|reveal": {
       "moves": 6954,
       "timeFactor": 0.8429376213348772,
       "timeFactor95": [
-       0.8271243341132379,
-       0.8632143757578118
+       0.8283497262498415,
+       0.8649276387811639
       ]
      },
      "reveal-1-2-interior|reveal": {
       "moves": 526,
       "timeFactor": 1.0664253441925022,
       "timeFactor95": [
-       0.9964458885640395,
-       1.1358701557058821
+       1.004817406539183,
+       1.1416920480976105
       ]
      },
      "reveal-1-2-wall|reveal": {
       "moves": 70,
       "timeFactor": 1.0521336987305312,
       "timeFactor95": [
-       0.9317856183053198,
-       1.2327021361605797
+       0.9355187336834448,
+       1.1989501286037807
       ]
      },
      "reveal-counting-after-flag|reveal": {
       "moves": 3458,
       "timeFactor": 0.7620106716933519,
       "timeFactor95": [
-       0.7430096655615401,
-       0.7837145489390117
+       0.7456999670599739,
+       0.7821341651166448
       ]
      },
      "reveal-edge-1-2-1|reveal": {
       "moves": 447,
       "timeFactor": 1.0920169229616508,
       "timeFactor95": [
-       1.0267874903803604,
-       1.1424048646127762
+       1.0488207171694117,
+       1.148452733253292
       ]
      },
      "unproven-guess|flag": {
       "moves": 2668,
       "timeFactor": 0.9608712603372936,
       "timeFactor95": [
-       0.9431859015929973,
-       0.9794413320736897
+       0.9427653302665777,
+       0.9807418798784747
       ]
      },
      "unproven-guess|reveal": {
       "moves": 7883,
       "timeFactor": 1.0170069611259436,
       "timeFactor95": [
-       0.9886608259381245,
-       1.0536384339603044
+       0.9819898815547536,
+       1.0486821197303722
       ]
      }
     }
@@ -2334,8 +2458,8 @@
      "found": 1594,
      "foundRate": 0.9197922677437969,
      "foundRate95": [
-      0.9062879807595535,
-      0.9319851909727983
+      0.9067976493245232,
+      0.9315805678131865
      ],
      "guessed": 130,
      "openedMine": 9,
@@ -2345,22 +2469,26 @@
       "edge": {
        "guesses": 25,
        "lost": 2,
-       "onOwnFlag": 0
+       "onOwnFlag": 0,
+       "medianTimeMs": 342.0
       },
       "near": {
        "guesses": 93,
        "lost": 25,
-       "onOwnFlag": 0
+       "onOwnFlag": 0,
+       "medianTimeMs": 333.0
       },
       "elsewhere": {
        "guesses": 10,
        "lost": 1,
-       "onOwnFlag": 0
+       "onOwnFlag": 0,
+       "medianTimeMs": 542.0
       },
       "chord": {
        "guesses": 2,
        "lost": 1,
-       "onOwnFlag": 2
+       "onOwnFlag": 2,
+       "medianTimeMs": 1090.0
       }
      },
      "edgeExpected": 10.131241565452092,
@@ -2379,7 +2507,7 @@
       "median": 342.5,
       "median95": [
        312.0,
-       381.0
+       382.0
       ],
       "p25": 272.0,
       "p75": 536.25
@@ -2393,8 +2521,8 @@
       "found": 759,
       "foundRate": 0.9024970273483948,
       "foundRate95": [
-       0.880604607424915,
-       0.9225888162569277
+       0.8822795721815447,
+       0.9226073627890238
       ],
       "guessed": 82,
       "openedMine": 0,
@@ -2404,22 +2532,26 @@
        "edge": {
         "guesses": 19,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 302.0
        },
        "near": {
         "guesses": 61,
         "lost": 13,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 312.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 282.0
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 944.0
        }
       },
       "edgeExpected": 7.124493927125506,
@@ -2438,7 +2570,7 @@
        "median": 312.0,
        "median95": [
         292.0,
-        332.0125
+        332.0
        ],
        "p25": 264.5,
        "p75": 378.5
@@ -2451,7 +2583,7 @@
       "found": 19,
       "foundRate": 0.9047619047619048,
       "foundRate95": [
-       0.6666666666666666,
+       0.6521195652173913,
        1.0
       ],
       "guessed": 2,
@@ -2462,22 +2594,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 331.5
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.014844804318488529,
@@ -2486,7 +2622,7 @@
        "median": 223.0,
        "median95": [
         201.0,
-        673.0
+        607.5
        ],
        "p25": 193.0,
        "p75": 607.5
@@ -2499,7 +2635,7 @@
       "found": 27,
       "foundRate": 0.9310344827586207,
       "foundRate95": [
-       0.8235294117647058,
+       0.8333333333333334,
        1.0
       ],
       "guessed": 2,
@@ -2510,22 +2646,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 266.5
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.300944669365722,
@@ -2534,7 +2674,7 @@
        "median": 352.0,
        "median95": [
         323.0,
-        512.0125
+        512.0
        ],
        "p25": 307.0,
        "p75": 587.5
@@ -2551,7 +2691,7 @@
       "found": 8,
       "foundRate": 0.6666666666666666,
       "foundRate95": [
-       0.35294117647058826,
+       0.384375,
        1.0
       ],
       "guessed": 4,
@@ -2562,22 +2702,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 302.0
        },
        "elsewhere": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 261.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -2585,7 +2729,7 @@
        "n": 8,
        "median": 671.5,
        "median95": [
-        616.5,
+        591.0,
         822.5
        ],
        "p25": 629.25,
@@ -2603,8 +2747,8 @@
       "found": 54,
       "foundRate": 0.9152542372881356,
       "foundRate95": [
-       0.8359972677595628,
-       0.9796020408163265
+       0.8357587064676617,
+       0.9773032746823069
       ],
       "guessed": 5,
       "openedMine": 0,
@@ -2614,22 +2758,26 @@
        "edge": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 587.0
        },
        "near": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 564.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 292.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.47064777327935226,
@@ -2637,7 +2785,7 @@
        "n": 54,
        "median": 542.0,
        "median95": [
-        516.3875,
+        512.4625,
         571.5
        ],
        "p25": 454.5,
@@ -2661,7 +2809,7 @@
       "found": 33,
       "foundRate": 0.9166666666666666,
       "foundRate95": [
-       0.8292508710801393,
+       0.8157894736842105,
        1.0
       ],
       "guessed": 3,
@@ -2672,22 +2820,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1038.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.014676113360323886,
@@ -2761,8 +2913,8 @@
       "found": 54,
       "foundRate": 0.9152542372881356,
       "foundRate95": [
-       0.8333333333333334,
-       0.9821428571428571
+       0.8450643516270034,
+       0.9818262987012987
       ],
       "guessed": 5,
       "openedMine": 0,
@@ -2772,22 +2924,26 @@
        "edge": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 587.0
        },
        "near": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 564.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 292.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.47064777327935226,
@@ -2796,7 +2952,7 @@
        "median": 542.0,
        "median95": [
         511.0,
-        572.0
+        571.5
        ],
        "p25": 454.5,
        "p75": 602.75
@@ -2839,7 +2995,7 @@
       "found": 33,
       "foundRate": 0.9166666666666666,
       "foundRate95": [
-       0.8285467980295567,
+       0.8260230179028133,
        1.0
       ],
       "guessed": 3,
@@ -2850,22 +3006,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1038.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.014676113360323886,
@@ -2873,8 +3033,8 @@
        "n": 33,
        "median": 815.0,
        "median95": [
-        688.4,
-        1109.125
+        678.4125,
+        1109.0
        ],
        "p25": 644.0,
        "p75": 1431.0
@@ -2891,7 +3051,7 @@
       "found": 8,
       "foundRate": 0.8888888888888888,
       "foundRate95": [
-       0.6,
+       0.6247596153846154,
        1.0
       ],
       "guessed": 1,
@@ -2902,22 +3062,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 302.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -2925,7 +3089,7 @@
        "n": 8,
        "median": 671.5,
        "median95": [
-        591.0,
+        616.5,
         822.5
        ],
        "p25": 629.25,
@@ -2939,8 +3103,8 @@
       "found": 88,
       "foundRate": 0.8979591836734694,
       "foundRate95": [
-       0.8210487038491752,
-       0.9523995535714285
+       0.8190970420342502,
+       0.9523809523809523
       ],
       "guessed": 10,
       "openedMine": 0,
@@ -2950,22 +3114,26 @@
        "edge": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 192.0
        },
        "near": {
         "guesses": 9,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 361.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.6885964912280702,
@@ -2973,8 +3141,8 @@
        "n": 88,
        "median": 302.0,
        "median95": [
-        232.0,
-        351.5
+        233.0,
+        352.0
        ],
        "p25": 198.75,
        "p75": 583.75
@@ -2997,8 +3165,8 @@
       "found": 621,
       "foundRate": 0.8973988439306358,
       "foundRate95": [
-       0.8771186233829631,
-       0.9192849445545243
+       0.8761384023417214,
+       0.9179186614099315
       ],
       "guessed": 71,
       "openedMine": 0,
@@ -3008,22 +3176,26 @@
        "edge": {
         "guesses": 17,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 302.0
        },
        "near": {
         "guesses": 52,
         "lost": 12,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 302.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 282.0
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 944.0
        }
       },
       "edgeExpected": 6.345647773279352,
@@ -3042,7 +3214,7 @@
        "median": 302.0,
        "median95": [
         283.0,
-        322.0
+        317.0
        ],
        "p25": 267.0,
        "p75": 366.5
@@ -3066,22 +3238,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 291.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -3089,7 +3265,7 @@
        "n": 11,
        "median": 212.0,
        "median95": [
-        197.0,
+        201.0,
         673.0
        ],
        "p25": 192.5,
@@ -3114,22 +3290,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -3156,8 +3336,8 @@
      },
      "meanAbsLogErrorChange": 0.000995173832267789,
      "meanAbsLogErrorChange95": [
-      -0.00039789767600702095,
-      0.002410630849194184
+      -0.0003840769313248976,
+      0.0023660820184821805
      ]
     },
     "baselines": {
@@ -3170,192 +3350,192 @@
       "moves": 3,
       "timeFactor": 2.057624394824263,
       "timeFactor95": [
-       0.9017990215813982,
-       4.223306614707715
+       0.8955390119046719,
+       4.087990220848351
       ]
      },
      "all-numbers|reveal": {
       "moves": 63,
       "timeFactor": 1.1915998750401802,
       "timeFactor95": [
-       1.0595780955817573,
-       1.3508145783339607
+       1.0684238122581093,
+       1.3371496502199756
       ]
      },
      "chord-single-other|chord": {
       "moves": 1077,
       "timeFactor": 1.0334343771277803,
       "timeFactor95": [
-       1.0106904936552386,
-       1.056851924407558
+       1.0129520851418887,
+       1.0547024293229326
       ]
      },
      "chord-single-rim|chord": {
       "moves": 1860,
       "timeFactor": 1.0038945338261713,
       "timeFactor95": [
-       0.9853893926640879,
-       1.0195527165301652
+       0.9873410678003403,
+       1.0190136218386832
       ]
      },
      "corner-1-3-1|flag": {
       "moves": 14,
       "timeFactor": 1.2714580683668213,
       "timeFactor95": [
-       1.055416339692684,
-       1.5192756756556618
+       1.0050743970334952,
+       1.5451463652596367
       ]
      },
      "corner-1-3-1|reveal": {
       "moves": 12,
       "timeFactor": 1.1450799003609773,
       "timeFactor95": [
-       0.9047074163057007,
-       1.4411753622430168
+       0.9051355627807935,
+       1.408206904319579
       ]
      },
      "flag-1-2-interior|flag": {
       "moves": 52,
       "timeFactor": 1.2449237192161136,
       "timeFactor95": [
-       1.1032235454585197,
-       1.3605819663935323
+       1.100348499396292,
+       1.398824576004252
       ]
      },
      "flag-1-2-wall|flag": {
       "moves": 67,
       "timeFactor": 1.2700979536182186,
       "timeFactor95": [
-       1.1560480963285242,
-       1.3904277239352691
+       1.1771318220515448,
+       1.3712481939072994
       ]
      },
      "flag-edge-1-2-1|flag": {
       "moves": 99,
       "timeFactor": 1.2666225636659985,
       "timeFactor95": [
-       1.1908056602884352,
-       1.366135870216658
+       1.1970103619886767,
+       1.3479022665473321
       ]
      },
      "flag-edge-1-2-2-1|flag": {
       "moves": 23,
       "timeFactor": 1.1382599523489956,
       "timeFactor95": [
-       1.0121377730657528,
-       1.2943024789040898
+       1.0220538646924069,
+       1.2840422506930647
       ]
      },
      "flag-exh-4-fresh|flag": {
       "moves": 6,
       "timeFactor": 0.8706592570966933,
       "timeFactor95": [
-       0.7481319223425158,
-       1.0659298417342453
+       0.7611802959844443,
+       1.1179652206032615
       ]
      },
      "flag-exh-4-partial|flag": {
       "moves": 157,
       "timeFactor": 1.0396790781233087,
       "timeFactor95": [
-       0.9928591025382374,
-       1.086117241716494
+       0.9961369945960349,
+       1.087431881175121
       ]
      },
      "flag-exh-5plus|flag": {
       "moves": 28,
       "timeFactor": 0.9545511064633958,
       "timeFactor95": [
-       0.8524044495135041,
-       1.0829045712339467
+       0.8442137014401564,
+       1.106826981979825
       ]
      },
      "mine-total|reveal": {
       "moves": 50,
       "timeFactor": 1.365308327886508,
       "timeFactor95": [
-       1.1400680751321035,
-       1.6114732041158726
+       1.1708856231848177,
+       1.6067865505366055
       ]
      },
      "overlap-chain-flag|flag": {
       "moves": 61,
       "timeFactor": 0.9661801248542724,
       "timeFactor95": [
-       0.8929441933556775,
-       1.0561271538011465
+       0.8979602566764061,
+       1.0494428355823964
       ]
      },
      "overlap-chain-reveal|reveal": {
       "moves": 87,
       "timeFactor": 1.328274616905111,
       "timeFactor95": [
-       1.2115293302956496,
-       1.512850488698987
+       1.1890143443759187,
+       1.4809656743912598
       ]
      },
      "reveal-1-1-interior|reveal": {
       "moves": 401,
       "timeFactor": 0.9662225401994933,
       "timeFactor95": [
-       0.9176324618104179,
-       1.0284662405925178
+       0.9290850697844246,
+       1.008449068521028
       ]
      },
      "reveal-1-1-wall|reveal": {
       "moves": 1133,
       "timeFactor": 0.9626053527986009,
       "timeFactor95": [
-       0.9311060710574146,
-       1.0019669056123817
+       0.9305512263934186,
+       0.9961694672342851
       ]
      },
      "reveal-1-2-interior|reveal": {
       "moves": 71,
       "timeFactor": 1.189320271669807,
       "timeFactor95": [
-       1.0297975644498203,
-       1.3884786200682775
+       1.0480206693523402,
+       1.4490810505021432
       ]
      },
      "reveal-1-2-wall|reveal": {
       "moves": 13,
       "timeFactor": 1.0290517343393648,
       "timeFactor95": [
-       0.9140394292223967,
-       1.3387064445913968
+       0.901176785421421,
+       1.3765261133520446
       ]
      },
      "reveal-counting-after-flag|reveal": {
       "moves": 421,
       "timeFactor": 0.9366717863069894,
       "timeFactor95": [
-       0.8946661178733697,
-       0.9828770089661621
+       0.8926436780334083,
+       0.9863893106662605
       ]
      },
      "reveal-edge-1-2-1|reveal": {
       "moves": 61,
       "timeFactor": 1.1936585895817333,
       "timeFactor95": [
-       1.0755912162383863,
-       1.3080362709245232
+       1.1021933537753807,
+       1.3218794106559504
       ]
      },
      "unproven-guess|flag": {
       "moves": 224,
       "timeFactor": 0.889583280934832,
       "timeFactor95": [
-       0.8410961589124116,
-       0.9389089295914388
+       0.8460637601676821,
+       0.9385819308340607
       ]
      },
      "unproven-guess|reveal": {
       "moves": 1043,
       "timeFactor": 0.9978869322168706,
       "timeFactor95": [
-       0.9431556940179558,
-       1.0642153375172836
+       0.9454495741368666,
+       1.0698149250175797
       ]
      }
     }
@@ -3367,13 +3547,13 @@
    "episodes": 18987,
    "decided": 18937,
    "games": 3775,
-   "found": 17547,
-   "foundRate": 0.9265987220784707,
+   "found": 17587,
+   "foundRate": 0.9287109890690183,
    "foundRate95": [
-    0.9218925231659862,
-    0.9308101392310535
+    0.9241101652350181,
+    0.9331214464986342
    ],
-   "guessed": 1288,
+   "guessed": 1248,
    "openedMine": 102,
    "lostOnGuess": 349,
    "lostOnOpenedMine": 102,
@@ -3381,44 +3561,48 @@
     "edge": {
      "guesses": 245,
      "lost": 63,
-     "onOwnFlag": 4
+     "onOwnFlag": 4,
+     "medianTimeMs": 351.0
     },
     "near": {
      "guesses": 701,
      "lost": 206,
-     "onOwnFlag": 15
+     "onOwnFlag": 15,
+     "medianTimeMs": 352.0
     },
     "elsewhere": {
      "guesses": 268,
      "lost": 61,
-     "onOwnFlag": 3
+     "onOwnFlag": 3,
+     "medianTimeMs": 962.5
     },
     "chord": {
-     "guesses": 74,
+     "guesses": 34,
      "lost": 19,
-     "onOwnFlag": 39
+     "onOwnFlag": 34,
+     "medianTimeMs": 955.0
     }
    },
    "edgeExpected": 71.07873620721759,
    "findTimeMs": {
-    "n": 17547,
-    "median": 364.0,
+    "n": 17587,
+    "median": 371.0,
     "median95": [
-     361.0,
-     373.0
+     362.0,
+     374.0
     ],
-    "p25": 217.0,
-    "p75": 664.0
+    "p25": 218.0,
+    "p75": 668.5
    },
    "guessTimeMs": {
-    "n": 1288,
-    "median": 418.5,
+    "n": 1248,
+    "median": 403.0,
     "median95": [
-     392.0,
-     442.0
+     383.0,
+     433.0
     ],
-    "p25": 292.0,
-    "p75": 892.25
+    "p25": 290.5,
+    "p75": 852.25
    }
   },
   "alone": {
@@ -3429,8 +3613,8 @@
     "found": 7401,
     "foundRate": 0.9221280837278844,
     "foundRate95": [
-     0.9157091979071359,
-     0.9283357969276661
+     0.915287965508724,
+     0.9279657640382366
     ],
     "guessed": 624,
     "openedMine": 1,
@@ -3440,22 +3624,26 @@
      "edge": {
       "guesses": 174,
       "lost": 45,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 310.0
      },
      "near": {
       "guesses": 368,
       "lost": 95,
-      "onOwnFlag": 3
+      "onOwnFlag": 3,
+      "medianTimeMs": 312.0
      },
      "elsewhere": {
       "guesses": 73,
       "lost": 19,
-      "onOwnFlag": 2
+      "onOwnFlag": 2,
+      "medianTimeMs": 804.0
      },
      "chord": {
       "guesses": 9,
       "lost": 2,
-      "onOwnFlag": 9
+      "onOwnFlag": 9,
+      "medianTimeMs": 943.0
      }
     },
     "edgeExpected": 47.238980787035516,
@@ -3487,8 +3675,8 @@
     "found": 240,
     "foundRate": 0.8856088560885609,
     "foundRate95": [
-     0.8411552346570397,
-     0.9274969598510328
+     0.8387068477645727,
+     0.9278412300522525
     ],
     "guessed": 29,
     "openedMine": 2,
@@ -3498,22 +3686,26 @@
      "edge": {
       "guesses": 1,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 2945.0
      },
      "near": {
       "guesses": 15,
       "lost": 4,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 883.0
      },
      "elsewhere": {
       "guesses": 13,
       "lost": 3,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 723.0
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.7284295050984754,
@@ -3521,8 +3713,8 @@
      "n": 240,
      "median": 623.0,
      "median95": [
-      561.0,
-      721.0
+      558.0,
+      712.0
      ],
      "p25": 249.5,
      "p75": 1054.25
@@ -3531,8 +3723,8 @@
      "n": 29,
      "median": 883.0,
      "median95": [
-      487.5,
-      1087.0
+      521.0,
+      1084.0
      ],
      "p25": 383.0,
      "p75": 1292.0
@@ -3545,8 +3737,8 @@
     "found": 192,
     "foundRate": 0.9056603773584906,
     "foundRate95": [
-     0.8656696356925052,
-     0.9425837320574163
+     0.8666517857142857,
+     0.9431538239468809
     ],
     "guessed": 18,
     "openedMine": 2,
@@ -3556,22 +3748,26 @@
      "edge": {
       "guesses": 4,
       "lost": 1,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 432.5
      },
      "near": {
       "guesses": 14,
       "lost": 1,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 321.5
      },
      "elsewhere": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 2.3367825521938332,
@@ -3580,7 +3776,7 @@
      "median": 372.0,
      "median95": [
       342.0,
-      383.0
+      391.0
      ],
      "p25": 302.0,
      "p75": 561.0
@@ -3590,7 +3786,7 @@
      "median": 322.5,
      "median95": [
       272.0,
-      353.0
+      352.5
      ],
      "p25": 272.0,
      "p75": 352.75
@@ -3607,8 +3803,8 @@
     "found": 60,
     "foundRate": 0.821917808219178,
     "foundRate95": [
-     0.7142857142857143,
-     0.9159073208722741
+     0.7105167810831426,
+     0.9178138333707613
     ],
     "guessed": 12,
     "openedMine": 1,
@@ -3618,22 +3814,26 @@
      "edge": {
       "guesses": 1,
       "lost": 1,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 373.0
      },
      "near": {
       "guesses": 5,
       "lost": 3,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 610.0
      },
      "elsewhere": {
       "guesses": 6,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 957.5
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.45586304168085207,
@@ -3642,7 +3842,7 @@
      "median": 817.0,
      "median95": [
       652.0,
-      1162.0
+      1163.0
      ],
      "p25": 540.5,
      "p75": 1379.5
@@ -3651,7 +3851,7 @@
      "n": 12,
      "median": 676.0,
      "median95": [
-      281.5,
+      302.0,
       1613.0
      ],
      "p25": 291.75,
@@ -3676,22 +3876,26 @@
      "edge": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "near": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "elsewhere": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.0,
@@ -3700,7 +3904,7 @@
      "median": 902.5,
      "median95": [
       412.0,
-      1861.0
+      2053.0
      ],
      "p25": 554.5,
      "p75": 1765.0
@@ -3713,8 +3917,8 @@
     "found": 706,
     "foundRate": 0.815242494226328,
     "foundRate95": [
-     0.7827462331679476,
-     0.8453046827607349
+     0.778698224852071,
+     0.8453665100060642
     ],
     "guessed": 151,
     "openedMine": 9,
@@ -3724,22 +3928,26 @@
      "edge": {
       "guesses": 22,
       "lost": 7,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 538.5
      },
      "near": {
       "guesses": 84,
       "lost": 30,
-      "onOwnFlag": 3
+      "onOwnFlag": 3,
+      "medianTimeMs": 457.5
      },
      "elsewhere": {
       "guesses": 42,
       "lost": 13,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1446.0
      },
      "chord": {
       "guesses": 3,
       "lost": 2,
-      "onOwnFlag": 3
+      "onOwnFlag": 3,
+      "medianTimeMs": 931.0
      }
     },
     "edgeExpected": 5.132122693582003,
@@ -3748,7 +3956,7 @@
      "median": 562.0,
      "median95": [
       551.0,
-      565.0
+      567.5
      ],
      "p25": 411.0,
      "p75": 682.75
@@ -3758,7 +3966,7 @@
      "median": 622.0,
      "median95": [
       531.0,
-      815.0
+      793.6249999999999
      ],
      "p25": 392.0,
      "p75": 1340.0
@@ -3771,8 +3979,8 @@
     "found": 132,
     "foundRate": 0.7542857142857143,
     "foundRate95": [
-     0.6999863387978141,
-     0.8121398192450824
+     0.6956337509211495,
+     0.8133164235890932
     ],
     "guessed": 35,
     "openedMine": 8,
@@ -3782,22 +3990,26 @@
      "edge": {
       "guesses": 3,
       "lost": 1,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1242.0
      },
      "near": {
       "guesses": 20,
       "lost": 6,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 1313.0
      },
      "elsewhere": {
       "guesses": 11,
       "lost": 2,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1223.0
      },
      "chord": {
       "guesses": 1,
       "lost": 0,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 5084.0
      }
     },
     "edgeExpected": 1.1395476512265383,
@@ -3805,8 +4017,8 @@
      "n": 132,
      "median": 1226.5,
      "median95": [
-      1074.0,
-      1358.0
+      1075.0,
+      1341.5125
      ],
      "p25": 778.0,
      "p75": 1568.5
@@ -3816,7 +4028,7 @@
      "median": 1242.0,
      "median95": [
       933.0,
-      2078.0
+      1911.7624999999962
      ],
      "p25": 687.5,
      "p75": 2253.0
@@ -3826,21 +4038,21 @@
   "offered": {
    "1-1": {
     "decided": 15295,
-    "playedIt": 0.8439359267734554,
-    "playedAnother": 0.09695979078130108,
-    "notFound": 0.059104282445243544
+    "playedIt": 0.8440666884602811,
+    "playedAnother": 0.09924812030075188,
+    "notFound": 0.05668519123896698
    },
    "1-2": {
     "decided": 4828,
-    "playedIt": 0.36951118475559236,
-    "playedAnother": 0.5635874067937034,
-    "notFound": 0.06690140845070422
+    "playedIt": 0.36971830985915494,
+    "playedAnother": 0.5669014084507042,
+    "notFound": 0.06338028169014084
    },
    "1-2-1 edge": {
     "decided": 1566,
     "playedIt": 0.6347381864623244,
-    "playedAnother": 0.30779054916985954,
-    "notFound": 0.05747126436781609
+    "playedAnother": 0.3109833971902937,
+    "notFound": 0.05427841634738186
    },
    "1-2-2-1 edge": {
     "decided": 315,
@@ -3850,9 +4062,9 @@
    },
    "overlap chain": {
     "decided": 7459,
-    "playedIt": 0.055905617374983244,
-    "playedAnother": 0.8868481029628636,
-    "notFound": 0.0572462796621531
+    "playedIt": 0.06086606783751173,
+    "playedAnother": 0.8872503016490146,
+    "notFound": 0.05188363051347366
    },
    "1-3-1 corner": {
     "decided": 661,
@@ -3863,14 +4075,14 @@
    "multi-clue": {
     "decided": 1990,
     "playedIt": 0.4577889447236181,
-    "playedAnother": 0.43668341708542713,
-    "notFound": 0.10552763819095477
+    "playedAnother": 0.4371859296482412,
+    "notFound": 0.1050251256281407
    },
    "mine count": {
     "decided": 462,
     "playedIt": 0.3116883116883117,
-    "playedAnother": 0.5562770562770563,
-    "notFound": 0.13203463203463203
+    "playedAnother": 0.5584415584415584,
+    "notFound": 0.12987012987012986
    }
   },
   "techniqueAlone": {
@@ -3881,8 +4093,8 @@
     "found": 706,
     "foundRate": 0.815242494226328,
     "foundRate95": [
-     0.7799761471113663,
-     0.8461559139784947
+     0.7832920757713753,
+     0.8467884123119186
     ],
     "guessed": 151,
     "openedMine": 9,
@@ -3892,22 +4104,26 @@
      "edge": {
       "guesses": 22,
       "lost": 7,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 538.5
      },
      "near": {
       "guesses": 84,
       "lost": 30,
-      "onOwnFlag": 3
+      "onOwnFlag": 3,
+      "medianTimeMs": 457.5
      },
      "elsewhere": {
       "guesses": 42,
       "lost": 13,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1446.0
      },
      "chord": {
       "guesses": 3,
       "lost": 2,
-      "onOwnFlag": 3
+      "onOwnFlag": 3,
+      "medianTimeMs": 931.0
      }
     },
     "edgeExpected": 5.132122693582003,
@@ -3916,7 +4132,7 @@
      "median": 562.0,
      "median95": [
       551.0,
-      566.0
+      567.5
      ],
      "p25": 411.0,
      "p75": 682.75
@@ -3925,8 +4141,8 @@
      "n": 151,
      "median": 622.0,
      "median95": [
-      526.4125,
-      798.6125
+      528.95,
+      791.5999999999995
      ],
      "p25": 392.0,
      "p75": 1340.0
@@ -3950,22 +4166,26 @@
      "edge": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "near": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "elsewhere": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.0,
@@ -3973,8 +4193,8 @@
      "n": 12,
      "median": 902.5,
      "median95": [
-      507.0,
-      1861.0
+      412.0,
+      2053.0
      ],
      "p25": 554.5,
      "p75": 1765.0
@@ -4003,8 +4223,8 @@
     "found": 132,
     "foundRate": 0.7542857142857143,
     "foundRate95": [
-     0.697795414462081,
-     0.8154142011834319
+     0.701742993848257,
+     0.8135755302398815
     ],
     "guessed": 35,
     "openedMine": 8,
@@ -4014,22 +4234,26 @@
      "edge": {
       "guesses": 3,
       "lost": 1,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1242.0
      },
      "near": {
       "guesses": 20,
       "lost": 6,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 1313.0
      },
      "elsewhere": {
       "guesses": 11,
       "lost": 2,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1223.0
      },
      "chord": {
       "guesses": 1,
       "lost": 0,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 5084.0
      }
     },
     "edgeExpected": 1.1395476512265383,
@@ -4037,8 +4261,8 @@
      "n": 132,
      "median": 1226.5,
      "median95": [
-      1075.0,
-      1358.0
+      1074.0,
+      1342.3999999999996
      ],
      "p25": 778.0,
      "p75": 1568.5
@@ -4047,7 +4271,7 @@
      "n": 35,
      "median": 1242.0,
      "median95": [
-      932.4250000000001,
+      933.0,
       2078.0
      ],
      "p25": 687.5,
@@ -4065,8 +4289,8 @@
     "found": 36,
     "foundRate": 0.8,
     "foundRate95": [
-     0.6851851851851852,
-     0.9111274509803922
+     0.6817538593481989,
+     0.9038690476190476
     ],
     "guessed": 8,
     "openedMine": 1,
@@ -4076,22 +4300,26 @@
      "edge": {
       "guesses": 1,
       "lost": 1,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 373.0
      },
      "near": {
       "guesses": 4,
       "lost": 2,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 456.0
      },
      "elsewhere": {
       "guesses": 3,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1613.0
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.45586304168085207,
@@ -4099,7 +4327,7 @@
      "n": 36,
      "median": 667.5,
      "median95": [
-      627.0,
+      616.4875,
       832.0
      ],
      "p25": 515.25,
@@ -4123,8 +4351,8 @@
     "found": 2064,
     "foundRate": 0.9381818181818182,
     "foundRate95": [
-     0.9246209742612561,
-     0.9505529288570159
+     0.9247208829104032,
+     0.9511561538794784
     ],
     "guessed": 136,
     "openedMine": 0,
@@ -4134,22 +4362,26 @@
      "edge": {
       "guesses": 27,
       "lost": 10,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 383.0
      },
      "near": {
       "guesses": 53,
       "lost": 11,
-      "onOwnFlag": 1
+      "onOwnFlag": 1,
+      "medianTimeMs": 364.0
      },
      "elsewhere": {
       "guesses": 54,
       "lost": 13,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 804.0
      },
      "chord": {
       "guesses": 2,
       "lost": 2,
-      "onOwnFlag": 2
+      "onOwnFlag": 2,
+      "medianTimeMs": 574.0
      }
     },
     "edgeExpected": 6.815719664176884,
@@ -4157,7 +4389,7 @@
      "n": 2064,
      "median": 332.0,
      "median95": [
-      321.0,
+      320.9125,
       342.0
      ],
      "p25": 201.0,
@@ -4167,8 +4399,8 @@
      "n": 136,
      "median": 492.0,
      "median95": [
-      405.0,
-      594.0
+      410.3625,
+      584.0
      ],
      "p25": 329.0,
      "p75": 814.5
@@ -4181,8 +4413,8 @@
     "found": 4876,
     "foundRate": 0.911231545505513,
     "foundRate95": [
-     0.904255269316175,
-     0.9183571954083929
+     0.9041353830040313,
+     0.9186669451881027
     ],
     "guessed": 475,
     "openedMine": 0,
@@ -4192,22 +4424,26 @@
      "edge": {
       "guesses": 138,
       "lost": 33,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 302.0
      },
      "near": {
       "guesses": 312,
       "lost": 82,
-      "onOwnFlag": 2
+      "onOwnFlag": 2,
+      "medianTimeMs": 303.0
      },
      "elsewhere": {
       "guesses": 18,
       "lost": 5,
-      "onOwnFlag": 2
+      "onOwnFlag": 2,
+      "medianTimeMs": 725.0
      },
      "chord": {
       "guesses": 7,
       "lost": 0,
-      "onOwnFlag": 7
+      "onOwnFlag": 7,
+      "medianTimeMs": 944.0
      }
     },
     "edgeExpected": 39.018594262901885,
@@ -4215,7 +4451,7 @@
      "n": 4876,
      "median": 252.0,
      "median95": [
-      252.0,
+      251.975,
       261.0
      ],
      "p25": 212.0,
@@ -4239,7 +4475,7 @@
     "found": 67,
     "foundRate": 0.9305555555555556,
     "foundRate95": [
-     0.8253869047619047,
+     0.8135144566301097,
      1.0
     ],
     "guessed": 5,
@@ -4250,22 +4486,26 @@
      "edge": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "near": {
       "guesses": 2,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 897.5
      },
      "elsewhere": {
       "guesses": 3,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 522.0
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.11330338530197598,
@@ -4274,7 +4514,7 @@
      "median": 212.0,
      "median95": [
       202.0,
-      267.0
+      262.0
      ],
      "p25": 192.0,
      "p75": 397.0
@@ -4308,22 +4548,26 @@
      "edge": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "near": {
       "guesses": 1,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": 1102.0
      },
      "elsewhere": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      },
      "chord": {
       "guesses": 0,
       "lost": 0,
-      "onOwnFlag": 0
+      "onOwnFlag": 0,
+      "medianTimeMs": null
      }
     },
     "edgeExpected": 0.0
@@ -4344,13 +4588,13 @@
      "episodes": 6346,
      "decided": 6332,
      "games": 1274,
-     "found": 5878,
-     "foundRate": 0.9283006948831333,
+     "found": 5896,
+     "foundRate": 0.9311433986102338,
      "foundRate95": [
-      0.9201324216698985,
-      0.9359850859690733
+      0.9234637679064457,
+      0.9385958016887793
      ],
-     "guessed": 422,
+     "guessed": 404,
      "openedMine": 32,
      "lostOnGuess": 114,
      "lostOnOpenedMine": 32,
@@ -4358,44 +4602,48 @@
       "edge": {
        "guesses": 68,
        "lost": 20,
-       "onOwnFlag": 1
+       "onOwnFlag": 1,
+       "medianTimeMs": 397.0
       },
       "near": {
        "guesses": 234,
        "lost": 67,
-       "onOwnFlag": 7
+       "onOwnFlag": 7,
+       "medianTimeMs": 361.5
       },
       "elsewhere": {
        "guesses": 86,
        "lost": 16,
-       "onOwnFlag": 2
+       "onOwnFlag": 2,
+       "medianTimeMs": 1020.0
       },
       "chord": {
-       "guesses": 34,
+       "guesses": 16,
        "lost": 11,
-       "onOwnFlag": 18
+       "onOwnFlag": 16,
+       "medianTimeMs": 927.5
       }
      },
      "edgeExpected": 21.42867644939779,
      "findTimeMs": {
-      "n": 5878,
-      "median": 371.5,
+      "n": 5896,
+      "median": 372.0,
       "median95": [
-       357.95,
-       382.0
+       361.0,
+       382.5125
       ],
       "p25": 213.0,
-      "p75": 674.0
+      "p75": 677.0
      },
      "guessTimeMs": {
-      "n": 422,
-      "median": 452.5,
+      "n": 404,
+      "median": 442.0,
       "median95": [
-       402.9875,
-       542.0
+       392.5,
+       517.025
       ],
-      "p25": 293.0,
-      "p75": 961.0
+      "p25": 292.0,
+      "p75": 925.75
      }
     },
     "alone": {
@@ -4406,8 +4654,8 @@
       "found": 2438,
       "foundRate": 0.928054815378759,
       "foundRate95": [
-       0.9164759973143604,
-       0.9391509746984184
+       0.9152218027678121,
+       0.9391771756639692
       ],
       "guessed": 189,
       "openedMine": 0,
@@ -4417,22 +4665,26 @@
        "edge": {
         "guesses": 44,
         "lost": 13,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 306.5
        },
        "near": {
         "guesses": 120,
         "lost": 30,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 316.5
        },
        "elsewhere": {
         "guesses": 22,
         "lost": 4,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 623.5
        },
        "chord": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 3
+        "onOwnFlag": 3,
+        "medianTimeMs": 824.0
        }
       },
       "edgeExpected": 14.210582204306693,
@@ -4451,7 +4703,7 @@
        "median": 341.0,
        "median95": [
         302.0,
-        374.025
+        372.0
        ],
        "p25": 272.0,
        "p75": 502.0
@@ -4464,8 +4716,8 @@
       "found": 94,
       "foundRate": 0.9306930693069307,
       "foundRate95": [
-       0.8720764119601329,
-       0.9785167941469903
+       0.8717889908256881,
+       0.9803969160479725
       ],
       "guessed": 7,
       "openedMine": 0,
@@ -4475,22 +4727,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 4,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 648.5
        },
        "elsewhere": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 723.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.106550397839044,
@@ -4499,7 +4755,7 @@
        "median": 651.5,
        "median95": [
         552.0,
-        743.1125
+        762.0
        ],
        "p25": 257.0,
        "p75": 1028.25
@@ -4522,8 +4778,8 @@
       "found": 71,
       "foundRate": 0.922077922077922,
       "foundRate95": [
-       0.8492943129929431,
-       0.975
+       0.8570958646616541,
+       0.9743827160493826
       ],
       "guessed": 6,
       "openedMine": 0,
@@ -4533,22 +4789,26 @@
        "edge": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 377.0
        },
        "near": {
         "guesses": 4,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 297.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.7960148666608776,
@@ -4556,8 +4816,8 @@
        "n": 71,
        "median": 383.0,
        "median95": [
-        352.0,
-        445.5
+        351.0,
+        437.04999999999995
        ],
        "p25": 322.0,
        "p75": 616.5
@@ -4567,7 +4827,7 @@
        "median": 297.0,
        "median95": [
         212.0,
-        542.0
+        447.0
        ],
        "p25": 234.5,
        "p75": 344.5
@@ -4584,8 +4844,8 @@
       "found": 12,
       "foundRate": 0.75,
       "foundRate95": [
-       0.47350877192982455,
-       0.9444444444444444
+       0.5,
+       0.9546401515151515
       ],
       "guessed": 4,
       "openedMine": 0,
@@ -4595,22 +4855,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 610.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1613.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.2397743300423131,
@@ -4618,8 +4882,8 @@
        "n": 12,
        "median": 662.5,
        "median95": [
-        390.5,
-        1022.0
+        242.0,
+        986.5
        ],
        "p25": 239.5,
        "p75": 968.75
@@ -4643,22 +4907,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -4670,8 +4938,8 @@
       "found": 240,
       "foundRate": 0.7843137254901961,
       "foundRate95": [
-       0.7292976482116609,
-       0.8396953214352209
+       0.727003409468899,
+       0.8389295719802269
       ],
       "guessed": 63,
       "openedMine": 3,
@@ -4681,22 +4949,26 @@
        "edge": {
         "guesses": 9,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 561.0
        },
        "near": {
         "guesses": 32,
         "lost": 12,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 443.5
        },
        "elsewhere": {
         "guesses": 20,
         "lost": 6,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1548.5
        },
        "chord": {
         "guesses": 2,
         "lost": 2,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 2838.5
        }
       },
       "edgeExpected": 1.798202668160682,
@@ -4705,7 +4977,7 @@
        "median": 565.5,
        "median95": [
         552.0,
-        590.0
+        586.0749999999999
        ],
        "p25": 449.5,
        "p75": 672.0
@@ -4714,8 +4986,8 @@
        "n": 63,
        "median": 815.0,
        "median95": [
-        561.0,
-        1028.0
+        497.0,
+        1028.5624999999995
        ],
        "p25": 397.5,
        "p75": 1658.5
@@ -4728,8 +5000,8 @@
       "found": 61,
       "foundRate": 0.782051282051282,
       "foundRate95": [
-       0.6989119303635433,
-       0.8658739837398374
+       0.6944444444444444,
+       0.8604919499105546
       ],
       "guessed": 15,
       "openedMine": 2,
@@ -4739,22 +5011,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 672.0
        },
        "near": {
         "guesses": 8,
         "lost": 3,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 1858.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1202.0
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 5084.0
        }
       },
       "edgeExpected": 0.252087663904967,
@@ -4762,8 +5038,8 @@
        "n": 61,
        "median": 1133.0,
        "median95": [
-        920.5,
-        1484.0
+        902.0,
+        1382.974999999999
        ],
        "p25": 780.0,
        "p75": 1781.0
@@ -4772,8 +5048,8 @@
        "n": 15,
        "median": 1433.0,
        "median95": [
-        638.0,
-        2131.0
+        604.0,
+        2174.0
        ],
        "p25": 638.0,
        "p75": 2152.5
@@ -4784,20 +5060,20 @@
      "1-1": {
       "decided": 5078,
       "playedIt": 0.8444269397400551,
-      "playedAnother": 0.09747932256794013,
-      "notFound": 0.058093737692004724
+      "playedAnother": 0.10082709728239464,
+      "notFound": 0.05474596297755022
      },
      "1-2": {
       "decided": 1589,
       "playedIt": 0.4008810572687225,
-      "playedAnother": 0.5368156073001888,
-      "notFound": 0.062303335431088736
+      "playedAnother": 0.540591567023285,
+      "notFound": 0.05852737570799245
      },
      "1-2-1 edge": {
       "decided": 489,
       "playedIt": 0.6687116564417178,
-      "playedAnother": 0.278118609406953,
-      "notFound": 0.053169734151329244
+      "playedAnother": 0.2822085889570552,
+      "notFound": 0.049079754601226995
      },
      "1-2-2-1 edge": {
       "decided": 124,
@@ -4807,9 +5083,9 @@
      },
      "overlap chain": {
       "decided": 2539,
-      "playedIt": 0.043717999212288305,
+      "playedIt": 0.05080740448995667,
       "playedAnother": 0.9019298936589208,
-      "notFound": 0.054352107128790864
+      "notFound": 0.04726270185112249
      },
      "1-3-1 corner": {
       "decided": 214,
@@ -4838,8 +5114,8 @@
       "found": 240,
       "foundRate": 0.7843137254901961,
       "foundRate95": [
-       0.7289595840812032,
-       0.841159564122717
+       0.7303483721882088,
+       0.8394670668397145
       ],
       "guessed": 63,
       "openedMine": 3,
@@ -4849,22 +5125,26 @@
        "edge": {
         "guesses": 9,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 561.0
        },
        "near": {
         "guesses": 32,
         "lost": 12,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 443.5
        },
        "elsewhere": {
         "guesses": 20,
         "lost": 6,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1548.5
        },
        "chord": {
         "guesses": 2,
         "lost": 2,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 2838.5
        }
       },
       "edgeExpected": 1.798202668160682,
@@ -4872,8 +5152,8 @@
        "n": 240,
        "median": 565.5,
        "median95": [
-        552.0,
-        589.5125
+        554.925,
+        589.0
        ],
        "p25": 449.5,
        "p75": 672.0
@@ -4882,7 +5162,7 @@
        "n": 63,
        "median": 815.0,
        "median95": [
-        497.0,
+        527.1125000000001,
         1028.0
        ],
        "p25": 397.5,
@@ -4907,22 +5187,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -4950,8 +5234,8 @@
       "found": 61,
       "foundRate": 0.782051282051282,
       "foundRate95": [
-       0.703639846743295,
-       0.8656965174129353
+       0.7058634992458522,
+       0.8636746680286006
       ],
       "guessed": 15,
       "openedMine": 2,
@@ -4961,22 +5245,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 672.0
        },
        "near": {
         "guesses": 8,
         "lost": 3,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 1858.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1202.0
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 5084.0
        }
       },
       "edgeExpected": 0.252087663904967,
@@ -4984,8 +5272,8 @@
        "n": 61,
        "median": 1133.0,
        "median95": [
-        920.5,
-        1382.0
+        902.0,
+        1484.0
        ],
        "p25": 780.0,
        "p75": 1781.0
@@ -5012,8 +5300,8 @@
       "found": 10,
       "foundRate": 0.7142857142857143,
       "foundRate95": [
-       0.3888888888888889,
-       0.9285714285714286
+       0.4,
+       0.9444444444444444
       ],
       "guessed": 4,
       "openedMine": 0,
@@ -5023,22 +5311,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 610.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1613.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.2397743300423131,
@@ -5060,8 +5352,8 @@
       "found": 697,
       "foundRate": 0.9418918918918919,
       "foundRate95": [
-       0.9151021757596819,
-       0.9647253250762048
+       0.9165428792119333,
+       0.9637004702727203
       ],
       "guessed": 43,
       "openedMine": 0,
@@ -5071,22 +5363,26 @@
        "edge": {
         "guesses": 7,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 416.0
        },
        "near": {
         "guesses": 18,
         "lost": 3,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 492.0
        },
        "elsewhere": {
         "guesses": 17,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 622.0
        },
        "chord": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 624.0
        }
       },
       "edgeExpected": 2.341354996010897,
@@ -5094,7 +5390,7 @@
        "n": 697,
        "median": 322.0,
        "median95": [
-        301.0,
+        302.0,
         342.0
        ],
        "p25": 194.0,
@@ -5104,7 +5400,7 @@
        "n": 43,
        "median": 492.0,
        "median95": [
-        383.0,
+        388.0,
         617.5
        ],
        "p25": 362.5,
@@ -5118,8 +5414,8 @@
       "found": 1608,
       "foundRate": 0.9188571428571428,
       "foundRate95": [
-       0.906888072357264,
-       0.9309342398696465
+       0.9062629363830577,
+       0.9309133995057295
       ],
       "guessed": 142,
       "openedMine": 0,
@@ -5129,22 +5425,26 @@
        "edge": {
         "guesses": 34,
         "lost": 10,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 292.0
        },
        "near": {
         "guesses": 101,
         "lost": 26,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 293.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 625.0
        },
        "chord": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 895.0
        }
       },
       "edgeExpected": 11.37191336730499,
@@ -5152,7 +5452,7 @@
        "n": 1608,
        "median": 252.0,
        "median95": [
-        246.9875,
+        246.0,
         262.0
        ],
        "p25": 212.0,
@@ -5162,8 +5462,8 @@
        "n": 142,
        "median": 301.0,
        "median95": [
-        286.0,
-        333.0874999999999
+        290.9375,
+        333.0
        ],
        "p25": 271.25,
        "p75": 410.5
@@ -5187,22 +5487,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -5210,8 +5514,8 @@
        "n": 21,
        "median": 201.0,
        "median95": [
-        191.88750000000002,
-        413.13749999999897
+        192.0,
+        382.1999999999998
        ],
        "p25": 182.0,
        "p75": 492.0
@@ -5235,22 +5539,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -5271,13 +5579,13 @@
      "episodes": 6217,
      "decided": 6193,
      "games": 1234,
-     "found": 5743,
-     "foundRate": 0.9273373163248829,
+     "found": 5752,
+     "foundRate": 0.9287905699983853,
      "foundRate95": [
-      0.9197530384194459,
-      0.9345262684991384
+      0.9207247934056593,
+      0.9359053669654795
      ],
-     "guessed": 424,
+     "guessed": 415,
      "openedMine": 26,
      "lostOnGuess": 118,
      "lostOnOpenedMine": 26,
@@ -5285,27 +5593,31 @@
       "edge": {
        "guesses": 90,
        "lost": 23,
-       "onOwnFlag": 1
+       "onOwnFlag": 1,
+       "medianTimeMs": 333.0
       },
       "near": {
        "guesses": 235,
        "lost": 68,
-       "onOwnFlag": 4
+       "onOwnFlag": 4,
+       "medianTimeMs": 351.0
       },
       "elsewhere": {
        "guesses": 79,
        "lost": 21,
-       "onOwnFlag": 0
+       "onOwnFlag": 0,
+       "medianTimeMs": 975.0
       },
       "chord": {
-       "guesses": 20,
+       "guesses": 11,
        "lost": 6,
-       "onOwnFlag": 11
+       "onOwnFlag": 11,
+       "medianTimeMs": 1385.0
       }
      },
      "edgeExpected": 25.28896008909588,
      "findTimeMs": {
-      "n": 5743,
+      "n": 5752,
       "median": 362.0,
       "median95": [
        352.0,
@@ -5315,14 +5627,14 @@
       "p75": 653.0
      },
      "guessTimeMs": {
-      "n": 424,
-      "median": 393.0,
+      "n": 415,
+      "median": 383.0,
       "median95": [
-       361.5,
-       442.0
+       352.9875,
+       440.5125
       ],
       "p25": 282.0,
-      "p75": 888.25
+      "p75": 847.0
      }
     },
     "alone": {
@@ -5333,8 +5645,8 @@
       "found": 2399,
       "foundRate": 0.9202148062907557,
       "foundRate95": [
-       0.9095545103171844,
-       0.9305458432897037
+       0.9103982535630781,
+       0.9299586709445864
       ],
       "guessed": 208,
       "openedMine": 0,
@@ -5344,22 +5656,26 @@
        "edge": {
         "guesses": 61,
         "lost": 15,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 301.0
        },
        "near": {
         "guesses": 121,
         "lost": 33,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 302.0
        },
        "elsewhere": {
         "guesses": 23,
         "lost": 5,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1196.0
        },
        "chord": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 3
+        "onOwnFlag": 3,
+        "medianTimeMs": 944.0
        }
       },
       "edgeExpected": 15.832541216650881,
@@ -5378,7 +5694,7 @@
        "median": 312.0,
        "median95": [
         301.0,
-        332.0
+        333.0999999999999
        ],
        "p25": 271.75,
        "p75": 435.0
@@ -5391,8 +5707,8 @@
       "found": 78,
       "foundRate": 0.9069767441860465,
       "foundRate95": [
-       0.8437405873493976,
-       0.9605422841083291
+       0.8469191522762952,
+       0.9625228658536585
       ],
       "guessed": 6,
       "openedMine": 2,
@@ -5402,22 +5718,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2945.0
        },
        "near": {
         "guesses": 3,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1504.0
        },
        "elsewhere": {
         "guesses": 2,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 452.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.2095049319193584,
@@ -5425,8 +5745,8 @@
        "n": 78,
        "median": 530.5,
        "median95": [
-        336.5,
-        764.0
+        346.7375,
+        764.1374999999998
        ],
        "p25": 222.0,
        "p75": 1018.25
@@ -5436,7 +5756,7 @@
        "median": 1012.5,
        "median95": [
         337.0,
-        4043.5
+        5142.0
        ],
        "p25": 417.5,
        "p75": 2584.75
@@ -5449,8 +5769,8 @@
       "found": 68,
       "foundRate": 0.918918918918919,
       "foundRate95": [
-       0.8505603448275861,
-       0.9750077160493826
+       0.8480792897327707,
+       0.9733421052631579
       ],
       "guessed": 6,
       "openedMine": 0,
@@ -5460,22 +5780,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 721.0
        },
        "near": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 342.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.9090317055805136,
@@ -5483,8 +5807,8 @@
        "n": 68,
        "median": 352.5,
        "median95": [
-        331.0,
-        393.0
+        327.0,
+        393.2249999999998
        ],
        "p25": 292.0,
        "p75": 515.0
@@ -5494,7 +5818,7 @@
        "median": 347.0,
        "median95": [
         296.5,
-        561.0
+        721.0
        ],
        "p25": 326.25,
        "p75": 388.75
@@ -5511,8 +5835,8 @@
       "found": 34,
       "foundRate": 0.8292682926829268,
       "foundRate95": [
-       0.6922222222222222,
-       0.9615384615384616
+       0.6808297872340425,
+       0.9642857142857143
       ],
       "guessed": 7,
       "openedMine": 0,
@@ -5522,22 +5846,26 @@
        "edge": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 373.0
        },
        "near": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 192.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 742.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.216088711638539,
@@ -5546,7 +5874,7 @@
        "median": 1003.0,
        "median95": [
         652.0,
-        1285.0
+        1332.0
        ],
        "p25": 619.25,
        "p75": 1612.0
@@ -5580,22 +5908,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -5603,8 +5935,8 @@
        "n": 6,
        "median": 1522.5,
        "median95": [
-        287.5,
-        4790.0
+        163.0,
+        7128.0
        ],
        "p25": 557.0,
        "p75": 2352.25
@@ -5617,8 +5949,8 @@
       "found": 221,
       "foundRate": 0.8095238095238095,
       "foundRate95": [
-       0.7432168496621622,
-       0.8721013972628959
+       0.741732680956819,
+       0.871244635193133
       ],
       "guessed": 51,
       "openedMine": 1,
@@ -5628,22 +5960,202 @@
        "edge": {
         "guesses": 11,
         "lost": 4,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 531.0
        },
        "near": {
         "guesses": 28,
         "lost": 9,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 452.5
        },
        "elsewhere": {
         "guesses": 12,
         "lost": 5,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1456.5
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
+       }
+      },
+      "edgeExpected": 2.441231044155368,
+      "findTimeMs": {
+       "n": 221,
+       "median": 548.0,
+       "median95": [
+        541.0,
+        571.0125
+       ],
+       "p25": 392.0,
+       "p75": 682.0
+      },
+      "guessTimeMs": {
+       "n": 51,
+       "median": 542.0,
+       "median95": [
+        462.0,
+        1014.0
+       ],
+       "p25": 440.5,
+       "p75": 1456.5
+      }
+     },
+     "mine count": {
+      "episodes": 48,
+      "decided": 48,
+      "games": 41,
+      "found": 37,
+      "foundRate": 0.7708333333333334,
+      "foundRate95": [
+       0.6590770509977827,
+       0.8809873949579832
+      ],
+      "guessed": 9,
+      "openedMine": 2,
+      "lostOnGuess": 2,
+      "lostOnOpenedMine": 2,
+      "guessPlaces": {
+       "edge": {
+        "guesses": 1,
+        "lost": 1,
+        "onOwnFlag": 0,
+        "medianTimeMs": 1242.0
+       },
+       "near": {
+        "guesses": 7,
+        "lost": 1,
+        "onOwnFlag": 0,
+        "medianTimeMs": 1071.0
+       },
+       "elsewhere": {
+        "guesses": 1,
+        "lost": 0,
+        "onOwnFlag": 0,
+        "medianTimeMs": 3739.0
+       },
+       "chord": {
+        "guesses": 0,
+        "lost": 0,
+        "onOwnFlag": 0,
+        "medianTimeMs": null
+       }
+      },
+      "edgeExpected": 0.3449766450716808,
+      "findTimeMs": {
+       "n": 37,
+       "median": 1254.0,
+       "median95": [
+        1073.0,
+        1431.0
+       ],
+       "p25": 724.0,
+       "p75": 1474.0
+      },
+      "guessTimeMs": {
+       "n": 9,
+       "median": 1242.0,
+       "median95": [
+        1012.0,
+        3739.0
+       ],
+       "p25": 1038.0,
+       "p75": 3382.0
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 4979,
+      "playedIt": 0.8469572203253666,
+      "playedAnother": 0.09540068286804579,
+      "notFound": 0.05764209680658767
+     },
+     "1-2": {
+      "decided": 1638,
+      "playedIt": 0.3412698412698413,
+      "playedAnother": 0.6001221001221001,
+      "notFound": 0.05860805860805861
+     },
+     "1-2-1 edge": {
+      "decided": 520,
+      "playedIt": 0.6442307692307693,
+      "playedAnother": 0.29423076923076924,
+      "notFound": 0.06153846153846154
+     },
+     "1-2-2-1 edge": {
+      "decided": 89,
+      "playedIt": 0.4157303370786517,
+      "playedAnother": 0.5280898876404494,
+      "notFound": 0.056179775280898875
+     },
+     "overlap chain": {
+      "decided": 2410,
+      "playedIt": 0.07883817427385892,
+      "playedAnother": 0.8692946058091287,
+      "notFound": 0.05186721991701245
+     },
+     "1-3-1 corner": {
+      "decided": 204,
+      "playedIt": 0.3284313725490196,
+      "playedAnother": 0.6323529411764706,
+      "notFound": 0.0392156862745098
+     },
+     "multi-clue": {
+      "decided": 632,
+      "playedIt": 0.47943037974683544,
+      "playedAnother": 0.4208860759493671,
+      "notFound": 0.09968354430379747
+     },
+     "mine count": {
+      "decided": 170,
+      "playedIt": 0.25882352941176473,
+      "playedAnother": 0.6294117647058823,
+      "notFound": 0.11176470588235295
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 277,
+      "decided": 273,
+      "games": 191,
+      "found": 221,
+      "foundRate": 0.8095238095238095,
+      "foundRate95": [
+       0.7414164971851328,
+       0.8685129229819517
+      ],
+      "guessed": 51,
+      "openedMine": 1,
+      "lostOnGuess": 18,
+      "lostOnOpenedMine": 1,
+      "guessPlaces": {
+       "edge": {
+        "guesses": 11,
+        "lost": 4,
+        "onOwnFlag": 0,
+        "medianTimeMs": 531.0
+       },
+       "near": {
+        "guesses": 28,
+        "lost": 9,
+        "onOwnFlag": 1,
+        "medianTimeMs": 452.5
+       },
+       "elsewhere": {
+        "guesses": 12,
+        "lost": 5,
+        "onOwnFlag": 0,
+        "medianTimeMs": 1456.5
+       },
+       "chord": {
+        "guesses": 0,
+        "lost": 0,
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 2.441231044155368,
@@ -5668,174 +6180,6 @@
        "p75": 1456.5
       }
      },
-     "mine count": {
-      "episodes": 48,
-      "decided": 48,
-      "games": 41,
-      "found": 37,
-      "foundRate": 0.7708333333333334,
-      "foundRate95": [
-       0.6551724137931034,
-       0.875063775510204
-      ],
-      "guessed": 9,
-      "openedMine": 2,
-      "lostOnGuess": 2,
-      "lostOnOpenedMine": 2,
-      "guessPlaces": {
-       "edge": {
-        "guesses": 1,
-        "lost": 1,
-        "onOwnFlag": 0
-       },
-       "near": {
-        "guesses": 7,
-        "lost": 1,
-        "onOwnFlag": 0
-       },
-       "elsewhere": {
-        "guesses": 1,
-        "lost": 0,
-        "onOwnFlag": 0
-       },
-       "chord": {
-        "guesses": 0,
-        "lost": 0,
-        "onOwnFlag": 0
-       }
-      },
-      "edgeExpected": 0.3449766450716808,
-      "findTimeMs": {
-       "n": 37,
-       "median": 1254.0,
-       "median95": [
-        1017.6125000000001,
-        1431.0
-       ],
-       "p25": 724.0,
-       "p75": 1474.0
-      },
-      "guessTimeMs": {
-       "n": 9,
-       "median": 1242.0,
-       "median95": [
-        1012.0,
-        3692.0
-       ],
-       "p25": 1038.0,
-       "p75": 3382.0
-      }
-     }
-    },
-    "offered": {
-     "1-1": {
-      "decided": 4979,
-      "playedIt": 0.8469572203253666,
-      "playedAnother": 0.09399477806788512,
-      "notFound": 0.05904800160674834
-     },
-     "1-2": {
-      "decided": 1638,
-      "playedIt": 0.3412698412698413,
-      "playedAnother": 0.5964590964590964,
-      "notFound": 0.06227106227106227
-     },
-     "1-2-1 edge": {
-      "decided": 520,
-      "playedIt": 0.6442307692307693,
-      "playedAnother": 0.2923076923076923,
-      "notFound": 0.06346153846153846
-     },
-     "1-2-2-1 edge": {
-      "decided": 89,
-      "playedIt": 0.4157303370786517,
-      "playedAnother": 0.5280898876404494,
-      "notFound": 0.056179775280898875
-     },
-     "overlap chain": {
-      "decided": 2410,
-      "playedIt": 0.07510373443983402,
-      "playedAnother": 0.8692946058091287,
-      "notFound": 0.05560165975103734
-     },
-     "1-3-1 corner": {
-      "decided": 204,
-      "playedIt": 0.3284313725490196,
-      "playedAnother": 0.6323529411764706,
-      "notFound": 0.0392156862745098
-     },
-     "multi-clue": {
-      "decided": 632,
-      "playedIt": 0.47943037974683544,
-      "playedAnother": 0.4208860759493671,
-      "notFound": 0.09968354430379747
-     },
-     "mine count": {
-      "decided": 170,
-      "playedIt": 0.25882352941176473,
-      "playedAnother": 0.6235294117647059,
-      "notFound": 0.11764705882352941
-     }
-    },
-    "techniqueAlone": {
-     "all-numbers": {
-      "episodes": 277,
-      "decided": 273,
-      "games": 191,
-      "found": 221,
-      "foundRate": 0.8095238095238095,
-      "foundRate95": [
-       0.7404619016724338,
-       0.8708820020531032
-      ],
-      "guessed": 51,
-      "openedMine": 1,
-      "lostOnGuess": 18,
-      "lostOnOpenedMine": 1,
-      "guessPlaces": {
-       "edge": {
-        "guesses": 11,
-        "lost": 4,
-        "onOwnFlag": 0
-       },
-       "near": {
-        "guesses": 28,
-        "lost": 9,
-        "onOwnFlag": 1
-       },
-       "elsewhere": {
-        "guesses": 12,
-        "lost": 5,
-        "onOwnFlag": 0
-       },
-       "chord": {
-        "guesses": 0,
-        "lost": 0,
-        "onOwnFlag": 0
-       }
-      },
-      "edgeExpected": 2.441231044155368,
-      "findTimeMs": {
-       "n": 221,
-       "median": 548.0,
-       "median95": [
-        541.0,
-        573.0
-       ],
-       "p25": 392.0,
-       "p75": 682.0
-      },
-      "guessTimeMs": {
-       "n": 51,
-       "median": 542.0,
-       "median95": [
-        462.0,
-        1014.0
-       ],
-       "p25": 440.5,
-       "p75": 1456.5
-      }
-     },
      "corner-1-3-1": {
       "episodes": 6,
       "decided": 6,
@@ -5854,22 +6198,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -5878,7 +6226,7 @@
        "median": 1522.5,
        "median95": [
         287.5,
-        7128.0
+        4790.0
        ],
        "p25": 557.0,
        "p75": 2352.25
@@ -5907,7 +6255,7 @@
       "found": 37,
       "foundRate": 0.7708333333333334,
       "foundRate95": [
-       0.6530390417036379,
+       0.6511337209302326,
        0.8809523809523809
       ],
       "guessed": 9,
@@ -5918,22 +6266,26 @@
        "edge": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1242.0
        },
        "near": {
         "guesses": 7,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1071.0
        },
        "elsewhere": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 3739.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.3449766450716808,
@@ -5941,7 +6293,7 @@
        "n": 37,
        "median": 1254.0,
        "median95": [
-        1018.0,
+        1057.875,
         1431.0
        ],
        "p25": 724.0,
@@ -5952,7 +6304,7 @@
        "median": 1242.0,
        "median95": [
         1012.0,
-        3692.0
+        3739.0
        ],
        "p25": 1038.0,
        "p75": 3382.0
@@ -5969,8 +6321,8 @@
       "found": 19,
       "foundRate": 0.8260869565217391,
       "foundRate95": [
-       0.6874553571428571,
-       0.954594861660079
+       0.6666666666666666,
+       0.9523809523809523
       ],
       "guessed": 4,
       "openedMine": 0,
@@ -5980,22 +6332,26 @@
        "edge": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 373.0
        },
        "near": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 192.0
        },
        "elsewhere": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 2667.5
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.216088711638539,
@@ -6003,7 +6359,7 @@
        "n": 19,
        "median": 652.0,
        "median95": [
-        551.8875,
+        572.0,
         817.0
        ],
        "p25": 547.5,
@@ -6017,8 +6373,8 @@
       "found": 626,
       "foundRate": 0.9343283582089552,
       "foundRate95": [
-       0.9104148466204453,
-       0.9540058949942305
+       0.9101387664511447,
+       0.9557670655390013
       ],
       "guessed": 44,
       "openedMine": 0,
@@ -6028,22 +6384,26 @@
        "edge": {
         "guesses": 9,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 362.0
        },
        "near": {
         "guesses": 20,
         "lost": 6,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 352.0
        },
        "elsewhere": {
         "guesses": 14,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1248.0
        },
        "chord": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 524.0
        }
       },
       "edgeExpected": 2.1203967839701767,
@@ -6051,7 +6411,7 @@
        "n": 626,
        "median": 332.5,
        "median95": [
-        312.4875,
+        312.0,
         352.0
        ],
        "p25": 192.0,
@@ -6062,7 +6422,7 @@
        "median": 483.0,
        "median95": [
         347.0,
-        631.05
+        635.0
        ],
        "p25": 316.75,
        "p75": 879.5
@@ -6075,8 +6435,8 @@
       "found": 1617,
       "foundRate": 0.910472972972973,
       "foundRate95": [
-       0.8986514488939943,
-       0.9223774408129738
+       0.8981968185820252,
+       0.9226614238339587
       ],
       "guessed": 159,
       "openedMine": 0,
@@ -6086,22 +6446,26 @@
        "edge": {
         "guesses": 48,
         "lost": 11,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 292.5
        },
        "near": {
         "guesses": 101,
         "lost": 27,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 301.0
        },
        "elsewhere": {
         "guesses": 8,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1204.0
        },
        "chord": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 2
+        "onOwnFlag": 2,
+        "medianTimeMs": 1841.0
        }
       },
       "edgeExpected": 13.226480732883564,
@@ -6120,7 +6484,7 @@
        "median": 302.0,
        "median95": [
         292.0,
-        312.0125
+        312.0
        ],
        "p25": 267.0,
        "p75": 371.5
@@ -6133,7 +6497,7 @@
       "found": 27,
       "foundRate": 0.9310344827586207,
       "foundRate95": [
-       0.8,
+       0.7856366459627329,
        1.0
       ],
       "guessed": 2,
@@ -6144,22 +6508,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 2,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 897.5
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.11330338530197598,
@@ -6194,13 +6562,13 @@
      "episodes": 6424,
      "decided": 6412,
      "games": 1267,
-     "found": 5926,
-     "foundRate": 0.9242046163443544,
+     "found": 5939,
+     "foundRate": 0.9262320648783531,
      "foundRate95": [
-      0.9169433730866768,
-      0.9314639039750454
+      0.9192344693512885,
+      0.9342211452773352
      ],
-     "guessed": 442,
+     "guessed": 429,
      "openedMine": 44,
      "lostOnGuess": 117,
      "lostOnOpenedMine": 44,
@@ -6208,44 +6576,48 @@
       "edge": {
        "guesses": 87,
        "lost": 20,
-       "onOwnFlag": 2
+       "onOwnFlag": 2,
+       "medianTimeMs": 352.0
       },
       "near": {
        "guesses": 232,
        "lost": 71,
-       "onOwnFlag": 4
+       "onOwnFlag": 4,
+       "medianTimeMs": 342.5
       },
       "elsewhere": {
        "guesses": 103,
        "lost": 24,
-       "onOwnFlag": 1
+       "onOwnFlag": 1,
+       "medianTimeMs": 772.0
       },
       "chord": {
-       "guesses": 20,
+       "guesses": 7,
        "lost": 2,
-       "onOwnFlag": 10
+       "onOwnFlag": 7,
+       "medianTimeMs": 943.0
       }
      },
      "edgeExpected": 24.361099668723906,
      "findTimeMs": {
-      "n": 5926,
-      "median": 370.5,
+      "n": 5939,
+      "median": 371.0,
       "median95": [
        353.0,
        382.0
       ],
       "p25": 222.0,
-      "p75": 663.0
+      "p75": 664.5
      },
      "guessTimeMs": {
-      "n": 442,
-      "median": 402.0,
+      "n": 429,
+      "median": 392.0,
       "median95": [
-       373.0,
-       452.0
+       366.9,
+       432.0
       ],
       "p25": 292.0,
-      "p75": 797.0
+      "p75": 752.0
      }
     },
     "alone": {
@@ -6256,8 +6628,8 @@
       "found": 2564,
       "foundRate": 0.9183381088825215,
       "foundRate95": [
-       0.9075383944608199,
-       0.9289896790656479
+       0.9067917457141872,
+       0.9284798755754126
       ],
       "guessed": 227,
       "openedMine": 1,
@@ -6267,22 +6639,26 @@
        "edge": {
         "guesses": 69,
         "lost": 17,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 332.0
        },
        "near": {
         "guesses": 127,
         "lost": 32,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 312.0
        },
        "elsewhere": {
         "guesses": 28,
         "lost": 10,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 778.0
        },
        "chord": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 3
+        "onOwnFlag": 3,
+        "medianTimeMs": 943.0
        }
       },
       "edgeExpected": 17.19585736607794,
@@ -6290,7 +6666,7 @@
        "n": 2564,
        "median": 272.0,
        "median95": [
-        262.0,
+        261.0,
         282.0
        ],
        "p25": 211.0,
@@ -6314,8 +6690,8 @@
       "found": 68,
       "foundRate": 0.8095238095238095,
       "foundRate95": [
-       0.7032924107142857,
-       0.9048095238095237
+       0.6986123002283106,
+       0.9069827379525293
       ],
       "guessed": 16,
       "openedMine": 0,
@@ -6325,22 +6701,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 8,
         "lost": 3,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 747.5
        },
        "elsewhere": {
         "guesses": 8,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1012.5
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.4123741753400729,
@@ -6372,8 +6752,8 @@
       "found": 53,
       "foundRate": 0.8688524590163934,
       "foundRate95": [
-       0.7857142857142857,
-       0.948728813559322
+       0.790261485826002,
+       0.945478896103896
       ],
       "guessed": 6,
       "openedMine": 2,
@@ -6383,22 +6763,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 323.0
        },
        "near": {
         "guesses": 5,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 272.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.631735979952442,
@@ -6406,8 +6790,8 @@
        "n": 53,
        "median": 352.0,
        "median95": [
-        312.0,
-        402.0
+        312.5,
+        412.0
        ],
        "p25": 283.0,
        "p75": 482.0
@@ -6416,8 +6800,8 @@
        "n": 6,
        "median": 297.5,
        "median95": [
-        266.5,
-        357.9500000000001
+        261.0,
+        357.5
        ],
        "p25": 272.0,
        "p75": 345.5
@@ -6434,7 +6818,7 @@
       "found": 14,
       "foundRate": 0.875,
       "foundRate95": [
-       0.6150000000000001,
+       0.6363636363636364,
        1.0
       ],
       "guessed": 1,
@@ -6445,22 +6829,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1710.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -6469,7 +6857,7 @@
        "median": 778.0,
        "median95": [
         591.0,
-        1475.0
+        1254.224999999999
        ],
        "p25": 553.5,
        "p75": 1364.0
@@ -6493,22 +6881,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -6520,8 +6912,8 @@
       "found": 245,
       "foundRate": 0.8536585365853658,
       "foundRate95": [
-       0.8045355397859469,
-       0.8986177069199458
+       0.8036841038118411,
+       0.8979608619763695
       ],
       "guessed": 37,
       "openedMine": 5,
@@ -6531,22 +6923,26 @@
        "edge": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 669.5
        },
        "near": {
         "guesses": 24,
         "lost": 9,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 547.5
        },
        "elsewhere": {
         "guesses": 10,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 896.5
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 904.0
        }
       },
       "edgeExpected": 0.8926889812659536,
@@ -6554,8 +6950,8 @@
        "n": 245,
        "median": 555.0,
        "median95": [
-        542.0,
-        571.5125
+        541.0,
+        572.0
        ],
        "p25": 401.0,
        "p75": 704.0
@@ -6564,8 +6960,8 @@
        "n": 37,
        "median": 611.0,
        "median95": [
-        412.5,
-        782.0
+        452.0,
+        777.0
        ],
        "p25": 331.0,
        "p75": 890.0
@@ -6578,8 +6974,8 @@
       "found": 34,
       "foundRate": 0.6938775510204082,
       "foundRate95": [
-       0.58,
-       0.8001219512195121
+       0.5714285714285714,
+       0.8159304511278194
       ],
       "guessed": 11,
       "openedMine": 4,
@@ -6589,22 +6985,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1684.0
        },
        "near": {
         "guesses": 5,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 933.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1223.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.5424833422498906,
@@ -6612,8 +7012,8 @@
        "n": 34,
        "median": 1247.0,
        "median95": [
-        1014.4125,
-        1455.0
+        1023.0,
+        1442.8124999999998
        ],
        "p25": 897.5,
        "p75": 1642.75
@@ -6622,8 +7022,8 @@
        "n": 11,
        "median": 1223.0,
        "median95": [
-        552.5,
-        1780.0499999999977
+        402.0,
+        1881.0999999999985
        ],
        "p25": 552.5,
        "p75": 1619.5
@@ -6633,21 +7033,21 @@
     "offered": {
      "1-1": {
       "decided": 5238,
-      "playedIt": 0.8405880106911034,
-      "playedAnother": 0.09927453226422299,
-      "notFound": 0.06013745704467354
+      "playedIt": 0.8409698358151967,
+      "playedAnother": 0.1013745704467354,
+      "notFound": 0.057655593738067966
      },
      "1-2": {
       "decided": 1601,
-      "playedIt": 0.36727045596502184,
-      "playedAnother": 0.5565271705184259,
-      "notFound": 0.07620237351655215
+      "playedIt": 0.36789506558401,
+      "playedAnother": 0.5590256089943785,
+      "notFound": 0.0730793254216115
      },
      "1-2-1 edge": {
       "decided": 557,
       "playedIt": 0.5960502692998204,
-      "playedAnother": 0.348294434470377,
-      "notFound": 0.05565529622980251
+      "playedAnother": 0.3518850987432675,
+      "notFound": 0.05206463195691203
      },
      "1-2-2-1 edge": {
       "decided": 102,
@@ -6657,9 +7057,9 @@
      },
      "overlap chain": {
       "decided": 2510,
-      "playedIt": 0.049800796812749,
-      "playedAnother": 0.8884462151394422,
-      "notFound": 0.061752988047808766
+      "playedIt": 0.053784860557768925,
+      "playedAnother": 0.8896414342629482,
+      "notFound": 0.05657370517928287
      },
      "1-3-1 corner": {
       "decided": 243,
@@ -6670,8 +7070,8 @@
      "multi-clue": {
       "decided": 674,
       "playedIt": 0.45103857566765576,
-      "playedAnother": 0.46142433234421365,
-      "notFound": 0.08753709198813056
+      "playedAnother": 0.4629080118694362,
+      "notFound": 0.08605341246290801
      },
      "mine count": {
       "decided": 118,
@@ -6688,8 +7088,8 @@
       "found": 245,
       "foundRate": 0.8536585365853658,
       "foundRate95": [
-       0.802446317913244,
-       0.895695213060321
+       0.8075563192058037,
+       0.8957590733590733
       ],
       "guessed": 37,
       "openedMine": 5,
@@ -6699,22 +7099,26 @@
        "edge": {
         "guesses": 2,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 669.5
        },
        "near": {
         "guesses": 24,
         "lost": 9,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 547.5
        },
        "elsewhere": {
         "guesses": 10,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 896.5
        },
        "chord": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 904.0
        }
       },
       "edgeExpected": 0.8926889812659536,
@@ -6722,7 +7126,7 @@
        "n": 245,
        "median": 555.0,
        "median95": [
-        540.925,
+        541.0,
         572.0
        ],
        "p25": 401.0,
@@ -6732,7 +7136,7 @@
        "n": 37,
        "median": 611.0,
        "median95": [
-        412.5,
+        451.7625,
         782.0
        ],
        "p25": 331.0,
@@ -6757,22 +7161,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -6800,8 +7208,8 @@
       "found": 34,
       "foundRate": 0.6938775510204082,
       "foundRate95": [
-       0.5757386363636364,
-       0.8159075573549257
+       0.5675293217746048,
+       0.8157894736842105
       ],
       "guessed": 11,
       "openedMine": 4,
@@ -6811,22 +7219,26 @@
        "edge": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1684.0
        },
        "near": {
         "guesses": 5,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 933.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1223.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.5424833422498906,
@@ -6844,8 +7256,8 @@
        "n": 11,
        "median": 1223.0,
        "median95": [
-        402.0,
-        1684.0
+        548.7375000000002,
+        1758.9749999999995
        ],
        "p25": 552.5,
        "p75": 1619.5
@@ -6862,7 +7274,7 @@
       "found": 7,
       "foundRate": 0.875,
       "foundRate95": [
-       0.5714285714285714,
+       0.5,
        1.0
       ],
       "guessed": 0,
@@ -6873,22 +7285,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -6910,8 +7326,8 @@
       "found": 741,
       "foundRate": 0.9379746835443038,
       "foundRate95": [
-       0.9163729903252622,
-       0.958336126005362
+       0.9150634024435395,
+       0.9568460573631631
       ],
       "guessed": 49,
       "openedMine": 0,
@@ -6921,22 +7337,26 @@
        "edge": {
         "guesses": 11,
         "lost": 5,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 382.0
        },
        "near": {
         "guesses": 15,
         "lost": 2,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 323.0
        },
        "elsewhere": {
         "guesses": 23,
         "lost": 9,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1002.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 2.3539678841958103,
@@ -6944,8 +7364,8 @@
        "n": 741,
        "median": 341.0,
        "median95": [
-        313.0,
-        355.0
+        312.0,
+        355.06249999999994
        ],
        "p25": 202.0,
        "p75": 582.0
@@ -6954,7 +7374,7 @@
        "n": 49,
        "median": 502.0,
        "median95": [
-        356.8625,
+        344.0,
         684.0
        ],
        "p25": 303.0,
@@ -6968,8 +7388,8 @@
       "found": 1651,
       "foundRate": 0.9046575342465754,
       "foundRate95": [
-       0.8911911598724773,
-       0.918163622731831
+       0.8913032431954754,
+       0.9171838287527333
       ],
       "guessed": 174,
       "openedMine": 0,
@@ -6979,22 +7399,26 @@
        "edge": {
         "guesses": 56,
         "lost": 12,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 327.0
        },
        "near": {
         "guesses": 110,
         "lost": 29,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 312.0
        },
        "elsewhere": {
         "guesses": 5,
         "lost": 1,
-        "onOwnFlag": 1
+        "onOwnFlag": 1,
+        "medianTimeMs": 402.0
        },
        "chord": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 3
+        "onOwnFlag": 3,
+        "medianTimeMs": 943.0
        }
       },
       "edgeExpected": 14.420200162713336,
@@ -7037,22 +7461,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "elsewhere": {
         "guesses": 3,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 522.0
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0,
@@ -7060,7 +7488,7 @@
        "n": 19,
        "median": 262.0,
        "median95": [
-        198.0,
+        202.0,
         361.0
        ],
        "p25": 202.5,
@@ -7085,22 +7513,26 @@
        "edge": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "near": {
         "guesses": 1,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": 1102.0
        },
        "elsewhere": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        },
        "chord": {
         "guesses": 0,
         "lost": 0,
-        "onOwnFlag": 0
+        "onOwnFlag": 0,
+        "medianTimeMs": null
        }
       },
       "edgeExpected": 0.0
@@ -7117,10 +7549,10 @@
   "all": {
    "firstThird": 6332,
    "lastThird": 6412,
-   "change": -0.004096078538778913,
+   "change": -0.004911333731880685,
    "change95": [
-    -0.015414155062351715,
-    0.006740114862993094
+    -0.015551712668974971,
+    0.005460704286523653
    ]
   },
   "1-1": {
@@ -7128,8 +7560,8 @@
    "lastThird": 2792,
    "change": -0.00971670649623746,
    "change95": [
-    -0.024044833112511894,
-    0.004877702817995326
+    -0.025838454934253144,
+    0.006640945984094324
    ]
   },
   "1-2": {
@@ -7137,8 +7569,8 @@
    "lastThird": 84,
    "change": -0.12116925978312121,
    "change95": [
-    -0.2290089556210595,
-    -0.0001394280538302558
+    -0.24449740311871154,
+    -0.01437367321838854
    ]
   },
   "1-2-1 edge": {
@@ -7146,8 +7578,8 @@
    "lastThird": 61,
    "change": -0.053225463061528644,
    "change95": [
-    -0.15472913539437685,
-    0.051900285430628
+    -0.15517049265288707,
+    0.05467909996979762
    ]
   },
   "multi-clue": {
@@ -7155,8 +7587,8 @@
    "lastThird": 287,
    "change": 0.06934481109516977,
    "change95": [
-    -0.004953501948551031,
-    0.14178824956107314
+    -0.00545457360637922,
+    0.13979008855405506
    ]
   },
   "mine count": {
@@ -7164,8 +7596,8 @@
    "lastThird": 49,
    "change": -0.08817373103087389,
    "change95": [
-    -0.22667290940766552,
-    0.05001201923076926
+    -0.23890684698536951,
+    0.04961913334292442
    ]
   }
  }

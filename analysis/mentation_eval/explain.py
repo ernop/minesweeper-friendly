@@ -31,7 +31,7 @@ import numpy as np
 import calibration as cal
 import evaluate as ev
 
-ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_tech")
+ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_extra", "c_tech")
 GROUPS_SHOWN = 3
 
 

@@ -20,12 +20,13 @@ technique class and every move's deciding button event) through
    flag) while the board still offers a pattern-proven safe square and no
    counting reveal. It ends when the player:
    - plays a pattern-proven square, opening it or flagging it (``found``);
-   - opens a square no clue proves (``guessed``), or chords: nothing opens
-     during an episode, so a chord that became ready during it rests on a
-     flag placed during it that no clue proves (a flag on a pattern-proven
-     mine would have ended the episode as found, and flags on
-     counting-proven mines alone would have made its squares counting
-     reveals);
+   - opens a square no clue proves (``guessed``);
+   - chords on a number that became ready during the episode (flags placed
+     before it can make that chord safe): ``found`` when every square the
+     chord opens is proven safe (its count of opened squares equals its
+     proven-safe neighbors among the candidates), with the class of the
+     hardest-proven of them; else ``guessed``, a chord resting on a flag no
+     clue proves;
    - opens a square the clues prove is a mine (``openedMine``).
    An episode that ends without one of these (the next position is not
    stuck: the player flagged a proven-safe square) is ``left`` and scored
@@ -148,9 +149,19 @@ def episodes(rows: ev.Rows, lost_games: set[int], spread: tuple[np.ndarray, np.n
 
     def decision(r: int) -> tuple[str | None, int]:
         """(result, or None for a move that opens nothing; technique code of a find)."""
-        if rows.kind[r] == KIND_CHORD:
-            return GUESSED, -1
         t = rows.target[r]
+        if rows.kind[r] == KIND_CHORD:
+            a, b = rows.offsets[r], rows.offsets[r + 1]
+            nx, ny = rows.index[r] % width, rows.index[r] // width
+            cx, cy = rows.c_index[a:b] % width, rows.c_index[a:b] // width
+            opened = (rows.c_kind[a:b] == KIND_REVEAL) & (np.maximum(np.abs(cx - nx), np.abs(cy - ny)) == 1)
+            # A chord move is always a candidate (the number was chord-ready); its extra is the squares it opens.
+            if t < 0:
+                raise ValueError(f"{rows.key} game {rows.game[r]} move {rows.k[r]}: a chord that is no candidate")
+            if int(opened.sum()) < rows.c_extra[a + t]:
+                return GUESSED, -1
+            hardest = a + np.flatnonzero(opened)[np.argmax(rows.c_level[a:b][opened])]
+            return FOUND, int(rows.c_tech[hardest])
         if t >= 0:
             c = rows.offsets[r] + t
             return (FOUND, int(rows.c_tech[c])) if rows.c_level[c] > LEVEL_COUNTING else (None, -1)
@@ -253,6 +264,11 @@ def median_interval(groups: np.ndarray, values: np.ndarray, rng: np.random.Gener
     return float(np.nanquantile(meds, 0.025)), float(np.nanquantile(meds, 0.975))
 
 
+def median_of(times: list[float | None]) -> float | None:
+    timed = [t for t in times if t is not None]
+    return float(np.median(timed)) if timed else None
+
+
 def summarize(eps: list[dict], select, rng: np.random.Generator) -> dict:
     """Find rate, what happened instead, time to find and to guess, and lost games over the selected episodes."""
     chosen = [e for e in eps if select(e)]
@@ -271,7 +287,9 @@ def summarize(eps: list[dict], select, rng: np.random.Generator) -> dict:
         "lostOnOpenedMine": int(sum(e["lost"] for e in decided if e["result"] == OPENED_MINE)),
         "guessPlaces": {p: {"guesses": int(sum(e["where"] == p for e in guesses)),
                             "lost": int(sum(e["lost"] for e in guesses if e["where"] == p)),
-                            "onOwnFlag": int(sum(e["onOwnFlag"] for e in guesses if e["where"] == p))} for p in PLACES},
+                            "onOwnFlag": int(sum(e["onOwnFlag"] for e in guesses if e["where"] == p)),
+                            "medianTimeMs": median_of([e["timeMs"] for e in guesses if e["where"] == p])}
+                        for p in PLACES},
         "edgeExpected": float(sum(e["edgeExpected"] for e in guesses)),
     }
     for name, result in (("find", FOUND), ("guess", GUESSED)):
@@ -384,7 +402,9 @@ def main() -> None:
         pooled.extend(eps)
         report["sizes"][key] = {"games": len(games), "moves": int(len(rows.k)), "lostGames": len(lost),
                                 "mineOnly": mine_only, "left": int(sum(e["result"] == LEFT for e in eps)),
-                                "patterns": pattern_tables(eps, rng), "timing": timing_study(rows, rng)}
+                                "patterns": pattern_tables(eps, rng),
+                                # Its own generator: the timing intervals do not move when episode code changes.
+                                "timing": timing_study(rows, np.random.default_rng(SEED))}
         print(key, "episodes", len(eps), flush=True)
     report["pooled"] = pattern_tables(pooled, rng)
     # Thirds of all traced games, not only of games with a stuck episode.

@@ -74,8 +74,10 @@ discovered bug or gap awaiting action.
   First study done ([reference/pattern-knowledge-2026-12-12.md](reference/pattern-knowledge-2026-12-12.md)):
   the named overlap shapes are known (about 90% found when nothing easier
   is on the board), multi-clue shapes and the mine count are weaker (82%,
-  75%), and the misses that cost games are mostly aim slips and fast
-  misreads at known shapes, not unknown shapes.
+  75%). The misses that cost games cluster at known shapes: releases at
+  the edge facing the proven square run 3.4x the player's normal spread,
+  and guesses near the pattern are as fast as finds. Aim slips and fast
+  misreads are the leading hypotheses, untested.
   Open: whether to show per-pattern find rates on the Training page and to
   turn the misread positions into `problems.html` drills (needs Ernest's
   decision); and whether to put the pattern class in the timing model

@@ -5,12 +5,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
 - `reference/pattern-knowledge-2026-12-12.md` — which patterns the player
   knows: with nothing easier on the board, the named overlap shapes (1-1,
   1-2, 1-2-1) are found about `90%` of the time, multi-clue shapes `82%`,
-  the mine count `75%`; the `1,390` misses cost `451` games (`9.1%` of
+  the mine count `75%`; the `1,350` misses cost `451` games (`9.1%` of
   losses, the 1-1 alone `162`); releases at the edge facing the proven
-  square run `3.4x` the player's normal spread (aim slips), most other
-  guesses land within 2 squares of the pattern; per-pattern time factors
-  against same-action counting moves; no measurable learning over 11
-  weeks; naming the pattern trims held-out timing error slightly. Script:
+  square run `3.4x` the player's normal spread (possible aim slips), and
+  guesses near the pattern are as fast as finds (possible misreads), both
+  hypotheses; per-pattern time factors against same-action counting
+  moves; no overall learning detected over 11 weeks; naming the pattern
+  trims held-out timing error slightly. Script:
   `analysis/mentation_eval/patterns.py`.
 - `reference/replay-compare-2026-12-12/` — the live game and the replay
   captured at the same moments of one game: the replay's counters show the

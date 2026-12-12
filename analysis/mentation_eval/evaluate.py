@@ -128,6 +128,7 @@ class Rows:
     c_kind: np.ndarray
     c_age: np.ndarray
     c_level: np.ndarray  # index into next-move.js NEXT_MOVE_LEVELS
+    c_extra: np.ndarray  # next-move.js candidate extra: squares a chord opens, numbers a flag completes, chord-reachable open
     c_tech: np.ndarray  # index into tech_names: the mind-map technique class of the move playing the candidate
     tech_names: tuple[str, ...]
     data_dir: pathlib.Path  # holds the steps.jsonl.gz these rows came from and its feature matrix
@@ -208,7 +209,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
-            c_level=cands[:, 3], c_tech=c_tech, tech_names=tech_names,
+            c_level=cands[:, 3], c_extra=cands[:, 4], c_tech=c_tech, tech_names=tech_names,
             data_dir=data_dir, steps_sha256=steps_sha256, row_first=0,
         )
     return out

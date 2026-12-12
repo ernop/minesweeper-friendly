@@ -147,7 +147,9 @@ the pattern proves before guessing, how fast, and what happened instead
 (a release at the edge facing a proven square, compared with the player's
 own release spread on correct opens; a guess near the pattern or
 elsewhere; a chord on an unproven flag; an opened proven mine; all from
-`actionXY` and the candidates). It also fits `evaluate.py`'s timing model
+`actionXY` and the candidates). A chord during an episode counts as found
+when every square it opens is proven safe (its candidate `extra`, the
+squares it opens, equals its proven-safe neighbors), else as a guess. It also fits `evaluate.py`'s timing model
 with the move's technique class and action in place of its tier (factor
 against the counting move of the same action; held-out gain) and compares
 the first and last third of all traced games. Results:
