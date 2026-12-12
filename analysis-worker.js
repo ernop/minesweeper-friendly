@@ -1,14 +1,14 @@
 "use strict";
 
 importScripts('trend-fit.js?v=20260925-worker-analysis',
-  'game/trace-metrics.js?v=20261210-coop-stale-actions',
-  'game/evaluation.js?v=20261210-coop-stale-actions',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261210-coop-stale-actions',
+  'game/trace-metrics.js?v=20261211-replay-move-kind',
+  'game/evaluation.js?v=20261211-replay-move-kind',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261211-replay-move-kind',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261210-coop-stale-actions',
-  'game/charts.js?v=20261210-coop-stale-actions', 'game/game-data-chart.js?v=20261210-coop-stale-actions',
+  'game/rankings.js?v=20261211-replay-move-kind',
+  'game/charts.js?v=20261211-replay-move-kind', 'game/game-data-chart.js?v=20261211-replay-move-kind',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261210-coop-stale-actions',
+  'game/replay-model.js?v=20261211-replay-move-kind',
   'during-game.js?v=20261201-mine-marking');
 
 let config;

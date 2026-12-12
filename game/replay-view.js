@@ -550,7 +550,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
 const NEXT_MOVE_GROUP_WORDS = Object.freeze({
   'distance from previous move': 'distance from your last move',
   'deducible-since age': 'how long it had been provable',
-  'action transition': 'what your last move was',
+  'action transition': 'the kind of move you had just made',
   'return to recent work': 'nearness to your recent moves',
   'proof level and payoff': 'how hard it was to prove and what it opens',
   'direction and edge': 'direction and board edge',
