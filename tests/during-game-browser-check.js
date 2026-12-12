@@ -182,6 +182,14 @@ const shotDir = process.argv[4] || null;
     // values, and the board itself showing that moment through the replay,
     // in the player's style. No second board.
     await page.evaluate(() => updateSettings({ numberDisplay: 'dots' }));
+    // The hover preview is checked with the replay's analysis marks on. Its
+    // Mentation panel then heads the details column at a fixed height, so the
+    // charts below it are scrolled into view once, before any is measured.
+    await page.click('#replay-analysis');
+    await block.evaluate((element) => new Promise((resolve) => {
+      element.scrollIntoView({ block: 'start' });
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
     const boardCells = () => page.evaluate(() => [...document.querySelectorAll('#board .cell')]
       .map((cell) => cell.className + '|' + cell.innerHTML));
     // Chromium delivers a pointer move with the next animation frame, so a
@@ -192,7 +200,8 @@ const shotDir = process.argv[4] || null;
     const replayState = async () => {
       await nextFrames();
       return page.evaluate(() => ({ step: replayStep, count: replayDecisionCount(),
-        enabled: replayEnabled, slider: Number(replaySlider.value), saved: settings.replayPosition.step }));
+        enabled: replayEnabled, slider: Number(replaySlider.value), time: replayTimeMs,
+        saved: settings.replayPosition.step }));
     };
     const finishedCells = await boardCells();
     const atEnd = await replayState();
@@ -236,7 +245,8 @@ const shotDir = process.argv[4] || null;
     const previewed = await replayState();
     assert(previewed.step > 0 && previewed.step < previewed.count, 'the board shows a mid-game moment: ' + JSON.stringify(previewed));
     assert.equal(previewed.enabled, true);
-    assert.equal(previewed.slider, previewed.step, 'the transport follows the moment');
+    // A range input keeps its value as a string, with fewer digits in Chromium.
+    assert(Math.abs(previewed.slider - previewed.time) < 0.001, 'the transport follows the moment: ' + JSON.stringify(previewed));
     assert.equal(previewed.saved, atEnd.count, 'a preview is not remembered');
     const hovered = await page.evaluate(() => {
       // A string as innerHTML gives it back.
@@ -259,7 +269,7 @@ const shotDir = process.argv[4] || null;
     assert(hovered.flags.length > 0 && hovered.flags.every(Boolean), 'the player\u2019s flag: ' + hovered.flags);
     assert(hovered.dots.length > 0 && hovered.dots.every(Boolean), 'the player\u2019s number display');
     assert(hovered.shaded > 0, 'the next click\u2019s squares shaded');
-    assert.match(hovered.status, /^\d+ of \d+ actions done \u00b7 deciding at /, 'the transport names the moment: ' + hovered.status);
+    assert.match(hovered.status, /^\d+ of \d+ actions done \u00b7 clock \d+\.\d\d s$/, 'the transport names the moment: ' + hovered.status);
     assert.equal(hovered.cardClear, true, 'the card clear of the board');
     assert.equal(hovered.cardInside, true);
     if (shotDir) await page.screenshot({ path: shotDir + '/during-game-hover.png' });

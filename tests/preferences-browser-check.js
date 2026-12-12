@@ -166,8 +166,11 @@ const { chromium } = require(process.argv[2]);
   await page.locator('#board .cell').nth(mine).click();
   await page.waitForFunction(() => gameState === 'lost' && settings.replayPosition.endedAt !== null);
   assert.equal(await page.locator('#replay-controls').isVisible(), true, 'the transport shows under the finished board');
+  assert.equal(await page.locator('#replay-controls [data-path-view="progress"]').isVisible(), false,
+    'the analysis rows stay hidden until analysis is shown');
+  await page.locator('#replay-analysis').click();
   assert.equal(await page.locator('#replay-controls [data-path-view="progress"]').isVisible(), true,
-    'the view toggles show with the transport, behind no opener');
+    'show analysis brings the view toggles, behind no other opener');
   await page.locator('[data-path-view="raw-path"]').click();
   await page.locator('[data-path-view="raw-path"]').click();
   assert.equal(await page.evaluate(() => settings.pathView), 'off', 'pressing the shown path view turns the path off');
@@ -192,6 +195,7 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.evaluate(() => replayEnabled), true);
   assert.equal(await page.evaluate(() => settings.pathView), 'progress');
   assert.equal(await page.evaluate(() => settings.replayOverlays.probs), true);
+  assert.equal(await page.evaluate(() => settings.replayAnalysis), true);
   assert.equal(await page.locator('#replay-controls').isVisible(), true);
   assert.equal(await page.evaluate(() => JSON.stringify(history)), historyBefore);
   assert.equal(await page.locator('.motion-chart').count(), motionCharts);

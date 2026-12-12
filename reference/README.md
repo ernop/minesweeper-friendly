@@ -7,7 +7,9 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   finished game, default analysis marks cover the board (a guess rings every
   covered square), there is no pointer or pressed square, the slider steps by
   action instead of time, and the rating panel sits far down the right column.
-  Basis for the game-identical replay proposal.
+  Basis for the game-identical replay proposal; its "After" section records
+  the built replay matching the live board at 74 moments in Firefox and
+  Chromium.
 - `reference/model-calibration-2026-12-10.md` — are the next-move
   probabilities and think-time ranges honest enough to show? Next-move ECE
   `0.033–0.042` as fitted (overconfident above `70%`), half of it from the

@@ -36,9 +36,12 @@ that appears or disappears ever moves it:
   non-default generator's controls, or a mode's progress readout is needed.
 - **The board, top stage.** The board centers in the full width by default
   and can be moved anywhere across it with **position**. After a game the
-  replay controls sit directly under it like a video player's (start, back,
-  play at the pace it was played, forward, end), with on/off toggles for
-  its board overlays and mouse path views under them.
+  replay controls sit directly under it like a video player's: a time
+  slider, start, previous click, play at the pace it was played, next
+  click, end. The replay looks like the game itself at every moment, with
+  the counters, the pressed squares, and the mouse pointer as they were;
+  "show analysis" adds the board overlays, mouse path views, and the
+  Mentation panel beside the board.
 - **Details dock, beside or below the board.** Play states (changed through
   "edit states"), "see scores", live perf charts, game data, and the replay
   legend dock into whichever side of the board has more free room (right on

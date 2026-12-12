@@ -273,14 +273,20 @@
   }
 
   // Exercise actual replay renders: rebuilding a visible, scrolled legend
-  // must not temporarily empty the sidebar and reset the reader's position.
+  // (shown with the replay's analysis) must not temporarily empty the
+  // sidebar and reset the reader's position.
+  settings.replayAnalysis = true;
+  // This synthetic game is never saved, so the Mentation panel's next-move
+  // readout (which reads the saved trace) has nothing to read; the readout
+  // has its own check (tests/next-move-readout-browser-check.js).
+  nextMoveReadoutFor = () => ({ status: 'other-board' });
   frame.style.width = '1680px';
   frame.style.height = '650px';
   config = { ...DIFFICULTIES.beginner };
   newGame();
   gameState = 'won';
   finalTimeMs = record.timeMs;
-  trace.events.push(...[0, 1].map(i => ({ kind: 'decision', t: i * 300, x: 0, y: 0,
+  trace.events.push(...[0, 1].map(i => ({ kind: 'decision', t: 100 + i * 300, x: 0, y: 0,
     evaluation: { action: 'reveal', cell: i, atMs: i * 300,
       position: { ...config, cells: '.'.repeat(config.width * config.height) } } })));
   await renderResult(record, records);
@@ -317,9 +323,10 @@
       && replayPlay.getAttribute('aria-label') === 'Play' && sameBoard(boardBeforeReplay));
   replayPlay.click();
   replayNext.click();
-  check('a step press stops playback', replayStep === 1 && !replayPlay.classList.contains('playing'));
+  check('a next-action press stops playback at the moment before the first action',
+    replayStep === 0 && replayTimeMs === 99 && !replayPlay.classList.contains('playing'));
   await new Promise(resolve => setTimeout(resolve, 600));
-  check('a stopped playback stays where it stopped', replayStep === 1);
+  check('a stopped playback stays where it stopped', replayTimeMs === 99);
   replayPlay.click();
   newGame();
   await wait();

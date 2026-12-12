@@ -413,12 +413,14 @@ function coopResetGameShell() {
   pathCanvas = null;
   replayFinishedCells = null;
   stopReplayPlayback();
+  replayPointer = null;
+  replayPressedCells = [];
   replayEnabled = false;
   replayStep = 0;
-  replayPreviewReturnStep = null;
+  replayTimeMs = 0;
+  replayPreviewReturnTime = null;
   cancelReplayPrecompute();
   replaySolverCache.clear();
-  replaySlider.max = '0';
   lastPathState = null;
   hidePathTooltip();
   renderPathView();
@@ -1668,7 +1670,7 @@ function coopCanPublishSolo() {
   if (typeof boardDealtClosed !== 'undefined' && boardDealtClosed) return false;
   if (trialBlocksPlay() || playLimitBlocksStart()) return false;
   if (typeof replayFinishedCells !== 'undefined' && replayFinishedCells !== null) return false;
-  if (typeof replayPreviewReturnStep !== 'undefined' && replayPreviewReturnStep !== null) return false;
+  if (typeof replayPreviewReturnTime !== 'undefined' && replayPreviewReturnTime !== null) return false;
   if (!Array.isArray(cells) || cells.length !== config.width * config.height) return false;
   if (config.width < 2 || config.height < 2 || config.mines < 1 || config.mines >= cells.length) return false;
   if (minesPlaced) {

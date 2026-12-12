@@ -9,18 +9,30 @@
 // events are also persisted in the trace store, preserving exact player-view
 // positions and measured choices for future historical analysis.
 // The replay transport sits under the board whenever a finished game is
-// shown. Its position `replayStep` counts actions done: 0 … N−1 show the
-// board the player faced before action step + 1 (review frames), N is the
-// finished board itself. `replayEnabled` is derived from that position;
-// there is no separate toggle (2026-09-04).
+// shown. Its position `replayTimeMs` is a moment on the trace clock
+// (replayTimeline in game/replay-model.js); `replayStep` counts the actions
+// done by then: 0 … N−1 show the board the player faced before action
+// step + 1, N is the finished board itself. `replayEnabled` (step < N) is
+// derived from that position.
 let replayEnabled = false;
 let pathCanvas = null;
 let pathResizeObserver = null;
 let replayFinishedCells = null;
 let replayStep = 0;
-// The position a hover preview replaced (previewReplayStep), null when none
+let replayTimeMs = 0;
+// The position a hover preview replaced (previewReplayTime), null when none
 // runs.
-let replayPreviewReturnStep = null;
+let replayPreviewReturnTime = null;
+// The trace the cached time line was built from, and that time line.
+let replayTimelineTrace = null;
+let replayTimelineCache = null;
+// The time line the slider's ticks and labels were drawn for.
+let replaySliderTimeline = null;
+// The shown frame's square classes as painted, before any press, and the
+// squares a held button shows pressed over them.
+let replayPaintedClasses = [];
+let replayPressedCells = [];
+let replayPointer = null;
 // The board overlays are saved with the player's settings, like the path
 // view. The solver layers that show the logically deducible state of the
 // shown board (available moves, forced mines) start on: seeing what was
@@ -39,6 +51,8 @@ const pathViewControl = document.getElementById('path-view-control');
 const pathViewButtons = [...pathViewControl.querySelectorAll('[data-path-view]')];
 const pathViewLegend = document.getElementById('path-view-legend');
 const replayControls = document.getElementById('replay-controls');
+const replayFirst = document.getElementById('replay-first');
+const replayLast = document.getElementById('replay-last');
 const replayPrevious = document.getElementById('replay-prev');
 const replayPlay = document.getElementById('replay-play');
 const replayNext = document.getElementById('replay-next');
@@ -51,6 +65,7 @@ const replayOverlayButtons =
   [...replayOverlayControl.querySelectorAll('[data-replay-overlay]')];
 const replayMentation = document.getElementById('replay-mentation');
 const replayMentationPanel = document.getElementById('replay-mentation-panel');
+const replayAnalysisButton = document.getElementById('replay-analysis');
 let lastReplayToM = null;
 // Calibration ratings (userdata 'mentationFeedback'), filled by userdataReady
 // before any replay renders, so a rating can never start from an empty copy
@@ -90,58 +105,116 @@ function replayDecisionCount() {
   return pathViewAvailable() ? pathDecisionEvents(trace.events).length : 0;
 }
 
-// The player's own moves of the game-history position (slider, buttons,
-// arrow keys, a click on the live perf charts) stop playback and keep the
-// position past any hover preview.
-function setReplayStep(step) {
-  replayPreviewReturnStep = null;
-  stopReplayPlayback();
-  moveReplayStep(step);
+// The shown game's time line, built once per trace (a finished trace no
+// longer changes).
+function currentReplayTimeline() {
+  if (replayTimelineTrace !== trace) {
+    replayTimelineCache = replayTimeline(trace.events);
+    replayTimelineTrace = trace;
+  }
+  return replayTimelineCache;
 }
 
-// Moves the game-history position, remembered for a reload.
-function moveReplayStep(step) {
-  showReplayStep(step);
+// The trace time of a game-clock moment (the live perf charts' axis).
+function replayTimeAtClockMs(clockMs) {
+  return currentReplayTimeline().clockStartT + clockMs;
+}
+
+// The player's own moves of the replay position (slider, buttons, arrow
+// keys, a click on the live perf charts) stop playback and keep the
+// position past any hover preview.
+function setReplayTime(timeMs) {
+  const previewing = replayPreviewReturnTime !== null;
+  replayPreviewReturnTime = null;
+  stopReplayPlayback();
+  moveReplayTime(timeMs);
+  // A preview left the Mentation of the kept moment in place; keeping the
+  // previewed moment shows its own.
+  if (previewing && replayEnabled) renderPathView();
+}
+
+function setReplayStep(step) {
+  if (replayDecisionCount() === 0) return;
+  setReplayTime(replayActionMoment(currentReplayTimeline(), step));
+}
+
+// Moves the replay position; a reload returns to the action it shows.
+function moveReplayTime(timeMs) {
+  showReplayTime(timeMs);
   rememberReplayPosition();
 }
 
-// Shows a game-history position: review frames for positions before the
-// end, the finished board at the end. Entering the frames starts the idle
-// solver precompute for every frame.
+// Shows the moment of action `step` (the finished board past the last)
+// without remembering it, painting the whole view: a restored or
+// just-finished game's first view.
 function showReplayStep(step) {
   const count = replayDecisionCount();
-  replayStep = Math.max(0, Math.min(count, step));
-  const enabled = replayStep < count;
+  if (count === 0) {
+    replayStep = 0;
+    replayEnabled = false;
+    renderPathView();
+    return;
+  }
+  const timeline = currentReplayTimeline();
+  replayTimeMs = replayActionMoment(timeline, step);
+  replayStep = replayActionsDone(timeline, replayTimeMs);
+  replayEnabled = replayStep < count;
+  renderPathView();
+  if (replayEnabled && settings.replayAnalysis) scheduleReplayPrecompute();
+}
+
+// Shows a replay moment. A moment between the same two actions as the shown
+// one only moves the pointer, the pressed squares, the counters, and the
+// slider; crossing an action repaints the frame. Entering the frames with
+// analysis shown starts the idle solver precompute for every frame.
+function showReplayTime(timeMs) {
+  const count = replayDecisionCount();
+  if (count === 0) return;
+  const timeline = currentReplayTimeline();
+  replayTimeMs = Math.max(timeline.startT, Math.min(timeline.endT, timeMs));
+  const step = replayActionsDone(timeline, replayTimeMs);
+  const enabled = step < count;
+  if (step === replayStep && enabled === replayEnabled) {
+    renderReplayMoment();
+    return;
+  }
   const entering = enabled && !replayEnabled;
+  replayStep = step;
   replayEnabled = enabled;
   renderPathView();
-  if (entering) scheduleReplayPrecompute();
+  if (entering && settings.replayAnalysis) scheduleReplayPrecompute();
 }
 
 // Hovering the live perf charts previews moments on the board itself
 // (creator 2026-10-21, in place of a second board beside the charts). The
 // first preview stops playback and holds the position it replaced, which
 // ending the preview shows again; a preview is never remembered.
-function previewReplayStep(step) {
-  if (replayPreviewReturnStep === null) {
+function previewReplayTime(timeMs) {
+  if (replayDecisionCount() === 0) return;
+  if (replayPreviewReturnTime === null) {
     stopReplayPlayback();
-    replayPreviewReturnStep = replayStep;
+    replayPreviewReturnTime = replayTimeMs;
   }
-  if (step !== replayStep) showReplayStep(step);
+  showReplayTime(timeMs);
 }
 
 function endReplayPreview() {
-  if (replayPreviewReturnStep === null) return;
-  const step = replayPreviewReturnStep;
-  replayPreviewReturnStep = null;
-  if (step !== replayStep) showReplayStep(step);
+  if (replayPreviewReturnTime === null) return;
+  const timeMs = replayPreviewReturnTime;
+  replayPreviewReturnTime = null;
+  showReplayTime(timeMs);
 }
 
 function renderPathViewControls() {
   const available = pathViewAvailable();
   // After game end the transport shows under the board, its view toggles
-  // with it.
+  // with it. The analysis rows show only while analysis is on.
   replayControls.hidden = !available;
+  replayAnalysisButton.setAttribute('aria-pressed', String(settings.replayAnalysis));
+  replayOverlayControl.hidden = !settings.replayAnalysis;
+  pathViewControl.hidden = !settings.replayAnalysis;
+  replayMentation.hidden = !settings.replayAnalysis;
+  if (!available || !settings.replayAnalysis) hideReplayMentationPanel();
   for (const button of pathViewButtons) {
     button.setAttribute('aria-pressed', String(button.dataset.pathView === settings.pathView));
   }
@@ -152,31 +225,45 @@ function renderPathViewControls() {
   if (available) renderReplaySlider();
 }
 
-// Slider range 0 … N (actions done), thumb label, previous/next state, and
-// the end-position status. Frame statuses come from renderReplayFrame.
+function hideReplayMentationPanel() {
+  lastReplayToM = null;
+  replayMentationPanel.hidden = true;
+  replayMentationPanel.replaceChildren();
+}
+
+// Slider range (the time line's start … end on the trace clock), its ticks,
+// thumb label, button states, and the status line.
 function renderReplaySlider() {
   const count = replayDecisionCount();
-  const positions = count + 1;
-  if (Number(replaySlider.max) !== count) {
-    replaySlider.max = String(count);
-    renderReplaySliderScale(positions);
-  }
-  replaySlider.disabled = count === 0;
-  replaySlider.value = String(replayStep);
-  replaySliderValue.textContent = String(replayStep);
-  replaySliderValue.style.setProperty('--thumb',
-    String(count === 0 ? 0.5 : replayStep / count));
-  document.getElementById('replay-first').disabled = replayStep === 0;
-  document.getElementById('replay-last').disabled = replayStep >= count;
-  replayPrevious.disabled = replayStep === 0;
-  replayNext.disabled = replayStep >= count;
-  replayPlay.disabled = count === 0;
-  renderReplayPlayButton();
   if (count === 0) {
+    replaySlider.disabled = true;
+    replaySliderScale.replaceChildren();
+    replaySliderValue.textContent = '';
+    replaySliderTimeline = null;
+    for (const button of [replayFirst, replayLast, replayPrevious, replayNext, replayPlay]) button.disabled = true;
     replayStatus.textContent = 'no decision frames were recorded for this game';
-  } else if (replayStep >= count) {
-    renderReplayEndStatus(replayEndStatusParts(count, finalTimeMs));
+    return;
   }
+  const timeline = currentReplayTimeline();
+  if (replaySliderTimeline !== timeline) {
+    replaySlider.min = String(timeline.startT);
+    replaySlider.max = String(timeline.endT);
+    renderReplaySliderScale(timeline);
+    replaySliderTimeline = timeline;
+  }
+  replaySlider.disabled = false;
+  replaySlider.value = String(replayTimeMs);
+  // The game clock to tenths rides above the thumb.
+  replaySliderValue.textContent = (replayClockMs(timeline, replayTimeMs) / 1000).toFixed(1);
+  replaySliderValue.style.setProperty('--thumb',
+    String((replayTimeMs - timeline.startT) / (timeline.endT - timeline.startT)));
+  replayFirst.disabled = replayTimeMs <= timeline.startT;
+  replayPrevious.disabled = replayTimeMs <= timeline.startT;
+  replayLast.disabled = replayTimeMs >= timeline.endT;
+  replayNext.disabled = replayTimeMs >= timeline.endT;
+  replayPlay.disabled = false;
+  renderReplayPlayButton();
+  renderReplayStatus(replayMomentStatus(timeline, replayTimeMs));
 }
 
 // One mapper per drawing pass: points arrive in trace-time order, so the
@@ -281,15 +368,6 @@ function renderReplayChoiceAreas(evaluation) {
   boardElement.appendChild(layer);
 }
 
-// Re-places the pocket labels for the shown frame (called when the space
-// beside the board changes after the frame was painted).
-function refreshReplayChoiceAreas() {
-  if (!replayEnabled || !pathViewAvailable()) return;
-  const decisions = pathDecisionEvents(trace.events);
-  if (replayStep >= decisions.length) return;
-  renderReplayChoiceAreas(decisions[replayStep].evaluation);
-}
-
 // The finished board as the game board shows it: its own squares, or the
 // copy kept while a replay frame is painted over them.
 function finishedBoardCells() {
@@ -298,6 +376,7 @@ function finishedBoardCells() {
 
 function restoreFinishedBoard() {
   removeReplayCallouts();
+  replayPressedCells = [];
   if (replayFinishedCells === null) return;
   for (let i = 0; i < cellElements.length; i++) {
     cellElements[i].className = replayFinishedCells[i].className;
@@ -383,30 +462,24 @@ applyReplayEncodingColors();
 // at both ends and three interior quarters, so the game-history slider's
 // scale is readable without hovering anything. Positions are 0 … N actions
 // done, so the labels read 0 at the left and N at the right.
-function renderReplaySliderScale(positions) {
+// One tick per action moment (actions at one instant share one) and labels
+// at whole game-clock seconds.
+function renderReplaySliderScale(timeline) {
   replaySliderScale.replaceChildren();
-  if (positions < 1) return;
-  const positionOf = (step) => positions === 1 ? 50 : step / (positions - 1) * 100;
-  const notchEvery = Math.max(1, Math.ceil(positions / 60));
-  for (let step = 0; step < positions; step += notchEvery) {
+  const span = timeline.endT - timeline.startT;
+  const placeOf = (t) => (t - timeline.startT) / span * 100 + '%';
+  for (const t of new Set(timeline.actionT)) {
     const notch = document.createElement('span');
     notch.className = 'replay-slider-notch';
-    notch.style.left = positionOf(step) + '%';
+    notch.style.left = placeOf(t);
     replaySliderScale.appendChild(notch);
   }
-  const labelSteps = [...new Set([
-    0,
-    Math.round((positions - 1) * 0.25),
-    Math.round((positions - 1) * 0.5),
-    Math.round((positions - 1) * 0.75),
-    positions - 1,
-  ])].sort((a, b) => a - b);
-  for (const step of labelSteps) {
-    const label = document.createElement('span');
-    label.className = 'replay-slider-label';
-    label.style.left = positionOf(step) + '%';
-    label.textContent = String(step);
-    replaySliderScale.appendChild(label);
+  for (const label of replayScaleLabels(timeline)) {
+    const text = document.createElement('span');
+    text.className = 'replay-slider-label';
+    text.style.left = placeOf(label.t);
+    text.textContent = label.text;
+    replaySliderScale.appendChild(text);
   }
 }
 
@@ -442,42 +515,45 @@ function paintReplayFrame(model) {
   }
 }
 
-// Values (action number, in-game time, action kind) are the largest text
-// in the status; the words around them are secondary.
-function renderReplayStatus(parts) {
+// Values (actions done, game clock) are the largest text in the status; the
+// words around them are secondary.
+function renderReplayStatus(status) {
   const value = (text) => {
     const span = document.createElement('span');
     span.className = 'replay-status-value';
     span.textContent = text;
     return span;
   };
-  replayStatus.replaceChildren(
-    value(parts.done), ' of ' + parts.count + ' actions done · deciding at ',
-    value(parts.time), ' · next: ', value(parts.action),
-    ' · ' + parts.choices);
+  const clock = status.finished ? ['finished board']
+    : status.clock === null ? ['before the clock started'] : ['clock ', value(status.clock)];
+  replayStatus.replaceChildren(value(String(status.done)),
+    ' of ' + status.count + ' actions done \u00b7 ', ...clock);
 }
 
-function renderReplayEndStatus(parts) {
-  replayStatus.textContent = parts.done + ' / ' + parts.count + ' actions · Finished board';
+// The Mentation row and panel at the finished board, with analysis on. The
+// panel stays shown, so the live perf charts under it keep their place while
+// a hover previews moments.
+function renderReplayEndMentation() {
   lastReplayToM = null;
-  if (replayMentationPanel && !replayMentationPanel.hidden) {
-    replayMentationPanel.hidden = true;
-    replayMentationPanel.replaceChildren();
-  }
-  if (replayMentation && replayMentation.dataset.mode !== 'end') {
-    replayMentation.dataset.mode = 'end';
-    const heading = document.createElement('span');
-    heading.className = 'path-view-heading';
-    heading.textContent = 'Mentation';
-    const copy = document.createElement('span');
-    copy.className = 'replay-mentation-copy';
-    copy.textContent = 'Step back (<) to inspect simulated attention, misclick/misread analysis, and deduction proof ';
-    const jumpBtn = document.createElement('button');
-    jumpBtn.type = 'button';
-    jumpBtn.textContent = 'First notable move >>';
-    jumpBtn.addEventListener('click', () => jumpNotableReplayStep(1));
-    replayMentation.replaceChildren(heading, copy, jumpBtn);
-  }
+  const note = document.createElement('p');
+  note.className = 'replay-tom-end-note';
+  note.textContent = 'Step back from the finished board to see, for the move about to be made, where you were'
+    + ' looking, what you meant to do, what was known, and what your habits predicted, and to rate it.';
+  replayMentationPanel.replaceChildren(note);
+  replayMentationPanel.hidden = false;
+  if (replayMentation.dataset.mode === 'end') return;
+  replayMentation.dataset.mode = 'end';
+  const heading = document.createElement('span');
+  heading.className = 'path-view-heading';
+  heading.textContent = 'Mentation';
+  const copy = document.createElement('span');
+  copy.className = 'replay-mentation-copy';
+  copy.textContent = 'Step back (<) to inspect simulated attention, misclick/misread analysis, and deduction proof ';
+  const jumpBtn = document.createElement('button');
+  jumpBtn.type = 'button';
+  jumpBtn.textContent = 'First notable move >>';
+  jumpBtn.addEventListener('click', () => jumpNotableReplayStep(1));
+  replayMentation.replaceChildren(heading, copy, jumpBtn);
 }
 
 //-------NEXT-MOVE READOUT (next-move.js in the mind-map worker)-------
@@ -835,6 +911,9 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
   buildCard();
 }
 
+// Paints the board before action replayStep + 1: as the player saw it, or
+// with the analysis marks, callouts, Mentation, and path when analysis is on.
+// The moment's pressed squares, pointer, and counters go on top.
 function renderReplayFrame() {
   const decisions = pathDecisionEvents(trace.events);
   if (replayFinishedCells === null) {
@@ -843,18 +922,101 @@ function renderReplayFrame() {
       innerHTML: element.innerHTML,
     }));
   }
-  replayStep = Math.max(0, Math.min(decisions.length - 1, replayStep));
   const evaluation = decisions[replayStep].evaluation;
-  const position = evaluation.position;
-  const solver = replaySolverAt(replayStep, position);
-  const wantSolver = settings.replayOverlays.moves || settings.replayOverlays.mines
-    || settings.replayOverlays.probs;
-  const model = replayFrameModel(evaluation, wantSolver ? solver : null, settings.replayOverlays);
-  paintReplayFrame(model);
-  renderReplayChoiceAreas(evaluation);
-  renderReplayStatus(replayStatusParts(replayStep, decisions.length, evaluation));
-  renderReplayMentation(replayStep, decisions, evaluation, solver);
+  if (settings.replayAnalysis) {
+    const solver = replaySolverAt(replayStep, evaluation.position);
+    const wantSolver = settings.replayOverlays.moves || settings.replayOverlays.mines
+      || settings.replayOverlays.probs;
+    paintReplayFrame(replayFrameModel(evaluation, wantSolver ? solver : null, settings.replayOverlays));
+    renderReplayChoiceAreas(evaluation);
+    // A hover preview leaves the Mentation of the kept moment in place: the
+    // panel heads the details column, and a panel changing height under a
+    // hover would move the live perf charts out from under the pointer.
+    if (replayPreviewReturnTime === null) renderReplayMentation(replayStep, decisions, evaluation, solver);
+  } else {
+    paintReplayFrame(replayPlainFrameModel(evaluation.position));
+    removeReplayCallouts();
+  }
   renderPathOverlay();
+  replayPaintedClasses = cellElements.map((element) => element.className);
+  replayPressedCells = [];
+  renderReplayMoment();
+}
+
+//-------PATH REPLAY: THE MOMENT (pointer, pressed squares, counters)-------
+
+// The squares pressed at this moment take the live board's pressed look in
+// place of the covered one, keeping any analysis marks.
+function paintReplayPressed(pressed) {
+  for (const i of replayPressedCells) cellElements[i].className = replayPaintedClasses[i];
+  for (const i of pressed) {
+    cellElements[i].className = replayPaintedClasses[i].replace(/\bhidden\b/, 'pressed');
+  }
+  replayPressedCells = pressed;
+}
+
+// An arrow pointer at the recorded cursor, its tip on the sampled point. It
+// is a child of the board, so it follows the board when the page scrolls or
+// the board moves, and it never takes input.
+function paintReplayPointer(position) {
+  if (position === null) {
+    removeReplayPointer();
+    return;
+  }
+  if (replayPointer === null) {
+    replayPointer = document.createElement('div');
+    replayPointer.id = 'replay-pointer';
+    replayPointer.setAttribute('aria-hidden', 'true');
+    replayPointer.innerHTML = '<svg viewBox="0 0 12 19" width="12" height="19">'
+      + '<path d="M.5.5v15.6l3.6-3.4 2.4 5.6 2.3-1-2.4-5.5h5z"/></svg>';
+    boardElement.appendChild(replayPointer);
+  }
+  const rect = boardElement.getBoundingClientRect();
+  replayPointer.style.left = position.x * rect.width - boardElement.clientLeft + 'px';
+  replayPointer.style.top = position.y * rect.height - boardElement.clientTop + 'px';
+}
+
+function removeReplayPointer() {
+  if (replayPointer === null) return;
+  replayPointer.remove();
+  replayPointer = null;
+}
+
+// The counters and face of the shown moment: during the game, mines minus
+// flags, whole seconds on the game clock, and the smile; at the finished
+// board, what the game showed when it ended.
+function paintReplayCounters(flagCount, clockMs) {
+  setLcd(mineCounter, config.mines - flagCount);
+  setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(Math.max(0, clockMs) / 1000)));
+  setFace('smile');
+}
+
+function paintFinishedCounters() {
+  setLcd(mineCounter, config.mines - flagsCount);
+  setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(finalTimeMs / 1000)));
+  setFace(gameState === 'won' ? 'cool' : 'dead');
+}
+
+// Everything that changes between two actions: the slider, the pointer, the
+// pressed squares, and the counters. The frame itself is already painted.
+function renderReplayMoment() {
+  if (!pathViewAvailable()) {
+    removeReplayPointer();
+    return;
+  }
+  renderReplaySlider();
+  if (!replayEnabled) {
+    removeReplayPointer();
+    if (replayDecisionCount() > 0) paintFinishedCounters();
+    return;
+  }
+  const timeline = currentReplayTimeline();
+  const position = timeline.decisions[replayStep].evaluation.position;
+  const board = replayPlainFrameModel(position);
+  paintReplayPressed(replayPressedAt(timeline, trace.t, trace.x, trace.y, replayTimeMs,
+    board.cells, position.width, position.height));
+  paintReplayPointer(replayPointerAt(timeline, trace.t, trace.x, trace.y, replayTimeMs));
+  paintReplayCounters(board.flagCount, replayClockMs(timeline, replayTimeMs));
 }
 
 function pathSegments(decisions, travel) {
@@ -1431,7 +1593,7 @@ function buildPathOverlay(legendTarget) {
   pathHighlightBin = -1;
   lastPathState = null;
   hidePathTooltip();
-  if (!pathViewAvailable()) return;
+  if (!pathViewAvailable() || !settings.replayAnalysis) return;
   const decisions = pathDecisionEvents(trace.events);
   const drawView = settings.pathView !== 'off'
     && (decisions.length > 0 || settings.pathView === 'raw-path');
@@ -1636,7 +1798,9 @@ function renderPathView() {
     renderReplayFrame();
   } else {
     removeReplayCallouts();
+    if (settings.replayAnalysis && pathViewAvailable()) renderReplayEndMentation();
     renderPathOverlay();
+    renderReplayMoment();
   }
 }
 
@@ -1653,68 +1817,85 @@ for (const button of pathViewButtons) {
 
 //-------PATH REPLAY: PLAYBACK-------
 
-// Playback walks the actions at the pace they were played: each frame stays
-// up for the real time until the next action. The wait before the first
-// action is not play time (the timer starts with that action), so the
-// opening frame holds for a fixed moment instead.
-const REPLAY_OPENING_FRAME_MS = 500;
-let replayPlaybackTimer = 0;
-
-function replayFrameHoldMs(step) {
-  if (step === 0) return REPLAY_OPENING_FRAME_MS;
-  const decisions = pathDecisionEvents(trace.events);
-  return decisions[step].t - decisions[step - 1].t;
-}
+// Playback runs the trace clock at real speed from the shown moment, one
+// animation frame at a time, and stops at the finished board.
+let replayPlaybackFrame = 0;
+let replayPlaybackLastMs = 0;
 
 function renderReplayPlayButton() {
-  const playing = replayPlaybackTimer !== 0;
+  const playing = replayPlaybackFrame !== 0;
   replayPlay.classList.toggle('playing', playing);
   replayPlay.setAttribute('aria-label', playing ? 'Pause' : 'Play');
   replayPlay.title = playing ? 'Pause' : 'Play at the pace it was played';
 }
 
 function stopReplayPlayback() {
-  if (replayPlaybackTimer === 0) return;
-  clearTimeout(replayPlaybackTimer);
-  replayPlaybackTimer = 0;
+  if (replayPlaybackFrame === 0) return;
+  cancelAnimationFrame(replayPlaybackFrame);
+  replayPlaybackFrame = 0;
   renderReplayPlayButton();
 }
 
-function scheduleReplayPlayback() {
-  replayPlaybackTimer = setTimeout(() => {
-    replayPlaybackTimer = 0;
-    moveReplayStep(replayStep + 1);
-    if (replayStep < replayDecisionCount()) scheduleReplayPlayback();
+function advanceReplayPlayback() {
+  const now = performance.now();
+  const timeMs = replayTimeMs + (now - replayPlaybackLastMs);
+  replayPlaybackLastMs = now;
+  moveReplayTime(timeMs);
+  if (replayTimeMs < currentReplayTimeline().endT) {
+    replayPlaybackFrame = requestAnimationFrame(advanceReplayPlayback);
+  } else {
+    replayPlaybackFrame = 0;
     renderReplayPlayButton();
-  }, replayFrameHoldMs(replayStep));
+  }
 }
 
 replayPlay.addEventListener('click', () => {
-  if (replayPlaybackTimer !== 0) {
+  if (replayPlaybackFrame !== 0) {
     stopReplayPlayback();
     return;
   }
   // From the finished board, play starts over, as a video does at its end;
   // from a hover preview, it plays on from the moment previewed.
-  replayPreviewReturnStep = null;
-  if (replayStep >= replayDecisionCount()) moveReplayStep(0);
-  scheduleReplayPlayback();
+  replayPreviewReturnTime = null;
+  const timeline = currentReplayTimeline();
+  if (replayTimeMs >= timeline.endT) moveReplayTime(timeline.startT);
+  replayPlaybackLastMs = performance.now();
+  replayPlaybackFrame = requestAnimationFrame(advanceReplayPlayback);
   renderReplayPlayButton();
 });
 
-document.getElementById('replay-first').addEventListener('click', () => setReplayStep(0));
-document.getElementById('replay-last').addEventListener('click', () => setReplayStep(replayDecisionCount()));
+replayFirst.addEventListener('click', () => setReplayTime(currentReplayTimeline().startT));
+replayLast.addEventListener('click', () => setReplayTime(currentReplayTimeline().endT));
 
-replayPrevious.addEventListener('click', () => {
-  setReplayStep(replayStep - 1);
-});
+function stepReplayMoment(direction) {
+  const timeline = currentReplayTimeline();
+  setReplayTime(direction < 0 ? replayPreviousMoment(timeline, replayTimeMs)
+    : replayNextMoment(timeline, replayTimeMs));
+}
 
-replayNext.addEventListener('click', () => {
-  setReplayStep(replayStep + 1);
-});
+replayPrevious.addEventListener('click', () => stepReplayMoment(-1));
+replayNext.addEventListener('click', () => stepReplayMoment(1));
 
 replaySlider.addEventListener('input', () => {
-  setReplayStep(Number(replaySlider.value));
+  setReplayTime(Number(replaySlider.value));
+});
+
+// The slider's own arrow keys would move it by fractions of a millisecond:
+// they jump between actions as the buttons do.
+replaySlider.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') stepReplayMoment(-1);
+  else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') stepReplayMoment(1);
+  else if (event.key === 'Home') setReplayTime(currentReplayTimeline().startT);
+  else if (event.key === 'End') setReplayTime(currentReplayTimeline().endT);
+  else return;
+  event.preventDefault();
+});
+
+replayAnalysisButton.addEventListener('click', () => {
+  updateSettings({ replayAnalysis: !settings.replayAnalysis });
+  if (settings.replayAnalysis) delete replayMentation.dataset.mode;
+  renderPathView();
+  if (settings.replayAnalysis && replayEnabled) scheduleReplayPrecompute();
 });
 
 for (const button of replayOverlayButtons) {
@@ -1734,9 +1915,9 @@ document.addEventListener('keydown', (event) => {
         'input, select, textarea, button, summary, [contenteditable], [tabindex]')) return;
   if (event.key === 'ArrowLeft') {
     event.preventDefault();
-    setReplayStep(replayStep - 1);
+    stepReplayMoment(-1);
   } else if (event.key === 'ArrowRight') {
     event.preventDefault();
-    setReplayStep(replayStep + 1);
+    stepReplayMoment(1);
   }
 });

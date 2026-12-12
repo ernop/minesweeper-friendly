@@ -444,8 +444,9 @@ function replayTriggerCell(evaluation) {
 // and its single open cell gets no chord fill; the mine-% badge is dropped
 // from a proven cell whose ring already states 0 or 100, because four
 // symbols in one square hid the board.
-function replayFrameModel(evaluation, solver, overlays) {
-  const position = evaluation.position;
+// The board of a stored position as the player saw it: each square's
+// revealed number or flag, no marks.
+function replayPlainFrameModel(position) {
   const size = position.width * position.height;
   const revealed = positionNumbers(position);
   const flagged = positionFlags(position);
@@ -459,6 +460,14 @@ function replayFrameModel(evaluation, solver, overlays) {
       badge: null,
     });
   }
+  return { cells, flagCount: flagged.size };
+}
+
+function replayFrameModel(evaluation, solver, overlays) {
+  const position = evaluation.position;
+  const size = position.width * position.height;
+  const cells = replayPlainFrameModel(position).cells;
+  const flagged = positionFlags(position);
   const mark = (cell, key) => {
     if (Number.isInteger(cell) && cell >= 0 && cell < size) cells[cell].marks.add(key);
   };
@@ -532,30 +541,204 @@ function replayLegendRows(overlays) {
   return rows;
 }
 
-// The status line's parts, so the values (action number, in-game time,
-// action kind) can be set larger than the words around them.
-// `step` is the slider position = actions already done; the shown board is
-// the one the player faced while deciding action step + 1 (`evaluation`),
-// so `time` is that decision's moment and `action` the move about to be made.
-function replayStatusParts(step, count, evaluation) {
-  const choiceCount = replayChoiceCells(evaluation).length;
+//-------PATH REPLAY: MOMENTS-------
+
+// The replay is scrubbed by time on the trace's own clock (ms since the board
+// was dealt). The slider starts a lead-in before the first action, so the
+// approach to the first click shows without the idle wait before it (a dealt
+// board can sit for hours: 1 game in 10 waits over 1.1 s, 1 in 100 over a
+// minute), and ends at the finishing action.
+const REPLAY_LEAD_IN_MS = 2000;
+// A jump to an action shows the last moment before it took effect: the
+// pointer on its square, a left press still held down, the board before it.
+const REPLAY_BEFORE_ACTION_MS = 1;
+// The button events that start, move, or end the live board's press preview
+// (game/controls.js).
+const REPLAY_BUTTON_KINDS = new Set(['ldown', 'lup', 'rdown']);
+
+// The index of the last value at or before `at` in ascending `values`, -1
+// when none is.
+function lastIndexAtOrBefore(values, at) {
+  let lo = 0;
+  let hi = values.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (values[mid] <= at) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo - 1;
+}
+
+// One finished game's time line on the trace clock. The game clock starts at
+// the first click, or at the deal when an opening is given; the finishing
+// action's own clock reading places that start exactly.
+function replayTimeline(events) {
+  const decisions = pathDecisionEvents(events);
+  if (decisions.length === 0) throw new Error('replay timeline: the game has no actions');
+  const last = decisions[decisions.length - 1];
+  if (!Number.isFinite(last.evaluation.atMs)) {
+    throw new Error('replay timeline: the finishing action has no clock time');
+  }
+  const ordered = [...events].sort((a, b) => a.t - b.t);
+  const buttons = ordered.filter((event) => REPLAY_BUTTON_KINDS.has(event.kind));
+  const layouts = ordered.filter((event) => event.kind === 'layout');
+  if (layouts.length === 0) throw new Error('replay timeline: the trace has no board layout');
   return {
-    done: String(step),
-    count: String(count),
-    time: Number.isFinite(evaluation.atMs)
-      ? (evaluation.atMs / 1000).toFixed(2) + ' s' : 'before timer',
-    action: evaluation.action,
-    choices: choiceCount + ' measured choice' + (choiceCount === 1 ? '' : 's'),
+    decisions,
+    actionT: decisions.map((decision) => decision.t),
+    clockStartT: last.t - last.evaluation.atMs,
+    startT: Math.max(0, decisions[0].t - REPLAY_LEAD_IN_MS),
+    endT: last.t,
+    buttons,
+    buttonT: buttons.map((event) => event.t),
+    layouts,
+    layoutT: layouts.map((event) => event.t),
   };
 }
 
-// The slider's last position: every action done, the finished board.
-function replayEndStatusParts(count, finalMs) {
+// How many actions had taken effect at `timeMs`: the shown board is the one
+// before action [that count], or the finished board when all have.
+function replayActionsDone(timeline, timeMs) {
+  return lastIndexAtOrBefore(timeline.actionT, timeMs) + 1;
+}
+
+// The moment a jump to action `step` shows (past the last action, the end).
+function replayActionMoment(timeline, step) {
+  if (step >= timeline.actionT.length) return timeline.endT;
+  return Math.max(timeline.startT, timeline.actionT[step] - REPLAY_BEFORE_ACTION_MS);
+}
+
+// The previous and next action moments around `timeMs`, bounded by the
+// slider's start and end; actions at one instant share one moment.
+function replayPreviousMoment(timeline, timeMs) {
+  let found = timeline.startT;
+  for (let step = 0; step < timeline.actionT.length; step++) {
+    const moment = replayActionMoment(timeline, step);
+    if (moment >= timeMs) break;
+    found = moment;
+  }
+  return found;
+}
+
+function replayNextMoment(timeline, timeMs) {
+  for (let step = 0; step < timeline.actionT.length; step++) {
+    const moment = replayActionMoment(timeline, step);
+    if (moment > timeMs) return moment;
+  }
+  return timeline.endT;
+}
+
+// Game-clock time at `timeMs` (negative before the clock started).
+function replayClockMs(timeline, timeMs) {
+  return timeMs - timeline.clockStartT;
+}
+
+function replayLayoutAt(timeline, timeMs) {
+  const i = lastIndexAtOrBefore(timeline.layoutT, timeMs);
+  if (i < 0) throw new Error('replay: no board layout recorded by ' + timeMs + ' ms');
+  return timeline.layouts[i];
+}
+
+// The cursor where the trace last saw it at or before `timeMs`, as fractions
+// of the board's border box in the layout recorded then, so it lands on the
+// same square at any later size or position; null before the first sample.
+function replayPointerAt(timeline, sampleT, sampleX, sampleY, timeMs) {
+  const i = lastIndexAtOrBefore(sampleT, timeMs);
+  if (i < 0) return null;
+  const layout = replayLayoutAt(timeline, sampleT[i]);
   return {
-    done: String(count),
-    count: String(count),
-    time: (finalMs / 1000).toFixed(2) + ' s',
+    x: (sampleX[i] - layout.left) / layout.width,
+    y: (sampleY[i] - layout.top) / layout.height,
   };
+}
+
+// The squares the live board drew pressed at `timeMs` (pressAt in
+// game/controls.js): while the left button is held, the square under the
+// pointer when it is covered and unflagged and the press is not a chord
+// (both buttons down at once), or else the covered unflagged neighbors of a
+// number under it. `cells` is the board at that moment.
+//
+// The press starts on the square the browser reported for it. A cursor
+// sample maps to a square through the recorded layout, which can disagree
+// with the browser's own hit test by a fraction of a pixel at a square's edge
+// (1 click in 400), so samples move the press only once one maps away from
+// where the press itself maps.
+function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, width, height) {
+  let press = lastIndexAtOrBefore(timeline.buttonT, timeMs);
+  while (press >= 0 && timeline.buttons[press].kind === 'rdown') press--;
+  if (press < 0 || timeline.buttons[press].kind !== 'ldown') return [];
+  const down = timeline.buttons[press];
+  let chord = (down.buttons & 2) !== 0;
+  let index = down.index;
+  let indexT = down.t;
+  for (let i = press + 1; i < timeline.buttons.length && timeline.buttons[i].t <= timeMs; i++) {
+    chord = true;
+    if (timeline.buttons[i].index !== null) {
+      index = timeline.buttons[i].index;
+      indexT = timeline.buttons[i].t;
+    }
+  }
+  const downCell = layoutCellAt(replayLayoutAt(timeline, down.t), down.x, down.y);
+  let moved = false;
+  const last = lastIndexAtOrBefore(sampleT, timeMs);
+  for (let i = lastIndexAtOrBefore(sampleT, down.t) + 1; i <= last; i++) {
+    const cell = layoutCellAt(replayLayoutAt(timeline, sampleT[i]), sampleX[i], sampleY[i]);
+    if (cell === null || (!moved && cell === downCell)) continue;
+    moved = true;
+    if (sampleT[i] >= indexT) {
+      index = cell;
+      indexT = sampleT[i];
+    }
+  }
+  const cell = cells[index];
+  if (!cell.revealed && !cell.flagged && !chord) return [index];
+  if (!cell.revealed || cell.adjacent === 0) return [];
+  const pressed = [];
+  const col = index % width;
+  const row = Math.floor(index / width);
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const x = col + dx;
+      const y = row + dy;
+      if ((dx === 0 && dy === 0) || x < 0 || x >= width || y < 0 || y >= height) continue;
+      const neighbor = y * width + x;
+      if (!cells[neighbor].revealed && !cells[neighbor].flagged) pressed.push(neighbor);
+    }
+  }
+  return pressed;
+}
+
+// The status line at `timeMs`: actions done of all, and the game clock (null
+// before it started) or the finished board.
+function replayMomentStatus(timeline, timeMs) {
+  const count = timeline.actionT.length;
+  const done = replayActionsDone(timeline, timeMs);
+  const clockMs = replayClockMs(timeline, timeMs);
+  return {
+    done,
+    count,
+    finished: done >= count,
+    clock: clockMs < 0 ? null : (clockMs / 1000).toFixed(2) + ' s',
+  };
+}
+
+// Slider labels: whole game-clock seconds at the smallest round spacing that
+// keeps at most six on the scale, each at its exact place.
+const REPLAY_SCALE_STEPS_S = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800, 3600];
+const REPLAY_SCALE_MAX_LABELS = 6;
+
+function replayScaleLabels(timeline) {
+  const fromS = replayClockMs(timeline, timeline.startT) / 1000;
+  const toS = replayClockMs(timeline, timeline.endT) / 1000;
+  let labels = [];
+  for (const stepS of REPLAY_SCALE_STEPS_S) {
+    labels = [];
+    for (let s = Math.ceil(fromS / stepS) * stepS; s <= toS; s += stepS) {
+      labels.push({ t: timeline.clockStartT + s * 1000, text: String(s) });
+    }
+    if (labels.length <= REPLAY_SCALE_MAX_LABELS) break;
+  }
+  return labels;
 }
 
 function replayExplainTargetProof(view, flaggedSet, targetIndex, fact, facts) {

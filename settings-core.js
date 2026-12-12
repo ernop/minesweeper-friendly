@@ -484,6 +484,15 @@ const SETTINGS_SCHEMA = [
     control: 'none',
   },
   {
+    field: 'replayAnalysis',
+    default: false,
+    valid: (v) => typeof v === 'boolean',
+    group: 'after-game',
+    label: 'replay analysis',
+    describe: 'whether the replay draws its analysis: board marks, the overlay and path rows, and the Mentation panel',
+    control: 'none',
+  },
+  {
     field: 'replayOverlays',
     default: REPLAY_OVERLAY_DEFAULTS,
     valid: preferenceBooleans(REPLAY_OVERLAY_DEFAULTS),

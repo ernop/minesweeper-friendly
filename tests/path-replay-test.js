@@ -15,11 +15,95 @@ globalThis.GuardianAngel = require(path.join(__dirname, '..', 'guardian-angel.js
 vm.runInThisContext(source.slice(source.indexOf('//-------GAME-END EVALUATION: VERDICT'),
   source.indexOf('//-------GAME-END EVALUATION: CAPTURE')));
 vm.runInThisContext(source.slice(start, end));
+// The replay's pressed squares map cursor samples through the trace's
+// board-geometry helpers (game/trace-metrics.js).
+vm.runInThisContext(source.slice(source.indexOf('const BOARD_BEVEL_CELLS'),
+  source.indexOf('// The board cell rect for a click')));
 
 let checks = 0;
 function check(name, condition) {
   checks++;
   if (!condition) throw new Error(name);
+}
+
+// Replay moments: a 3x3 board whose 20 px squares sit inside a 2.5 px bevel
+// at (100, 50), three actions, the clock started by the first.
+{
+  const cellPx = 20;
+  const layout = { t: 0, kind: 'layout', left: 100, top: 50, width: cellPx * 3.25, height: cellPx * 3.25,
+    boardWidth: 3, boardHeight: 3 };
+  const centerOf = (cell) => [102.5 + (cell % 3 + 0.5) * cellPx, 52.5 + (Math.floor(cell / 3) + 0.5) * cellPx];
+  const position = (cells) => ({ width: 3, height: 3, mines: 1, cells });
+  const decision = (t, atMs, cells) => ({ t, kind: 'decision', evaluation: { atMs, position: position(cells) } });
+  const events = [layout,
+    decision(3000, 0, '.........'), decision(4000, 1000, '.1.......'), decision(5000, 2000, '.1F......')];
+  const timeline = replayTimeline(events);
+  check('the slider starts the lead-in before the first action and ends at the last',
+    timeline.startT === 1000 && timeline.endT === 5000);
+  check('the clock starts where the finishing action\'s clock reading puts it', timeline.clockStartT === 3000);
+  check('a lead-in never starts before the deal',
+    replayTimeline([layout, decision(700, 0, '.........')]).startT === 0);
+  check('an action counts as done from its own instant',
+    replayActionsDone(timeline, 2999) === 0 && replayActionsDone(timeline, 3000) === 1
+      && replayActionsDone(timeline, 4999.5) === 2 && replayActionsDone(timeline, 5000) === 3);
+  check('a jump to an action shows the moment before it; past the last, the end',
+    replayActionMoment(timeline, 0) === 2999 && replayActionMoment(timeline, 2) === 4999
+      && replayActionMoment(timeline, 3) === 5000);
+  check('next and previous move between action moments within the slider',
+    replayNextMoment(timeline, 1000) === 2999 && replayNextMoment(timeline, 2999) === 3999
+      && replayNextMoment(timeline, 4999) === 5000 && replayPreviousMoment(timeline, 5000) === 4999
+      && replayPreviousMoment(timeline, 3500) === 2999 && replayPreviousMoment(timeline, 2999) === 1000);
+  const sameInstant = replayTimeline([layout, decision(3000, 0, '.........'),
+    decision(4000, 1000, '.1.......'), decision(4000, 1000, '.1.......'), decision(5000, 2000, '.1F......')]);
+  check('actions at one instant share one moment',
+    replayNextMoment(sameInstant, 2999) === 3999 && replayNextMoment(sameInstant, 3999) === 4999);
+  const before = replayMomentStatus(timeline, 2000);
+  const during = replayMomentStatus(timeline, 4500);
+  const end = replayMomentStatus(timeline, 5000);
+  check('the status gives actions done and the game clock, none before it started',
+    before.done === 0 && before.count === 3 && before.clock === null && !before.finished
+      && during.done === 2 && during.clock === '1.50 s' && end.finished && end.done === 3);
+  check('slider labels are whole clock seconds at their exact places',
+    JSON.stringify(replayScaleLabels(timeline).map((label) => [label.t, label.text]))
+      === JSON.stringify([[1000, '-2'], [2000, '-1'], [3000, '0'], [4000, '1'], [5000, '2']]));
+
+  const sampleT = [500, 2500, 2993, 4200];
+  const sampleX = [100, 100 + cellPx * 3.25 / 2, centerOf(5)[0], 300];
+  const sampleY = [50, 50 + cellPx * 3.25, centerOf(5)[1], 50];
+  check('no pointer before the first cursor sample',
+    replayPointerAt(timeline, sampleT, sampleX, sampleY, 400) === null);
+  const pointer = replayPointerAt(timeline, sampleT, sampleX, sampleY, 2600);
+  check('the pointer is the last sample, as fractions of the board box', pointer.x === 0.5 && pointer.y === 1);
+  const moved = replayTimeline([...events, { t: 4100, kind: 'layout', left: 0, top: 0, width: 200, height: 200,
+    boardWidth: 3, boardHeight: 3 }]);
+  const later = replayPointerAt(moved, sampleT, sampleX, sampleY, 4300);
+  check('a sample maps through the layout recorded when it was taken', later.x === 1.5 && later.y === 0.25);
+
+  const covered = replayPlainFrameModel(position('.........')).cells;
+  const opened = replayPlainFrameModel(position('.1F.2....')).cells;
+  const press = (buttons, at, cells, t = sampleT, x = sampleX, y = sampleY) => JSON.stringify(
+    replayPressedAt(replayTimeline([...events, ...buttons]), t, x, y, at, cells, 3, 3).sort());
+  const down = (t, cell, buttons = 1) => ({ t, kind: 'ldown', index: cell, buttons,
+    x: centerOf(cell)[0], y: centerOf(cell)[1] });
+  const up = (t, cell) => ({ t, kind: 'lup', index: cell, buttons: 0, x: centerOf(cell)[0], y: centerOf(cell)[1] });
+  check('a held left button presses the covered square under it',
+    press([down(2990, 4), up(3000, 4)], 2991, covered) === '[4]');
+  check('nothing is pressed once the button is released',
+    press([down(2990, 4), up(3000, 4)], 3000, covered) === '[]');
+  check('moving onto another square while held presses that one',
+    press([down(2990, 4), up(3000, 4)], 2995, covered) === '[5]');
+  check('a press on a number shows its covered unflagged neighbors',
+    press([down(2990, 4), up(3000, 4)], 2991, opened, [], [], []) === '[0,3,5,6,7,8]');
+  check('a chord press on a covered square presses nothing',
+    press([down(2990, 3, 3), up(3000, 3)], 2991, covered, [], [], []) === '[]');
+  check('a right press while the left is held makes the press a chord on the number under it',
+    press([down(2990, 3), { t: 2992, kind: 'rdown', index: 4, buttons: 3, x: 0, y: 0 }, up(3000, 4)],
+      2993, opened, [], [], []) === '[0,3,5,6,7,8]');
+  check('a flagged square is never pressed',
+    press([down(2990, 2), up(3000, 2)], 2991, opened, [], [], []) === '[]');
+  const edge = { t: 2990, kind: 'ldown', index: 4, buttons: 1, x: 102.5 + cellPx - 0.2, y: centerOf(4)[1] };
+  check('a sample at the press point keeps the square the browser reported',
+    press([edge, up(3000, 4)], 2995, covered, [2992], [edge.x], [edge.y]) === '[4]');
 }
 
 {
@@ -342,13 +426,6 @@ check('only the cell\'s own glyph dims on a proven mine, not the mark-mine hint'
     none.cells.every((cell) => ![...cell.marks].some((key) =>
       ['safe', 'mine', 'chord-now', 'mark-mine'].includes(key))));
 
-  const status = replayStatusParts(7, 19, evaluation);
-  check('status parts carry the values separately from the words',
-    status.done === '7' && status.count === '19' && status.time === '1.77 s'
-      && status.action === 'chord' && status.choices === '1 measured choice');
-  const end = replayEndStatusParts(19, 9620);
-  check('the end position reports every action done and the final time',
-    end.done === '19' && end.count === '19' && end.time === '9.62 s');
   const ment = replayMentationExplanation(7, 19, evaluation, solver);
   check('replay mentation explains what was known and how it was known',
     ment.statusLabel.includes('KNOWN SAFE CHORD')
@@ -461,35 +538,43 @@ check('replay stays separate from path modes and is available after game end',
     return start === -1 ? '' : source.slice(start, source.indexOf('\n}\n', start) + 2);
   };
   check('play starts over from the finished board, and the player\u2019s own moves stop playback and keep their position past a hover preview',
-    source.includes('if (replayStep >= replayDecisionCount()) moveReplayStep(0);')
-      && /^function setReplayStep\(step\) \{\s*replayPreviewReturnStep = null;\s*stopReplayPlayback\(\);\s*moveReplayStep\(step\);/
-        .test(functionText('setReplayStep'))
-      && source.includes('stopReplayPlayback();\n  replayEnabled = false;'));
+    source.includes('if (replayTimeMs >= timeline.endT) moveReplayTime(timeline.startT);')
+      && /^function setReplayTime\(timeMs\) \{\s*const previewing = replayPreviewReturnTime !== null;\s*replayPreviewReturnTime = null;\s*stopReplayPlayback\(\);\s*moveReplayTime\(timeMs\);/
+        .test(functionText('setReplayTime'))
+      && functionText('setReplayStep').includes('setReplayTime(')
+      && source.includes('stopReplayPlayback();\n  replayPointer = null;'));
   check('a hover preview stops playback, shows positions without remembering them, and its end shows the position it replaced',
-    functionText('moveReplayStep').includes('rememberReplayPosition();')
-      && ['showReplayStep', 'previewReplayStep', 'endReplayPreview']
+    functionText('moveReplayTime').includes('rememberReplayPosition();')
+      && ['showReplayTime', 'showReplayStep', 'previewReplayTime', 'endReplayPreview']
         .every((name) => functionText(name) !== '' && !functionText(name).includes('rememberReplayPosition'))
-      && functionText('previewReplayStep').includes('stopReplayPlayback();\n    replayPreviewReturnStep = replayStep;')
-      && functionText('endReplayPreview').includes('showReplayStep(step);')
-      && source.includes('replayStep = 0;\n  replayPreviewReturnStep = null;'));
+      && functionText('previewReplayTime').includes('stopReplayPlayback();\n    replayPreviewReturnTime = replayTimeMs;')
+      && functionText('endReplayPreview').includes('showReplayTime(timeMs);')
+      && source.includes('replayTimeMs = 0;\n  replayPreviewReturnTime = null;'));
   check('the sidebar review row holds see scores alone',
     !nav.includes('id="replay-controls"')
       && nav.includes('id="see-scores-btn"')
       && (nav.match(/<button/g) || []).length === 1);
-  check('the view toggles end the transport, the board overlays, then the mouse path, behind no opener',
+  check('the view toggles end the transport: the analysis switch, the board overlays, then the mouse path',
     html.indexOf('id="replay-status"') > transport
-      && html.indexOf('id="replay-overlay-control"') > html.indexOf('id="replay-status"')
+      && html.indexOf('id="replay-analysis-control"') > html.indexOf('id="replay-status"')
+      && html.indexOf('id="replay-overlay-control"') > html.indexOf('id="replay-analysis-control"')
       && html.indexOf('id="path-view-control"') > html.indexOf('id="replay-overlay-control"')
       && html.indexOf('id="path-view-control"') < html.indexOf('id="board-position-drag-surface"')
       && !html.includes('id="review-options"') && !html.includes('popovertarget="review-options"'));
   check('the legend lives in the separate game sidebar',
     !nav.includes('id="path-view-legend"')
       && html.indexOf('id="path-view-legend"') > html.indexOf('id="game-sidebar"'));
-  check('slider positions count actions done, from 0 to the finished board',
-    /id="replay-slider" min="0" max="0"/.test(html)
-      && source.includes('replaySlider.max = String(count)')
-      && source.includes('replayStep = replayDecisionCount();')
-      && source.includes('const enabled = replayStep < count;'));
+  check('the slider runs over time, from the lead-in to the finishing action',
+    /id="replay-slider" min="0" max="0" step="any"/.test(html)
+      && source.includes('replaySlider.min = String(timeline.startT)')
+      && source.includes('replaySlider.max = String(timeline.endT)')
+      && functionText('showReplayTime').includes('const enabled = step < count;'));
+  check('analysis off hides its rows and panel; on, the panel heads the details column beside the board',
+    ['replayOverlayControl', 'pathViewControl', 'replayMentation']
+      .every((name) => functionText('renderPathViewControls').includes(name + '.hidden = !settings.replayAnalysis'))
+      && functionText('renderPathViewControls').includes('if (!available || !settings.replayAnalysis) hideReplayMentationPanel();')
+      && html.indexOf('id="replay-mentation-panel"') > html.indexOf('id="game-sidebar"')
+      && html.indexOf('id="replay-mentation-panel"') < html.indexOf('id="result-summary"'));
   check('see scores is in the upper-right top bar, outside the translated board area',
     navStart > html.indexOf('id="top-bar"') && navStart < html.indexOf('</header>'));
 }

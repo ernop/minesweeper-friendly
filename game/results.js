@@ -119,10 +119,9 @@ function reportResult(outcome, endedAt = Date.now()) {
   const boardState = { status: 'running' };
   if (!endgameDrillActive()) boardMetricJobs.set(record, boardState);
   renderMotionStats();
-  replayStep = replayDecisionCount();
-  replayEnabled = false;
-  updateSettings({ resultView: 'game', reviewList: null, replayPosition: { endedAt: record.endedAt, step: replayStep } });
-  renderPathView();
+  updateSettings({ resultView: 'game', reviewList: null,
+    replayPosition: { endedAt: record.endedAt, step: replayDecisionCount() } });
+  showReplayStep(replayDecisionCount());
   duringGameSourceId = record.endedAt;
   analysisTask('reports', 'finished-game', {
     width: config.width, height: config.height, mines: mineAt, drill: endgameDrillActive(),

@@ -35,8 +35,8 @@ Spec: [docs/product/during-game.md](../product/during-game.md). Index: [AGENTS.m
   `hideDuringGameHover` closes it and ends the replay preview, and
   `clearResultStats` calls it. `duringGamePicksFor(endedAt)` holds each
   legend's picks for the game shown.
-- `game/replay-view.js` gives the hover `previewReplayStep(step)` and
-  `endReplayPreview()` ([replay implementation](replay.md)). Until
+- `game/replay-view.js` gives the hover `previewReplayTime(timeMs)`,
+  `replayTimeAtClockMs(clockMs)`, and `endReplayPreview()` ([replay implementation](replay.md)). Until
   2026-10-21 it lent a board beside the block `paintReplayFrame(model,
   elements)` for any list of squares; `paintReplayFrame` paints the board's
   own squares again.
@@ -440,9 +440,10 @@ every row shown; a pick of a row not in `rowIds` drops out), and
   gives its own value in its row's format, and `focus` spotlights it as the
   legend hover does. Over a track, the card names it and lists its shown
   rows' events at the moment (`duringGameEventsAt`, `duringGameEventLines`).
-- Hover: `stepAt` turns the moment into a replay step, the first action
-  after it, or the finished board within hover reach of the axis's end.
-  Every pointer move within the time axis calls `previewReplayStep`, which
+- Hover: `replayTimeAt` turns the moment into the same instant of the
+  replay (`replayTimeAtClockMs`), or the finished board within hover reach
+  of the axis's end. Every pointer move within the time axis calls
+  `previewReplayTime`, which
   paints the board's own replay frame as the transport does; leaving the
   charts or the axis runs `hide`, whose `hideDuringGameHover` calls
   `endReplayPreview`. A pointer on a legend entry keeps that entry's

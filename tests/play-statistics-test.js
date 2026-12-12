@@ -122,7 +122,7 @@ Object.assign(game, {
   analysisFailure: (error) => failures.push(error),
 });
 for (const name of ['renderImmediateGameEnd', 'renderPregenCharts', 'endTrial', 'persistUserdata',
-  'renderMotionStats', 'updateSettings', 'renderPathView', 'scheduleMetricsUpdate', 'renderResult',
+  'renderMotionStats', 'updateSettings', 'showReplayStep', 'renderPathView', 'scheduleMetricsUpdate', 'renderResult',
   'showGuardianAngelSurvivals', 'renderTrialReview', 'requestArchiveSync']) {
   game[name] = () => {};
 }

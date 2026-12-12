@@ -152,6 +152,8 @@ function fitOn(key) {
       return stored;
     };
     const section = async (endedAt, step) => {
+      // The Mentation panel shows with the replay's analysis.
+      await page.evaluate(() => updateSettings({ replayAnalysis: true }));
       await settle();
       await page.goto(`${ORIGIN}?replay=${endedAt}&step=${step}`);
       await page.waitForFunction(() => {

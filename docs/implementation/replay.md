@@ -8,20 +8,61 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   locations, movement speed, click speed, game progress, and less
   useful—never a dropdown. Pressing the lit one stores `pathView: 'off'`
   (2026-10-21; until then an "off" button did).
-  The game-history slider `#replay-slider` (in the transport under the
-  board; positions 0 … N = actions done, N = the finished board) drives
-  `replayStep`; `showReplayStep` clamps it, derives `replayEnabled = step <
-  count`, re-renders through `renderPathView`, and starts the solver
-  precompute when the frames are first entered. `moveReplayStep` shows a
-  step and saves it (`rememberReplayPosition`); `setReplayStep`, every user
-  move, first ends any hover preview and stops playback.
-  `previewReplayStep(step)`, the live perf charts' hover, shows a step
-  without saving it and holds the position it replaced in
-  `replayPreviewReturnStep` (null when no preview runs), which
-  `endReplayPreview` shows again. `renderReplaySlider` owns
-  range/thumb/‹ ›/end status; `renderReplayFrame` paints a frame. Any path
-  mode combines with the shown pre-action board and is truncated at the
-  chosen position without changing its full-game color scale.
+  The replay is scrubbed by time: `replayTimeMs` is a moment on the trace
+  clock, and `replayTimeline(events)` (pure, in the MOMENTS section of
+  `game/replay-model.js`, frozen by `tests/path-replay-test.js`) holds the
+  sorted decision times, the game clock's start (the finishing decision's
+  `t - evaluation.atMs`), the slider span (`REPLAY_LEAD_IN_MS` before the
+  first action, to the last action), and the button and layout events.
+  `currentReplayTimeline()` caches it per `trace` object. `replayStep` =
+  `replayActionsDone(timeline, replayTimeMs)` and `replayEnabled`
+  (step < N) are derived. `showReplayTime` clamps the moment; crossing an
+  action repaints through `renderPathView` (and, with analysis on, starts
+  the solver precompute when the frames are first entered), while a moment
+  between the same two actions only runs `renderReplayMoment` (slider,
+  status, pressed squares, pointer, counters). `setReplayTime`, every user
+  move, ends any hover preview, stops playback, and remembers through
+  `moveReplayTime`; `setReplayStep(k)` jumps to
+  `replayActionMoment(timeline, k)` (1 ms before action k,
+  `REPLAY_BEFORE_ACTION_MS`); `showReplayStep(k)` paints a restored or
+  just-finished game's first view without remembering.
+  `previewReplayTime`, the live perf charts' hover (axis mapped by
+  `replayTimeAtClockMs`), shows a moment without saving it and holds the
+  one it replaced in `replayPreviewReturnTime` (null when no preview runs),
+  which `endReplayPreview` shows again. `rememberReplayPosition` stores the
+  step shown, writing only when it changed. `replayPreviousMoment` /
+  `replayNextMoment` serve the ‹ › buttons and arrow keys, the slider's own
+  keydown included (with `step="any"` its arrows would move fractions of a
+  millisecond). `renderReplaySlider` owns range/ticks/thumb/buttons/status;
+  `renderReplayFrame` paints a frame. Any path mode combines with the shown
+  pre-action board and is truncated at the next action's input without
+  changing its full-game color scale.
+  The moment's own layer: `paintReplayPressed` swaps `hidden` for
+  `pressed` in the painted classes (`replayPaintedClasses`) of the squares
+  `replayPressedAt` returns, which mirrors `pressAt` in `game/controls.js`
+  from the last `ldown`/`lup`, later `rdown`s (a chord), and cursor samples
+  mapped with `layoutCellAt`; a sample moves the press only once one maps
+  away from where the press itself maps, since the layout mapping and the
+  browser's hit test disagree by a sub-pixel on 0.26% of recorded clicks.
+  `paintReplayPointer` places `#replay-pointer` (a board child,
+  pointer-events none, above the path canvas) at `replayPointerAt`'s
+  board-box fractions. `paintReplayCounters` sets the LCDs and face from
+  the frame's flag count and `replayClockMs`; `paintFinishedCounters`
+  restores the finished game's (`finish()` writes the exact final second,
+  since the live interval ticks every 200 ms). With
+  `settings.replayAnalysis` off, `renderReplayFrame` paints
+  `replayPlainFrameModel(position)` and draws no callouts, Mentation, path
+  canvas, or legend (`buildPathOverlay` returns early), and
+  `renderPathViewControls` hides the analysis rows and the panel.
+  `#replay-mentation-panel` is the first child of `#game-sidebar` at a fixed
+  height (`flex-shrink: 0`: the docked sidebar is a height-capped flex
+  column) with its calibration block sticky at its foot;
+  `renderReplayEndMentation` fills it at the finished board, and a hover
+  preview skips `renderReplayMentation`, so the charts under it never move
+  while previewing; `setReplayTime` repaints when it keeps a previewed
+  moment. `tests/replay-moment-browser-check.js` plays a game with real
+  mouse input and compares the live board at every hover and press with the
+  replay at the same trace moment.
   `renderPathOverlay` builds `#path-canvas` (absolute over `#board`,
   pointer-events none) and a `lastPathState` snapshot from the just-finished
   RAM trace; `paintPathCanvas` repaints from that state so legend hovers can
@@ -50,10 +91,10 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   Review mode
   paints each decision event's saved pre-action position into the real board
   DOM, marks measured choices and selection, and restores the exact finished
-  markup on exit. It adds a game-history range slider (`#replay-slider`, with
-  notch marks and numeric labels at the endpoints and quarters) that is
-  equivalent to prev/next and shows the current action number in a label
-  riding above its thumb (`#replay-slider-value`, `--thumb` 0–1), plus six
+  markup on exit. It adds a time slider (`#replay-slider`, `step="any"`, a
+  notch per action moment, labels at whole game-clock seconds from
+  `replayScaleLabels`) with the game clock in a label riding above its
+  thumb (`#replay-slider-value`, `--thumb` 0–1), plus six
   independent overlay toggles
   (`#replay-overlay-control`, `replayOverlays`; moves + mines default on).
   Architecture (2026-09-04 review): everything review mode can draw is one
@@ -68,7 +109,7 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `{revealed, adjacent, flagged, marks: Set<key>, badge}` plus
   `triggerCell`, `choiceCount`, `solverState` ('off' | 'exact' | 'bounded');
   `paintReplayFrame` only turns keys into classes and badges.
-  `replayLegendRows(overlays)`, `replayStatusParts`, and
+  `replayLegendRows(overlays)`, `replayMomentStatus(timeline, timeMs)`, and
   `replayMentationExplanation(step, count, evaluation, solver)` (which uses
   `replayExplainTargetProof` to identify the exact 1-number counting, 2-number
   overlap, or multi-clue witness numbers proving a square or missed safe
@@ -164,21 +205,20 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   the slider wrap spanning row 1, the buttons
   `#replay-first`, `#replay-prev`, `#replay-play`, `#replay-next`, and
   `#replay-last` (inline SVG icons; `aria-label` and `title` name each) in
-  row 2, `#replay-status` spanning row 3, and the two toggle rows in rows 4
-  and 5 (above). The former `#replay-review`
+  row 2, `#replay-status` spanning row 3, `#replay-analysis-control` in row
+  4, and the analysis rows (overlays, path, Mentation) in rows 5–7. The former `#replay-review`
   disclosure and its remembered `settings.panels.replay` are removed
   (`panelsFromStored` in `settings-core.js` drops the stored key). Keyboard
   replay shortcuts apply while `replayControls.checkVisibility()`.
-  Playback ("PATH REPLAY: PLAYBACK" in `game/replay-view.js`): `setReplayStep`, the
-  entry point of every user move, clears `replayPreviewReturnStep`, calls
-  `stopReplayPlayback`, and then `moveReplayStep`. The first
-  `previewReplayStep` of a hover stops playback too. `scheduleReplayPlayback` sets one
-  timeout of `replayFrameHoldMs(replayStep)`: `REPLAY_OPENING_FRAME_MS`
-  (500) at step 0, else the trace-time gap between decision events
-  `step - 1` and `step` (`pathDecisionEvents(trace.events)[i].t`). Each
-  tick moves one step and reschedules until the finished board. The play
+  Playback ("PATH REPLAY: PLAYBACK" in `game/replay-view.js`): `setReplayTime`, the
+  entry point of every user move, clears `replayPreviewReturnTime`, calls
+  `stopReplayPlayback`, and then `moveReplayTime`. The first
+  `previewReplayTime` of a hover stops playback too. Play runs
+  `advanceReplayPlayback` once per animation frame, adding the real time
+  since the last frame to `replayTimeMs`, until the finished board. The play
   button toggles `.playing`, which swaps its play and pause icons, and its
-  label and title; Play at the end first moves to step 0, and Play during a
-  hover preview drops the held position, playing on from the moment shown.
-  `newGame` calls `stopReplayPlayback` before clearing `replayEnabled` and
-  `replayPreviewReturnStep`.
+  label and title; Play at the end first moves to the slider's start, and
+  Play during a hover preview drops the held position, playing on from the
+  moment shown. `newGame` calls `stopReplayPlayback` before clearing
+  `replayEnabled`, `replayTimeMs`, the pointer, and
+  `replayPreviewReturnTime`.

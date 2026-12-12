@@ -53,6 +53,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
 - **Take engine argument (`node <check> <playwright-core> chromium|firefox <exe>`, require `8099`):**
   - `tests/page-errors-browser-check.js` — run in **both** `chromium` and `firefox` after changing `page-errors.js` (stacks differ by engine).
   - `tests/score-list-browser-check.js` (~5 s Chromium, ~7 s Firefox).
+  - `tests/replay-moment-browser-check.js` (~15 s; optional 4th arg: screenshot directory) — after changing the replay's moment, frame, or counters: plays a seeded Beginner game with real mouse input and compares the live board at every hover and press with the replay at the same trace moment (squares, pressed squares, counters, face, clock, pointer square), then the analysis switch.
   - `tests/next-move-readout-browser-check.js` (~10 s) — after changing `next-move.js`, the mind-map worker's `next-move` job, or the replay readout: seeds the switch-cost fixture's traced games, plays an Intermediate and a Beginner game, and compares section 4 with `NextMove` in Node.
 - **Self-routed (no `8099` server needed in Chromium; route requests under exact `http://127.0.0.1:8099/`):**
   - `tests/self-check-browser-check.js`

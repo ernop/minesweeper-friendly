@@ -760,14 +760,11 @@ function renderDuringGameCharts(charts, view, { raw, relativeScale, picks, onHid
     focus(kept);
   }
 
-  // The replay step showing the board at a moment: the first action after
-  // it. The last click ends the game, so the finished board is everything
-  // within hover reach of the end.
-  const stepAt = (moment) => {
-    if (moment.atMs >= view.timeMs - moment.toleranceMs) return view.actions.length;
-    const next = view.actions.findIndex((action) => action.atMs > moment.atMs);
-    return next === -1 ? view.actions.length : next;
-  };
+  // The replay shows a chart moment at the same instant of the game clock.
+  // The last click ends the game, so the finished board is everything within
+  // hover reach of the end.
+  const replayTimeAt = (moment) => (moment.atMs >= view.timeMs - moment.toleranceMs
+    ? replayTimeAtClockMs(view.timeMs) : replayTimeAtClockMs(moment.atMs));
   const momentAt = (event) => {
     if (axis === null) return null;
     const chartsX = event.clientX - charts.getBoundingClientRect().left;
@@ -857,7 +854,7 @@ function renderDuringGameCharts(charts, view, { raw, relativeScale, picks, onHid
     }
     line.style.left = axis.x(moment.atMs) + 'px';
     line.hidden = false;
-    previewReplayStep(stepAt(moment));
+    if (replayDecisionCount() > 0) previewReplayTime(replayTimeAt(moment));
     const part = partAt(event.clientY);
     // Over a name, its definition shows instead of the card.
     if (part === null || event.target.closest('.chart-help-wrap')) {
@@ -880,7 +877,7 @@ function renderDuringGameCharts(charts, view, { raw, relativeScale, picks, onHid
   charts.addEventListener('click', (event) => {
     const moment = momentAt(event);
     if (moment === null || partAt(event.clientY) === null) return;
-    setReplayStep(stepAt(moment));
+    if (replayDecisionCount() > 0) setReplayTime(replayTimeAt(moment));
     if (topStage.dataset.detailsDock === 'below') hide();
     gameFrame.scrollIntoView({ block: 'nearest' });
   });

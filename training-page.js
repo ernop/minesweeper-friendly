@@ -147,7 +147,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261211-ratings-at-startup');
+  const worker = new Worker('training-worker.js?v=20261212-replay-in-time');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

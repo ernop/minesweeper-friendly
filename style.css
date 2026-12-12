@@ -656,8 +656,8 @@ main {
 #replay-play.playing .replay-play-icon { display: none; }
 #replay-play.playing .replay-pause-icon { display: block; }
 
-/* The status line's values (action number, in-game time, action kind) are
-   its most legible text; the words between them are secondary. */
+/* The status line's values (actions done, game clock) are its most legible
+   text; the words between them are secondary. */
 #replay-status {
   box-sizing: border-box;
   flex: 1 0 100%;
@@ -678,9 +678,11 @@ main {
    led by its heading: the board overlays, each on or off, then the mouse
    path views, one at a time. A toggle keeps its box when pressed, so the
    transport never changes height as they switch. */
-#replay-controls > #replay-overlay-control { grid-row: 4; }
-#replay-controls > #path-view-control { grid-row: 5; }
-#replay-controls > #replay-mentation { grid-row: 6; }
+#replay-controls > #replay-analysis-control { grid-row: 4; }
+#replay-controls > #replay-overlay-control { grid-row: 5; }
+#replay-controls > #path-view-control { grid-row: 6; }
+#replay-controls > #replay-mentation { grid-row: 7; }
+#replay-analysis-control,
 #replay-overlay-control,
 #path-view-control,
 #replay-mentation {
@@ -690,6 +692,12 @@ main {
   align-items: center;
   gap: 3px;
   color: #000000;
+}
+
+#replay-overlay-control[hidden],
+#path-view-control[hidden],
+#replay-mentation[hidden] {
+  display: none;
 }
 
 #replay-mentation {
@@ -706,8 +714,32 @@ main {
   box-shadow: inset 0 0 0 2.5px #0057d9;
 }
 
+/* With analysis on, the panel heads the details column, beside the board.
+   Its height is fixed, so a move's longer or shorter Mentation never moves
+   the live perf charts under it (a hover there previews moments); longer
+   text scrolls inside it, under rating controls kept at its foot. */
 #replay-mentation-panel {
-  margin-top: 10px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  height: min(44rem, calc(100vh - 80px));
+  margin-bottom: 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#replay-mentation-panel .replay-tom-calibrate {
+  position: sticky;
+  bottom: 0;
+  background: #ffffff;
+}
+
+.replay-tom-end-note {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid #b9c8d2;
+  border-radius: 6px;
+  color: #000000;
+  font-size: 12px;
+  line-height: 1.4;
 }
 
 .replay-tom-card {
@@ -847,6 +879,7 @@ main {
 
 /* On reads apart from hover at a glance: a darker fill, and an inset shadow
    that doubles the border inside the same box. */
+#replay-analysis[aria-pressed="true"],
 #replay-overlay-control button[aria-pressed="true"],
 #path-view-control button[aria-pressed="true"] {
   border-color: #1f5f8b;
@@ -855,9 +888,9 @@ main {
   box-shadow: inset 0 0 0 1px #1f5f8b;
 }
 
-/* Game-history slider: notches for every action (thinned when crowded) and
-   black numeric labels at both endpoints plus the interior quarters. The
-   current value is spelled out in the status line beside it. */
+/* Game-history slider over time: a notch at every action and black labels
+   at whole game-clock seconds. The current moment is spelled out in the
+   status line under it. */
 #replay-slider-wrap {
   position: relative;
   flex: 1 1 260px;
@@ -866,8 +899,8 @@ main {
   padding-bottom: 17px;
 }
 
-/* The current action number rides above the thumb, so the slider's value
-   is readable at the slider itself, not only in the status line. */
+/* The game clock rides above the thumb, so the slider's value is readable
+   at the slider itself, not only in the status line. */
 #replay-slider-value {
   position: absolute;
   top: 0;
@@ -1393,6 +1426,23 @@ body.coop-offboard #game-frame {
 
 /* Anchor for the after-game cursor-path overlay */
 #board { position: relative; }
+
+/* The replay's pointer at the recorded cursor: tip on the sampled point,
+   above the cells and the path canvas, never taking input. */
+#replay-pointer {
+  position: absolute;
+  z-index: 4;
+  width: 12px;
+  height: 19px;
+  pointer-events: none;
+}
+#replay-pointer svg {
+  display: block;
+  fill: #ffffff;
+  stroke: #000000;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
 
 /* After-game cursor-path overlay: sits over the cells, never intercepts
    input. Sized and offset from JS to cover the board's border box (the
@@ -4635,8 +4685,8 @@ body.vigilance-running #self-check-header {
 /* The transport keeps its geometry as frames and status text change, so
    nothing under the board moves while stepping or playing. */
 #replay-status {
-  height: 36px;
-  overflow-y: auto;
+  height: 24px;
+  white-space: nowrap;
   line-height: 1.5;
   padding: 0;
   background: transparent;

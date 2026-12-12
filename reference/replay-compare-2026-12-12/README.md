@@ -68,3 +68,25 @@ Each saved trace has cursor samples (time, x, y), every button press and
 release with the square it hit, layout changes, and every decision with its
 time, which is what a time-scrubbed replay with a moving pointer, pressed
 squares, and moment-correct counters needs.
+
+## After the change (same day)
+
+Ernest approved the game-identical replay with analysis behind one switch.
+`tests/replay-moment-browser-check.js` now plays a seeded Beginner game the
+same way (37 moves: opens, flags, chords), records the live board before
+and during every press, and checks the replay at each of those 74 trace
+moments: every square identical (pressed squares included), the same mine
+counter and face, the game clock within 2 ms of the live one (Firefox reads
+`performance.now()` in whole milliseconds), and the pointer on the square
+the mouse was over. It passes in Firefox and Chromium. The pictures are from
+that check's screenshot option:
+
+| Moment | Live game | Replay |
+| --- | --- | --- |
+| Before move 6 | `after-live-move-6-hover.png` | `after-replay-move-6-hover.png` |
+| Chord held, move 12 | `after-live-move-12-held.png` | `after-replay-move-12-held.png` |
+
+Full page with analysis off and on: `after-replay-page.png`,
+`after-replay-page-analysis.png`. Differences 1–6 above are gone by default;
+7 changed: the Mentation panel heads the details column beside the board
+when analysis is on, and the status is one line.

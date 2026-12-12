@@ -96,9 +96,13 @@ function initGamePreferences() {
 
 }
 
+// The replay position is remembered as the action it shows; moving within
+// the same action writes nothing.
 function rememberReplayPosition() {
   if (!pathViewAvailable() || !renderedResult) return;
-  rememberPreference('replayPosition', { endedAt: renderedResult.record.endedAt, step: replayStep });
+  const endedAt = renderedResult.record.endedAt;
+  if (settings.replayPosition.endedAt === endedAt && settings.replayPosition.step === replayStep) return;
+  rememberPreference('replayPosition', { endedAt, step: replayStep });
 }
 
 let urlReplayRequest = null;
@@ -253,9 +257,6 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
     boardState.status = 'error'; boardState.error = error.message;
     analysisFailure(error);
   });
-  replayStep = Math.min(step, replayDecisionCount());
-  replayEnabled = replayStep < replayDecisionCount();
-  renderPathView();
-  if (replayEnabled) scheduleReplayPrecompute();
+  showReplayStep(step);
   return analysisReady;
 }

@@ -363,12 +363,14 @@ function newGame(deal = true) {
   pathCanvas = null;
   replayFinishedCells = null;
   stopReplayPlayback();
+  replayPointer = null;
+  replayPressedCells = [];
   replayEnabled = false;
   replayStep = 0;
-  replayPreviewReturnStep = null;
+  replayTimeMs = 0;
+  replayPreviewReturnTime = null;
   cancelReplayPrecompute();
   replaySolverCache.clear();
-  replaySlider.max = '0';
   lastPathState = null;
   hidePathTooltip();
   renderPathView();
@@ -811,6 +813,9 @@ function finish() {
   finalTimeMs = elapsedMs();
   clearInterval(timerInterval);
   timerInterval = null;
+  // The interval ticks every 200 ms, so the counter can still show the
+  // second before the game's own final time.
+  setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(finalTimeMs / 1000)));
   clearPresses();
   coopScheduleSoloPresence(600);
 }
