@@ -1,0 +1,5421 @@
+{
+ "sizes": {
+  "16x16/40@standard": {
+   "games": 2132,
+   "moves": 108590,
+   "lostGames": 1305,
+   "mineOnly": 139,
+   "patterns": {
+    "allStuck": {
+     "episodes": 4896,
+     "decided": 4839,
+     "games": 1119,
+     "found": 4470,
+     "foundRate": 0.9237445753254805,
+     "foundRate95": [
+      0.9160384979531802,
+      0.9312793428270135
+     ],
+     "lostOnGuess": 112,
+     "guessed_slip": 87,
+     "lostOn_slip": 24,
+     "onOwnFlag_slip": 3,
+     "guessed_near": 235,
+     "lostOn_near": 80,
+     "onOwnFlag_near": 3,
+     "guessed_elsewhere": 47,
+     "lostOn_elsewhere": 8,
+     "onOwnFlag_elsewhere": 1,
+     "slipsIfEvenlySpread": 66.5625,
+     "findTimeMs": {
+      "n": 4470,
+      "median": 334.0,
+      "median95": [
+       322.0,
+       351.0
+      ],
+      "p25": 212.0,
+      "p75": 614.0
+     },
+     "guessTimeMs": {
+      "n": 369,
+      "median": 372.0,
+      "median95": [
+       351.0,
+       403.0125
+      ],
+      "p25": 282.0,
+      "p75": 622.0
+     }
+    },
+    "alone": {
+     "1-1": {
+      "episodes": 2271,
+      "decided": 2251,
+      "games": 724,
+      "found": 2065,
+      "foundRate": 0.9173700577521102,
+      "foundRate95": [
+       0.9071243775123086,
+       0.9276928035802472
+      ],
+      "lostOnGuess": 39,
+      "guessed_slip": 56,
+      "lostOn_slip": 10,
+      "onOwnFlag_slip": 1,
+      "guessed_near": 119,
+      "lostOn_near": 26,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 11,
+      "lostOn_elsewhere": 3,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 37.0625,
+      "findTimeMs": {
+       "n": 2065,
+       "median": 252.0,
+       "median95": [
+        242.4875,
+        262.0
+       ],
+       "p25": 203.0,
+       "p75": 432.0
+      },
+      "guessTimeMs": {
+       "n": 186,
+       "median": 316.5,
+       "median95": [
+        293.0,
+        332.0125
+       ],
+       "p25": 272.0,
+       "p75": 412.0
+      }
+     },
+     "1-2": {
+      "episodes": 72,
+      "decided": 69,
+      "games": 45,
+      "found": 60,
+      "foundRate": 0.8695652173913043,
+      "foundRate95": [
+       0.7547087057265807,
+       0.9666935483870968
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 2,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 4,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.0625,
+      "findTimeMs": {
+       "n": 60,
+       "median": 586.5,
+       "median95": [
+        350.8875,
+        792.0
+       ],
+       "p25": 252.25,
+       "p75": 931.25
+      },
+      "guessTimeMs": {
+       "n": 9,
+       "median": 612.0,
+       "median95": [
+        453.0,
+        4043.5
+       ],
+       "p25": 453.0,
+       "p75": 1668.0
+      }
+     },
+     "1-2-1 edge": {
+      "episodes": 59,
+      "decided": 59,
+      "games": 54,
+      "found": 48,
+      "foundRate": 0.8135593220338984,
+      "foundRate95": [
+       0.711864406779661,
+       0.8974489795918368
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 9,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.8125,
+      "findTimeMs": {
+       "n": 48,
+       "median": 422.5,
+       "median95": [
+        342.0,
+        542.0
+       ],
+       "p25": 328.75,
+       "p75": 628.5
+      },
+      "guessTimeMs": {
+       "n": 11,
+       "median": 322.0,
+       "median95": [
+        272.0,
+        352.0
+       ],
+       "p25": 272.0,
+       "p75": 352.0
+      }
+     },
+     "1-2-2-1 edge": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap chain": {
+      "episodes": 75,
+      "decided": 69,
+      "games": 63,
+      "found": 60,
+      "foundRate": 0.8695652173913043,
+      "foundRate95": [
+       0.784083230958231,
+       0.9466842105263158
+      ],
+      "lostOnGuess": 4,
+      "guessed_slip": 3,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.5,
+      "findTimeMs": {
+       "n": 60,
+       "median": 1010.0,
+       "median95": [
+        874.0,
+        1269.0
+       ],
+       "p25": 756.5,
+       "p75": 1469.5
+      },
+      "guessTimeMs": {
+       "n": 9,
+       "median": 811.0,
+       "median95": [
+        373.0,
+        1335.0
+       ],
+       "p25": 610.0,
+       "p75": 1057.0
+      }
+     },
+     "1-3-1 corner": {
+      "episodes": 2,
+      "decided": 2,
+      "games": 2,
+      "found": 2,
+      "foundRate": 1.0,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "multi-clue": {
+      "episodes": 195,
+      "decided": 190,
+      "games": 142,
+      "found": 160,
+      "foundRate": 0.8421052631578947,
+      "foundRate95": [
+       0.7828227931488801,
+       0.9010544851036268
+      ],
+      "lostOnGuess": 11,
+      "guessed_slip": 4,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 20,
+      "lostOn_near": 9,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 6,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 4.0,
+      "findTimeMs": {
+       "n": 160,
+       "median": 543.5,
+       "median95": [
+        503.0,
+        564.0
+       ],
+       "p25": 372.0,
+       "p75": 623.25
+      },
+      "guessTimeMs": {
+       "n": 30,
+       "median": 487.5,
+       "median95": [
+        362.0,
+        653.0
+       ],
+       "p25": 344.25,
+       "p75": 779.5
+      }
+     },
+     "mine count": {
+      "episodes": 61,
+      "decided": 61,
+      "games": 54,
+      "found": 44,
+      "foundRate": 0.7213114754098361,
+      "foundRate95": [
+       0.6037735849056604,
+       0.8154166666666667
+      ],
+      "lostOnGuess": 6,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 13,
+      "lostOn_near": 5,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 2,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.5625,
+      "findTimeMs": {
+       "n": 44,
+       "median": 1201.5,
+       "median95": [
+        1064.0,
+        1380.5
+       ],
+       "p25": 787.0,
+       "p75": 1479.25
+      },
+      "guessTimeMs": {
+       "n": 17,
+       "median": 1427.0,
+       "median95": [
+        933.0,
+        2127.199999999999
+       ],
+       "p25": 933.0,
+       "p75": 2174.0
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 3921,
+      "playedIt": 0.8541188472328488,
+      "playedAnother": 0.08467227748023463,
+      "guessed": 0.061208875286916604
+     },
+     "1-2": {
+      "decided": 1041,
+      "playedIt": 0.3381364073006724,
+      "playedAnother": 0.5859750240153698,
+      "guessed": 0.07588856868395773
+     },
+     "1-2-1 edge": {
+      "decided": 371,
+      "playedIt": 0.6307277628032345,
+      "playedAnother": 0.3018867924528302,
+      "guessed": 0.0673854447439353
+     },
+     "1-2-2-1 edge": {
+      "decided": 55,
+      "playedIt": 0.509090909090909,
+      "playedAnother": 0.4,
+      "guessed": 0.09090909090909091
+     },
+     "overlap chain": {
+      "decided": 1753,
+      "playedIt": 0.06902452937820878,
+      "playedAnother": 0.8767826583000571,
+      "guessed": 0.05419281232173417
+     },
+     "1-3-1 corner": {
+      "decided": 164,
+      "playedIt": 0.36585365853658536,
+      "playedAnother": 0.6036585365853658,
+      "guessed": 0.03048780487804878
+     },
+     "multi-clue": {
+      "decided": 431,
+      "playedIt": 0.4709976798143852,
+      "playedAnother": 0.4361948955916473,
+      "guessed": 0.09280742459396751
+     },
+     "mine count": {
+      "decided": 161,
+      "playedIt": 0.2981366459627329,
+      "playedAnother": 0.5590062111801242,
+      "guessed": 0.14285714285714285
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 195,
+      "decided": 190,
+      "games": 142,
+      "found": 160,
+      "foundRate": 0.8421052631578947,
+      "foundRate95": [
+       0.7845812807881773,
+       0.900535223679436
+      ],
+      "lostOnGuess": 11,
+      "guessed_slip": 4,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 20,
+      "lostOn_near": 9,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 6,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 4.0,
+      "findTimeMs": {
+       "n": 160,
+       "median": 543.5,
+       "median95": [
+        502.0,
+        564.0
+       ],
+       "p25": 372.0,
+       "p75": 623.25
+      },
+      "guessTimeMs": {
+       "n": 30,
+       "median": 487.5,
+       "median95": [
+        362.0,
+        657.5
+       ],
+       "p25": 344.25,
+       "p75": 779.5
+      }
+     },
+     "corner-1-3-1": {
+      "episodes": 2,
+      "decided": 2,
+      "games": 2,
+      "found": 2,
+      "foundRate": 1.0,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "flag-1-2-interior": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-wall": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "mine-total": {
+      "episodes": 61,
+      "decided": 61,
+      "games": 54,
+      "found": 44,
+      "foundRate": 0.7213114754098361,
+      "foundRate95": [
+       0.6153409090909091,
+       0.8261078595317726
+      ],
+      "lostOnGuess": 6,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 13,
+      "lostOn_near": 5,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 2,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.5625,
+      "findTimeMs": {
+       "n": 44,
+       "median": 1201.5,
+       "median95": [
+        1023.0,
+        1358.0
+       ],
+       "p25": 787.0,
+       "p75": 1479.25
+      },
+      "guessTimeMs": {
+       "n": 17,
+       "median": 1427.0,
+       "median95": [
+        933.0,
+        2174.0
+       ],
+       "p25": 933.0,
+       "p75": 2174.0
+      }
+     },
+     "overlap-chain-flag": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap-chain-reveal": {
+      "episodes": 57,
+      "decided": 51,
+      "games": 48,
+      "found": 42,
+      "foundRate": 0.8235294117647058,
+      "foundRate95": [
+       0.7178571428571429,
+       0.9259259259259259
+      ],
+      "lostOnGuess": 4,
+      "guessed_slip": 3,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.5,
+      "findTimeMs": {
+       "n": 42,
+       "median": 1010.0,
+       "median95": [
+        814.0,
+        1269.0
+       ],
+       "p25": 709.25,
+       "p75": 1310.0
+      },
+      "guessTimeMs": {
+       "n": 9,
+       "median": 811.0,
+       "median95": [
+        373.0,
+        1613.0
+       ],
+       "p25": 610.0,
+       "p75": 1057.0
+      }
+     },
+     "reveal-1-1-interior": {
+      "episodes": 433,
+      "decided": 428,
+      "games": 177,
+      "found": 400,
+      "foundRate": 0.9345794392523364,
+      "foundRate95": [
+       0.9072392359005458,
+       0.9583434466019418
+      ],
+      "lostOnGuess": 6,
+      "guessed_slip": 8,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 1,
+      "guessed_near": 14,
+      "lostOn_near": 3,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 6,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 4.0625,
+      "findTimeMs": {
+       "n": 400,
+       "median": 301.5,
+       "median95": [
+        243.0,
+        323.0
+       ],
+       "p25": 194.5,
+       "p75": 462.25
+      },
+      "guessTimeMs": {
+       "n": 28,
+       "median": 377.0,
+       "median95": [
+        332.0,
+        477.5
+       ],
+       "p25": 309.75,
+       "p75": 587.75
+      }
+     },
+     "reveal-1-1-wall": {
+      "episodes": 1666,
+      "decided": 1653,
+      "games": 648,
+      "found": 1501,
+      "foundRate": 0.9080459770114943,
+      "foundRate95": [
+       0.8955653979996313,
+       0.920525036676104
+      ],
+      "lostOnGuess": 31,
+      "guessed_slip": 45,
+      "lostOn_slip": 8,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 103,
+      "lostOn_near": 22,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 4,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 31.5,
+      "findTimeMs": {
+       "n": 1501,
+       "median": 249.0,
+       "median95": [
+        242.0,
+        259.0
+       ],
+       "p25": 211.0,
+       "p75": 421.0
+      },
+      "guessTimeMs": {
+       "n": 152,
+       "median": 301.0,
+       "median95": [
+        292.0,
+        322.0125
+       ],
+       "p25": 272.0,
+       "p75": 395.25
+      }
+     },
+     "reveal-1-2-interior": {
+      "episodes": 31,
+      "decided": 31,
+      "games": 17,
+      "found": 27,
+      "foundRate": 0.8709677419354839,
+      "foundRate95": [
+       0.6399090909090909,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.25,
+      "findTimeMs": {
+       "n": 27,
+       "median": 301.0,
+       "median95": [
+        202.0,
+        716.0
+       ],
+       "p25": 201.5,
+       "p75": 754.5
+      }
+     },
+     "reveal-1-2-wall": {
+      "episodes": 1,
+      "decided": 0
+     },
+     "reveal-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     }
+    }
+   },
+   "timing": {
+    "heldOut": {
+     "tier": {
+      "n": 22860,
+      "maeMs": 108.92727247826048,
+      "medianAbsErrorMs": 58.47142707331139,
+      "medianAbsLog2Ratio": 0.2905934781346986
+     },
+     "technique": {
+      "n": 22860,
+      "maeMs": 107.87227953845782,
+      "medianAbsErrorMs": 57.31690523880688,
+      "medianAbsLog2Ratio": 0.2867300124539076
+     },
+     "meanAbsLogErrorChange": -0.0029778590491460837,
+     "meanAbsLogErrorChange95": [
+      -0.003651935567681826,
+      -0.0023347921382076086
+     ]
+    },
+    "baseline": "reveal-counting-noflag",
+    "factors": {
+     "all-numbers": {
+      "moves": 250,
+      "timeFactor": 1.1386211259097316,
+      "timeFactor95": [
+       1.0619333273705245,
+       1.2339033364602598
+      ]
+     },
+     "chord-multi": {
+      "moves": 21517,
+      "timeFactor": 0.9146038580495277,
+      "timeFactor95": [
+       0.902973147486704,
+       0.9251489375402594
+      ]
+     },
+     "chord-single-other": {
+      "moves": 9800,
+      "timeFactor": 0.9300323566637957,
+      "timeFactor95": [
+       0.9171249442312303,
+       0.9437923721768712
+      ]
+     },
+     "chord-single-rim": {
+      "moves": 12282,
+      "timeFactor": 0.9099438445134603,
+      "timeFactor95": [
+       0.8971274812765327,
+       0.9225374111369832
+      ]
+     },
+     "corner-1-3-1": {
+      "moves": 174,
+      "timeFactor": 1.400572922425854,
+      "timeFactor95": [
+       1.296592778490348,
+       1.5436987108598876
+      ]
+     },
+     "flag-1-2-interior": {
+      "moves": 708,
+      "timeFactor": 1.3718660462628287,
+      "timeFactor95": [
+       1.3026311435337652,
+       1.4508210912191992
+      ]
+     },
+     "flag-1-2-wall": {
+      "moves": 393,
+      "timeFactor": 1.3147230399453318,
+      "timeFactor95": [
+       1.2253751418116847,
+       1.3969660900252852
+      ]
+     },
+     "flag-edge-1-2-1": {
+      "moves": 580,
+      "timeFactor": 1.3637383216497765,
+      "timeFactor95": [
+       1.2881758154364409,
+       1.446885734771247
+      ]
+     },
+     "flag-edge-1-2-2-1": {
+      "moves": 106,
+      "timeFactor": 1.3432541069308164,
+      "timeFactor95": [
+       1.2235132855873938,
+       1.459991470189797
+      ]
+     },
+     "flag-exh-1-3": {
+      "moves": 32682,
+      "timeFactor": 1.047112450544115,
+      "timeFactor95": [
+       1.0004047049125173,
+       1.1056255184350814
+      ]
+     },
+     "flag-exh-4-fresh": {
+      "moves": 148,
+      "timeFactor": 1.0543889000418871,
+      "timeFactor95": [
+       0.9771446370663226,
+       1.1323322654771828
+      ]
+     },
+     "flag-exh-4-partial": {
+      "moves": 2755,
+      "timeFactor": 1.0639008731057187,
+      "timeFactor95": [
+       1.015855125723218,
+       1.1257609602946057
+      ]
+     },
+     "flag-exh-5plus": {
+      "moves": 601,
+      "timeFactor": 1.0927993174023063,
+      "timeFactor95": [
+       1.0353787025531893,
+       1.1579839739440139
+      ]
+     },
+     "mine-total": {
+      "moves": 78,
+      "timeFactor": 1.385211858336207,
+      "timeFactor95": [
+       1.1693862346017725,
+       1.6134751851068763
+      ]
+     },
+     "overlap-chain-flag": {
+      "moves": 266,
+      "timeFactor": 1.0313190600104212,
+      "timeFactor95": [
+       0.9599813003066435,
+       1.090912198182928
+      ]
+     },
+     "overlap-chain-reveal": {
+      "moves": 339,
+      "timeFactor": 1.6937972864375974,
+      "timeFactor95": [
+       1.5700121731738688,
+       1.8492003209844194
+      ]
+     },
+     "reveal-1-1-interior": {
+      "moves": 2775,
+      "timeFactor": 0.8662177737951458,
+      "timeFactor95": [
+       0.847542072255094,
+       0.8836960054105593
+      ]
+     },
+     "reveal-1-1-wall": {
+      "moves": 3456,
+      "timeFactor": 0.9148991556110406,
+      "timeFactor95": [
+       0.8990760054206866,
+       0.9334583539928918
+      ]
+     },
+     "reveal-1-2-interior": {
+      "moves": 294,
+      "timeFactor": 1.1451884602084013,
+      "timeFactor95": [
+       1.057610487694842,
+       1.252006309112049
+      ]
+     },
+     "reveal-1-2-wall": {
+      "moves": 46,
+      "timeFactor": 1.0593595299951395,
+      "timeFactor95": [
+       0.9302904572322689,
+       1.2044231154452338
+      ]
+     },
+     "reveal-counting-after-flag": {
+      "moves": 1879,
+      "timeFactor": 0.8258521781297883,
+      "timeFactor95": [
+       0.8036040666777335,
+       0.8430772277890851
+      ]
+     },
+     "reveal-edge-1-2-1": {
+      "moves": 218,
+      "timeFactor": 1.172052440093311,
+      "timeFactor95": [
+       1.0938606153046109,
+       1.2614464267260668
+      ]
+     },
+     "unproven-guess": {
+      "moves": 4408,
+      "timeFactor": 0.9795240124348176,
+      "timeFactor95": [
+       0.9380049841718535,
+       1.0241188955490501
+      ]
+     }
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "games": 3522,
+   "moves": 230684,
+   "lostGames": 3216,
+   "mineOnly": 511,
+   "patterns": {
+    "allStuck": {
+     "episodes": 12429,
+     "decided": 12236,
+     "games": 2133,
+     "found": 11431,
+     "foundRate": 0.9342105263157895,
+     "foundRate95": [
+      0.9284899106918936,
+      0.9397016772932295
+     ],
+     "lostOnGuess": 281,
+     "guessed_slip": 150,
+     "lostOn_slip": 54,
+     "onOwnFlag_slip": 1,
+     "guessed_near": 442,
+     "lostOn_near": 171,
+     "onOwnFlag_near": 11,
+     "guessed_elsewhere": 213,
+     "lostOn_elsewhere": 56,
+     "onOwnFlag_elsewhere": 2,
+     "slipsIfEvenlySpread": 111.875,
+     "findTimeMs": {
+      "n": 11431,
+      "median": 382.0,
+      "median95": [
+       372.0,
+       392.0
+      ],
+      "p25": 221.0,
+      "p75": 692.0
+     },
+     "guessTimeMs": {
+      "n": 805,
+      "median": 452.0,
+      "median95": [
+       421.0,
+       492.0
+      ],
+      "p25": 301.0,
+      "p75": 982.0
+     }
+    },
+    "alone": {
+     "1-1": {
+      "episodes": 4970,
+      "decided": 4941,
+      "games": 1506,
+      "found": 4591,
+      "foundRate": 0.92916413681441,
+      "foundRate95": [
+       0.9211147734561637,
+       0.9373263764215328
+      ],
+      "lostOnGuess": 106,
+      "guessed_slip": 99,
+      "lostOn_slip": 33,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 188,
+      "lostOn_near": 56,
+      "onOwnFlag_near": 3,
+      "guessed_elsewhere": 63,
+      "lostOn_elsewhere": 17,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 64.9375,
+      "findTimeMs": {
+       "n": 4591,
+       "median": 281.0,
+       "median95": [
+        272.0,
+        283.0
+       ],
+       "p25": 203.0,
+       "p75": 475.0
+      },
+      "guessTimeMs": {
+       "n": 350,
+       "median": 342.0,
+       "median95": [
+        315.0,
+        372.0
+       ],
+       "p25": 272.0,
+       "p75": 564.5
+      }
+     },
+     "1-2": {
+      "episodes": 210,
+      "decided": 205,
+      "games": 141,
+      "found": 185,
+      "foundRate": 0.9024390243902439,
+      "foundRate95": [
+       0.8551366822429907,
+       0.9418046928916494
+      ],
+      "lostOnGuess": 7,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 11,
+      "lostOn_near": 4,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 9,
+      "lostOn_elsewhere": 3,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.125,
+      "findTimeMs": {
+       "n": 185,
+       "median": 724.0,
+       "median95": [
+        623.0,
+        844.025
+       ],
+       "p25": 392.0,
+       "p75": 1122.0
+      },
+      "guessTimeMs": {
+       "n": 20,
+       "median": 959.0,
+       "median95": [
+        694.0,
+        1198.162499999999
+       ],
+       "p25": 650.75,
+       "p75": 1345.0
+      }
+     },
+     "1-2-1 edge": {
+      "episodes": 131,
+      "decided": 127,
+      "games": 114,
+      "found": 120,
+      "foundRate": 0.9448818897637795,
+      "foundRate95": [
+       0.905648178269356,
+       0.9831932773109243
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 2,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 5,
+      "lostOn_near": 2,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.75,
+      "findTimeMs": {
+       "n": 120,
+       "median": 357.0,
+       "median95": [
+        331.0,
+        382.0
+       ],
+       "p25": 292.0,
+       "p75": 476.0
+      },
+      "guessTimeMs": {
+       "n": 7,
+       "median": 362.0,
+       "median95": [
+        323.0,
+        561.0
+       ],
+       "p25": 332.5,
+       "p75": 406.0
+      }
+     },
+     "1-2-2-1 edge": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap chain": {
+      "episodes": 168,
+      "decided": 154,
+      "games": 135,
+      "found": 150,
+      "foundRate": 0.974025974025974,
+      "foundRate95": [
+       0.9487132352941177,
+       0.9937888198757764
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 2,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 150,
+       "median": 996.0,
+       "median95": [
+        920.5,
+        1056.0
+       ],
+       "p25": 784.0,
+       "p75": 1266.0
+      }
+     },
+     "1-3-1 corner": {
+      "episodes": 12,
+      "decided": 12,
+      "games": 12,
+      "found": 12,
+      "foundRate": 1.0,
+      "foundRate95": [
+       1.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "findTimeMs": {
+       "n": 12,
+       "median": 780.0,
+       "median95": [
+        471.4750000000001,
+        1012.0
+       ],
+       "p25": 554.5,
+       "p75": 997.0
+      }
+     },
+     "multi-clue": {
+      "episodes": 624,
+      "decided": 611,
+      "games": 412,
+      "found": 490,
+      "foundRate": 0.8019639934533551,
+      "foundRate95": [
+       0.7609206306444992,
+       0.8409483226998246
+      ],
+      "lostOnGuess": 47,
+      "guessed_slip": 16,
+      "lostOn_slip": 6,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 71,
+      "lostOn_near": 29,
+      "onOwnFlag_near": 2,
+      "guessed_elsewhere": 34,
+      "lostOn_elsewhere": 12,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 9.625,
+      "findTimeMs": {
+       "n": 490,
+       "median": 563.0,
+       "median95": [
+        553.0,
+        582.0
+       ],
+       "p25": 412.25,
+       "p75": 741.75
+      },
+      "guessTimeMs": {
+       "n": 121,
+       "median": 751.0,
+       "median95": [
+        535.0,
+        967.0
+       ],
+       "p25": 424.0,
+       "p75": 1661.0
+      }
+     },
+     "mine count": {
+      "episodes": 79,
+      "decided": 78,
+      "games": 59,
+      "found": 56,
+      "foundRate": 0.717948717948718,
+      "foundRate95": [
+       0.6337472201630838,
+       0.7968936011904761
+      ],
+      "lostOnGuess": 10,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 11,
+      "lostOn_near": 7,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 9,
+      "lostOn_elsewhere": 2,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.0,
+      "findTimeMs": {
+       "n": 56,
+       "median": 1394.0,
+       "median95": [
+        1252.0,
+        1552.0
+       ],
+       "p25": 995.25,
+       "p75": 2051.75
+      },
+      "guessTimeMs": {
+       "n": 22,
+       "median": 1323.5,
+       "median95": [
+        672.0,
+        2552.0
+       ],
+       "p25": 621.0,
+       "p75": 2576.0
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 9599,
+      "playedIt": 0.8459214501510574,
+      "playedAnother": 0.10323992082508594,
+      "guessed": 0.05083862902385665
+     },
+     "1-2": {
+      "decided": 3364,
+      "playedIt": 0.37128418549346015,
+      "playedAnother": 0.5722354340071344,
+      "guessed": 0.05648038049940547
+     },
+     "1-2-1 edge": {
+      "decided": 969,
+      "playedIt": 0.6150670794633643,
+      "playedAnother": 0.33126934984520123,
+      "guessed": 0.053663570691434466
+     },
+     "1-2-2-1 edge": {
+      "decided": 221,
+      "playedIt": 0.38461538461538464,
+      "playedAnother": 0.6018099547511312,
+      "guessed": 0.013574660633484163
+     },
+     "overlap chain": {
+      "decided": 4963,
+      "playedIt": 0.04714890187386661,
+      "playedAnother": 0.9048962321176708,
+      "guessed": 0.047954866008462625
+     },
+     "1-3-1 corner": {
+      "decided": 403,
+      "playedIt": 0.4292803970223325,
+      "playedAnother": 0.5483870967741935,
+      "guessed": 0.022332506203473945
+     },
+     "multi-clue": {
+      "decided": 1440,
+      "playedIt": 0.44375,
+      "playedAnother": 0.4513888888888889,
+      "guessed": 0.10486111111111111
+     },
+     "mine count": {
+      "decided": 180,
+      "playedIt": 0.34444444444444444,
+      "playedAnother": 0.48333333333333334,
+      "guessed": 0.17222222222222222
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 624,
+      "decided": 611,
+      "games": 412,
+      "found": 490,
+      "foundRate": 0.8019639934533551,
+      "foundRate95": [
+       0.7623971865901145,
+       0.8407988466757123
+      ],
+      "lostOnGuess": 47,
+      "guessed_slip": 16,
+      "lostOn_slip": 6,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 71,
+      "lostOn_near": 29,
+      "onOwnFlag_near": 2,
+      "guessed_elsewhere": 34,
+      "lostOn_elsewhere": 12,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 9.625,
+      "findTimeMs": {
+       "n": 490,
+       "median": 563.0,
+       "median95": [
+        553.0,
+        578.5125
+       ],
+       "p25": 412.25,
+       "p75": 741.75
+      },
+      "guessTimeMs": {
+       "n": 121,
+       "median": 751.0,
+       "median95": [
+        535.0,
+        962.1249999999999
+       ],
+       "p25": 424.0,
+       "p75": 1661.0
+      }
+     },
+     "corner-1-3-1": {
+      "episodes": 12,
+      "decided": 12,
+      "games": 12,
+      "found": 12,
+      "foundRate": 1.0,
+      "foundRate95": [
+       1.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "findTimeMs": {
+       "n": 12,
+       "median": 780.0,
+       "median95": [
+        412.0,
+        1012.0
+       ],
+       "p25": 554.5,
+       "p75": 997.0
+      }
+     },
+     "flag-1-2-interior": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-wall": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "mine-total": {
+      "episodes": 79,
+      "decided": 78,
+      "games": 59,
+      "found": 56,
+      "foundRate": 0.717948717948718,
+      "foundRate95": [
+       0.6304239130434783,
+       0.8052456579565014
+      ],
+      "lostOnGuess": 10,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 11,
+      "lostOn_near": 7,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 9,
+      "lostOn_elsewhere": 2,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.0,
+      "findTimeMs": {
+       "n": 56,
+       "median": 1394.0,
+       "median95": [
+        1252.0,
+        1559.0
+       ],
+       "p25": 995.25,
+       "p75": 2051.75
+      },
+      "guessTimeMs": {
+       "n": 22,
+       "median": 1323.5,
+       "median95": [
+        687.5,
+        2552.0
+       ],
+       "p25": 621.0,
+       "p75": 2576.0
+      }
+     },
+     "overlap-chain-flag": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap-chain-reveal": {
+      "episodes": 114,
+      "decided": 103,
+      "games": 95,
+      "found": 100,
+      "foundRate": 0.970873786407767,
+      "foundRate95": [
+       0.9368421052631579,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 100,
+       "median": 930.0,
+       "median95": [
+        876.0,
+        1006.0
+       ],
+       "p25": 731.0,
+       "p75": 1184.5
+      }
+     },
+     "reveal-1-1-interior": {
+      "episodes": 1683,
+      "decided": 1675,
+      "games": 586,
+      "found": 1578,
+      "foundRate": 0.942089552238806,
+      "foundRate95": [
+       0.9256958568219638,
+       0.9572003580243565
+      ],
+      "lostOnGuess": 26,
+      "guessed_slip": 18,
+      "lostOn_slip": 7,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 30,
+      "lostOn_near": 7,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 49,
+      "lostOn_elsewhere": 12,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 10.9375,
+      "findTimeMs": {
+       "n": 1578,
+       "median": 342.0,
+       "median95": [
+        331.0,
+        353.0
+       ],
+       "p25": 201.0,
+       "p75": 583.0
+      },
+      "guessTimeMs": {
+       "n": 97,
+       "median": 556.0,
+       "median95": [
+        442.0,
+        683.0
+       ],
+       "p25": 342.0,
+       "p75": 1163.0
+      }
+     },
+     "reveal-1-1-wall": {
+      "episodes": 3029,
+      "decided": 3011,
+      "games": 1251,
+      "found": 2765,
+      "foundRate": 0.9182995682497509,
+      "foundRate95": [
+       0.9092414299866681,
+       0.9273302054409698
+      ],
+      "lostOnGuess": 76,
+      "guessed_slip": 76,
+      "lostOn_slip": 24,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 157,
+      "lostOn_near": 48,
+      "onOwnFlag_near": 2,
+      "guessed_elsewhere": 13,
+      "lostOn_elsewhere": 4,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 52.3125,
+      "findTimeMs": {
+       "n": 2765,
+       "median": 261.0,
+       "median95": [
+        252.0,
+        263.0
+       ],
+       "p25": 212.0,
+       "p75": 415.0
+      },
+      "guessTimeMs": {
+       "n": 246,
+       "median": 312.0,
+       "median95": [
+        302.0,
+        330.025
+       ],
+       "p25": 263.0,
+       "p75": 401.75
+      }
+     },
+     "reveal-1-2-interior": {
+      "episodes": 49,
+      "decided": 49,
+      "games": 25,
+      "found": 48,
+      "foundRate": 0.9795918367346939,
+      "foundRate95": [
+       0.928538961038961,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.25,
+      "findTimeMs": {
+       "n": 48,
+       "median": 317.5,
+       "median95": [
+        242.0,
+        687.5
+       ],
+       "p25": 200.75,
+       "p75": 806.25
+      }
+     },
+     "reveal-1-2-wall": {
+      "episodes": 4,
+      "decided": 2,
+      "games": 2,
+      "found": 1,
+      "foundRate": 0.5,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0
+     },
+     "reveal-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     }
+    }
+   },
+   "timing": {
+    "heldOut": {
+     "tier": {
+      "n": 45438,
+      "maeMs": 143.36593643000322,
+      "medianAbsErrorMs": 63.18093525658655,
+      "medianAbsLog2Ratio": 0.3079613359040072
+     },
+     "technique": {
+      "n": 45438,
+      "maeMs": 142.15693070428173,
+      "medianAbsErrorMs": 62.656863763665356,
+      "medianAbsLog2Ratio": 0.30620481530696414
+     },
+     "meanAbsLogErrorChange": -0.002494179762181308,
+     "meanAbsLogErrorChange95": [
+      -0.0031168731061952397,
+      -0.0018488225664572142
+     ]
+    },
+    "baseline": "reveal-counting-noflag",
+    "factors": {
+     "all-numbers": {
+      "moves": 924,
+      "timeFactor": 1.256907568058667,
+      "timeFactor95": [
+       1.1880348298303787,
+       1.3203001531262217
+      ]
+     },
+     "chord-multi": {
+      "moves": 46209,
+      "timeFactor": 0.9007578290197572,
+      "timeFactor95": [
+       0.8905920596026682,
+       0.9155136478298938
+      ]
+     },
+     "chord-single-other": {
+      "moves": 25165,
+      "timeFactor": 0.9126469158656385,
+      "timeFactor95": [
+       0.9015508056293174,
+       0.9252078986988291
+      ]
+     },
+     "chord-single-rim": {
+      "moves": 22900,
+      "timeFactor": 0.8872418083606598,
+      "timeFactor95": [
+       0.8766341949492039,
+       0.8997064747196937
+      ]
+     },
+     "corner-1-3-1": {
+      "moves": 607,
+      "timeFactor": 1.2015201620560838,
+      "timeFactor95": [
+       1.147452554691722,
+       1.2748900524861688
+      ]
+     },
+     "flag-1-2-interior": {
+      "moves": 3553,
+      "timeFactor": 1.3569608053524758,
+      "timeFactor95": [
+       1.3064337409723659,
+       1.405291609516566
+      ]
+     },
+     "flag-1-2-wall": {
+      "moves": 1409,
+      "timeFactor": 1.1675534187730416,
+      "timeFactor95": [
+       1.11001947268666,
+       1.2184573694808607
+      ]
+     },
+     "flag-edge-1-2-1": {
+      "moves": 1719,
+      "timeFactor": 1.2614973971230907,
+      "timeFactor95": [
+       1.2106117670308167,
+       1.3240515790477592
+      ]
+     },
+     "flag-edge-1-2-2-1": {
+      "moves": 344,
+      "timeFactor": 1.3249790150105993,
+      "timeFactor95": [
+       1.2553797722532747,
+       1.405095143942421
+      ]
+     },
+     "flag-exh-1-3": {
+      "moves": 66345,
+      "timeFactor": 0.9591341907126995,
+      "timeFactor95": [
+       0.9255490503544648,
+       0.9903840379012566
+      ]
+     },
+     "flag-exh-4-fresh": {
+      "moves": 510,
+      "timeFactor": 0.9657043809260616,
+      "timeFactor95": [
+       0.9201875993879577,
+       1.0139154582586245
+      ]
+     },
+     "flag-exh-4-partial": {
+      "moves": 10242,
+      "timeFactor": 0.9949370881991833,
+      "timeFactor95": [
+       0.9578853923613617,
+       1.0291719202749268
+      ]
+     },
+     "flag-exh-5plus": {
+      "moves": 3137,
+      "timeFactor": 1.004993309545929,
+      "timeFactor95": [
+       0.9701176755064358,
+       1.0376513245162486
+      ]
+     },
+     "mine-total": {
+      "moves": 81,
+      "timeFactor": 1.4078283701871668,
+      "timeFactor95": [
+       1.1728790103603524,
+       1.6909311912213034
+      ]
+     },
+     "overlap-chain-flag": {
+      "moves": 715,
+      "timeFactor": 1.0094985363807891,
+      "timeFactor95": [
+       0.962189182777489,
+       1.0561569181972104
+      ]
+     },
+     "overlap-chain-reveal": {
+      "moves": 599,
+      "timeFactor": 1.4626175627630693,
+      "timeFactor95": [
+       1.3659416133275994,
+       1.568428509895003
+      ]
+     },
+     "reveal-1-1-interior": {
+      "moves": 11408,
+      "timeFactor": 0.8075466341306017,
+      "timeFactor95": [
+       0.7898061054651243,
+       0.8309534887985951
+      ]
+     },
+     "reveal-1-1-wall": {
+      "moves": 6954,
+      "timeFactor": 0.8411481548244489,
+      "timeFactor95": [
+       0.8257799266945753,
+       0.8622821533035623
+      ]
+     },
+     "reveal-1-2-interior": {
+      "moves": 526,
+      "timeFactor": 1.0656656244976814,
+      "timeFactor95": [
+       1.0004367246372623,
+       1.1369654599645704
+      ]
+     },
+     "reveal-1-2-wall": {
+      "moves": 70,
+      "timeFactor": 1.0503200408114528,
+      "timeFactor95": [
+       0.9415111663648134,
+       1.2002629288498778
+      ]
+     },
+     "reveal-counting-after-flag": {
+      "moves": 3458,
+      "timeFactor": 0.7610222931281508,
+      "timeFactor95": [
+       0.7441525824063588,
+       0.7834154027903256
+      ]
+     },
+     "reveal-edge-1-2-1": {
+      "moves": 447,
+      "timeFactor": 1.0913282979210785,
+      "timeFactor95": [
+       1.0335762120518583,
+       1.1437381482751596
+      ]
+     },
+     "unproven-guess": {
+      "moves": 10551,
+      "timeFactor": 0.9691803573374245,
+      "timeFactor95": [
+       0.9393740531851925,
+       0.9997586070997165
+      ]
+     }
+    }
+   }
+  },
+  "9x9/10@standard": {
+   "games": 1134,
+   "moves": 18779,
+   "lostGames": 410,
+   "mineOnly": 34,
+   "patterns": {
+    "allStuck": {
+     "episodes": 1737,
+     "decided": 1728,
+     "games": 516,
+     "found": 1591,
+     "foundRate": 0.9207175925925926,
+     "foundRate95": [
+      0.9064823448174548,
+      0.932319161230774
+     ],
+     "lostOnGuess": 37,
+     "guessed_slip": 28,
+     "lostOn_slip": 5,
+     "onOwnFlag_slip": 0,
+     "guessed_near": 99,
+     "lostOn_near": 31,
+     "onOwnFlag_near": 0,
+     "guessed_elsewhere": 10,
+     "lostOn_elsewhere": 1,
+     "onOwnFlag_elsewhere": 0,
+     "slipsIfEvenlySpread": 26.9375,
+     "findTimeMs": {
+      "n": 1591,
+      "median": 332.0,
+      "median95": [
+       321.0,
+       352.0
+      ],
+      "p25": 212.0,
+      "p75": 592.0
+     },
+     "guessTimeMs": {
+      "n": 137,
+      "median": 343.0,
+      "median95": [
+       312.0,
+       381.0
+      ],
+      "p25": 272.0,
+      "p75": 541.0
+     }
+    },
+    "alone": {
+     "1-1": {
+      "episodes": 842,
+      "decided": 840,
+      "games": 305,
+      "found": 759,
+      "foundRate": 0.9035714285714286,
+      "foundRate95": [
+       0.883338715671008,
+       0.9237687633176833
+      ],
+      "lostOnGuess": 15,
+      "guessed_slip": 19,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 61,
+      "lostOn_near": 13,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 17.1875,
+      "findTimeMs": {
+       "n": 759,
+       "median": 252.0,
+       "median95": [
+        241.0,
+        267.0
+       ],
+       "p25": 211.0,
+       "p75": 372.0
+      },
+      "guessTimeMs": {
+       "n": 81,
+       "median": 312.0,
+       "median95": [
+        292.0,
+        331.5125
+       ],
+       "p25": 262.0,
+       "p75": 371.0
+      }
+     },
+     "1-2": {
+      "episodes": 22,
+      "decided": 22,
+      "games": 11,
+      "found": 20,
+      "foundRate": 0.9090909090909091,
+      "foundRate95": [
+       0.6998913043478261,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0625,
+      "findTimeMs": {
+       "n": 20,
+       "median": 287.5,
+       "median95": [
+        201.0,
+        673.0
+       ],
+       "p25": 193.0,
+       "p75": 683.75
+      }
+     },
+     "1-2-1 edge": {
+      "episodes": 29,
+      "decided": 29,
+      "games": 25,
+      "found": 27,
+      "foundRate": 0.9310344827586207,
+      "foundRate95": [
+       0.8095238095238095,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.5,
+      "findTimeMs": {
+       "n": 27,
+       "median": 352.0,
+       "median95": [
+        323.0,
+        543.0
+       ],
+       "p25": 307.0,
+       "p75": 587.5
+      }
+     },
+     "1-2-2-1 edge": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap chain": {
+      "episodes": 21,
+      "decided": 20,
+      "games": 16,
+      "found": 15,
+      "foundRate": 0.75,
+      "foundRate95": [
+       0.5497916666666667,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.25,
+      "findTimeMs": {
+       "n": 15,
+       "median": 802.0,
+       "median95": [
+        652.0,
+        1045.0
+       ],
+       "p25": 647.0,
+       "p75": 1040.5
+      },
+      "guessTimeMs": {
+       "n": 5,
+       "median": 302.0,
+       "median95": [
+        261.0,
+        756.0
+       ],
+       "p25": 261.0,
+       "p75": 742.0
+      }
+     },
+     "1-3-1 corner": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "multi-clue": {
+      "episodes": 60,
+      "decided": 60,
+      "games": 47,
+      "found": 55,
+      "foundRate": 0.9166666666666666,
+      "foundRate95": [
+       0.84375,
+       0.9796118447378951
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 2,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.0,
+      "findTimeMs": {
+       "n": 55,
+       "median": 543.0,
+       "median95": [
+        516.5,
+        572.0
+       ],
+       "p25": 457.0,
+       "p75": 612.5
+      },
+      "guessTimeMs": {
+       "n": 5,
+       "median": 552.0,
+       "median95": [
+        183.0,
+        945.0
+       ],
+       "p25": 292.0,
+       "p75": 622.0
+      }
+     },
+     "mine count": {
+      "episodes": 36,
+      "decided": 36,
+      "games": 33,
+      "found": 33,
+      "foundRate": 0.9166666666666666,
+      "foundRate95": [
+       0.8163265306122449,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0625,
+      "findTimeMs": {
+       "n": 33,
+       "median": 815.0,
+       "median95": [
+        693.8625,
+        1104.0
+       ],
+       "p25": 644.0,
+       "p75": 1431.0
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 1440,
+      "playedIt": 0.8548611111111111,
+      "playedAnother": 0.07013888888888889,
+      "guessed": 0.075
+     },
+     "1-2": {
+      "decided": 253,
+      "playedIt": 0.3715415019762846,
+      "playedAnother": 0.541501976284585,
+      "guessed": 0.08695652173913043
+     },
+     "1-2-1 edge": {
+      "decided": 123,
+      "playedIt": 0.7886178861788617,
+      "playedAnother": 0.17073170731707318,
+      "guessed": 0.04065040650406504
+     },
+     "1-2-2-1 edge": {
+      "decided": 21,
+      "playedIt": 0.47619047619047616,
+      "playedAnother": 0.47619047619047616,
+      "guessed": 0.047619047619047616
+     },
+     "overlap chain": {
+      "decided": 603,
+      "playedIt": 0.05472636815920398,
+      "playedAnother": 0.8888888888888888,
+      "guessed": 0.05638474295190713
+     },
+     "1-3-1 corner": {
+      "decided": 48,
+      "playedIt": 0.20833333333333334,
+      "playedAnother": 0.6875,
+      "guessed": 0.10416666666666667
+     },
+     "multi-clue": {
+      "decided": 104,
+      "playedIt": 0.625,
+      "playedAnother": 0.2980769230769231,
+      "guessed": 0.07692307692307693
+     },
+     "mine count": {
+      "decided": 116,
+      "playedIt": 0.29310344827586204,
+      "playedAnother": 0.6637931034482759,
+      "guessed": 0.04310344827586207
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 60,
+      "decided": 60,
+      "games": 47,
+      "found": 55,
+      "foundRate": 0.9166666666666666,
+      "foundRate95": [
+       0.8428571428571429,
+       0.9796303427031189
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 2,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.0,
+      "findTimeMs": {
+       "n": 55,
+       "median": 543.0,
+       "median95": [
+        522.0,
+        572.0
+       ],
+       "p25": 457.0,
+       "p75": 612.5
+      },
+      "guessTimeMs": {
+       "n": 5,
+       "median": 552.0,
+       "median95": [
+        183.0,
+        945.0
+       ],
+       "p25": 292.0,
+       "p75": 622.0
+      }
+     },
+     "corner-1-3-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-interior": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-wall": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "mine-total": {
+      "episodes": 36,
+      "decided": 36,
+      "games": 33,
+      "found": 33,
+      "foundRate": 0.9166666666666666,
+      "foundRate95": [
+       0.8292508710801393,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0625,
+      "findTimeMs": {
+       "n": 33,
+       "median": 815.0,
+       "median95": [
+        684.5,
+        1104.0
+       ],
+       "p25": 644.0,
+       "p75": 1431.0
+      }
+     },
+     "overlap-chain-flag": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap-chain-reveal": {
+      "episodes": 17,
+      "decided": 16,
+      "games": 15,
+      "found": 15,
+      "foundRate": 0.9375,
+      "foundRate95": [
+       0.7857142857142857,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 15,
+       "median": 802.0,
+       "median95": [
+        652.0,
+        1045.0
+       ],
+       "p25": 647.0,
+       "p75": 1040.5
+      }
+     },
+     "reveal-1-1-interior": {
+      "episodes": 98,
+      "decided": 98,
+      "games": 49,
+      "found": 88,
+      "foundRate": 0.8979591836734694,
+      "foundRate95": [
+       0.8266521739130435,
+       0.9576590434176921
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 1,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 9,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.5625,
+      "findTimeMs": {
+       "n": 88,
+       "median": 302.0,
+       "median95": [
+        233.0,
+        351.0125
+       ],
+       "p25": 198.75,
+       "p75": 583.75
+      },
+      "guessTimeMs": {
+       "n": 10,
+       "median": 351.5,
+       "median95": [
+        232.0,
+        492.0
+       ],
+       "p25": 256.75,
+       "p75": 486.75
+      }
+     },
+     "reveal-1-1-wall": {
+      "episodes": 693,
+      "decided": 691,
+      "games": 287,
+      "found": 621,
+      "foundRate": 0.8986975397973951,
+      "foundRate95": [
+       0.8769135802469136,
+       0.9188000406421459
+      ],
+      "lostOnGuess": 13,
+      "guessed_slip": 17,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 52,
+      "lostOn_near": 12,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 15.375,
+      "findTimeMs": {
+       "n": 621,
+       "median": 243.0,
+       "median95": [
+        232.0,
+        262.0
+       ],
+       "p25": 212.0,
+       "p75": 352.0
+      },
+      "guessTimeMs": {
+       "n": 70,
+       "median": 302.0,
+       "median95": [
+        283.0,
+        317.0
+       ],
+       "p25": 264.5,
+       "p75": 362.0
+      }
+     },
+     "reveal-1-2-interior": {
+      "episodes": 13,
+      "decided": 13,
+      "games": 6,
+      "found": 12,
+      "foundRate": 0.9230769230769231,
+      "foundRate95": [
+       0.5,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 12,
+       "median": 217.5,
+       "median95": [
+        201.0,
+        716.0
+       ],
+       "p25": 192.75,
+       "p75": 545.5
+      }
+     },
+     "reveal-1-2-wall": {
+      "episodes": 2,
+      "decided": 2,
+      "games": 1,
+      "found": 2,
+      "foundRate": 1.0,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "reveal-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     }
+    }
+   },
+   "timing": {
+    "heldOut": {
+     "tier": {
+      "n": 3750,
+      "maeMs": 100.11019063215521,
+      "medianAbsErrorMs": 57.59863253214755,
+      "medianAbsLog2Ratio": 0.28169833632797037
+     },
+     "technique": {
+      "n": 3750,
+      "maeMs": 100.49622669555299,
+      "medianAbsErrorMs": 58.563842068653,
+      "medianAbsLog2Ratio": 0.2841156054009534
+     },
+     "meanAbsLogErrorChange": 0.0005889034134489845,
+     "meanAbsLogErrorChange95": [
+      -0.0007932556911177249,
+      0.0020028068163920093
+     ]
+    },
+    "baseline": "reveal-counting-noflag",
+    "factors": {
+     "all-numbers": {
+      "moves": 66,
+      "timeFactor": 1.2381357983873136,
+      "timeFactor95": [
+       1.0775427535438313,
+       1.39392544514137
+      ]
+     },
+     "chord-multi": {
+      "moves": 3145,
+      "timeFactor": 0.9323787821994105,
+      "timeFactor95": [
+       0.9080834541395338,
+       0.9470665327910712
+      ]
+     },
+     "chord-single-other": {
+      "moves": 1077,
+      "timeFactor": 0.9636252671135005,
+      "timeFactor95": [
+       0.9345439628914911,
+       0.9840018369911603
+      ]
+     },
+     "chord-single-rim": {
+      "moves": 1860,
+      "timeFactor": 0.9360818729871195,
+      "timeFactor95": [
+       0.9082402248891162,
+       0.9541954583491994
+      ]
+     },
+     "corner-1-3-1": {
+      "moves": 26,
+      "timeFactor": 1.2683175254539727,
+      "timeFactor95": [
+       1.0522562058030014,
+       1.4953412286587062
+      ]
+     },
+     "flag-1-2-interior": {
+      "moves": 52,
+      "timeFactor": 1.3422223813122833,
+      "timeFactor95": [
+       1.1722618593712288,
+       1.5443537264175096
+      ]
+     },
+     "flag-1-2-wall": {
+      "moves": 67,
+      "timeFactor": 1.368368981268767,
+      "timeFactor95": [
+       1.2158171530393966,
+       1.5394686976571315
+      ]
+     },
+     "flag-edge-1-2-1": {
+      "moves": 99,
+      "timeFactor": 1.3662829015471234,
+      "timeFactor95": [
+       1.217063001885446,
+       1.506915425715631
+      ]
+     },
+     "flag-edge-1-2-2-1": {
+      "moves": 23,
+      "timeFactor": 1.2249233565684263,
+      "timeFactor95": [
+       1.0879587765077754,
+       1.404290862785845
+      ]
+     },
+     "flag-exh-1-3": {
+      "moves": 4746,
+      "timeFactor": 1.079205479109659,
+      "timeFactor95": [
+       0.9858476777114844,
+       1.1772080311714324
+      ]
+     },
+     "flag-exh-4-fresh": {
+      "moves": 6,
+      "timeFactor": 0.9299976167291392,
+      "timeFactor95": [
+       0.7919641080963302,
+       1.1586769090816516
+      ]
+     },
+     "flag-exh-4-partial": {
+      "moves": 157,
+      "timeFactor": 1.121810600650687,
+      "timeFactor95": [
+       1.0072760397925435,
+       1.229601208791843
+      ]
+     },
+     "flag-exh-5plus": {
+      "moves": 28,
+      "timeFactor": 1.0276323029219065,
+      "timeFactor95": [
+       0.8816828722485681,
+       1.19072826078
+      ]
+     },
+     "mine-total": {
+      "moves": 50,
+      "timeFactor": 1.3645708786016184,
+      "timeFactor95": [
+       1.1742861691959583,
+       1.590905670777488
+      ]
+     },
+     "overlap-chain-flag": {
+      "moves": 61,
+      "timeFactor": 1.0416954511270695,
+      "timeFactor95": [
+       0.9396352909915935,
+       1.1570634150106731
+      ]
+     },
+     "overlap-chain-reveal": {
+      "moves": 87,
+      "timeFactor": 1.327744647271353,
+      "timeFactor95": [
+       1.208454393930489,
+       1.455521499575684
+      ]
+     },
+     "reveal-1-1-interior": {
+      "moves": 401,
+      "timeFactor": 0.9654325206660599,
+      "timeFactor95": [
+       0.9195400864951818,
+       1.010220563332907
+      ]
+     },
+     "reveal-1-1-wall": {
+      "moves": 1133,
+      "timeFactor": 0.9617637668378469,
+      "timeFactor95": [
+       0.9313273585082237,
+       0.9913239416366156
+      ]
+     },
+     "reveal-1-2-interior": {
+      "moves": 71,
+      "timeFactor": 1.1885761298809205,
+      "timeFactor95": [
+       1.029132810891264,
+       1.4538877163903294
+      ]
+     },
+     "reveal-1-2-wall": {
+      "moves": 13,
+      "timeFactor": 1.0281908832428086,
+      "timeFactor95": [
+       0.9032664635572325,
+       1.3704572726555468
+      ]
+     },
+     "reveal-counting-after-flag": {
+      "moves": 421,
+      "timeFactor": 0.9358359190582862,
+      "timeFactor95": [
+       0.8965855079873258,
+       0.9812634640333304
+      ]
+     },
+     "reveal-edge-1-2-1": {
+      "moves": 61,
+      "timeFactor": 1.1933245803520953,
+      "timeFactor95": [
+       1.0957341044186373,
+       1.3020883186658831
+      ]
+     },
+     "unproven-guess": {
+      "moves": 1267,
+      "timeFactor": 0.983326415093827,
+      "timeFactor95": [
+       0.9240943894014063,
+       1.0458409228341543
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pooled": {
+  "allStuck": {
+   "episodes": 19062,
+   "decided": 18803,
+   "games": 3768,
+   "found": 17492,
+   "foundRate": 0.9302770834441313,
+   "foundRate95": [
+    0.9260523319092592,
+    0.9345219950343474
+   ],
+   "lostOnGuess": 430,
+   "guessed_slip": 265,
+   "lostOn_slip": 83,
+   "onOwnFlag_slip": 4,
+   "guessed_near": 776,
+   "lostOn_near": 282,
+   "onOwnFlag_near": 14,
+   "guessed_elsewhere": 270,
+   "lostOn_elsewhere": 65,
+   "onOwnFlag_elsewhere": 3,
+   "slipsIfEvenlySpread": 205.375,
+   "findTimeMs": {
+    "n": 17492,
+    "median": 362.0,
+    "median95": [
+     353.0,
+     372.0
+    ],
+    "p25": 213.0,
+    "p75": 661.0
+   },
+   "guessTimeMs": {
+    "n": 1311,
+    "median": 403.0,
+    "median95": [
+     383.0,
+     432.0
+    ],
+    "p25": 291.0,
+    "p75": 804.0
+   }
+  },
+  "alone": {
+   "1-1": {
+    "episodes": 8083,
+    "decided": 8032,
+    "games": 2535,
+    "found": 7415,
+    "foundRate": 0.9231822709163346,
+    "foundRate95": [
+     0.9168261164154489,
+     0.9290949294224013
+    ],
+    "lostOnGuess": 160,
+    "guessed_slip": 174,
+    "lostOn_slip": 45,
+    "onOwnFlag_slip": 1,
+    "guessed_near": 368,
+    "lostOn_near": 95,
+    "onOwnFlag_near": 3,
+    "guessed_elsewhere": 75,
+    "lostOn_elsewhere": 20,
+    "onOwnFlag_elsewhere": 2,
+    "slipsIfEvenlySpread": 119.1875,
+    "findTimeMs": {
+     "n": 7415,
+     "median": 263.0,
+     "median95": [
+      262.0,
+      272.0
+     ],
+     "p25": 203.0,
+     "p75": 453.0
+    },
+    "guessTimeMs": {
+     "n": 617,
+     "median": 322.0,
+     "median95": [
+      312.0,
+      341.0
+     ],
+     "p25": 272.0,
+     "p75": 473.0
+    }
+   },
+   "1-2": {
+    "episodes": 304,
+    "decided": 296,
+    "games": 197,
+    "found": 265,
+    "foundRate": 0.8952702702702703,
+    "foundRate95": [
+     0.8517182361232298,
+     0.9338013100208222
+    ],
+    "lostOnGuess": 9,
+    "guessed_slip": 2,
+    "lostOn_slip": 0,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 17,
+    "lostOn_near": 6,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 12,
+    "lostOn_elsewhere": 3,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 2.25,
+    "findTimeMs": {
+     "n": 265,
+     "median": 673.0,
+     "median95": [
+      582.0,
+      768.0999999999999
+     ],
+     "p25": 274.0,
+     "p75": 1064.0
+    },
+    "guessTimeMs": {
+     "n": 31,
+     "median": 883.0,
+     "median95": [
+      522.0,
+      1102.0
+     ],
+     "p25": 418.0,
+     "p75": 1398.0
+    }
+   },
+   "1-2-1 edge": {
+    "episodes": 219,
+    "decided": 215,
+    "games": 193,
+    "found": 195,
+    "foundRate": 0.9069767441860465,
+    "foundRate95": [
+     0.868525200791526,
+     0.9441635258491101
+    ],
+    "lostOnGuess": 4,
+    "guessed_slip": 4,
+    "lostOn_slip": 1,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 16,
+    "lostOn_near": 3,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 0,
+    "lostOn_elsewhere": 0,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 6.0625,
+    "findTimeMs": {
+     "n": 195,
+     "median": 372.0,
+     "median95": [
+      342.0,
+      383.0
+     ],
+     "p25": 302.0,
+     "p75": 561.0
+    },
+    "guessTimeMs": {
+     "n": 20,
+     "median": 332.5,
+     "median95": [
+      272.0,
+      353.0
+     ],
+     "p25": 272.0,
+     "p75": 355.25
+    }
+   },
+   "1-2-2-1 edge": {
+    "episodes": 0,
+    "decided": 0
+   },
+   "overlap chain": {
+    "episodes": 264,
+    "decided": 243,
+    "games": 214,
+    "found": 225,
+    "foundRate": 0.9259259259259259,
+    "foundRate95": [
+     0.8838037037635016,
+     0.9578230236446142
+    ],
+    "lostOnGuess": 7,
+    "guessed_slip": 4,
+    "lostOn_slip": 2,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 7,
+    "lostOn_near": 4,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 7,
+    "lostOn_elsewhere": 1,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 1.75,
+    "findTimeMs": {
+     "n": 225,
+     "median": 996.0,
+     "median95": [
+      933.825,
+      1044.0
+     ],
+     "p25": 764.0,
+     "p75": 1290.0
+    },
+    "guessTimeMs": {
+     "n": 18,
+     "median": 771.0,
+     "median95": [
+      373.0,
+      1144.7249999999995
+     ],
+     "p25": 319.75,
+     "p75": 1144.0
+    }
+   },
+   "1-3-1 corner": {
+    "episodes": 14,
+    "decided": 14,
+    "games": 14,
+    "found": 14,
+    "foundRate": 1.0,
+    "foundRate95": [
+     1.0,
+     1.0
+    ],
+    "lostOnGuess": 0,
+    "guessed_slip": 0,
+    "lostOn_slip": 0,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 0,
+    "lostOn_near": 0,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 0,
+    "lostOn_elsewhere": 0,
+    "onOwnFlag_elsewhere": 0,
+    "findTimeMs": {
+     "n": 14,
+     "median": 799.5,
+     "median95": [
+      602.0,
+      1669.0
+     ],
+     "p25": 607.0,
+     "p75": 1504.75
+    }
+   },
+   "multi-clue": {
+    "episodes": 879,
+    "decided": 861,
+    "games": 601,
+    "found": 705,
+    "foundRate": 0.818815331010453,
+    "foundRate95": [
+     0.7839369019138756,
+     0.8506033937383138
+    ],
+    "lostOnGuess": 59,
+    "guessed_slip": 22,
+    "lostOn_slip": 7,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 93,
+    "lostOn_near": 39,
+    "onOwnFlag_near": 3,
+    "guessed_elsewhere": 41,
+    "lostOn_elsewhere": 13,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 14.625,
+    "findTimeMs": {
+     "n": 705,
+     "median": 562.0,
+     "median95": [
+      551.0,
+      568.025
+     ],
+     "p25": 411.0,
+     "p75": 683.0
+    },
+    "guessTimeMs": {
+     "n": 156,
+     "median": 632.0,
+     "median95": [
+      533.0,
+      782.0
+     ],
+     "p25": 392.0,
+     "p75": 1441.25
+    }
+   },
+   "mine count": {
+    "episodes": 176,
+    "decided": 175,
+    "games": 146,
+    "found": 133,
+    "foundRate": 0.76,
+    "foundRate95": [
+     0.7006210191082802,
+     0.8176471982554281
+    ],
+    "lostOnGuess": 17,
+    "guessed_slip": 4,
+    "lostOn_slip": 2,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 27,
+    "lostOn_near": 13,
+    "onOwnFlag_near": 1,
+    "guessed_elsewhere": 11,
+    "lostOn_elsewhere": 2,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 4.625,
+    "findTimeMs": {
+     "n": 133,
+     "median": 1212.0,
+     "median95": [
+      1073.4875,
+      1354.5874999999999
+     ],
+     "p25": 772.0,
+     "p75": 1564.0
+    },
+    "guessTimeMs": {
+     "n": 42,
+     "median": 1323.5,
+     "median95": [
+      1024.675,
+      1684.0
+     ],
+     "p25": 722.75,
+     "p75": 2292.5
+    }
+   }
+  },
+  "offered": {
+   "1-1": {
+    "decided": 14960,
+    "playedIt": 0.8489304812834224,
+    "playedAnother": 0.09518716577540107,
+    "guessed": 0.05588235294117647
+   },
+   "1-2": {
+    "decided": 4658,
+    "playedIt": 0.3638900815800773,
+    "playedAnother": 0.5736367539716617,
+    "guessed": 0.06247316444826106
+   },
+   "1-2-1 edge": {
+    "decided": 1463,
+    "playedIt": 0.6336295283663704,
+    "playedAnother": 0.3103212576896787,
+    "guessed": 0.056049213943950786
+   },
+   "1-2-2-1 edge": {
+    "decided": 297,
+    "playedIt": 0.41414141414141414,
+    "playedAnother": 0.5555555555555556,
+    "guessed": 0.030303030303030304
+   },
+   "overlap chain": {
+    "decided": 7319,
+    "playedIt": 0.05301270665391447,
+    "playedAnother": 0.8968438311244705,
+    "guessed": 0.050143462221614976
+   },
+   "1-3-1 corner": {
+    "decided": 615,
+    "playedIt": 0.3951219512195122,
+    "playedAnother": 0.5739837398373984,
+    "guessed": 0.030894308943089432
+   },
+   "multi-clue": {
+    "decided": 1975,
+    "playedIt": 0.45924050632911395,
+    "playedAnother": 0.44,
+    "guessed": 0.10075949367088607
+   },
+   "mine count": {
+    "decided": 457,
+    "playedIt": 0.3150984682713348,
+    "playedAnother": 0.5557986870897156,
+    "guessed": 0.12910284463894967
+   }
+  },
+  "techniqueAlone": {
+   "all-numbers": {
+    "episodes": 879,
+    "decided": 861,
+    "games": 601,
+    "found": 705,
+    "foundRate": 0.818815331010453,
+    "foundRate95": [
+     0.7852673015368099,
+     0.8489214951224033
+    ],
+    "lostOnGuess": 59,
+    "guessed_slip": 22,
+    "lostOn_slip": 7,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 93,
+    "lostOn_near": 39,
+    "onOwnFlag_near": 3,
+    "guessed_elsewhere": 41,
+    "lostOn_elsewhere": 13,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 14.625,
+    "findTimeMs": {
+     "n": 705,
+     "median": 562.0,
+     "median95": [
+      551.0,
+      570.0
+     ],
+     "p25": 411.0,
+     "p75": 683.0
+    },
+    "guessTimeMs": {
+     "n": 156,
+     "median": 632.0,
+     "median95": [
+      533.0,
+      791.0
+     ],
+     "p25": 392.0,
+     "p75": 1441.25
+    }
+   },
+   "corner-1-3-1": {
+    "episodes": 14,
+    "decided": 14,
+    "games": 14,
+    "found": 14,
+    "foundRate": 1.0,
+    "foundRate95": [
+     1.0,
+     1.0
+    ],
+    "lostOnGuess": 0,
+    "guessed_slip": 0,
+    "lostOn_slip": 0,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 0,
+    "lostOn_near": 0,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 0,
+    "lostOn_elsewhere": 0,
+    "onOwnFlag_elsewhere": 0,
+    "findTimeMs": {
+     "n": 14,
+     "median": 799.5,
+     "median95": [
+      602.0,
+      1669.0
+     ],
+     "p25": 607.0,
+     "p75": 1504.75
+    }
+   },
+   "flag-1-2-interior": {
+    "episodes": 0,
+    "decided": 0
+   },
+   "flag-1-2-wall": {
+    "episodes": 0,
+    "decided": 0
+   },
+   "flag-edge-1-2-1": {
+    "episodes": 0,
+    "decided": 0
+   },
+   "flag-edge-1-2-2-1": {
+    "episodes": 0,
+    "decided": 0
+   },
+   "mine-total": {
+    "episodes": 176,
+    "decided": 175,
+    "games": 146,
+    "found": 133,
+    "foundRate": 0.76,
+    "foundRate95": [
+     0.7028532818532819,
+     0.8159603105045699
+    ],
+    "lostOnGuess": 17,
+    "guessed_slip": 4,
+    "lostOn_slip": 2,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 27,
+    "lostOn_near": 13,
+    "onOwnFlag_near": 1,
+    "guessed_elsewhere": 11,
+    "lostOn_elsewhere": 2,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 4.625,
+    "findTimeMs": {
+     "n": 133,
+     "median": 1212.0,
+     "median95": [
+      1075.0,
+      1358.0
+     ],
+     "p25": 772.0,
+     "p75": 1564.0
+    },
+    "guessTimeMs": {
+     "n": 42,
+     "median": 1323.5,
+     "median95": [
+      1012.0,
+      1684.0
+     ],
+     "p25": 722.75,
+     "p75": 2292.5
+    }
+   },
+   "overlap-chain-flag": {
+    "episodes": 0,
+    "decided": 0
+   },
+   "overlap-chain-reveal": {
+    "episodes": 188,
+    "decided": 170,
+    "games": 158,
+    "found": 157,
+    "foundRate": 0.9235294117647059,
+    "foundRate95": [
+     0.8839563751165961,
+     0.960457531898686
+    ],
+    "lostOnGuess": 6,
+    "guessed_slip": 3,
+    "lostOn_slip": 2,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 6,
+    "lostOn_near": 3,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 4,
+    "lostOn_elsewhere": 1,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 1.5,
+    "findTimeMs": {
+     "n": 157,
+     "median": 946.0,
+     "median95": [
+      879.4125,
+      1006.0999999999999
+     ],
+     "p25": 704.0,
+     "p75": 1241.0
+    },
+    "guessTimeMs": {
+     "n": 13,
+     "median": 811.0,
+     "median95": [
+      373.0,
+      1199.5625
+     ],
+     "p25": 373.0,
+     "p75": 1173.0
+    }
+   },
+   "reveal-1-1-interior": {
+    "episodes": 2214,
+    "decided": 2201,
+    "games": 812,
+    "found": 2066,
+    "foundRate": 0.9386642435256701,
+    "foundRate95": [
+     0.9247923343536789,
+     0.9505175994955677
+    ],
+    "lostOnGuess": 34,
+    "guessed_slip": 27,
+    "lostOn_slip": 10,
+    "onOwnFlag_slip": 1,
+    "guessed_near": 53,
+    "lostOn_near": 11,
+    "onOwnFlag_near": 1,
+    "guessed_elsewhere": 55,
+    "lostOn_elsewhere": 13,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 16.5625,
+    "findTimeMs": {
+     "n": 2066,
+     "median": 332.0,
+     "median95": [
+      314.0,
+      342.0
+     ],
+     "p25": 201.0,
+     "p75": 572.0
+    },
+    "guessTimeMs": {
+     "n": 135,
+     "median": 492.0,
+     "median95": [
+      400.0,
+      584.0
+     ],
+     "p25": 327.0,
+     "p75": 863.5
+    }
+   },
+   "reveal-1-1-wall": {
+    "episodes": 5388,
+    "decided": 5355,
+    "games": 2186,
+    "found": 4887,
+    "foundRate": 0.9126050420168067,
+    "foundRate95": [
+     0.9050689507353852,
+     0.9197972847842218
+    ],
+    "lostOnGuess": 120,
+    "guessed_slip": 138,
+    "lostOn_slip": 33,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 312,
+    "lostOn_near": 82,
+    "onOwnFlag_near": 2,
+    "guessed_elsewhere": 18,
+    "lostOn_elsewhere": 5,
+    "onOwnFlag_elsewhere": 2,
+    "slipsIfEvenlySpread": 99.1875,
+    "findTimeMs": {
+     "n": 4887,
+     "median": 252.0,
+     "median95": [
+      252.0,
+      261.0
+     ],
+     "p25": 212.0,
+     "p75": 403.0
+    },
+    "guessTimeMs": {
+     "n": 468,
+     "median": 303.0,
+     "median95": [
+      301.0,
+      313.0
+     ],
+     "p25": 264.75,
+     "p75": 392.25
+    }
+   },
+   "reveal-1-2-interior": {
+    "episodes": 93,
+    "decided": 93,
+    "games": 48,
+    "found": 87,
+    "foundRate": 0.9354838709677419,
+    "foundRate95": [
+     0.8571031746031745,
+     0.9906563689858082
+    ],
+    "lostOnGuess": 0,
+    "guessed_slip": 1,
+    "lostOn_slip": 0,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 2,
+    "lostOn_near": 0,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 3,
+    "lostOn_elsewhere": 0,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 0.5,
+    "findTimeMs": {
+     "n": 87,
+     "median": 301.0,
+     "median95": [
+      222.0,
+      533.1125
+     ],
+     "p25": 200.5,
+     "p75": 772.5
+    },
+    "guessTimeMs": {
+     "n": 6,
+     "median": 797.0,
+     "median95": [
+      291.0,
+      1668.0
+     ],
+     "p25": 386.25,
+     "p75": 1396.0
+    }
+   },
+   "reveal-1-2-wall": {
+    "episodes": 7,
+    "decided": 4,
+    "games": 3,
+    "found": 3,
+    "foundRate": 0.75,
+    "foundRate95": [
+     0.0,
+     1.0
+    ],
+    "lostOnGuess": 0,
+    "guessed_slip": 0,
+    "lostOn_slip": 0,
+    "onOwnFlag_slip": 0,
+    "guessed_near": 1,
+    "lostOn_near": 0,
+    "onOwnFlag_near": 0,
+    "guessed_elsewhere": 0,
+    "lostOn_elsewhere": 0,
+    "onOwnFlag_elsewhere": 0,
+    "slipsIfEvenlySpread": 0.0
+   },
+   "reveal-edge-1-2-1": {
+    "episodes": 0,
+    "decided": 0
+   }
+  }
+ },
+ "byThird": {
+  "1": {
+   "from": "2026-09-26",
+   "to": "2026-10-12",
+   "patterns": {
+    "allStuck": {
+     "episodes": 6279,
+     "decided": 6195,
+     "games": 1256,
+     "found": 5785,
+     "foundRate": 0.933817594834544,
+     "foundRate95": [
+      0.9256971313554646,
+      0.9408950684893114
+     ],
+     "lostOnGuess": 130,
+     "guessed_slip": 75,
+     "lostOn_slip": 27,
+     "onOwnFlag_slip": 1,
+     "guessed_near": 249,
+     "lostOn_near": 85,
+     "onOwnFlag_near": 6,
+     "guessed_elsewhere": 86,
+     "lostOn_elsewhere": 18,
+     "onOwnFlag_elsewhere": 2,
+     "slipsIfEvenlySpread": 61.5,
+     "findTimeMs": {
+      "n": 5785,
+      "median": 363.0,
+      "median95": [
+       352.0,
+       380.025
+      ],
+      "p25": 213.0,
+      "p75": 672.0
+     },
+     "guessTimeMs": {
+      "n": 410,
+      "median": 442.0,
+      "median95": [
+       393.0,
+       517.0
+      ],
+      "p25": 292.25,
+      "p75": 899.75
+     }
+    },
+    "alone": {
+     "1-1": {
+      "episodes": 2608,
+      "decided": 2589,
+      "games": 843,
+      "found": 2407,
+      "foundRate": 0.9297025878717652,
+      "foundRate95": [
+       0.9187261812578106,
+       0.9408369356951355
+      ],
+      "lostOnGuess": 45,
+      "guessed_slip": 43,
+      "lostOn_slip": 12,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 117,
+      "lostOn_near": 29,
+      "onOwnFlag_near": 2,
+      "guessed_elsewhere": 22,
+      "lostOn_elsewhere": 4,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 34.75,
+      "findTimeMs": {
+       "n": 2407,
+       "median": 263.0,
+       "median95": [
+        254.0,
+        281.0
+       ],
+       "p25": 203.0,
+       "p75": 442.0
+      },
+      "guessTimeMs": {
+       "n": 182,
+       "median": 337.0,
+       "median95": [
+        302.0,
+        368.0999999999999
+       ],
+       "p25": 272.25,
+       "p75": 492.0
+      }
+     },
+     "1-2": {
+      "episodes": 108,
+      "decided": 107,
+      "games": 70,
+      "found": 99,
+      "foundRate": 0.9252336448598131,
+      "foundRate95": [
+       0.8648503861003861,
+       0.9750077160493826
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 4,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.5625,
+      "findTimeMs": {
+       "n": 99,
+       "median": 661.0,
+       "median95": [
+        572.0,
+        772.0
+       ],
+       "p25": 299.5,
+       "p75": 1023.5
+      },
+      "guessTimeMs": {
+       "n": 8,
+       "median": 829.0,
+       "median95": [
+        312.0,
+        1367.0
+       ],
+       "p25": 359.5,
+       "p75": 1122.5
+      }
+     },
+     "1-2-1 edge": {
+      "episodes": 79,
+      "decided": 78,
+      "games": 71,
+      "found": 72,
+      "foundRate": 0.9230769230769231,
+      "foundRate95": [
+       0.863013698630137,
+       0.9746835443037974
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 4,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.75,
+      "findTimeMs": {
+       "n": 72,
+       "median": 383.0,
+       "median95": [
+        351.5,
+        442.0
+       ],
+       "p25": 321.0,
+       "p75": 614.25
+      },
+      "guessTimeMs": {
+       "n": 6,
+       "median": 297.0,
+       "median95": [
+        216.625,
+        542.0
+       ],
+       "p25": 234.5,
+       "p75": 344.5
+      }
+     },
+     "1-2-2-1 edge": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap chain": {
+      "episodes": 78,
+      "decided": 73,
+      "games": 68,
+      "found": 66,
+      "foundRate": 0.9041095890410958,
+      "foundRate95": [
+       0.8378221244500315,
+       0.9705988917306053
+      ],
+      "lostOnGuess": 3,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 2,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.0,
+      "findTimeMs": {
+       "n": 66,
+       "median": 980.5,
+       "median95": [
+        874.0,
+        1064.0
+       ],
+       "p25": 769.75,
+       "p75": 1259.75
+      },
+      "guessTimeMs": {
+       "n": 7,
+       "median": 786.0,
+       "median95": [
+        529.0,
+        1184.5
+       ],
+       "p25": 683.0,
+       "p75": 934.0
+      }
+     },
+     "1-3-1 corner": {
+      "episodes": 3,
+      "decided": 3,
+      "games": 3,
+      "found": 3,
+      "foundRate": 1.0,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "multi-clue": {
+      "episodes": 306,
+      "decided": 297,
+      "games": 203,
+      "found": 234,
+      "foundRate": 0.7878787878787878,
+      "foundRate95": [
+       0.7335279441117764,
+       0.8434876498627762
+      ],
+      "lostOnGuess": 23,
+      "guessed_slip": 9,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 35,
+      "lostOn_near": 15,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 19,
+      "lostOn_elsewhere": 6,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 5.75,
+      "findTimeMs": {
+       "n": 234,
+       "median": 564.5,
+       "median95": [
+        552.0,
+        583.0
+       ],
+       "p25": 433.75,
+       "p75": 661.0
+      },
+      "guessTimeMs": {
+       "n": 63,
+       "median": 674.0,
+       "median95": [
+        494.0,
+        972.0
+       ],
+       "p25": 392.5,
+       "p75": 1379.0
+      }
+     },
+     "mine count": {
+      "episodes": 79,
+      "decided": 78,
+      "games": 64,
+      "found": 62,
+      "foundRate": 0.7948717948717948,
+      "foundRate95": [
+       0.712317158114697,
+       0.8750480769230768
+      ],
+      "lostOnGuess": 6,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 10,
+      "lostOn_near": 5,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.1875,
+      "findTimeMs": {
+       "n": 62,
+       "median": 1123.5,
+       "median95": [
+        902.0,
+        1382.0
+       ],
+       "p25": 774.0,
+       "p75": 1757.0
+      },
+      "guessTimeMs": {
+       "n": 16,
+       "median": 1419.0,
+       "median95": [
+        638.0,
+        2078.0
+       ],
+       "p25": 655.0,
+       "p75": 2091.25
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 4896,
+      "playedIt": 0.8513071895424836,
+      "playedAnother": 0.09620098039215687,
+      "guessed": 0.05249183006535948
+     },
+     "1-2": {
+      "decided": 1507,
+      "playedIt": 0.39416058394160586,
+      "playedAnother": 0.5487723954877239,
+      "guessed": 0.05706702057067021
+     },
+     "1-2-1 edge": {
+      "decided": 447,
+      "playedIt": 0.6778523489932886,
+      "playedAnother": 0.27740492170022374,
+      "guessed": 0.0447427293064877
+     },
+     "1-2-2-1 edge": {
+      "decided": 112,
+      "playedIt": 0.38392857142857145,
+      "playedAnother": 0.5982142857142857,
+      "guessed": 0.017857142857142856
+     },
+     "overlap chain": {
+      "decided": 2452,
+      "playedIt": 0.041598694942903754,
+      "playedAnother": 0.9151712887438825,
+      "guessed": 0.0432300163132137
+     },
+     "1-3-1 corner": {
+      "decided": 194,
+      "playedIt": 0.4690721649484536,
+      "playedAnother": 0.5051546391752577,
+      "guessed": 0.02577319587628866
+     },
+     "multi-clue": {
+      "decided": 670,
+      "playedIt": 0.44328358208955226,
+      "playedAnother": 0.43283582089552236,
+      "guessed": 0.12388059701492538
+     },
+     "mine count": {
+      "decided": 173,
+      "playedIt": 0.3699421965317919,
+      "playedAnother": 0.5144508670520231,
+      "guessed": 0.11560693641618497
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 306,
+      "decided": 297,
+      "games": 203,
+      "found": 234,
+      "foundRate": 0.7878787878787878,
+      "foundRate95": [
+       0.7300554299860079,
+       0.8412190211429141
+      ],
+      "lostOnGuess": 23,
+      "guessed_slip": 9,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 35,
+      "lostOn_near": 15,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 19,
+      "lostOn_elsewhere": 6,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 5.75,
+      "findTimeMs": {
+       "n": 234,
+       "median": 564.5,
+       "median95": [
+        552.0,
+        583.0
+       ],
+       "p25": 433.75,
+       "p75": 661.0
+      },
+      "guessTimeMs": {
+       "n": 63,
+       "median": 674.0,
+       "median95": [
+        497.0,
+        972.0
+       ],
+       "p25": 392.5,
+       "p75": 1379.0
+      }
+     },
+     "corner-1-3-1": {
+      "episodes": 3,
+      "decided": 3,
+      "games": 3,
+      "found": 3,
+      "foundRate": 1.0,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "flag-1-2-interior": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-wall": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "mine-total": {
+      "episodes": 79,
+      "decided": 78,
+      "games": 64,
+      "found": 62,
+      "foundRate": 0.7948717948717948,
+      "foundRate95": [
+       0.7037037037037037,
+       0.875
+      ],
+      "lostOnGuess": 6,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 10,
+      "lostOn_near": 5,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.1875,
+      "findTimeMs": {
+       "n": 62,
+       "median": 1123.5,
+       "median95": [
+        902.0,
+        1334.1124999999995
+       ],
+       "p25": 774.0,
+       "p75": 1757.0
+      },
+      "guessTimeMs": {
+       "n": 16,
+       "median": 1419.0,
+       "median95": [
+        672.0,
+        2078.0
+       ],
+       "p25": 655.0,
+       "p75": 2091.25
+      }
+     },
+     "overlap-chain-flag": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap-chain-reveal": {
+      "episodes": 57,
+      "decided": 53,
+      "games": 49,
+      "found": 47,
+      "foundRate": 0.8867924528301887,
+      "foundRate95": [
+       0.7833152173913044,
+       0.9622641509433962
+      ],
+      "lostOnGuess": 3,
+      "guessed_slip": 1,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 2,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.75,
+      "findTimeMs": {
+       "n": 47,
+       "median": 966.0,
+       "median95": [
+        835.0,
+        1134.0
+       ],
+       "p25": 734.0,
+       "p75": 1278.0
+      },
+      "guessTimeMs": {
+       "n": 6,
+       "median": 798.5,
+       "median95": [
+        456.0,
+        1335.0
+       ],
+       "p25": 654.0,
+       "p75": 995.5
+      }
+     },
+     "reveal-1-1-interior": {
+      "episodes": 729,
+      "decided": 723,
+      "games": 270,
+      "found": 682,
+      "foundRate": 0.9432918395573997,
+      "foundRate95": [
+       0.9176460167236193,
+       0.9653902116402117
+      ],
+      "lostOnGuess": 8,
+      "guessed_slip": 7,
+      "lostOn_slip": 2,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 17,
+      "lostOn_near": 3,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 17,
+      "lostOn_elsewhere": 3,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 5.3125,
+      "findTimeMs": {
+       "n": 682,
+       "median": 323.5,
+       "median95": [
+        302.0,
+        343.0
+       ],
+       "p25": 194.0,
+       "p75": 514.5
+      },
+      "guessTimeMs": {
+       "n": 41,
+       "median": 492.0,
+       "median95": [
+        383.0,
+        613.1125
+       ],
+       "p25": 364.0,
+       "p75": 804.0
+      }
+     },
+     "reveal-1-1-wall": {
+      "episodes": 1743,
+      "decided": 1731,
+      "games": 728,
+      "found": 1594,
+      "foundRate": 0.9208549971114962,
+      "foundRate95": [
+       0.9076518200427454,
+       0.9324269602886309
+      ],
+      "lostOnGuess": 35,
+      "guessed_slip": 33,
+      "lostOn_slip": 9,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 99,
+      "lostOn_near": 25,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 28.25,
+      "findTimeMs": {
+       "n": 1594,
+       "median": 252.0,
+       "median95": [
+        244.975,
+        262.0
+       ],
+       "p25": 212.0,
+       "p75": 402.0
+      },
+      "guessTimeMs": {
+       "n": 137,
+       "median": 301.0,
+       "median95": [
+        288.5,
+        332.0
+       ],
+       "p25": 271.0,
+       "p75": 402.0
+      }
+     },
+     "reveal-1-2-interior": {
+      "episodes": 29,
+      "decided": 29,
+      "games": 16,
+      "found": 28,
+      "foundRate": 0.9655172413793104,
+      "foundRate95": [
+       0.875,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.25,
+      "findTimeMs": {
+       "n": 28,
+       "median": 297.0,
+       "median95": [
+        201.0,
+        716.2249999999998
+       ],
+       "p25": 192.0,
+       "p75": 725.0
+      }
+     },
+     "reveal-1-2-wall": {
+      "episodes": 1,
+      "decided": 1,
+      "games": 1,
+      "found": 1,
+      "foundRate": 1.0,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "reveal-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     }
+    }
+   }
+  },
+  "2": {
+   "from": "2026-10-12",
+   "to": "2026-11-04",
+   "patterns": {
+    "allStuck": {
+     "episodes": 6383,
+     "decided": 6292,
+     "games": 1255,
+     "found": 5848,
+     "foundRate": 0.9294342021614749,
+     "foundRate95": [
+      0.9219152265184761,
+      0.9366881937888227
+     ],
+     "lostOnGuess": 143,
+     "guessed_slip": 96,
+     "lostOn_slip": 29,
+     "onOwnFlag_slip": 1,
+     "guessed_near": 266,
+     "lostOn_near": 92,
+     "onOwnFlag_near": 4,
+     "guessed_elsewhere": 82,
+     "lostOn_elsewhere": 22,
+     "onOwnFlag_elsewhere": 0,
+     "slipsIfEvenlySpread": 71.25,
+     "findTimeMs": {
+      "n": 5848,
+      "median": 362.0,
+      "median95": [
+       351.0,
+       381.0
+      ],
+      "p25": 212.0,
+      "p75": 652.0
+     },
+     "guessTimeMs": {
+      "n": 444,
+      "median": 382.0,
+      "median95": [
+       352.0,
+       432.0
+      ],
+      "p25": 282.0,
+      "p75": 759.75
+     }
+    },
+    "alone": {
+     "1-1": {
+      "episodes": 2683,
+      "decided": 2668,
+      "games": 834,
+      "found": 2455,
+      "foundRate": 0.9201649175412294,
+      "foundRate95": [
+       0.9100831453528918,
+       0.9298725475364352
+      ],
+      "lostOnGuess": 57,
+      "guessed_slip": 63,
+      "lostOn_slip": 17,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 127,
+      "lostOn_near": 35,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 23,
+      "lostOn_elsewhere": 5,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 41.3125,
+      "findTimeMs": {
+       "n": 2455,
+       "median": 262.0,
+       "median95": [
+        253.0,
+        272.0
+       ],
+       "p25": 203.0,
+       "p75": 452.0
+      },
+      "guessTimeMs": {
+       "n": 213,
+       "median": 312.0,
+       "median95": [
+        301.0,
+        324.0
+       ],
+       "p25": 271.0,
+       "p75": 422.0
+      }
+     },
+     "1-2": {
+      "episodes": 100,
+      "decided": 97,
+      "games": 63,
+      "found": 89,
+      "foundRate": 0.9175257731958762,
+      "foundRate95": [
+       0.8645476973684211,
+       0.9655366137156142
+      ],
+      "lostOnGuess": 5,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 5,
+      "lostOn_near": 3,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 2,
+      "lostOn_elsewhere": 2,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.5625,
+      "findTimeMs": {
+       "n": 89,
+       "median": 562.0,
+       "median95": [
+        403.0,
+        802.0
+       ],
+       "p25": 233.0,
+       "p75": 1032.0
+      },
+      "guessTimeMs": {
+       "n": 8,
+       "median": 1114.5,
+       "median95": [
+        383.0,
+        2945.0
+       ],
+       "p25": 486.5,
+       "p75": 2267.75
+      }
+     },
+     "1-2-1 edge": {
+      "episodes": 78,
+      "decided": 76,
+      "games": 65,
+      "found": 70,
+      "foundRate": 0.9210526315789473,
+      "foundRate95": [
+       0.855252546689304,
+       0.9759107860011474
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 5,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.0,
+      "findTimeMs": {
+       "n": 70,
+       "median": 352.5,
+       "median95": [
+        327.9875,
+        393.0
+       ],
+       "p25": 292.0,
+       "p75": 519.0
+      },
+      "guessTimeMs": {
+       "n": 6,
+       "median": 347.0,
+       "median95": [
+        296.5,
+        721.0
+       ],
+       "p25": 326.25,
+       "p75": 388.75
+      }
+     },
+     "1-2-2-1 edge": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap chain": {
+      "episodes": 103,
+      "decided": 93,
+      "games": 78,
+      "found": 85,
+      "foundRate": 0.9139784946236559,
+      "foundRate95": [
+       0.839043619216033,
+       0.975609756097561
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.75,
+      "findTimeMs": {
+       "n": 85,
+       "median": 996.0,
+       "median95": [
+        890.3875,
+        1086.0
+       ],
+       "p25": 744.0,
+       "p75": 1268.0
+      },
+      "guessTimeMs": {
+       "n": 8,
+       "median": 557.5,
+       "median95": [
+        232.0,
+        2667.5
+       ],
+       "p25": 246.5,
+       "p75": 958.5
+      }
+     },
+     "1-3-1 corner": {
+      "episodes": 7,
+      "decided": 7,
+      "games": 7,
+      "found": 7,
+      "foundRate": 1.0,
+      "foundRate95": [
+       1.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "findTimeMs": {
+       "n": 7,
+       "median": 992.0,
+       "median95": [
+        412.0,
+        4590.5
+       ],
+       "p25": 593.0,
+       "p75": 2252.5
+      }
+     },
+     "multi-clue": {
+      "episodes": 286,
+      "decided": 279,
+      "games": 197,
+      "found": 227,
+      "foundRate": 0.8136200716845878,
+      "foundRate95": [
+       0.7392634167875386,
+       0.8777088007013744
+      ],
+      "lostOnGuess": 19,
+      "guessed_slip": 11,
+      "lostOn_slip": 4,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 29,
+      "lostOn_near": 10,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 12,
+      "lostOn_elsewhere": 5,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 6.1875,
+      "findTimeMs": {
+       "n": 227,
+       "median": 552.0,
+       "median95": [
+        542.0,
+        576.0
+       ],
+       "p25": 392.0,
+       "p75": 688.0
+      },
+      "guessTimeMs": {
+       "n": 52,
+       "median": 543.0,
+       "median95": [
+        462.0,
+        1068.5
+       ],
+       "p25": 441.25,
+       "p75": 1552.0
+      }
+     },
+     "mine count": {
+      "episodes": 48,
+      "decided": 48,
+      "games": 41,
+      "found": 37,
+      "foundRate": 0.7708333333333334,
+      "foundRate95": [
+       0.6665322580645161,
+       0.876969696969697
+      ],
+      "lostOnGuess": 4,
+      "guessed_slip": 1,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 9,
+      "lostOn_near": 3,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.1875,
+      "findTimeMs": {
+       "n": 37,
+       "median": 1254.0,
+       "median95": [
+        1073.0,
+        1431.0
+       ],
+       "p25": 724.0,
+       "p75": 1474.0
+      },
+      "guessTimeMs": {
+       "n": 11,
+       "median": 1242.0,
+       "median95": [
+        1038.0,
+        3382.0
+       ],
+       "p25": 1054.5,
+       "p75": 3094.0
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 4986,
+      "playedIt": 0.8489771359807461,
+      "playedAnother": 0.09265944645006016,
+      "guessed": 0.05836341756919374
+     },
+     "1-2": {
+      "decided": 1617,
+      "playedIt": 0.3370439084724799,
+      "playedAnother": 0.6054421768707483,
+      "guessed": 0.0575139146567718
+     },
+     "1-2-1 edge": {
+      "decided": 502,
+      "playedIt": 0.6394422310756972,
+      "playedAnother": 0.2948207171314741,
+      "guessed": 0.06573705179282868
+     },
+     "1-2-2-1 edge": {
+      "decided": 87,
+      "playedIt": 0.42528735632183906,
+      "playedAnother": 0.5287356321839081,
+      "guessed": 0.04597701149425287
+     },
+     "overlap chain": {
+      "decided": 2421,
+      "playedIt": 0.07104502271788517,
+      "playedAnother": 0.8777364725320116,
+      "guessed": 0.05121850475010326
+     },
+     "1-3-1 corner": {
+      "decided": 196,
+      "playedIt": 0.336734693877551,
+      "playedAnother": 0.6275510204081632,
+      "guessed": 0.03571428571428571
+     },
+     "multi-clue": {
+      "decided": 641,
+      "playedIt": 0.48205928237129486,
+      "playedAnother": 0.42277691107644305,
+      "guessed": 0.09516380655226209
+     },
+     "mine count": {
+      "decided": 172,
+      "playedIt": 0.26744186046511625,
+      "playedAnother": 0.6162790697674418,
+      "guessed": 0.11627906976744186
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 286,
+      "decided": 279,
+      "games": 197,
+      "found": 227,
+      "foundRate": 0.8136200716845878,
+      "foundRate95": [
+       0.7507221089728086,
+       0.8787283537289309
+      ],
+      "lostOnGuess": 19,
+      "guessed_slip": 11,
+      "lostOn_slip": 4,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 29,
+      "lostOn_near": 10,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 12,
+      "lostOn_elsewhere": 5,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 6.1875,
+      "findTimeMs": {
+       "n": 227,
+       "median": 552.0,
+       "median95": [
+        542.0,
+        576.0
+       ],
+       "p25": 392.0,
+       "p75": 688.0
+      },
+      "guessTimeMs": {
+       "n": 52,
+       "median": 543.0,
+       "median95": [
+        462.0,
+        1014.0
+       ],
+       "p25": 441.25,
+       "p75": 1552.0
+      }
+     },
+     "corner-1-3-1": {
+      "episodes": 7,
+      "decided": 7,
+      "games": 7,
+      "found": 7,
+      "foundRate": 1.0,
+      "foundRate95": [
+       1.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "findTimeMs": {
+       "n": 7,
+       "median": 992.0,
+       "median95": [
+        412.0,
+        4590.5
+       ],
+       "p25": 593.0,
+       "p75": 2252.5
+      }
+     },
+     "flag-1-2-interior": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-wall": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "mine-total": {
+      "episodes": 48,
+      "decided": 48,
+      "games": 41,
+      "found": 37,
+      "foundRate": 0.7708333333333334,
+      "foundRate95": [
+       0.6511337209302326,
+       0.8857305194805194
+      ],
+      "lostOnGuess": 4,
+      "guessed_slip": 1,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 9,
+      "lostOn_near": 3,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 1,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.1875,
+      "findTimeMs": {
+       "n": 37,
+       "median": 1254.0,
+       "median95": [
+        1071.525,
+        1431.0
+       ],
+       "p25": 724.0,
+       "p75": 1474.0
+      },
+      "guessTimeMs": {
+       "n": 11,
+       "median": 1242.0,
+       "median95": [
+        1038.0,
+        3382.0
+       ],
+       "p25": 1054.5,
+       "p75": 3094.0
+      }
+     },
+     "overlap-chain-flag": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap-chain-reveal": {
+      "episodes": 71,
+      "decided": 61,
+      "games": 56,
+      "found": 56,
+      "foundRate": 0.9180327868852459,
+      "foundRate95": [
+       0.8510558907589711,
+       0.9807783018867924
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 2,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.75,
+      "findTimeMs": {
+       "n": 56,
+       "median": 906.0,
+       "median95": [
+        801.975,
+        996.0
+       ],
+       "p25": 684.5,
+       "p75": 1093.75
+      },
+      "guessTimeMs": {
+       "n": 5,
+       "median": 887.0,
+       "median95": [
+        192.0,
+        4162.0
+       ],
+       "p25": 373.0,
+       "p75": 1173.0
+      }
+     },
+     "reveal-1-1-interior": {
+      "episodes": 704,
+      "decided": 700,
+      "games": 250,
+      "found": 655,
+      "foundRate": 0.9357142857142857,
+      "foundRate95": [
+       0.913525022238329,
+       0.9553342654150141
+      ],
+      "lostOnGuess": 11,
+      "guessed_slip": 10,
+      "lostOn_slip": 4,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 21,
+      "lostOn_near": 6,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 14,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 5.625,
+      "findTimeMs": {
+       "n": 655,
+       "median": 332.0,
+       "median95": [
+        303.0,
+        352.0
+       ],
+       "p25": 192.0,
+       "p75": 582.0
+      },
+      "guessTimeMs": {
+       "n": 45,
+       "median": 442.0,
+       "median95": [
+        343.5,
+        631.0
+       ],
+       "p25": 301.0,
+       "p75": 812.0
+      }
+     },
+     "reveal-1-1-wall": {
+      "episodes": 1815,
+      "decided": 1805,
+      "games": 730,
+      "found": 1642,
+      "foundRate": 0.9096952908587258,
+      "foundRate95": [
+       0.8989309920025039,
+       0.9219626888683318
+      ],
+      "lostOnGuess": 44,
+      "guessed_slip": 49,
+      "lostOn_slip": 12,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 106,
+      "lostOn_near": 29,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 8,
+      "lostOn_elsewhere": 3,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 34.5,
+      "findTimeMs": {
+       "n": 1642,
+       "median": 253.0,
+       "median95": [
+        250.9375,
+        262.0
+       ],
+       "p25": 212.0,
+       "p75": 401.0
+      },
+      "guessTimeMs": {
+       "n": 163,
+       "median": 301.0,
+       "median95": [
+        291.0,
+        312.0
+       ],
+       "p25": 262.5,
+       "p75": 366.5
+      }
+     },
+     "reveal-1-2-interior": {
+      "episodes": 35,
+      "decided": 35,
+      "games": 18,
+      "found": 33,
+      "foundRate": 0.9428571428571428,
+      "foundRate95": [
+       0.8420526315789473,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.25,
+      "findTimeMs": {
+       "n": 33,
+       "median": 272.0,
+       "median95": [
+        206.875,
+        623.0
+       ],
+       "p25": 201.0,
+       "p75": 843.0
+      }
+     },
+     "reveal-1-2-wall": {
+      "episodes": 2,
+      "decided": 0
+     },
+     "reveal-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     }
+    }
+   }
+  },
+  "3": {
+   "from": "2026-11-04",
+   "to": "2026-12-12",
+   "patterns": {
+    "allStuck": {
+     "episodes": 6400,
+     "decided": 6316,
+     "games": 1257,
+     "found": 5859,
+     "foundRate": 0.9276440785307156,
+     "foundRate95": [
+      0.9200824868523572,
+      0.9344599915682935
+     ],
+     "lostOnGuess": 157,
+     "guessed_slip": 94,
+     "lostOn_slip": 27,
+     "onOwnFlag_slip": 2,
+     "guessed_near": 261,
+     "lostOn_near": 105,
+     "onOwnFlag_near": 4,
+     "guessed_elsewhere": 102,
+     "lostOn_elsewhere": 25,
+     "onOwnFlag_elsewhere": 1,
+     "slipsIfEvenlySpread": 72.625,
+     "findTimeMs": {
+      "n": 5859,
+      "median": 362.0,
+      "median95": [
+       352.0,
+       372.0
+      ],
+      "p25": 222.0,
+      "p75": 653.0
+     },
+     "guessTimeMs": {
+      "n": 457,
+      "median": 402.0,
+      "median95": [
+       378.0,
+       441.0
+      ],
+      "p25": 292.0,
+      "p75": 743.0
+     }
+    },
+    "alone": {
+     "1-1": {
+      "episodes": 2792,
+      "decided": 2775,
+      "games": 858,
+      "found": 2553,
+      "foundRate": 0.92,
+      "foundRate95": [
+       0.908891573848246,
+       0.9301892120709561
+      ],
+      "lostOnGuess": 58,
+      "guessed_slip": 68,
+      "lostOn_slip": 16,
+      "onOwnFlag_slip": 1,
+      "guessed_near": 124,
+      "lostOn_near": 31,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 30,
+      "lostOn_elsewhere": 11,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 43.125,
+      "findTimeMs": {
+       "n": 2553,
+       "median": 272.0,
+       "median95": [
+        261.0,
+        282.0
+       ],
+       "p25": 211.0,
+       "p75": 472.0
+      },
+      "guessTimeMs": {
+       "n": 222,
+       "median": 332.0,
+       "median95": [
+        312.0,
+        362.0
+       ],
+       "p25": 272.0,
+       "p75": 523.5
+      }
+     },
+     "1-2": {
+      "episodes": 96,
+      "decided": 92,
+      "games": 64,
+      "found": 77,
+      "foundRate": 0.8369565217391305,
+      "foundRate95": [
+       0.7407118055555555,
+       0.9239130434782609
+      ],
+      "lostOnGuess": 4,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 8,
+      "lostOn_near": 3,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 7,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 1.125,
+      "findTimeMs": {
+       "n": 77,
+       "median": 775.0,
+       "median95": [
+        591.0,
+        1030.0
+       ],
+       "p25": 382.0,
+       "p75": 1172.0
+      },
+      "guessTimeMs": {
+       "n": 15,
+       "median": 883.0,
+       "median95": [
+        453.0,
+        1102.0
+       ],
+       "p25": 487.5,
+       "p75": 1087.0
+      }
+     },
+     "1-2-1 edge": {
+      "episodes": 62,
+      "decided": 61,
+      "games": 57,
+      "found": 53,
+      "foundRate": 0.8688524590163934,
+      "foundRate95": [
+       0.7837097371343946,
+       0.9516129032258065
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 1,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 7,
+      "lostOn_near": 2,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.3125,
+      "findTimeMs": {
+       "n": 53,
+       "median": 352.0,
+       "median95": [
+        313.0,
+        412.0
+       ],
+       "p25": 283.0,
+       "p75": 482.0
+      },
+      "guessTimeMs": {
+       "n": 8,
+       "median": 332.5,
+       "median95": [
+        272.0,
+        362.0
+       ],
+       "p25": 272.0,
+       "p75": 355.25
+      }
+     },
+     "1-2-2-1 edge": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap chain": {
+      "episodes": 83,
+      "decided": 77,
+      "games": 68,
+      "found": 74,
+      "foundRate": 0.961038961038961,
+      "foundRate95": [
+       0.9040972107608516,
+       1.0
+      ],
+      "lostOnGuess": 2,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 3,
+      "lostOn_near": 2,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 74,
+       "median": 1011.0,
+       "median95": [
+        907.0,
+        1164.5
+       ],
+       "p25": 766.5,
+       "p75": 1453.75
+      }
+     },
+     "1-3-1 corner": {
+      "episodes": 4,
+      "decided": 4,
+      "games": 4,
+      "found": 4,
+      "foundRate": 1.0,
+      "foundRate95": [
+       1.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "multi-clue": {
+      "episodes": 287,
+      "decided": 285,
+      "games": 201,
+      "found": 244,
+      "foundRate": 0.856140350877193,
+      "foundRate95": [
+       0.8122379208093493,
+       0.9012148344819795
+      ],
+      "lostOnGuess": 17,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 29,
+      "lostOn_near": 14,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 10,
+      "lostOn_elsewhere": 2,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.6875,
+      "findTimeMs": {
+       "n": 244,
+       "median": 554.5,
+       "median95": [
+        541.0,
+        571.5125
+       ],
+       "p25": 401.0,
+       "p75": 726.75
+      },
+      "guessTimeMs": {
+       "n": 41,
+       "median": 621.0,
+       "median95": [
+        462.0,
+        782.0
+       ],
+       "p25": 342.0,
+       "p75": 1021.0
+      }
+     },
+     "mine count": {
+      "episodes": 49,
+      "decided": 49,
+      "games": 41,
+      "found": 34,
+      "foundRate": 0.6938775510204082,
+      "foundRate95": [
+       0.5749867021276596,
+       0.8095238095238095
+      ],
+      "lostOnGuess": 7,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 8,
+      "lostOn_near": 5,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.25,
+      "findTimeMs": {
+       "n": 34,
+       "median": 1247.0,
+       "median95": [
+        1023.0,
+        1455.0
+       ],
+       "p25": 897.5,
+       "p75": 1642.75
+      },
+      "guessTimeMs": {
+       "n": 15,
+       "median": 1223.0,
+       "median95": [
+        703.0,
+        2008.0
+       ],
+       "p25": 587.0,
+       "p75": 2008.0
+      }
+     }
+    },
+    "offered": {
+     "1-1": {
+      "decided": 5078,
+      "playedIt": 0.8465931469082316,
+      "playedAnother": 0.09669161087042143,
+      "guessed": 0.05671524222134699
+     },
+     "1-2": {
+      "decided": 1534,
+      "playedIt": 0.3624511082138201,
+      "playedAnother": 0.5645371577574967,
+      "guessed": 0.07301173402868318
+     },
+     "1-2-1 edge": {
+      "decided": 514,
+      "playedIt": 0.5894941634241245,
+      "playedAnother": 0.3540856031128405,
+      "guessed": 0.05642023346303502
+     },
+     "1-2-2-1 edge": {
+      "decided": 98,
+      "playedIt": 0.4387755102040816,
+      "playedAnother": 0.5306122448979592,
+      "guessed": 0.030612244897959183
+     },
+     "overlap chain": {
+      "decided": 2446,
+      "playedIt": 0.04660670482420278,
+      "playedAnother": 0.8973834832379395,
+      "guessed": 0.05600981193785773
+     },
+     "1-3-1 corner": {
+      "decided": 225,
+      "playedIt": 0.38222222222222224,
+      "playedAnother": 0.5866666666666667,
+      "guessed": 0.03111111111111111
+     },
+     "multi-clue": {
+      "decided": 664,
+      "playedIt": 0.45331325301204817,
+      "playedAnother": 0.463855421686747,
+      "guessed": 0.08283132530120482
+     },
+     "mine count": {
+      "decided": 112,
+      "playedIt": 0.30357142857142855,
+      "playedAnother": 0.5267857142857143,
+      "guessed": 0.16964285714285715
+     }
+    },
+    "techniqueAlone": {
+     "all-numbers": {
+      "episodes": 287,
+      "decided": 285,
+      "games": 201,
+      "found": 244,
+      "foundRate": 0.856140350877193,
+      "foundRate95": [
+       0.8129027310508609,
+       0.8976400322118826
+      ],
+      "lostOnGuess": 17,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 29,
+      "lostOn_near": 14,
+      "onOwnFlag_near": 1,
+      "guessed_elsewhere": 10,
+      "lostOn_elsewhere": 2,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.6875,
+      "findTimeMs": {
+       "n": 244,
+       "median": 554.5,
+       "median95": [
+        537.5,
+        572.0
+       ],
+       "p25": 401.0,
+       "p75": 726.75
+      },
+      "guessTimeMs": {
+       "n": 41,
+       "median": 621.0,
+       "median95": [
+        461.875,
+        799.5
+       ],
+       "p25": 342.0,
+       "p75": 1021.0
+      }
+     },
+     "corner-1-3-1": {
+      "episodes": 4,
+      "decided": 4,
+      "games": 4,
+      "found": 4,
+      "foundRate": 1.0,
+      "foundRate95": [
+       1.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0
+     },
+     "flag-1-2-interior": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-1-2-wall": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "flag-edge-1-2-2-1": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "mine-total": {
+      "episodes": 49,
+      "decided": 49,
+      "games": 41,
+      "found": 34,
+      "foundRate": 0.6938775510204082,
+      "foundRate95": [
+       0.574468085106383,
+       0.8181818181818182
+      ],
+      "lostOnGuess": 7,
+      "guessed_slip": 2,
+      "lostOn_slip": 1,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 8,
+      "lostOn_near": 5,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 2.25,
+      "findTimeMs": {
+       "n": 34,
+       "median": 1247.0,
+       "median95": [
+        1014.5,
+        1455.0
+       ],
+       "p25": 897.5,
+       "p75": 1642.75
+      },
+      "guessTimeMs": {
+       "n": 15,
+       "median": 1223.0,
+       "median95": [
+        587.0,
+        2332.0
+       ],
+       "p25": 587.0,
+       "p75": 2008.0
+      }
+     },
+     "overlap-chain-flag": {
+      "episodes": 0,
+      "decided": 0
+     },
+     "overlap-chain-reveal": {
+      "episodes": 60,
+      "decided": 56,
+      "games": 53,
+      "found": 54,
+      "foundRate": 0.9642857142857143,
+      "foundRate95": [
+       0.9056603773584906,
+       1.0
+      ],
+      "lostOnGuess": 1,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 2,
+      "lostOn_near": 1,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 54,
+       "median": 995.0,
+       "median95": [
+        843.0,
+        1110.3624999999997
+       ],
+       "p25": 744.0,
+       "p75": 1354.5
+      }
+     },
+     "reveal-1-1-interior": {
+      "episodes": 781,
+      "decided": 778,
+      "games": 292,
+      "found": 729,
+      "foundRate": 0.9370179948586118,
+      "foundRate95": [
+       0.9159991596638656,
+       0.9562531047881366
+      ],
+      "lostOnGuess": 15,
+      "guessed_slip": 10,
+      "lostOn_slip": 4,
+      "onOwnFlag_slip": 1,
+      "guessed_near": 15,
+      "lostOn_near": 2,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 24,
+      "lostOn_elsewhere": 9,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 5.625,
+      "findTimeMs": {
+       "n": 729,
+       "median": 333.0,
+       "median95": [
+        312.0,
+        354.025
+       ],
+       "p25": 202.0,
+       "p75": 582.0
+      },
+      "guessTimeMs": {
+       "n": 49,
+       "median": 524.0,
+       "median95": [
+        382.0,
+        734.0
+       ],
+       "p25": 303.0,
+       "p75": 1181.0
+      }
+     },
+     "reveal-1-1-wall": {
+      "episodes": 1830,
+      "decided": 1819,
+      "games": 728,
+      "found": 1651,
+      "foundRate": 0.9076415612974161,
+      "foundRate95": [
+       0.8945794275531133,
+       0.9192877804726955
+      ],
+      "lostOnGuess": 41,
+      "guessed_slip": 56,
+      "lostOn_slip": 12,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 107,
+      "lostOn_near": 28,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 5,
+      "lostOn_elsewhere": 1,
+      "onOwnFlag_elsewhere": 1,
+      "slipsIfEvenlySpread": 36.4375,
+      "findTimeMs": {
+       "n": 1651,
+       "median": 252.0,
+       "median95": [
+        242.0,
+        262.0
+       ],
+       "p25": 211.0,
+       "p75": 420.5
+      },
+      "guessTimeMs": {
+       "n": 168,
+       "median": 313.0,
+       "median95": [
+        303.0,
+        342.0
+       ],
+       "p25": 270.0,
+       "p75": 405.25
+      }
+     },
+     "reveal-1-2-interior": {
+      "episodes": 29,
+      "decided": 29,
+      "games": 14,
+      "found": 26,
+      "foundRate": 0.896551724137931,
+      "foundRate95": [
+       0.6666666666666666,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 0,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 3,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0,
+      "findTimeMs": {
+       "n": 26,
+       "median": 371.5,
+       "median95": [
+        237.5,
+        716.0
+       ],
+       "p25": 205.0,
+       "p75": 788.75
+      }
+     },
+     "reveal-1-2-wall": {
+      "episodes": 4,
+      "decided": 3,
+      "games": 2,
+      "found": 2,
+      "foundRate": 0.6666666666666666,
+      "foundRate95": [
+       0.0,
+       1.0
+      ],
+      "lostOnGuess": 0,
+      "guessed_slip": 0,
+      "lostOn_slip": 0,
+      "onOwnFlag_slip": 0,
+      "guessed_near": 1,
+      "lostOn_near": 0,
+      "onOwnFlag_near": 0,
+      "guessed_elsewhere": 0,
+      "lostOn_elsewhere": 0,
+      "onOwnFlag_elsewhere": 0,
+      "slipsIfEvenlySpread": 0.0
+     },
+     "reveal-edge-1-2-1": {
+      "episodes": 0,
+      "decided": 0
+     }
+    }
+   }
+  }
+ },
+ "learning": {
+  "all": {
+   "firstThird": 6195,
+   "lastThird": 6316,
+   "change": -0.006173516303828341,
+   "change95": [
+    -0.016504618864952015,
+    0.004729894470003124
+   ]
+  },
+  "1-1": {
+   "firstThird": 2589,
+   "lastThird": 2775,
+   "change": -0.009702587871765145,
+   "change95": [
+    -0.02512328365240776,
+    0.0048630493647027475
+   ]
+  },
+  "1-2": {
+   "firstThird": 107,
+   "lastThird": 92,
+   "change": -0.08827712312068259,
+   "change95": [
+    -0.2017668948457126,
+    0.016462402773378303
+   ]
+  },
+  "1-2-1 edge": {
+   "firstThird": 78,
+   "lastThird": 61,
+   "change": -0.05422446406052972,
+   "change95": [
+    -0.15929544988727196,
+    0.04667516271850142
+   ]
+  },
+  "overlap chain": {
+   "firstThird": 73,
+   "lastThird": 77,
+   "change": 0.056929371997865186,
+   "change95": [
+    -0.018958999421215237,
+    0.1423493668188066
+   ]
+  },
+  "multi-clue": {
+   "firstThird": 297,
+   "lastThird": 285,
+   "change": 0.06826156299840513,
+   "change95": [
+    -0.0019831494940448172,
+    0.14316232664954737
+   ]
+  },
+  "mine count": {
+   "firstThird": 78,
+   "lastThird": 49,
+   "change": -0.10099424385138667,
+   "change95": [
+    -0.23809998575701471,
+    0.05557366735300847
+   ]
+  }
+ }
+}

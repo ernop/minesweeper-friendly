@@ -116,6 +116,7 @@ class Rows:
     tier: np.ndarray  # index into TIERS, -1 for chord
     tech: list[str | None]
     target: np.ndarray
+    action_xy: np.ndarray  # (rows, 2) where the move's deciding button event happened, cell units
     prev_opened: np.ndarray
     prev_gap: np.ndarray
     rem_safe: np.ndarray
@@ -126,6 +127,9 @@ class Rows:
     c_index: np.ndarray
     c_kind: np.ndarray
     c_age: np.ndarray
+    c_level: np.ndarray  # index into next-move.js NEXT_MOVE_LEVELS
+    c_tech: np.ndarray  # index into tech_names: the mind-map technique class of the move playing the candidate
+    tech_names: tuple[str, ...]
     data_dir: pathlib.Path  # holds the steps.jsonl.gz these rows came from and its feature matrix
     steps_sha256: str  # of the steps.jsonl.gz bytes these rows were parsed from
     row_first: int  # this Rows' first row's position number in the feature matrix (0 unless a subset)
@@ -163,6 +167,11 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
         cands = np.array([c for r in rows for c in r["cands"]], dtype=np.int32)
         if cands.ndim != 2 or cands.shape[1] != CAND_FIELDS:
             raise ValueError(f"candidates have shape {cands.shape}, want (n, {CAND_FIELDS}): rebuild steps.jsonl.gz with build-steps.js")
+        if any(len(r["candTech"]) != len(r["cands"]) for r in rows):
+            raise ValueError("a row's candTech does not match its candidates: rebuild steps.jsonl.gz with build-steps.js")
+        tech_names = tuple(sorted({t for r in rows for t in r["candTech"]}))
+        tech_code = {t: i for i, t in enumerate(tech_names)}
+        c_tech = np.array([tech_code[t] for r in rows for t in r["candTech"]], dtype=np.int16)
         tier = np.array([TIERS.index(r["tier"]) if r["tier"] in TIERS else (4 if r["kind"] == 3 else -1)
                          for r in rows], dtype=np.int8)
         width = WIDTHS[key]
@@ -195,9 +204,11 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             index=np.array([r["index"] for r in rows]), kind=np.array([r["kind"] for r in rows]),
             gap=gap, noops=np.array([r["noopsBefore"] for r in rows]), tier=tier,
             tech=[r["techId"] for r in rows], target=np.array([r["target"] for r in rows]),
+            action_xy=np.array([r["actionXY"] for r in rows], dtype=np.float64).reshape(n, 2),
             prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
+            c_level=cands[:, 3], c_tech=c_tech, tech_names=tech_names,
             data_dir=data_dir, steps_sha256=steps_sha256, row_first=0,
         )
     return out

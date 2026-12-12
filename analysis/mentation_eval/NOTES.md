@@ -38,10 +38,15 @@ features per move. Results and findings:
      candidate. Three more numbers follow: cursor dwell (ms) over the
      candidate's 3x3 block in the last 1 s, 1–4 s, and 4–15 s before the
      previous move took effect (`PREFIX_DWELL_WINDOWS_MS`), a gaze proxy
-     known at prediction time.
+     known at prediction time. `candTech` gives each candidate's mind-map
+     technique class (the class of the move that would play it), so a
+     position shows every pattern on offer; the builder throws if the
+     played candidate's class differs from the move's `techId`.
    - the actual move (`index`, `kind`, `target` = its position in the
-     candidates, or `-1` for guesses, unflags, and wrong flags), and
-     press-to-press `gapMs` (`ldown`/`rdown` to `ldown`/`rdown`; the
+     candidates, or `-1` for guesses, unflags, and wrong flags), `actionXY`
+     (where its deciding button event happened, cell units: the release of
+     an open or chord, the right press of a flag), and press-to-press
+     `gapMs` (`ldown`/`rdown` to `ldown`/`rdown`; the
      mind-map 2 s press-matching window).
    - reason annotations: `noopsBefore`, mind-map technique `techId`/`tier`,
      and `pointer` (pre-down hover, departure, detour, slow-on-clue, speed
@@ -116,6 +121,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_features.py   # ~1 s; the feature loader's known answers on synthetic games
 .venv/bin/python evaluate.py data data/results.json   # ~9 min on a busy 32-core PC, ~12 GB peak (mostly the ablation refits)
 .venv/bin/python state_terms.py data data/state-terms.json   # ~6 min, ~19 GB peak; needs analysis/state_drift
+.venv/bin/python patterns.py data data/patterns.json         # ~1 min; which patterns the player finds, misses, and how fast
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -133,6 +139,18 @@ often such a chord rests on a wrong flag (`node wrong-flag-chords.js data`,
 ~1 min). Results:
 [reference/model-calibration-2026-12-10.md](../../reference/model-calibration-2026-12-10.md);
 snapshot `calibration-2026-12-10.json`.
+
+`patterns.py` asks which patterns the player knows. It finds *stuck*
+positions (no counting reveal or ready chord, but a harder pattern proves a
+safe square) and scores, per pattern, how often the player plays a square
+the pattern proves before guessing, how fast, and where the guesses made
+instead went (an aim slip at the edge facing a proven square, near the
+pattern, or elsewhere, from `actionXY`). It also fits `evaluate.py`'s
+timing model with the move's technique class in place of its tier (time
+factor per pattern; held-out gain) and compares the first and last third
+of games. Results:
+[reference/pattern-knowledge-2026-12-12.md](../../reference/pattern-knowledge-2026-12-12.md);
+snapshot `patterns-2026-12-12.json`.
 
 `loss_cue.py` is another held-out experiment. It asks whether the player's
 recent think-time residual and no-op clicks predict a loss within the next

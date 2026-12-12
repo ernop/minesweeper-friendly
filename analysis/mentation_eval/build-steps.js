@@ -4,6 +4,10 @@
 // candidate moves the visible clues prove, each with its deducible-since age
 // and proof level) and what the player did next (cell, action, press-to-press
 // gap) plus the reason annotations of that move (mind-map technique class).
+// Every candidate carries its technique class too, so a position shows which
+// patterns the board offered as well as the one the player used, and every
+// move carries where on the board its deciding button event happened
+// (actionXY, cell units), which tells an aim slip from a misread.
 //
 // The positions and candidates come from next-move.js (NextMove.gameRows),
 // the same code the app's next-move readout fits on; this file adds the
@@ -73,8 +77,18 @@ function cursorAt(trace, layouts, t) {
 
 // Field order of a steps.jsonl.gz row.
 const ROW_FIELDS = Object.freeze(['key', 'endedAt', 'outcome', 'k', 'remSafe', 'revealedCount', 'flagCount',
-  'prevIndex', 'prevKind', 'index', 'kind', 'opened', 'gapMs', 'noopsBefore', 'techId', 'tier', 'cands', 'target',
-  'pointer', 'cursorLead']);
+  'prevIndex', 'prevKind', 'index', 'kind', 'opened', 'gapMs', 'noopsBefore', 'techId', 'tier', 'cands', 'candTech',
+  'target', 'actionXY', 'pointer', 'cursorLead']);
+
+// A candidate's technique class, as mindMapClassifyStep would name the move
+// that plays it in the position it was read from.
+function candidateTech(cand, view, board, proof) {
+  let kind;
+  if (cand[1] === NextMove.KIND.chord) kind = cand[4] === 1 ? 'chord-single' : 'chord-multi';
+  else if (cand[1] === NextMove.KIND.flag) kind = 'flag';
+  else kind = 'reveal';
+  return mindMapClassifyStep({ kind, index: cand[0] }, view, board, proof).techId;
+}
 
 function buildGame(trace, board, deps) {
   const ldowns = trace.events.filter((e) => e.kind === 'ldown').map((e) => e.t);
@@ -84,6 +98,10 @@ function buildGame(trace, board, deps) {
     while (ldPtr + 1 < ldowns.length && ldowns[ldPtr + 1] <= step.t) ldPtr++;
     return ldPtr < ldowns.length && ldowns[ldPtr] <= step.t && step.t - ldowns[ldPtr] <= PRESS_MATCH_MS ? ldowns[ldPtr] : null;
   };
+  // The button event that decided each move (the release for an open or a
+  // chord, the right press for a flag): where the pointer was decides the square.
+  const actionEvents = new Map(trace.events.filter((e) => (e.kind === 'lup' || e.kind === 'rdown') && Number.isInteger(e.index))
+    .map((e) => [e.t + ':' + e.index, e]));
   let layouts = null;
   let prevPressT = null;
   const hooks = {
@@ -96,7 +114,7 @@ function buildGame(trace, board, deps) {
           view, board, proof);
       }
       return { revealedCount: view.revealedCount, flagCount: view.flagged.reduce((a, b) => a + b, 0),
-        techId: tech === null ? null : tech.techId, tier: tech === null ? null : tech.tier,
+        techId: tech === null ? null : tech.techId, tier: tech === null ? null : tech.tier, proof,
         lightView: { revealed: new Uint8Array(view.revealed), flagged: new Uint8Array(view.flagged),
           adjacent: view.adjacent, around: view.around } };
     },
@@ -125,8 +143,14 @@ function buildGame(trace, board, deps) {
         if (pressT === null || pressT - lead <= prev.t) return null;
         return [...cursorAt(trace, layouts, pressT - lead), ...cursorAt(trace, layouts, pressT - lead - HEADING_MS)];
       });
+      const candTech = b.cands.map((c) => candidateTech(c, b.lightView, board, b.proof));
+      const action = actionEvents.get(s.t + ':' + s.index);
+      if (action === undefined || !Number.isFinite(action.x) || !Number.isFinite(action.y)) {
+        throw new Error(`trace ${trace.endedAt}: no button event with a position for the move at t=${s.t}`);
+      }
+      const actionXY = mindMapToCell(mindMapLayoutAt(layouts, action.t), action.x, action.y).map((v) => Math.round(v * 100) / 100);
       const fields = { key: trace.mode, endedAt: trace.endedAt, outcome: trace.outcome,
-        revealedCount: b.revealedCount, flagCount: b.flagCount,
+        revealedCount: b.revealedCount, flagCount: b.flagCount, candTech, actionXY,
         gapMs: pressT !== null && prevPressT !== null ? pressT - prevPressT : null,
         techId: b.techId, tier: b.tier, pointer, cursorLead };
       prevPressT = pressT;
@@ -134,6 +158,11 @@ function buildGame(trace, board, deps) {
     },
   };
   const result = NextMove.gameRows(trace, board, deps, hooks);
+  for (const r of result.rows) {
+    if (r.target >= 0 && r.candTech[r.target] !== r.techId) {
+      throw new Error(`trace ${trace.endedAt} move ${r.k}: candidate class ${r.candTech[r.target]} differs from the move's ${r.techId}`);
+    }
+  }
   return { status: result.status,
     rows: result.rows.map((r) => Object.fromEntries(ROW_FIELDS.map((f) => {
       if (!Object.hasOwn(r, f)) throw new Error(`step row lacks ${f}`);

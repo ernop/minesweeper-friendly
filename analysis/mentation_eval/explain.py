@@ -31,7 +31,7 @@ import numpy as np
 import calibration as cal
 import evaluate as ev
 
-ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age")
+ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_tech")
 GROUPS_SHOWN = 3
 
 
@@ -48,7 +48,7 @@ def game_rows(rows: ev.Rows, game: int) -> ev.Rows:
     fields = {}
     for f in dataclasses.fields(rows):
         value = getattr(rows, f.name)
-        if f.name in ("key", "data_dir", "steps_sha256"):
+        if f.name in ("key", "data_dir", "steps_sha256", "tech_names"):
             fields[f.name] = value
         elif f.name == "row_first":
             fields[f.name] = value + int(idx[0])

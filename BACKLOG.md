@@ -71,6 +71,14 @@ discovered bug or gap awaiting action.
   game at every moment ([docs/product/replay.md](docs/product/replay.md)),
   characterize what is going on in the player's mind (which patterns they
   know, how well they know them) and, after that, how they are feeling.
+  First study done ([reference/pattern-knowledge-2026-12-12.md](reference/pattern-knowledge-2026-12-12.md)):
+  overlap shapes are known (about 90% found when nothing easier is on the
+  board), multi-clue shapes and the mine count are weaker (82%, 76%), and
+  most misses are fast misreads near a known shape, not unknown shapes.
+  Open: whether to show per-pattern find rates on the Training page and to
+  turn the misread positions into `problems.html` drills (needs Ernest's
+  decision); and whether to put the pattern class in the timing model
+  (small held-out gain).
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

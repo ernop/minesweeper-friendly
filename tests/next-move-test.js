@@ -222,10 +222,14 @@ const trace = {
   sampleT: [1000, 1250, 1290], sampleX: [px(0.5), px(2.5), px(4.5)], sampleY: [px(0.5), px(0.5), px(1.5)],
   events: [
     { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
-    { t: 1000, kind: 'ldown', index: at(0, 0) }, { t: 1060, kind: 'lup', index: at(0, 0) },
-    { t: 1400, kind: 'rdown', index: at(4, 0) }, { t: 1700, kind: 'rdown', index: at(4, 1) },
-    { t: 1990, kind: 'ldown', index: at(0, 0) }, { t: 2000, kind: 'lup', index: at(0, 0) },
-    { t: 2500, kind: 'ldown', index: at(8, 0) }, { t: 2570, kind: 'lup', index: at(8, 0) },
+    { t: 1000, kind: 'ldown', index: at(0, 0), x: px(0.5), y: px(0.5) },
+    { t: 1060, kind: 'lup', index: at(0, 0), x: px(0.5), y: px(0.5) },
+    { t: 1400, kind: 'rdown', index: at(4, 0), x: px(4.5), y: px(0.5) },
+    { t: 1700, kind: 'rdown', index: at(4, 1), x: px(4.5), y: px(1.5) },
+    { t: 1990, kind: 'ldown', index: at(0, 0), x: px(0.5), y: px(0.5) },
+    { t: 2000, kind: 'lup', index: at(0, 0), x: px(0.5), y: px(0.5) },
+    { t: 2500, kind: 'ldown', index: at(8, 0), x: px(8.5), y: px(0.5) },
+    { t: 2570, kind: 'lup', index: at(8, 0), x: px(8.5), y: px(0.5) },
   ],
 };
 const plain = NextMove.gameRows(trace, board, deps, NextMove.NO_HOOKS);
