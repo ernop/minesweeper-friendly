@@ -32,7 +32,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   been declared — the open can otherwise race later deferred scripts;
   `readyState` cannot signal this because it is already interactive during
   defer execution). `userdata` holds one
-  entry per kind — 'settings', 'trial', 'playLimits', and 'playLimitPenalty'
+  entry per kind — 'settings', 'trial', 'playLimits', 'playLimitPenalty',
+  and 'mentationFeedback' (replay calibration ratings; read at startup by
+  the game and Training pages so a rating never starts from an empty copy)
   (absent until the player first changes it); retired 'states' and
   'rankavgSort' keys remain readable for existing data (`USERDATA_KINDS`);
   `records` holds one game record per out-of-line key [history key,
