@@ -228,7 +228,7 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
   // Cadence spread costs nothing beyond the motion stats restoring computes,
   // so it is measured again every time: a value stored rounded (before
   // 2026-10-26) gives way to the exact one.
-  const analysisReady = analysisTask('reports', 'restore-trace', { ...stored, merged,
+  const analysisReady = analysisTask('reports', 'restore-trace', { ...stored, merged, events: trace.events,
     guardianAngelEnabled: record.guardianAngelEnabled,
     measurementPlan: { width: config.width, height: config.height, mines: cells.map((cell) => cell.mine),
       drill: record.playMode === 'endgame-drill', needBoardMetrics, needZini,

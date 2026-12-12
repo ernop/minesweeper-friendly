@@ -178,4 +178,13 @@ const base = {
   check('a square both open and flagged stops the load', refused);
 }
 
+{
+  // Restoring a pre-v2 trace must send string-formatted events (trace.events)
+  // to the reports worker, not the raw stored.events still holding revealed/flagged.
+  const prefsSource = fs.readFileSync(path.join(__dirname, '..', 'preferences-game.js'), 'utf8');
+  const restoreCall = prefsSource.match(/analysisTask\('reports',\s*'restore-trace',\s*\{[\s\S]*?\}\)\.then/);
+  check('showSavedGame sends converted trace.events to restore-trace',
+    restoreCall !== null && /\bevents:\s*trace\.events\b/.test(restoreCall[0]));
+}
+
 console.log(`action-evaluation-migration: all ${checks} checks passed`);
