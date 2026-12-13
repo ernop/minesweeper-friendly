@@ -83,13 +83,14 @@ discovered bug or gap awaiting action.
   misses, 139 lost games). One opening click holds 242 misses and 49 lost
   games: `(2,0)` at move 4 while the 1-1 had proven `(2,1)` safe (231 and
   46 of them via the exact sequence `(0,0)->(0,1)->(0,2)->(1,2)->(2,0)`);
-  on an open board the 1-1 is found 95.1% of the time. Edge guesses
-  pressed on the guess came through the proven-safe square far more often
-  than finds released in the same spot (73.8% against 21.3% after the
-  first opening), which fits an aim at that square carried past it, not
-  stopping short; which square the player meant is untested, and playing
-  that square next is no evidence (finds in the same spot do it as
-  often). No day-level association of
+  on an open board the 1-1 is found 95.1% of the time. For edge guesses
+  pressed on the guess, the straight line from the pointer 100 ms before
+  the press crosses the proven-safe square far more often than for finds
+  selected by the same release band (73.8% against 21.3% after the first
+  opening; the band does not balance position within it). That fits an
+  aim at the square carried past it, not stopping short; which square the
+  player meant is untested, and playing that square next is no evidence
+  (those finds do it at a similar rate). No day-level association of
   finding patterns was detected (unlike pace), nor a warm-up, fatigue, or
   tilt effect (report section 5; not proof of absence).
   Open: whether to show per-pattern find rates on the Training page and to

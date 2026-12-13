@@ -6,13 +6,14 @@ Reads ``steps.jsonl.gz`` (build-steps.js) and ``history.json`` through
 
 1. **Before vs after the first zero opening.** ``beforeZeroOpening`` marks
    episodes whose deciding move came before any move of the game (a reveal or a
-   chord) had opened an empty square (``openedZeros`` from build-steps.js).
+   chord, the first reveal included) had opened an empty square
+   (``prevOpenedZeros`` from build-steps.js).
    Recomputes per-family alone find rates (with 95% game-bootstrap intervals)
    and lists the most repeated pre-opening move sequences (dominated by the
    top-left corner sequence ``(0,0)->(0,1)->(0,2)->(1,2)->(2,0)``).
 2. **Approach to adjacent guesses.** Compares edge guesses (``pressedSafe``
    drags and ``pressedThere`` releases within ``SLIP_EDGE`` of a pattern-proven
-   safe neighbor ``S``) against two references: a position-matched baseline of
+   safe neighbor ``S``) against two references: a band-matched baseline of
    pattern finds pressed and released on the found square with the release in
    the same ``SLIP_EDGE`` band beside another pattern-proven safe square, and an
    adjacency-only control of non-edge ``near`` guesses Chebyshev-adjacent (d=1)
@@ -47,11 +48,6 @@ import evaluate as ev
 import patterns as pat
 
 SEED = 20261213
-SAFE_CELLS = {
-    "9x9/10@standard": 9 * 9 - 10,
-    "16x16/40@standard": 16 * 16 - 40,
-    "30x16/99@standard": 30 * 16 - 99,
-}
 MIN_APPROACH_CELLS = 0.05
 COS_THRESHOLD = 0.3
 TOP_SEQUENCES = 12
@@ -214,7 +210,6 @@ def analyze(data_dir: pathlib.Path) -> dict:
     for key in sorted(ev.WIDTHS):
         rows = data[key]
         width = ev.WIDTHS[key]
-        safe_total = SAFE_CELLS[key]
         games = {int(g) for g in np.unique(rows.game)}
         lost = {r["endedAt"] for r in history[key] if r["outcome"] == "loss"} & games
         eps, _ = pat.episodes(rows, lost, pat.release_spread(rows, width))
@@ -228,12 +223,10 @@ def analyze(data_dir: pathlib.Path) -> dict:
         for s_idx, e_idx in zip(starts, ends):
             if int(rows.k[s_idx]) != 1:
                 raise ValueError(f"{key} game {rows.game[s_idx]}: first step row has k={rows.k[s_idx]}, expected 1")
-            # The first reveal is no row; on an empty board it opens more than
-            # its own square exactly when that square is empty.
-            had_zero = safe_total - int(rows.rem_safe[s_idx]) > 1
+            had_zero = False
             for j in range(int(s_idx), int(e_idx)):
                 game_start_for_row[j] = s_idx
-                if j > s_idx and int(rows.opened_zeros[j - 1]) > 0:
+                if int(rows.prev_opened_zeros[j]) > 0:
                     had_zero = True
                 before_zero[j] = not had_zero
 
@@ -256,7 +249,7 @@ def analyze(data_dir: pathlib.Path) -> dict:
             gx, gy = int(rows.index[r] % width), int(rows.index[r] // width)
 
             if e["result"] == pat.FOUND:
-                # Position-matched baseline: a find pressed on its own square whose
+                # Band-matched baseline (position within the band not balanced): a find pressed on its own square whose
                 # release lies in the band beside another pattern-proven safe square.
                 px, py = float(rows.press_xy[r, 0]), float(rows.press_xy[r, 1])
                 if not np.isfinite(px) or pat.outside_square(np.array([px - gx]), np.array([py - gy]))[0]:

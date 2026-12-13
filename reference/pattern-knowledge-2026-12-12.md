@@ -265,7 +265,7 @@ so the board is still a few numbered squares.
   `81.8% [78.2, 85.1]` (`792`, `53` lost), and `mine count` `75.4% [69.4,
   81.4]` (`175`, `17` lost).
 
-### Edge guesses: the pointer came through the proven-safe square
+### Edge guesses: the sampled approach crosses the proven-safe square
 
 Edge guesses (`pressedSafe` drags, and `pressedThere` guesses, released
 within `0.25` cells of a proven-safe neighbor `S`) are measured on the
@@ -273,7 +273,9 @@ straight chord from `cursor(press - 100 ms)` to the press, and on the very
 next move after a guess that did not end the game. Edge guesses are
 selected by where they were released, so the reference matched on position
 is pattern finds pressed and released on the found square with the release
-in the same `0.25`-cell band beside another proven-safe square. Non-edge
+in the same `0.25`-cell band beside another proven-safe square. The band
+does not balance where in it the release fell, or whether `S` is a side
+or a diagonal neighbor. Non-edge
 `near` guesses next to a proven-safe square (`d = 1`) are matched on
 adjacency only: they were released outside the band.
 
@@ -283,23 +285,24 @@ After the first opening:
 | --- | --- | --- | --- | --- | --- |
 | edge, pressed on safe (drag) | 35 (7) | 100.0% | 88.6% [76.9, 97.4] | 5.7% [0.0, 15.0] | 78.6% (57.1%, n=28) |
 | edge, pressed on guess | 103 (30) | 73.8% [65.4, 82.0] | 73.5% [65.1, 82.1] | 13.7% [7.8, 20.9] | 75.3% (57.5%, n=73) |
-| finds, same band (position-matched) | 997 (0) | 21.3% [18.7, 23.8] | 29.2% [26.3, 31.9] | 38.9% [35.8, 42.2] | 79.7% (56.5%, n=997) |
+| finds, same band | 997 (0) | 21.3% [18.7, 23.8] | 29.2% [26.3, 31.9] | 38.9% [35.8, 42.2] | 79.7% (56.5%, n=997) |
 | near, `d=1` (adjacency only) | 221 (66) | 18.3% [13.5, 23.4] | 54.9% [48.4, 61.6] | 20.0% [14.5, 25.1] | 31.0% (19.4%, n=155) |
 
-- **The approach differs from finds released in the same spot.** Edge
-  guesses pressed on the guess came through `S` `73.8% [65.4, 82.0]` of
-  the time, finds released in the same band `21.3% [18.7, 23.8]`; `73.5%`
-  of the guesses were moving away from `S` against `29.2%` of the finds.
-  Before the first opening the gap is wider (`92.7%` of `96` guesses
-  against `12.3%` of `512` finds). So the release position alone does not
-  produce the crossing: the pointer passed over `S` on its way to the
-  press. Few guesses fit stopping short (`13.7%` were moving toward `S`).
+- **The approach differs from finds selected by the same band.** For
+  edge guesses pressed on the guess, the sampled chord crosses `S` in
+  `73.8% [65.4, 82.0]`, for finds released in the same band `21.3% [18.7,
+  23.8]`; `73.5%` of the guesses were moving away from `S` against `29.2%`
+  of the finds. Before the first opening the gap is wider (`92.7%` of `96`
+  guesses against `12.3%` of `512` finds). Release-position differences
+  within the band are not excluded. Few guesses fit stopping short
+  (`13.7%` were moving toward `S`).
   An aim at `S` carried past it would leave this trace; so would a press
   aimed at the guessed square from `S`'s side, so the trace does not show
   which square the player meant.
 - **Playing `S` next is no evidence of intent.** After a surviving edge
-  guess, `57.5%` played `S` next, the same rate as finds in the same band
-  playing their neighboring proven-safe square (`56.5% [53.1, 59.5]`).
+  guess, `57.5%` played `S` next, a rate similar to finds in the same
+  band playing their neighboring proven-safe square (`56.5% [53.1,
+  59.5]`).
   The `19.4%` of adjacency-only `near` guesses is not a fair reference.
 - **Limit:** `crossesSafe` tests the straight chord between two samples
   `100 ms` apart, not the full curved path.
@@ -307,8 +310,8 @@ After the first opening:
 ## Hypotheses to test next
 
 - **The top-left opening habit:** if the player clicked `(2,1)` before
-  `(2,0)` in that corner sequence, the `242` guesses on `(2,0)` at move 4
-  would become finds. Whether that saves games (a game that survives the
+  `(2,0)` at move 4, the `242` guesses on `(2,0)` there (`231` of them in
+  the exact corner sequence) would become finds. Whether that saves games (a game that survives the
   click can still be lost later) or slows the opening is untested; measure
   the `(2,0)` miss rate, wins, and opening time on games after the change.
 - **Open-board edge guesses:** if they are aims at `S` carried past it,

@@ -79,7 +79,7 @@ function cursorAt(trace, layouts, t) {
 
 // Field order of a steps.jsonl.gz row.
 const ROW_FIELDS = Object.freeze(['key', 'endedAt', 'outcome', 'k', 'remSafe', 'revealedCount', 'flagCount',
-  'prevIndex', 'prevKind', 'index', 'kind', 'opened', 'openedZeros', 'gapMs', 'noopsBefore', 'techId', 'tier', 'cands', 'candTech',
+  'prevIndex', 'prevKind', 'prevOpenedZeros', 'index', 'kind', 'opened', 'gapMs', 'noopsBefore', 'techId', 'tier', 'cands', 'candTech',
   'target', 'actionXY', 'pressXY', 'pointer', 'cursorLead']);
 
 // A candidate's technique class, as mindMapClassifyStep would name the move
@@ -162,9 +162,10 @@ function buildGame(trace, board, deps) {
       // Where the left press that began an open or a chord happened: a release
       // on another square means the pointer moved while the button was down.
       const pressXY = s.kind === 'flag' || s.kind === 'unflag' || pressT === null ? null : cellXY(ldownAt.get(pressT));
-      // Empty squares the move opened (a reveal or a chord can start a flood):
-      // marks when the board first opens up.
-      const fields = { key: trace.mode, endedAt: trace.endedAt, outcome: trace.outcome, openedZeros: s.openedZeros,
+      // Empty squares the previous move opened (a reveal or a chord flood; for
+      // move 1 the first reveal, which flags placed first can keep to one
+      // square): marks when the board first opens up.
+      const fields = { key: trace.mode, endedAt: trace.endedAt, outcome: trace.outcome, prevOpenedZeros: prev.openedZeros,
         revealedCount: b.revealedCount, flagCount: b.flagCount, candTech, actionXY, pressXY,
         gapMs: pressT !== null && prevPressT !== null ? pressT - prevPressT : null,
         techId: b.techId, tier: b.tier, pointer, cursorLead };

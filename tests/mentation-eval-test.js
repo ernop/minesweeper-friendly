@@ -63,34 +63,68 @@ assert.deepStrictEqual(result.rows.map((r) => r.actionXY), [[4.5, 0.9], [4.5, 1.
   'where the deciding button event happened: the right press of a flag, the release of an open');
 assert.deepStrictEqual(result.rows.map((r) => r.pressXY), [null, null, [7.6, 0.5]],
   'where an open\'s left press happened (pressed one square left, released on the mine); flags have none');
-assert.deepStrictEqual(result.rows.map((r) => r.openedZeros), [0, 0, 0], 'flags and a guess on a mine open no empty square');
+// Each row carries the empty squares the previous move opened: the first
+// reveal at (0,0) opened columns 0-2 (27 empty) and the 9 numbers of column 3.
+assert.deepStrictEqual(result.rows.map((r) => r.prevOpenedZeros), [27, 0, 0], 'the first reveal\'s flood reaches move 1');
 
-// A chord opens an empty region: mine (0,1) plus a 3x3 block in the far
-// corner. The first reveal opens only the 1 at (1,0); with (0,1) flagged, a
-// chord on (1,0) opens (2,0), an empty square, and the flood opens every
-// other safe square: 59 empty ones (71 safe, minus 5 numbers next to (0,1)
-// and 7 next to the block).
-const chordMines = new Set([at(0, 1)].concat([6, 7, 8].flatMap((y) => [6, 7, 8].map((x) => at(x, y)))));
+// A chord opens an empty region: mine (0,1) plus a wall in column 6. The
+// first reveal opens only the 1 at (1,0); with (0,1) flagged, a chord on
+// (1,0) opens (2,0), an empty square, and the flood opens the 52 other safe
+// squares left of the wall, 39 of them empty (53 safe, minus 5 numbers next
+// to (0,1) and 9 in column 5). Revealing (8,0) then opens columns 7-8.
+const wallMines = new Set([at(0, 1)].concat([0, 1, 2, 3, 4, 5, 6, 7, 8].map((y) => at(6, y))));
+const wallBoard = { cells: Array.from({ length: 81 }, (_, i) => ({ mine: wallMines.has(i) })) };
+const layoutEvent = { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 };
 const chordTrace = {
   mode: '9x9/10@standard',
   outcome: 'win',
   endedAt: 2,
-  finalBoard: { cells: Array.from({ length: 81 }, (_, i) => ({ mine: chordMines.has(i) })), hitIndices: [] },
+  finalBoard: { ...wallBoard, hitIndices: [] },
   sampleT: [1000],
   sampleX: [px(1.5)],
   sampleY: [px(0.5)],
   events: [
-    { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+    layoutEvent,
     { t: 1000, kind: 'ldown', index: at(1, 0), x: px(1.5), y: px(0.5) },
     { t: 1060, kind: 'lup', index: at(1, 0), x: px(1.5), y: px(0.5) },
     { t: 1400, kind: 'rdown', index: at(0, 1), x: px(0.5), y: px(1.5) },
     { t: 1800, kind: 'ldown', index: at(1, 0), x: px(1.5), y: px(0.5) },
     { t: 1860, kind: 'lup', index: at(1, 0), x: px(1.5), y: px(0.5) },
+    { t: 2300, kind: 'ldown', index: at(8, 0), x: px(8.5), y: px(0.5) },
+    { t: 2360, kind: 'lup', index: at(8, 0), x: px(8.5), y: px(0.5) },
   ],
 };
 const chordRows = Steps.buildGame(chordTrace, Steps.BOARDS['9x9/10@standard'], deps).rows;
-assert.deepStrictEqual(chordRows.map((r) => [r.kind, r.opened, r.openedZeros]),
-  [[NextMove.KIND.flag, 0, 0], [NextMove.KIND.chord, 70, 59]], 'the chord\'s flood counts its empty squares');
+assert.deepStrictEqual(chordRows.map((r) => [r.kind, r.opened, r.prevOpenedZeros]),
+  [[NextMove.KIND.flag, 0, 0], [NextMove.KIND.chord, 52, 0], [NextMove.KIND.reveal, 18, 39]],
+  'the chord\'s flood reaches the next move');
+
+// Flags placed before the game starts keep a flood to one square: with
+// (7,7), (7,8), (8,7) flagged, revealing the empty corner (8,8) opens only
+// itself, an empty square.
+const flaggedFirstTrace = {
+  mode: '9x9/10@standard',
+  outcome: 'loss',
+  endedAt: 3,
+  finalBoard: { ...wallBoard, hitIndices: [at(6, 0)] },
+  sampleT: [1000],
+  sampleX: [px(8.5)],
+  sampleY: [px(8.5)],
+  events: [
+    layoutEvent,
+    { t: 500, kind: 'rdown', index: at(7, 7), x: px(7.5), y: px(7.5) },
+    { t: 600, kind: 'rdown', index: at(7, 8), x: px(7.5), y: px(8.5) },
+    { t: 700, kind: 'rdown', index: at(8, 7), x: px(8.5), y: px(7.5) },
+    { t: 1000, kind: 'ldown', index: at(8, 8), x: px(8.5), y: px(8.5) },
+    { t: 1060, kind: 'lup', index: at(8, 8), x: px(8.5), y: px(8.5) },
+    { t: 1400, kind: 'rdown', index: at(8, 7), x: px(8.5), y: px(7.5) },
+    { t: 1800, kind: 'ldown', index: at(6, 0), x: px(6.5), y: px(0.5) },
+    { t: 1860, kind: 'lup', index: at(6, 0), x: px(6.5), y: px(0.5) },
+  ],
+};
+const flaggedFirstRows = Steps.buildGame(flaggedFirstTrace, Steps.BOARDS['9x9/10@standard'], deps).rows;
+assert.deepStrictEqual(flaggedFirstRows.map((r) => [r.kind, r.prevOpenedZeros]),
+  [[NextMove.KIND.unflag, 1], [NextMove.KIND.reveal, 0]], 'a one-square first reveal can still open an empty square');
 
 assert.deepStrictEqual(Steps.CURSOR_LEADS_MS, [100, 200, 400]);
 assert.deepStrictEqual(flag1.cursorLead, [
