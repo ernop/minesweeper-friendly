@@ -24,8 +24,11 @@ state, using only behavioral trace data (no self-reported state tags):
    ``t-o`` to ``t+o`` (offsets 1, 2, 3..5) at event moves minus the same change
    at non-event moves of the game. Mirrored windows keep the comparison
    unbiased when the event is selected on the measured value itself (a stall
-   is a long gap) in serially correlated, time-reversible play (excluding the
-   final 5 moves of losses, plus wins-only sensitivity).
+   is a long gap) in stationary, time-reversible play; dynamics that differ
+   forward and backward, changing trends, or missing values on one side can
+   still show as effects (excluding the final 5 moves of losses, plus
+   wins-only sensitivity). Think time is left out: it is fitted on the
+   previous gap, which a stall itself lengthens.
 
 Every interval resamples whole play days. The study is exploratory: it has no
 primary contrast and no multiplicity control, so each 95% interval holds for
@@ -746,7 +749,10 @@ def move_autocorrelation(moves: dict[str, dict[str, np.ndarray]], outcome_of: di
                     if int(np.isfinite(seg).sum()) < 3:
                         continue
                     for lag in MOVE_LAGS:
-                        per_lag[lag].append((day_of[(key, g_id)], *game_lag_sums(seg, lag)))
+                        sums = game_lag_sums(seg, lag)
+                        # A game counts at a lag only with a lagged pair and some spread there.
+                        if sums[2] > 0 and sums[3] > 0:
+                            per_lag[lag].append((day_of[(key, g_id)], *sums))
             res_lags = {}
             for lag in MOVE_LAGS:
                 rows_ = per_lag[lag]
@@ -758,6 +764,8 @@ def move_autocorrelation(moves: dict[str, dict[str, np.ndarray]], outcome_of: di
                 weights = rng.multinomial(k, np.full(k, 1.0 / k), size=BOOTSTRAP).astype(np.float64)
                 w_ex, _, w_pairs, w_sq, w_cnt = (weights @ v for v in sums)
                 draws = (w_ex / w_pairs) / (w_sq / w_cnt)
+                if not np.all(np.isfinite(draws)):
+                    raise ValueError(f"{scope} {m_name} lag {lag}: a resample has no lagged pair or no spread")
                 scale = sq.sum() / cnt.sum()
                 res_lags[str(lag)] = {
                     "games": int(len(rows_)),
@@ -823,9 +831,9 @@ def within_game_split(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[
 
 
 def prefix_games_to_rest(games: list[dict], rng: np.random.Generator) -> dict:
-    """How well the first K traced games' move tempo and surprise track the rest of the session or play day."""
-    centered = {f: size_center(games, f) for f in CORE_REPLAY_FEATURES}
-    traced = [i for i in range(len(games)) if all(i in centered[f] for f in CORE_REPLAY_FEATURES)]
+    """How well the first K games with move tempo and surprise track the rest of the session or play day."""
+    centered = {f: size_center(games, f) for f in ("move tempo", "move surprise")}
+    traced = [i for i in range(len(games)) if i in centered["move tempo"] and i in centered["move surprise"]]
 
     def eval_group(group_key: str, min_rest: int) -> dict:
         buckets: dict[int | str, list[int]] = {}
@@ -897,9 +905,11 @@ def compute_after_events(moves: dict[str, dict[str, np.ndarray]], outcome_of: di
                          day_of: dict[tuple[str, int], str], rng: np.random.Generator) -> dict:
     """Within-game aftershocks after stalls, survived guesses, detours, and no-op clicks."""
     events = ("stall", "survived_guess", "detour", "noop")
+    # Think time is residualized on the previous gap: with serially correlated
+    # gaps, a stall at t (a long gap) lowers think time at t+1 against t-1 with
+    # no change in the player, so it is not an aftershock measure.
     outcomes = (
         ("move_tempo", "% slower", True),
-        ("think_time", "% slower", True),
         ("surprise", "nats", False),
         ("top1", "pct points", False),
         ("detour", "pct points", False),

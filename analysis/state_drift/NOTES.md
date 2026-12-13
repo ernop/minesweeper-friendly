@@ -112,14 +112,22 @@ It reads the git-ignored data folder of
      demeaning bias drop out; a within-game trend still counts as waves);
      prefix-to-remainder split reliability inside a game; and the first K
      games' move tempo and surprise against the rest of the session or play
-     day.
+     day (games with both signals). A game counts at a lag only with a
+     lagged pair and some spread; the excess is a normalized covariance,
+     not a bounded correlation.
    - **After events:** stalls over 3 s, survived guesses, pointer detours
      (from the pointer annotation, unknown where there is none), and no-op
      clicks. The change from move `t-o` to `t+o` (offsets 1, 2, 3-5) at
-     event moves minus the same change at the game's other moves; mirrored
-     windows keep it unbiased when an event is selected on the measured
-     value in serially correlated play (`test_internal_state.py` checks an
-     AR(1) series with no effect). Losses drop their final 5 moves.
+     event moves minus the same change at the game's other moves. Mirrored
+     windows give zero in expectation when play is stationary and
+     time-reversible, even when an event is selected on the measured value
+     (`test_internal_state.py` checks an AR(1) series with no effect, and
+     that reversing a game negates the contrast). Play that differs forward
+     and backward can still show as an effect: move tempo is fitted on the
+     previous move's kind, opened squares, and fresh options, which differ
+     before and after events; so can changing trends or values missing on
+     one side. Think time is left out, being fitted on the previous gap,
+     which a stall lengthens. Losses drop their final 5 moves.
 
 ## Run
 

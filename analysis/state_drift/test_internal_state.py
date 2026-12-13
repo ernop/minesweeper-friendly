@@ -154,6 +154,21 @@ def test_event_did_null_and_detection() -> None:
     assert abs(float(np.mean(shock["3-5"]))) < 0.03
 
 
+def test_event_did_reverses_exactly() -> None:
+    # Reversing a game in time keeps the same event and control moves and
+    # negates each change, so the contrast changes sign exactly.
+    rng = np.random.default_rng(5)
+    vals = rng.normal(size=60)
+    vals[[7, 33]] = np.nan
+    ev_mask = (rng.random(60) < 0.2).astype(np.float64)
+    ev_mask[12] = np.nan
+    fwd = ist.event_did_for_segment(ev_mask, vals)
+    back = ist.event_did_for_segment(ev_mask[::-1].copy(), vals[::-1].copy())
+    assert fwd is not None and set(fwd) == set(back)
+    for label in fwd:
+        assert abs(fwd[label] + back[label]) < 1e-12, (label, fwd[label], back[label])
+
+
 def test_cluster_mean_ci() -> None:
     res = ist.cluster_mean_ci(["a", "a", "b", "c"], np.array([1.0, 3.0, 2.0, 6.0]), np.random.default_rng(3),
                               lambda v: v)
@@ -169,6 +184,7 @@ def main() -> None:
     test_preceding_day_is_never_replaced()
     test_shuffle_expectation_is_exact()
     test_event_did_null_and_detection()
+    test_event_did_reverses_exactly()
     test_cluster_mean_ci()
     print("test_internal_state: ok")
 
