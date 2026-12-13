@@ -9,6 +9,9 @@ state, using only behavioral trace data (no self-reported state tags):
    (lag 1), earlier games in the same session (lag 2+, disjoint from lag 1),
    earlier sessions on the same play day (separated by >15 min idle break),
    and the previous play day, plus within-session lag decay (lags 1..20).
+   Same-session windows and lag decay are also split by whether the earlier
+   game is on the target's board size (per-size model error cannot carry
+   across sizes; the session's setting can).
 2. ``structure``: same-game and day-mean correlation matrices, PCA on core
    replay signals, and cross-measure carryover (earlier today's measure X
    predicting this game's measure Y, which has no mechanical same-game
@@ -68,6 +71,9 @@ KEYS = st.KEYS
 CROSS_FOLDS = 5
 BOOTSTRAP = 2000
 SEED = 20261213
+# The board-size split draws from its own stream so adding it left every
+# other interval unchanged.
+SIZE_SPLIT_SEED = 20261214
 MIN_SCORED_MOVES = 10
 MIN_EARLIER_SESSION = 3
 MIN_EARLIER_SESSION_LAG2 = 2
@@ -472,7 +478,7 @@ def build_game_table(data_dir: pathlib.Path) -> tuple[list[dict], dict[str, dict
     return games, moves, outcome_of, day_of, day_fold
 
 
-def compute_timescales(games: list[dict], rng: np.random.Generator) -> dict:
+def compute_timescales(games: list[dict], rng: np.random.Generator, size_rng: np.random.Generator) -> dict:
     """Compare lag-1 same-session, lag-2+ same-session, earlier session same day, and previous play day."""
     out: dict[str, dict] = {}
     for outcome in TIMESCALE_OUTCOMES:
@@ -485,9 +491,11 @@ def compute_timescales(games: list[dict], rng: np.random.Generator) -> dict:
         other_sess_d, other_sess_x, other_sess_y = [], [], []
         prev_d, prev_x, prev_y = [], [], []
         matched_d, matched_y, matched_sess, matched_break, matched_prev = [], [], [], [], []
+        size_win: dict[str, tuple[list, list, list]] = {"same": ([], [], []), "other": ([], [], [])}
+        sized_d, sized_y, sized_same, sized_other, back_same, back_other = [], [], [], [], [], []
 
         # Track strictly earlier finished games per session and per (day, session).
-        sess_seen: dict[int, list[tuple[int, float]]] = {}
+        sess_seen: dict[int, list[tuple[int, float, str]]] = {}
         day_sessions_seen: dict[str, dict[int, list[float]]] = {}
 
         for idx, g in enumerate(games):
@@ -506,7 +514,7 @@ def compute_timescales(games: list[dict], rng: np.random.Generator) -> dict:
                 lag1_y.append(val)
 
             # Lag 2+ in same session (disjoint from lag 1): games with sessionIndex <= sidx - 2.
-            older_sess = [v for pi, v in prev_in_sess if sidx - pi >= 2]
+            older_sess = [v for pi, v, _ in prev_in_sess if sidx - pi >= 2]
             if len(older_sess) >= MIN_EARLIER_SESSION_LAG2:
                 lag2_d.append(d)
                 lag2_x.append(float(np.mean(older_sess)))
@@ -514,7 +522,7 @@ def compute_timescales(games: list[dict], rng: np.random.Generator) -> dict:
 
             sess_mean = None
             if len(prev_in_sess) >= MIN_EARLIER_SESSION:
-                sess_mean = float(np.mean([v for _, v in prev_in_sess]))
+                sess_mean = float(np.mean([v for _, v, _ in prev_in_sess]))
                 sess_all_d.append(d)
                 sess_all_x.append(sess_mean)
                 sess_all_y.append(val)
@@ -545,7 +553,24 @@ def compute_timescales(games: list[dict], rng: np.random.Generator) -> dict:
                 matched_break.append(break_mean)
                 matched_prev.append(p_mean)
 
-            sess_seen.setdefault(sid, []).append((sidx, val))
+            # The same session split by board size: per-size model error
+            # cannot carry across sizes, though the session's setting can.
+            split = {"same": [(pi, v) for pi, v, k in prev_in_sess if k == g["key"]],
+                     "other": [(pi, v) for pi, v, k in prev_in_sess if k != g["key"]]}
+            for rel, items in split.items():
+                if len(items) >= MIN_EARLIER_SESSION:
+                    size_win[rel][0].append(d)
+                    size_win[rel][1].append(float(np.mean([v for _, v in items])))
+                    size_win[rel][2].append(val)
+            if all(len(items) >= MIN_EARLIER_SESSION for items in split.values()):
+                sized_d.append(d)
+                sized_y.append(val)
+                sized_same.append(float(np.mean([v for _, v in split["same"]])))
+                sized_other.append(float(np.mean([v for _, v in split["other"]])))
+                back_same.append(float(np.mean([sidx - pi for pi, _ in split["same"]])))
+                back_other.append(float(np.mean([sidx - pi for pi, _ in split["other"]])))
+
+            sess_seen.setdefault(sid, []).append((sidx, val, g["key"]))
             day_sessions_seen.setdefault(d, {}).setdefault(sid, []).append(val)
 
         entry = {
@@ -561,32 +586,53 @@ def compute_timescales(games: list[dict], rng: np.random.Generator) -> dict:
             "matchedBreakVsPrevDay": cluster_diff_corr_ci(
                 matched_d, np.array(matched_y), np.array(matched_break), np.array(matched_prev), rng
             ),
+            "earlierSameSessionSameSize": cluster_corr_ci(
+                size_win["same"][0], np.array(size_win["same"][1]), np.array(size_win["same"][2]), size_rng
+            ),
+            "earlierSameSessionOtherSize": cluster_corr_ci(
+                size_win["other"][0], np.array(size_win["other"][1]), np.array(size_win["other"][2]), size_rng
+            ),
+            "matchedSameVsOtherSize": cluster_diff_corr_ci(
+                sized_d, np.array(sized_y), np.array(sized_same), np.array(sized_other), size_rng
+            ),
+            "matchedSizeMeanGamesBack": {
+                "sameSize": float(np.mean(back_same)) if back_same else None,
+                "otherSize": float(np.mean(back_other)) if back_other else None,
+            },
         }
 
         # Within-session lag decay across SESSION_LAG_BANDS.
         lag_decay: dict[str, dict] = {}
-        sess_groups: dict[int, list[tuple[str, int, float]]] = {}
+        lag_by_size: dict[str, dict[str, dict]] = {"sameSize": {}, "otherSize": {}}
+        sess_groups: dict[int, list[tuple[str, int, float, str]]] = {}
         for idx, val in centered.items():
             g = games[idx]
-            sess_groups.setdefault(g["session"], []).append((g["day"], g["sessionIndex"], val))
+            sess_groups.setdefault(g["session"], []).append((g["day"], g["sessionIndex"], val, g["key"]))
         # size_center groups by board size; the lag walk needs session order.
         for items in sess_groups.values():
             items.sort(key=lambda it: it[1])
         for label, lo, hi in SESSION_LAG_BANDS:
-            ld, lx, ly = [], [], []
+            pairs: dict[str, tuple[list, list, list]] = {"all": ([], [], []), "sameSize": ([], [], []),
+                                                         "otherSize": ([], [], [])}
             for items in sess_groups.values():
                 for j in range(len(items)):
-                    dj, sj, vj = items[j]
+                    dj, sj, vj, kj = items[j]
                     for i in range(j - 1, -1, -1):
                         gap = sj - items[i][1]
                         if gap > hi:
                             break
                         if lo <= gap <= hi:
-                            ld.append(dj)
-                            lx.append(items[i][2])
-                            ly.append(vj)
-            lag_decay[label] = cluster_corr_ci(ld, np.array(lx), np.array(ly), rng)
+                            rel = "sameSize" if items[i][3] == kj else "otherSize"
+                            for name in ("all", rel):
+                                pairs[name][0].append(dj)
+                                pairs[name][1].append(items[i][2])
+                                pairs[name][2].append(vj)
+            lag_decay[label] = cluster_corr_ci(pairs["all"][0], np.array(pairs["all"][1]), np.array(pairs["all"][2]), rng)
+            for rel in ("sameSize", "otherSize"):
+                lag_by_size[rel][label] = cluster_corr_ci(pairs[rel][0], np.array(pairs[rel][1]),
+                                                          np.array(pairs[rel][2]), size_rng)
         entry["sessionLagDecay"] = lag_decay
+        entry["sessionLagDecayBySize"] = lag_by_size
         out[outcome] = entry
     return out
 
@@ -998,7 +1044,7 @@ def main() -> None:
             "lastDay": max(g["day"] for g in games),
             "outcomeGames": {o: sum(o in g["y"] for g in games) for o in TIMESCALE_OUTCOMES},
         },
-        "timescales": compute_timescales(games, rng),
+        "timescales": compute_timescales(games, rng, np.random.default_rng(SIZE_SPLIT_SEED)),
         "structure": compute_structure(games, rng),
         "readability": {
             "moveAutocorr": move_autocorrelation(moves, outcome_of, day_of, rng),

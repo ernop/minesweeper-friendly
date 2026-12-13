@@ -63,7 +63,7 @@ def test_timescale_disjointness() -> None:
         games.append({"key": ist.KEYS[0], "endedAt": 3000 + idx_i, "day": "2026-10-02", "dayFold": 1,
                       "session": 300, "sessionIndex": sidx, "y": {"move tempo": 20.0 + idx_i}})
 
-    res = ist.compute_timescales(games, np.random.default_rng(1))["move tempo"]
+    res = ist.compute_timescales(games, np.random.default_rng(1), np.random.default_rng(2))["move tempo"]
     # Lag-1 pairs: day1 (0->1, 1->2, 2->3) = 3; day2 s200 (0->1, 1->2) = 2;
     # day2 s300: (0->2 skipped!), (2->3, 3->4) = 2. Total = 7.
     assert res["lag1SameSession"]["n"] == 7, res["lag1SameSession"]
@@ -80,8 +80,40 @@ def test_lag_decay_with_interleaved_sizes() -> None:
     # the lag walk must re-sort by session index to find all 5 lag-1 pairs.
     games = [{"key": ist.KEYS[i % 2], "endedAt": 1000 + i, "day": "2026-10-01", "dayFold": 0,
               "session": 1, "sessionIndex": i, "y": {"move tempo": float(i * i % 7)}} for i in range(6)]
-    res = ist.compute_timescales(games, np.random.default_rng(1))["move tempo"]
+    res = ist.compute_timescales(games, np.random.default_rng(1), np.random.default_rng(2))["move tempo"]
     assert res["sessionLagDecay"]["1"]["n"] == 5, res["sessionLagDecay"]["1"]
+
+
+def _size_sessions(shared: bool) -> list[dict]:
+    # 240 sessions of 8 games on two sizes in random order; the session's
+    # offset is shared across sizes or drawn separately per size.
+    rng = np.random.default_rng(11)
+    games = []
+    for s in range(240):
+        offsets = rng.normal(size=2)
+        if shared:
+            offsets[1] = offsets[0]
+        for i in range(8):
+            k = int(rng.integers(2))
+            games.append({"key": ist.KEYS[k], "endedAt": 1000 * s + i, "day": f"d{s % 40:02d}", "dayFold": 0,
+                          "session": s, "sessionIndex": i,
+                          "y": {"move tempo": float(offsets[k] + rng.normal(scale=0.7))}})
+    return games
+
+
+def test_size_split_separates_sizes() -> None:
+    shared = ist.compute_timescales(_size_sessions(True), np.random.default_rng(1), np.random.default_rng(2))["move tempo"]
+    per_size = ist.compute_timescales(_size_sessions(False), np.random.default_rng(1), np.random.default_rng(2))["move tempo"]
+    m = shared["matchedSameVsOtherSize"]
+    assert m["n"] > 200 and m["a"]["r"] > 0.5 and m["b"]["r"] > 0.5, m
+    assert m["diff"]["ci95"][0] < 0 < m["diff"]["ci95"][1], m
+    m = per_size["matchedSameVsOtherSize"]
+    assert m["a"]["r"] > 0.5 and abs(m["b"]["r"]) < 0.15, m
+    lag = per_size["sessionLagDecayBySize"]
+    assert lag["sameSize"]["1"]["r"] > 0.4 and abs(lag["otherSize"]["1"]["r"]) < 0.15, lag
+    assert lag["sameSize"]["1"]["n"] + lag["otherSize"]["1"]["n"] == per_size["sessionLagDecay"]["1"]["n"]
+    back = shared["matchedSizeMeanGamesBack"]
+    assert back["sameSize"] > 0 and back["otherSize"] > 0, back
 
 
 def test_preceding_day_is_never_replaced() -> None:
@@ -198,6 +230,7 @@ def main() -> None:
     test_cluster_sums_matches_direct_concat()
     test_timescale_disjointness()
     test_lag_decay_with_interleaved_sizes()
+    test_size_split_separates_sizes()
     test_preceding_day_is_never_replaced()
     test_shuffle_expectation_is_exact()
     test_event_did_null_and_detection()

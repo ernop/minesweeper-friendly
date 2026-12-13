@@ -21,7 +21,9 @@ resample whole play days.
   sessions the same day (r about 0) or the preceding play day (under 0.1).
   The day-level carryover in
   [state-drift-2026-12-10.md](state-drift-2026-12-10.md) may be mostly
-  this within-session association. Whether it is the player's state that
+  this within-session association. It partly crosses board sizes (move
+  tempo `0.19` against the session's other-size games), so per-size model
+  error does not explain all of it. Whether it is the player's state that
   resets at a break is not established (Limits).
 - **The association fades slowly inside a session:** move tempo
   correlates `0.33` with the previous game and still `0.20` with games 11
@@ -72,6 +74,41 @@ windows (each needs at least 3 earlier games in that window):
 - **Window sizes differ:** the matching is on the target games only; the
   session window and the earlier-sessions window can hold different
   numbers of games, board sizes, and time spans.
+
+### Across board sizes
+
+The per-move models are fitted per board size, so a size's model error
+cannot pass to another size. Same-session earlier games split by board
+size, on the 2,307 target games (31 play days) with at least 3 of each:
+
+| Signal | Same size | Other size | Difference |
+| --- | --- | --- | --- |
+| move tempo | 0.33 [0.26, 0.37] | 0.17 [0.11, 0.22] | 0.16 [0.08, 0.23] |
+| tempo spread | 0.45 [0.22, 0.54] | 0.16 [0.02, 0.32] | 0.29 [0.14, 0.39] |
+| move surprise | 0.33 [0.06, 0.51] | 0.13 [-0.03, 0.23] | 0.20 [0.02, 0.30] |
+| next-move top-1 | 0.23 [-0.01, 0.42] | 0.16 [0.00, 0.28] | 0.07 [-0.05, 0.15] |
+| detour share | 0.19 [0.02, 0.28] | 0.06 [-0.02, 0.17] | 0.13 [-0.05, 0.24] |
+| chunk length (wins) | 0.14 [0.07, 0.22] | 0.12 [0.00, 0.26] | 0.02 [-0.06, 0.11] |
+
+- **Distance:** other-size games sit further back on average (55 against
+  40 finished games of any mode). At equal distance, move tempo against
+  one earlier game:
+
+  | Games back | 1 | 2 | 3 | 4-5 | 6-10 | 11-20 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Same size | 0.33 | 0.32 | 0.33 | 0.29 | 0.30 | 0.25 |
+  | Other size | 0.31 | 0.37 | 0.19 | 0.14 | 0.19 | 0.12 |
+
+  Other-size pairs one or two games back are few (210 and 309), with
+  intervals `[0.19, 0.48]` and `[0.19, 0.55]`.
+- **Reading:** a game's move tempo tracks the session's earlier games on
+  another board size (`0.19 [0.14, 0.25]` over all 2,583 such targets),
+  well above earlier sessions the same day (`0.04`). Per-size model error
+  cannot account for that part. Beyond the first two games back, the
+  same-size association is about twice as strong; that size-specific part
+  could be per-size model error, form specific to a board size, or both.
+  Sizes can still share model errors on similar positions, so this is a
+  robustness check, not a proof.
 
 ## 2. How fast it fades within a session
 
@@ -168,7 +205,8 @@ the player.
   play days. Their errors can depend on positions and actions that
   cluster within a session, which would also correlate games of one
   session. Day-level fitting rules out same-day training leakage, not
-  this.
+  this. The cross-size association (section 1) cannot come from one
+  size's model error; the stronger same-size part can.
 - **Exploratory:** 10 signals in 3 windows, lag bands, prefixes, and 60
   event contrasts per scope, each with its own 95% interval; a few
   intervals will miss by chance.

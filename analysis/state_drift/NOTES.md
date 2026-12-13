@@ -105,7 +105,13 @@ It reads the git-ignored data folder of
      sessions that play day, and the preceding play day (the play day just
      before, with any game; a game whose preceding play day holds fewer than
      3 games with the outcome gets no value and is counted, never matched to
-     an older day). Also lag decay within sessions (lags 1 to 20).
+     an older day). Also lag decay within sessions (lags 1 to 20). The
+     session window and the lag decay are split by whether the earlier
+     game is on the target's board size, with a paired comparison on
+     targets having at least 3 of each and their mean games back; the
+     per-move models are fitted per size, so a cross-size association is
+     a robustness check against per-size model error (sizes can still
+     share errors on similar positions).
    - **Structure:** same-game and day-mean correlations, PCA of the core
      replay signals, and cross-measure carryover (earlier today's X against
      this game's Y, beside the preceding play day's X).
