@@ -57,8 +57,9 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `7,559` games: signals track the session, not the day (move tempo `r 0.38`
   with the same session's earlier games, `0.04` with earlier sessions that
   day, `0.09` with the preceding play day; `0.19` with the session's games
-  on another board size, so per-size model error does not explain all of
-  it), though a state reset at breaks is not established; the association fades slowly within a session and
+  on another board size, which does not exclude model error shared across
+  sizes), though a state reset at breaks is not established; the
+  association fades slowly within a session and
   shows from a session's first game (`0.54`); in-game waves are small
   (`0.077` excess at the next move, none detected at 20 moves); slower days bring
   more variable timing and detours and fewer wasted clicks; board change

@@ -121,7 +121,8 @@ def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dic
     A session is a run of play intervals with at most SESSION_BREAK_MS idle
     between them: every finished game of any mode, and every board put into
     play (play spans, abandoned ones included; recorded since 2026-10-12).
-    Games into the session and the previous result count finished games."""
+    Games into the session and the previous result count finished games, in
+    the order they finished."""
     intervals = [(r["endedAt"] - r["timeMs"], r["endedAt"], (mode, r["endedAt"], r["outcome"]))
                  for mode, recs in history.items() for r in recs]
     intervals += [(sp["startedAt"], sp["lastSeenAt"] if sp["endedAt"] is None else sp["endedAt"], None)
@@ -132,7 +133,9 @@ def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dic
     def close(group):
         start = group[0][0]
         length_min = (max(iv[1] for iv in group) - start) / 60000
-        games = [iv for iv in group if iv[2] is not None]
+        # Finish order: overlapping games (two tabs) make start order disagree
+        # with which result the player had already seen.
+        games = sorted((iv for iv in group if iv[2] is not None), key=lambda iv: (iv[1], iv[2][0]))
         for i, (game_start, _, (mode, ended, _)) in enumerate(games):
             out[(mode, ended)] = {
                 "session": start, "index": i, "minutesIn": (game_start - start) / 60000,

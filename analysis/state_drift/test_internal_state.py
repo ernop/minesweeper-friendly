@@ -116,6 +116,18 @@ def test_size_split_separates_sizes() -> None:
     assert back["sameSize"] > 0 and back["otherSize"] > 0, back
 
 
+def test_session_index_follows_finish_order() -> None:
+    # Game A runs 0-100 s, game B (another tab) 10-50 s: B finished first,
+    # so B is game 0 of the session and A's previous result is B's loss.
+    history = {"9x9/10@standard": [{"endedAt": 100_000, "timeMs": 100_000, "outcome": "win"},
+                                   {"endedAt": 50_000, "timeMs": 40_000, "outcome": "loss"}]}
+    table = ist.dr.session_table(history, [])
+    a, b = table[("9x9/10@standard", 100_000)], table[("9x9/10@standard", 50_000)]
+    assert (b["index"], a["index"]) == (0, 1), (a, b)
+    assert a["previous"] == ist.dr.PREVIOUS[1], a
+    assert b["minutesIn"] > 0 and a["minutesIn"] == 0, (a, b)
+
+
 def test_preceding_day_is_never_replaced() -> None:
     # Day 2 has one game, too few: day 3 gets no preceding-day value (not
     # day 1's), and its 3 games are counted.
@@ -231,6 +243,7 @@ def main() -> None:
     test_timescale_disjointness()
     test_lag_decay_with_interleaved_sizes()
     test_size_split_separates_sizes()
+    test_session_index_follows_finish_order()
     test_preceding_day_is_never_replaced()
     test_shuffle_expectation_is_exact()
     test_event_did_null_and_detection()

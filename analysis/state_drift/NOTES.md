@@ -110,8 +110,9 @@ It reads the git-ignored data folder of
      game is on the target's board size, with a paired comparison on
      targets having at least 3 of each and their mean games back; the
      per-move models are fitted per size, so a cross-size association is
-     a robustness check against per-size model error (sizes can still
-     share errors on similar positions).
+     a robustness check that does not exclude model error the sizes share
+     (features they all lack, similar positions). Session indices count
+     finished games of any mode in the order they finished.
    - **Structure:** same-game and day-mean correlations, PCA of the core
      replay signals, and cross-measure carryover (earlier today's X against
      this game's Y, beside the preceding play day's X).
