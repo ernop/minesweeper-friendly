@@ -97,6 +97,13 @@ discovered bug or gap awaiting action.
   turn the misread positions into `problems.html` drills (needs Ernest's
   decision); and whether to put the pattern class in the timing model
   (small held-out gain).
+  An exploratory internal-state harness (`analysis/state_drift/internal_state.py`:
+  carryover timescales, signal structure, within-game readability, and
+  changes after stalls, guesses, detours, and no-op clicks) has no write-up
+  yet. Open: whether a multi-feature replay index from a session's first
+  games predicts the rest better than move tempo alone; testing it needs
+  every per-move model refit without the held-out play days (nested
+  cross-fitting), so the harness reports only single-signal correlations.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

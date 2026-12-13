@@ -1,11 +1,13 @@
-"""Unit tests for internal_state.py helpers (zero-leakage folds, bootstrap math,
-timescale separation, and difference-in-differences event control).
+"""Unit tests for internal_state.py helpers (day folds, bootstrap math,
+timescale separation, preceding play day, within-game shuffle expectation, and
+the mirrored-window event difference-in-differences).
 
 Usage: ../mentation_eval/.venv/bin/python test_internal_state.py
 """
 
 from __future__ import annotations
 
+import itertools
 import pathlib
 import sys
 
@@ -73,59 +75,101 @@ def test_timescale_disjointness() -> None:
     assert res["earlierSameSessionLag2Plus"]["n"] == 2, res["earlierSameSessionLag2Plus"]
 
 
-def test_event_did_unbiased_on_iid_and_detects_shock() -> None:
+def test_lag_decay_with_interleaved_sizes() -> None:
+    # One session alternating two board sizes: size_center groups by size, so
+    # the lag walk must re-sort by session index to find all 5 lag-1 pairs.
+    games = [{"key": ist.KEYS[i % 2], "endedAt": 1000 + i, "day": "2026-10-01", "dayFold": 0,
+              "session": 1, "sessionIndex": i, "y": {"move tempo": float(i * i % 7)}} for i in range(6)]
+    res = ist.compute_timescales(games, np.random.default_rng(1))["move tempo"]
+    assert res["sessionLagDecay"]["1"]["n"] == 5, res["sessionLagDecay"]["1"]
+
+
+def test_preceding_day_is_never_replaced() -> None:
+    # Day 2 has one game, too few: day 3 gets no preceding-day value (not
+    # day 1's), and its 3 games are counted.
+    games = []
+    for day, count in (("2026-10-01", 3), ("2026-10-02", 1), ("2026-10-03", 3)):
+        for i in range(count):
+            games.append({"day": day, "y": {"x": float(len(games))}})
+    centered = {i: float(i) for i in range(len(games))}
+    means, too_few = ist.preceding_day_means(games, centered)
+    assert means == {"2026-10-02": 1.0}, means
+    assert too_few == 3, too_few
+
+
+def test_shuffle_expectation_is_exact() -> None:
+    seg = np.array([0.3, np.nan, 1.7, -0.4, 2.2, np.nan, 0.9])
+    fin = np.flatnonzero(np.isfinite(seg))
+    for lag in (1, 2, 3):
+        num, null, pairs, sq, cnt = ist.game_lag_sums(seg, lag)
+        total = 0.0
+        perms = list(itertools.permutations(seg[fin]))
+        for perm in perms:
+            shuffled = seg.copy()
+            shuffled[fin] = perm
+            total += ist.game_lag_sums(shuffled, lag)[0]
+        assert abs(total / len(perms) - null) < 1e-12, (lag, total / len(perms), null)
+        assert cnt == 5.0
+
+
+def test_event_did_null_and_detection() -> None:
     rng = np.random.default_rng(42)
-    # Under IID Bernoulli events (even when the outcome IS the event indicator itself!),
-    # conditioning pre-window on zero events must produce ~0 DiD against clean-pre controls.
-    iid_diffs = []
-    for _ in range(400):
-        ev_mask = rng.random(80) < 0.08
-        vals = ev_mask.astype(np.float64)
-        res = ist.event_did_for_segment(ev_mask, vals)
-        if res is not None and "1" in res:
-            iid_diffs.append(res["1"])
-    mean_iid = float(np.mean(iid_diffs))
-    assert abs(mean_iid) < 0.02, f"expected ~0 DiD under IID, got {mean_iid}"
-
-    # Inject a +0.5 shock at t+1 and +0.25 at t+2 after every onset event.
-    shock_1, shock_2, shock_35 = [], [], []
+    # Serially correlated values with events selected on the value itself and
+    # no event effect: the mirrored windows must give ~0 at every offset.
+    ar = {label: [] for label, _ in ist.EVENT_OFFSETS}
     for _ in range(300):
-        ev_mask = np.zeros(80, dtype=bool)
-        ev_mask[20] = True
-        ev_mask[50] = True
+        x = np.zeros(400)
+        for t in range(1, 400):
+            x[t] = 0.6 * x[t - 1] + rng.normal()
+        res = ist.event_did_for_segment((x > 1.0).astype(np.float64), x)
+        for label, v in res.items():
+            ar[label].append(v)
+    for label, vals in ar.items():
+        assert abs(float(np.mean(vals))) < 0.05, f"AR(1) null {label}: {np.mean(vals)}"
+
+    # Independent events, the outcome being the event indicator itself.
+    iid = []
+    for _ in range(400):
+        ev_mask = (rng.random(80) < 0.08).astype(np.float64)
+        res = ist.event_did_for_segment(ev_mask, ev_mask)
+        if res is not None and "1" in res:
+            iid.append(res["1"])
+    assert abs(float(np.mean(iid))) < 0.02, f"expected ~0 under independence, got {np.mean(iid)}"
+
+    # A +0.5 shock at t+1 and +0.25 at t+2 after every event; moves of
+    # unknown event status (nan) are left out.
+    shock = {label: [] for label, _ in ist.EVENT_OFFSETS}
+    for _ in range(300):
+        ev_mask = np.zeros(80)
+        ev_mask[[20, 50]] = 1.0
+        ev_mask[[30, 60]] = np.nan
         vals = rng.normal(scale=0.1, size=80)
-        vals[21] += 0.5
-        vals[22] += 0.25
-        vals[51] += 0.5
-        vals[52] += 0.25
+        vals[[21, 51]] += 0.5
+        vals[[22, 52]] += 0.25
         res = ist.event_did_for_segment(ev_mask, vals)
-        assert res is not None
-        shock_1.append(res["1"])
-        shock_2.append(res["2"])
-        shock_35.append(res["3-5"])
-    assert abs(float(np.mean(shock_1)) - 0.5) < 0.03
-    assert abs(float(np.mean(shock_2)) - 0.25) < 0.03
-    assert abs(float(np.mean(shock_35))) < 0.03
+        for label, v in res.items():
+            shock[label].append(v)
+    assert abs(float(np.mean(shock["1"])) - 0.5) < 0.03
+    assert abs(float(np.mean(shock["2"])) - 0.25) < 0.03
+    assert abs(float(np.mean(shock["3-5"]))) < 0.03
 
 
-def test_oof_ridge_no_leakage() -> None:
-    rng = np.random.default_rng(99)
-    n = 150
-    folds = np.repeat(np.arange(5), n // 5)
-    x = rng.normal(size=(n, 5))
-    y = rng.normal(size=n)  # pure noise
-    preds, alphas = ist.fit_ridge_cv_by_fold(x, y, folds)
-    assert np.all(np.isfinite(preds))
-    assert np.all(np.isin(alphas, ist.RIDGE_ALPHAS))
-    assert abs(ist.safe_corr(preds, y)) < 0.25
+def test_cluster_mean_ci() -> None:
+    res = ist.cluster_mean_ci(["a", "a", "b", "c"], np.array([1.0, 3.0, 2.0, 6.0]), np.random.default_rng(3),
+                              lambda v: v)
+    assert res["n"] == 4 and res["clusters"] == 3 and res["estimate"] == 3.0
+    assert res["ci95"][0] <= 3.0 <= res["ci95"][1]
 
 
 def main() -> None:
     test_day_folds()
     test_cluster_sums_matches_direct_concat()
     test_timescale_disjointness()
-    test_event_did_unbiased_on_iid_and_detects_shock()
-    test_oof_ridge_no_leakage()
+    test_lag_decay_with_interleaved_sizes()
+    test_preceding_day_is_never_replaced()
+    test_shuffle_expectation_is_exact()
+    test_event_did_null_and_detection()
+    test_cluster_mean_ci()
     print("test_internal_state: ok")
 
 

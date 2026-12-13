@@ -120,6 +120,7 @@ class Rows:
     press_xy: np.ndarray  # (rows, 2) where an open's or chord's left press happened, cell units; nan for a flag or no matched press
     prev_opened: np.ndarray
     prev_opened_zeros: np.ndarray  # empty squares the previous move opened (for move 1, the first reveal)
+    detour_ms: np.ndarray  # pointer detour before the move (mind-map); nan when the interval has no pointer annotation
     prev_gap: np.ndarray
     rem_safe: np.ndarray
     regime: np.ndarray  # index into REGIMES
@@ -211,6 +212,8 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             press_xy=np.array([r["pressXY"] if r["pressXY"] is not None else [np.nan, np.nan] for r in rows],
                               dtype=np.float64).reshape(n, 2),
             prev_opened=prev_opened, prev_opened_zeros=np.array([r["prevOpenedZeros"] for r in rows], dtype=np.int32),
+            detour_ms=np.array([np.nan if r["pointer"] is None else r["pointer"]["detourMs"] for r in rows],
+                               dtype=np.float64),
             prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
