@@ -53,6 +53,16 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   most `+0.026` R². Harness: `analysis/state_drift/`.
   A 2026-12-12 rerun adds pattern finding as an outcome (no day association detected;
   `reference/pattern-knowledge-2026-12-12.md` section 5).
+- `reference/internal-state-2026-12-13.md` — exploratory follow-up over
+  `7,559` games: signals track the session, not the day (move tempo `r 0.38`
+  with the same session's earlier games, `0.04` with earlier sessions that
+  day, `0.09` with the preceding play day), though a state reset at breaks
+  is not established; the association fades slowly within a session and
+  shows from a session's first game (`0.54`); in-game waves are small
+  (`0.077` excess at the next move, none by 20 moves); slower days bring
+  more variable timing and detours and fewer wasted clicks; board change
+  could explain every after-event contrast. Harness:
+  `analysis/state_drift/internal_state.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

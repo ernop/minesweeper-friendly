@@ -99,11 +99,17 @@ discovered bug or gap awaiting action.
   (small held-out gain).
   An exploratory internal-state harness (`analysis/state_drift/internal_state.py`:
   carryover timescales, signal structure, within-game readability, and
-  changes after stalls, guesses, detours, and no-op clicks) has no write-up
-  yet. Open: whether a multi-feature replay index from a session's first
-  games predicts the rest better than move tempo alone; testing it needs
-  every per-move model refit without the held-out play days (nested
-  cross-fitting), so the harness reports only single-signal correlations.
+  changes after stalls, guesses, detours, and no-op clicks) found that
+  signals correlate within sessions and hardly across them
+  (`reference/internal-state-2026-12-13.md`). Open: whether that holds
+  with the reference games on another board size than the target (rules
+  out per-size model error); a session-level pace term (reset at a 15-minute break, pooled over
+  board sizes) for the timing, solve-time, and time-left models, scored on
+  held-out error; an event control matched on the board change (a guess
+  against a counting reveal that opened as many squares); and whether a
+  multi-feature replay index from a session's first games predicts the rest
+  better than move tempo alone, which needs every per-move model refit
+  without the held-out play days (nested cross-fitting).
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

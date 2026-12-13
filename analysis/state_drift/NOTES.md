@@ -3,7 +3,10 @@
 How the player's speed, chunk size, detours, move predictability, and error
 modes shift with the play day, the time of day, the point in a session, and
 the previous game's result. Results and findings:
-[reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md).
+[reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md);
+the session-versus-day follow-up from `internal_state.py`:
+[reference/internal-state-2026-12-13.md](../../reference/internal-state-2026-12-13.md)
+(snapshot `internal-state-2026-12-13.json`).
 
 ## Pipeline
 
