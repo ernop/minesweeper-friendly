@@ -169,6 +169,23 @@ def test_event_did_reverses_exactly() -> None:
         assert abs(fwd[label] + back[label]) < 1e-12, (label, fwd[label], back[label])
 
 
+def test_autocorr_names_an_empty_lag() -> None:
+    # 40-move wins finite only at moves 0-19 have no lag-20 pair: the error
+    # names the scope, signal, and lag.
+    vals = np.r_[np.linspace(0.0, 1.9, 20) ** 2, np.full(20, np.nan)]
+    moves, outcome_of, day_of = {}, {}, {}
+    for i, key in enumerate(ist.KEYS):
+        moves[key] = {"game": np.full(40, i + 1), "has_day": np.ones(40, dtype=bool),
+                      "move_tempo": vals, "think_time": vals, "surprise": vals}
+        outcome_of[(key, i + 1)] = "win"
+        day_of[(key, i + 1)] = "2026-10-01"
+    try:
+        ist.move_autocorrelation(moves, outcome_of, day_of, np.random.default_rng(2))
+        raise AssertionError("expected ValueError for an empty lag")
+    except ValueError as e:
+        assert "allGamesMin25 move_tempo lag 20" in str(e), str(e)
+
+
 def test_cluster_mean_ci() -> None:
     res = ist.cluster_mean_ci(["a", "a", "b", "c"], np.array([1.0, 3.0, 2.0, 6.0]), np.random.default_rng(3),
                               lambda v: v)
@@ -185,6 +202,7 @@ def main() -> None:
     test_shuffle_expectation_is_exact()
     test_event_did_null_and_detection()
     test_event_did_reverses_exactly()
+    test_autocorr_names_an_empty_lag()
     test_cluster_mean_ci()
     print("test_internal_state: ok")
 

@@ -756,6 +756,8 @@ def move_autocorrelation(moves: dict[str, dict[str, np.ndarray]], outcome_of: di
             res_lags = {}
             for lag in MOVE_LAGS:
                 rows_ = per_lag[lag]
+                if not rows_:
+                    raise ValueError(f"{scope} {m_name} lag {lag}: no game has a lagged pair with spread")
                 days = np.array([r[0] for r in rows_])
                 num, null, pairs, sq, cnt = (np.array([r[i] for r in rows_]) for i in range(1, 6))
                 uniq, inv = np.unique(days, return_inverse=True)
