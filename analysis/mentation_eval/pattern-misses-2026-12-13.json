@@ -1,0 +1,1371 @@
+{
+ "constants": {
+  "slipEdge": 0.25,
+  "leadMs": 100,
+  "minApproachCells": 0.05,
+  "cosThreshold": 0.3
+ },
+ "phases": {
+  "all": {
+   "all": {
+    "decided": 18937,
+    "games": 3775,
+    "found": 17587,
+    "foundRate": 0.9287109890690183,
+    "foundRate95": [
+     0.924206523575642,
+     0.9330526864117217
+    ],
+    "misses": 1350,
+    "lost": 451,
+    "places": {
+     "edge": 245,
+     "near": 701,
+     "elsewhere": 268,
+     "chord": 34,
+     "openedMine": 102
+    }
+   },
+   "alone": {
+    "1-1": {
+     "decided": 8026,
+     "games": 2534,
+     "found": 7401,
+     "foundRate": 0.9221280837278844,
+     "foundRate95": [
+      0.9162186802416691,
+      0.9279217262251166
+     ],
+     "misses": 625,
+     "lost": 162,
+     "places": {
+      "edge": 174,
+      "near": 368,
+      "elsewhere": 73,
+      "chord": 9,
+      "openedMine": 1
+     }
+    },
+    "1-2": {
+     "decided": 271,
+     "games": 177,
+     "found": 240,
+     "foundRate": 0.8856088560885609,
+     "foundRate95": [
+      0.8406344449787059,
+      0.9259327593275932
+     ],
+     "misses": 31,
+     "lost": 9,
+     "places": {
+      "edge": 1,
+      "near": 15,
+      "elsewhere": 13,
+      "chord": 0,
+      "openedMine": 2
+     }
+    },
+    "1-2-1 edge": {
+     "decided": 212,
+     "games": 192,
+     "found": 192,
+     "foundRate": 0.9056603773584906,
+     "foundRate95": [
+      0.86727452958566,
+      0.9431293084877208
+     ],
+     "misses": 20,
+     "lost": 4,
+     "places": {
+      "edge": 4,
+      "near": 14,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 2
+     }
+    },
+    "overlap chain": {
+     "decided": 73,
+     "games": 51,
+     "found": 60,
+     "foundRate": 0.821917808219178,
+     "foundRate95": [
+      0.7142410714285714,
+      0.9178138333707613
+     ],
+     "misses": 13,
+     "lost": 5,
+     "places": {
+      "edge": 1,
+      "near": 5,
+      "elsewhere": 6,
+      "chord": 0,
+      "openedMine": 1
+     }
+    },
+    "1-3-1 corner": {
+     "decided": 12,
+     "games": 12,
+     "found": 12,
+     "foundRate": 1.0,
+     "foundRate95": [
+      1.0,
+      1.0
+     ],
+     "misses": 0,
+     "lost": 0,
+     "places": {
+      "edge": 0,
+      "near": 0,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "multi-clue": {
+     "decided": 866,
+     "games": 602,
+     "found": 706,
+     "foundRate": 0.815242494226328,
+     "foundRate95": [
+      0.7820614169251344,
+      0.8468824407088581
+     ],
+     "misses": 160,
+     "lost": 61,
+     "places": {
+      "edge": 22,
+      "near": 84,
+      "elsewhere": 42,
+      "chord": 3,
+      "openedMine": 9
+     }
+    },
+    "mine count": {
+     "decided": 175,
+     "games": 146,
+     "found": 132,
+     "foundRate": 0.7542857142857143,
+     "foundRate95": [
+      0.6959386016451233,
+      0.8125323275862069
+     ],
+     "misses": 43,
+     "lost": 17,
+     "places": {
+      "edge": 3,
+      "near": 20,
+      "elsewhere": 11,
+      "chord": 1,
+      "openedMine": 8
+     }
+    }
+   }
+  },
+  "beforeZeroOpening": {
+   "all": {
+    "decided": 4803,
+    "games": 1309,
+    "found": 4280,
+    "foundRate": 0.8911097230897356,
+    "foundRate95": [
+     0.8818982596033023,
+     0.900141897462228
+    ],
+    "misses": 523,
+    "lost": 145,
+    "places": {
+     "edge": 107,
+     "near": 357,
+     "elsewhere": 35,
+     "chord": 9,
+     "openedMine": 15
+    }
+   },
+   "alone": {
+    "1-1": {
+     "decided": 3381,
+     "games": 1177,
+     "found": 2982,
+     "foundRate": 0.8819875776397516,
+     "foundRate95": [
+      0.8726535533536328,
+      0.8923335373509103
+     ],
+     "misses": 399,
+     "lost": 102,
+     "places": {
+      "edge": 97,
+      "near": 287,
+      "elsewhere": 8,
+      "chord": 7,
+      "openedMine": 0
+     }
+    },
+    "1-2": {
+     "decided": 42,
+     "games": 31,
+     "found": 34,
+     "foundRate": 0.8095238095238095,
+     "foundRate95": [
+      0.65375,
+      0.9285714285714286
+     ],
+     "misses": 8,
+     "lost": 1,
+     "places": {
+      "edge": 0,
+      "near": 6,
+      "elsewhere": 2,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "1-2-1 edge": {
+     "decided": 91,
+     "games": 81,
+     "found": 88,
+     "foundRate": 0.967032967032967,
+     "foundRate95": [
+      0.9268203012912483,
+      1.0
+     ],
+     "misses": 3,
+     "lost": 3,
+     "places": {
+      "edge": 1,
+      "near": 0,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 2
+     }
+    },
+    "overlap chain": {
+     "decided": 1,
+     "games": 1,
+     "found": 1,
+     "foundRate": 1.0,
+     "foundRate95": [
+      0.0,
+      1.0
+     ],
+     "misses": 0,
+     "lost": 0,
+     "places": {
+      "edge": 0,
+      "near": 0,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "1-3-1 corner": {
+     "decided": 6,
+     "games": 6,
+     "found": 6,
+     "foundRate": 1.0,
+     "foundRate95": [
+      1.0,
+      1.0
+     ],
+     "misses": 0,
+     "lost": 0,
+     "places": {
+      "edge": 0,
+      "near": 0,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "multi-clue": {
+     "decided": 87,
+     "games": 60,
+     "found": 68,
+     "foundRate": 0.7816091954022989,
+     "foundRate95": [
+      0.6703598484848484,
+      0.8795301204819277
+     ],
+     "misses": 19,
+     "lost": 8,
+     "places": {
+      "edge": 4,
+      "near": 11,
+      "elsewhere": 4,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "mine count": {
+     "decided": 2,
+     "games": 2,
+     "found": 2,
+     "foundRate": 1.0,
+     "foundRate95": [
+      0.0,
+      1.0
+     ],
+     "misses": 0,
+     "lost": 0,
+     "places": {
+      "edge": 0,
+      "near": 0,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 0
+     }
+    }
+   }
+  },
+  "afterZeroOpening": {
+   "all": {
+    "decided": 14134,
+    "games": 2895,
+    "found": 13307,
+    "foundRate": 0.941488609027876,
+    "foundRate95": [
+     0.9364868498020158,
+     0.9461714197495241
+    ],
+    "misses": 827,
+    "lost": 306,
+    "places": {
+     "edge": 138,
+     "near": 344,
+     "elsewhere": 233,
+     "chord": 25,
+     "openedMine": 87
+    }
+   },
+   "alone": {
+    "1-1": {
+     "decided": 4645,
+     "games": 1533,
+     "found": 4419,
+     "foundRate": 0.9513455328310011,
+     "foundRate95": [
+      0.9438632090059825,
+      0.958417783555741
+     ],
+     "misses": 226,
+     "lost": 60,
+     "places": {
+      "edge": 77,
+      "near": 81,
+      "elsewhere": 65,
+      "chord": 2,
+      "openedMine": 1
+     }
+    },
+    "1-2": {
+     "decided": 229,
+     "games": 147,
+     "found": 206,
+     "foundRate": 0.8995633187772926,
+     "foundRate95": [
+      0.8508759813899389,
+      0.9426256589875064
+     ],
+     "misses": 23,
+     "lost": 8,
+     "places": {
+      "edge": 1,
+      "near": 9,
+      "elsewhere": 11,
+      "chord": 0,
+      "openedMine": 2
+     }
+    },
+    "1-2-1 edge": {
+     "decided": 121,
+     "games": 112,
+     "found": 104,
+     "foundRate": 0.859504132231405,
+     "foundRate95": [
+      0.7952050215421186,
+      0.9158927521077054
+     ],
+     "misses": 17,
+     "lost": 1,
+     "places": {
+      "edge": 3,
+      "near": 14,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "overlap chain": {
+     "decided": 72,
+     "games": 50,
+     "found": 59,
+     "foundRate": 0.8194444444444444,
+     "foundRate95": [
+      0.6980516817063166,
+      0.9138054187192118
+     ],
+     "misses": 13,
+     "lost": 5,
+     "places": {
+      "edge": 1,
+      "near": 5,
+      "elsewhere": 6,
+      "chord": 0,
+      "openedMine": 1
+     }
+    },
+    "1-3-1 corner": {
+     "decided": 6,
+     "games": 6,
+     "found": 6,
+     "foundRate": 1.0,
+     "foundRate95": [
+      1.0,
+      1.0
+     ],
+     "misses": 0,
+     "lost": 0,
+     "places": {
+      "edge": 0,
+      "near": 0,
+      "elsewhere": 0,
+      "chord": 0,
+      "openedMine": 0
+     }
+    },
+    "multi-clue": {
+     "decided": 779,
+     "games": 546,
+     "found": 638,
+     "foundRate": 0.8189987163029525,
+     "foundRate95": [
+      0.7792760547029707,
+      0.8524900218940382
+     ],
+     "misses": 141,
+     "lost": 53,
+     "places": {
+      "edge": 18,
+      "near": 73,
+      "elsewhere": 38,
+      "chord": 3,
+      "openedMine": 9
+     }
+    },
+    "mine count": {
+     "decided": 173,
+     "games": 144,
+     "found": 130,
+     "foundRate": 0.7514450867052023,
+     "foundRate95": [
+      0.6912996838301716,
+      0.8083922319295835
+     ],
+     "misses": 43,
+     "lost": 17,
+     "places": {
+      "edge": 3,
+      "near": 20,
+      "elsewhere": 11,
+      "chord": 1,
+      "openedMine": 8
+     }
+    }
+   }
+  }
+ },
+ "topPreOpeningSequences": [
+  {
+   "count": 231,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "count": 27,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "count": 16,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "count": 14,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "count": 7,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "count": 4,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "count": 4,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ]
+   ]
+  },
+  {
+   "count": 4,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "count": 3,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     3
+    ],
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "count": 3,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "count": 2,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "count": 2,
+   "moves": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  }
+ ],
+ "k4Cell20": {
+  "n": 242,
+  "beforeZeroOpening": 242,
+  "oneOneAlone": 242,
+  "edge": 41,
+  "near": 201,
+  "lost": 49,
+  "medianGapMs": 293.0,
+  "survived": 193,
+  "nextIs21": {
+   "n": 193,
+   "count": 180,
+   "rate": 0.9326424870466321,
+   "rate95": [
+    0.8959507466281311,
+    0.9670543905635649
+   ]
+  },
+  "nextIsAnySafe": {
+   "n": 193,
+   "count": 190,
+   "rate": 0.9844559585492227,
+   "rate95": [
+    0.965,
+    1.0
+   ]
+  },
+  "medianNextGapTo21Ms": 212.0
+ },
+ "adjacentKinematics": {
+  "all": {
+   "edgePressedSafe": {
+    "n": 42,
+    "games": 42,
+    "lost": 7,
+    "medianGapMs": 327.5,
+    "crossesSafe": {
+     "n": 42,
+     "count": 42,
+     "rate": 1.0,
+     "rate95": [
+      1.0,
+      1.0
+     ]
+    },
+    "overshootDir": {
+     "n": 42,
+     "count": 38,
+     "rate": 0.9047619047619048,
+     "rate95": [
+      0.8048647932131495,
+      0.9825892857142853
+     ]
+    },
+    "undershootDir": {
+     "n": 42,
+     "count": 2,
+     "rate": 0.047619047619047616,
+     "rate95": [
+      0.0,
+      0.11764705882352941
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 42,
+     "count": 37,
+     "rate": 0.8809523809523809,
+     "rate95": [
+      0.7777777777777778,
+      0.9714285714285714
+     ]
+    },
+    "survived": 35,
+    "nextMoveAnySafe": {
+     "n": 35,
+     "count": 26,
+     "rate": 0.7428571428571429,
+     "rate95": [
+      0.6,
+      0.8824095022624434
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 35,
+     "count": 19,
+     "rate": 0.5428571428571428,
+     "rate95": [
+      0.37829391891891895,
+      0.6945833333333332
+     ]
+    },
+    "medianNextGapToTargetMs": 442.0
+   },
+   "edgePressedThere": {
+    "n": 199,
+    "games": 193,
+    "lost": 55,
+    "medianGapMs": 342.0,
+    "crossesSafe": {
+     "n": 199,
+     "count": 165,
+     "rate": 0.8291457286432161,
+     "rate95": [
+      0.7743502824858758,
+      0.8795968313699826
+     ]
+    },
+    "overshootDir": {
+     "n": 196,
+     "count": 164,
+     "rate": 0.8367346938775511,
+     "rate95": [
+      0.784515117021572,
+      0.8865979381443299
+     ]
+    },
+    "undershootDir": {
+     "n": 196,
+     "count": 16,
+     "rate": 0.08163265306122448,
+     "rate95": [
+      0.04522613065326633,
+      0.1265079304560012
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 199,
+     "count": 152,
+     "rate": 0.7638190954773869,
+     "rate95": [
+      0.7026856401856402,
+      0.8223725046684727
+     ]
+    },
+    "survived": 144,
+    "nextMoveAnySafe": {
+     "n": 144,
+     "count": 116,
+     "rate": 0.8055555555555556,
+     "rate95": [
+      0.7414503079338245,
+      0.8676613087095303
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 144,
+     "count": 95,
+     "rate": 0.6597222222222222,
+     "rate95": [
+      0.5789294665234516,
+      0.7372571588994946
+     ]
+    },
+    "medianNextGapToTargetMs": 322.0
+   },
+   "nearAdjacentControl": {
+    "n": 520,
+    "games": 460,
+    "lost": 144,
+    "medianGapMs": 323.5,
+    "crossesSafe": {
+     "n": 518,
+     "count": 238,
+     "rate": 0.4594594594594595,
+     "rate95": [
+      0.4169315324935121,
+      0.5062146213064644
+     ]
+    },
+    "overshootDir": {
+     "n": 514,
+     "count": 376,
+     "rate": 0.7315175097276264,
+     "rate95": [
+      0.6924565018315019,
+      0.7692345924453281
+     ]
+    },
+    "undershootDir": {
+     "n": 514,
+     "count": 55,
+     "rate": 0.10700389105058365,
+     "rate95": [
+      0.08089849815339539,
+      0.13518886679920478
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 520,
+     "count": 287,
+     "rate": 0.551923076923077,
+     "rate95": [
+      0.5105141619108011,
+      0.5944467787114845
+     ]
+    },
+    "survived": 376,
+    "nextMoveAnySafe": {
+     "n": 376,
+     "count": 230,
+     "rate": 0.6117021276595744,
+     "rate95": [
+      0.5614873244695747,
+      0.6649414888094567
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 376,
+     "count": 193,
+     "rate": 0.5132978723404256,
+     "rate95": [
+      0.4631240150321251,
+      0.5634646989436853
+     ]
+    },
+    "medianNextGapToTargetMs": 221.0
+   }
+  },
+  "beforeZeroOpening": {
+   "edgePressedSafe": {
+    "n": 7,
+    "games": 7,
+    "lost": 0,
+    "medianGapMs": 213.0,
+    "crossesSafe": {
+     "n": 7,
+     "count": 7,
+     "rate": 1.0,
+     "rate95": [
+      1.0,
+      1.0
+     ]
+    },
+    "overshootDir": {
+     "n": 7,
+     "count": 7,
+     "rate": 1.0,
+     "rate95": [
+      1.0,
+      1.0
+     ]
+    },
+    "undershootDir": {
+     "n": 7,
+     "count": 0,
+     "rate": 0.0,
+     "rate95": [
+      0.0,
+      0.0
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 7,
+     "count": 7,
+     "rate": 1.0,
+     "rate95": [
+      1.0,
+      1.0
+     ]
+    },
+    "survived": 7,
+    "nextMoveAnySafe": {
+     "n": 7,
+     "count": 4,
+     "rate": 0.5714285714285714,
+     "rate95": [
+      0.16666666666666666,
+      1.0
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 7,
+     "count": 3,
+     "rate": 0.42857142857142855,
+     "rate95": [
+      0.0,
+      0.8571428571428571
+     ]
+    },
+    "medianNextGapToTargetMs": 382.0
+   },
+   "edgePressedThere": {
+    "n": 98,
+    "games": 96,
+    "lost": 26,
+    "medianGapMs": 292.5,
+    "crossesSafe": {
+     "n": 98,
+     "count": 91,
+     "rate": 0.9285714285714286,
+     "rate95": [
+      0.871425035360679,
+      0.9785003431708991
+     ]
+    },
+    "overshootDir": {
+     "n": 96,
+     "count": 91,
+     "rate": 0.9479166666666666,
+     "rate95": [
+      0.9010714285714286,
+      0.9890168970814133
+     ]
+    },
+    "undershootDir": {
+     "n": 96,
+     "count": 2,
+     "rate": 0.020833333333333332,
+     "rate95": [
+      0.0,
+      0.05263157894736842
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 98,
+     "count": 88,
+     "rate": 0.8979591836734694,
+     "rate95": [
+      0.8366986794717888,
+      0.9523809523809523
+     ]
+    },
+    "survived": 72,
+    "nextMoveAnySafe": {
+     "n": 72,
+     "count": 61,
+     "rate": 0.8472222222222222,
+     "rate95": [
+      0.757564935064935,
+      0.9277323580034423
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 72,
+     "count": 53,
+     "rate": 0.7361111111111112,
+     "rate95": [
+      0.6328974311243485,
+      0.8428794642857143
+     ]
+    },
+    "medianNextGapToTargetMs": 253.0
+   },
+   "nearAdjacentControl": {
+    "n": 303,
+    "games": 272,
+    "lost": 79,
+    "medianGapMs": 301.0,
+    "crossesSafe": {
+     "n": 302,
+     "count": 198,
+     "rate": 0.6556291390728477,
+     "rate95": [
+      0.5974660916998379,
+      0.7118821678676545
+     ]
+    },
+    "overshootDir": {
+     "n": 302,
+     "count": 261,
+     "rate": 0.8642384105960265,
+     "rate95": [
+      0.8205035971223021,
+      0.9047664312873438
+     ]
+    },
+    "undershootDir": {
+     "n": 302,
+     "count": 12,
+     "rate": 0.039735099337748346,
+     "rate95": [
+      0.01845289855072464,
+      0.06270085368979317
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 303,
+     "count": 221,
+     "rate": 0.7293729372937293,
+     "rate95": [
+      0.6762464573795509,
+      0.778574355971897
+     ]
+    },
+    "survived": 224,
+    "nextMoveAnySafe": {
+     "n": 224,
+     "count": 185,
+     "rate": 0.8258928571428571,
+     "rate95": [
+      0.7711838880947519,
+      0.8738869304086695
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 224,
+     "count": 164,
+     "rate": 0.7321428571428571,
+     "rate95": [
+      0.6754680225434943,
+      0.7873330491616937
+     ]
+    },
+    "medianNextGapToTargetMs": 213.0
+   }
+  },
+  "afterZeroOpening": {
+   "edgePressedSafe": {
+    "n": 35,
+    "games": 35,
+    "lost": 7,
+    "medianGapMs": 352.0,
+    "crossesSafe": {
+     "n": 35,
+     "count": 35,
+     "rate": 1.0,
+     "rate95": [
+      1.0,
+      1.0
+     ]
+    },
+    "overshootDir": {
+     "n": 35,
+     "count": 31,
+     "rate": 0.8857142857142857,
+     "rate95": [
+      0.7630444646098004,
+      0.9743589743589743
+     ]
+    },
+    "undershootDir": {
+     "n": 35,
+     "count": 2,
+     "rate": 0.05714285714285714,
+     "rate95": [
+      0.0,
+      0.14823232323232316
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 35,
+     "count": 30,
+     "rate": 0.8571428571428571,
+     "rate95": [
+      0.7272727272727273,
+      0.9666666666666667
+     ]
+    },
+    "survived": 28,
+    "nextMoveAnySafe": {
+     "n": 28,
+     "count": 22,
+     "rate": 0.7857142857142857,
+     "rate95": [
+      0.6206135902636917,
+      0.9394385026737968
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 28,
+     "count": 16,
+     "rate": 0.5714285714285714,
+     "rate95": [
+      0.36666666666666664,
+      0.76
+     ]
+    },
+    "medianNextGapToTargetMs": 442.5
+   },
+   "edgePressedThere": {
+    "n": 101,
+    "games": 99,
+    "lost": 29,
+    "medianGapMs": 442.0,
+    "crossesSafe": {
+     "n": 101,
+     "count": 74,
+     "rate": 0.7326732673267327,
+     "rate95": [
+      0.6463119590873329,
+      0.8230380239229796
+     ]
+    },
+    "overshootDir": {
+     "n": 100,
+     "count": 73,
+     "rate": 0.73,
+     "rate95": [
+      0.6415043068088597,
+      0.8144605144630167
+     ]
+    },
+    "undershootDir": {
+     "n": 100,
+     "count": 14,
+     "rate": 0.14,
+     "rate95": [
+      0.07626916868442293,
+      0.21
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 101,
+     "count": 64,
+     "rate": 0.6336633663366337,
+     "rate95": [
+      0.5340909090909091,
+      0.7280723045477773
+     ]
+    },
+    "survived": 72,
+    "nextMoveAnySafe": {
+     "n": 72,
+     "count": 55,
+     "rate": 0.7638888888888888,
+     "rate95": [
+      0.6617590497737557,
+      0.8611458333333334
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 72,
+     "count": 42,
+     "rate": 0.5833333333333334,
+     "rate95": [
+      0.4687401107594937,
+      0.7015227914481645
+     ]
+    },
+    "medianNextGapToTargetMs": 357.5
+   },
+   "nearAdjacentControl": {
+    "n": 217,
+    "games": 191,
+    "lost": 65,
+    "medianGapMs": 453.0,
+    "crossesSafe": {
+     "n": 216,
+     "count": 40,
+     "rate": 0.18518518518518517,
+     "rate95": [
+      0.13740899465564183,
+      0.23925358851674638
+     ]
+    },
+    "overshootDir": {
+     "n": 212,
+     "count": 115,
+     "rate": 0.5424528301886793,
+     "rate95": [
+      0.4788531628366691,
+      0.6052661080953505
+     ]
+    },
+    "undershootDir": {
+     "n": 212,
+     "count": 43,
+     "rate": 0.2028301886792453,
+     "rate95": [
+      0.15383720930232558,
+      0.2588843817984046
+     ]
+    },
+    "beyondSafeFromPrev": {
+     "n": 217,
+     "count": 66,
+     "rate": 0.30414746543778803,
+     "rate95": [
+      0.24519230769230768,
+      0.36486486486486486
+     ]
+    },
+    "survived": 152,
+    "nextMoveAnySafe": {
+     "n": 152,
+     "count": 45,
+     "rate": 0.29605263157894735,
+     "rate95": [
+      0.22666666666666666,
+      0.3671538166474875
+     ]
+    },
+    "nextMoveTargetSafe": {
+     "n": 152,
+     "count": 29,
+     "rate": 0.19078947368421054,
+     "rate95": [
+      0.12837013843111403,
+      0.2594998356074305
+     ]
+    },
+    "medianNextGapToTargetMs": 322.0
+   }
+  }
+ }
+}
