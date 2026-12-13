@@ -59,7 +59,7 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   day, `0.09` with the preceding play day), though a state reset at breaks
   is not established; the association fades slowly within a session and
   shows from a session's first game (`0.54`); in-game waves are small
-  (`0.077` excess at the next move, none by 20 moves); slower days bring
+  (`0.077` excess at the next move, none detected at 20 moves); slower days bring
   more variable timing and detours and fewer wasted clicks; board change
   could explain every after-event contrast. Harness:
   `analysis/state_drift/internal_state.py`.

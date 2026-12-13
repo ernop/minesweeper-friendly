@@ -102,8 +102,9 @@ discovered bug or gap awaiting action.
   changes after stalls, guesses, detours, and no-op clicks) found that
   signals correlate within sessions and hardly across them
   (`reference/internal-state-2026-12-13.md`). Open: whether that holds
-  with the reference games on another board size than the target (rules
-  out per-size model error); a session-level pace term (reset at a 15-minute break, pooled over
+  with the reference games on another board size than the target (a
+  robustness check; models fitted per size can still share errors on
+  similar positions); a session-level pace term (reset at a 15-minute break, pooled over
   board sizes) for the timing, solve-time, and time-left models, scored on
   held-out error; an event control matched on the board change (a guess
   against a counting reveal that opened as many squares); and whether a

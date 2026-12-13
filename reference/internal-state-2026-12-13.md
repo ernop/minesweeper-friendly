@@ -30,12 +30,12 @@ resample whole play days.
   session's move tempo at `0.54 [0.39, 0.65]`; a game's first 10 scored
   moves track the rest of that game at `0.32 [0.25, 0.39]`.
 - **Inside a game, waves are small:** the move-to-move tempo covariance
-  above a within-game shuffle is `0.077` of the variance at the next move
-  and gone by 20 moves.
+  above a within-game shuffle is `0.077` of the variance at the next move;
+  no excess is detected at 20 moves.
 - **One main axis:** across days, slower play comes with more variable
   timing, more detours, and fewer wasted clicks (first component `67%` of
-  day-level variance). Losing is nearly uncorrelated with each signal
-  defined for losses.
+  day-level variance). Losing is nearly uncorrelated with move tempo,
+  tempo spread, surprise, top-1, and detour share.
 - **Single events:** the changes after a stall, a guess that does not end
   the game, a detour, or a wasted click could all come from the board
   changing, so they cannot be attributed to the player's state.
@@ -117,7 +117,7 @@ moves shuffled. It is a normalized covariance, not a bounded correlation:
 | Excess | 0.077 | 0.040 | 0.029 | 0.024 | 0.013 | 0.002 |
 
 The lag-1 interval is `[0.063, 0.091]` and the lag-20 one `[-0.001,
-0.006]`. Surprise shows `0.109` at lag 1 and none by 10 moves. Neighboring
+0.006]`. Surprise shows `0.109` at lag 1 and no excess detected at 10 moves. Neighboring
 moves share the board region, so part of this is board structure, not
 state.
 
@@ -135,8 +135,8 @@ state.
   correlations is shared measurement.
 - **Losing** is nearly uncorrelated within a game with move tempo, tempo
   spread, surprise, top-1, and detour share (r from `-0.05` to `0.04`;
-  flow speed and chunk length exist only for wins) and does not carry over
-  (table above).
+  flow speed and chunk length exist only for wins); no loss carryover is
+  detected (table above).
 
 ## 6. Single events
 
@@ -172,8 +172,10 @@ the player.
 - **Exploratory:** 10 signals in 3 windows, lag bands, prefixes, and 60
   event contrasts per scope, each with its own 95% interval; a few
   intervals will miss by chance.
-- **Model residuals:** every per-move signal depends on the timing and
-  next-move models; their errors enter all signals.
+- **Model residuals:** move tempo, tempo spread, surprise, top-1, and
+  flow speed depend on the timing, next-move, and board models; their
+  errors enter those signals. Detour share, chunk length, no-op share, and
+  loss come straight from the records.
 - **Untagged:** the player's own state tags are not used here.
 
 ## Hypotheses to test next
@@ -185,6 +187,8 @@ the player.
   sizes; a session-level pace term should likewise help the solve-time
   and time-left models more than a day-level one. The test is held-out
   error, as before.
-- **Event effects:** a control matched on what the event did to the board
-  (a guess against a counting reveal that opened as many squares) would
-  separate board change from state change.
+- **Event effects:** a control matched on one dimension of the board
+  change (a guess against a counting reveal that opened as many squares)
+  would narrow the board-change explanation; equal counts can still differ
+  in clues, available moves, and difficulty, so it would not separate
+  board change from state change.
