@@ -142,7 +142,9 @@ Mean absolute error of the time left (seconds), held-out wins:
 - **This result is exploratory.** The model was fixed before its first
   held-out run, but only in the gitignored STATUS.md, and the same held-out
   games had already been used to report the models above. It needs
-  confirming on games played after 2026-12-10.
+  confirming on games played after 2026-12-10: Standard wins that ended at
+  or after 2026-12-11 00:00 PST (08:00 UTC), once at least 60 are Expert
+  wins (fixed 2026-12-13, before any of those games was scored).
 - **On Intermediate and Expert it lowers the overall error by 8% and 5%.**
   Against pace only, its error is 51% / 41% / 29% lower.
 - **It helps late on every board.**
