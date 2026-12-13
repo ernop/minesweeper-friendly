@@ -119,6 +119,7 @@ class Rows:
     action_xy: np.ndarray  # (rows, 2) where the move's deciding button event happened, cell units
     press_xy: np.ndarray  # (rows, 2) where an open's or chord's left press happened, cell units; nan for a flag or no matched press
     prev_opened: np.ndarray
+    opened_zeros: np.ndarray  # empty squares the move itself opened (a reveal's or a chord's flood)
     prev_gap: np.ndarray
     rem_safe: np.ndarray
     regime: np.ndarray  # index into REGIMES
@@ -209,7 +210,8 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             action_xy=np.array([r["actionXY"] for r in rows], dtype=np.float64).reshape(n, 2),
             press_xy=np.array([r["pressXY"] if r["pressXY"] is not None else [np.nan, np.nan] for r in rows],
                               dtype=np.float64).reshape(n, 2),
-            prev_opened=prev_opened, prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
+            prev_opened=prev_opened, opened_zeros=np.array([r["openedZeros"] for r in rows], dtype=np.int32),
+            prev_gap=prev_gap, rem_safe=np.array([r["remSafe"] for r in rows]), regime=regime,
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
             c_level=cands[:, 3], c_extra=cands[:, 4], c_tech=c_tech, tech_names=tech_names,

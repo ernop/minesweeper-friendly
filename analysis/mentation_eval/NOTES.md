@@ -47,7 +47,8 @@ features per move. Results and findings:
      (where its deciding button event happened, cell units: the release of
      an open or chord, the right press of a flag), `pressXY` (where the
      left press of an open or chord happened, cell units; `null` for a flag
-     or when no press matched), and press-to-press
+     or when no press matched), `openedZeros` (empty squares the move
+     opened: a reveal's or a chord's flood), and press-to-press
      `gapMs` (`ldown`/`rdown` to `ldown`/`rdown`; the
      mind-map 2 s press-matching window).
    - reason annotations: `noopsBefore`, mind-map technique `techId`/`tier`,

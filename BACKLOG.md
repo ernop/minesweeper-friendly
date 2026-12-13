@@ -79,14 +79,17 @@ discovered bug or gap awaiting action.
   and guesses near the pattern are as fast as finds. Drags off the proven
   square (pressed on it, released on the guess: a slip or a change of
   mind) are few: 46 guesses, 7 lost games. A follow-up (section 6,
-  `pattern_misses.py`) separates pre-opening play (`523` misses, `145`
-  losses; `242` misses and `49` losses from one top-left corner sequence
-  clicking `(2,0)` ahead of proven-safe `(2,1)` at `k=4`, lifting
-  open-board `1-1` find rate to `95.1%`) and shows open-board edge guesses
-  pressed on the guess overshoot past the proven-safe square (`73.3%`
-  pre-press chord crosses it, `73.0%` overshoot vs `14.0%` undershoot,
-  `76.4%` play safe next vs `18.5%` / `29.6%` for matched adjacent
-  non-edge guesses) rather than stopping short. No day-level association of
+  `pattern_misses.py`) splits off play before the first opening (502
+  misses, 139 lost games). One opening click holds 242 misses and 49 lost
+  games: `(2,0)` at move 4 while the 1-1 had proven `(2,1)` safe (231 and
+  46 of them via the exact sequence `(0,0)->(0,1)->(0,2)->(1,2)->(2,0)`);
+  on an open board the 1-1 is found 95.1% of the time. Edge guesses
+  pressed on the guess came through the proven-safe square far more often
+  than finds released in the same spot (73.8% against 21.3% after the
+  first opening), which fits an aim at that square carried past it, not
+  stopping short; which square the player meant is untested, and playing
+  that square next is no evidence (finds in the same spot do it as
+  often). No day-level association of
   finding patterns was detected (unlike pace), nor a warm-up, fatigue, or
   tilt effect (report section 5; not proof of absence).
   Open: whether to show per-pattern find rates on the Training page and to

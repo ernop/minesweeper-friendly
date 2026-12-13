@@ -63,6 +63,35 @@ assert.deepStrictEqual(result.rows.map((r) => r.actionXY), [[4.5, 0.9], [4.5, 1.
   'where the deciding button event happened: the right press of a flag, the release of an open');
 assert.deepStrictEqual(result.rows.map((r) => r.pressXY), [null, null, [7.6, 0.5]],
   'where an open\'s left press happened (pressed one square left, released on the mine); flags have none');
+assert.deepStrictEqual(result.rows.map((r) => r.openedZeros), [0, 0, 0], 'flags and a guess on a mine open no empty square');
+
+// A chord opens an empty region: mine (0,1) plus a 3x3 block in the far
+// corner. The first reveal opens only the 1 at (1,0); with (0,1) flagged, a
+// chord on (1,0) opens (2,0), an empty square, and the flood opens every
+// other safe square: 59 empty ones (71 safe, minus 5 numbers next to (0,1)
+// and 7 next to the block).
+const chordMines = new Set([at(0, 1)].concat([6, 7, 8].flatMap((y) => [6, 7, 8].map((x) => at(x, y)))));
+const chordTrace = {
+  mode: '9x9/10@standard',
+  outcome: 'win',
+  endedAt: 2,
+  finalBoard: { cells: Array.from({ length: 81 }, (_, i) => ({ mine: chordMines.has(i) })), hitIndices: [] },
+  sampleT: [1000],
+  sampleX: [px(1.5)],
+  sampleY: [px(0.5)],
+  events: [
+    { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+    { t: 1000, kind: 'ldown', index: at(1, 0), x: px(1.5), y: px(0.5) },
+    { t: 1060, kind: 'lup', index: at(1, 0), x: px(1.5), y: px(0.5) },
+    { t: 1400, kind: 'rdown', index: at(0, 1), x: px(0.5), y: px(1.5) },
+    { t: 1800, kind: 'ldown', index: at(1, 0), x: px(1.5), y: px(0.5) },
+    { t: 1860, kind: 'lup', index: at(1, 0), x: px(1.5), y: px(0.5) },
+  ],
+};
+const chordRows = Steps.buildGame(chordTrace, Steps.BOARDS['9x9/10@standard'], deps).rows;
+assert.deepStrictEqual(chordRows.map((r) => [r.kind, r.opened, r.openedZeros]),
+  [[NextMove.KIND.flag, 0, 0], [NextMove.KIND.chord, 70, 59]], 'the chord\'s flood counts its empty squares');
+
 assert.deepStrictEqual(Steps.CURSOR_LEADS_MS, [100, 200, 400]);
 assert.deepStrictEqual(flag1.cursorLead, [
   [4.5, 1.5, 2.5, 0.5], // press-100 = 1300 sees the 1290 sample; 50 ms earlier the 1250 one

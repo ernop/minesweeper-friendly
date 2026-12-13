@@ -222,95 +222,107 @@ wide (185 games), so long-session fatigue is not ruled out.
   [model-calibration-2026-12-10.md](model-calibration-2026-12-10.md)); chords that become ready during an episode are scored by
   whether every square they open is proven safe.
 
-## 6. Pre-opening routine and edge-guess overshoot (2026-12-13)
+## 6. Play before the board opens, and the approach to edge guesses (2026-12-13)
 
-Two questions left open in section 2 — whether the `199` edge guesses
-pressed on the guessed square stopped short of the proven-safe square,
-and why `1-1` accounted for `625` misses and `162` losses — are tested in
+Two questions left open in section 2, whether the `199` edge guesses
+pressed on the guessed square stopped short of the proven-safe square and
+why `1-1` accounted for `625` misses and `162` losses, are tested in
 `analysis/mentation_eval/pattern_misses.py` (snapshot
 `analysis/mentation_eval/pattern-misses-2026-12-13.json`, same `18,937`
 decided episodes, `1,350` misses, `451` losses; `test_pattern_misses.py`
 checks the geometry helper).
 
-### Pre-opening corner routine accounts for 39% of all misses
+### Play before the first opening holds 37% of all misses
 
-A single reveal opens more than one square if and only if it opens a zero
-flood. Splitting episodes by whether any reveal before the deciding move
-had opened a zero flood separates pre-opening corner play from open-board
-play:
+An episode is *before the first opening* when no move of the game so far
+(the first reveal, a later reveal, or a chord) has opened an empty square,
+so the board is still a few numbered squares.
 
 | Phase | Decided (games) | Found (all stuck) | 1-1 alone found | Misses (1-1 alone) | Lost games (1-1 alone) |
 | --- | --- | --- | --- | --- | --- |
-| before first zero opening | 4,803 (1,309) | 89.1% [88.2, 90.0] | 88.2% [87.3, 89.2] | 523 (399) | 145 (102) |
-| after first zero opening | 14,134 (2,895) | 94.1% [93.6, 94.6] | 95.1% [94.4, 95.8] | 827 (226) | 306 (60) |
+| before first opening | 4,393 (1,266) | 88.6% [87.7, 89.5] | 87.9% [87.0, 88.9] | 502 (393) | 139 (99) |
+| after first opening | 14,544 (2,962) | 94.2% [93.7, 94.6] | 95.1% [94.4, 95.8] | 848 (232) | 312 (63) |
 
-- **One top-left opening move drives 18% of all misses.** At move `k = 4`,
-  clicking `(2, 0)` accounts for `242` misses (`231` via the exact opening
-  sequence `(0,0) -> (0,1) -> (0,2) -> (1,2) -> (2,0)`), all before a zero
-  opening and all `1-1` alone, costing `49` lost games (median gap
-  `293 ms`). After `(0,0)=1, (0,1)=1` opens `(0,2)=1, (1,2)=1`, that `1-1`
-  proves `(2,1)` (and `(2,2)`, `(2,3)`) safe, not `(2,0)`. On the `193`
-  games where `(2,0)` survived, `93.3% [89.6, 96.7]` (`180/193`) clicked
-  `(2,1)` on the very next move (median `212 ms` later) and `98.4%
-  [96.5, 100.0]` (`190/193`) played a proven-safe square next — matching a
-  fixed corner sweep that clicks `(2,0)` ahead of `(2,1)` rather than a
-  failure to see the `1-1`.
-- **On an open board, `1-1` is 95.1% found.** Nearly two-thirds of all
-  `1-1` misses (`399/625`) and `1-1` losses (`102/162`) occur before the
-  first zero opening. After a zero opening, `1-1` rises to `95.1%
-  [94.4, 95.8]` (`60` losses), `1-2` is `90.0% [85.1, 94.3]` (`229`
-  episodes, `8` losses), `1-2-1` edge is `86.0% [79.5, 91.6]` (`121`
-  episodes, `1` loss; `96.7%` before zero opening), `multi-clue` is `81.9%
-  [77.9, 85.2]` (`779` episodes, `53` losses), and `mine count` is `75.1%
-  [69.1, 80.8]` (`173` episodes, `17` losses).
+- **One opening click accounts for 18% of all misses.** At move `k = 4`,
+  `242` guesses clicked `(2, 0)` (column, row from the top-left), all
+  before the first opening and all with `1-1` the only pattern on offer;
+  they lost `49` games (median gap `293 ms`). `231` of them followed the
+  exact sequence `(0,0) -> (0,1) -> (0,2) -> (1,2) -> (2,0)` and lost `46`
+  games. In all `242` positions the `1-1` had proven `(2,1)` safe and
+  nothing proved `(2,0)`. On the `193` games where `(2,0)` was safe,
+  `93.3% [89.4, 96.4]` (`180/193`) clicked `(2,1)` on the very next move
+  (median `212 ms` later) and `98.4% [96.5, 100.0]` (`190/193`) played a
+  proven-safe square next. This fits a fixed corner sweep that clicks
+  `(2,0)` ahead of `(2,1)`; whether the player had also read the `1-1`
+  before that click is not something the moves can show.
+- **On an open board, 1-1 is found 95.1% of the time.** `393` of the `625`
+  `1-1` misses and `99` of its `162` lost games came before the first
+  opening. After it, found rates when each pattern was the only one on
+  offer: `1-1` `95.1% [94.4, 95.8]` (`63` lost games), `1-2` `89.7% [85.0,
+  93.5]` (`233` episodes, `8` lost), `1-2-1` edge `86.1% [79.7, 92.0]`
+  (`122` episodes, `1` lost; `96.7%` of `90` before the first opening),
+  overlap chain `81.9% [70.8, 91.7]` (`72`, `5` lost), `multi-clue`
+  `81.8% [78.2, 85.1]` (`792`, `53` lost), and `mine count` `75.4% [69.4,
+  81.4]` (`175`, `17` lost).
 
-### Edge guesses overshoot past the proven-safe square rather than stopping short
+### Edge guesses: the pointer came through the proven-safe square
 
-Comparing edge guesses (`pressedSafe` drags and `pressedThere` releases
-within `0.25` cells of a proven-safe neighbor `S`) against a geometrically
-matched control — non-edge `near` guesses that are also Chebyshev-adjacent
-(`d = 1`) to a pattern-proven safe square — using the straight chord from
-`cursor(press - 100 ms)` to `pressXY` and the very next move on survived
-guesses:
+Edge guesses (`pressedSafe` drags, and `pressedThere` guesses, released
+within `0.25` cells of a proven-safe neighbor `S`) are measured on the
+straight chord from `cursor(press - 100 ms)` to the press, and on the very
+next move after a guess that did not end the game. Edge guesses are
+selected by where they were released, so the reference matched on position
+is pattern finds pressed and released on the found square with the release
+in the same `0.25`-cell band beside another proven-safe square. Non-edge
+`near` guesses next to a proven-safe square (`d = 1`) are matched on
+adjacency only: they were released outside the band.
 
-| After first zero opening | Guesses (lost) | Chord crosses `S` | Overshoot dir (`cos < -0.3`) | Undershoot dir (`cos > +0.3`) | Next move plays safe (exact `S`) |
+After the first opening:
+
+| Group | Moves (lost) | Chord crosses `S` | Moving away from `S` (`cos < -0.3`) | Moving toward `S` (`cos > +0.3`) | Next move plays safe (exact `S`) |
 | --- | --- | --- | --- | --- | --- |
-| edge, pressed on safe (drag) | 35 (7) | 100.0% | 88.6% [76.3, 97.4] | 5.7% [0.0, 14.8] | 78.6% (57.1%, n=28) |
-| edge, pressed on guess | 101 (29) | 73.3% [64.6, 82.3] | 73.0% [64.2, 81.4] | 14.0% [7.6, 21.0] | 76.4% (58.3%, n=72) |
-| near, adjacent (`d=1`, control) | 217 (65) | 18.5% [13.7, 23.9] | 54.2% [47.9, 60.5] | 20.3% [15.4, 25.9] | 29.6% (19.1%, n=152) |
+| edge, pressed on safe (drag) | 35 (7) | 100.0% | 88.6% [76.9, 97.4] | 5.7% [0.0, 15.0] | 78.6% (57.1%, n=28) |
+| edge, pressed on guess | 103 (30) | 73.8% [65.4, 82.0] | 73.5% [65.1, 82.1] | 13.7% [7.8, 20.9] | 75.3% (57.5%, n=73) |
+| finds, same band (position-matched) | 997 (0) | 21.3% [18.7, 23.8] | 29.2% [26.3, 31.9] | 38.9% [35.8, 42.2] | 79.7% (56.5%, n=997) |
+| near, `d=1` (adjacency only) | 221 (66) | 18.3% [13.5, 23.4] | 54.9% [48.4, 61.6] | 20.0% [14.5, 25.1] | 31.0% (19.4%, n=155) |
 
-- **Overshoot, not stopping short.** On open-board `edge` guesses pressed
-  on the guessed square (`n = 101`), `73.3% [64.6, 82.3]` have their
-  100 ms pre-press chord intersecting the proven-safe neighbor `S` (four
-  times the `18.5% [13.7, 23.9]` rate of adjacent non-edge guesses), and
-  `73.0%` approach away from `S` into the guess versus `14.0% [7.6, 21.0]`
-  approaching toward `S`. When the guess survives (`n = 72`), `76.4%
-  [66.2, 86.1]` immediately play a proven-safe square next (`58.3%
-  [46.9, 70.2]` on that exact neighbor `S`, median `358 ms` later) versus
-  `29.6% [22.7, 36.7]` (`19.1%` on `S`) for adjacent non-edge guesses.
-  Pre-opening `edge` guesses (`n = 98` `pressedThere`, `26` losses) show
-  the same overshoot geometry even more strongly (`92.9%` cross `S`,
-  `94.8%` overshoot vs `2.1%` undershoot, `84.7%` play safe next).
+- **The approach differs from finds released in the same spot.** Edge
+  guesses pressed on the guess came through `S` `73.8% [65.4, 82.0]` of
+  the time, finds released in the same band `21.3% [18.7, 23.8]`; `73.5%`
+  of the guesses were moving away from `S` against `29.2%` of the finds.
+  Before the first opening the gap is wider (`92.7%` of `96` guesses
+  against `12.3%` of `512` finds). So the release position alone does not
+  produce the crossing: the pointer passed over `S` on its way to the
+  press. Few guesses fit stopping short (`13.7%` were moving toward `S`).
+  An aim at `S` carried past it would leave this trace; so would a press
+  aimed at the guessed square from `S`'s side, so the trace does not show
+  which square the player meant.
+- **Playing `S` next is no evidence of intent.** After a surviving edge
+  guess, `57.5%` played `S` next, the same rate as finds in the same band
+  playing their neighboring proven-safe square (`56.5% [53.1, 59.5]`).
+  The `19.4%` of adjacency-only `near` guesses is not a fair reference.
 - **Limit:** `crossesSafe` tests the straight chord between two samples
-  100 ms apart rather than the full curved path, and kinematics plus
-  next-move return are behavioral evidence rather than direct observation
-  of intent.
+  `100 ms` apart, not the full curved path.
 
 ## Hypotheses to test next
 
-- **Drop `(2,0)` before `(2,1)` in the top-left opening:** breaking that
-  one habit (`(0,0)->(0,1)->(0,2)->(1,2)->(2,0)`) removes `242` misses and
-  `49` lost games without changing mid-game speed.
-- **Cut open-board overshoot past proven-safe squares:** the `101`
-  open-board `edge` guesses pressed on the guessed square (`29` losses)
-  and `35` open-board drags (`7` losses) mostly carry past the safe square
-  rather than stopping short; braking earlier into fast local reveals is
-  the direct motor target.
-- **Focus pattern drills on open-board misses:** once pre-opening corner
-  misses are set aside, open-board `multi-clue` (`53` losses, `81.9%`
-  found) and `mine count` (`17` losses, `75.1%` found) sit beside open-board
-  `1-1` (`60` losses, `95.1%` found) as the main remaining sources of
-  pattern-miss losses.
+- **The top-left opening habit:** if the player clicked `(2,1)` before
+  `(2,0)` in that corner sequence, the `242` guesses on `(2,0)` at move 4
+  would become finds. Whether that saves games (a game that survives the
+  click can still be lost later) or slows the opening is untested; measure
+  the `(2,0)` miss rate, wins, and opening time on games after the change.
+- **Open-board edge guesses:** if they are aims at `S` carried past it,
+  slowing the final approach of fast local moves should cut them (`103`
+  guesses pressed on the guessed square with `30` lost games, plus `35`
+  drags with `7`). The test is whether edge guesses and the games they
+  lose fall without slower finds.
+- **Drills on open-board misses:** with play before the first opening set
+  aside, open-board `multi-clue` (`53` lost games, `81.8%` found) and
+  `mine count` (`17`, `75.4%`) sit beside open-board `1-1` (`63`, `95.1%`)
+  as the largest sources of games lost to missed patterns. If those misses
+  are misreads, drilling the player's own missed positions
+  (`problems.html` takes real-game positions) should raise their find
+  rates; measure find rate, wins, and speed.
 - **Mentation model:** the pattern class (not only the proof tier) belongs
   in the press-to-press timing model; small held-out gain on Intermediate
   and Expert.

@@ -15,13 +15,15 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   or tilt effect; per-pattern time factors against same-action counting
   moves; no overall learning detected over 11 weeks; naming the pattern
   trims held-out timing error slightly. A 2026-12-13 follow-up
-  (`analysis/mentation_eval/pattern_misses.py`) separates pre-opening play
-  (`523` misses, `145` losses; `242` misses and `49` losses from one
-  top-left opening click `(2,0)` ahead of safe `(2,1)` at `k=4`, raising
-  open-board `1-1` find rate to `95.1%`) and shows open-board edge guesses
-  pressed on the guess overshoot past the safe square (`73.3%` pre-press
-  chord crosses it, `76.4%` play safe next vs `18.5%` / `29.6%` for
-  matched adjacent non-edge guesses) rather than stopping short. Scripts:
+  (`analysis/mentation_eval/pattern_misses.py`) splits off play before
+  the first opening (`502` misses, `139` lost games), of which one click,
+  `(2,0)` at move 4 while the 1-1 had proven `(2,1)` safe, holds `242`
+  misses and `49` lost games (`231` and `46` via one exact top-left
+  sequence); on an open board the 1-1 is found `95.1%` of the time. Edge
+  guesses pressed on the guess came through the proven-safe square
+  (`73.8%`) far more often than finds released in the same spot (`21.3%`),
+  which fits an aim carried past it, not stopping short; intent is
+  untested. Scripts:
   `analysis/mentation_eval/patterns.py`, `pattern_misses.py`.
 - `reference/replay-compare-2026-12-12/` — the live game and the replay
   captured at the same moments of one game: the replay's counters show the
