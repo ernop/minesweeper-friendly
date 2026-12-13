@@ -271,9 +271,9 @@ Edge guesses (`pressedSafe` drags, and `pressedThere` guesses, released
 within `0.25` cells of a proven-safe neighbor `S`) are measured on the
 straight chord from `cursor(press - 100 ms)` to the press, and on the very
 next move after a guess that did not end the game. Edge guesses are
-selected by where they were released, so the reference matched on position
-is pattern finds pressed and released on the found square with the release
-in the same `0.25`-cell band beside another proven-safe square. The band
+selected by where they were released, so the reference is selected by the
+same release band: pattern finds pressed and released on the found square
+with the release in the `0.25`-cell band beside another proven-safe square. The band
 does not balance where in it the release fell, or whether `S` is a side
 or a diagonal neighbor. Non-edge
 `near` guesses next to a proven-safe square (`d = 1`) are matched on
