@@ -143,6 +143,16 @@ def test_carryover_uses_games_finished_before_start() -> None:
     assert ist.dr.MIN_EARLIER_TODAY == 3
     pairs = ist.dr.carryover_pairs(days, ended, started, y)
     assert pairs == [("b", 5.0, 2.5, 0.0)], pairs
+    # A day-a board left open until 40 s, past the day-b game starting at
+    # 25 s: day b's mean for it holds only the three day-a games ended by
+    # then (0, 0, 0); a day-b game starting at 50 s also sees it (value 8).
+    days2 = np.array(["a"] * 4 + ["b"] * 5)
+    ended2 = np.array([1, 2, 3, 40, 10, 11, 12, 30, 60])
+    started2 = np.array([0, 1, 2, 0, 5, 6, 7, 25, 50])
+    y2 = np.array([0.0, 0.0, 0.0, 8.0, 1.0, 2.0, 3.0, 4.0, 5.0])
+    order = np.argsort(ended2, kind="stable")
+    pairs2 = ist.dr.carryover_pairs(days2[order], ended2[order], started2[order], y2[order])
+    assert pairs2 == [("b", 4.0, 2.0, 0.0), ("b", 5.0, 2.5, 2.0)], pairs2
 
 
 def test_today_form_uses_wins_finished_before_start() -> None:
@@ -152,6 +162,11 @@ def test_today_form_uses_wins_finished_before_start() -> None:
     flow = np.array([0.0, 1.0, 3.0, 9.0])
     form = ist.dr.today_form(boards, ["d1", "d2", "d2", "d2"], flow)
     assert np.allclose(form, [[0, 0], [0, 0], [0, 0], [2.0, 1.0]]), form
+    # A d1 board left open finishes at 150 s, between d2's wins: it is not
+    # part of d2's form for the win starting at 250 s.
+    boards2 = [{"endedAt": e, "timeMs": t, "bv3": 1} for e, t in ((10, 10), (100, 10), (150, 145), (300, 50))]
+    form2 = ist.dr.today_form(boards2, ["d1", "d2", "d1", "d2"], np.array([0.0, 1.0, 50.0, 9.0]))
+    assert np.allclose(form2[3], [1.0, 1.0]), form2
 
 
 def test_recent_form_uses_wins_finished_before_start() -> None:

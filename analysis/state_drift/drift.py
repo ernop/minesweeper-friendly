@@ -397,25 +397,33 @@ def pattern_days(games: list[dict], rng: np.random.Generator) -> dict:
 def carryover_pairs(days: np.ndarray, ended: np.ndarray, started: np.ndarray,
                     y: np.ndarray) -> list[tuple[str, float, float, float]]:
     """(day, y, mean of the same day's games finished before this game
-    started, previous play day's mean) for games in finish order with at
-    least MIN_EARLIER_TODAY such games and a previous play day holding at
-    least MIN_EARLIER_TODAY games. A game overlapping this one (another tab)
-    is left out of its earlier-today mean."""
-    uniq = list(dict.fromkeys(days))
-    day_mean = {d: y[days == d].mean() for d in uniq}
-    day_count = {d: int((days == d).sum()) for d in uniq}
+    started, mean of the previous play day's games finished before it
+    started) for games in finish order where each mean has at least
+    MIN_EARLIER_TODAY games. The previous play day is the latest earlier
+    day holding at least MIN_EARLIER_TODAY games. A game still open when
+    this one started (another tab, or a board left open overnight) is left
+    out of both means."""
+    by_day: dict[str, list[tuple[int, float]]] = {}
+    for d, e, v in zip(days, ended, y):
+        by_day.setdefault(str(d), []).append((int(e), float(v)))
+    # Days come from start times, so a board left open overnight finishes
+    # among the next day's games: track days by label, not by run.
+    prev_of: dict[str, str | None] = {}
+    last = None
+    for d in sorted(by_day):
+        prev_of[d] = last
+        if len(by_day[d]) >= MIN_EARLIER_TODAY:
+            last = d
     pairs = []
-    seen_today: list[tuple[int, float]] = []
-    current, prev_day = None, None
+    seen: dict[str, list[tuple[int, float]]] = {}
     for d, e, s, v in zip(days, ended, started, y):
-        if d != current:
-            if current is not None and day_count[current] >= MIN_EARLIER_TODAY:
-                prev_day = current
-            current, seen_today = d, []
-        known = [u for f, u in seen_today if f <= s]
-        if len(known) >= MIN_EARLIER_TODAY and prev_day is not None:
-            pairs.append((d, float(v), float(np.mean(known)), day_mean[prev_day]))
-        seen_today.append((int(e), float(v)))
+        d = str(d)
+        known = [u for f, u in seen.get(d, []) if f <= s]
+        prev_day = prev_of[d]
+        known_prev = [u for f, u in by_day[prev_day] if f <= s] if prev_day is not None else []
+        if len(known) >= MIN_EARLIER_TODAY and len(known_prev) >= MIN_EARLIER_TODAY:
+            pairs.append((d, float(v), float(np.mean(known)), float(np.mean(known_prev))))
+        seen.setdefault(d, []).append((int(e), float(v)))
     return pairs
 
 
@@ -460,7 +468,8 @@ def today_form(boards: list[dict], days: list[str], flow_log: np.ndarray) -> np.
     FORM_WINDOW wins before the day's first win, 1 if there is such a
     deviation]; [0, 0] with no such same-day win or no earlier win. Wins
     finished by a start form a prefix of the finish order, so an overlapping
-    win (another tab) is left out."""
+    win (another tab) is left out; a win of another day finishing inside
+    that range (a board left open overnight) is left out too."""
     per_bv = flow_log - np.log([b["bv3"] for b in boards])
     ended = np.array([b["endedAt"] for b in boards], dtype=np.int64)
     if np.any(np.diff(ended) < 0):
@@ -470,9 +479,10 @@ def today_form(boards: list[dict], days: list[str], flow_log: np.ndarray) -> np.
     day_first = {}
     for i, d in enumerate(days):
         first = day_first.setdefault(d, i)
-        if first < known[i] and first > 0:
+        today = [j for j in range(first, known[i]) if days[j] == d]
+        if today and first > 0:
             base = per_bv[max(0, first - st.FORM_WINDOW):first]
-            out[i] = (per_bv[first:known[i]].mean() - base.mean(), 1.0)
+            out[i] = (per_bv[today].mean() - base.mean(), 1.0)
     return out
 
 
