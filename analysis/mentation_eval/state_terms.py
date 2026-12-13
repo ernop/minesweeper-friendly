@@ -59,11 +59,11 @@ def row_state(rows: ev.Rows, records: dict[int, dict], sessions: dict) -> dict[s
         start = drift.local_start(r)
         hour = start.hour if start.hour >= drift.DAY_START_HOUR else start.hour + 24
         s = sessions[(rows.key, int(g))]
-        facts[int(g)] = (drift.band(hour, drift.HOUR_BANDS), s["minutesIn"], s["session"])
+        facts[int(g)] = (drift.band(hour, drift.HOUR_BANDS), s["minutesIn"], s["session"], r["endedAt"] - r["timeMs"])
     has_tz = np.array([int(g) in facts for g in rows.game])
     pick = lambda i, default: np.array([facts[int(g)][i] if int(g) in facts else default for g in rows.game])  # noqa: E731
     return {"has_tz": has_tz, "progress": 1 - rows.rem_safe / drift.SAFE_SQUARES[rows.key],
-            "hourBand": pick(0, ""), "minutesIn": pick(1, np.nan), "session": pick(2, -1)}
+            "hourBand": pick(0, ""), "minutesIn": pick(1, np.nan), "session": pick(2, -1), "start": pick(3, -1)}
 
 
 def game_so_far(resid: np.ndarray, game: np.ndarray, shrink: int) -> np.ndarray:
@@ -80,17 +80,25 @@ def game_so_far(resid: np.ndarray, game: np.ndarray, shrink: int) -> np.ndarray:
     return out
 
 
-def session_so_far(resid: np.ndarray, session: np.ndarray, game: np.ndarray, shrink: int) -> np.ndarray:
-    """Shrunk mean of finite ``resid`` over the session's earlier games (rows in play order)."""
+def session_so_far(resid: np.ndarray, session: np.ndarray, game: np.ndarray, start: np.ndarray,
+                   shrink: int) -> np.ndarray:
+    """Shrunk mean of finite ``resid`` over the session's games that finished
+    before this game started (rows in finish order; a game's id is its end
+    time). A game overlapping this one (another tab) is left out."""
     out = np.zeros(len(resid))
-    total = count = 0.0  # earlier games of this session
-    game_total = game_count = 0.0  # the current game, added once it ends
+    done: list[tuple[int, float, float]] = []  # (endedAt, total, count) of the session's earlier games
+    total = count = game_total = game_count = 0.0
     for i in range(len(resid)):
-        if i == 0 or session[i] != session[i - 1]:
-            total = count = game_total = game_count = 0.0
-        elif game[i] != game[i - 1]:
-            total, count = total + game_total, count + game_count
+        new_session = i == 0 or session[i] != session[i - 1]
+        if new_session:
+            done = []
             game_total = game_count = 0.0
+        elif game[i] != game[i - 1]:
+            done.append((int(game[i - 1]), game_total, game_count))
+            game_total = game_count = 0.0
+        if new_session or game[i] != game[i - 1]:
+            total = sum(t for e, t, _ in done if e <= start[i])
+            count = sum(c for e, _, c in done if e <= start[i])
         out[i] = total / (count + shrink)
         if np.isfinite(resid[i]):
             game_total += resid[i]
@@ -122,7 +130,7 @@ def timing_terms(rows: ev.Rows, state: dict, test: np.ndarray, rng: np.random.Ge
         "clock": np.stack([state["hourBand"] == h for h in hour_levels]
                           + [state["minutesIn"] < WARM_UP_MINUTES, np.log1p(np.nan_to_num(state["minutesIn"]))], axis=1),
         "game so far": game_so_far(resid, rows.game, GAME_SHRINK)[:, None],
-        "session so far": session_so_far(resid, state["session"], rows.game, SESSION_SHRINK)[:, None],
+        "session so far": session_so_far(resid, state["session"], rows.game, state["start"], SESSION_SHRINK)[:, None],
     }
     variants = {"base": []} | {f"+{n}": [n] for n in extra} | {"all": list(extra)}
     out, preds = {}, {}

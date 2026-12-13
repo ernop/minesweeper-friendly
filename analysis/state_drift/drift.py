@@ -121,8 +121,10 @@ def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dic
     A session is a run of play intervals with at most SESSION_BREAK_MS idle
     between them: every finished game of any mode, and every board put into
     play (play spans, abandoned ones included; recorded since 2026-10-12).
-    Games into the session and the previous result count finished games, in
-    the order they finished."""
+    ``index`` orders the session's finished games by finish time. With two
+    tabs, games can overlap, so the facts known when a game starts count only
+    games that finished by then: ``finishedBefore`` and ``previous`` (the
+    result of the last of them)."""
     intervals = [(r["endedAt"] - r["timeMs"], r["endedAt"], (mode, r["endedAt"], r["outcome"]))
                  for mode, recs in history.items() for r in recs]
     intervals += [(sp["startedAt"], sp["lastSeenAt"] if sp["endedAt"] is None else sp["endedAt"], None)
@@ -133,14 +135,16 @@ def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dic
     def close(group):
         start = group[0][0]
         length_min = (max(iv[1] for iv in group) - start) / 60000
-        # Finish order: overlapping games (two tabs) make start order disagree
-        # with which result the player had already seen.
         games = sorted((iv for iv in group if iv[2] is not None), key=lambda iv: (iv[1], iv[2][0]))
         for i, (game_start, _, (mode, ended, _)) in enumerate(games):
+            # Games sort by finish, so those finished by this start are a prefix.
+            done = 0
+            while done < i and games[done][1] <= game_start:
+                done += 1
             out[(mode, ended)] = {
-                "session": start, "index": i, "minutesIn": (game_start - start) / 60000,
-                "sessionMinutes": length_min, "previous": PREVIOUS[2] if i == 0 else
-                (PREVIOUS[1] if games[i - 1][2][2] == "loss" else PREVIOUS[0])}
+                "session": start, "index": i, "finishedBefore": done, "minutesIn": (game_start - start) / 60000,
+                "sessionMinutes": length_min, "previous": PREVIOUS[2] if done == 0 else
+                (PREVIOUS[1] if games[done - 1][2][2] == "loss" else PREVIOUS[0])}
 
     last_end = None
     for iv in intervals:
@@ -255,7 +259,7 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
             g = {
                 "key": key, "endedAt": r["endedAt"], "states": r["states"],
                 "day": (start - timedelta(hours=DAY_START_HOUR)).date().isoformat(),
-                "hourBand": band(day_hour, HOUR_BANDS), "session": s["session"], "sessionIndex": s["index"],
+                "hourBand": band(day_hour, HOUR_BANDS), "session": s["session"], "finishedBefore": s["finishedBefore"],
                 "minutesIn": s["minutesIn"], "minuteBand": band(s["minutesIn"], MINUTE_BANDS),
                 "sessionBand": band(s["sessionMinutes"], SESSION_BANDS), "previous": s["previous"],
                 "y": {"loss": float(r["outcome"] == "loss")},
@@ -515,7 +519,7 @@ def held_out_state(data_dir: pathlib.Path, games: list[dict], rng: np.random.Gen
         # practice trend is not a state.
         keep = [i for i, n in enumerate(state_names)
                 if n.startswith(("hourBand=", "minuteBand=", "previous="))]
-        x_state = np.hstack([x_state[:, keep], np.log1p(np.array([[g["minutesIn"], g["sessionIndex"]] for g in sub]))])
+        x_state = np.hstack([x_state[:, keep], np.log1p(np.array([[g["minutesIn"], g["finishedBefore"]] for g in sub]))])
         solve_ms = np.array([b["timeMs"] for b in boards], dtype=np.float64)
         stall_ms = np.array([sum(v for v in b["longPressGapsMs"] if v > st.STALL_GAP_MS) for b in boards])
         flow_log = np.log(solve_ms - stall_ms)

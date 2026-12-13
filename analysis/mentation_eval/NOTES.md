@@ -128,6 +128,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python patterns.py data data/patterns.json         # ~1 min; which patterns the player finds, misses, and how fast
 .venv/bin/python pattern_misses.py data pattern-misses-2026-12-13.json  # ~20 s; pre-opening routine vs open-board edge overshoots
 .venv/bin/python test_pattern_misses.py   # <1 s; geometry and bootstrap helper unit checks
+.venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game

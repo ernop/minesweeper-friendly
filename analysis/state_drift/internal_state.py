@@ -10,8 +10,9 @@ state, using only behavioral trace data (no self-reported state tags):
    earlier sessions on the same play day (separated by >15 min idle break),
    and the previous play day, plus within-session lag decay (lags 1..20).
    Same-session windows and lag decay are also split by whether the earlier
-   game is on the target's board size (per-size model error cannot carry
-   across sizes; the session's setting can).
+   game is on the target's board size (a robustness check: it does not
+   exclude model error the per-size models share, and the session's setting
+   carries across sizes).
 2. ``structure``: same-game and day-mean correlation matrices, PCA on core
    replay signals, and cross-measure carryover (earlier today's measure X
    predicting this game's measure Y, which has no mechanical same-game
@@ -553,8 +554,8 @@ def compute_timescales(games: list[dict], rng: np.random.Generator, size_rng: np
                 matched_break.append(break_mean)
                 matched_prev.append(p_mean)
 
-            # The same session split by board size: per-size model error
-            # cannot carry across sizes, though the session's setting can.
+            # The same session split by board size: a robustness check that
+            # does not exclude model error the per-size models share.
             split = {"same": [(pi, v) for pi, v, k in prev_in_sess if k == g["key"]],
                      "other": [(pi, v) for pi, v, k in prev_in_sess if k != g["key"]]}
             for rel, items in split.items():

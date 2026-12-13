@@ -8,6 +8,15 @@ the session-versus-day follow-up from `internal_state.py`:
 [reference/internal-state-2026-12-13.md](../../reference/internal-state-2026-12-13.md)
 (snapshot `internal-state-2026-12-13.json`).
 
+The previous result and games into the session count only games finished
+before a game starts (two overlapping tabs once let a later-finishing game
+count). The dated snapshots `results-2026-12-10.json` and
+`results-2026-12-12.json` predate that fix; rerunning `drift.py` on the
+2026-12-12 data moves one game from "previous lost" to "first of session",
+held-out errors by at most 2.5 ms, and the pattern-found "after a win"
+interval in `reference/pattern-knowledge-2026-12-12.md` from
+`[-2.4, +2.6]` to `[-2.4, +2.5]`.
+
 ## Pipeline
 
 It reads the git-ignored data folder of

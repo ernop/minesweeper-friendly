@@ -117,14 +117,19 @@ def test_size_split_separates_sizes() -> None:
 
 
 def test_session_index_follows_finish_order() -> None:
-    # Game A runs 0-100 s, game B (another tab) 10-50 s: B finished first,
-    # so B is game 0 of the session and A's previous result is B's loss.
-    history = {"9x9/10@standard": [{"endedAt": 100_000, "timeMs": 100_000, "outcome": "win"},
-                                   {"endedAt": 50_000, "timeMs": 40_000, "outcome": "loss"}]}
+    # Game A runs 0-100 s, game B (another tab) 10-50 s, game C 120-150 s.
+    # B finished first, so it is game 0; A started before B finished, so at
+    # A's start no result was known; C starts after both.
+    mode = "9x9/10@standard"
+    history = {mode: [{"endedAt": 100_000, "timeMs": 100_000, "outcome": "win"},
+                      {"endedAt": 50_000, "timeMs": 40_000, "outcome": "loss"},
+                      {"endedAt": 150_000, "timeMs": 30_000, "outcome": "win"}]}
     table = ist.dr.session_table(history, [])
-    a, b = table[("9x9/10@standard", 100_000)], table[("9x9/10@standard", 50_000)]
-    assert (b["index"], a["index"]) == (0, 1), (a, b)
-    assert a["previous"] == ist.dr.PREVIOUS[1], a
+    a, b, c = (table[(mode, e)] for e in (100_000, 50_000, 150_000))
+    assert (b["index"], a["index"], c["index"]) == (0, 1, 2), (a, b, c)
+    assert (b["finishedBefore"], a["finishedBefore"], c["finishedBefore"]) == (0, 0, 2), (a, b, c)
+    assert a["previous"] == ist.dr.PREVIOUS[2] and b["previous"] == ist.dr.PREVIOUS[2], (a, b)
+    assert c["previous"] == ist.dr.PREVIOUS[0], c
     assert b["minutesIn"] > 0 and a["minutesIn"] == 0, (a, b)
 
 

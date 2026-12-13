@@ -81,8 +81,10 @@ windows (each needs at least 3 earlier games in that window):
 The per-move models are fitted per board size, so no single model's
 error links two sizes directly; errors the size models share (from
 features they all lack, or similar positions clustered in a session) can.
-Same-session earlier games split by board size, on the 2,307 target games
-(31 play days) with at least 3 of each:
+Same-session earlier games split by board size, on target games with at
+least 3 of each (2,307 games on 31 play days for move tempo, tempo spread,
+and detour share; 2,138 for surprise, 2,173 for top-1; 824 wins on 24 days
+for chunk length):
 
 | Signal | Same size | Other size | Difference |
 | --- | --- | --- | --- |
