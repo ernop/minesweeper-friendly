@@ -145,6 +145,11 @@ Mean absolute error of the time left (seconds), held-out wins:
   confirming on games played after 2026-12-10: Standard wins that ended at
   or after 2026-12-11 00:00 PST (08:00 UTC), once at least 60 are Expert
   wins (fixed 2026-12-13, before any of those games was scored).
+  Amended 2026-12-13, also before any was scored: recent form counts only
+  wins finished before the game started, since one Expert win stayed open
+  while 10 other games finished in another tab. On the 2026-12-12 data
+  this moves Expert mean errors by at most 15 ms and interval ends by at
+  most 47 ms; the numbers in this report predate it.
 - **On Intermediate and Expert it lowers the overall error by 8% and 5%.**
   Against pace only, its error is 51% / 41% / 29% lower.
 - **It helps late on every board.**

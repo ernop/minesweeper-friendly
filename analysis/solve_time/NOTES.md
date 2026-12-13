@@ -4,6 +4,12 @@ Held-out prediction of a won Standard game's solve time from its finished
 board and first click, with error bars. Results and findings:
 [reference/solve-time-prediction-2026-12-10.md](../../reference/solve-time-prediction-2026-12-10.md).
 
+Recent form counts only wins finished before the game started: one Expert
+win stayed open while 10 other Expert games finished in another tab. The
+dated snapshots `results-2026-12-10.json` and `time-left-2026-12-10.json`
+predate that fix; on the 2026-12-12 data it changes only Expert results,
+time-left mean errors by at most 15 ms and interval ends by at most 47 ms.
+
 ## Pipeline
 
 It reuses the extraction and Python venv of

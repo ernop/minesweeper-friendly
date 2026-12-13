@@ -111,14 +111,15 @@ def board_features(b: dict) -> list[tuple[str, str, float]]:
     return out
 
 
-def recent_form(ended: np.ndarray, history_wins: list[dict]) -> tuple[np.ndarray, np.ndarray]:
-    """Median log ms per 3BV over the previous FORM_WINDOW wins, and log(1+prior wins)."""
+def recent_form(started: np.ndarray, history_wins: list[dict]) -> tuple[np.ndarray, np.ndarray]:
+    """Median log ms per 3BV over the last FORM_WINDOW wins finished by each
+    game's start, and log(1+those wins). Games on one board size can
+    overlap (a board left open in another tab), so a win that finished
+    during the game is not yet known at its start."""
     wins = sorted((r for r in history_wins if r["bv3"] > 0), key=lambda r: r["endedAt"])
     w_end = np.array([r["endedAt"] for r in wins])
     w_rate = np.array([np.log(r["timeMs"] / r["bv3"]) for r in wins])
-    # A game's endedAt orders it; every earlier win ended before it started
-    # because games on one board size do not overlap.
-    prior = np.searchsorted(w_end, ended, side="left")
+    prior = np.searchsorted(w_end, started, side="right")
     if (prior < FORM_WINDOW).any():
         raise ValueError(f"{int((prior < FORM_WINDOW).sum())} wins have fewer than {FORM_WINDOW} earlier wins")
     form = np.array([np.median(w_rate[p - FORM_WINDOW:p]) for p in prior])
@@ -194,7 +195,7 @@ def evaluate_key(boards: list[dict], history_wins: list[dict], rng: np.random.Ge
     names = [n for _, n, _ in feats[0]]
     groups = [g for g, _, _ in feats[0]]
     x = np.array([[v for _, _, v in f] for f in feats], dtype=np.float64)
-    form, prior = recent_form(ended, history_wins)
+    form, prior = recent_form(ended - np.array([b["timeMs"] for b in boards]), history_wins)
     x = np.hstack([x, form[:, None], prior[:, None]])
     names += ["recent median log ms per 3BV", "log(1+earlier wins)"]
     groups += ["recent form", "recent form"]

@@ -8,12 +8,15 @@ the session-versus-day follow-up from `internal_state.py`:
 [reference/internal-state-2026-12-13.md](../../reference/internal-state-2026-12-13.md)
 (snapshot `internal-state-2026-12-13.json`).
 
-The previous result and games into the session count only games finished
-before a game starts (two overlapping tabs once let a later-finishing game
-count). The dated snapshots `results-2026-12-10.json` and
-`results-2026-12-12.json` predate that fix; rerunning `drift.py` on the
-2026-12-12 data moves one game from "previous lost" to "first of session",
-held-out errors by at most 2.5 ms, and the pattern-found "after a win"
+Every fact treated as known before a game (previous result, games into the
+session, earlier-today means, today's form, recent form) counts only games
+finished before that game started: one Expert win stayed open in another
+tab while 10 other games finished. The dated snapshots
+`results-2026-12-10.json` and `results-2026-12-12.json` predate that fix.
+Rerunning `drift.py` on the 2026-12-12 data moves one game from "previous
+lost" to "first of session", changes the stall-share carryover (the
+correction in `reference/state-drift-2026-12-10.md`), moves held-out R² on
+log time by at most 0.004, and moves the pattern-found "after a win"
 interval in `reference/pattern-knowledge-2026-12-12.md` from
 `[-2.4, +2.6]` to `[-2.4, +2.5]`.
 

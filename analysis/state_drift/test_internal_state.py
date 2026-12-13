@@ -133,6 +133,38 @@ def test_session_index_follows_finish_order() -> None:
     assert b["minutesIn"] > 0 and a["minutesIn"] == 0, (a, b)
 
 
+def test_carryover_uses_games_finished_before_start() -> None:
+    # Day b: the 4th game started at 9 s, before any of the day's games had
+    # finished, so it gets no earlier-today mean; the 5th sees all four.
+    days = np.array(["a"] * 3 + ["b"] * 5)
+    ended = np.array([1, 2, 3, 10, 11, 12, 20, 30])
+    started = np.array([0, 1, 2, 5, 10, 11, 9, 25])
+    y = np.array([0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
+    assert ist.dr.MIN_EARLIER_TODAY == 3
+    pairs = ist.dr.carryover_pairs(days, ended, started, y)
+    assert pairs == [("b", 5.0, 2.5, 0.0)], pairs
+
+
+def test_today_form_uses_wins_finished_before_start() -> None:
+    # Win 2 started at 50 s, before win 1 (the day's first) finished at
+    # 100 s, so it has no form yet; win 3 sees wins 1 and 2.
+    boards = [{"endedAt": e, "timeMs": t, "bv3": 1} for e, t in ((10, 10), (100, 10), (200, 150), (300, 50))]
+    flow = np.array([0.0, 1.0, 3.0, 9.0])
+    form = ist.dr.today_form(boards, ["d1", "d2", "d2", "d2"], flow)
+    assert np.allclose(form, [[0, 0], [0, 0], [0, 0], [2.0, 1.0]]), form
+
+
+def test_recent_form_uses_wins_finished_before_start() -> None:
+    # Wins end at 10, 20, ..., 220 s; a game started at 205 s knows only the
+    # 20 wins ended by then, not the one ending at 210 s in another tab.
+    w = ist.st.FORM_WINDOW
+    wins = [{"endedAt": 10_000 * (i + 1), "timeMs": 1000 * (i + 1), "bv3": 1} for i in range(w + 2)]
+    form, prior = ist.st.recent_form(np.array([205_000, 220_001]), wins)
+    assert np.allclose(prior, np.log1p([20, 22])), prior
+    rates = np.log([1000.0 * (i + 1) for i in range(w + 2)])
+    assert np.isclose(form[0], np.median(rates[0:20])) and np.isclose(form[1], np.median(rates[2:22])), form
+
+
 def test_preceding_day_is_never_replaced() -> None:
     # Day 2 has one game, too few: day 3 gets no preceding-day value (not
     # day 1's), and its 3 games are counted.
@@ -249,6 +281,9 @@ def main() -> None:
     test_lag_decay_with_interleaved_sizes()
     test_size_split_separates_sizes()
     test_session_index_follows_finish_order()
+    test_carryover_uses_games_finished_before_start()
+    test_today_form_uses_wins_finished_before_start()
+    test_recent_form_uses_wins_finished_before_start()
     test_preceding_day_is_never_replaced()
     test_shuffle_expectation_is_exact()
     test_event_did_null_and_detection()

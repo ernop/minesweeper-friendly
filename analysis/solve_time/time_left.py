@@ -21,9 +21,10 @@ Models:
 - ``pace fit``, ``pace+form``, ``pace+form+board``: ridge regressions of log
   time left (read back as a median) on feature groups:
   - pace: log R, log E, log(E/D), progress, progress * log(E/D);
-  - form: recent-form pace (the median of log ms per 3BV over the previous
-    ``FORM_WINDOW`` wins; earlier held-out wins count for later ones, as
-    they would live), progress * form, log(1 + earlier wins);
+  - form: recent-form pace (the median of log ms per 3BV over the last
+    ``FORM_WINDOW`` wins finished before the game started; earlier held-out
+    wins count for later ones, as they would live), progress * form,
+    log(1 + those wins);
   - board: every solve_time.board_features feature;
   - remaining: the covered part at the checkpoint (build-progress.js), read
     from the full layout as the game engine could (the player cannot): from
@@ -122,7 +123,7 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
                  rng: np.random.Generator) -> dict:
     games = sorted(games, key=lambda g: g["endedAt"])
     ended = np.array([g["endedAt"] for g in games])
-    form, prior = st.recent_form(ended, history_wins)
+    form, prior = st.recent_form(ended - np.array([boards[g["endedAt"]]["timeMs"] for g in games]), history_wins)
     board_x = np.array([[v for _, _, v in st.board_features(boards[g["endedAt"]])] for g in games])
     width, height = map(int, games[0]["key"].split("/")[0].split("x"))
     diagonal = float(np.hypot(width - 1, height - 1))

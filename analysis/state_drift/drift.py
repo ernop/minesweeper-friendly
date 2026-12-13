@@ -27,7 +27,8 @@ Analyses:
   play days.
 - ``carryover``: correlation of each game's outcome with the mean of the
   earlier games on the same play day, against the mean of the previous play
-  day (only earlier games are used, so both are known before the game).
+  day (only games finished before the game started are used, so both are
+  known before the game).
 - ``heldOutState``: whether facts known when a game starts improve
   rolling-origin solve-time prediction over the board model: the clock and
   session (time-of-day band, minutes and games into the session, previous
@@ -257,7 +258,7 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
             s = sessions[(key, r["endedAt"])]
             clicks = r["boardChangingClicks"] + r["noOpClicks"]
             g = {
-                "key": key, "endedAt": r["endedAt"], "states": r["states"],
+                "key": key, "endedAt": r["endedAt"], "startedAt": r["endedAt"] - r["timeMs"], "states": r["states"],
                 "day": (start - timedelta(hours=DAY_START_HOUR)).date().isoformat(),
                 "hourBand": band(day_hour, HOUR_BANDS), "session": s["session"], "finishedBefore": s["finishedBefore"],
                 "minutesIn": s["minutesIn"], "minuteBand": band(s["minutesIn"], MINUTE_BANDS),
@@ -393,9 +394,35 @@ def pattern_days(games: list[dict], rng: np.random.Generator) -> dict:
             "excessSpreadPctPoints": 100 * float(np.sqrt(max(excess, 0.0)))}
 
 
+def carryover_pairs(days: np.ndarray, ended: np.ndarray, started: np.ndarray,
+                    y: np.ndarray) -> list[tuple[str, float, float, float]]:
+    """(day, y, mean of the same day's games finished before this game
+    started, previous play day's mean) for games in finish order with at
+    least MIN_EARLIER_TODAY such games and a previous play day holding at
+    least MIN_EARLIER_TODAY games. A game overlapping this one (another tab)
+    is left out of its earlier-today mean."""
+    uniq = list(dict.fromkeys(days))
+    day_mean = {d: y[days == d].mean() for d in uniq}
+    day_count = {d: int((days == d).sum()) for d in uniq}
+    pairs = []
+    seen_today: list[tuple[int, float]] = []
+    current, prev_day = None, None
+    for d, e, s, v in zip(days, ended, started, y):
+        if d != current:
+            if current is not None and day_count[current] >= MIN_EARLIER_TODAY:
+                prev_day = current
+            current, seen_today = d, []
+        known = [u for f, u in seen_today if f <= s]
+        if len(known) >= MIN_EARLIER_TODAY and prev_day is not None:
+            pairs.append((d, float(v), float(np.mean(known)), day_mean[prev_day]))
+        seen_today.append((int(e), float(v)))
+    return pairs
+
+
 def carryover(games: list[dict], rng: np.random.Generator) -> dict:
     """Correlation of a game's size-centred outcome with the mean of the same
-    play day's earlier games and with the previous play day's mean."""
+    play day's games finished before it started and with the previous play
+    day's mean."""
     out = {}
     for outcome, _, _ in OUTCOMES:
         sub = [g for g in games if outcome in g["y"]]
@@ -403,20 +430,8 @@ def carryover(games: list[dict], rng: np.random.Generator) -> dict:
         key = np.array([g["key"] for g in sub])
         for k in KEYS:
             y[key == k] -= y[key == k].mean()
-        days = np.array([g["day"] for g in sub])
-        uniq = list(dict.fromkeys(days))
-        day_mean = {d: y[days == d].mean() for d in uniq}
-        day_count = {d: int((days == d).sum()) for d in uniq}
-        pairs = []  # (day, y, earlier today, previous day)
-        seen_today, current, prev_day = [], None, None
-        for d, v in zip(days, y):
-            if d != current:
-                if current is not None and day_count[current] >= MIN_EARLIER_TODAY:
-                    prev_day = current
-                current, seen_today = d, []
-            if len(seen_today) >= MIN_EARLIER_TODAY and prev_day is not None:
-                pairs.append((d, v, float(np.mean(seen_today)), day_mean[prev_day]))
-            seen_today.append(v)
+        pairs = carryover_pairs(np.array([g["day"] for g in sub]), np.array([g["endedAt"] for g in sub]),
+                                np.array([g["startedAt"] for g in sub]), y)
         p_day = np.array([p[0] for p in pairs])
         arr = np.array([p[1:] for p in pairs])
         uniq_p = np.unique(p_day)
@@ -440,17 +455,24 @@ def carryover(games: list[dict], rng: np.random.Generator) -> dict:
 
 
 def today_form(boards: list[dict], days: list[str], flow_log: np.ndarray) -> np.ndarray:
-    """Per win: [mean log flow ms per 3BV of the same day's earlier wins minus that
-    of the FORM_WINDOW wins before the day's first win, 1 if there is such a
-    deviation]; [0, 0] before the day's second win or without earlier wins."""
+    """Per win (boards in finish order): [mean log flow ms per 3BV of the same
+    day's wins finished before this win started, minus that of the
+    FORM_WINDOW wins before the day's first win, 1 if there is such a
+    deviation]; [0, 0] with no such same-day win or no earlier win. Wins
+    finished by a start form a prefix of the finish order, so an overlapping
+    win (another tab) is left out."""
     per_bv = flow_log - np.log([b["bv3"] for b in boards])
+    ended = np.array([b["endedAt"] for b in boards], dtype=np.int64)
+    if np.any(np.diff(ended) < 0):
+        raise ValueError("today_form needs boards in finish order")
+    known = np.searchsorted(ended, [b["endedAt"] - b["timeMs"] for b in boards], side="right")
     out = np.zeros((len(boards), 2))
     day_first = {}
     for i, d in enumerate(days):
         first = day_first.setdefault(d, i)
-        if first < i and first > 0:
+        if first < known[i] and first > 0:
             base = per_bv[max(0, first - st.FORM_WINDOW):first]
-            out[i] = (per_bv[first:i].mean() - base.mean(), 1.0)
+            out[i] = (per_bv[first:known[i]].mean() - base.mean(), 1.0)
     return out
 
 

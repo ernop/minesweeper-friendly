@@ -58,6 +58,13 @@ resampling play days.
 
 Bold gaps have 95% intervals above zero.
 
+Correction (2026-12-13): an Expert win left open in another tab while 10
+other games finished counted those games as "earlier today", and its
+stall share is mostly that idle time. Counting only games finished before
+each game started, the 2026-12-12 data give stall share `0.12` earlier
+today, `0.00` previous day, and a gap of `0.12 [0.02, 0.25]`, above zero.
+No other row's correlations change at two decimals.
+
 - **Pace and style follow a day-level state.** On a slow day, the later
   games are slow too:
   - more think time per move, given the move;
