@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import dataclasses
 import gzip
+import hashlib
 import json
 import pathlib
 import subprocess
@@ -123,8 +124,20 @@ def main() -> None:
         raises(lambda: ev.logit_features(rows), "other feature code (next-move.js)")
         meta_file.write_text(json.dumps(meta))
 
+        # Same-shaped values from another build: refused by their bytes.
+        val = features / "9x9_10_standard.val.f32"
+        val_bytes = val.read_bytes()
+        val.write_bytes(np.frombuffer(val_bytes, dtype=np.float32).copy().__iadd__(1).tobytes())
+        raises(lambda: ev.logit_features(rows), "val.f32 is not the file features.json was written with")
+        val.write_bytes(val_bytes)
+        assert np.array_equal(ev.logit_features(rows)[0], x)
+
         move = features / "9x9_10_standard.move.i32"
         move.write_bytes(move.read_bytes()[:-4])
+        raises(lambda: ev.logit_features(rows), "move.i32 is not the file features.json was written with")
+        sizes = {**meta["sizes"]}
+        sizes[KEY] = {**sizes[KEY], "sha256": {**sizes[KEY]["sha256"], "move.i32": hashlib.sha256(move.read_bytes()).hexdigest()}}
+        meta_file.write_text(json.dumps({**meta, "sizes": sizes}))
         raises(lambda: ev.logit_features(rows), "move.i32 holds")
     print("test_features: ok")
 

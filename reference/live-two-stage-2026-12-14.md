@@ -8,10 +8,13 @@ only on its own kind of move) lowered held-out log-loss by
 held-out games had already been scored by earlier next-move studies, so
 the result is a hypothesis. This file fixes the confirming test on games
 played after it. It was committed before any confirming game existed
-(ecd727d) and amended once, still before the cutoff, for pre-run audit
-496: the files are bound to their extract and code, the readiness count
-reads the trace inventory, and the resampled games are named. Nothing
-below may change once a confirming game has been scored.
+(ecd727d) and amended twice, still before the cutoff: for pre-run audit
+496 (d57b704: the files are bound to their extract and code, the readiness
+count reads the trace inventory, and the resampled games are named) and
+for re-audit 497 (every hash is of the bytes the run used, the feature
+arrays carry their own hashes, and the extract refuses a trace stored
+under another key). Nothing below may change once a confirming game has
+been scored.
 
 ## Games
 
@@ -39,20 +42,26 @@ below may change once a confirming game has been scored.
   start of any confirming game (all sizes alike), so no training game
   overlaps a confirming one.
 - **Closed extract and matching rows:** the extract was taken after T,
-  read every store in one read transaction, and skipped nothing still
-  awaiting evaluation. `extract.json` holds the SHA-256 of each file the
-  extract wrote, and `history.json` (whose durations give each game's
-  start, and so the training boundary) and `traces.jsonl.gz` must match
-  them. `build-steps.js` writes `steps-games.json` beside
-  `steps.jsonl.gz`: the SHA-256 of those steps bytes, of the traces bytes
-  it read, and of each code file that built the rows, and every Standard
-  trace's key, finish time, replay status, and row count. The traces hash
-  must be the extract's, the code hashes must be the frozen ones below, it
-  must list exactly the extract's traced Standard games, and the rows read
-  must come from those steps bytes and hold exactly its replayed games'
-  rows. The features file must come from those steps bytes and the frozen
-  `next-move.js` and `build-features.js` (`evaluate.logit_features`). So
-  files from another extract, or built by other code, are refused.
+  read every store in one read transaction, skipped nothing still
+  awaiting evaluation, and found every trace under its own finish time.
+  `extract.json` holds the SHA-256 of each file the extract wrote. Every
+  hash checked is of the bytes the run used. The `history.json` bytes
+  whose durations give each game's start (and so the training boundary)
+  must be the extract's. `build-steps.js` reads each file of its code
+  once, hashes it, and runs from a private copy of those bytes; it writes
+  `steps-games.json` beside `steps.jsonl.gz`: the SHA-256 of the steps
+  bytes it wrote, of the traces bytes it read, and of the code it ran, and
+  every Standard trace's key, finish time, replay status, and row count.
+  The traces hash must be the extract's, the code hashes must be the
+  frozen ones below, it must list exactly the extract's traced Standard
+  games, and the rows must be parsed from those steps bytes and hold
+  exactly its replayed games' rows. `build-features.js` runs the same way
+  from a copy of `next-move.js`, `build-features.js`, and `build-steps.js`,
+  removes `features.json` first, and writes it last with the SHA-256 of
+  every array file. The features must come from those steps bytes and that
+  frozen code, and every array read must match its hash
+  (`evaluate.logit_features`). So files from another extract, from an
+  interrupted build, or built by other code are refused.
 
 ## Models
 
@@ -159,12 +168,18 @@ the models before scoring keeps every confirming move out of every fit.
   confirming games, scored games, and both contrasts were unchanged
   (hybrid minus `+gate + landing` -0.0129 nats/move [-0.0158, -0.0101];
   hybrid minus base -0.0354 [-0.0403, -0.0305]).
+- After the audit 497 amendment, the amended script ran the same way on
+  another fresh extract (14,665 records, 7,293 traces, none pending;
+  build-steps.js and build-features.js each ran from its byte snapshot and
+  left none behind): the extract, steps, and feature-array checks passed,
+  and the confirming games (290), scored games (213), and both contrasts
+  were unchanged.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/mentation_eval/two_stage_confirm.py` `185d732b4247a853afcd6082eb37fce1de9a43e1542b83d9545dfd31b56c6ceb`
+- `analysis/mentation_eval/two_stage_confirm.py` `58d7c3909fab8bc0c7269462c7ac45dd4639876403ef6d671977baee3383be48`
 - `analysis/mentation_eval/two_stage_jumps.py` `0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7`
 - `analysis/mentation_eval/jump_landing.py` `a0f60bf7bd6f83dec52e89cafe7b8907cf47485fbac73df2e9ebea52d058c4eb`
 - `analysis/mentation_eval/optional_jumps.py` `bd705ce0d5ae0ac44b00ca3204bcca42870667f9483360b6ad54ab18d2acdffd`
@@ -172,10 +187,10 @@ Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 - `analysis/mentation_eval/loss_cue.py` `2b3ab094b6cc3a9e47c4d4e61aba197fbb58dec8af096de215dcc8fe5797cb7a`
 - `analysis/mentation_eval/state_terms.py` `973d2a7d3532ea45f1b0ac4b4e988a0586ccfc620da2619f104a9ec643c90d43`
 - `analysis/mentation_eval/patterns.py` `3a11f84bc08a06fa3a28224fa1b5f7fcf34b18de93f03f92b7ed629f83d04305`
-- `analysis/mentation_eval/evaluate.py` `13913309fd536dcc327a48bc880e38586ff4ffc357c5d46432ecf198e9129c94`
-- `analysis/mentation_eval/extract_idb.py` `426b969570d91abc15925836033fad1e93ee1dd064baff8733907fcb885b09f2`
-- `analysis/mentation_eval/build-steps.js` `81cf50a5cb4be24709ccb49538444333074133f6f6221862ec3d5524fc9d6328`
-- `analysis/mentation_eval/build-features.js` `49900dcc3a8ee793a97daeefb63f049d494b1c7b3a8a5d6aa72ccbc47ed9e0ce`
+- `analysis/mentation_eval/evaluate.py` `7ef46da07e6d4422bf36e87e09bfccbd2ab897d52bfb60c97b19037f5270d6a6`
+- `analysis/mentation_eval/extract_idb.py` `4fd3c24c0e0ed6183f9683d346da85636c34eb3b0a6906977f88076e27756048`
+- `analysis/mentation_eval/build-steps.js` `713ae9acddc9a5a410b904f6623be3215cfa0a6d7cff3b49d8ef5104c91aa634`
+- `analysis/mentation_eval/build-features.js` `8654368362517d0096a0eb92aa6e126ff114bbaf8a64941e1616bea6f81dc2ad`
 - `analysis/state_drift/drift.py` `74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509`
 - `analysis/solve_time/solve_time.py` `7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492`
 - `next-move.js` `179f1f3b61a7345639c15291d68a5e6a6f48404dc6b653b206fb1c2362997c5a`

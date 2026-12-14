@@ -23,7 +23,6 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import extract_idb as x  # noqa: E402
 import two_stage_confirm as tsc  # noqa: E402
-from dfindexeddb.indexeddb.firefox import gecko  # noqa: E402
 
 
 def candidate_days(traces: list[dict]) -> tuple[list[str], int]:
@@ -44,14 +43,13 @@ def main() -> None:
         if name != x.DB_NAME:
             raise ValueError(f"{idb} holds database {name!r}, not {x.DB_NAME!r}")
         traces = []
+        # Picking by key is exact: extract_idb.py refuses any trace whose key
+        # is not its endedAt (check_trace_key), so it lists no other traces.
         for key, data, file_ids in x.store_rows(conn, x.TRACE_STORE):
-            ended = x.to_json(gecko.IDBKey.FromBytes(key).value)
-            if type(ended) is not int:
-                raise ValueError(f"unexpected trace key {ended!r}")
+            ended = x.trace_key(key)
             if ended >= tsc.CUTOFF_MS:
                 trace = x.to_json(x.decode_value(idb, data, file_ids))
-                if trace["endedAt"] != ended:
-                    raise ValueError(f"trace key {ended} disagrees with trace.endedAt {trace['endedAt']!r}")
+                x.check_trace_key(ended, trace)
                 traces.append(trace)
         days, pending = candidate_days(traces)
     finally:

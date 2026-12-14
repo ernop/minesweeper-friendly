@@ -201,26 +201,29 @@ def test_count_candidate_days() -> None:
 
 
 def test_check_bound() -> None:
-    with tempfile.TemporaryDirectory() as tmp:
-        data = pathlib.Path(tmp)
-        (data / "history.json").write_text("{}")
-        (data / "traces.jsonl.gz").write_bytes(b"traces")
-        files = {name: oj.file_sha256(data / name) for name in ("history.json", "traces.jsonl.gz")}
-        frozen = {rel: f"{i:064x}" for i, rel in enumerate(c.PINNED)}
-        assert set(c.STEPS_CODE) <= set(c.PINNED)
-        extract = {"files": files}
-        steps_games = {"tracesSha256": files["traces.jsonl.gz"], "code": {rel: frozen[rel] for rel in c.STEPS_CODE}}
-        c.check_bound(data, extract, steps_games, frozen)
-        raises(c.check_bound, data, {"files": files | {"history.json": "0" * 64}}, steps_games, frozen,
-               match="history.json is not the file the extract wrote")
-        raises(c.check_bound, data, extract, steps_games | {"tracesSha256": "0" * 64}, frozen,
-               match="built from other traces")
-        stale = dict(steps_games["code"], **{"next-move.js": "0" * 64})
-        raises(c.check_bound, data, extract, steps_games | {"code": stale}, frozen, match="'next-move.js'")
-        short = {k: v for k, v in steps_games["code"].items() if k != "coach.js"}
-        raises(c.check_bound, data, extract, steps_games | {"code": short}, frozen, match="'coach.js'")
-        (data / "history.json").write_text('{"other": []}')
-        raises(c.check_bound, data, extract, steps_games, frozen, match="history.json is not the file")
+    files = {"history.json": "1" * 64, "traces.jsonl.gz": "2" * 64}
+    frozen = {rel: f"{i:064x}" for i, rel in enumerate(c.PINNED)}
+    assert set(c.STEPS_CODE) <= set(c.PINNED)
+    extract = {"files": files}
+    steps_games = {"tracesSha256": files["traces.jsonl.gz"], "code": {rel: frozen[rel] for rel in c.STEPS_CODE}}
+
+    # Only the hash of the history bytes the rows were parsed from is read.
+    class Parsed:
+        history_sha256 = files["history.json"]
+
+    class OtherHistory:
+        history_sha256 = "0" * 64
+
+    rows = {"9x9/10@standard": Parsed(), "30x16/99@standard": Parsed()}
+    c.check_bound(extract, steps_games, rows, frozen)
+    raises(c.check_bound, extract, steps_games, rows | {"30x16/99@standard": OtherHistory()}, frozen,
+           match="30x16/99@standard: history.json is not the file the extract wrote")
+    raises(c.check_bound, extract, steps_games | {"tracesSha256": "0" * 64}, rows, frozen,
+           match="built from other traces")
+    stale = dict(steps_games["code"], **{"next-move.js": "0" * 64})
+    raises(c.check_bound, extract, steps_games | {"code": stale}, rows, frozen, match="'next-move.js'")
+    short = {k: v for k, v in steps_games["code"].items() if k != "coach.js"}
+    raises(c.check_bound, extract, steps_games | {"code": short}, rows, frozen, match="'coach.js'")
 
 
 def test_check_frozen() -> None:

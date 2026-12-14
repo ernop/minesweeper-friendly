@@ -80,7 +80,7 @@ NO_TRAIL_DIST = 10_000  # no such move yet: falls in the farthest band
 FEATURES_DIR = "next-move-features"  # build-features.js output in the data dir
 REPO = pathlib.Path(__file__).resolve().parents[2]
 # build-features.js FEATURE_SOURCES: the code that decides the matrix.
-FEATURE_SOURCES = ("next-move.js", "analysis/mentation_eval/build-features.js")
+FEATURE_SOURCES = ("next-move.js", "analysis/mentation_eval/build-features.js", "analysis/mentation_eval/build-steps.js")
 # mind-map.js regimes (reference/mentation-model-2026-11-26.md section 2), plus
 # "unproven" for moves no visible clue proves.
 REGIMES = ("fresh", "queued", "deferred", "jump", "detour", "post-noop", "unproven")
@@ -137,6 +137,7 @@ class Rows:
     tech_names: tuple[str, ...]
     data_dir: pathlib.Path  # holds the steps.jsonl.gz these rows came from and its feature matrix
     steps_sha256: str  # of the steps.jsonl.gz bytes these rows were parsed from
+    history_sha256: str  # of the history.json bytes their start times were parsed from
     row_first: int  # this Rows' first row's position number in the feature matrix (0 unless a subset)
 
 
@@ -148,7 +149,9 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
         for line in f:
             r = json.loads(line)
             by_key.setdefault(r["key"], []).append(r)
-    history = json.loads((data_dir / "history.json").read_text())
+    history_bytes = (data_dir / "history.json").read_bytes()
+    history_sha256 = hashlib.sha256(history_bytes).hexdigest()
+    history = json.loads(history_bytes)
     out = {}
     for key, rows in by_key.items():
         rows.sort(key=lambda r: (r["endedAt"], r["k"]))
@@ -225,7 +228,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
             c_level=cands[:, 3], c_extra=cands[:, 4], c_tech=c_tech, tech_names=tech_names,
-            data_dir=data_dir, steps_sha256=steps_sha256, row_first=0,
+            data_dir=data_dir, steps_sha256=steps_sha256, history_sha256=history_sha256, row_first=0,
         )
     return out
 
@@ -268,7 +271,8 @@ def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.nda
     """Candidate features as next-move.js builds them (build-features.js
     output), their names, the feature group of each, and row_of. Raises
     unless the matrix was built from the same steps bytes by the current
-    feature code and its positions and candidates are exactly these rows'."""
+    feature code, each array file is the one features.json was written
+    with, and its positions and candidates are exactly these rows'."""
     out_dir = rows.data_dir / FEATURES_DIR
     rebuild = f"rerun node build-features.js {rows.data_dir}"
     meta = json.loads((out_dir / "features.json").read_text())
@@ -281,8 +285,12 @@ def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.nda
     size = meta["sizes"][rows.key]
     prefix = out_dir / size["file"]
 
-    def column(suffix: str, dtype: type, length: int) -> np.memmap:
-        values = np.memmap(f"{prefix}.{suffix}", dtype=dtype, mode="r")
+    def column(suffix: str, dtype: type, length: int) -> np.ndarray:
+        # Hashes the bytes it returns, so arrays of another or an interrupted build are refused.
+        raw = pathlib.Path(f"{prefix}.{suffix}").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != size["sha256"][suffix]:
+            raise ValueError(f"{prefix}.{suffix} is not the file features.json was written with: {rebuild}")
+        values = np.frombuffer(raw, dtype=dtype)
         if len(values) != length:
             raise ValueError(f"{prefix}.{suffix} holds {len(values)} values, not {length}: {rebuild}")
         return values

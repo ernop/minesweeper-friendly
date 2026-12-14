@@ -17,9 +17,12 @@ features per move. Results and findings:
    Firefox's snappy structured clones with `dfindexeddb`, subclassed to keep
    typed-array element types and signed int32s (the library returns raw
    bytes and unsigned values). Records and traces still `evaluationPending`
-   are skipped, as the exports skip them. `data/extract.json`, written
-   last, records when the one read transaction ran, what was skipped as
-   pending, the trace inventory, and the SHA-256 of each file written.
+   are skipped, as the exports skip them. A trace stored under a key other
+   than its own `endedAt` stops the extract, so a reader that picks traces
+   by key (`two_stage_count.py`) picks what the inventory lists.
+   `data/extract.json`, written last, records when the one read
+   transaction ran, what was skipped as pending, the trace inventory, and
+   the SHA-256 of each file written.
    - Why not the game's own exports: this PC has no archive folder and no
      traces export on disk. Why not a browser: Playwright's Firefox (157) is
      older than the live profile's Firefox (162) and refuses its storage.
@@ -67,8 +70,11 @@ features per move. Results and findings:
    - `mind-map.js` exports only its page API, so the builder loads its
      source with `vm.runInThisContext` to reach the pure classifier and
      interval dissection without editing a shipped file.
-   - `data/steps-games.json`: the SHA-256 of the steps bytes just written,
-     of the traces bytes read, and of each code file that built the rows,
+   - `data/steps-games.json`: the SHA-256 of the steps bytes as written,
+     of the traces bytes as read, and of each code file that built the rows
+     (the command reads each once, hashes it, and runs from a private copy
+     of those bytes, so a file edited during the run neither changes the
+     rows nor is recorded as their code),
      and, for every Standard trace read, its key, `endedAt`, replay status,
      and row count, so a reader can tell a game that was not replayed from
      one with no move after the first reveal, and these rows from rows of
@@ -77,11 +83,13 @@ features per move. Results and findings:
    Then `build-features.js` writes every candidate's 103 next-move features
    as `NextMove.positions` builds them (`data/next-move-features/`: sparse
    rows per board size, each position's game and move, each candidate's
-   square and kind, and the sha256 of the steps file and of the feature
-   code). `evaluate.logit_features` reads that matrix and raises unless it
-   was built from the same steps bytes `load` parsed, by the current
-   `next-move.js` and `build-features.js`, and its positions and candidates
-   are exactly the rows', so the app's readout and every Python next-move
+   square and kind; `features.json`, removed first and written last, holds
+   the sha256 of the steps bytes it read, of the feature code it ran from a
+   private copy (`next-move.js`, `build-features.js`, `build-steps.js`),
+   and of every array file). `evaluate.logit_features` reads that matrix
+   and raises unless it was built from the same steps bytes `load` parsed,
+   by the current feature code, every array's bytes match their sha256,
+   and its positions and candidates are exactly the rows', so the app's readout and every Python next-move
    model share one feature definition. `test_features.py` holds the
    loader's known answers on synthetic games.
 3. **Evaluate** (`evaluate.py`, Python venv): per board size, the latest 20%
@@ -390,9 +398,10 @@ snapshot `two-stage-jumps-2026-12-14.json` (the output without `manifest`).
 before any confirming game was played. It sets the endpoint from the
 extract's trace inventory (200 traced Standard games ended at or after
 2026-12-16 08:00 UTC over 7 finish days at UTC-8), refuses an extract that
-is not closed, files that are not the extract's (`extract.json`'s
-SHA-256s), and rows not built from those traces by the frozen code or not
-matching `steps-games.json`, fits the three
+is not closed, history and traces bytes the run used that are not the
+extract's (`extract.json`'s SHA-256s; `load` records the hash of the
+history bytes it parsed), and rows not built from those traces by the
+frozen code or not matching `steps-games.json`, fits the three
 models per size once on games that ended before the earliest confirming
 start, and tests two contrasts with 97.5% paired game-bootstrap intervals.
 It raises unless every file in the spec's "Frozen code" list matches its

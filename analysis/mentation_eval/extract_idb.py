@@ -115,6 +115,21 @@ def store_rows(conn: sqlite3.Connection, store: str):
         "SELECT key, data, file_ids FROM object_data WHERE object_store_id = ? ORDER BY key", (store_id,))
 
 
+def trace_key(key: bytes) -> int:
+    """The endedAt a trace-store key encodes (the store's key path)."""
+    ended = to_json(gecko.IDBKey.FromBytes(key).value)
+    if type(ended) is not int:
+        raise ValueError(f"unexpected trace key {ended!r}")
+    return ended
+
+
+def check_trace_key(ended: int, trace: dict) -> None:
+    """Raises unless the trace sits under its own endedAt, so a reader that
+    picks traces by key (two_stage_count.py) picks what this extract lists."""
+    if trace["endedAt"] != ended:
+        raise ValueError(f"trace key {ended} disagrees with trace.endedAt {trace['endedAt']!r}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("idb_sqlite", type=pathlib.Path)
@@ -144,8 +159,9 @@ def main() -> None:
 
     inventory = []
     with gzip.open(args.out_dir / "traces.jsonl.gz", "wt") as out:
-        for _key, data, file_ids in store_rows(conn, TRACE_STORE):
+        for key, data, file_ids in store_rows(conn, TRACE_STORE):
             trace = to_json(decode_value(idb_path, data, file_ids))
+            check_trace_key(trace_key(key), trace)
             if trace.get("evaluationPending") is True:
                 pending["traces"] += 1
                 continue

@@ -3,7 +3,8 @@
 // Known answers for analysis/mentation_eval/build-steps.js: candidate sets,
 // deducible-since ages, press-to-press gaps, no-op counting, unproven moves,
 // lead-time cursor positions, and per-candidate cursor dwell on a hand-built
-// 9x9 game; and build-features.js's feature matrix of those rows.
+// 9x9 game; build-features.js's feature matrix of those rows; and the
+// hashes build-steps.js records of the bytes it used.
 
 const assert = require('assert');
 const { execFileSync } = require('child_process');
@@ -178,11 +179,13 @@ const meta = JSON.parse(fs.readFileSync(path.join(featureOut, 'features.json'), 
 const expected = NextMove.positions([result.rows, laterGame], Steps.BOARDS['9x9/10@standard']);
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 assert.strictEqual(meta.stepsSha256, sha256(stepsGz));
-assert.deepStrictEqual(meta.sources, Object.fromEntries(['next-move.js', 'analysis/mentation_eval/build-features.js']
-  .map((file) => [file, sha256(fs.readFileSync(path.join(__dirname, '..', file)))])));
+assert.deepStrictEqual(meta.sources, Object.fromEntries(['next-move.js', 'analysis/mentation_eval/build-features.js',
+  'analysis/mentation_eval/build-steps.js'].map((file) => [file, sha256(fs.readFileSync(path.join(__dirname, '..', file)))])));
 assert.deepStrictEqual([meta.names, meta.groups], [expected.names, expected.groups]);
+const fileSha256s = Object.fromEntries(['indptr.i32', 'col.i32', 'val.f32', 'cell.i32', 'kind.i8', 'pos.i32', 'game.f64',
+  'move.i32'].map((suffix) => [suffix, sha256(fs.readFileSync(path.join(featureOut, '9x9_10_standard.' + suffix)))]));
 assert.deepStrictEqual(meta.sizes['9x9/10@standard'], { file: '9x9_10_standard', games: 2, positions: 5,
-  candidates: expected.candidateCount, nonzeros: expected.indptr[expected.candidateCount] });
+  candidates: expected.candidateCount, nonzeros: expected.indptr[expected.candidateCount], sha256: fileSha256s });
 assert.strictEqual(meta.sizes['30x16/99@standard'].candidates, 0, 'a board size with no rows gets empty files');
 const written = (suffix, Type) => {
   const bytes = fs.readFileSync(path.join(featureOut, '9x9_10_standard' + suffix));
@@ -201,5 +204,25 @@ assert.notDeepStrictEqual(expected.val.slice(0, expected.indptr[result.rows[0].c
   expected.val.slice(expected.indptr[expected.posOffsets[3]], expected.indptr[expected.posOffsets[3] + result.rows[0].cands.length]),
   'the two games\' first moves have different features, so a swapped game order would show');
 fs.rmSync(featureDir, { recursive: true });
+
+// The build-steps.js command records the SHA-256 of the traces bytes it read,
+// the steps bytes it wrote, and the code it ran (STEPS_CODE, from its private
+// snapshot), and writes the same rows as buildGame.
+const stepsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'build-steps-'));
+const tracesGz = zlib.gzipSync(JSON.stringify(trace) + '\n');
+fs.writeFileSync(path.join(stepsDir, 'traces.jsonl.gz'), tracesGz);
+execFileSync(process.execPath, [path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-steps.js'), stepsDir,
+  '--workers', '1'], { stdio: 'pipe' });
+const stepsGames = JSON.parse(fs.readFileSync(path.join(stepsDir, 'steps-games.json'), 'utf8'));
+const builtSteps = fs.readFileSync(path.join(stepsDir, 'steps.jsonl.gz'));
+assert.strictEqual(stepsGames.tracesSha256, sha256(tracesGz));
+assert.strictEqual(stepsGames.stepsSha256, sha256(builtSteps));
+assert.deepStrictEqual(stepsGames.code, Object.fromEntries(['analysis/mentation_eval/build-steps.js', 'next-move.js',
+  'guardian-angel.js', 'training-core.js', 'coach.js', 'mind-map.js', 'solver.js', 'rng.js']
+  .map((file) => [file, sha256(fs.readFileSync(path.join(__dirname, '..', file)))])));
+assert.deepStrictEqual(stepsGames.games, [{ key: '9x9/10@standard', endedAt: 1, status: 'replayed', rows: result.rows.length }]);
+assert.deepStrictEqual(zlib.gunzipSync(builtSteps).toString().trim().split('\n').map((line) => JSON.parse(line)),
+  JSON.parse(JSON.stringify(result.rows)));
+fs.rmSync(stepsDir, { recursive: true });
 
 console.log('mentation-eval-test: ok');

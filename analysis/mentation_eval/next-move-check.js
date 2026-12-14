@@ -26,10 +26,11 @@ async function main() {
   fs.mkdirSync(outDir, { recursive: true });
   // NextMove.fit splits by game start, which history.json records hold.
   const history = JSON.parse(fs.readFileSync(path.join(dataDir, 'history.json'), 'utf8'));
+  const stepsBytes = fs.readFileSync(path.join(dataDir, 'steps.jsonl.gz'));
   const summary = {};
   for (const [key, board] of Object.entries(BOARDS)) {
     const startOf = new Map((history[key] || []).map((r) => [r.endedAt, r.endedAt - r.timeMs]));
-    const games = (await gamesOf(path.join(dataDir, 'steps.jsonl.gz'), key)).map((g) => {
+    const games = (await gamesOf(stepsBytes, key)).map((g) => {
       if (!startOf.has(g.endedAt)) throw new Error(`${key}: traced game ${g.endedAt} has no history.json record`);
       return { ...g, startedAt: startOf.get(g.endedAt) };
     });

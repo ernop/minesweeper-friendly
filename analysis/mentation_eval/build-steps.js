@@ -24,6 +24,10 @@
 //   and, for every Standard trace read, its key, endedAt, replay status, and
 //   row count, so a reader can tell a game that was not replayed from one
 //   with no move and these rows from rows of another extract or other code.
+//   Every hash is of the bytes the run used: the code files are read once,
+//   hashed, and copied into a private snapshot that the run loads instead of
+//   the working tree, the traces are hashed as they are read, and the steps
+//   as they are written.
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -38,7 +42,7 @@ const REPO = path.join(__dirname, '..', '..');
 // Every file whose code decides the rows (coach.js is training-core.js's).
 const STEPS_CODE = Object.freeze(['analysis/mentation_eval/build-steps.js', 'next-move.js', 'guardian-angel.js',
   'training-core.js', 'coach.js', 'mind-map.js', 'solver.js', 'rng.js']);
-const sha256File = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const NextMove = require(path.join(REPO, 'next-move.js'));
 const BOARDS = Object.freeze({
   '9x9/10@standard': { width: 9, height: 9, mines: 10 },
@@ -196,13 +200,33 @@ function buildGame(trace, board, deps) {
     }))) };
 }
 
-async function main() {
-  const args = process.argv.slice(2);
+// Reads each STEPS_CODE file once, hashes those bytes, and runs main from a
+// copy of them, so a file edited (and perhaps restored) in the working tree
+// during the run cannot change the rows or be certified as their code.
+async function runFromSnapshot(args) {
+  const snapshot = fs.mkdtempSync(path.join(os.tmpdir(), 'build-steps-'));
+  try {
+    const code = {};
+    for (const rel of STEPS_CODE) {
+      const bytes = fs.readFileSync(path.join(REPO, rel));
+      code[rel] = sha256(bytes);
+      fs.mkdirSync(path.dirname(path.join(snapshot, rel)), { recursive: true });
+      fs.writeFileSync(path.join(snapshot, rel), bytes);
+    }
+    await require(path.join(snapshot, 'analysis', 'mentation_eval', 'build-steps.js')).main(args, code);
+  } finally {
+    fs.rmSync(snapshot, { recursive: true });
+  }
+}
+
+async function main(args, code) {
   const dataDir = args[0];
   if (dataDir === undefined) throw new Error('usage: node build-steps.js DATA_DIR [--workers N]');
   const wi = args.indexOf('--workers');
   const workerCount = wi === -1 ? Math.max(1, os.cpus().length - 2) : Number(args[wi + 1]);
   const out = zlib.createGzip();
+  const stepsHash = crypto.createHash('sha256');
+  out.on('data', (chunk) => stepsHash.update(chunk));
   const sink = fs.createWriteStream(path.join(dataDir, 'steps.jsonl.gz'));
   out.pipe(sink);
   const status = {};
@@ -244,19 +268,18 @@ async function main() {
   games.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.endedAt - b.endedAt));
   await tracesRead;
   const tracesSha256 = tracesHash.digest('hex');
-  const stepsSha256 = sha256File(path.join(dataDir, 'steps.jsonl.gz'));
-  const code = Object.fromEntries(STEPS_CODE.map((rel) => [rel, sha256File(path.join(REPO, rel))]));
+  const stepsSha256 = stepsHash.digest('hex');
   fs.writeFileSync(path.join(dataDir, 'steps-games.json'), JSON.stringify({ stepsSha256, tracesSha256, code, games }) + '\n');
   console.log(JSON.stringify({ games: queue.length, status, rows: rowCount }));
 }
 
 if (isMainThread && require.main === module) {
-  main().catch((error) => {
+  runFromSnapshot(process.argv.slice(2)).catch((error) => {
     console.error(error);
     process.exit(1);
   });
 } else if (isMainThread) {
-  module.exports = { BOARDS, CURSOR_LEADS_MS, HEADING_MS, loadModules, buildGame };
+  module.exports = { BOARDS, CURSOR_LEADS_MS, HEADING_MS, loadModules, buildGame, main };
 } else {
   const { deps } = loadModules();
   parentPort.on('message', (line) => {

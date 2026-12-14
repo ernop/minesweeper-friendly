@@ -12,14 +12,17 @@ two-stage next-move model lower the log-loss of the move played?
   are the candidate games that ended before T and that build-steps.js
   replayed; candidates it could not replay are counted by status.
 - Closed extract and matching rows: the extract was taken after T in one
-  read transaction and skipped nothing as pending; history.json and
-  traces.jsonl.gz are the files it wrote (extract.json's SHA-256s);
-  steps-games.json (build-steps.js) was built from those traces bytes by
-  the frozen code, lists exactly the extract's traced Standard games, and
-  carries the SHA-256 of the steps bytes the rows come from; the rows hold
-  exactly its replayed games with their row counts. All this is checked
-  before any feature is read; evaluate.logit_features then refuses
-  features not built from those steps bytes by the frozen feature code.
+  read transaction and skipped nothing as pending; the history bytes the
+  rows' start times were parsed from and the traces bytes build-steps.js
+  read are the files it wrote (extract.json's SHA-256s); steps-games.json
+  (build-steps.js) records that it ran the frozen code (hashes of the bytes
+  it ran, from a private snapshot), lists exactly the extract's traced
+  Standard games, and carries the SHA-256 of the steps bytes it wrote; the
+  rows were parsed from those bytes and hold exactly its replayed games
+  with their row counts. All this is checked before any feature is read;
+  evaluate.logit_features then refuses features not built from those steps
+  bytes by the frozen feature code, and any array file whose bytes differ
+  from the SHA-256 features.json recorded.
 - Training games: traced Standard games that ended before the earliest
   start of any confirming game (all sizes alike). Nothing from a game that
   ended at or after T is used.
@@ -171,13 +174,14 @@ def check_steps_games(steps_games: dict, traced: set[tuple[str, int]]) -> dict[t
     return games
 
 
-def check_bound(data_dir: pathlib.Path, extract: dict, steps_games: dict, frozen: dict[str, str]) -> None:
-    """Raises unless history.json and traces.jsonl.gz are the files this
-    extract wrote and steps-games.json was built from those traces bytes by
-    the frozen code."""
-    for name in ("history.json", "traces.jsonl.gz"):
-        if oj.file_sha256(data_dir / name) != extract["files"][name]:
-            raise ValueError(f"{name} is not the file the extract wrote: extract again")
+def check_bound(extract: dict, steps_games: dict, rows_by_key: dict[str, ev.Rows], frozen: dict[str, str]) -> None:
+    """Raises unless the history bytes the rows' start times were parsed from
+    and the traces bytes build-steps.js read are the files this extract
+    wrote, and the code build-steps.js ran is the frozen code (each hash is
+    of the bytes used, not of the files as they are now)."""
+    for key, rows in rows_by_key.items():
+        if rows.history_sha256 != extract["files"]["history.json"]:
+            raise ValueError(f"{key}: history.json is not the file the extract wrote: extract again")
     if steps_games["tracesSha256"] != extract["files"]["traces.jsonl.gz"]:
         raise ValueError("steps-games.json was built from other traces: rerun build-steps.js on this extract")
     want = {rel: frozen[rel] for rel in STEPS_CODE}
@@ -315,7 +319,6 @@ def main() -> None:
     check_closed(extract, t_ms)
     steps_games = json.loads((args.data_dir / "steps-games.json").read_text())
     games = check_steps_games(steps_games, traced)
-    check_bound(args.data_dir, extract, steps_games, frozen)
     cohort = [g for g in cands if g[1] < t_ms]
     not_replayed: dict[str, int] = {}
     for g in cohort:
@@ -325,6 +328,7 @@ def main() -> None:
     no_rows = sum(games[g]["status"] == "replayed" and games[g]["rows"] == 0 for g in cohort)
 
     rows_by_key = ev.load(args.data_dir)
+    check_bound(extract, steps_games, rows_by_key, frozen)
     check_rows(rows_by_key, steps_games, games)
     split = masks(rows_by_key, confirming)
     parts, per_size = {}, {}
