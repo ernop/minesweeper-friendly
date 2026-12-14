@@ -116,11 +116,11 @@ discovered bug or gap awaiting action.
   candidates the guess just proved (`reference/new-candidates-2026-12-13.md`),
   it still falls `15.6` points more. Told whether the previous move was a
   guess, the next-move model gains no established held-out top-1 after
-  guesses (`reference/prev-guess-2026-12-13.md`). Open: whether the guess
-  studies' top-1 contrast comes from the move before the guess (unmatched,
-  the model predicts it in 87% of cases against 71% after), tested on the
-  matched guesses and counting reveals; and whether a multi-feature replay
-  index from a session's first games predicts the rest
+  guesses (`reference/prev-guess-2026-12-13.md`); on the matched moves the
+  top-1 fall comes from the move before the guess, predicted `22.9` points
+  more often than before a counting reveal, while the move after is
+  predicted `7.3` points more often (`reference/guess-levels-2026-12-13.md`).
+  Open: whether a multi-feature replay index from a session's first games predicts the rest
   better than move tempo alone, which needs every per-move model refit
   without the held-out play days (nested cross-fitting).
 - **creator** — **More board generators:** threshold blobs (edge-softness

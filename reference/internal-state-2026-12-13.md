@@ -203,7 +203,11 @@ the player.
 Follow-up: [matched-events-2026-12-13.md](matched-events-2026-12-13.md)
 found over half the survived guesses are unproven flags, which open
 nothing, and that matching on squares opened barely changes the contrast
-after reveal guesses.
+after reveal guesses. The series ends in
+[guess-levels-2026-12-13.md](guess-levels-2026-12-13.md): with the board
+change matched, no before-to-after slowdown around a reveal guess is
+established, and the top-1 fall comes from the move before the guess, not
+a less predictable move after it.
 
 ## Limits
 

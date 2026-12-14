@@ -102,6 +102,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   the model predicts the move right before a guess in 87% of cases, right
   after it in 71%, and overall in 56%. Harness:
   `analysis/mentation_eval/prev_guess.py`.
+- `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
+  a reveal guess split into the move before and the move after, as
+  committed in advance: the move before is predicted `22.9 [19.0, 30.3]`
+  points more often than before a matched counting reveal, the move after
+  `7.3 [3.7, 13.4]` more often too, so the guess studies' top-1 fall comes
+  from the move before the guess. Harness:
+  `analysis/state_drift/guess_levels.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

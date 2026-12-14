@@ -243,6 +243,7 @@ It reads the git-ignored data folder of
      interval lies above 0; the move after less often if the after
      interval lies below 0. Move tempo and surprise are secondary.
    `test_guess_levels.py` checks the level columns and the split.
+   Results: [reference/guess-levels-2026-12-13.md](../../reference/guess-levels-2026-12-13.md).
 
 ## Run
 

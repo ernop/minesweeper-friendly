@@ -81,3 +81,10 @@ would need the same levels on the matched guesses and controls.
   contrast comes from the move before the guess is not tested here.
 - Other interactions or features might still capture a difference; this
   tests one form, fixed in advance.
+
+## Follow-up
+
+Done in [guess-levels-2026-12-13.md](guess-levels-2026-12-13.md): on the
+matched guesses and counting reveals, the move before a reveal guess is
+predicted `22.9` points more often and the move after `7.3` points more
+often, so the guess studies' top-1 fall comes from the move before.
