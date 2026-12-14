@@ -61,7 +61,8 @@ and both scripts here read and write that folder.
    - `check_chronological` raises if a split, or a forward-chaining fold
      inside its training wins, trains on a game that ended after one of its
      held-out games started (a board left open in another tab); time-left
-     and the drift study's held-out models use it too.
+     (on the games with checkpoint rows, the ones its fit uses) and the
+     drift study's held-out models use it too.
 
    Error bars:
    - 95% bootstrap intervals (2,000 resamples, fixed seed) for MAE, median

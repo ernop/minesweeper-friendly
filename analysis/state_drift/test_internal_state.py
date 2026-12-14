@@ -201,6 +201,16 @@ def test_check_chronological_catches_overlaps() -> None:
     inner = [tr for tr, _ in ist.st.forward_folds(8)]
     assert any(len(tr) == 4 for tr in inner), inner
     expect(s, "fixture, inner CV: ")
+    # Time left fits only games with checkpoint rows: with game 0 absent,
+    # the folds over games 1-7 have a boundary between games 1 and 2, which
+    # the check finds when given exactly the fitted games.
+    s = start.copy()
+    s[2] = end[1] - 1
+    try:
+        ist.st.check_chronological(s, end, [(np.arange(1, 8), np.arange(8, 10))], "time left")
+        raise AssertionError("overlap between fitted games 1 and 2 not reported")
+    except ValueError as e:
+        assert "inner CV" in str(e), e
 
 
 def test_preceding_day_is_never_replaced() -> None:

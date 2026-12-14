@@ -127,6 +127,7 @@ def evaluate_key(rows: ev.Rows) -> dict:
     earlier_games = np.unique(rows.game[~test])
     cut = earlier_games[int(np.floor(len(earlier_games) * (1 - VALIDATION_FRACTION)))]
     fit, validation = ~test & (rows.game < cut), ~test & (rows.game >= cut)
+    ev.check_no_overlap(rows, fit, validation, "calibration fit/validation split")
 
     x, names, groups, row_of = ev.logit_features(rows)
     w = ev.fit_logit(rows, x, row_of, fit)

@@ -93,6 +93,12 @@ def main() -> None:
         test = ev.split_games(rows)
         early = np.where(rows.game == rows.game[test].min(), rows.game[~test].max() - 1, rows.start)
         raises(lambda: ev.split_games(dataclasses.replace(rows, start=early)), "purge overlapping games")
+        # An inner split (fit on the earlier games, check on the later ones).
+        games_all = np.unique(rows.game)
+        fit, later = rows.game < games_all[2], rows.game >= games_all[2]
+        ev.check_no_overlap(rows, fit, later, "inner")
+        early2 = np.where(rows.game == games_all[2], games_all[1] - 1, rows.start)
+        raises(lambda: ev.check_no_overlap(dataclasses.replace(rows, start=early2), fit, later, "inner"), "inner: a fitted game")
         sub = explain.game_rows(rows, int(games[1]))
         raises(lambda: ev.logit_features(dataclasses.replace(sub, row_first=sub.row_first + 1)), "do not line up")
         raises(lambda: ev.logit_features(dataclasses.replace(rows, k=rows.k + 1)), "do not line up")

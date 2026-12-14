@@ -142,11 +142,12 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
     y = np.log(left)
 
     n_test = int(round(len(games) * st.TEST_FRACTION))
-    # fit_grouped's folds over training games are st.forward_folds over game indices.
-    st.check_chronological(started, ended, [(np.arange(len(games) - n_test), np.arange(len(games) - n_test, len(games)))],
-                           f"{games[0]['key']} time left")
     test_game = game_of >= len(games) - n_test
     train = ~test_game
+    # fit_grouped's folds are st.forward_folds over the games with rows in the
+    # fit (a win can have no checkpoint rows), so check exactly those games.
+    st.check_chronological(started, ended, [(np.unique(game_of[train]), np.unique(game_of[test_game]))],
+                           f"{games[0]['key']} time left")
 
     preds = {"pace": elapsed[test_game] * remaining[test_game] / done[test_game],
              "form": remaining[test_game] * np.exp(form[game_of[test_game]])}

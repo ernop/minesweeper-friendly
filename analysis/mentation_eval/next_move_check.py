@@ -46,6 +46,7 @@ def check_key(rows: ev.Rows, check_dir: pathlib.Path) -> dict:
         raise ValueError(f"{rows.key}: JS window {model['games']} games / {model['positions']} positions differs")
     cut = games[int(np.floor(len(games) * LOGIT_SHARE))]
     fit, rest = window & (rows.game < cut), window & (rows.game >= cut)
+    ev.check_no_overlap(rows, fit, rest, "fit/rest split")
     w_py = ev.fit_logit(rows, x, row_of, fit)
     w_js = np.array(model["weights"])
 

@@ -230,16 +230,22 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
     return out
 
 
+def check_no_overlap(rows: Rows, fit: np.ndarray, held_out: np.ndarray, what: str) -> None:
+    """Raise if a game in ``fit`` ended after a game in ``held_out`` started
+    (a board left open in another tab): splits are by end time, so the fit
+    used on that game would have seen a result not known when it began."""
+    if fit.any() and held_out.any() and rows.game[fit].max() > rows.start[held_out].min():
+        raise ValueError(f"{rows.key} {what}: a fitted game ended at {int(rows.game[fit].max())} after a held-out "
+                         f"game started at {int(rows.start[held_out].min())}; purge overlapping games from the fit")
+
+
 def split_games(rows: Rows) -> np.ndarray:
-    """Boolean per row: True for held-out test rows (latest games). Raises if
-    a training game ended after a held-out game started (a board left open
-    in another tab), since the fit used on that game would have seen it."""
+    """Boolean per row: True for held-out test rows (latest games); checked
+    with check_no_overlap."""
     games = np.unique(rows.game)
     cutoff = games[int(np.floor(len(games) * (1 - TEST_FRACTION)))]
     test = rows.game >= cutoff
-    if (~test).any() and rows.game[~test].max() > rows.start[test].min():
-        raise ValueError(f"{rows.key}: a training game ended at {int(rows.game[~test].max())} after a held-out game "
-                         f"started at {int(rows.start[test].min())}; purge overlapping games from training")
+    check_no_overlap(rows, ~test, test, "test split")
     return test
 
 
