@@ -139,6 +139,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_prev_guess.py   # <1 s
 .venv/bin/python jump_area.py data data/jump-area.json   # frontier-cluster + board-scan jump-area features, held out
 .venv/bin/python test_jump_area.py   # <1 s
+.venv/bin/python optional_jumps.py data data/optional-jumps.json   # at-(k-1) optional-jump gate and binary jump model, held out
+.venv/bin/python test_optional_jumps.py   # <1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -242,6 +244,37 @@ this folder, and is never overwritten.
 loud failure on gaps, tie handling, bootstrap clustering, and empty scopes.
 Results: [reference/jump-area-2026-12-14.md](../../reference/jump-area-2026-12-14.md);
 snapshot `jump-area-2026-12-14.json` (the output without `manifest`).
+
+`optional_jumps.py` is an exploratory held-out experiment motivated by
+[reference/jump-area-2026-12-14.md](../../reference/jump-area-2026-12-14.md)
+(where optional jumps held 80.0% of the base model's jump misses and reached
+4.4% top-1). It defines 22 strictly causal, at-(k-1) row context features
+known the moment move k-1 finishes — 11 previous-move and board-stage columns
+(`prev_kind`, whether move k-1 was a jump, `prev_opened`, `prev_opened_zeros`,
+clipped `log(prev_gap_seconds)` + missing-gap flag, game progress) and 11
+local-depletion and far-pull columns (local/far candidate counts, nearest
+local at distance 2, local chord / fresh / no-counting / flags-only /
+non-completing-flags-only, far fresh / chord / counting). Inter-move events
+(`noopsBefore`, `detour_ms`) are excluded so every feature is known at the end
+of move k-1. On `evaluate.split_games` (scorable moves `target >= 0`,
+partitioned by prefix into `bothLocalAndFar`, `localOnly`, and `forcedJumps`),
+it fits `base`, `+prev context`, `+local/far context`, and `+jump gate`
+(joint conditional logits interacting `cand_dist >= JUMP_DIST` with the
+context columns), plus standalone `contextBinary` (L2 logistic on training
+`bothLocalAndFar` rows using the 22 context columns alone). Primary comparison
+(fixed before the run, exploratory because held-out games were already scored
+by earlier next-move studies): pooled held-out binary optional-jump log-loss
+change (`+jump gate` minus `base`, nats/move) over `bothLocalAndFar` scorable
+moves, with a 95% paired game-bootstrap interval (below 0 = exploratory gain).
+Secondary: binary Brier, tie-aware ROC-AUC and PR-AUC, predicted vs actual
+jump rates, choice top-1/top-3/NLL across all 6 scopes, and descriptive
+counts of held-out optional jumps whose target cluster touches `prev_index`
+vs is disconnected. Output records `stepsSha256`, code revision (refusing
+uncommitted changes in this folder), split counts, and `manifest` (stripped
+for any committed snapshot), and is never overwritten.
+`test_optional_jumps.py` checks feature values, candidate-order invariance,
+loud validation failures, log-space binary scoring stability, exact tie-aware
+weighted ROC/PR AUC, and empty-scope handling.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
