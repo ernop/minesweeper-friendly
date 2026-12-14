@@ -74,12 +74,12 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   13 intervals excluding 0). Harness: `analysis/state_drift/session_pace.py`.
 - `reference/matched-events-2026-12-13.md` — the move after a survived guess
   against counting reveals that opened as many squares, as committed in
-  advance: still `8.3% [4.8, 11.7]` slower with top-1 `-19.2` points lower,
-  so squares opened explain none of the change (almost every guess and
+  advance: still `8.3% [4.8, 11.7]` slower with top-1 `-19.2` points lower;
+  matching on squares opened barely changes it (almost every guess and
   counting reveal opens one square). Over half the survived guesses are
-  unproven flags, whose next move is about 30% slower; they, not board
-  change, raised the earlier `21%`. Fewer proven moves after a guess is
-  not yet excluded. Harness: `analysis/state_drift/matched_events.py`.
+  unproven flags, whose next move is about 30% slower; within this
+  comparison, dropping them (not the matching) lowers the estimate from
+  `20.9%`. Fewer proven moves after a guess is not yet excluded. Harness: `analysis/state_drift/matched_events.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

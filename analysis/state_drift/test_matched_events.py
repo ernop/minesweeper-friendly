@@ -60,7 +60,7 @@ def test_change_table_matches_internal_state() -> None:
             want = d[ok & ev].mean() - d[ok & ~ev].mean()
             assert math.isclose(did[label], want, rel_tol=1e-12), (o, label, did[label], want)
             one = me.stratified_contrast(d, ev, ~ev, np.zeros(len(d), dtype=int), table["day"][rows],
-                                         np.random.default_rng(0))
+                                         np.random.default_rng(0), "one game")
             assert math.isclose(one["contrast"], want, rel_tol=1e-12), (o, label, one["contrast"], want)
             assert math.isclose(one["ci95"][0], want, rel_tol=1e-12) and math.isclose(one["ci95"][1], want, rel_tol=1e-12)
     assert np.array_equal(table["third"], np.minimum((m["progress"][np.r_[5:25, 35:50]] * 3).astype(int), 2))
@@ -75,9 +75,47 @@ def test_stratified_contrast() -> None:
     ev = np.array([1, 1, 0, 1, 0, 0, 1, 1, 0], dtype=bool)
     ctrl = np.array([0, 0, 1, 0, 1, 1, 0, 0, 0], dtype=bool)
     stratum = np.array([0, 0, 0, 1, 1, 1, 2, 0, 0])
-    r = me.stratified_contrast(d, ev, ctrl, stratum, np.full(9, DAY, dtype=object), np.random.default_rng(0))
+    r = me.stratified_contrast(d, ev, ctrl, stratum, np.full(9, DAY, dtype=object), np.random.default_rng(0), "hand")
     assert math.isclose(r["contrast"], (2 * 2 + 1 * 5) / 3), r
     assert (r["events"], r["matchedEvents"], r["controls"]) == (4, 3, 3), r
+
+
+def test_day_bootstrap() -> None:
+    # Three days, each holding events and controls in two strata: every
+    # resample's contrast equals the contrast recomputed from the days drawn.
+    rng = np.random.default_rng(5)
+    n = 90
+    day = np.array([f"2026-12-0{i % 3 + 1}" for i in range(n)], dtype=object)
+    stratum = np.arange(n) % 2
+    ev = (np.arange(n) // 6) % 2 == 0
+    d = rng.normal(size=n) + ev
+    r = me.stratified_contrast(d, ev, ~ev, stratum, day, np.random.default_rng(11), "days")
+
+    def direct(rows: np.ndarray) -> float:
+        total = weight = 0.0
+        for k in (0, 1):
+            e, c = rows[ev[rows] & (stratum[rows] == k)], rows[~ev[rows] & (stratum[rows] == k)]
+            total += len(e) * (d[e].mean() - d[c].mean())
+            weight += len(e)
+        return total / weight
+
+    days = np.unique(day)
+    assert math.isclose(r["contrast"], direct(np.arange(n)), rel_tol=1e-12)
+    draws = np.random.default_rng(11).integers(0, len(days), size=(me.BOOTSTRAP, len(days)))
+    boot = [direct(np.concatenate([np.flatnonzero(day == days[i]) for i in draw])) for draw in draws]
+    assert np.allclose([np.percentile(boot, 2.5), np.percentile(boot, 97.5)], r["ci95"], rtol=1e-12), (r["ci95"], boot[:3])
+
+    # Events only on one day and controls only on the other: some resamples
+    # draw one day twice and hold no stratum with both, so the call fails.
+    two = np.array(["2026-12-01"] * 3 + ["2026-12-02"] * 3, dtype=object)
+    try:
+        me.stratified_contrast(np.arange(6.0), np.array([1, 1, 1, 0, 0, 0], dtype=bool),
+                               np.array([0, 0, 0, 1, 1, 1], dtype=bool), np.zeros(6, dtype=int), two,
+                               np.random.default_rng(0), "split days")
+    except ValueError as e:
+        assert "split days" in str(e), e
+    else:
+        raise AssertionError("expected ValueError when a resample has no stratum with both")
 
 
 def test_compare_controls() -> None:
@@ -121,6 +159,7 @@ def main() -> None:
     test_own_opened()
     test_change_table_matches_internal_state()
     test_stratified_contrast()
+    test_day_bootstrap()
     test_compare_controls()
     test_by_guess_kind()
     print("test_matched_events: ok")

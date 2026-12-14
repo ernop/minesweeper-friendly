@@ -99,10 +99,11 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
 
 
 def stratified_contrast(d: np.ndarray, event: np.ndarray, control: np.ndarray, stratum: np.ndarray,
-                        day: np.ndarray, rng: np.random.Generator) -> dict:
+                        day: np.ndarray, rng: np.random.Generator, what: str) -> dict:
     """Mean of d at events minus at controls within each stratum, weighted by
     the stratum's events, over strata with both; and the same over play-day
-    resamples. Returns raw (unscaled) values."""
+    resamples. Returns raw (unscaled) values. Raises if the data or any
+    resample has no stratum holding both, where the contrast is undefined."""
     ok = np.isfinite(d) & (event | control)
     d, event, stratum, day = d[ok], event[ok], stratum[ok], day[ok]
     s_ids, s = np.unique(stratum, return_inverse=True)
@@ -118,8 +119,12 @@ def stratified_contrast(d: np.ndarray, event: np.ndarray, control: np.ndarray, s
 
     def contrast(es: np.ndarray, en: np.ndarray, cs: np.ndarray, cn: np.ndarray) -> np.ndarray:
         both = (en > 0) & (cn > 0)
+        weight = (en * both).sum(-1)
+        if not (weight > 0).all():
+            raise ValueError(f"{what}: {int(np.sum(weight == 0))} of {np.size(weight)} samples "
+                             "have no stratum holding both events and controls")
         diff = np.where(both, es / np.where(both, en, 1) - cs / np.where(both, cn, 1), 0.0)
-        return (en * diff * both).sum(-1) / (en * both).sum(-1)
+        return (en * diff * both).sum(-1) / weight
 
     point = float(contrast(e_sum.sum(0), e_n.sum(0), c_sum.sum(0), c_n.sum(0)))
     weights = np.zeros((BOOTSTRAP, shape[0]))
@@ -143,7 +148,8 @@ def contrasts(table: dict[str, np.ndarray], specs: list[Spec], rng: np.random.Ge
         for label, _ in ist.EVENT_OFFSETS:
             out[o][label] = {}
             for name, events, control, stratum in specs:
-                r = stratified_contrast(table[f"{o} {label}"], events, control, stratum, table["day"], rng)
+                r = stratified_contrast(table[f"{o} {label}"], events, control, stratum, table["day"], rng,
+                                        f"{o} offset {label} vs {name}")
                 out[o][label][name] = r | {"scaled": float(scaled(unit, r["contrast"])),
                                            "scaledCi95": [float(scaled(unit, v)) for v in r["ci95"]]}
     return out

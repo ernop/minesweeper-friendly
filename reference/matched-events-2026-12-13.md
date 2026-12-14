@@ -1,4 +1,4 @@
-# Guesses against matched reveals: the change after a reveal guess holds; squares opened explain none of it (2026-12-13)
+# Guesses against matched reveals: the change after a reveal guess holds; matching on squares opened barely changes it (2026-12-13)
 
 [internal-state-2026-12-13.md](internal-state-2026-12-13.md) section 6
 found the move after a guess that did not end the game `21% [19, 23]`
@@ -72,20 +72,24 @@ to this split, chosen after the primary result was seen:
   opened therefore barely changes the comparison: reveal guesses against
   all counting reveals give `8.2% [4.5, 11.8]` slower and `-19.4
   [-21.6, -16.9]` top-1 points, the matched result within 0.2.
-- **Flag guesses drove the original slowdown:** the move after a flag guess
-  is `29% [26, 32]` slower than at all other moves, `32% [28, 35]` slower
+- **The move after a flag guess is slower still:** `29% [26, 32]` slower than at all other moves, `32% [28, 35]` slower
   than after flags that are not guesses, with no top-1 drop
   (`-1.4 [-4.8, 2.8]` points). Two moves on, it is faster (`-8.7%`) and
   top-1 is lower (`-14.4` points).
 
-So the report's `21%` slowdown mixed flag guesses (about 30%) with reveal
-guesses (about 8%), and it is the restriction to reveal guesses, not the
-matching, that lowers it.
+Within this script's comparison (moves pooled across games, strata
+weighted by their guesses, counting reveals by board size as control), all
+survived guesses give `20.9%`, reveal guesses alone `8.2%`, and the matched
+control `8.3%`: dropping the flag guesses, not the matching, lowers the
+estimate. The earlier report's `21%` used another estimator (each game's
+contrast against its other moves, averaged over games; pooled here, that
+control gives `17.5%`), so this split is not an exact breakdown of that
+figure.
 
 ## What this does and does not show
 
-- How many squares a guess opened does not explain the slower, less
-  predictable move after it: a guess and a counting reveal that each open
+- Matching on squares opened barely changes the slower, less predictable
+  move after a reveal guess: a guess and a counting reveal that each open
   one square are followed by different moves.
 - The positions may still differ in another way. A guess opens a square
   no number proved, and the one number it shows may leave that area

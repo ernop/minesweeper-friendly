@@ -202,8 +202,8 @@ the player.
 
 Follow-up: [matched-events-2026-12-13.md](matched-events-2026-12-13.md)
 found over half the survived guesses are unproven flags, which open
-nothing, and that squares opened do not explain the change after reveal
-guesses.
+nothing, and that matching on squares opened barely changes the contrast
+after reveal guesses.
 
 ## Limits
 
