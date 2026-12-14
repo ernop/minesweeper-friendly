@@ -1,6 +1,10 @@
-"""How far the time-left confirmation is from its data (reference/live-time-left-2026-12-10.md):
-it scores traced Standard wins that ended at or after CUTOFF_MS, once at least
-EXPERT_WINS_NEEDED of them are Expert wins.
+"""How far the two frozen confirmations are from their data:
+- time left (reference/live-time-left-2026-12-10.md) scores traced Standard
+  wins that ended at or after CUTOFF_MS, once at least EXPERT_WINS_NEEDED of
+  them are Expert wins;
+- session pace (reference/live-session-pace-2026-12-14.md) scores traced
+  Intermediate wins with a recorded UTC offset that ended at or after
+  SESSION_PACE_CUTOFF_MS, once there are INTERMEDIATE_WINS_NEEDED.
 
 Reads the records store and only post-cutoff traces of the game's IndexedDB,
 read-only in place, so a check takes about a second instead of a full
@@ -28,6 +32,9 @@ CUTOFF_MS = int(datetime(2026, 12, 11, 8, tzinfo=timezone.utc).timestamp() * 100
 MODES = frozenset(st.KEYS)
 EXPERT = "30x16/99@standard"
 EXPERT_WINS_NEEDED = 60
+SESSION_PACE_CUTOFF_MS = int(datetime(2026, 12, 14, 8, tzinfo=timezone.utc).timestamp() * 1000)
+INTERMEDIATE = "16x16/40@standard"
+INTERMEDIATE_WINS_NEEDED = 165
 
 
 def tally(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> collections.Counter:
@@ -62,6 +69,13 @@ def expert_wins(counts: collections.Counter) -> int:
     return counts[(EXPERT, "win", "traced")]
 
 
+def session_pace_wins(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> int:
+    """Evaluated, traced Intermediate wins with a recorded UTC offset that
+    ended at or after SESSION_PACE_CUTOFF_MS: the session-pace confirmation's wins."""
+    later = [(m, e, r) for m, e, r in records if e >= SESSION_PACE_CUTOFF_MS and "utcOffsetMin" in r]
+    return tally(later, traces)[(INTERMEDIATE, "win", "traced")]
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit("usage: confirmation_count.py IDB_SQLITE")
@@ -91,13 +105,17 @@ def main() -> None:
                 if ended >= CUTOFF_MS:
                     yield mode, ended, x.to_json(x.decode_value(idb, data, file_ids))
 
-        counts = tally(records(), traces)
+        later = list(records())
+        counts = tally(later, traces)
+        pace_wins = session_pace_wins(later, traces)
     finally:
         conn.close()
     for k in sorted(counts):
         print(*k, counts[k])
     wins = expert_wins(counts)
     print(f"Traced Expert wins since {datetime.fromtimestamp(CUTOFF_MS / 1000, timezone.utc).isoformat()}: {wins} of {EXPERT_WINS_NEEDED}")
+    since = datetime.fromtimestamp(SESSION_PACE_CUTOFF_MS / 1000, timezone.utc).isoformat()
+    print(f"Traced Intermediate wins since {since}: {pace_wins} of {INTERMEDIATE_WINS_NEEDED}")
 
 
 if __name__ == "__main__":

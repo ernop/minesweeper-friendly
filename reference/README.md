@@ -114,8 +114,14 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   predicting the rest of the session's move tempo on held-out play days
   with nested cross-fitting, as committed in advance: with one first game
   the index changes the held-out squared error by `-8.8% [-25.1, +12.9]`
-  (no gain established), and with three it predicts worse
-  (`+9.6% [+2.1, +20.1]`). Harness: `analysis/state_drift/replay_index.py`.
+  (no gain established); in the secondary three-game comparison its error
+  was higher (`+9.6% [+2.1, +20.1]`). Harness: `analysis/state_drift/replay_index.py`.
+- `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
+  for the session-pace study's one candidate: on traced Intermediate wins
+  ending at or after 2026-12-14 08:00 UTC (run once there are 165), does
+  adding the same-size session pace to time left's
+  `pace+form+board+remaining` lower the MAE, with a play-day interval
+  entirely below 0?
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

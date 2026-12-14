@@ -256,11 +256,10 @@ discovered bug or gap awaiting action.
 - **found** — **Confirm same-size session pace for Intermediate time left:**
   `reference/session-pace-2026-12-13.md` found the shrunk mean pace of the
   session's earlier Intermediate wins lowers held-out time-left MAE
-  (`-200 ms [-385, -99]` of 2,773) among 84 contrasts. Fix the test before
-  scoring: Intermediate wins ending after 2026-12-14 08:00 UTC, the term
-  added to `pace+form+board+remaining` fit on all earlier wins, MAE change
-  with a play-day interval; once enough such wins exist (decide the count
-  in the frozen spec).
+  (`-200 ms [-385, -99]` of 2,773) among 84 contrasts. The test is frozen
+  in `reference/live-session-pace-2026-12-14.md`: traced Intermediate wins
+  ending at or after 2026-12-14 08:00 UTC, run once there are 165 with
+  `analysis/state_drift/session_pace_confirm.py`.
 
 - **creator (low priority)** — **Health-state tags:** Ernest allows comparing
   games by his self-reported health-related player-state tags, with results

@@ -106,15 +106,16 @@ def pace_terms(history: dict, sessions: dict) -> tuple[dict[tuple[str, int], np.
     return terms, sizes
 
 
-def day_changes(errors: dict[str, np.ndarray], day: np.ndarray, rng: np.random.Generator) -> dict:
-    """Held-out MAE of a minus b for each PAIRS (a, b), with a 95% interval
-    from resampling play days."""
+def day_changes(errors: dict[str, np.ndarray], day: np.ndarray, rng: np.random.Generator,
+                pairs: tuple[tuple[str, str], ...]) -> dict:
+    """Held-out MAE of a minus b for each pair (a, b), with a 95% interval
+    from resampling play days (one set of draws for all pairs)."""
     days, idx = np.unique(day, return_inverse=True)
     count = np.bincount(idx, minlength=len(days)).astype(float)
     sums = {k: np.bincount(idx, weights=e, minlength=len(days)) for k, e in errors.items()}
     draws = rng.integers(0, len(days), size=(BOOTSTRAP, len(days)))
     out = {}
-    for a, b in PAIRS:
+    for a, b in pairs:
         boot = (sums[a][draws].sum(1) - sums[b][draws].sum(1)) / count[draws].sum(1)
         out[f"{a} minus {b}"] = {"maeChangeMs": float((errors[a] - errors[b]).mean()),
                                  "ci95": [float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))]}
@@ -123,7 +124,7 @@ def day_changes(errors: dict[str, np.ndarray], day: np.ndarray, rng: np.random.G
 
 def summary(errors: dict[str, np.ndarray], day: np.ndarray, rng: np.random.Generator) -> dict:
     return {"heldOutRows": int(len(day)), "heldOutDays": int(len(np.unique(day))),
-            "maeMs": {k: float(e.mean()) for k, e in errors.items()}, "changes": day_changes(errors, day, rng)}
+            "maeMs": {k: float(e.mean()) for k, e in errors.items()}, "changes": day_changes(errors, day, rng, PAIRS)}
 
 
 def solve_time_part(boards_all: list[dict], history: dict, terms: dict, day_of: dict, rng: np.random.Generator) -> dict:

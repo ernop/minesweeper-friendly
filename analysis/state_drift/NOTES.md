@@ -170,6 +170,10 @@ It reads the git-ignored data folder of
      against each other pool; 95% intervals resample held-out play days.
      `test_session_pace.py` checks the terms on a hand-built history.
      Results: [reference/session-pace-2026-12-13.md](../../reference/session-pace-2026-12-13.md).
+     The Intermediate same-size candidate's confirming test is frozen in
+     [reference/live-session-pace-2026-12-14.md](../../reference/live-session-pace-2026-12-14.md)
+     and implemented by `session_pace_confirm.py`. It raises until there are
+     165 confirming wins; count them with `../solve_time/confirmation_count.py`.
 5. **Guesses against matched reveals** (`matched_events.py`): whether the
    slower, less predictable next move after a survived guess (step 3's
    after-event contrast) holds against counting reveals that opened as many
@@ -280,6 +284,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_internal_state.py   # ~1 min
 .venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~25 s, 4.5 GB
 .venv/bin/python ../state_drift/test_session_pace.py
+.venv/bin/python ../state_drift/session_pace_confirm.py data data/session-pace-confirm.json   # once 165 confirming wins
+.venv/bin/python ../state_drift/test_session_pace_confirm.py
 .venv/bin/python ../state_drift/matched_events.py data data/matched-events.json   # step 3's per-move fits
 .venv/bin/python ../state_drift/test_matched_events.py
 .venv/bin/python ../state_drift/proven_moves.py data data/proven-moves.json   # ~4 min, 11 GB

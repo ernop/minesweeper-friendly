@@ -79,7 +79,7 @@ def test_win_paces_rejects_a_zero_time_win() -> None:
 def test_day_changes() -> None:
     errors = {name: np.array([1.0, 2.0, 3.0, 4.0]) for name in ("base",) + sp.TERMS}
     errors[sp.PRIMARY] = np.array([0.0, 2.0, 3.0, 2.0])
-    out = sp.day_changes(errors, np.array(["d1", "d1", "d2", "d2"]), np.random.default_rng(0))
+    out = sp.day_changes(errors, np.array(["d1", "d1", "d2", "d2"]), np.random.default_rng(0), sp.PAIRS)
     primary = out[f"{sp.PRIMARY} minus base"]
     assert primary["maeChangeMs"] == -0.75, primary
     # Two days: -1 on d1 and -2 on d2 (each over two rows), so every resample lies in [-1, -0.5].

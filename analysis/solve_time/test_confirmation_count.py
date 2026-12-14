@@ -46,6 +46,21 @@ def main() -> None:
         else:
             raise AssertionError(f"expected ValueError for {bad_trace!r}")
 
+    # Session pace: traced Intermediate wins with a UTC offset at or after its later cutoff.
+    p, inter = cc.SESSION_PACE_CUTOFF_MS, cc.INTERMEDIATE
+    assert p > c
+    later = [
+        (inter, p - 1, {"outcome": "win", "utcOffsetMin": 480}),  # before the session-pace cutoff
+        (inter, p, {"outcome": "win", "utcOffsetMin": 480}),  # at the cutoff, traced: counts
+        (inter, p + 1, {"outcome": "win"}),  # no recorded UTC offset
+        (inter, p + 2, {"outcome": "win", "utcOffsetMin": 480}),  # untraced
+        (inter, p + 3, {"outcome": "loss", "utcOffsetMin": 480}),  # loss
+        (cc.EXPERT, p + 4, {"outcome": "win", "utcOffsetMin": 480}),  # another size
+        (inter, p + 5, {"outcome": "win", "utcOffsetMin": 480}),  # traced: counts
+    ]
+    later_traces = {e: {"endedAt": e, "mode": m, "outcome": r["outcome"]} for m, e, r in later if e != p + 2}
+    assert cc.session_pace_wins(later, later_traces) == 2, cc.session_pace_wins(later, later_traces)
+
     print("test_confirmation_count: ok")
 
 
