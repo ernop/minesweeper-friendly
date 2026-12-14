@@ -35,6 +35,13 @@ async function main() {
     });
     const slug = key.replace(/[^A-Za-z0-9]/g, '_');
     const trainGames = games.slice(0, Math.floor(games.length * (1 - TEST_FRACTION)));
+    // evaluate.check_no_overlap on the same split, before a model is written.
+    const lastTrainEnd = trainGames[trainGames.length - 1].endedAt;
+    const firstTestStart = Math.min(...games.slice(trainGames.length).map((g) => g.startedAt));
+    if (lastTrainEnd > firstTestStart) {
+      throw new Error(`${key}: a training game ended at ${lastTrainEnd} after a held-out game started at ${firstTestStart};`
+        + ' purge overlapping games from the fit');
+    }
     const started = Date.now();
     const model = NextMove.fit(trainGames, board);
     const fitMs = Date.now() - started;
