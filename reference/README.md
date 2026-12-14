@@ -88,6 +88,12 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   (`-2.1% [-7.3, 6.2]`) while top-1 still falls `21.8 [15.7, 27.6]` points
   more, which the model's ranking of newly proven moves may explain.
   Harness: `analysis/state_drift/proven_moves.py`.
+- `reference/new-candidates-2026-12-13.md` — the same top-1 fall, also
+  matched on how many of the next position's candidates the guess just
+  proved (47% of them after a reveal guess against 7% after a counting
+  reveal), as committed in advance: it shrinks from `21.8` to
+  `15.6 [12.1, 21.2]` points and holds; candidate distances, older ages,
+  and kinds still differ. Harness: `analysis/state_drift/new_candidates.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

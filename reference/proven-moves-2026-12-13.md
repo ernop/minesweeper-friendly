@@ -96,6 +96,6 @@ the primary control no move-tempo interval excludes 0 at any offset.
 
 ## Follow-up
 
-Open in [BACKLOG.md](../BACKLOG.md): whether the top-1 drop holds when the
-next position's candidates are also matched on how many the guess itself
-proved.
+Done in [new-candidates-2026-12-13.md](new-candidates-2026-12-13.md): with
+new proven moves next also matched, the top-1 drop shrinks to `15.6`
+points and holds.

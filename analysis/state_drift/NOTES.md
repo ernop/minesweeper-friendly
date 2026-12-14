@@ -225,6 +225,7 @@ It reads the git-ignored data folder of
    - **Primary test:** the top-1 change at offset 1 against the primary
      control; the drop holds if its interval lies below 0.
    `test_new_candidates.py` checks the new-candidate count and the strata.
+   Results: [reference/new-candidates-2026-12-13.md](../../reference/new-candidates-2026-12-13.md).
 
 ## Run
 

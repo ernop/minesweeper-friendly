@@ -112,10 +112,13 @@ discovered bug or gap awaiting action.
   over half the survived guesses are unproven flags. Matched also on the
   proven moves the next position offers
   (`reference/proven-moves-2026-12-13.md`), no slowdown is established and
-  top-1 still falls about 22 points more. Open: whether that drop
-  holds when the next position's candidates are also matched on how many
-  the guess itself proved (the model ranks by how long a move has been
-  proven and its distance from the last move); and whether a
+  top-1 still falls about 22 points more; matched also on how many
+  candidates the guess just proved (`reference/new-candidates-2026-12-13.md`),
+  it still falls `15.6` points more. Open: give the next-move model whether
+  the previous move was a guess (it sees only the previous move's kind),
+  alone and with candidate distance and age, and score held-out top-1 after
+  guesses: a learned change is a predictable pattern in move choice after a
+  guess and improves mentation; and whether a
   multi-feature replay index from a session's first games predicts the rest
   better than move tempo alone, which needs every per-move model refit
   without the held-out play days (nested cross-fitting).
