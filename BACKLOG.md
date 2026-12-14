@@ -120,9 +120,11 @@ discovered bug or gap awaiting action.
   top-1 fall comes from the move before the guess, predicted `22.9` points
   more often than before a counting reveal, while the move after is
   predicted `7.3` points more often (`reference/guess-levels-2026-12-13.md`).
-  Open: whether a multi-feature replay index from a session's first games predicts the rest
-  better than move tempo alone, which needs every per-move model refit
-  without the held-out play days (nested cross-fitting).
+  With nested cross-fitting, an index of the five core signals from a
+  session's first game gains no established held-out accuracy over its move
+  tempo alone, and with three first games predicts worse
+  (`reference/replay-index-2026-12-13.md`). Open: a shrunken or fixed-weight
+  index, and targets other than the rest of the session's move tempo.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

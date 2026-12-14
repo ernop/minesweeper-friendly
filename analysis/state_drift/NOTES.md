@@ -267,6 +267,7 @@ It reads the git-ignored data folder of
      secondary.
    `test_replay_index.py` checks the fold rule, the training-only
    centering, the fit, and the bootstrap.
+   Results: [reference/replay-index-2026-12-13.md](../../reference/replay-index-2026-12-13.md).
 
 ## Run
 

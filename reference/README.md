@@ -109,6 +109,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `7.3 [3.7, 13.4]` more often too, so the guess studies' top-1 fall comes
   from the move before the guess. Harness:
   `analysis/state_drift/guess_levels.py`.
+- `reference/replay-index-2026-12-13.md` — an index of five replay signals
+  from a session's first games against the first games' move tempo alone,
+  predicting the rest of the session's move tempo on held-out play days
+  with nested cross-fitting, as committed in advance: with one first game
+  the index changes the held-out squared error by `-8.8% [-25.1, +12.9]`
+  (no gain established), and with three it predicts worse
+  (`+9.6% [+2.1, +20.1]`). Harness: `analysis/state_drift/replay_index.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

@@ -1,0 +1,375 @@
+{
+ "definitions": {
+  "features": [
+   "move tempo",
+   "tempo spread",
+   "move surprise",
+   "detour share",
+   "no-op share"
+  ],
+  "target": "move tempo",
+  "primaryPrefixGames": 1,
+  "minRestGames": 3,
+  "outerFolds": 5,
+  "foldUnit": "playDay",
+  "bootstrap": 2000,
+  "bootstrapUnit": "playDay",
+  "seed": 20261221,
+  "minScoredMoves": 10
+ },
+ "playDays": 64,
+ "byPrefix": {
+  "1": {
+   "sessions": 134,
+   "playDays": 57,
+   "sse": {
+    "trainingMean": 0.39605843113981554,
+    "tempoOnly": 0.29191672512540084,
+    "index": 0.2661631916904017
+   },
+   "indexVsTempoOnly": {
+    "change": -8.82221922157285,
+    "ci95": [
+     -25.118039248016633,
+     12.916513100389206
+    ]
+   },
+   "tempoOnlyVsTrainingMean": {
+    "change": -26.29453076272247,
+    "ci95": [
+     -37.5662426508002,
+     -9.928404152560217
+    ]
+   },
+   "corrTempoOnly": {
+    "n": 134,
+    "clusters": 57,
+    "r": 0.5142228955508483,
+    "ci95": [
+     0.3615612208144716,
+     0.6264424232928496
+    ]
+   },
+   "corrIndex": {
+    "n": 134,
+    "clusters": 57,
+    "r": 0.575701851333333,
+    "ci95": [
+     0.35790330688707045,
+     0.7210315042295324
+    ]
+   },
+   "coefficientsByOuterFold": [
+    {
+     "intercept": -0.004276714695713301,
+     "move tempo": 0.23452187512490755,
+     "tempo spread": 0.12401663992977281,
+     "move surprise": 0.04732583391699232,
+     "detour share": -0.3567448633134756,
+     "no-op share": 0.028441228800451995,
+     "trainSessions": 97
+    },
+    {
+     "intercept": 0.0005323874887741619,
+     "move tempo": 0.18759224594537527,
+     "tempo spread": 0.06619151106851247,
+     "move surprise": 0.03967256883498763,
+     "detour share": -0.2850206241823144,
+     "no-op share": -0.10330227539059628,
+     "trainSessions": 97
+    },
+    {
+     "intercept": -0.004461439321803038,
+     "move tempo": 0.21680981522730225,
+     "tempo spread": 0.07462499876413758,
+     "move surprise": 0.050196450854976246,
+     "detour share": -0.22102969803697378,
+     "no-op share": -0.04931497973905525,
+     "trainSessions": 116
+    },
+    {
+     "intercept": -0.0024628371523035346,
+     "move tempo": 0.18278847329656742,
+     "tempo spread": 0.08560977858187793,
+     "move surprise": 0.03882470058766338,
+     "detour share": -0.19933889932105683,
+     "no-op share": -0.11772722297544204,
+     "trainSessions": 104
+    },
+    {
+     "intercept": -0.002556693952722934,
+     "move tempo": 0.19626647415162987,
+     "tempo spread": 0.09537535337378333,
+     "move surprise": 0.058403559528731795,
+     "detour share": -0.24484936028913,
+     "no-op share": -0.07026496857956761,
+     "trainSessions": 122
+    }
+   ]
+  },
+  "2": {
+   "sessions": 118,
+   "playDays": 55,
+   "sse": {
+    "trainingMean": 0.38254285775449964,
+    "tempoOnly": 0.3247450369671535,
+    "index": 0.360410823571187
+   },
+   "indexVsTempoOnly": {
+    "change": 10.98270413525701,
+    "ci95": [
+     -0.6973877230453724,
+     29.87715384039466
+    ]
+   },
+   "tempoOnlyVsTrainingMean": {
+    "change": -15.10884848997453,
+    "ci95": [
+     -30.611431325120336,
+     0.4023294685654719
+    ]
+   },
+   "corrTempoOnly": {
+    "n": 118,
+    "clusters": 55,
+    "r": 0.39335644076910503,
+    "ci95": [
+     0.21920391894051133,
+     0.5670460023659079
+    ]
+   },
+   "corrIndex": {
+    "n": 118,
+    "clusters": 55,
+    "r": 0.31362758829291304,
+    "ci95": [
+     0.1017515016183487,
+     0.5034259423082081
+    ]
+   },
+   "coefficientsByOuterFold": [
+    {
+     "intercept": 0.002016269822836761,
+     "move tempo": 0.20308455056885646,
+     "tempo spread": 0.11701409801541407,
+     "move surprise": 0.0822922020799447,
+     "detour share": -0.18142512953881826,
+     "no-op share": -0.09575220085294148,
+     "trainSessions": 81
+    },
+    {
+     "intercept": -0.0013881198228377681,
+     "move tempo": 0.21647657051077546,
+     "tempo spread": 0.0322329280365657,
+     "move surprise": 0.019356421053591866,
+     "detour share": -0.38484177213475274,
+     "no-op share": -0.12271637137193332,
+     "trainSessions": 84
+    },
+    {
+     "intercept": 0.0022489196265635157,
+     "move tempo": 0.1831689993574286,
+     "tempo spread": 0.1378078570559303,
+     "move surprise": 0.0630709176845006,
+     "detour share": -0.02153080363209789,
+     "no-op share": 0.02349856716870049,
+     "trainSessions": 104
+    },
+    {
+     "intercept": 0.00389669100611338,
+     "move tempo": 0.16159103735918104,
+     "tempo spread": 0.1163806695030057,
+     "move surprise": 0.05390837202992759,
+     "detour share": 0.11056559588446556,
+     "no-op share": -0.009479047701321144,
+     "trainSessions": 95
+    },
+    {
+     "intercept": 0.00216267869911894,
+     "move tempo": 0.18469468124040217,
+     "tempo spread": 0.06877228257371257,
+     "move surprise": 0.12150771090873672,
+     "detour share": 0.09009827388482428,
+     "no-op share": -0.002244039423204079,
+     "trainSessions": 108
+    }
+   ]
+  },
+  "3": {
+   "sessions": 105,
+   "playDays": 50,
+   "sse": {
+    "trainingMean": 0.28000817722980975,
+    "tempoOnly": 0.20177279364826398,
+    "index": 0.2212096021933278
+   },
+   "indexVsTempoOnly": {
+    "change": 9.633017511244152,
+    "ci95": [
+     2.0775991326488774,
+     20.11552178025167
+    ]
+   },
+   "tempoOnlyVsTrainingMean": {
+    "change": -27.940392439802213,
+    "ci95": [
+     -42.73365407742286,
+     -2.037548655048263
+    ]
+   },
+   "corrTempoOnly": {
+    "n": 105,
+    "clusters": 50,
+    "r": 0.5304534131809581,
+    "ci95": [
+     0.32780117512186313,
+     0.6866139144228989
+    ]
+   },
+   "corrIndex": {
+    "n": 105,
+    "clusters": 50,
+    "r": 0.4754803383612455,
+    "ci95": [
+     0.25402662621883426,
+     0.6314927509525978
+    ]
+   },
+   "coefficientsByOuterFold": [
+    {
+     "intercept": -0.005134024591644324,
+     "move tempo": 0.322108623210451,
+     "tempo spread": 0.20596280781074147,
+     "move surprise": 0.052926499224592034,
+     "detour share": -0.6623774273743167,
+     "no-op share": 0.11954630954430424,
+     "trainSessions": 72
+    },
+    {
+     "intercept": -0.007916366503749097,
+     "move tempo": 0.32316802304836595,
+     "tempo spread": 0.0036881097224464726,
+     "move surprise": -0.004674542913486381,
+     "detour share": -0.16963527689931915,
+     "no-op share": -0.0963976926943318,
+     "trainSessions": 73
+    },
+    {
+     "intercept": -0.00759565936181955,
+     "move tempo": 0.2873835717986648,
+     "tempo spread": 0.16839320297041827,
+     "move surprise": 0.04761373441962172,
+     "detour share": -0.30884128533948363,
+     "no-op share": 0.047432849836835,
+     "trainSessions": 94
+    },
+    {
+     "intercept": -0.005657311647156536,
+     "move tempo": 0.282100498290518,
+     "tempo spread": 0.1533119689143358,
+     "move surprise": 0.07271542171694625,
+     "detour share": -0.614288074509298,
+     "no-op share": 0.019397797809900787,
+     "trainSessions": 85
+    },
+    {
+     "intercept": -0.008188497560616795,
+     "move tempo": 0.30950051933822204,
+     "tempo spread": 0.1340072967697849,
+     "move surprise": 0.07652059025003564,
+     "detour share": -0.4033266902888037,
+     "no-op share": -0.00663129671464625,
+     "trainSessions": 96
+    }
+   ]
+  },
+  "5": {
+   "sessions": 86,
+   "playDays": 45,
+   "sse": {
+    "trainingMean": 0.23012148886758413,
+    "tempoOnly": 0.12471015836241899,
+    "index": 0.1377887874856156
+   },
+   "indexVsTempoOnly": {
+    "change": 10.487220363548065,
+    "ci95": [
+     -1.1742829245302664,
+     25.627300562512904
+    ]
+   },
+   "tempoOnlyVsTrainingMean": {
+    "change": -45.80681753098715,
+    "ci95": [
+     -68.6549058668703,
+     -11.350104745398495
+    ]
+   },
+   "corrTempoOnly": {
+    "n": 86,
+    "clusters": 45,
+    "r": 0.6764717291168512,
+    "ci95": [
+     0.3950514462619154,
+     0.8449845257867381
+    ]
+   },
+   "corrIndex": {
+    "n": 86,
+    "clusters": 45,
+    "r": 0.6328973756086643,
+    "ci95": [
+     0.34534474427484957,
+     0.8102443175709462
+    ]
+   },
+   "coefficientsByOuterFold": [
+    {
+     "intercept": -0.013070204727529768,
+     "move tempo": 0.3798543477117118,
+     "tempo spread": 0.10644752867269035,
+     "move surprise": 0.019266560739852723,
+     "detour share": 0.030474387692807792,
+     "no-op share": -0.0746016593601518,
+     "trainSessions": 59
+    },
+    {
+     "intercept": -0.012353733287803655,
+     "move tempo": 0.4750178522460496,
+     "tempo spread": 0.011131717513886252,
+     "move surprise": -0.007773316611950715,
+     "detour share": -0.4227781923148759,
+     "no-op share": -0.22990536837711817,
+     "trainSessions": 58
+    },
+    {
+     "intercept": -0.011079225601508359,
+     "move tempo": 0.4185427547442014,
+     "tempo spread": 0.16022443603256187,
+     "move surprise": 0.000705734095221372,
+     "detour share": -0.17708558769210075,
+     "no-op share": 0.00013806106799930246,
+     "trainSessions": 80
+    },
+    {
+     "intercept": -0.009789355438992004,
+     "move tempo": 0.4168338336010857,
+     "tempo spread": 0.17043917694761362,
+     "move surprise": -0.00023579308023241596,
+     "detour share": -0.40406776804260713,
+     "no-op share": 0.013051859559208494,
+     "trainSessions": 69
+    },
+    {
+     "intercept": -0.013237466057747593,
+     "move tempo": 0.4509847039225633,
+     "tempo spread": 0.18826402267720482,
+     "move surprise": -0.009319209320946265,
+     "detour share": -0.3203677563497682,
+     "no-op share": -0.08911496717478065,
+     "trainSessions": 78
+    }
+   ]
+  }
+ }
+}
