@@ -9,7 +9,7 @@
 // database and sends its names and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
-importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261214-read-complete', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
   'switch-cost.js?v=20261124-switch-cost-w1');
 
@@ -23,20 +23,20 @@ const switchCostDeps = {
 // Judged standard games across Beginner, Intermediate, and Expert that placed
 // at least one flag (no-mark and flag-blocked games excluded), newest first.
 async function readFlaggedStandardCandidates(db, database) {
-  const store = db.transaction(database.recordStore).objectStore(database.recordStore);
+  const keys = Object.keys(SwitchCost.KEYS);
+  const lists = await readRequests(db, database.recordStore, (tx) => keys.map((key) =>
+    tx.objectStore(database.recordStore).getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity]))));
   let totalStandardGames = 0;
   const candidates = [];
-  for (const key of Object.keys(SwitchCost.KEYS)) {
-    const records = await requestResult(store.getAll(
-      IDBKeyRange.bound([key, -Infinity], [key, Infinity])));
-    for (const record of records) {
+  keys.forEach((key, k) => {
+    for (const record of lists[k]) {
       if (record.evaluationPending === true) continue;
       totalStandardGames++;
       if (record.flagsPlaced > 0 && !record.flagsBlocked) {
         candidates.push({ endedAt: record.endedAt, key, outcome: record.outcome });
       }
     }
-  }
+  });
   candidates.sort((a, b) => b.endedAt - a.endedAt);
   return { totalStandardGames, candidates };
 }

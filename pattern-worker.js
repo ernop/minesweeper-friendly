@@ -16,7 +16,7 @@
 // and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
-importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261214-read-complete', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap',
   'pattern-finds.js?v=20261214-pattern-proof');
@@ -31,7 +31,7 @@ const patternDeps = {
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-short-reads';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-read-complete';
 
 // A newer game tab upgrading the database waits for every open connection,
 // and this page's replay keeps one open for its whole length: close it at
@@ -88,11 +88,11 @@ async function replayShare(db, database, job, records) {
 // Every judged Standard record on the three sizes, oldest first, and the
 // finish times of the saved traces.
 async function judgedRecords(db, database) {
-  const tx = db.transaction([database.recordStore, database.traceStore]);
-  const recordStore = tx.objectStore(database.recordStore);
   const keys = Object.keys(PatternFinds.KEYS);
-  const [traced, ...lists] = await Promise.all([requestResult(tx.objectStore(database.traceStore).getAllKeys()),
-    ...keys.map((key) => requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity]))))]);
+  const [traced, ...lists] = await readRequests(db, [database.recordStore, database.traceStore], (tx) => [
+    tx.objectStore(database.traceStore).getAllKeys(),
+    ...keys.map((key) => tx.objectStore(database.recordStore).getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity]))),
+  ]);
   const judged = lists.flatMap((list, i) => list
     .filter((r) => r.evaluationPending !== true)
     .map((r) => ({ key: keys[i], endedAt: r.endedAt, lost: r.outcome === 'loss' })))

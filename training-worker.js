@@ -5,9 +5,9 @@
 // posts the summary. It only reads. The page's storage.js owns opening and
 // upgrading the database and sends the names and version it opened.
 
-importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261214-read-complete', 'guardian-angel.js?v=20261210-coop-observe',
   'coach.js?v=20261125-coach-m1', 'solver.js?v=20261123-guardian-angel', 'rng.js',
-  'game/evaluation.js?v=20261214-short-reads', 'game-data.js?v=20261125-rank-r1',
+  'game/evaluation.js?v=20261214-read-complete', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261125-mindmap-1');
 
 // A game whose evaluation is pending (the game page saves it before judging
@@ -16,16 +16,17 @@ importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v
 async function readTrainingInput(database) {
   const db = await openSavedDatabase(database);
   try {
-    const store = db.transaction(database.recordStore).objectStore(database.recordStore);
-    const records = (await requestResult(
-      store.getAll(IDBKeyRange.bound([TrainingCore.KEY, -Infinity], [TrainingCore.KEY, Infinity]))))
-      .filter((record) => record.evaluationPending !== true);
-    const allKeys = await requestResult(store.getAllKeys());
+    const storeName = database.recordStore;
+    const [standard, allKeys] = await readRequests(db, storeName, (tx) => [
+      tx.objectStore(storeName).getAll(IDBKeyRange.bound([TrainingCore.KEY, -Infinity], [TrainingCore.KEY, Infinity])),
+      tx.objectStore(storeName).getAllKeys(),
+    ]);
+    const records = standard.filter((record) => record.evaluationPending !== true);
     const coachHistoryKeys = [...new Set(allKeys
       .map((entry) => entry[0])
       .filter((historyKey) => typeof historyKey === 'string' && historyKey.includes('@coach-')))];
-    const coachLists = await Promise.all(coachHistoryKeys.map((historyKey) =>
-      requestResult(store.getAll(IDBKeyRange.bound([historyKey, -Infinity], [historyKey, Infinity])))));
+    const coachLists = await readRequests(db, storeName, (tx) => coachHistoryKeys.map((historyKey) =>
+      tx.objectStore(storeName).getAll(IDBKeyRange.bound([historyKey, -Infinity], [historyKey, Infinity]))));
     const coachRecords = coachLists.flat().filter((record) => record.evaluationPending !== true);
     if (records.length === 0 && coachRecords.length === 0) {
       return { records: null, coachRecords: [], traces: [] };

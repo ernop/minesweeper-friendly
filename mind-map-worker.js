@@ -9,7 +9,7 @@
 // On the game page it also computes the replay's next-move readout
 // (next-move.js): action 'next-move'.
 
-importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261214-read-complete', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap');
@@ -24,9 +24,8 @@ async function readMindMapInput(database) {
   const db = await openSavedDatabase(database);
   try {
     const entries = Object.entries(MindMap.KEYS);
-    const recordStore = db.transaction(database.recordStore).objectStore(database.recordStore);
-    const recordLists = await Promise.all(entries.map(([key]) =>
-      requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity])))));
+    const recordLists = await readRequests(db, database.recordStore, (tx) => entries.map(([key]) =>
+      tx.objectStore(database.recordStore).getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity]))));
 
     const picks = [];
     const lossPicks = [];
@@ -115,13 +114,15 @@ async function nextMoveReadoutOf(database, endedAt) {
         return result;
       });
     };
-    const recordStore = db.transaction(database.recordStore).objectStore(database.recordStore);
-    const ownRecord = await requestResult(recordStore.get([key, endedAt]));
+    const [ownRecord] = await readRequests(db, database.recordStore,
+      (tx) => [tx.objectStore(database.recordStore).get([key, endedAt])]);
     if (ownRecord === undefined) throw new Error(`no saved record for the game that ended at ${endedAt}`);
     // Only games that ended before this one started: one finished in another
     // tab while this one was open is not a game before it.
     const startedAt = endedAt - ownRecord.timeMs;
-    const earlier = (await requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, startedAt], false, true))))
+    const [before] = await readRequests(db, database.recordStore, (tx) => [
+      tx.objectStore(database.recordStore).getAll(IDBKeyRange.bound([key, -Infinity], [key, startedAt], false, true))]);
+    const earlier = before
       .filter((r) => r.evaluationPending !== true)
       .map((r) => ({ endedAt: r.endedAt, startedAt: r.endedAt - r.timeMs }))
       .sort((a, b) => b.endedAt - a.endedAt);

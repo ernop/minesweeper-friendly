@@ -10,7 +10,7 @@ Specification: [docs/product/training.md](../product/training.md).
 | `training.css` | page layout; `style.css` still supplies the base font and the shared `.return-to-game` dress |
 | `training-page.js` | renderer; defines `userdataReady` / `storageFailure` for `storage.js`; starts `training-worker.js`, `mind-map-worker.js`, `switch-cost-worker.js`, and `pattern-worker.js` in parallel; renders classic mini-board diagrams using `board-icons.js` |
 | `training-worker.js` | reads IndexedDB (`30x16/99@standard` and all `@coach-*` records), replays Expert games, posts the training summary |
-| `saved-games-read.js` | the four workers' reads of the game database: `requestResult`, `openSavedDatabase`, and `readTraces` (traces by `endedAt`, `SAVED_TRACE_BATCH` = 5 per read transaction, handed over only once that transaction has completed); `tests/saved-games-read-test.js` keeps every worker that reads the database on it |
+| `saved-games-read.js` | the four workers' reads of the game database: `openSavedDatabase`, `readRequests` (the results of the requests queued on one read transaction, handed over only once it has completed; rejects if it aborts), and `readTraces` (traces by `endedAt`, `SAVED_TRACE_BATCH` = 5 per transaction); `tests/saved-games-read-test.js` keeps every worker that reads the database on it (no worker opens its own transaction) and checks the helper's order, batches, completion gating, and abort rejection on a fake database |
 | `training-core.js` | pure measurements (`TrainingCore`), loaded by the workers and by Node tests; delegates coaching summaries to `coach.js` |
 | `mind-map-worker.js` | reads recent traced Standard wins across Beginner (`<= 100`), Intermediate (`<= 100`), and Expert (`<= 80`) plus late Expert losses (`<= 60`, `>= 20 s`) from IndexedDB, runs `MindMap.analyzeGame`, `MindMap.analyzeLoss`, and `MindMap.summarize` off-thread, and stays alive to answer `{ action: 'inspect' }` requests via `MindMap.inspectGame`; on the game page `game/replay-view.js` starts it for `{ action: 'next-move' }` replay readouts (`next-move.js`; [replay.md](replay.md)) |
 | `mind-map.js` | pure cross-size trace mind-map (`MindMap`): exact `GuardianAngel.proveLevels` technique classification with `deducible-since` fresh-vs-queued information age, press-to-press (`ldown`/`rdown`) timing and pre-down hover separation, 24 canonical visual board diagrams + 5x5 real-game board crops, bevel-calibrated cursor speed/clue-reading/drift/detour/eyes-ahead/chunking mentation profile, pre-death flow breakdown across late losses (`analyzeLoss` / `summarizePreDeath`), endgame pointless-flagging audit, ranked traits, notable highlights, single-game episode reconstruction, and full step-by-step board + cursor trajectory + claim reconstruction (`inspectGame`, `MODEL_VERSION = 'mentation-v1'`) |
@@ -139,9 +139,9 @@ with the same database descriptor. Short read transactions matter: a game
 tab's `storeGame` waits for every read transaction already queued on the
 trace store, and a promise resolved in a request's success callback runs
 its continuation (the replay or the whole mind-map analysis) before that
-transaction can finish. All four workers therefore read traces through
-`readTraces` in `saved-games-read.js`, which resolves on the transaction's
-completion, 5 traces per transaction. Measured in headless Firefox on the
+transaction can finish. All four workers therefore read records and
+traces through `readRequests` in `saved-games-read.js`, which resolves on
+the transaction's completion (traces 5 per transaction). Measured in headless Firefox on the
 full 2026-12-12 history, a trace-store write every 50 ms from a separate
 worker while the page loads: with the committed readers before this
 helper, one wait of 3.6 s at page start (the mind-map worker's analysis
