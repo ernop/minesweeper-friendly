@@ -97,5 +97,5 @@ the primary control no move-tempo interval excludes 0 at any offset.
 ## Follow-up
 
 Done in [new-candidates-2026-12-13.md](new-candidates-2026-12-13.md): with
-new proven moves next also matched, the top-1 drop shrinks to `15.6`
-points and holds.
+new proven moves next also matched, the top-1 drop holds (`15.6` points;
+`18.1` on the same guesses without that match).

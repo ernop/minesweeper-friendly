@@ -1,4 +1,4 @@
-# Guesses against reveals that leave as many new proven moves: the top-1 drop shrinks but holds (2026-12-13)
+# Guesses against reveals that leave as many new proven moves: the top-1 drop holds (2026-12-13)
 
 [proven-moves-2026-12-13.md](proven-moves-2026-12-13.md) found that, from
 the move before a survived reveal guess to the move after it, top-1
@@ -54,7 +54,8 @@ reveals with the same counts.
 `15.6 [12.1, 21.2]` points more around a reveal guess (1,150 guesses
 matched against 9,745 counting reveals).
 
-The same at offset 1 against each control:
+The same at offset 1 against each control (the rows match different
+guesses: 1,589, 1,652, 1,215, and 1,150 of the 1,653):
 
 | Control | Top-1 | Tempo |
 | --- | --- | --- |
@@ -63,8 +64,9 @@ The same at offset 1 against each control:
 | Proven next and new | -14.6 | +2.5% |
 | All three (primary) | -15.6 | +1.2% |
 
-- Matching on new proven moves shrinks the drop by about a quarter
-  (`-21.8` to `-15.6`); it remains well below 0.
+- The smaller estimate against the primary (`-15.6` against `-21.8`)
+  mostly reflects its smaller matched sample, not the added match: see the
+  next section.
 - Surprise (secondary) rises `+0.54 [0.42, 0.71]` nats more against the
   primary control.
 - Tempo intervals against the fully matched controls are wide
@@ -76,10 +78,27 @@ The same at offset 1 against each control:
   negative (`-17.2 [-23.1, -2.6]` at offset 2; `-8.1 [-15.3, 1.0]` at 3-5,
   whose interval includes 0).
 
+## Same guesses for both controls (exploratory)
+
+Added after Codex audit 398, which noted that the primary and the control
+without new proven moves matched different guesses. Both run on the 1,150
+guesses the primary matched (each is also matched under the coarser
+control), at offset 1:
+
+- Against squares opened and proven moves next: top-1 falls `18.1
+  [13.1, 22.9]` points more.
+- Adding new proven moves next (the primary): `15.6 [12.0, 21.3]`.
+
+So on the same guesses the added match moves the estimate by about 2
+points, with no interval for that difference; the fall from `21.8` came
+mostly from the change of sample. Move tempo (`-3.1%` against `+1.2%`,
+both intervals wide and including 0) and surprise (`+0.54` nats both) do
+not separate the two either.
+
 ## What this does and does not show
 
-- How many candidates the guess just proved accounts for part of the top-1
-  drop, not all of it.
+- The top-1 drop holds with new proven moves next matched, and on the same
+  guesses that match changes it little.
 - The model's inputs still differ between the matched positions: the ages
   of the older candidates, each candidate's distance from the last move,
   and the mix of reveals, flags, and chords. Matching on counts does not
@@ -87,7 +106,8 @@ The same at offset 1 against each control:
   positions after a guess rather than from a change in the player.
 - The matched guesses (70% of those scored) may differ from the rest.
 - 1 test was fixed in advance; the other 35 contrasts (other offsets,
-  controls, move tempo, and surprise) are descriptive.
+  controls, move tempo, and surprise) and the exploratory section's 18 are
+  descriptive.
 
 ## Follow-up
 

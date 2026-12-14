@@ -614,5 +614,304 @@
     }
    }
   }
+ },
+ "exploratoryCommonCohort": {
+  "move_tempo": {
+   "unit": "% slower",
+   "1": {
+    "same squares opened and proven moves next": {
+     "contrast": -0.03175239203481771,
+     "ci95": [
+      -0.07970870773643275,
+      0.050980425262070944
+     ],
+     "events": 1900,
+     "matchedEvents": 1900,
+     "controls": 18838,
+     "scaled": -3.125357828487141,
+     "scaledCi95": [
+      -7.661471779572937,
+      5.230229453995938
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": 0.012167540119221103,
+     "ci95": [
+      -0.1090885890888349,
+      0.1652145578231767
+     ],
+     "events": 1900,
+     "matchedEvents": 1900,
+     "controls": 12154,
+     "scaled": 1.2241865783086503,
+     "scaledCi95": [
+      -10.334901951370302,
+      17.96461938802687
+     ]
+    }
+   },
+   "2": {
+    "same squares opened and proven moves next": {
+     "contrast": 0.08954832846013505,
+     "ci95": [
+      -0.10062499627449185,
+      0.1433032501268815
+     ],
+     "events": 1900,
+     "matchedEvents": 1900,
+     "controls": 18865,
+     "scaled": 9.368018791451194,
+     "scaledCi95": [
+      -9.572792529219388,
+      15.407972342898058
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": 0.08188396287573013,
+     "ci95": [
+      -0.08344114411410061,
+      0.19089638304109105
+     ],
+     "events": 1900,
+     "matchedEvents": 1900,
+     "controls": 12154,
+     "scaled": 8.532986396619368,
+     "scaledCi95": [
+      -8.005477073063695,
+      21.03340344518012
+     ]
+    }
+   },
+   "3-5": {
+    "same squares opened and proven moves next": {
+     "contrast": -0.053393309370541514,
+     "ci95": [
+      -0.07768813498606171,
+      0.01227400690245425
+     ],
+     "events": 1902,
+     "matchedEvents": 1902,
+     "controls": 18886,
+     "scaled": -5.199292091953711,
+     "scaledCi95": [
+      -7.474706442708645,
+      1.2349641655563737
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": -0.07350050529578406,
+     "ci95": [
+      -0.12317077244240213,
+      0.04337144387917047
+     ],
+     "events": 1902,
+     "matchedEvents": 1902,
+     "controls": 12159,
+     "scaled": -7.08643236969394,
+     "scaledCi95": [
+      -11.5887332411305,
+      4.432573121715211
+     ]
+    }
+   }
+  },
+  "top1": {
+   "unit": "pct points",
+   "1": {
+    "same squares opened and proven moves next": {
+     "contrast": -0.18052601119443623,
+     "ci95": [
+      -0.22931805889348927,
+      -0.13070794737871558
+     ],
+     "events": 1150,
+     "matchedEvents": 1150,
+     "controls": 17601,
+     "scaled": -18.052601119443622,
+     "scaledCi95": [
+      -22.931805889348926,
+      -13.070794737871557
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": -0.15632020490515428,
+     "ci95": [
+      -0.21275025223623908,
+      -0.11953197388396805
+     ],
+     "events": 1150,
+     "matchedEvents": 1150,
+     "controls": 9745,
+     "scaled": -15.632020490515428,
+     "scaledCi95": [
+      -21.27502522362391,
+      -11.953197388396806
+     ]
+    }
+   },
+   "2": {
+    "same squares opened and proven moves next": {
+     "contrast": -0.10334004259705756,
+     "ci95": [
+      -0.16259342257537474,
+      -0.015267123533174606
+     ],
+     "events": 1395,
+     "matchedEvents": 1395,
+     "controls": 17011,
+     "scaled": -10.334004259705756,
+     "scaledCi95": [
+      -16.259342257537472,
+      -1.5267123533174605
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": -0.17166233934108846,
+     "ci95": [
+      -0.23048126512127692,
+      -0.02390361479594061
+     ],
+     "events": 1395,
+     "matchedEvents": 1395,
+     "controls": 10750,
+     "scaled": -17.166233934108845,
+     "scaledCi95": [
+      -23.04812651212769,
+      -2.390361479594061
+     ]
+    }
+   },
+   "3-5": {
+    "same squares opened and proven moves next": {
+     "contrast": -0.026645788191269264,
+     "ci95": [
+      -0.09156468550693034,
+      0.013266240395125242
+     ],
+     "events": 1860,
+     "matchedEvents": 1860,
+     "controls": 18592,
+     "scaled": -2.6645788191269264,
+     "scaledCi95": [
+      -9.156468550693035,
+      1.3266240395125242
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": -0.08134060777940727,
+     "ci95": [
+      -0.15191123121057654,
+      0.00782624853600288
+     ],
+     "events": 1860,
+     "matchedEvents": 1860,
+     "controls": 12042,
+     "scaled": -8.134060777940727,
+     "scaledCi95": [
+      -15.191123121057654,
+      0.782624853600288
+     ]
+    }
+   }
+  },
+  "surprise": {
+   "unit": "nats",
+   "1": {
+    "same squares opened and proven moves next": {
+     "contrast": 0.5392629925472685,
+     "ci95": [
+      0.42009740857088373,
+      0.6658656753093447
+     ],
+     "events": 968,
+     "matchedEvents": 968,
+     "controls": 17588,
+     "scaled": 0.5392629925472685,
+     "scaledCi95": [
+      0.42009740857088373,
+      0.6658656753093447
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": 0.5425980783115009,
+     "ci95": [
+      0.42304370249648326,
+      0.7024779668382208
+     ],
+     "events": 968,
+     "matchedEvents": 968,
+     "controls": 9719,
+     "scaled": 0.5425980783115009,
+     "scaledCi95": [
+      0.42304370249648326,
+      0.7024779668382208
+     ]
+    }
+   },
+   "2": {
+    "same squares opened and proven moves next": {
+     "contrast": 0.2643002539777803,
+     "ci95": [
+      0.1698427389403363,
+      0.38595423963566244
+     ],
+     "events": 1186,
+     "matchedEvents": 1186,
+     "controls": 16979,
+     "scaled": 0.2643002539777803,
+     "scaledCi95": [
+      0.1698427389403363,
+      0.38595423963566244
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": 0.20007891428324528,
+     "ci95": [
+      0.10098933037668328,
+      0.3455380397963531
+     ],
+     "events": 1186,
+     "matchedEvents": 1186,
+     "controls": 10721,
+     "scaled": 0.20007891428324528,
+     "scaledCi95": [
+      0.10098933037668328,
+      0.3455380397963531
+     ]
+    }
+   },
+   "3-5": {
+    "same squares opened and proven moves next": {
+     "contrast": 0.16887229128878403,
+     "ci95": [
+      0.07060176405775556,
+      0.30146797871395653
+     ],
+     "events": 1798,
+     "matchedEvents": 1798,
+     "controls": 18584,
+     "scaled": 0.16887229128878403,
+     "scaledCi95": [
+      0.07060176405775556,
+      0.30146797871395653
+     ]
+    },
+    "same squares opened, proven moves next, and new": {
+     "contrast": 0.29852330706368246,
+     "ci95": [
+      0.11828796130505807,
+      0.4021065876091684
+     ],
+     "events": 1798,
+     "matchedEvents": 1798,
+     "controls": 12037,
+     "scaled": 0.29852330706368246,
+     "scaledCi95": [
+      0.11828796130505807,
+      0.4021065876091684
+     ]
+    }
+   }
+  }
  }
 }

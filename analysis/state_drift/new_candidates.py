@@ -51,19 +51,56 @@ SEED = 20261218
 QUANTILES = ("0.1", "0.25", "0.5", "0.75", "0.9")
 
 
-def compare(table: dict[str, np.ndarray], rng: np.random.Generator) -> dict:
+def strata(table: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray]:
+    """(squares opened with proven moves next, and that with new) strata codes."""
     size = table["size"].astype(np.int64)
     opened = table["opened"].astype(np.int64)
     cands = table["next_cands"].astype(np.int64)
     new = table["next_new_cands"].astype(np.int64)
-    opened_w, cands_w, new_w = int(opened.max()) + 1, int(cands.max()) + 1, int(new.max()) + 1
-    opened_cands = (size * opened_w + opened) * cands_w + cands
+    opened_cands = (size * (int(opened.max()) + 1) + opened) * (int(cands.max()) + 1) + cands
+    return opened_cands, opened_cands * (int(new.max()) + 1) + new
+
+
+def compare(table: dict[str, np.ndarray], rng: np.random.Generator) -> dict:
+    size = table["size"].astype(np.int64)
+    cands = table["next_cands"].astype(np.int64)
+    new = table["next_new_cands"].astype(np.int64)
+    cands_w, new_w = int(cands.max()) + 1, int(new.max()) + 1
+    opened_cands, fine = strata(table)
     guess = table["guess"] & (table["kind"] == me.ev_kind("reveal"))
     counting = table["counting"] & ~table["guess"]
     return me.contrasts(table, [(CONTROLS[0], guess, counting, opened_cands),
                                 (CONTROLS[1], guess, counting, size * new_w + new),
                                 (CONTROLS[2], guess, counting, (size * cands_w + cands) * new_w + new),
-                                (CONTROLS[3], guess, counting, opened_cands * new_w + new)], rng)
+                                (CONTROLS[3], guess, counting, fine)], rng)
+
+
+def common_cohort(table: dict[str, np.ndarray], rng: np.random.Generator) -> dict:
+    """Added after audit 398, so exploratory: the primary and the control
+    without new proven moves matched different guesses, so their difference
+    mixes the added match with the changed sample. Here both run on the
+    guesses the primary matched (per outcome and offset, those with a finite
+    change in a primary stratum holding a counting reveal with one); each
+    such guess is also matched under the coarser control."""
+    coarse, fine = strata(table)
+    guess = table["guess"] & (table["kind"] == me.ev_kind("reveal"))
+    counting = table["counting"] & ~table["guess"]
+    out: dict = {}
+    for o, unit in me.OUTCOMES:
+        out[o] = {"unit": unit}
+        for label, _ in ist.EVENT_OFFSETS:
+            d = table[f"{o} {label}"]
+            ok = np.isfinite(d)
+            matched = guess & ok & np.isin(fine, fine[counting & ok])
+            out[o][label] = {}
+            for name, stratum in ((CONTROLS[0], coarse), (CONTROLS[3], fine)):
+                r = me.stratified_contrast(d, matched, counting, stratum, table["day"], rng,
+                                           f"{o} offset {label} vs {name} (common cohort)")
+                if r["matchedEvents"] != int(matched.sum()):
+                    raise ValueError(f"{o} {label} {name}: {r['matchedEvents']} of {int(matched.sum())} cohort guesses matched")
+                out[o][label][name] = r | {"scaled": float(me.scaled(unit, r["contrast"])),
+                                           "scaledCi95": [float(me.scaled(unit, v)) for v in r["ci95"]]}
+    return out
 
 
 def main() -> None:
@@ -90,15 +127,18 @@ def main() -> None:
                               "primary": PRIMARY},
               "scoredMoves": int(len(guess)), "playDays": int(len(np.unique(table["day"]))),
               "nextPosition": {"revealGuesses": next_position(guess), "countingReveals": next_position(counting)},
-              "contrasts": compare(table, np.random.default_rng(SEED))}
+              "contrasts": compare(table, np.random.default_rng(SEED)),
+              "exploratoryCommonCohort": common_cohort(table, np.random.default_rng(SEED + 1))}
     args.out_json.write_text(json.dumps(report, indent=1) + "\n")
     print(f"{report['scoredMoves']} scored moves over {report['playDays']} play days; next position: "
           f"{json.dumps(report['nextPosition'])}")
-    for o, unit in me.OUTCOMES:
-        for label, _ in ist.EVENT_OFFSETS:
-            for name, r in report["contrasts"][o][label].items():
-                print(f"{o:10s} {label:3s} vs {name:50s} {r['scaled']:+7.2f} {unit} "
-                      f"[{r['scaledCi95'][0]:+.2f}, {r['scaledCi95'][1]:+.2f}]  matched {r['matchedEvents']}/{r['events']}")
+    for section in ("contrasts", "exploratoryCommonCohort"):
+        print(section)
+        for o, unit in me.OUTCOMES:
+            for label, _ in ist.EVENT_OFFSETS:
+                for name, r in report[section][o][label].items():
+                    print(f"{o:10s} {label:3s} vs {name:50s} {r['scaled']:+7.2f} {unit} "
+                          f"[{r['scaledCi95'][0]:+.2f}, {r['scaledCi95'][1]:+.2f}]  matched {r['matchedEvents']}/{r['events']}")
 
 
 if __name__ == "__main__":
