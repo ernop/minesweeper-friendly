@@ -65,6 +65,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   more variable timing and detours and fewer wasted clicks; board change
   could explain every after-event contrast. Harness:
   `analysis/state_drift/internal_state.py`.
+- `reference/session-pace-2026-12-13.md` — a session pace term (wins' ms per
+  3BV against recent form) for solve time, time left, and press gaps,
+  compared as committed in advance: pooling board sizes never lowers
+  held-out error and does worse than the same size's session in 4 of 12
+  comparisons; the same-size session term helps Intermediate (time left
+  `-200 ms [-385, -99]` of 2,773), a hypothesis to confirm (84 contrasts,
+  13 intervals excluding 0). Harness: `analysis/state_drift/session_pace.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

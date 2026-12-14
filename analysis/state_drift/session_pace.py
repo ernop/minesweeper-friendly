@@ -29,7 +29,7 @@ pool, with 95% intervals from bootstraps of held-out play days (a day's
 held-out rows resampled together, since a session's terms share errors).
 
 Usage (from analysis/mentation_eval):
-  .venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~5 min
+  .venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~25 s, 4.5 GB
 """
 from __future__ import annotations
 

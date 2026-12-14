@@ -169,6 +169,7 @@ It reads the git-ignored data folder of
      each term against the model without it, and of "session, all sizes"
      against each other pool; 95% intervals resample held-out play days.
      `test_session_pace.py` checks the terms on a hand-built history.
+     Results: [reference/session-pace-2026-12-13.md](../../reference/session-pace-2026-12-13.md).
 
 ## Run
 
@@ -179,7 +180,7 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/drift.py data data/drift-results.json
 .venv/bin/python ../state_drift/internal_state.py data data/internal-state.json   # ~8 min
 .venv/bin/python ../state_drift/test_internal_state.py   # ~1 min
-.venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~5 min
+.venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~25 s, 4.5 GB
 .venv/bin/python ../state_drift/test_session_pace.py
 ```
 

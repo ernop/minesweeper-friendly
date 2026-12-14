@@ -1,0 +1,861 @@
+{
+ "definitions": {
+  "paceShrink": 5,
+  "formWindow": 20,
+  "sessionBreakMinutes": 15.0,
+  "dayStartHour": 4,
+  "timeLeftModel": "pace+form+board+remaining",
+  "bootstrap": 2000,
+  "seed": 20261215
+ },
+ "gamesWithTerms": 7559,
+ "solveTime": {
+  "9x9/10@standard": {
+   "wins": 717,
+   "holdout": {
+    "heldOutRows": 144,
+    "heldOutDays": 11,
+    "maeMs": {
+     "base": 971.0626571615467,
+     "session, same size": 980.9353878822172,
+     "session, all sizes": 977.6186042346575,
+     "day, same size": 983.6509613236352,
+     "day, all sizes": 979.7809265889732
+    },
+    "changes": {
+     "session, same size minus base": {
+      "maeChangeMs": 9.872730720670846,
+      "ci95": [
+       -10.20614217029132,
+       31.684654903969744
+      ]
+     },
+     "session, all sizes minus base": {
+      "maeChangeMs": 6.555947073110992,
+      "ci95": [
+       -11.91461133404551,
+       31.762290936252572
+      ]
+     },
+     "day, same size minus base": {
+      "maeChangeMs": 12.588304162088686,
+      "ci95": [
+       -5.193079784158085,
+       37.5097834812823
+      ]
+     },
+     "day, all sizes minus base": {
+      "maeChangeMs": 8.718269427426764,
+      "ci95": [
+       -6.184898759121243,
+       33.26980713500748
+      ]
+     },
+     "session, all sizes minus session, same size": {
+      "maeChangeMs": -3.316783647559854,
+      "ci95": [
+       -9.696383841033885,
+       15.40187412416298
+      ]
+     },
+     "session, all sizes minus day, same size": {
+      "maeChangeMs": -6.032357088977695,
+      "ci95": [
+       -23.04756277564316,
+       15.659692118526843
+      ]
+     },
+     "session, all sizes minus day, all sizes": {
+      "maeChangeMs": -2.1623223543157715,
+      "ci95": [
+       -11.87090927680503,
+       9.50132052585691
+      ]
+     }
+    },
+    "lastFoldStandardizedCoefficient": {
+     "session, same size": 0.012862203013040549,
+     "session, all sizes": 0.013426132706279952,
+     "day, same size": 0.01750565933998553,
+     "day, all sizes": 0.010403796594859713
+    }
+   },
+   "rollingOrigin": {
+    "heldOutRows": 429,
+    "heldOutDays": 23,
+    "maeMs": {
+     "base": 1303.6549098820954,
+     "session, same size": 1317.0422826503168,
+     "session, all sizes": 1330.0733126809648,
+     "day, same size": 1309.447790443686,
+     "day, all sizes": 1313.234168854236
+    },
+    "changes": {
+     "session, same size minus base": {
+      "maeChangeMs": 13.387372768221308,
+      "ci95": [
+       -3.672596800804857,
+       34.36389781990874
+      ]
+     },
+     "session, all sizes minus base": {
+      "maeChangeMs": 26.418402798869757,
+      "ci95": [
+       -7.865982237049072,
+       69.89019782971017
+      ]
+     },
+     "day, same size minus base": {
+      "maeChangeMs": 5.792880561590915,
+      "ci95": [
+       -4.858588846113433,
+       18.99293488374676
+      ]
+     },
+     "day, all sizes minus base": {
+      "maeChangeMs": 9.579258972140977,
+      "ci95": [
+       -3.515732854284746,
+       24.95677864593167
+      ]
+     },
+     "session, all sizes minus session, same size": {
+      "maeChangeMs": 13.031030030648449,
+      "ci95": [
+       -7.429792711088184,
+       39.19073448183106
+      ]
+     },
+     "session, all sizes minus day, same size": {
+      "maeChangeMs": 20.625522237278844,
+      "ci95": [
+       -8.782070625761932,
+       61.767555478494664
+      ]
+     },
+     "session, all sizes minus day, all sizes": {
+      "maeChangeMs": 16.83914382672878,
+      "ci95": [
+       -6.942528325313595,
+       51.7138860767485
+      ]
+     }
+    },
+    "lastFoldStandardizedCoefficient": {
+     "session, same size": 0.012958348556109096,
+     "session, all sizes": 0.014250669778864735,
+     "day, same size": 0.01754188509182871,
+     "day, all sizes": 0.011641793731843297
+    }
+   }
+  },
+  "16x16/40@standard": {
+   "wins": 826,
+   "holdout": {
+    "heldOutRows": 166,
+    "heldOutDays": 12,
+    "maeMs": {
+     "base": 3826.8044662890657,
+     "session, same size": 3499.904259844025,
+     "session, all sizes": 3744.88042664806,
+     "day, same size": 3598.7023833157523,
+     "day, all sizes": 3738.9292616737803
+    },
+    "changes": {
+     "session, same size minus base": {
+      "maeChangeMs": -326.90020644504017,
+      "ci95": [
+       -799.2423624228217,
+       -43.872069708808034
+      ]
+     },
+     "session, all sizes minus base": {
+      "maeChangeMs": -81.92403964100441,
+      "ci95": [
+       -414.1727437778125,
+       112.80142582203476
+      ]
+     },
+     "day, same size minus base": {
+      "maeChangeMs": -228.1020829733136,
+      "ci95": [
+       -718.1244873501812,
+       80.35533867603287
+      ]
+     },
+     "day, all sizes minus base": {
+      "maeChangeMs": -87.8752046152851,
+      "ci95": [
+       -424.10686082116615,
+       103.29758039836307
+      ]
+     },
+     "session, all sizes minus session, same size": {
+      "maeChangeMs": 244.97616680403576,
+      "ci95": [
+       87.57319631749641,
+       543.6685991901678
+      ]
+     },
+     "session, all sizes minus day, same size": {
+      "maeChangeMs": 146.1780433323092,
+      "ci95": [
+       -26.950692457659365,
+       464.57492127404356
+      ]
+     },
+     "session, all sizes minus day, all sizes": {
+      "maeChangeMs": 5.951164974280702,
+      "ci95": [
+       -67.16340323055846,
+       145.54435756042403
+      ]
+     }
+    },
+    "lastFoldStandardizedCoefficient": {
+     "session, same size": 0.05633600574083882,
+     "session, all sizes": 0.04248457531953148,
+     "day, same size": 0.04138232238025833,
+     "day, all sizes": 0.030964294173632445
+    }
+   },
+   "rollingOrigin": {
+    "heldOutRows": 495,
+    "heldOutDays": 43,
+    "maeMs": {
+     "base": 4552.710372034502,
+     "session, same size": 4422.789065775246,
+     "session, all sizes": 4599.902698631883,
+     "day, same size": 4422.9742317305745,
+     "day, all sizes": 4700.974349520595
+    },
+    "changes": {
+     "session, same size minus base": {
+      "maeChangeMs": -129.9213062592546,
+      "ci95": [
+       -551.6709948815967,
+       199.35315316169132
+      ]
+     },
+     "session, all sizes minus base": {
+      "maeChangeMs": 47.19232659738196,
+      "ci95": [
+       -383.65813459354064,
+       378.6763834707707
+      ]
+     },
+     "day, same size minus base": {
+      "maeChangeMs": -129.73614030392588,
+      "ci95": [
+       -573.6244580746971,
+       242.89496206981156
+      ]
+     },
+     "day, all sizes minus base": {
+      "maeChangeMs": 148.26397748609315,
+      "ci95": [
+       -242.26899671937167,
+       531.3285642460332
+      ]
+     },
+     "session, all sizes minus session, same size": {
+      "maeChangeMs": 177.11363285663657,
+      "ci95": [
+       83.9510210576128,
+       307.5991143456239
+      ]
+     },
+     "session, all sizes minus day, same size": {
+      "maeChangeMs": 176.92846690130784,
+      "ci95": [
+       20.022526434075104,
+       364.976271442084
+      ]
+     },
+     "session, all sizes minus day, all sizes": {
+      "maeChangeMs": -101.07165088871118,
+      "ci95": [
+       -312.75864923380476,
+       77.10074162652353
+      ]
+     }
+    },
+    "lastFoldStandardizedCoefficient": {
+     "session, same size": 0.05630498116952172,
+     "session, all sizes": 0.04240821466699846,
+     "day, same size": 0.041360834464061816,
+     "day, all sizes": 0.030915235530810728
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "wins": 305,
+   "holdout": {
+    "heldOutRows": 61,
+    "heldOutDays": 8,
+    "maeMs": {
+     "base": 14132.700556141324,
+     "session, same size": 14416.746978852783,
+     "session, all sizes": 14681.196751048854,
+     "day, same size": 14185.654486733012,
+     "day, all sizes": 14366.814527097924
+    },
+    "changes": {
+     "session, same size minus base": {
+      "maeChangeMs": 284.04642271146025,
+      "ci95": [
+       -819.9303377132666,
+       618.5093830632804
+      ]
+     },
+     "session, all sizes minus base": {
+      "maeChangeMs": 548.4961949075297,
+      "ci95": [
+       -457.56967964913787,
+       945.2210539138608
+      ]
+     },
+     "day, same size minus base": {
+      "maeChangeMs": 52.953930591687765,
+      "ci95": [
+       -150.16231398209544,
+       126.70577465311312
+      ]
+     },
+     "day, all sizes minus base": {
+      "maeChangeMs": 234.11397095660075,
+      "ci95": [
+       -176.01476072982348,
+       541.7248769182253
+      ]
+     },
+     "session, all sizes minus session, same size": {
+      "maeChangeMs": 264.4497721960695,
+      "ci95": [
+       91.92219849992263,
+       661.9482907580148
+      ]
+     },
+     "session, all sizes minus day, same size": {
+      "maeChangeMs": 495.5422643158419,
+      "ci95": [
+       -338.4327260658408,
+       833.8295159095616
+      ]
+     },
+     "session, all sizes minus day, all sizes": {
+      "maeChangeMs": 314.38222395092896,
+      "ci95": [
+       -390.12067503368337,
+       552.1289222831709
+      ]
+     }
+    },
+    "lastFoldStandardizedCoefficient": {
+     "session, same size": 0.018741001947669308,
+     "session, all sizes": 0.0261060284012819,
+     "day, same size": 0.004484879461377863,
+     "day, all sizes": 0.012507537750521519
+    }
+   },
+   "rollingOrigin": {
+    "heldOutRows": 183,
+    "heldOutDays": 34,
+    "maeMs": {
+     "base": 17489.76943201319,
+     "session, same size": 17413.718666438777,
+     "session, all sizes": 17412.58019534023,
+     "day, same size": 17448.57183634763,
+     "day, all sizes": 17495.030611329687
+    },
+    "changes": {
+     "session, same size minus base": {
+      "maeChangeMs": -76.05076557441554,
+      "ci95": [
+       -451.1773455339974,
+       214.37900546246516
+      ]
+     },
+     "session, all sizes minus base": {
+      "maeChangeMs": -77.18923667295925,
+      "ci95": [
+       -554.4106078375897,
+       276.60821638894447
+      ]
+     },
+     "day, same size minus base": {
+      "maeChangeMs": -41.19759566555745,
+      "ci95": [
+       -282.8912693372143,
+       184.1816809558941
+      ]
+     },
+     "day, all sizes minus base": {
+      "maeChangeMs": 5.261179316495886,
+      "ci95": [
+       -218.80583363555795,
+       188.01038095032104
+      ]
+     },
+     "session, all sizes minus session, same size": {
+      "maeChangeMs": -1.1384710985437212,
+      "ci95": [
+       -206.05337309874582,
+       176.2648801952177
+      ]
+     },
+     "session, all sizes minus day, same size": {
+      "maeChangeMs": -35.9916410074018,
+      "ci95": [
+       -522.9550259773597,
+       327.0442382628675
+      ]
+     },
+     "session, all sizes minus day, all sizes": {
+      "maeChangeMs": -82.45041598945514,
+      "ci95": [
+       -403.28952825263354,
+       171.77219171176193
+      ]
+     }
+    },
+    "lastFoldStandardizedCoefficient": {
+     "session, same size": 0.018741001947669308,
+     "session, all sizes": 0.0261060284012819,
+     "day, same size": 0.004484879461377863,
+     "day, all sizes": 0.012507537750521519
+    }
+   }
+  }
+ },
+ "timeLeft": {
+  "9x9/10@standard": {
+   "wins": 717,
+   "heldOutWins": 143,
+   "heldOutRows": 2555,
+   "heldOutDays": 11,
+   "maeMs": {
+    "base": 762.7936699169155,
+    "session, same size": 778.3820754849343,
+    "session, all sizes": 775.784959979257,
+    "day, same size": 773.5294019990673,
+    "day, all sizes": 782.2342609898902
+   },
+   "changes": {
+    "session, same size minus base": {
+     "maeChangeMs": 15.588405568018658,
+     "ci95": [
+      3.1310866105786244,
+      35.957731403226624
+     ]
+    },
+    "session, all sizes minus base": {
+     "maeChangeMs": 12.991290062341458,
+     "ci95": [
+      0.05949675552106156,
+      38.6017016818268
+     ]
+    },
+    "day, same size minus base": {
+     "maeChangeMs": 10.735732082151836,
+     "ci95": [
+      1.063445728550793,
+      23.128216529133834
+     ]
+    },
+    "day, all sizes minus base": {
+     "maeChangeMs": 19.4405910729747,
+     "ci95": [
+      3.892998687897287,
+      53.46420818741251
+     ]
+    },
+    "session, all sizes minus session, same size": {
+     "maeChangeMs": -2.597115505677201,
+     "ci95": [
+      -7.791300703094784,
+      8.606626211970214
+     ]
+    },
+    "session, all sizes minus day, same size": {
+     "maeChangeMs": 2.2555579801896206,
+     "ci95": [
+      -9.386279666139547,
+      19.840202904611434
+     ]
+    },
+    "session, all sizes minus day, all sizes": {
+     "maeChangeMs": -6.449301010633244,
+     "ci95": [
+      -15.842760843326232,
+      0.18880774483527224
+     ]
+    }
+   },
+   "standardizedCoefficient": {
+    "session, same size": 0.02099885240375431,
+    "session, all sizes": 0.024540574549670284,
+    "day, same size": 0.01750443047972421,
+    "day, all sizes": 0.020899399605687454
+   }
+  },
+  "16x16/40@standard": {
+   "wins": 826,
+   "heldOutWins": 165,
+   "heldOutRows": 3134,
+   "heldOutDays": 12,
+   "maeMs": {
+    "base": 2772.7022402613125,
+    "session, same size": 2572.8965212644816,
+    "session, all sizes": 2682.758256486603,
+    "day, same size": 2658.173662578978,
+    "day, all sizes": 2735.6072470623076
+   },
+   "changes": {
+    "session, same size minus base": {
+     "maeChangeMs": -199.80571899683068,
+     "ci95": [
+      -384.83367328276364,
+      -99.26557273058089
+     ]
+    },
+    "session, all sizes minus base": {
+     "maeChangeMs": -89.94398377470952,
+     "ci95": [
+      -263.44561286672143,
+      6.396280530394488
+     ]
+    },
+    "day, same size minus base": {
+     "maeChangeMs": -114.5285776823343,
+     "ci95": [
+      -330.9420775099511,
+      11.450738195112544
+     ]
+    },
+    "day, all sizes minus base": {
+     "maeChangeMs": -37.09499319900475,
+     "ci95": [
+      -196.85466390570983,
+      46.242921613555986
+     ]
+    },
+    "session, all sizes minus session, same size": {
+     "maeChangeMs": 109.86173522212118,
+     "ci95": [
+      42.54107706054645,
+      199.8310974538446
+     ]
+    },
+    "session, all sizes minus day, same size": {
+     "maeChangeMs": 24.58459390762478,
+     "ci95": [
+      -52.36503021550645,
+      164.4317955191131
+     ]
+    },
+    "session, all sizes minus day, all sizes": {
+     "maeChangeMs": -52.84899057570478,
+     "ci95": [
+      -95.13721762110032,
+      -8.863269979685048
+     ]
+    }
+   },
+   "standardizedCoefficient": {
+    "session, same size": 0.08249969420252318,
+    "session, all sizes": 0.05759795004087442,
+    "day, same size": 0.058668769258633575,
+    "day, all sizes": 0.03960887615094968
+   }
+  },
+  "30x16/99@standard": {
+   "wins": 305,
+   "heldOutWins": 61,
+   "heldOutRows": 1159,
+   "heldOutDays": 8,
+   "maeMs": {
+    "base": 9879.238493379198,
+    "session, same size": 9914.429496735378,
+    "session, all sizes": 9901.022986207097,
+    "day, same size": 9877.96889323629,
+    "day, all sizes": 9899.901043644804
+   },
+   "changes": {
+    "session, same size minus base": {
+     "maeChangeMs": 35.19100335617906,
+     "ci95": [
+      -334.34132551259216,
+      311.57670623706315
+     ]
+    },
+    "session, all sizes minus base": {
+     "maeChangeMs": 21.784492827898912,
+     "ci95": [
+      -579.0940492933012,
+      471.6005398961654
+     ]
+    },
+    "day, same size minus base": {
+     "maeChangeMs": -1.2696001429080779,
+     "ci95": [
+      -43.517295282902516,
+      30.538909938432436
+     ]
+    },
+    "day, all sizes minus base": {
+     "maeChangeMs": 20.662550265605482,
+     "ci95": [
+      -243.21245909263675,
+      259.1464169078013
+     ]
+    },
+    "session, all sizes minus session, same size": {
+     "maeChangeMs": -13.406510528280187,
+     "ci95": [
+      -336.0677164037124,
+      211.35070939720657
+     ]
+    },
+    "session, all sizes minus day, same size": {
+     "maeChangeMs": 23.054092970806934,
+     "ci95": [
+      -540.8937410853448,
+      443.567626065885
+     ]
+    },
+    "session, all sizes minus day, all sizes": {
+     "maeChangeMs": 1.1219425622933836,
+     "ci95": [
+      -384.73147551937336,
+      249.0820957279886
+     ]
+    }
+   },
+   "standardizedCoefficient": {
+    "session, same size": 0.02114471794826981,
+    "session, all sizes": 0.03264828263074416,
+    "day, same size": 0.0023796684525164784,
+    "day, all sizes": 0.013698408651282185
+   }
+  }
+ },
+ "timing": {
+  "9x9/10@standard": {
+   "games": {
+    "train": 900,
+    "heldOut": 227
+   },
+   "heldOutRows": 3750,
+   "heldOutDays": 14,
+   "maeMs": {
+    "base": 100.00679852611972,
+    "session, same size": 100.06713396737169,
+    "session, all sizes": 100.14661738288136,
+    "day, same size": 100.14065410530436,
+    "day, all sizes": 100.16806567089473
+   },
+   "changes": {
+    "session, same size minus base": {
+     "maeChangeMs": 0.0603354412519577,
+     "ci95": [
+      -0.6624655818815535,
+      0.559750365153277
+     ]
+    },
+    "session, all sizes minus base": {
+     "maeChangeMs": 0.13981885676163391,
+     "ci95": [
+      -0.5845111685588611,
+      0.6219318890516149
+     ]
+    },
+    "day, same size minus base": {
+     "maeChangeMs": 0.1338555791846502,
+     "ci95": [
+      -0.3096456060770984,
+      0.9094532437623702
+     ]
+    },
+    "day, all sizes minus base": {
+     "maeChangeMs": 0.1612671447750192,
+     "ci95": [
+      -0.3465464649355711,
+      1.0152326211540614
+     ]
+    },
+    "session, all sizes minus session, same size": {
+     "maeChangeMs": 0.07948341550967626,
+     "ci95": [
+      -0.11207341807064276,
+      0.3177523994067331
+     ]
+    },
+    "session, all sizes minus day, same size": {
+     "maeChangeMs": 0.005963277576983758,
+     "ci95": [
+      -0.8824719426413495,
+      0.6314711302939436
+     ]
+    },
+    "session, all sizes minus day, all sizes": {
+     "maeChangeMs": -0.021448288013385264,
+     "ci95": [
+      -0.9242345554449017,
+      0.7337002292013793
+     ]
+    }
+   },
+   "coefficientPerUnitPace": {
+    "session, same size": 0.3657348264149519,
+    "session, all sizes": 0.32490847311905,
+    "day, same size": 0.43176591478458015,
+    "day, all sizes": 0.4101181726324508
+   }
+  },
+  "16x16/40@standard": {
+   "games": {
+    "train": 1703,
+    "heldOut": 427
+   },
+   "heldOutRows": 22860,
+   "heldOutDays": 13,
+   "maeMs": {
+    "base": 108.91121115692617,
+    "session, same size": 108.53041676291443,
+    "session, all sizes": 108.69506215985089,
+    "day, same size": 108.65268898000788,
+    "day, all sizes": 108.86155324841366
+   },
+   "changes": {
+    "session, same size minus base": {
+     "maeChangeMs": -0.38079439401176907,
+     "ci95": [
+      -0.7321057282314773,
+      -0.11027239607661891
+     ]
+    },
+    "session, all sizes minus base": {
+     "maeChangeMs": -0.21614899707529028,
+     "ci95": [
+      -0.6046819932895322,
+      0.1905137757941056
+     ]
+    },
+    "day, same size minus base": {
+     "maeChangeMs": -0.2585221769182922,
+     "ci95": [
+      -0.6606235600264814,
+      0.03484326364190473
+     ]
+    },
+    "day, all sizes minus base": {
+     "maeChangeMs": -0.0496579085125184,
+     "ci95": [
+      -0.5463161417333862,
+      0.26255893139204445
+     ]
+    },
+    "session, all sizes minus session, same size": {
+     "maeChangeMs": 0.16464539693647884,
+     "ci95": [
+      -0.08771950654173992,
+      0.55220929545222
+     ]
+    },
+    "session, all sizes minus day, same size": {
+     "maeChangeMs": 0.042373179843002,
+     "ci95": [
+      -0.24874293677260606,
+      0.5030636864354742
+     ]
+    },
+    "session, all sizes minus day, all sizes": {
+     "maeChangeMs": -0.1664910885627718,
+     "ci95": [
+      -0.3632735030069316,
+      0.12039842124811846
+     ]
+    }
+   },
+   "coefficientPerUnitPace": {
+    "session, same size": 0.34470540150852114,
+    "session, all sizes": 0.3460702825844476,
+    "day, same size": 0.23111017423947317,
+    "day, all sizes": 0.24413800664197988
+   }
+  },
+  "30x16/99@standard": {
+   "games": {
+    "train": 2808,
+    "heldOut": 705
+   },
+   "heldOutRows": 45438,
+   "heldOutDays": 11,
+   "maeMs": {
+    "base": 143.34953775872614,
+    "session, same size": 143.24074583217393,
+    "session, all sizes": 143.25747556216024,
+    "day, same size": 143.36156735845404,
+    "day, all sizes": 143.3555172846429
+   },
+   "changes": {
+    "session, same size minus base": {
+     "maeChangeMs": -0.1087919265521717,
+     "ci95": [
+      -0.493891161228897,
+      0.08159700875293564
+     ]
+    },
+    "session, all sizes minus base": {
+     "maeChangeMs": -0.09206219656589633,
+     "ci95": [
+      -0.7410257274887425,
+      0.2526338024443768
+     ]
+    },
+    "day, same size minus base": {
+     "maeChangeMs": 0.012029599727894929,
+     "ci95": [
+      -0.11312953943547416,
+      0.06108551121871876
+     ]
+    },
+    "day, all sizes minus base": {
+     "maeChangeMs": 0.005979525916761522,
+     "ci95": [
+      -0.24458572601182665,
+      0.3077465073797764
+     ]
+    },
+    "session, all sizes minus session, same size": {
+     "maeChangeMs": 0.016729729986275328,
+     "ci95": [
+      -0.2625199594561763,
+      0.21378171064069884
+     ]
+    },
+    "session, all sizes minus day, same size": {
+     "maeChangeMs": -0.10409179629379127,
+     "ci95": [
+      -0.7202767840112518,
+      0.21849047506185543
+     ]
+    },
+    "session, all sizes minus day, all sizes": {
+     "maeChangeMs": -0.09804172248265788,
+     "ci95": [
+      -0.6027493123869174,
+      0.13570275428017647
+     ]
+    }
+   },
+   "coefficientPerUnitPace": {
+    "session, same size": 0.1791779941630691,
+    "session, all sizes": 0.2284763121183582,
+    "day, same size": 0.09702986647229805,
+    "day, all sizes": 0.14238169272550527
+   }
+  }
+ }
+}
