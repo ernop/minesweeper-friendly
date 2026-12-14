@@ -68,8 +68,8 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `validMissedPatternAttempt` (also times: every press at or after time
     zero and after the click before it ended, no release before its press,
     a decided attempt ending at its deciding click, a timeout ending at
-    exactly `startT + MISSED_PATTERN_TIMEOUT_MS`, any other outcome before
-    it),
+    exactly `startT + MISSED_PATTERN_TIMEOUT_MS` with every click before
+    it, any other outcome before it and no earlier than its last click),
     `pickMissedPatternSet`, `missedPatternProfile`;
   - pointing test: `POINTING_PROTOCOL`, `POINTING_START`, `POINTING_MOVES`,
     `pointingTargets(width, height)`, `movementSplitAt(samples, startT,
@@ -139,8 +139,9 @@ Spec: [docs/product/problems.md](../product/problems.md).
     position's size via `buildBoard(width, height)`, ring at
     `MISSED_RING_AT`, no focus box), `startDrillPosition` (time zero,
     `MISSED_PATTERN_TIMEOUT_MS`), `onBoardMouseDown` (in this mode drops a
-    press stamped before `live.startT`), `actOnMissedPattern` (a click at
-    or after the deadline ends the attempt instead; judges with
+    press stamped before `live.startT`), `actOnMissedPattern` (a click
+    handled at or after the deadline, by `performance.now()` whatever its
+    event time, ends the attempt instead; judges with
     `judgeMissedPatternAction` before applying; opens and chords keep
     `pressT`, the left press, from `live.leftDownT`),
     `finishMissedPatternAttempt` (into `drillAttempts`; any end at or after
@@ -218,7 +219,8 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   game's board size, no focus box, a flag deciding nothing, a find, a guess,
   saved records with positions and press times, the answer key and game
   text, the summary, the home figures, the Expert-size copy played at
-  480 squares, a backup export, clear, and import updating the home
+  480 squares, a click made before the deadline but handled after it
+  recorded as a timeout, a backup export, clear, and import updating the home
   figures without a reload, and a `#problems-missed` link scrolling to the
   card.
 - `node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`

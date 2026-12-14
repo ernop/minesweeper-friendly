@@ -401,6 +401,10 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
     'open at the deadline is a timeout');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [], 1000.25 + 1500)), false, 'no early timeout');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 19999, kind: 'flag', cell: 66 }])), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: MISSED_PATTERN_TIMEOUT_MS, kind: 'flag', cell: 66 }])), false,
+    'no click at the deadline');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 600)), true,
+    'Esc in the millisecond of the last click');
 
   // A chord after the player's own flags finds the pattern when everything it
   // opens is proven safe, and guesses otherwise. Every chord here also opens

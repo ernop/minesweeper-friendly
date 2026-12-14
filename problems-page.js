@@ -1392,9 +1392,10 @@ function renderDrillHome() {
 // An open or a chord keeps its left press time: time to find counts to the
 // press, as the Training page's press-to-press times do.
 function actOnMissedPattern(kind, cell, t, gesture) {
-  // A click handled after the deadline, before the timer ran, comes too late.
-  if (t >= live.startT + MISSED_PATTERN_TIMEOUT_MS) {
-    finishCurrent('timeout', t);
+  // A click handled after the deadline, before the timer ran, comes too late,
+  // whenever it was made.
+  if (performance.now() >= live.startT + MISSED_PATTERN_TIMEOUT_MS) {
+    finishCurrent('timeout', performance.now());
     return;
   }
   const verdict = judgeMissedPatternAction(live.board, live.problem, kind, cell);

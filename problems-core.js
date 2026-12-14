@@ -638,8 +638,10 @@ function validMissedPatternAttempt(attempt) {
   if (attempt.outcome === 'timeout' ? attempt.endT !== deadline : attempt.endT >= deadline) return false;
   const elapsed = attempt.endT - attempt.startT;
   const last = attempt.actions[attempt.actions.length - 1];
-  if (MISSED_PATTERN_DECIDED.includes(attempt.outcome)
-    ? last === undefined || last.t !== elapsed : last !== undefined && last.t > elapsed) return false;
+  // A timeout's clicks were all handled before the deadline; Esc or a blur
+  // can come in the same millisecond as the last click.
+  if (MISSED_PATTERN_DECIDED.includes(attempt.outcome) ? last === undefined || last.t !== elapsed
+    : last !== undefined && (attempt.outcome === 'timeout' ? last.t >= elapsed : last.t > elapsed)) return false;
   const s = attempt.samples;
   if (s === null || typeof s !== 'object' || !Array.isArray(s.t) || !Array.isArray(s.x) || !Array.isArray(s.y)) return false;
   if (s.t.length !== s.x.length || s.t.length !== s.y.length) return false;

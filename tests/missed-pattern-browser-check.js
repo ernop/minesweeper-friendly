@@ -6,7 +6,8 @@
 // anything (a proven square found, an unproven one guessed), saves each
 // attempt with its position, marks the answer and the game's move, sums the
 // drill, and shows the home figures; a position moved onto an Expert board
-// plays at that size; a backup import updates the home figures.
+// plays at that size; a click handled after the deadline is a timeout; a
+// backup import updates the home figures.
 //
 // Usage: node tests/missed-pattern-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
@@ -162,12 +163,33 @@ const screenshots = process.argv[4];
     await page.click('#problems-summary-done');
     assert.match(await page.textContent('#missed-stats'), /^3 positions tried, 2 found \(67%\); median time to find \d+\.\d\d s, from 2 finds\.$/);
 
+    // A click made before the deadline but handled after it (the board
+    // appeared 20 s ago, as the page sees it) comes too late: a timeout at
+    // the deadline, with no click recorded.
+    await page.click('#missed-start');
+    await showPosition(480);
+    await page.evaluate(() => {
+      live.startT = performance.now() - MISSED_PATTERN_TIMEOUT_MS - 1;
+      act('reveal', live.problem.safe[0], live.startT + MISSED_PATTERN_TIMEOUT_MS - 1);
+    });
+    await page.waitForSelector('#problems-result:not([hidden])');
+    const before = new Set(saved.map((attempt) => attempt.startedAt));
+    saved = await savedDrills();
+    // Its startedAt key, 20 s back, sorts before the previous attempt's.
+    const late = saved.find((attempt) => !before.has(attempt.startedAt));
+    assert.deepEqual([saved.length, late.outcome, late.actions.length, late.endT === late.startT + 20000],
+      [4, 'timeout', 0, true]);
+    await page.click('#problems-next');
+    await page.waitForSelector('#problems-summary:not([hidden])');
+    await page.click('#problems-summary-done');
+    assert.match(await page.textContent('#missed-stats'), /^4 positions tried, 2 found \(50%\)/);
+
     // Backup: export, empty the drill store, import; the home figures follow
     // without a reload.
     const downloaded = page.waitForEvent('download');
     await page.click('#problems-export');
     const file = await (await downloaded).path();
-    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).drillAttempts.length, 3);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).drillAttempts.length, 4);
     await page.evaluate(() => new Promise((resolve, reject) => {
       const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
       tx.objectStore(DRILL_STORE).clear();
@@ -179,18 +201,18 @@ const screenshots = process.argv[4];
     assert.equal(await page.textContent('#missed-stats'), 'Not tried yet.');
     await page.setInputFiles('#problems-import', file);
     await page.waitForSelector('#problems-backup-status:not([hidden])');
-    assert.match(await page.textContent('#problems-backup-status'), /and 3 drill attempts; 0 were already here\.$/);
-    assert.match(await page.textContent('#missed-stats'), /^3 positions tried, 2 found/);
+    assert.match(await page.textContent('#problems-backup-status'), /and 4 drill attempts; 0 were already here\.$/);
+    assert.match(await page.textContent('#missed-stats'), /^4 positions tried, 2 found/);
 
     // The attempts survive a reload; a link to the card (as the Training page's) scrolls to it.
     await page.goto(ORIGIN + 'problems.html#problems-missed');
     await page.waitForSelector('#missed-start:not([hidden])');
     assert.ok(await page.evaluate(() => document.getElementById('problems-missed').getBoundingClientRect().top < innerHeight),
       'the linked card is in view');
-    assert.match(await page.textContent('#missed-stats'), /^3 positions tried, 2 found/);
+    assert.match(await page.textContent('#missed-stats'), /^4 positions tried, 2 found/);
     assert.deepEqual(errors, []);
     console.log('missed-pattern drill: no games, positions from own games, own board size, found, guessed, saved, summary, '
-      + 'home figures, Expert board, backup import');
+      + 'home figures, Expert board, late click, backup import');
   } finally {
     await browser.close();
   }
