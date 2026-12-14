@@ -4,7 +4,9 @@
   them are Expert wins;
 - session pace (reference/live-session-pace-2026-12-14.md) scores traced
   Intermediate wins with a recorded UTC offset that ended at or after
-  SESSION_PACE_CUTOFF_MS, once there are INTERMEDIATE_WINS_NEEDED.
+  SESSION_PACE_CUTOFF_MS, once there are INTERMEDIATE_WINS_NEEDED over
+  INTERMEDIATE_PLAY_DAYS_NEEDED play days. Before then it prints only these
+  counts.
 
 Reads the records store and only post-cutoff traces of the game's IndexedDB,
 read-only in place, so a check takes about a second instead of a full
@@ -24,6 +26,8 @@ from datetime import datetime, timezone
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "mentation_eval"))
+sys.path.insert(0, str(HERE.parent / "state_drift"))
+import drift  # noqa: E402
 import extract_idb as x  # noqa: E402
 import solve_time as st  # noqa: E402
 from dfindexeddb.indexeddb.firefox import gecko  # noqa: E402
@@ -35,6 +39,7 @@ EXPERT_WINS_NEEDED = 60
 SESSION_PACE_CUTOFF_MS = int(datetime(2026, 12, 14, 8, tzinfo=timezone.utc).timestamp() * 1000)
 INTERMEDIATE = "16x16/40@standard"
 INTERMEDIATE_WINS_NEEDED = 165
+INTERMEDIATE_PLAY_DAYS_NEEDED = 12
 
 
 def tally(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> collections.Counter:
@@ -69,11 +74,19 @@ def expert_wins(counts: collections.Counter) -> int:
     return counts[(EXPERT, "win", "traced")]
 
 
-def session_pace_wins(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> int:
-    """Evaluated, traced Intermediate wins with a recorded UTC offset that
-    ended at or after SESSION_PACE_CUTOFF_MS: the session-pace confirmation's wins."""
-    later = [(m, e, r) for m, e, r in records if e >= SESSION_PACE_CUTOFF_MS and "utcOffsetMin" in r]
-    return tally(later, traces)[(INTERMEDIATE, "win", "traced")]
+def session_pace_days(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> list[str]:
+    """The play day of each evaluated, traced Intermediate win with a
+    recorded UTC offset that ended at or after SESSION_PACE_CUTOFF_MS (the
+    session-pace confirmation's candidate wins). The day is the game's own;
+    the confirmation's endpoint uses its session's first game's, which can
+    differ only for a session crossing the 04:00 turn."""
+    out = []
+    for m, e, r in records:
+        if e < SESSION_PACE_CUTOFF_MS or "utcOffsetMin" not in r:
+            continue
+        if tally([(m, e, r)], traces)[(INTERMEDIATE, "win", "traced")]:
+            out.append(drift.play_day(r))
+    return out
 
 
 def main() -> None:
@@ -107,15 +120,14 @@ def main() -> None:
 
         later = list(records())
         counts = tally(later, traces)
-        pace_wins = session_pace_wins(later, traces)
+        pace_days = session_pace_days(later, traces)
     finally:
         conn.close()
-    for k in sorted(counts):
-        print(*k, counts[k])
     wins = expert_wins(counts)
     print(f"Traced Expert wins since {datetime.fromtimestamp(CUTOFF_MS / 1000, timezone.utc).isoformat()}: {wins} of {EXPERT_WINS_NEEDED}")
     since = datetime.fromtimestamp(SESSION_PACE_CUTOFF_MS / 1000, timezone.utc).isoformat()
-    print(f"Traced Intermediate wins since {since}: {pace_wins} of {INTERMEDIATE_WINS_NEEDED}")
+    print(f"Traced Intermediate wins since {since}: {len(pace_days)} of {INTERMEDIATE_WINS_NEEDED}, "
+          f"over {len(set(pace_days))} of {INTERMEDIATE_PLAY_DAYS_NEEDED} play days")
 
 
 if __name__ == "__main__":

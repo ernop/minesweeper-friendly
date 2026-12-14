@@ -59,7 +59,10 @@ def main() -> None:
         (inter, p + 5, {"outcome": "win", "utcOffsetMin": 480}),  # traced: counts
     ]
     later_traces = {e: {"endedAt": e, "mode": m, "outcome": r["outcome"]} for m, e, r in later if e != p + 2}
-    assert cc.session_pace_wins(later, later_traces) == 2, cc.session_pace_wins(later, later_traces)
+    for _, e, r in later:
+        r |= {"endedAt": e, "timeMs": 60_000}
+    got = cc.session_pace_days(later, later_traces)
+    assert got == [cc.drift.play_day(later[1][2]), cc.drift.play_day(later[6][2])], got
 
     print("test_confirmation_count: ok")
 
