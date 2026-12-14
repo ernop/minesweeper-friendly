@@ -27,18 +27,26 @@ game:
   x in [-0.5, 0.5], y in [-0.5, 0.5], x*y, distance from center, and
   interactions of x and y with jump candidates and forced jumps.
 
-Fixed before any held-out result was read:
+Exploratory, not confirmatory: the held-out games are the ones earlier
+next-move studies (mentation-eval-2026-12-10.md among them) already scored,
+and their results motivated this design, so the bootstrap interval does not
+account for how the comparison was chosen. A gain here is a candidate for a
+confirming test on games finished after this run, with the design fixed
+beforehand; it is not established here.
+
+Fixed before this comparison was run (32564ce, then the pre-run Codex audit
+434 fixes):
 - Rows: every traced Standard move per board size; chronological split
   evaluate.split_games (latest TEST_FRACTION of games held out, checked with
   check_no_overlap).
 - Models: ``base`` (evaluate.logit_features), ``+frontier clusters``,
   ``+board scan order``, and ``+jump area`` (both groups), each fit per board
   size on the training games with evaluate.fit_logit (LOGIT_L2 = 1e-3).
-- Primary test: change in held-out top-1 accuracy over all scorable moves
-  (``+jump area`` minus ``base``), pooled over the three board sizes, with a
-  95% interval from 2,000 paired resamples over held-out games (games keyed by
-  (size, endedAt)). Counts as an established gain if the 95% interval lies
-  entirely above 0.
+- Primary comparison: change in held-out top-1 accuracy over all scorable
+  moves (``+jump area`` minus ``base``), pooled over the three board sizes,
+  with a 95% interval from 2,000 paired resamples over held-out games (games
+  keyed by (size, endedAt)). An interval entirely above 0 is an exploratory
+  gain (see above).
 - Secondary (also with paired game-bootstrap 95% intervals):
   - Prefix-defined scopes: ``forcedJumps`` (min candidate distance >= 3),
     ``forcedMultiCluster`` (forced jumps with >= 2 candidate clusters),
@@ -50,6 +58,13 @@ Fixed before any held-out result was read:
     move's connected cluster; ties across clusters count as misses), top-3,
     and negative log-likelihood (nats/move), pooled and per board size, plus
     the two single-group variants and learned weights for the 23 new columns.
+  - A secondary scope with no held-out moves (for one size or pooled) is
+    reported as not estimable with its zero counts; an empty ``allMoves``
+    raises.
+- Provenance: the output records the steps.jsonl.gz SHA-256, the code
+  revision, and per-size game counts on each side of the split; the split
+  boundaries (game finish times) sit under ``manifest``, which the committed
+  snapshot leaves out. The output is written once and never overwritten.
 
 Usage: .venv/bin/python jump_area.py DATA_DIR OUT_JSON
 """
@@ -57,6 +72,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import subprocess
 import sys
 from collections import deque
 
@@ -69,6 +85,9 @@ CLUSTER_RADIUS = ev.JUMP_DIST - 1  # Chebyshev <= 2: within one non-jump work ar
 BOOTSTRAP = 2000
 BOOTSTRAP_SEED = 20261224
 KEYS = st.drift.KEYS
+SCOPES = ("allMoves", "forcedJumps", "forcedMultiCluster", "nonForcedLocal", "allJumps", "jumpRegime")
+PRIMARY_SCOPE = "allMoves"
+REPO = pathlib.Path(__file__).resolve().parents[2]
 
 CLUSTER_FEATURES = (
     "same cluster as previous",
@@ -333,9 +352,8 @@ def paired_ci(diff_by_game: dict[tuple[str, int], list[float]], rng: np.random.G
 def summarize_variant(parts: list[dict], variant: str, rng: np.random.Generator,
                       bootstrap: int = BOOTSTRAP) -> dict:
     """Aggregate base vs ``variant`` metrics across all scopes for one size or pooled."""
-    scope_names = ("allMoves", "forcedJumps", "forcedMultiCluster", "nonForcedLocal", "allJumps", "jumpRegime")
     out: dict = {}
-    for scope in scope_names:
+    for scope in SCOPES:
         base_t1, new_t1 = [], []
         base_ct1, new_ct1 = [], []
         base_t3, new_t3 = [], []
@@ -371,12 +389,16 @@ def summarize_variant(parts: list[dict], variant: str, rng: np.random.Generator,
                 d_t3.setdefault(gk, []).append(float(dt3))
                 d_nll.setdefault(gk, []).append(float(dnll))
         if not base_t1:
-            raise ValueError(f"{variant}/{scope}: no held-out moves")
+            if scope == PRIMARY_SCOPE:
+                raise ValueError(f"{variant}/{scope}: no held-out moves")
+            out[scope] = {"estimable": False, "moves": 0, "games": 0}
+            continue
         bt1_a, nt1_a = np.concatenate(base_t1), np.concatenate(new_t1)
         bct1_a, nct1_a = np.concatenate(base_ct1), np.concatenate(new_ct1)
         bt3_a, nt3_a = np.concatenate(base_t3), np.concatenate(new_t3)
         bnll_a, nnll_a = np.concatenate(base_nll), np.concatenate(new_nll)
         out[scope] = {
+            "estimable": True,
             "moves": int(len(bt1_a)),
             "games": len(d_t1),
             "top1Base": float(bt1_a.mean()),
@@ -418,7 +440,7 @@ def row_scopes(rows: ev.Rows, test_rows: np.ndarray, n_clusters: np.ndarray,
     }
 
 
-def evaluate_size(rows: ev.Rows) -> tuple[dict, dict]:
+def evaluate_size(rows: ev.Rows) -> tuple[dict, dict, dict]:
     """Fit all four variants on one board size and score held-out rows."""
     test = ev.split_games(rows)
     base_x, _, _, row_of = ev.logit_features(rows)
@@ -455,20 +477,35 @@ def evaluate_size(rows: ev.Rows) -> tuple[dict, dict]:
         "metrics": metrics,
     }
     meta = {
+        "trainGames": int(len(np.unique(rows.game[train_mask]))),
+        "testGames": int(len(np.unique(rows.game[test]))),
         "trainScorableMoves": int((train_mask & (rows.target >= 0)).sum()),
         "trainForcedJumps": int((train_mask & (rows.target >= 0) & forced_jump).sum()),
         "testScorableMoves": int(len(test_rows)),
         "newFeatureWeights": new_weights,
     }
-    return part, meta
+    boundary = {"lastTrainingGameEndedAt": int(rows.game[train_mask].max()),
+                "firstHeldOutGameEndedAt": int(rows.game[test].min())}
+    return part, meta, boundary
 
 
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("usage: jump_area.py DATA_DIR OUT_JSON")
     data_dir, out_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    if out_path.exists():
+        raise FileExistsError(f"{out_path} exists: this comparison runs once")
+    revision = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "analysis/mentation_eval/"],
+                           capture_output=True, text=True, check=True).stdout
+    if dirty:
+        raise RuntimeError(f"analysis/mentation_eval has uncommitted changes; commit before the run:\n{dirty}")
     rng = np.random.default_rng(BOOTSTRAP_SEED)
     rows_by_key = ev.load(data_dir)
+    steps_sha256 = {rows.steps_sha256 for rows in rows_by_key.values()}
+    if len(steps_sha256) != 1:
+        raise ValueError(f"rows carry {len(steps_sha256)} steps hashes")
     variant_names = ("+jump area", "+frontier clusters", "+board scan order")
     parts: list[dict] = []
     report: dict = {
@@ -481,14 +518,17 @@ def main() -> None:
             "seed": BOOTSTRAP_SEED,
             "clusterFeatures": list(CLUSTER_FEATURES),
             "scanFeatures": list(SCAN_FEATURES),
-            "primaryTest": "pooled allMoves top1Change (+jump area minus base), 95% game-bootstrap CI > 0",
+            "primaryComparison": "pooled allMoves top1Change (+jump area minus base), 95% game-bootstrap CI > 0; "
+                                 "exploratory (reused held-out games)",
         },
+        "inputs": {"stepsSha256": steps_sha256.pop(), "revision": revision},
         "bySize": {},
         "pooled": {},
     }
+    manifest: dict = {}
     for key in KEYS:
         rows = rows_by_key.pop(key)
-        part, meta = evaluate_size(rows)
+        part, meta, manifest[key] = evaluate_size(rows)
         parts.append(part)
         report["bySize"][key] = meta | {
             "variants": {v: summarize_variant([part], v, rng) for v in variant_names},
@@ -496,12 +536,15 @@ def main() -> None:
         del rows
 
     report["pooled"] = {v: summarize_variant(parts, v, rng) for v in variant_names}
-    out_path.write_text(json.dumps(report, indent=1) + "\n")
+    out_path.write_text(json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
 
     for v in variant_names:
         print(f"=== {v} (pooled) ===", flush=True)
-        for scope in ("allMoves", "forcedJumps", "forcedMultiCluster", "nonForcedLocal", "allJumps", "jumpRegime"):
+        for scope in SCOPES:
             m = report["pooled"][v][scope]
+            if not m["estimable"]:
+                print(f"  {scope:19s} no held-out moves", flush=True)
+                continue
             print(
                 f"  {scope:19s} {m['moves']:6d}m/{m['games']:4d}g  "
                 f"top1 {100 * m['top1Base']:5.2f}->{100 * m['top1New']:5.2f} "

@@ -224,15 +224,22 @@ tracks the latest earlier move (`0..k-2`) within 2 cells of each cluster cell
 (strictly causal, reset per game). Models compared per board size on
 `evaluate.split_games`: `base`, `+frontier clusters` (15 columns),
 `+board scan order` (8 columns), and `+jump area` (both, 23 columns).
-Primary test, fixed before the run: pooled held-out top-1 change over all
-scorable moves (`+jump area` minus `base`), 95% paired game-bootstrap interval
-entirely above 0. Secondary: prefix-defined `forcedJumps` (min candidate
+Primary comparison, fixed before the run: pooled held-out top-1 change over
+all scorable moves (`+jump area` minus `base`), 95% paired game-bootstrap
+interval entirely above 0. It is exploratory (pre-run Codex audit 434): the
+held-out games were already scored by earlier next-move studies, whose
+results motivated the design, so a gain needs a confirming test on later
+games. Secondary: prefix-defined `forcedJumps` (min candidate
 distance >= 3), `forcedMultiCluster` (forced jumps with >= 2 candidate
 clusters), and `nonForcedLocal` (regression check), plus outcome-conditioned
 `allJumps` (`actual_dist >= 3`) and `jumpRegime` (`regime == "jump"`), exact
 top-1, cluster top-1 (ties across clusters count as misses), top-3, and NLL.
+An empty secondary scope is reported as not estimable. The output records
+the steps hash, code revision, and split game counts (boundaries under
+`manifest`, left out of the committed snapshot), refuses uncommitted code in
+this folder, and is never overwritten.
 `test_jump_area.py` checks clustering, causal recency, order invariance,
-loud failure on gaps, tie handling, and bootstrap clustering.
+loud failure on gaps, tie handling, bootstrap clustering, and empty scopes.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

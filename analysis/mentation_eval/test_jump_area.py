@@ -163,11 +163,35 @@ def test_summary_separate_size_game_clusters() -> None:
     assert math.isclose(m["top1Change"], 0.5) and math.isclose(m["nllChange"], -0.5), m
 
 
+def test_empty_secondary_scope_is_not_estimable() -> None:
+    def make_part(scope_hit: dict[str, bool]) -> dict:
+        hit = np.array([True])
+        return {
+            "key": "a",
+            "games": np.array([7]),
+            "scopes": {s: np.array([scope_hit.get(s, True)]) for s in ja.SCOPES},
+            "metrics": {v: {"top1": hit, "clusterTop1": hit, "top3": hit, "nll": np.array([1.0])}
+                        for v in ("base", "+jump area")},
+        }
+
+    got = ja.summarize_variant([make_part({"forcedMultiCluster": False})], "+jump area",
+                               np.random.default_rng(0), bootstrap=50)
+    assert got["forcedMultiCluster"] == {"estimable": False, "moves": 0, "games": 0}, got["forcedMultiCluster"]
+    assert got["allMoves"]["estimable"] and got["allMoves"]["moves"] == 1, got["allMoves"]
+    try:
+        ja.summarize_variant([make_part({"allMoves": False})], "+jump area", np.random.default_rng(0), bootstrap=50)
+    except ValueError as e:
+        assert "allMoves: no held-out moves" in str(e), e
+    else:
+        raise AssertionError("expected ValueError for an empty primary scope")
+
+
 def main() -> None:
     test_clusters_recency_and_order_invariance()
     test_non_consecutive_rows_fail_loudly()
     test_cluster_top1_ties_and_nll()
     test_summary_separate_size_game_clusters()
+    test_empty_secondary_scope_is_not_estimable()
     print("test_jump_area: ok")
 
 
