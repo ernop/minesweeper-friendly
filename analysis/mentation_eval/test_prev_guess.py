@@ -24,6 +24,12 @@ def test_prev_reveal_guess() -> None:
                            kind=np.array([reveal, reveal, flag, reveal, reveal, reveal, reveal]))
     got = pg.prev_reveal_guess(rows)
     assert got.tolist() == [False, True, False, False, False, False, False], got
+    # No row comes right before a survived reveal guess: row 0's guess has no
+    # row before it, and row 4's guess has no row after it in game 1.
+    before = pg.next_reveal_guess(rows)
+    assert before.tolist() == [False] * 7, before
+    rows.target[1], rows.tier[1] = -1, guess  # row 1 becomes a survived reveal guess
+    assert pg.next_reveal_guess(rows).tolist() == [True, False, False, False, False, False, False]
 
 
 def test_summary() -> None:

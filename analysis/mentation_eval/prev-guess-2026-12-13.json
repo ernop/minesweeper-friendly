@@ -1,0 +1,195 @@
+{
+ "definitions": {
+  "interactedGroups": [
+   "distance from previous move",
+   "distance relative to nearest option",
+   "deducible-since age"
+  ],
+  "testFraction": 0.2,
+  "bootstrap": 1000,
+  "seed": 20261219
+ },
+ "bySize": {
+  "9x9/10@standard": {
+   "trainingRevealGuessFollowers": 381,
+   "afterRevealGuess": {
+    "moves": 91,
+    "games": 68,
+    "top1Base": 0.7252747252747253,
+    "top1New": 0.7362637362637363,
+    "top1Change": 0.010989010989011061,
+    "top1ChangeCi95": [
+     0.0,
+     0.03571428571428571
+    ]
+   },
+   "allMoves": {
+    "moves": 3436,
+    "games": 189,
+    "top1Base": 0.5436554132712457,
+    "top1New": 0.5439464493597206,
+    "top1Change": 0.00029103608847491635,
+    "top1ChangeCi95": [
+     -0.0005989907059108297,
+     0.001187120775942247
+    ]
+   }
+  },
+  "16x16/40@standard": {
+   "trainingRevealGuessFollowers": 1025,
+   "afterRevealGuess": {
+    "moves": 253,
+    "games": 170,
+    "top1Base": 0.7154150197628458,
+    "top1New": 0.7351778656126482,
+    "top1Change": 0.01976284584980237,
+    "top1ChangeCi95": [
+     0.003983668500600772,
+     0.036889040680024285
+    ]
+   },
+   "allMoves": {
+    "moves": 21524,
+    "games": 341,
+    "top1Base": 0.5543579260360528,
+    "top1New": 0.5546831443969522,
+    "top1Change": 0.00032521836089938194,
+    "top1ChangeCi95": [
+     -4.648499114535166e-05,
+     0.0007031946858872426
+    ]
+   }
+  },
+  "30x16/99@standard": {
+   "trainingRevealGuessFollowers": 2599,
+   "afterRevealGuess": {
+    "moves": 605,
+    "games": 332,
+    "top1Base": 0.7074380165289256,
+    "top1New": 0.7090909090909091,
+    "top1Change": 0.0016528925619835322,
+    "top1ChangeCi95": [
+     -0.0066009328205547824,
+     0.010357266004687579
+    ]
+   },
+   "allMoves": {
+    "moves": 42706,
+    "games": 504,
+    "top1Base": 0.5672270875286844,
+    "top1New": 0.5672270875286844,
+    "top1Change": 0.0,
+    "top1ChangeCi95": [
+     -0.00020457804708279355,
+     0.00020189825964129243
+    ]
+   }
+  }
+ },
+ "pooled": {
+  "afterRevealGuess": {
+   "moves": 949,
+   "games": 570,
+   "top1Base": 0.7112750263435195,
+   "top1New": 0.7186512118018967,
+   "top1Change": 0.00737618545837726,
+   "top1ChangeCi95": [
+    0.0,
+    0.014708605664488015
+   ]
+  },
+  "allMoves": {
+   "moves": 67666,
+   "games": 1034,
+   "top1Base": 0.5619365708036532,
+   "top1New": 0.5620547985694441,
+   "top1Change": 0.00011822776579084593,
+   "top1ChangeCi95": [
+    -5.963360395657462e-05,
+    0.00029500963581463927
+   ]
+  }
+ },
+ "exploratoryLevels": {
+  "9x9/10@standard": {
+   "beforeRevealGuess": {
+    "moves": 52,
+    "top1Base": 0.8461538461538461,
+    "top1New": 0.8461538461538461,
+    "meanCandidates": 2.3653846153846154
+   },
+   "afterRevealGuess": {
+    "moves": 91,
+    "top1Base": 0.7252747252747253,
+    "top1New": 0.7362637362637363,
+    "meanCandidates": 4.802197802197802
+   },
+   "allMoves": {
+    "moves": 3436,
+    "top1Base": 0.5436554132712457,
+    "top1New": 0.5439464493597206,
+    "meanCandidates": 11.536961583236321
+   }
+  },
+  "16x16/40@standard": {
+   "beforeRevealGuess": {
+    "moves": 186,
+    "top1Base": 0.8602150537634409,
+    "top1New": 0.8602150537634409,
+    "meanCandidates": 8.021505376344086
+   },
+   "afterRevealGuess": {
+    "moves": 253,
+    "top1Base": 0.7154150197628458,
+    "top1New": 0.7351778656126482,
+    "meanCandidates": 8.644268774703557
+   },
+   "allMoves": {
+    "moves": 21524,
+    "top1Base": 0.5543579260360528,
+    "top1New": 0.5546831443969522,
+    "meanCandidates": 21.99447128786471
+   }
+  },
+  "30x16/99@standard": {
+   "beforeRevealGuess": {
+    "moves": 525,
+    "top1Base": 0.8761904761904762,
+    "top1New": 0.8742857142857143,
+    "meanCandidates": 9.045714285714286
+   },
+   "afterRevealGuess": {
+    "moves": 605,
+    "top1Base": 0.7074380165289256,
+    "top1New": 0.7090909090909091,
+    "meanCandidates": 9.753719008264463
+   },
+   "allMoves": {
+    "moves": 42706,
+    "top1Base": 0.5672270875286844,
+    "top1New": 0.5672270875286844,
+    "meanCandidates": 22.948391326745657
+   }
+  },
+  "pooled": {
+   "beforeRevealGuess": {
+    "moves": 763,
+    "top1Base": 0.8702490170380078,
+    "top1New": 0.8689384010484927,
+    "meanCandidates": 8.34076015727392
+   },
+   "afterRevealGuess": {
+    "moves": 949,
+    "top1Base": 0.7112750263435195,
+    "top1New": 0.7186512118018967,
+    "meanCandidates": 8.98314014752371
+   },
+   "allMoves": {
+    "moves": 67666,
+    "top1Base": 0.5619365708036532,
+    "top1New": 0.5620547985694441,
+    "meanCandidates": 22.065498182248103
+   }
+  }
+ }
+}

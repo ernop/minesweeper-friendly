@@ -203,8 +203,13 @@ distance and deducible-since features. Motivation:
 The primary test, fixed before the run: the change in held-out top-1 at
 moves right after a reveal guess, pooled over sizes, with a paired
 bootstrap over held-out games; it counts as learned if the interval lies
-above 0. The change over all held-out moves is secondary.
-`test_prev_guess.py` checks the fact and the pooling.
+above 0. The change over all held-out moves is secondary. Added after the
+primary result was read (`exploratoryLevels`, descriptive): held-out top-1
+and mean candidates right before and right after a reveal guess.
+`test_prev_guess.py` checks the fact, the move before a guess, and the
+pooling. Results:
+[reference/prev-guess-2026-12-13.md](../../reference/prev-guess-2026-12-13.md);
+snapshot `prev-guess-2026-12-13.json`.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

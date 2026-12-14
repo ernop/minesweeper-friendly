@@ -95,6 +95,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   points; on the same guesses the control without that match gives `18.1`,
   so the match changes it little; candidate distances, older ages, and
   kinds still differ. Harness: `analysis/state_drift/new_candidates.py`.
+- `reference/prev-guess-2026-12-13.md` — the next-move model told whether
+  the previous move was a reveal guess, as committed in advance: held-out
+  top-1 after guesses `+0.74 [0.00, 1.47]` points, not established, and
+  nothing overall. Descriptively, the model predicts the move right before
+  a guess unusually well (87%, against 71% after it and 56% overall), which
+  is where the guess studies' top-1 fall comes from. Harness:
+  `analysis/mentation_eval/prev_guess.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

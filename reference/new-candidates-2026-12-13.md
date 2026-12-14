@@ -111,8 +111,7 @@ not separate the two either.
 
 ## Follow-up
 
-Open in [BACKLOG.md](../BACKLOG.md): instead of matching on more position
-features, give the next-move model whether the previous move was a guess
-and score held-out top-1 after guesses. If the model learns the change, it
-is a predictable pattern in move choice after a guess, which also improves
-mentation.
+Done in [prev-guess-2026-12-13.md](prev-guess-2026-12-13.md): told whether
+the previous move was a guess, the next-move model gains no established
+held-out top-1 after guesses; the model predicts the move right before a
+guess unusually well, which is where the fall comes from.

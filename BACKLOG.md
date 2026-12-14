@@ -114,11 +114,11 @@ discovered bug or gap awaiting action.
   (`reference/proven-moves-2026-12-13.md`), no slowdown is established and
   top-1 still falls about 22 points more; matched also on how many
   candidates the guess just proved (`reference/new-candidates-2026-12-13.md`),
-  it still falls `15.6` points more. Open: give the next-move model whether
-  the previous move was a guess (it sees only the previous move's kind),
-  alone and with candidate distance and age, and score held-out top-1 after
-  guesses: a learned change is a predictable pattern in move choice after a
-  guess and improves mentation; and whether a
+  it still falls `15.6` points more. Told whether the previous move was a
+  guess, the next-move model gains no established held-out top-1 after
+  guesses (`reference/prev-guess-2026-12-13.md`); the move right before a
+  guess is the unusually predictable one (87% against 71% after it). Open:
+  whether a
   multi-feature replay index from a session's first games predicts the rest
   better than move tempo alone, which needs every per-move model refit
   without the held-out play days (nested cross-fitting).
