@@ -444,19 +444,25 @@ function updateUserdataKinds(kinds, change, onStored) {
 //
 // A page's claims of one kind form a chain, because a later move starts
 // from a state only the earlier claim stores: moves made in the same task
-// (a game's result, then the end of the trial) are one claim from the
-// first move's `from`, sent once the task's code has run (so the page-close
-// flush is still one transaction); a move made while a claim is in flight
-// waits for it and is dropped with it if it is refused. A move waiting
+// (a game's result, then the end of the trial) are one claim from the first
+// move's `from`, sent once the task's code has run (so the page-close flush
+// is still one transaction); a move made while a claim is in flight waits
+// for it and is dropped with it if it is refused. From a refusal until
+// onTaken has the stored state, moves start from the refused state and are
+// dropped (onTaken's own moves start from the stored state and go on). A
+// failed save leaves this page's state unstored, so every later move of
+// that kind is a storage failure until the page reloads. A move waiting
 // when the page closes is lost, as if made a moment later.
 const claimChains = new Map();
 
 function claimUserdata(kind, from, value, onStored, onTaken) {
-  if (!claimChains.has(kind)) claimChains.set(kind, { inFlight: false, next: null });
+  if (!claimChains.has(kind)) claimChains.set(kind, { state: 'idle', next: null });
   const chain = claimChains.get(kind);
+  if (chain.state === 'failed') storageFailure(kind + ' not saved: an earlier save failed; reload the page');
+  if (chain.state === 'resyncing') return;
   const scheduled = chain.next !== null;
   chain.next = { from: scheduled ? chain.next.from : from, value, onStored, onTaken };
-  if (!scheduled && !chain.inFlight) queueMicrotask(() => sendClaim(kind, chain));
+  if (!scheduled && chain.state === 'idle') queueMicrotask(() => sendClaim(kind, chain));
 }
 
 // No commit() call: Firefox then commits the put even when the add fails
@@ -465,25 +471,34 @@ function sendClaim(kind, chain) {
   if (db === null) storageFailure(kind + ' not saved: database is not open');
   const { from, value, onStored, onTaken } = chain.next;
   chain.next = null;
-  chain.inFlight = true;
+  chain.state = 'sending';
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   store.add(true, ['transition', kind, from]);
   store.put(value, kind);
   tx.oncomplete = () => {
-    chain.inFlight = false;
+    chain.state = 'idle';
     onStored();
     if (chain.next !== null) sendClaim(kind, chain);
   };
   tx.onabort = () => {
     // Moves waiting on this one start from a state that was not stored.
-    chain.inFlight = false;
     chain.next = null;
-    if (tx.error === null || tx.error.name !== 'ConstraintError') storageFailure(kind + ' save failed: ' + tx.error);
+    if (tx.error === null || tx.error.name !== 'ConstraintError') {
+      chain.state = 'failed';
+      storageFailure(kind + ' save failed: ' + tx.error);
+    }
+    chain.state = 'resyncing';
     const read = db.transaction(USERDATA_STORE);
     const request = read.objectStore(USERDATA_STORE).get(kind);
-    read.oncomplete = () => onTaken(request.result);
-    read.onabort = () => storageFailure(kind + ' load failed: ' + read.error);
+    read.oncomplete = () => {
+      chain.state = 'idle';
+      onTaken(request.result);
+    };
+    read.onabort = () => {
+      chain.state = 'failed';
+      storageFailure(kind + ' load failed: ' + read.error);
+    };
   };
 }
 

@@ -87,8 +87,13 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   claim from the first step's progress, sent in a microtask after the
   task's code (so the `pagehide` flush stays one transaction), and a step
   made while a claim is in flight waits for it and is dropped with it if
-  it is refused or fails. A step still waiting when the page closes is
-  lost, as if made a moment later. Play-limit and penalty changes
+  it is refused or fails. From a refusal until the stored session has been
+  taken back, steps start from the refused progress and are dropped (the
+  tab then shows the notice); steps `takeStoredTrial` makes start from the
+  stored session and go on. After a failed save or recovery read, every
+  later step of that kind is a `storageFailure` until the page reloads,
+  because the page's session was never stored. A step still waiting when
+  the page closes is lost, as if made a moment later. Play-limit and penalty changes
   check their lock against the stored limits in the writing transaction
   and broadcast only after it commits; the single 'settings' entry, whole
   entries of member fields, and the retired 'states' entry move into

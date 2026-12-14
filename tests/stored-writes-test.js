@@ -248,6 +248,12 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(failures.splice(0), ['trial save failed: QuotaExceededError: the quota was exceeded']);
   reported.splice(-1);
   assert.deepEqual(data.get('trial'), { nextIndex: 2 });
+  // Its state was never stored: every later move fails loudly until reload.
+  assert.throws(() => run("claimUserdata('trial', 's:3:null', { nextIndex: 4 }, () => {}, () => {})"), /an earlier save failed/);
+  assert.deepEqual(failures.splice(0), ['trial not saved: an earlier save failed; reload the page']);
+  await settle();
+  assert.deepEqual(data.get('trial'), { nextIndex: 2 });
+  run('claimChains.clear()');
 
   // Moves made in one task are one claim from the first move's state, so
   // the state between them (never stored) is never claimed.
@@ -271,6 +277,26 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(await chain([]), [{ nextIndex: 2 }, true, []]);
   assert.deepEqual(await chain(['s:0:null']), [{ nextIndex: 5 }, false, [{ nextIndex: 5 }]],
     'a move after a refused one is dropped, and the page takes what is stored once');
+  // A move made after a refusal, before the page has the stored state back,
+  // starts from the refused state and is dropped; a move onTaken makes
+  // starts from the stored state and is saved.
+  data = new Map([['trial', { nextIndex: 5 }], ['["transition","trial","s:0:null"]', true]]);
+  const refusing = fakeDb(data);
+  let duringRead = () => run("claimUserdata('trial', 's:1:null', { nextIndex: 2 }, () => {}, () => {})");
+  context.db = { transaction: (...args) => {
+    const tx = refusing.transaction(...args);
+    if (args[1] === undefined && duringRead !== null) { setImmediate(duringRead); duringRead = null; }
+    return tx;
+  } };
+  context.taken = [];
+  run(`db = globalThis.db; claimUserdata('trial', 's:0:null', { nextIndex: 1 }, () => {}, (stored) => {
+    taken.push(stored);
+    claimUserdata('trial', 's:5:null', { nextIndex: 6 }, () => {}, () => {});
+  })`);
+  await settle();
+  assert.deepEqual([data.get('trial'), data.has('["transition","trial","s:1:null"]'), data.has('["transition","trial","s:5:null"]')],
+    [{ nextIndex: 6 }, false, true]);
+  assert.equal(context.taken.length, 1);
 
   // A record change applies to the stored record, so a measurement another tab added stays.
   data = new Map([['["9x9/10@standard",5]', { endedAt: 5, timeMs: 900, hzini: 12 }]]);
