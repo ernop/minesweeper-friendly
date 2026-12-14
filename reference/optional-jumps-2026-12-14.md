@@ -129,11 +129,13 @@ complete no number. These describe the fit, not causes.
 
 ## What this does and does not show
 
-- Facts about the nearby and far work, known when the previous move
-  finished, improve the held-out prediction of whether the player makes an
-  optional jump: log-loss `-0.0122 [-0.0135, -0.0109]` nats per move,
-  ROC-AUC 0.776 to 0.803, on every board size. This is exploratory: the
-  held-out games were already used.
+- Facts about the previous move and the nearby and far work, known when
+  the previous move finished, together improve the held-out prediction of
+  whether the player makes an optional jump: log-loss
+  `-0.0122 [-0.0135, -0.0109]` nats per move, ROC-AUC 0.776 to 0.803, on
+  every board size; the nearby and far work alone gives
+  `-0.0113 [-0.0125, -0.0101]`. This is exploratory: the held-out games
+  were already used.
 - Next-move top-1 on optional jumps rises from 4.36% to 6.29%, with no
   loss on moves that stayed local; where the player goes on a jump stays
   mostly unpredicted.

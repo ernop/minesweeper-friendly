@@ -132,10 +132,11 @@ discovered bug or gap awaiting action.
   (`reference/jump-area-2026-12-14.md`). Open: a confirming test of the
   board-position prior on games finished after 2026-12-14, with the design
   fixed first, and a model of when the player makes an optional jump.
-  Facts about the nearby and far work, tied to jump candidates, predict
-  whether the player makes an optional jump (held-out log-loss
-  `-0.0122 [-0.0135, -0.0109]` nats per move, ROC-AUC 0.776 to 0.803, on
-  held-out games already used: exploratory); optional-jump top-1 rises
+  Facts about the previous move and the nearby and far work, tied to jump
+  candidates, together predict whether the player makes an optional jump
+  (held-out log-loss `-0.0122 [-0.0135, -0.0109]` nats per move, ROC-AUC
+  0.776 to 0.803, on held-out games already used: exploratory; the nearby
+  and far work alone `-0.0113`); optional-jump top-1 rises
   from 4.36% to 6.29% (`reference/optional-jumps-2026-12-14.md`). Open: a
   confirming test of this jump gate on games finished after 2026-12-14,
   with the design fixed first, and a model of where an optional jump
