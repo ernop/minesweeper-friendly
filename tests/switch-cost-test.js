@@ -208,18 +208,40 @@ console.log('fit: the independent Python reference on the synthetic fixture');
   const sameCompare = SwitchCost.compare(shortFit, shortFit);
   check('identical fits compare as unchanged',
     sameCompare.status === 'compared' && sameCompare.changed === false && sameCompare.direction === 'unchanged');
-  const fasterCompare = SwitchCost.compare(
-    { status: 'measured', beta: 0.04, se: 0.01, percent: 4.08, msPerSwitch: 10 },
-    { status: 'measured', beta: 0.14, se: 0.01, percent: 15.03, msPerSwitch: 35 });
-  check('meaningfully lower switch cost compares as faster',
-    fasterCompare.status === 'compared' && fasterCompare.changed === true && fasterCompare.direction === 'faster'
-    && close(fasterCompare.deltaMs, -25, 1e-9));
-  const slowerCompare = SwitchCost.compare(
-    { status: 'measured', beta: 0.16, se: 0.01, percent: 17.35, msPerSwitch: 40 },
-    { status: 'measured', beta: 0.05, se: 0.01, percent: 5.13, msPerSwitch: 12 });
-  check('meaningfully higher switch cost compares as slower',
-    slowerCompare.status === 'compared' && slowerCompare.changed === true && slowerCompare.direction === 'slower'
-    && close(slowerCompare.deltaMs, 28, 1e-9));
+  // A pooled fit as SwitchCost.fit reports it, for a given estimate and
+  // median switched gap.
+  const fitOf = (beta, se, medianSwitchMs) => ({ status: 'measured', beta, se, medianSwitchMs,
+    percent: 100 * Math.expm1(beta), msPerSwitch: medianSwitchMs * -Math.expm1(-beta) });
+  // Every reported change is a function of deltaBeta, so it agrees with the
+  // test whatever each window's median switched gap does.
+  const agrees = (c) => c.status === 'compared'
+    && close(c.factorChangePercent, 100 * Math.expm1(c.deltaBeta), 1e-9)
+    && close(c.factorChangePercentLow, 100 * Math.expm1(c.lowBeta), 1e-9)
+    && close(c.factorChangePercentHigh, 100 * Math.expm1(c.highBeta), 1e-9)
+    && c.factorChangePercentLow < c.factorChangePercent && c.factorChangePercent < c.factorChangePercentHigh
+    && c.changed === (c.factorChangePercentLow > 0 || c.factorChangePercentHigh < 0)
+    && c.direction === (!c.changed ? 'unchanged' : c.factorChangePercent < 0 ? 'lower' : 'higher')
+    && !('deltaMs' in c) && !('deltaPercent' in c);
+  const lowerCompare = SwitchCost.compare(fitOf(0.04, 0.01, 250), fitOf(0.14, 0.01, 250));
+  check('meaningfully lower switch cost compares as lower',
+    agrees(lowerCompare) && lowerCompare.direction === 'lower' && close(lowerCompare.factorChangePercent, 100 * Math.expm1(-0.1), 1e-9));
+  const higherCompare = SwitchCost.compare(fitOf(0.16, 0.01, 250), fitOf(0.05, 0.01, 250));
+  check('meaningfully higher switch cost compares as higher',
+    agrees(higherCompare) && higherCompare.direction === 'higher' && close(higherCompare.factorChangePercent, 100 * Math.expm1(0.11), 1e-9));
+  // The median switched gap moving the other way: extra ms per switch moves
+  // against the test, and the comparison still follows the test.
+  const lowerLongerGap = [fitOf(0.05, 0.01, 600), fitOf(0.15, 0.01, 150)];
+  check('lower switch cost with a longer median gap: ms rose, compares as lower',
+    lowerLongerGap[0].msPerSwitch > lowerLongerGap[1].msPerSwitch
+    && agrees(SwitchCost.compare(...lowerLongerGap)) && SwitchCost.compare(...lowerLongerGap).direction === 'lower');
+  const higherShorterGap = [fitOf(0.15, 0.01, 150), fitOf(0.05, 0.01, 600)];
+  check('higher switch cost with a shorter median gap: ms fell, compares as higher',
+    higherShorterGap[0].msPerSwitch < higherShorterGap[1].msPerSwitch
+    && agrees(SwitchCost.compare(...higherShorterGap)) && SwitchCost.compare(...higherShorterGap).direction === 'higher');
+  const sameEffectNewGap = SwitchCost.compare(fitOf(0.1, 0.02, 400), fitOf(0.1, 0.02, 200));
+  check('same switch effect with a longer median gap compares as unchanged',
+    agrees(sameEffectNewGap) && sameEffectNewGap.direction === 'unchanged' && sameEffectNewGap.factorChangePercent === 0);
+  check('the real fixture fits compare consistently', agrees(sameCompare));
 
   console.log('windows: the latest games first, then the earlier as many, only games with a timed transition');
   const loads = [];

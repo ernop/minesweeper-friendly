@@ -16,7 +16,7 @@ Specification: [docs/product/training.md](../product/training.md).
 | `mind-map.js` | pure cross-size trace mind-map (`MindMap`): exact `GuardianAngel.proveLevels` technique classification with `deducible-since` fresh-vs-queued information age, press-to-press (`ldown`/`rdown`) timing and pre-down hover separation, 24 canonical visual board diagrams + 5x5 real-game board crops, bevel-calibrated cursor speed/clue-reading/drift/detour/eyes-ahead/chunking mentation profile, pre-death flow breakdown across late losses (`analyzeLoss` / `summarizePreDeath`), endgame pointless-flagging audit, ranked traits, notable highlights, single-game episode reconstruction, and full step-by-step board + cursor trajectory + claim reconstruction (`inspectGame`, `MODEL_VERSION = 'mentation-v1'`) |
 | `coach.js` | pure coaching engine (`Coach`): live detectors plus `summarizePractice`, `summarizeTransfer`, `summarizeStateSamples`, and `diagnoseRecommendation` |
 | `switch-cost-worker.js` | reads flagged standard records & traces from IndexedDB, filters short-range `flag`/`chord` pairs (`<= 2` cells), fits latest & earlier 500 windows |
-| `switch-cost.js` | pure switch-cost transition extractor, short-range filter, P1 OLS fit (`msPerSwitchLow`/`High`), and two-sample `compare` |
+| `switch-cost.js` | pure switch-cost transition extractor, short-range filter, P1 OLS fit (`msPerSwitchLow`/`High`), and two-sample `compare` (`factorChangePercent` and its interval, all from `deltaBeta`) |
 | `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces 5 at a time through `readTraces` (`saved-games-read.js`), then runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
 | `pattern-finds.js` | pure `PatternFinds`: per-move rows through `NextMove.gameRows` hooks (press-to-press gap; `mindMapClassifyStep` classes only where no counting reveal is on offer), the stuck-episode state machine (`episodes`, port of `analysis/mentation_eval/patterns.py`), and `summary` (per family alone and any pattern: find rate with seeded Poisson game-bootstrap intervals, median find time, lost games; latest `LATEST_GAMES` vs earlier games with the change once each side has `MIN_COMPARE` decided episodes) |
 
@@ -115,8 +115,10 @@ standard records across `SwitchCost.KEYS` (`9x9/10@standard`,
 applies `SwitchCost.shortRangeRows` (`prev !== 'reveal' && next !== 'reveal' &&
 cellDistance <= 2`), fits both windows with `SwitchCost.fit` + `perGame`,
 compares them with `SwitchCost.compare` (two-sample 95% interval on
-`latest.beta - earlier.beta` with `seDelta = hypot(latest.se, earlier.se)`),
-and posts `{ switchCost }`. `renderTrainingSwitchCost` renders
+`latest.beta - earlier.beta` with `seDelta = hypot(latest.se, earlier.se)`;
+it reports only functions of that difference: `factorChangePercent` =
+`100 * expm1(deltaBeta)` with `factorChangePercentLow`/`High` from the
+interval ends, and `direction` `lower`/`higher`/`unchanged`), and posts `{ switchCost }`. `renderTrainingSwitchCost` renders
 `#training-switch-cost` (hidden when `totalFlaggedGames === 0`; sets
 `data-status` to `empty`, `ready`, or `error`).
 

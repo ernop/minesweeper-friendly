@@ -100,6 +100,7 @@ Pooled regression quantifying the hand-switching penalty between flagging and ch
 - **Transitions:** consecutive moves that are both `flag` or `chord` within Chebyshev distance `<= 2`, timed press-to-press between `40 ms` and `5 s` (reveals and long jumps excluded).
 - **Pools:** latest `500` and earlier `500` qualifying flagged Standard games with saved traces and `>= 1` short-range pair (minimum `30` games to fit a pool).
 - **Display:** leads with **extra time per switch (ms)** and its 95% CI, followed by `%` change (+ 95% CI), median switched gap, switch share, mean short-range switch time per Beginner/Intermediate/Expert flagged game, game/pair counts, and a plain-English two-sample 95% CI verdict comparing latest `500` vs earlier `500`.
+- **Verdict consistency:** the verdict tests the relative change per switch (switched gap against a same-button gap) and reports the change in that same quantity, with its 95% interval, so its direction can never contradict the number it shows. Extra ms per switch is that relative change applied to each window's own median switched gap, so it can move the other way when the median gap shifts; when the ms shown did, the verdict says so and gives both medians.
 
 ### Core definitions
 

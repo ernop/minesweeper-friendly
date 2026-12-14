@@ -181,7 +181,7 @@ function userdataReady() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261214-read-complete');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261214-switch-verdict');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -405,15 +405,25 @@ function trainingSwitchCostVerdict(data) {
       + trainingSignedNumber(latest.msPerSwitchHigh, 0) + ' ms). Earlier ' + windowGames + ' needs at least ' + minGames
       + ' older measured games before comparing (' + earlier.games + ' so far).';
   }
-  const deltaText = trainingSignedMs(comparison.deltaMs) + ' per switch ('
-    + trainingSignedNumber(comparison.deltaPercent, 1) + ' percentage points)';
+  // The test and the change reported are both on the relative change per
+  // switch; extra ms per switch also scales with each window's median
+  // switched gap, so when the ms shown moved another way the note says why.
+  const percent = (value) => trainingSignedNumber(value, 1) + '%';
   const outcome = !comparison.changed
     ? 'within the 95% uncertainty interval, so no reliable change yet.'
-    : comparison.direction === 'faster'
-      ? 'faster beyond the 95% uncertainty interval.'
-      : 'slower beyond the 95% uncertainty interval.';
-  return 'Change from earlier ' + earlier.games + ' to latest ' + latest.games + ' games: '
-    + deltaText + ' \u2014 ' + outcome;
+    : comparison.direction === 'lower'
+      ? 'switching costs less, beyond the 95% uncertainty interval.'
+      : 'switching costs more, beyond the 95% uncertainty interval.';
+  const verdict = 'Change from earlier ' + earlier.games + ' to latest ' + latest.games + ' games: the relative change per '
+    + 'switch went from ' + percent(earlier.percent) + ' to ' + percent(latest.percent) + ', so a switched press against a '
+    + 'same-button press changed by ' + percent(comparison.factorChangePercent) + ' (95% interval '
+    + percent(comparison.factorChangePercentLow) + ' to ' + percent(comparison.factorChangePercentHigh) + ') \u2014 ' + outcome;
+  const shownMsChange = Number(latest.msPerSwitch.toFixed(0)) - Number(earlier.msPerSwitch.toFixed(0));
+  if (shownMsChange === 0 || Math.sign(shownMsChange) === Math.sign(comparison.deltaBeta)) return verdict;
+  return verdict + ' Extra time per switch went from ' + trainingSignedMs(earlier.msPerSwitch) + ' to '
+    + trainingSignedMs(latest.msPerSwitch) + ' because it is the relative change applied to each window\'s median '
+    + 'switched gap (' + Math.round(earlier.medianSwitchMs) + ' ms earlier, ' + Math.round(latest.medianSwitchMs)
+    + ' ms latest); the test compares the relative change.';
 }
 
 function renderTrainingSwitchCost(data) {

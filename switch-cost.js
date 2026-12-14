@@ -407,8 +407,13 @@ function switchCostFit(games) {
   };
 }
 
-// Two-sample comparison of two disjoint pooled fits (latest vs earlier).
-// Reports whether (latest.beta - earlier.beta) moved beyond its 95% interval.
+// Two-sample comparison of two disjoint pooled fits (latest vs earlier):
+// whether (latest.beta - earlier.beta) moved beyond its 95% interval. The
+// change reported is a function of that difference alone, so its interval
+// and direction always agree with the test: a switched gap over a
+// same-button gap (the switch factor, e^beta) changes by e^deltaBeta. Extra
+// ms per switch also scales with each window's own median switched gap, so
+// its difference is not what is tested and is not reported here.
 function switchCostCompare(latest, earlier) {
   if (latest.status !== 'measured' || earlier.status !== 'measured') {
     return { status: 'not-comparable' };
@@ -418,17 +423,18 @@ function switchCostCompare(latest, earlier) {
   const lowBeta = deltaBeta - SWITCH_COST_Z95 * seDelta;
   const highBeta = deltaBeta + SWITCH_COST_Z95 * seDelta;
   const changed = lowBeta > 0 || highBeta < 0;
-  const direction = !changed ? 'unchanged' : deltaBeta < 0 ? 'faster' : 'slower';
+  const factorChange = (b) => 100 * Math.expm1(b);
   return {
     status: 'compared',
     deltaBeta,
     seDelta,
     lowBeta,
     highBeta,
-    deltaPercent: latest.percent - earlier.percent,
-    deltaMs: latest.msPerSwitch - earlier.msPerSwitch,
+    factorChangePercent: factorChange(deltaBeta),
+    factorChangePercentLow: factorChange(lowBeta),
+    factorChangePercentHigh: factorChange(highBeta),
     changed,
-    direction,
+    direction: !changed ? 'unchanged' : deltaBeta < 0 ? 'lower' : 'higher',
   };
 }
 

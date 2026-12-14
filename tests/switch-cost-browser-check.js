@@ -184,6 +184,52 @@ async function nodeExpected(games) {
     assert.equal(mobileOverflow, false, 'training page has no page-level horizontal overflow at 390px');
     await page.setViewportSize({ width: 1440, height: 1000 });
 
+    // The verdict tests and reports the relative change per switch, so it
+    // agrees with itself even when each window's median switched gap moves
+    // extra ms per switch the other way (then a note says why).
+    const fitOf = (beta, se, medianSwitchMs) => {
+      const percent = (b) => 100 * Math.expm1(b);
+      const ms = (b) => medianSwitchMs * -Math.expm1(-b);
+      const z = 1.959963984540054;
+      return { status: 'measured', games: 500, transitions: 9000, beta, se, medianSwitchMs, switchShare: 0.4,
+        percent: percent(beta), percentLow: percent(beta - z * se), percentHigh: percent(beta + z * se),
+        msPerSwitch: ms(beta), msPerSwitchLow: ms(beta - z * se), msPerSwitchHigh: ms(beta + z * se), perGame: null };
+    };
+    const verdictCases = [
+      [fitOf(0.05, 0.01, 600), fitOf(0.15, 0.01, 150),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +16.2% to +5.1%, so a '
+        + 'switched press against a same-button press changed by \u22129.5% (95% interval \u221212.0% to \u22127.0%) \u2014 '
+        + 'switching costs less, beyond the 95% uncertainty interval. Extra time per switch went from +21 ms to +29 ms '
+        + 'because it is the relative change applied to each window\'s median switched gap (150 ms earlier, 600 ms '
+        + 'latest); the test compares the relative change.'],
+      [fitOf(0.15, 0.01, 150), fitOf(0.05, 0.01, 600),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +5.1% to +16.2%, so a '
+        + 'switched press against a same-button press changed by +10.5% (95% interval +7.5% to +13.6%) \u2014 '
+        + 'switching costs more, beyond the 95% uncertainty interval. Extra time per switch went from +29 ms to +21 ms '
+        + 'because it is the relative change applied to each window\'s median switched gap (600 ms earlier, 150 ms '
+        + 'latest); the test compares the relative change.'],
+      [fitOf(0.1, 0.05, 250), fitOf(0.08, 0.05, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +8.3% to +10.5%, so a '
+        + 'switched press against a same-button press changed by +2.0% (95% interval \u221211.2% to +17.2%) \u2014 '
+        + 'within the 95% uncertainty interval, so no reliable change yet.'],
+    ];
+    for (const [latest, earlier, expectedVerdict] of verdictCases) {
+      const data = { totalFlaggedGames: 1000, totalStandardGames: 1000, maxCells: SwitchCost.MAX_CELLS,
+        windowGames: SwitchCost.WINDOW_GAMES, minGames: SwitchCost.MIN_GAMES, latest, earlier,
+        comparison: SwitchCost.compare(latest, earlier) };
+      const shown = await page.evaluate((d) => {
+        renderTrainingSwitchCost(d);
+        const rowOf = (name) => [...document.querySelectorAll('#training-switch-cost table tr')]
+          .map((tr) => [...tr.cells].map((c) => c.textContent)).find((r) => r[0] === name);
+        return { verdict: document.querySelector('#training-switch-cost .training-switch-cost-verdict').textContent,
+          ms: rowOf('extra time per switch'), gap: rowOf('median switched gap') };
+      }, data);
+      assert.equal(shown.verdict, expectedVerdict);
+      assert.equal(shown.ms[1].split(' (')[0], signedMs(latest.msPerSwitch));
+      assert.equal(shown.ms[2].split(' (')[0], signedMs(earlier.msPerSwitch));
+      assert.deepEqual(shown.gap.slice(1), [Math.round(latest.medianSwitchMs) + ' ms', Math.round(earlier.medianSwitchMs) + ' ms']);
+    }
+
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
     await page.goto(ORIGIN + '/index.html');
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
