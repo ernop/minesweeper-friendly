@@ -11,7 +11,9 @@ nothing below may change once one has been scored.
 Amended 2026-12-14 before the 08:00 UTC cutoff, so before any confirming
 game existed, after Codex audit 418: a minimum number of play days, a fixed
 endpoint, session play days as the resampling unit, a once-only run, and
-pinned code.
+pinned code. Amended again before the cutoff after Codex audit 425: the
+extract must be closed (no board in play, nothing pending), the output is
+published atomically, and the counter uses session play days.
 
 ## Games
 
@@ -25,9 +27,13 @@ pinned code.
   **165** candidate wins (the size of the study's held-out Intermediate set)
   over at least **12** play days (the days that set spanned). The
   confirming wins are every candidate win whose play day is D or earlier;
-  later wins are never used. The test runs only on an extract that holds a
-  Standard game from a play day after D, so D is complete. Whenever it is
-  run after that, it scores the same wins.
+  later wins are never used. D is complete only on a closed extract: it
+  holds a Standard game from a play day after D, it skipped no record or
+  trace still awaiting evaluation, and no board was in play when it was
+  taken (an unfinished play span seen within 70 s of the extraction time,
+  `PLAY_SPAN_LIVE_MS`). A board finishing later could otherwise join a
+  session and change the play days. On a closed extract the test scores the
+  same wins whenever it is run.
 - **Training wins:** every traced Intermediate Standard win with a recorded
   UTC offset that ended before the earliest start of any confirming win, so
   no training game overlaps a confirming one.
@@ -70,10 +76,13 @@ differs from that revision.
   cutoff are the number of candidate wins and their play days
   (`confirmation_count.py` prints nothing else about them). The script
   checks the endpoint before it computes any pace term or checkpoint.
-- The script refuses to overwrite its output. It records the repository
-  revision, and it writes the finish times of the training and confirming
-  wins to a manifest in the gitignored `data/` directory, whose SHA-256 the
-  output records. Only aggregates are committed.
+- The script writes one output file in the gitignored `data/` directory and
+  never overwrites it. The file holds the result, the repository revision,
+  and the finish times of the training and confirming wins. It is
+  published atomically (written under a temporary name, then linked to its
+  final name, which fails if that exists), so an interrupted run leaves no
+  output and can be rerun. The committed snapshot is that file without the
+  finish times; only aggregates are committed.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
