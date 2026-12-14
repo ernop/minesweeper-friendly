@@ -557,6 +557,9 @@ def held_out_state(data_dir: pathlib.Path, games: list[dict], rng: np.random.Gen
         flow_log = np.log(solve_ms - stall_ms)
         x_today = today_form(boards, [g["day"] for g in sub], flow_log)
         res = {}
+        ended = np.array([b["endedAt"] for b in boards])
+        st.check_chronological(ended - np.array([b["timeMs"] for b in boards]), ended,
+                               st.split_sets(len(boards))["rollingOrigin"], f"{key} held-out state")
         for target, y in (("solveTime", np.log(solve_ms)), ("flowTime", flow_log)):
             folds = st.split_sets(len(y))["rollingOrigin"]
             test = np.concatenate([te for _, te in folds])

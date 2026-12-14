@@ -50,14 +50,18 @@ and both scripts here read and write that folder.
    comes from forward-chaining cross-validation inside the training wins:
    `median`, `bv3`, `workload` (3BV, ZiNi, HZiNi), `board` (all board
    groups), and `bv3+form` and `board+form`. Form is the player's median log
-   time per 3BV over their previous 20 wins on that size, from the full
-   history, which is known before the game.
+   time per 3BV over the last 20 wins on that size finished before the game
+   started, from the full history.
 
    Two held-out schemes:
    - `holdout`: the latest 20% of wins.
    - `rollingOrigin`: wins in five time-ordered blocks; blocks 3–5 are each
      predicted by a model fit on all earlier blocks, and the predictions are
      pooled. Its intervals are tighter, and the group ablation runs on it.
+   - `check_chronological` raises if a split, or a forward-chaining fold
+     inside its training wins, trains on a game that ended after one of its
+     held-out games started (a board left open in another tab); time-left
+     and the drift study's held-out models use it too.
 
    Error bars:
    - 95% bootstrap intervals (2,000 resamples, fixed seed) for MAE, median

@@ -180,6 +180,29 @@ def test_recent_form_uses_wins_finished_before_start() -> None:
     assert np.isclose(form[0], np.median(rates[0:20])) and np.isclose(form[1], np.median(rates[2:22])), form
 
 
+def test_check_chronological_catches_overlaps() -> None:
+    # Ten games, each 5 s long and ending 10 s apart.
+    end = np.arange(1, 11) * 10_000
+    start = end - 5_000
+    folds = ist.st.split_sets(10)["holdout"]
+    ist.st.check_chronological(start, end, folds, "clean")
+    def expect(s: np.ndarray, fragment: str) -> None:
+        try:
+            ist.st.check_chronological(s, end, folds, "fixture")
+        except ValueError as e:
+            assert str(e).startswith(fragment) and "purge" in str(e), e
+            return
+        raise AssertionError(f"{fragment}: no overlap reported")
+    s = start.copy()
+    s[8] = end[7] - 1  # the first held-out game started before the last training game ended
+    expect(s, "fixture: ")
+    s = start.copy()
+    s[4] = end[3] - 1  # inside the training set, at an inner forward-chaining boundary
+    inner = [tr for tr, _ in ist.st.forward_folds(8)]
+    assert any(len(tr) == 4 for tr in inner), inner
+    expect(s, "fixture, inner CV: ")
+
+
 def test_preceding_day_is_never_replaced() -> None:
     # Day 2 has one game, too few: day 3 gets no preceding-day value (not
     # day 1's), and its 3 games are counted.
@@ -299,6 +322,7 @@ def main() -> None:
     test_carryover_uses_games_finished_before_start()
     test_today_form_uses_wins_finished_before_start()
     test_recent_form_uses_wins_finished_before_start()
+    test_check_chronological_catches_overlaps()
     test_preceding_day_is_never_replaced()
     test_shuffle_expectation_is_exact()
     test_event_did_null_and_detection()

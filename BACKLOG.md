@@ -213,18 +213,15 @@ discovered bug or gap awaiting action.
   (plus saving exact raw-risk verdict fields so readers stop comparing
   decimals within `1e-12`). Decide auto-start vs button-start and whether to
   drop unscorable untraced `guessPerfect`.
-- **found** — **Held-out splits by finish order can train on an overlapping
-  game:** `evaluate.split_games`, `solve_time.split_sets` (holdout, rolling
-  origin), `solve_time.forward_folds`, and `time_left.py` split games by end
-  time, so a training game that finished while a held-out game was open (a
-  board left open in another tab) informs the fit used on it. In the
-  2026-12-12 data no training game ends after its held-out set's earliest
-  start, for `evaluate.split_games`, the solve-time holdout and rolling
-  origin with their inner folds, and the time-left split. Fix: drop from each
-  training set the games ending after the held-out set's earliest start
-  (purging), which needs game start times on the step rows that
-  `evaluate.py` reads (`build-steps.js`), and test it with an overlapping
-  pair at a split boundary.
+- **found** — **Purge overlapping games from held-out training sets:**
+  splits are by end time, so a training game that finished while a held-out
+  game was open (a board left open in another tab) would inform the fit used
+  on it. `evaluate.split_games` and `solve_time.check_chronological` (the
+  solve-time, time-left, and drift held-out splits with their inner folds)
+  raise when that happens; none does on the 2026-12-12 data. When one
+  fires, drop from that training set the games ending after the held-out
+  set's earliest start, and test it with an overlapping pair at a split
+  boundary.
 - **creator** — **Hosting & discoverability:** Voice-Wei origin migration
   (preserving saved data & Articles auth), Nectaris Remake independent hosting
   prep, and `robots.txt` / `sitemap.xml` / `llms.txt` / OG meta tags for

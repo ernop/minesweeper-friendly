@@ -145,6 +145,22 @@ def forward_folds(n: int) -> list[tuple[np.ndarray, np.ndarray]]:
     return [(np.arange(edges[k]), np.arange(edges[k], edges[k + 1])) for k in range(1, CV_FOLDS)]
 
 
+def check_chronological(start: np.ndarray, end: np.ndarray, folds: list[tuple[np.ndarray, np.ndarray]],
+                        what: str) -> None:
+    """Raise if a fold, or a forward-chaining fold inside its training set,
+    trains on a game that ended after one of its held-out games started (a
+    board left open in another tab). Splits are by finish order, so such a
+    game would inform the fit used on a game it overlapped."""
+    def check(folds_: list[tuple[np.ndarray, np.ndarray]], s: np.ndarray, e: np.ndarray, label: str) -> None:
+        for tr, te in folds_:
+            if len(tr) > 0 and len(te) > 0 and e[tr].max() > s[te].min():
+                raise ValueError(f"{label}: a training game ended at {int(e[tr].max())} after a held-out game "
+                                 f"started at {int(s[te].min())}; purge overlapping games from training")
+    check(folds, start, end, what)
+    for tr, _ in folds:
+        check(forward_folds(len(tr)), start[tr], end[tr], f"{what}, inner CV")
+
+
 def fit_model(x_train: np.ndarray, y_train: np.ndarray) -> dict:
     """Pick alpha by forward-chaining CV, refit on all training wins, keep out-of-fold residuals."""
     folds = forward_folds(len(y_train))
@@ -195,7 +211,10 @@ def evaluate_key(boards: list[dict], history_wins: list[dict], rng: np.random.Ge
     names = [n for _, n, _ in feats[0]]
     groups = [g for g, _, _ in feats[0]]
     x = np.array([[v for _, _, v in f] for f in feats], dtype=np.float64)
-    form, prior = recent_form(ended - np.array([b["timeMs"] for b in boards]), history_wins)
+    started = ended - np.array([b["timeMs"] for b in boards])
+    for split, folds in split_sets(len(boards)).items():
+        check_chronological(started, ended, folds, f"{boards[0]['key']} {split}")
+    form, prior = recent_form(started, history_wins)
     x = np.hstack([x, form[:, None], prior[:, None]])
     names += ["recent median log ms per 3BV", "log(1+earlier wins)"]
     groups += ["recent form", "recent form"]

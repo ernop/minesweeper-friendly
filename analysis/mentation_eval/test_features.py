@@ -71,6 +71,8 @@ def main() -> None:
             check=True, capture_output=True, text=True).stdout), dtype=np.float32)
         subprocess.run(["node", str(HERE / "build-features.js"), str(data)], check=True, capture_output=True)
         features = data / ev.FEATURES_DIR
+        ended = sorted({json.loads(line)["endedAt"] for line in gzip.decompress((data / "steps.jsonl.gz").read_bytes()).decode().splitlines()})
+        (data / "history.json").write_text(json.dumps({KEY: [{"endedAt": e, "timeMs": 1000} for e in ended]}))
 
         rows = ev.load(data)[KEY]
         x, names, groups, row_of = ev.logit_features(rows)
@@ -86,6 +88,11 @@ def main() -> None:
             assert np.array_equal(xs.view(np.uint32), x[first:first + len(xs)].view(np.uint32)), f"game {g} slice"
 
         raises(lambda: ev.logit_features(dataclasses.replace(rows, row_first=1)), "lie past")
+
+        # A held-out game that started before the last training game ended.
+        test = ev.split_games(rows)
+        early = np.where(rows.game == rows.game[test].min(), rows.game[~test].max() - 1, rows.start)
+        raises(lambda: ev.split_games(dataclasses.replace(rows, start=early)), "purge overlapping games")
         sub = explain.game_rows(rows, int(games[1]))
         raises(lambda: ev.logit_features(dataclasses.replace(sub, row_first=sub.row_first + 1)), "do not line up")
         raises(lambda: ev.logit_features(dataclasses.replace(rows, k=rows.k + 1)), "do not line up")

@@ -76,7 +76,9 @@ features per move. Results and findings:
    model share one feature definition. `test_features.py` holds the
    loader's known answers on synthetic games.
 3. **Evaluate** (`evaluate.py`, Python venv): per board size, the latest 20%
-   of games by `endedAt` are held out; everything earlier trains. Next-move
+   of games by `endedAt` are held out; everything earlier trains.
+   `split_games` raises if a training game ended after a held-out game
+   started (game starts come from `history.json`). Next-move
    models rank the candidate set:
    - `nearest`: closest candidate to the previous move, ties to the
      youngest age, then chord > flag > reveal.

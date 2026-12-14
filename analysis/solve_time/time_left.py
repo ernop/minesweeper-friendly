@@ -123,7 +123,8 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
                  rng: np.random.Generator) -> dict:
     games = sorted(games, key=lambda g: g["endedAt"])
     ended = np.array([g["endedAt"] for g in games])
-    form, prior = st.recent_form(ended - np.array([boards[g["endedAt"]]["timeMs"] for g in games]), history_wins)
+    started = ended - np.array([boards[g["endedAt"]]["timeMs"] for g in games])
+    form, prior = st.recent_form(started, history_wins)
     board_x = np.array([[v for _, _, v in st.board_features(boards[g["endedAt"]])] for g in games])
     width, height = map(int, games[0]["key"].split("/")[0].split("x"))
     diagonal = float(np.hypot(width - 1, height - 1))
@@ -141,6 +142,9 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
     y = np.log(left)
 
     n_test = int(round(len(games) * st.TEST_FRACTION))
+    # fit_grouped's folds over training games are st.forward_folds over game indices.
+    st.check_chronological(started, ended, [(np.arange(len(games) - n_test), np.arange(len(games) - n_test, len(games)))],
+                           f"{games[0]['key']} time left")
     test_game = game_of >= len(games) - n_test
     train = ~test_game
 

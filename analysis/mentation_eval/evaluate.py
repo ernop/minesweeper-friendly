@@ -106,6 +106,7 @@ def band_label(bands: tuple[tuple[int, int], ...], b: int) -> str:
 class Rows:
     key: str
     game: np.ndarray  # endedAt per row
+    start: np.ndarray  # the game's start per row: endedAt - timeMs of its history.json record
     k: np.ndarray
     prev_index: np.ndarray
     prev_kind: np.ndarray
@@ -147,11 +148,16 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
         for line in f:
             r = json.loads(line)
             by_key.setdefault(r["key"], []).append(r)
+    history = json.loads((data_dir / "history.json").read_text())
     out = {}
     for key, rows in by_key.items():
         rows.sort(key=lambda r: (r["endedAt"], r["k"]))
         n = len(rows)
         game = np.array([r["endedAt"] for r in rows], dtype=np.int64)
+        start_of = {r["endedAt"]: r["endedAt"] - r["timeMs"] for r in history[key]}
+        missing = sorted(set(game.tolist()) - set(start_of))
+        if missing:
+            raise ValueError(f"{key}: {len(missing)} traced games have no history.json record (first {missing[0]})")
         opened = np.array([r["opened"] for r in rows], dtype=np.int32)
         gap = np.array([np.nan if r["gapMs"] is None else r["gapMs"] for r in rows], dtype=np.float64)
         same_game_prev = np.r_[False, game[1:] == game[:-1]]
@@ -203,7 +209,8 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
         if cursor.shape != (n, len(CURSOR_LEADS_MS), 4):
             raise ValueError(f"cursorLead shape {cursor.shape}: rebuild steps.jsonl.gz with build-steps.js")
         out[key] = Rows(
-            key=key, game=game, k=np.array([r["k"] for r in rows]),
+            key=key, game=game, start=np.array([start_of[g] for g in game.tolist()], dtype=np.int64),
+            k=np.array([r["k"] for r in rows]),
             prev_index=prev_index, prev_kind=np.array([r["prevKind"] for r in rows]),
             index=np.array([r["index"] for r in rows]), kind=np.array([r["kind"] for r in rows]),
             gap=gap, noops=np.array([r["noopsBefore"] for r in rows]), tier=tier,
@@ -224,10 +231,16 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
 
 
 def split_games(rows: Rows) -> np.ndarray:
-    """Boolean per row: True for held-out test rows (latest games)."""
+    """Boolean per row: True for held-out test rows (latest games). Raises if
+    a training game ended after a held-out game started (a board left open
+    in another tab), since the fit used on that game would have seen it."""
     games = np.unique(rows.game)
     cutoff = games[int(np.floor(len(games) * (1 - TEST_FRACTION)))]
-    return rows.game >= cutoff
+    test = rows.game >= cutoff
+    if (~test).any() and rows.game[~test].max() > rows.start[test].min():
+        raise ValueError(f"{rows.key}: a training game ended at {int(rows.game[~test].max())} after a held-out game "
+                         f"started at {int(rows.start[test].min())}; purge overlapping games from training")
+    return test
 
 
 # ---------------------------------------------------------------- next move
