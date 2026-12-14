@@ -132,7 +132,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261214-claim-resync');
+  const worker = new Worker('training-worker.js?v=20261214-claim-setup');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

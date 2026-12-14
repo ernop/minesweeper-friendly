@@ -438,21 +438,26 @@ function updateUserdataKinds(kinds, change, onStored) {
 // move out of `from` (a string naming the stored state this page last saw)
 // is claimed by adding the key ['transition', kind, from], which fails if
 // a page has already moved the state on from there; then nothing is written
-// and onTaken gets what is stored. No read comes first, so a save begun as
-// the page closes is not lost. Claims are kept: a page restored by the
-// back button may still hold any earlier state.
+// and onTaken gets what is stored. No read comes first, so a save made
+// just before a reload finishes while the next page loads. Claims are
+// kept: a page restored by the back button may still hold any earlier
+// state.
 //
 // A page's claims of one kind form a chain, because a later move starts
 // from a state only the earlier claim stores: moves made in the same task
 // (a game's result, then the end of the trial) are one claim from the first
-// move's `from`, sent once the task's code has run (so the page-close flush
-// is still one transaction); a move made while a claim is in flight waits
+// move's `from`, sent once the task's code has run (so the state between
+// them, never stored, is never claimed); a move made while a claim is in flight waits
 // for it and is dropped with it if it is refused. From a refusal until
 // onTaken has the stored state, moves start from the refused state and are
 // dropped (onTaken's own moves start from the stored state and go on). A
 // failed save leaves this page's state unstored, so every later move of
-// that kind is a storage failure until the page reloads. A move waiting
-// when the page closes is lost, as if made a moment later.
+// that kind is a storage failure until the page reloads, and so is a
+// transaction that cannot be made (a connection closed for another tab's
+// upgrade). A discarded page's unfinished transactions are aborted, even
+// those made in pagehide (IndexedDB closes its connections by force), so a
+// move whose claim is unfinished or still waiting when the page is closed
+// or reloaded is lost, as if made a moment later.
 const claimChains = new Map();
 
 function claimUserdata(kind, from, value, onStored, onTaken) {
@@ -465,17 +470,26 @@ function claimUserdata(kind, from, value, onStored, onTaken) {
   if (!scheduled && chain.state === 'idle') queueMicrotask(() => sendClaim(kind, chain));
 }
 
+function failClaims(kind, chain, what) {
+  chain.state = 'failed';
+  storageFailure(kind + ' ' + what);
+}
+
 // No commit() call: Firefox then commits the put even when the add fails
 // (tests/stored-writes-browser-check.js).
 function sendClaim(kind, chain) {
-  if (db === null) storageFailure(kind + ' not saved: database is not open');
   const { from, value, onStored, onTaken } = chain.next;
   chain.next = null;
   chain.state = 'sending';
-  const tx = db.transaction(USERDATA_STORE, 'readwrite');
-  const store = tx.objectStore(USERDATA_STORE);
-  store.add(true, ['transition', kind, from]);
-  store.put(value, kind);
+  let tx;
+  try {
+    tx = db.transaction(USERDATA_STORE, 'readwrite');
+    const store = tx.objectStore(USERDATA_STORE);
+    store.add(true, ['transition', kind, from]);
+    store.put(value, kind);
+  } catch (error) {
+    failClaims(kind, chain, 'save failed: ' + error);
+  }
   tx.oncomplete = () => {
     chain.state = 'idle';
     onStored();
@@ -485,20 +499,20 @@ function sendClaim(kind, chain) {
     // Moves waiting on this one start from a state that was not stored.
     chain.next = null;
     if (tx.error === null || tx.error.name !== 'ConstraintError') {
-      chain.state = 'failed';
-      storageFailure(kind + ' save failed: ' + tx.error);
+      failClaims(kind, chain, 'save failed: ' + tx.error);
     }
     chain.state = 'resyncing';
-    const read = db.transaction(USERDATA_STORE);
-    const request = read.objectStore(USERDATA_STORE).get(kind);
-    read.oncomplete = () => {
-      chain.state = 'idle';
-      onTaken(request.result);
-    };
-    read.onabort = () => {
-      chain.state = 'failed';
-      storageFailure(kind + ' load failed: ' + read.error);
-    };
+    try {
+      const read = db.transaction(USERDATA_STORE);
+      const request = read.objectStore(USERDATA_STORE).get(kind);
+      read.oncomplete = () => {
+        chain.state = 'idle';
+        onTaken(request.result);
+      };
+      read.onabort = () => failClaims(kind, chain, 'load failed: ' + read.error);
+    } catch (error) {
+      failClaims(kind, chain, 'load failed: ' + error);
+    }
   };
 }
 

@@ -24,7 +24,10 @@ const context = vm.createContext({
   navigator: {},
   localStorage: { getItem: () => null, removeItem: () => {} },
   storageFailure: (what) => { failures.push(what); throw new Error(what); },
-  queueMicrotask,
+  // A browser reports a microtask's exception and goes on.
+  queueMicrotask: (task) => queueMicrotask(() => {
+    try { task(); } catch (thrown) { reported.push(thrown.message); }
+  }),
   // The one range storage.js asks for: every ['settings', ...] key.
   IDBKeyRange: { bound: (lower) => ({ arrayKeysUnder: lower[0] }) },
   Error,
@@ -34,12 +37,28 @@ const keyOf = (key) => (typeof key === 'string' ? key : JSON.stringify(key));
 let gets = 0;
 vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'storage.js'), 'utf8'), context);
 
-// One store; a transaction's requests succeed one task apart, in order; its
-// writes reach the store only when it commits.
-function fakeDb(data, { failCommit = false } = {}) {
+// One store; transactions run one at a time in the order they were made; a
+// transaction's requests succeed one task apart, in order; a failed request
+// fires its error handler, then aborts the transaction; writes reach the
+// store only when it commits. failCommit(n) fails the commit of the nth
+// transaction made; afterError(method, key) runs right after a request's
+// error handler, in its task.
+function fakeDb(data, { failCommit = () => false, afterError = () => {} } = {}) {
+  let made = 0;
+  let previous = Promise.resolve();
+  // A browser reports an event handler's exception and goes on.
+  const call = (handler) => {
+    if (handler === null) return;
+    try { handler(); } catch (thrown) { reported.push(thrown.message); }
+  };
   return {
     transaction() {
+      const n = made++;
+      const ready = previous;
+      let finish;
+      previous = new Promise((resolve) => { finish = resolve; });
       const writes = [];
+      const requests = [];
       const tx = { error: null, oncomplete: null, onabort: null, commit() {} };
       let pending = 0;
       let aborted = false;
@@ -48,54 +67,70 @@ function fakeDb(data, { failCommit = false } = {}) {
         if (aborted) return;
         aborted = true;
         tx.error = error;
-        // A browser reports an event handler's exception and goes on.
-        setImmediate(() => { try { if (tx.onabort) tx.onabort(); } catch (thrown) { reported.push(thrown.message); } });
+        for (const r of requests.filter((q) => !q.done)) {
+          r.done = true;
+          pending--;
+          r.error = { name: 'AbortError' };
+          setImmediate(() => call(r.onerror));
+        }
+        setImmediate(() => { call(tx.onabort); finish(); });
       };
       const settle = () => setImmediate(() => {
         if (aborted || completed || pending > 0) return;
         completed = true;
-        if (failCommit) { abort('QuotaExceededError: the quota was exceeded'); return; }
+        if (failCommit(n)) { abort('QuotaExceededError: the quota was exceeded'); return; }
         for (const write of writes) write();
-        if (tx.oncomplete) tx.oncomplete();
+        call(tx.oncomplete);
+        finish();
       });
-      const request = (result) => {
-        const r = { result: undefined, onsuccess: null };
+      ready.then(settle);
+      // run() returns the result, or { failed: error } for a failed request.
+      const request = (method, key, run) => {
+        const r = { result: undefined, error: null, onsuccess: null, onerror: null, done: false };
         pending++;
-        setImmediate(() => {
+        requests.push(r);
+        ready.then(() => setImmediate(() => {
+          if (r.done) return;
+          r.done = true;
           pending--;
-          if (aborted) return;
-          r.result = result();
-          try {
-            if (r.onsuccess) r.onsuccess();
-          } catch (error) {
-            // An exception in a success handler aborts the transaction.
-            abort('AbortError: ' + error.message);
+          const outcome = run();
+          if (outcome !== null && typeof outcome === 'object' && 'failed' in outcome) {
+            r.error = outcome.failed;
+            call(r.onerror);
+            abort(outcome.failed);
+            afterError(method, key);
             return;
           }
+          r.result = outcome;
+          if (r.onsuccess !== null) {
+            try {
+              r.onsuccess();
+            } catch (error) {
+              // An exception in a success handler aborts the transaction.
+              abort('AbortError: ' + error.message);
+              return;
+            }
+          }
           settle();
-        });
+        }));
         return r;
       };
       const inRange = (range) => [...data.keys()].filter((key) => key.startsWith('['))
         .map((key) => JSON.parse(key)).filter((key) => key[0] === range.arrayKeysUnder).sort();
       tx.objectStore = () => ({
-        get: (key) => { gets++; return request(() => structuredClone(data.get(keyOf(key)))); },
-        getAllKeys: (range) => request(() => inRange(range)),
-        getAll: (range) => request(() => inRange(range).map((key) => structuredClone(data.get(keyOf(key))))),
-        put: (value, key) => { writes.push(() => data.set(keyOf(key), structuredClone(value))); return request(() => key); },
-        add: (value, key) => {
-          if (!data.has(keyOf(key))) {
-            writes.push(() => data.set(keyOf(key), structuredClone(value)));
-            return request(() => key);
-          }
-          pending++;
-          setImmediate(() => {
-            pending--;
-            abort({ name: 'ConstraintError', toString: () => 'ConstraintError: the key already exists' });
-          });
-          return {};
+        get: (key) => { gets++; return request('get', key, () => structuredClone(data.get(keyOf(key)))); },
+        getAllKeys: (range) => request('getAllKeys', range, () => inRange(range)),
+        getAll: (range) => request('getAll', range, () => inRange(range).map((key) => structuredClone(data.get(keyOf(key))))),
+        put: (value, key) => {
+          writes.push(() => data.set(keyOf(key), structuredClone(value)));
+          return request('put', key, () => key);
         },
-        delete: (key) => { writes.push(() => data.delete(keyOf(key))); return request(() => undefined); },
+        add: (value, key) => request('add', key, () => {
+          if (data.has(keyOf(key))) return { failed: { name: 'ConstraintError', toString: () => 'ConstraintError: the key already exists' } };
+          writes.push(() => data.set(keyOf(key), structuredClone(value)));
+          return key;
+        }),
+        delete: (key) => { writes.push(() => data.delete(keyOf(key))); return request('delete', key, () => undefined); },
       });
       return tx;
     },
@@ -137,7 +172,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
   // A failed commit or a change that writes an unread kind stores nothing and is reported.
   data = new Map([['settings', { cellSize: 32 }]]);
-  context.db = fakeDb(data, { failCommit: true });
+  context.db = fakeDb(data, { failCommit: () => true });
   run('db = globalThis.db');
   context.onStored = () => assert.fail('a failed commit is never reported as stored');
   run("updateUserdata('settings', (s) => ({ ...s, cellSize: 40 }), onStored)");
@@ -242,7 +277,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(await claim('s:1:null', { nextIndex: 2 }), ['stored']);
   assert.deepEqual(failures, []);
   // A failed commit is a loud failure, not a refusal.
-  context.db = fakeDb(data, { failCommit: true });
+  context.db = fakeDb(data, { failCommit: () => true });
   run("db = globalThis.db; claimUserdata('trial', 's:2:null', { nextIndex: 3 }, () => {}, () => { throw new Error('taken'); })");
   await settle();
   assert.deepEqual(failures.splice(0), ['trial save failed: QuotaExceededError: the quota was exceeded']);
@@ -277,6 +312,36 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(await chain([]), [{ nextIndex: 2 }, true, []]);
   assert.deepEqual(await chain(['s:0:null']), [{ nextIndex: 5 }, false, [{ nextIndex: 5 }]],
     'a move after a refused one is dropped, and the page takes what is stored once');
+  // A refused add ends its transaction before the abort event: a move made
+  // in between starts from the refused state and is dropped.
+  data = new Map([['trial', { nextIndex: 5 }], ['["transition","trial","s:0:null"]', true]]);
+  context.db = fakeDb(data, { afterError: () => run("claimUserdata('trial', 's:1:null', { nextIndex: 2 }, () => {}, () => {})") });
+  context.taken = [];
+  run('claimChains.clear()');
+  run("db = globalThis.db; claimUserdata('trial', 's:0:null', { nextIndex: 1 }, () => {}, (stored) => taken.push(stored))");
+  await settle();
+  assert.deepEqual([data.get('trial'), data.has('["transition","trial","s:1:null"]'), context.taken.length, failures],
+    [{ nextIndex: 5 }, false, 1, []]);
+  // A transaction that cannot be made (a connection closed for another
+  // tab's upgrade) fails the chain like a failed save, and so does a
+  // recovery read that cannot be made.
+  data = new Map([['trial', { nextIndex: 5 }], ['["transition","trial","s:0:null"]', true]]);
+  for (const [refuse, message] of [[() => true, 'trial save failed: Error: InvalidStateError: the connection is closed'],
+    [(mode) => mode === undefined, 'trial load failed: Error: InvalidStateError: the connection is closed']]) {
+    const open = fakeDb(data);
+    context.db = { transaction: (store, mode) => {
+      if (refuse(mode)) throw new Error('InvalidStateError: the connection is closed');
+      return open.transaction(store, mode);
+    } };
+    run("db = globalThis.db; claimUserdata('trial', 's:0:null', { nextIndex: 1 }, () => {}, () => {})");
+    await settle();
+    assert.deepEqual(failures.splice(0), [message]);
+    reported.splice(-1);
+    assert.throws(() => run("claimUserdata('trial', 's:5:null', { nextIndex: 6 }, () => {}, () => {})"), /an earlier save failed/);
+    failures.splice(0);
+    run('claimChains.clear()');
+  }
+  assert.deepEqual(data.get('trial'), { nextIndex: 5 });
   // A move made after a refusal, before the page has the stored state back,
   // starts from the refused state and is dropped; a move onTaken makes
   // starts from the stored state and is saved.

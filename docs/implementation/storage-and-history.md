@@ -85,15 +85,19 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   chained, because a later step starts from a progress only the earlier
   claim stores: steps in one task (a last result, then the end) are one
   claim from the first step's progress, sent in a microtask after the
-  task's code (so the `pagehide` flush stays one transaction), and a step
+  task's code (so the progress between them, never stored, is never
+  claimed), and a step
   made while a claim is in flight waits for it and is dropped with it if
   it is refused or fails. From a refusal until the stored session has been
   taken back, steps start from the refused progress and are dropped (the
   tab then shows the notice); steps `takeStoredTrial` makes start from the
-  stored session and go on. After a failed save or recovery read, every
-  later step of that kind is a `storageFailure` until the page reloads,
-  because the page's session was never stored. A step still waiting when
-  the page closes is lost, as if made a moment later. Play-limit and penalty changes
+  stored session and go on. After a failed save or recovery read, or a
+  claim or read transaction that cannot be made (a connection closed for
+  another tab's upgrade), every later step of that kind is a
+  `storageFailure` until the page reloads, because the page's session was
+  never stored. A step whose claim is unfinished or still waiting when the
+  page is discarded is lost, as if made a moment later (see the next
+  point). Play-limit and penalty changes
   check their lock against the stored limits in the writing transaction
   and broadcast only after it commits; the single 'settings' entry, whole
   entries of member fields, and the retired 'states' entry move into
@@ -103,8 +107,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   entry dropped stays dropped) (`moveLegacySettings`). A
   read-then-write save needs the page open for its read (a few
   milliseconds): a page unloaded first aborts it. The saves made just
-  before leaving a page (settings drafts, the scroll position and the
-  pending result's trial step on `pagehide`) never read first. The Problems page, which opens the game
+  before leaving a page (settings drafts, the scroll position) never read
+  first, so they finish while a reload or link fetches the next page.
+  When a page is discarded (closed, reloaded, or left without the
+  back-forward cache), the browser closes its database connections by
+  force and aborts every transaction not yet finished, including those
+  made in `pagehide`, `visibilitychange`, or `unload` or in a microtask
+  after them, and one still queued behind another tab's write (headless
+  Chromium and Firefox, Playwright reload and navigation, 2026-12-15). The
+  `pagehide` flushes (a pending result, its trial step, play-span
+  progress) therefore keep nothing when the page is discarded (BACKLOG).
+  The Problems page, which opens the game
   database without `storage.js`, reads `['settings', 'cellSize']` and
   then the single entry. A saved game record changes the same way: a
   change (new measurements, normalization) is a function applied to the
