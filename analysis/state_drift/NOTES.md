@@ -150,6 +150,25 @@ It reads the git-ignored data folder of
      before and after events; so can changing trends or values missing on
      one side. Think time is left out, being fitted on the previous gap,
      which a stall lengthens. Losses drop their final 5 moves.
+4. **Session pace for prediction** (`session_pace.py`): whether the
+   session's pace, other board sizes included, predicts better than the
+   play day's or the same size's alone.
+   - **Pace of a Standard win:** log(ms per 3BV) minus its size's recent
+     form at its start (`solve_time.recent_form`), so sizes compare and no
+     fitted model is involved; wins with fewer than 20 earlier wins of
+     their size have none.
+   - **Terms:** a game's shrunk mean pace, sum / (n + 5), over the wins
+     finished by its start in four pools: its session (no idle break over
+     15 minutes, any mode) or its play day, each over the same size or all
+     three sizes. Only games with a UTC offset (a play day) are used, in
+     training and held out.
+   - **Comparison, fixed before any held-out result was read:** each term
+     added alone to solve time's `board+form` (holdout and rolling origin),
+     time left's `pace+form+board+remaining` (its split), and the timing
+     model given the move (`evaluate.split_games`). Held-out MAE change of
+     each term against the model without it, and of "session, all sizes"
+     against each other pool; 95% intervals resample held-out play days.
+     `test_session_pace.py` checks the terms on a hand-built history.
 
 ## Run
 
@@ -160,6 +179,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/drift.py data data/drift-results.json
 .venv/bin/python ../state_drift/internal_state.py data data/internal-state.json   # ~8 min
 .venv/bin/python ../state_drift/test_internal_state.py   # ~1 min
+.venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~5 min
+.venv/bin/python ../state_drift/test_session_pace.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of

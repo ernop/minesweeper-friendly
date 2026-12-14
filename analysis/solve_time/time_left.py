@@ -53,6 +53,7 @@ from __future__ import annotations
 import argparse
 import json
 import pathlib
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -119,8 +120,23 @@ def predict(model: dict, x_train: np.ndarray, x: np.ndarray) -> np.ndarray:
     return model["intercept"] + xs @ model["beta"]
 
 
-def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[dict],
-                 rng: np.random.Generator) -> dict:
+@dataclass
+class Checkpoints:
+    """One board size's wins in finish order and their checkpoint rows."""
+    games: list[dict]
+    started: np.ndarray  # per game
+    ended: np.ndarray  # per game
+    form: np.ndarray  # per game: st.recent_form at its start
+    game_of: np.ndarray  # per row: index into games
+    f: np.ndarray  # per row: the checkpoint's share of the board
+    elapsed: np.ndarray
+    remaining: np.ndarray
+    done: np.ndarray
+    left: np.ndarray  # per row: ms from the checkpoint to the win
+    groups: dict[str, np.ndarray]  # design()'s column groups per row
+
+
+def key_checkpoints(games: list[dict], boards: dict[int, dict], history_wins: list[dict]) -> Checkpoints:
     games = sorted(games, key=lambda g: g["endedAt"])
     ended = np.array([g["endedAt"] for g in games])
     started = ended - np.array([boards[g["endedAt"]]["timeMs"] for g in games])
@@ -139,6 +155,14 @@ def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[
     f = np.array([r[0] for r in rows])
     elapsed, remaining, done, left = (np.array([r[k] for r in rows], dtype=float) for k in (1, 2, 3, 4))
     groups = design(rows, board_x, form, prior, game_of, remaining_x)
+    return Checkpoints(games, started, ended, form, game_of, f, elapsed, remaining, done, left, groups)
+
+
+def evaluate_key(games: list[dict], boards: dict[int, dict], history_wins: list[dict],
+                 rng: np.random.Generator) -> dict:
+    c = key_checkpoints(games, boards, history_wins)
+    games, started, ended, form, game_of, f = c.games, c.started, c.ended, c.form, c.game_of, c.f
+    elapsed, remaining, done, left, groups = c.elapsed, c.remaining, c.done, c.left, c.groups
     y = np.log(left)
 
     n_test = int(round(len(games) * st.TEST_FRACTION))

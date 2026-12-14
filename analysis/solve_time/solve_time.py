@@ -202,22 +202,30 @@ def metrics(pred_log: np.ndarray, actual_ms: np.ndarray, rng: np.random.Generato
     return {**point, "ci95": {k: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))] for k, v in draws.items()}}
 
 
-def evaluate_key(boards: list[dict], history_wins: list[dict], rng: np.random.Generator) -> dict:
+def key_design(boards: list[dict], history_wins: list[dict]) -> tuple[list[dict], np.ndarray, list[str], list[str]]:
+    """One board size's wins in finish order, with their design matrix (board
+    features, then recent form and log(1+earlier wins)), column names, and
+    column groups."""
     boards = sorted(boards, key=lambda b: b["endedAt"])
-    ended = np.array([b["endedAt"] for b in boards])
-    solve_ms = np.array([b["timeMs"] for b in boards], dtype=np.float64)
-    stall_ms = np.array([sum(g for g in b["longPressGapsMs"] if g > STALL_GAP_MS) for b in boards], dtype=np.float64)
     feats = [board_features(b) for b in boards]
     names = [n for _, n, _ in feats[0]]
     groups = [g for g, _, _ in feats[0]]
     x = np.array([[v for _, _, v in f] for f in feats], dtype=np.float64)
-    started = ended - np.array([b["timeMs"] for b in boards])
-    for split, folds in split_sets(len(boards)).items():
-        check_chronological(started, ended, folds, f"{boards[0]['key']} {split}")
-    form, prior = recent_form(started, history_wins)
+    form, prior = recent_form(np.array([b["endedAt"] - b["timeMs"] for b in boards]), history_wins)
     x = np.hstack([x, form[:, None], prior[:, None]])
     names += ["recent median log ms per 3BV", "log(1+earlier wins)"]
     groups += ["recent form", "recent form"]
+    return boards, x, names, groups
+
+
+def evaluate_key(boards: list[dict], history_wins: list[dict], rng: np.random.Generator) -> dict:
+    boards, x, names, groups = key_design(boards, history_wins)
+    ended = np.array([b["endedAt"] for b in boards])
+    started = ended - np.array([b["timeMs"] for b in boards])
+    for split, folds in split_sets(len(boards)).items():
+        check_chronological(started, ended, folds, f"{boards[0]['key']} {split}")
+    solve_ms = np.array([b["timeMs"] for b in boards], dtype=np.float64)
+    stall_ms = np.array([sum(g for g in b["longPressGapsMs"] if g > STALL_GAP_MS) for b in boards], dtype=np.float64)
     group_arr = np.array(groups)
     # bv3-only models use the single log 3BV column under its own group name.
     is_bv3 = np.array([n == "log 3BV" for n in names])

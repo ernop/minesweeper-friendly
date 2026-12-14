@@ -56,7 +56,6 @@ import argparse
 import json
 import pathlib
 import sys
-from datetime import timedelta
 
 import numpy as np
 
@@ -421,8 +420,7 @@ def build_game_table(data_dir: pathlib.Path) -> tuple[list[dict], dict[str, dict
             outcome_of[(key, int(r["endedAt"]))] = r["outcome"]
             if "utcOffsetMin" not in r:
                 continue
-            start = dr.local_start(r)
-            day_of[(key, int(r["endedAt"]))] = (start - timedelta(hours=dr.DAY_START_HOUR)).date().isoformat()
+            day_of[(key, int(r["endedAt"]))] = dr.play_day(r)
 
     day_fold = contiguous_day_folds(list(day_of.values()))
 

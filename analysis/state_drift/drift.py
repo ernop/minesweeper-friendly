@@ -116,6 +116,11 @@ def local_start(record: dict) -> datetime:
     return datetime.fromtimestamp(start_ms / 1000, timezone(timedelta(minutes=record["utcOffsetMin"])))
 
 
+def play_day(record: dict) -> str:
+    """The local date of the game's start, with the day turning at DAY_START_HOUR."""
+    return (local_start(record) - timedelta(hours=DAY_START_HOUR)).date().isoformat()
+
+
 def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dict]:
     """Session facts per (mode, endedAt) finished game.
 
@@ -259,7 +264,7 @@ def game_table(data_dir: pathlib.Path) -> list[dict]:
             clicks = r["boardChangingClicks"] + r["noOpClicks"]
             g = {
                 "key": key, "endedAt": r["endedAt"], "startedAt": r["endedAt"] - r["timeMs"], "states": r["states"],
-                "day": (start - timedelta(hours=DAY_START_HOUR)).date().isoformat(),
+                "day": play_day(r),
                 "hourBand": band(day_hour, HOUR_BANDS), "session": s["session"], "finishedBefore": s["finishedBefore"],
                 "minutesIn": s["minutesIn"], "minuteBand": band(s["minutesIn"], MINUTE_BANDS),
                 "sessionBand": band(s["sessionMinutes"], SESSION_BANDS), "previous": s["previous"],
