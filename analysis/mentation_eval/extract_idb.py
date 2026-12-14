@@ -13,9 +13,9 @@ reads one format:
 - ``extract.json``: when the extract was taken (``extractedAtMs``, just
   before the one read transaction that reads every store), how many
   records and traces were skipped as pending, the inventory of the traces
-  written (``[mode, endedAt, outcome]``), and the SHA-256 of each file
-  written (``files``), so a reader can tell these files from another
-  extract's. It is removed before anything is written and written last, so
+  written (``[mode, endedAt, outcome]``), and the SHA-256 of the bytes
+  written to each file, hashed as they were written (``files``), so a
+  reader can tell these files from another extract's or a replaced one. It is removed before anything is written and written last, so
   it certifies a completed extract.
 
 Records and traces still marked ``evaluationPending`` are skipped, as the
@@ -40,7 +40,7 @@ import time
 import pathlib
 import sqlite3
 import struct
-from typing import Any
+from typing import Any, BinaryIO
 
 from dfindexeddb.indexeddb import types
 from dfindexeddb.indexeddb.firefox import definitions, gecko
@@ -130,6 +130,28 @@ def check_trace_key(ended: int, trace: dict) -> None:
         raise ValueError(f"trace key {ended} disagrees with trace.endedAt {trace['endedAt']!r}")
 
 
+class Sha256Writer:
+    """Passes bytes on to a file and hashes exactly those bytes, so an
+    extract certifies what it wrote, not a file as it is when read back."""
+
+    def __init__(self, out: BinaryIO) -> None:
+        self.out = out
+        self.sha256 = hashlib.sha256()
+
+    def write(self, data: bytes) -> int:
+        self.sha256.update(data)
+        return self.out.write(data)
+
+    def flush(self) -> None:
+        self.out.flush()
+
+
+def write_hashed(path: pathlib.Path, data: bytes) -> str:
+    """Writes data to path and returns the SHA-256 of the bytes written."""
+    path.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("idb_sqlite", type=pathlib.Path)
@@ -155,24 +177,27 @@ def main() -> None:
             pending["records"] += 1
             continue
         history.setdefault(history_key, []).append(record)
-    (args.out_dir / "history.json").write_text(json.dumps(history, separators=(",", ":")))
+    files = {"history.json": write_hashed(args.out_dir / "history.json",
+                                          json.dumps(history, separators=(",", ":")).encode())}
 
     inventory = []
-    with gzip.open(args.out_dir / "traces.jsonl.gz", "wt") as out:
-        for key, data, file_ids in store_rows(conn, TRACE_STORE):
-            trace = to_json(decode_value(idb_path, data, file_ids))
-            check_trace_key(trace_key(key), trace)
-            if trace.get("evaluationPending") is True:
-                pending["traces"] += 1
-                continue
-            out.write(json.dumps(trace, separators=(",", ":")) + "\n")
-            inventory.append([trace["mode"], trace["endedAt"], trace["outcome"]])
+    with open(args.out_dir / "traces.jsonl.gz", "wb") as raw:
+        hashed = Sha256Writer(raw)
+        with gzip.GzipFile(fileobj=hashed, mode="wb") as out:
+            for key, data, file_ids in store_rows(conn, TRACE_STORE):
+                trace = to_json(decode_value(idb_path, data, file_ids))
+                check_trace_key(trace_key(key), trace)
+                if trace.get("evaluationPending") is True:
+                    pending["traces"] += 1
+                    continue
+                out.write((json.dumps(trace, separators=(",", ":")) + "\n").encode())
+                inventory.append([trace["mode"], trace["endedAt"], trace["outcome"]])
+    files["traces.jsonl.gz"] = hashed.sha256.hexdigest()
     spans = sorted((to_json(decode_value(idb_path, data, file_ids)) for _key, data, file_ids
                     in store_rows(conn, PLAY_SPAN_STORE)), key=lambda span: span["startedAt"])
     conn.execute("COMMIT")
-    (args.out_dir / "play-spans.json").write_text(json.dumps(spans, separators=(",", ":")))
-    files = {name: hashlib.sha256((args.out_dir / name).read_bytes()).hexdigest()
-             for name in ("history.json", "traces.jsonl.gz", "play-spans.json")}
+    files["play-spans.json"] = write_hashed(args.out_dir / "play-spans.json",
+                                            json.dumps(spans, separators=(",", ":")).encode())
     (args.out_dir / "extract.json").write_text(json.dumps(
         {"extractedAtMs": extracted_at_ms, "oneReadTransaction": True, "skippedPending": pending,
          "traces": inventory, "files": files}) + "\n")

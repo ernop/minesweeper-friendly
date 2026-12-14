@@ -22,7 +22,8 @@ features per move. Results and findings:
    by key (`two_stage_count.py`) picks what the inventory lists.
    `data/extract.json`, written last, records when the one read
    transaction ran, what was skipped as pending, the trace inventory, and
-   the SHA-256 of each file written.
+   the SHA-256 of the bytes written to each file, hashed as they were
+   written (never read back).
    - Why not the game's own exports: this PC has no archive folder and no
      traces export on disk. Why not a browser: Playwright's Firefox (157) is
      older than the live profile's Firefox (162) and refuses its storage.
@@ -88,7 +89,8 @@ features per move. Results and findings:
    private copy (`next-move.js`, `build-features.js`, `build-steps.js`),
    and of every array file). `evaluate.logit_features` reads that matrix
    and raises unless it was built from the same steps bytes `load` parsed,
-   by the current feature code, every array's bytes match their sha256,
+   by the feature code as `load` read it (`Rows.feature_sources`), every
+   array's bytes match their sha256,
    and its positions and candidates are exactly the rows', so the app's readout and every Python next-move
    model share one feature definition. `test_features.py` holds the
    loader's known answers on synthetic games.
@@ -163,7 +165,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python two_stage_jumps.py data data/two-stage-jumps.json   # complete two-stage (nested) next-move model vs single-stage, held out
 .venv/bin/python test_two_stage_jumps.py   # <1 s
 .venv/bin/python two_stage_count.py <IDB_SQLITE>   # ~1 s; readiness counts for the frozen two-stage confirmation
-.venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~7 min, ~20 GB peak); W: worktree of the freeze commit (spec)
+.venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~7 min, ~20 GB peak); W: worktree of the freeze commit (spec); checks the pinned bytes and runs from a private copy of them
 .venv/bin/python test_two_stage_confirm.py   # ~1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min

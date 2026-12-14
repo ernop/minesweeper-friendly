@@ -4,7 +4,11 @@ Usage: .venv/bin/python test_two_stage_confirm.py
 """
 from __future__ import annotations
 
+import hashlib
 import pathlib
+import re
+import subprocess
+import sys
 import tempfile
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -207,17 +211,20 @@ def test_check_bound() -> None:
     extract = {"files": files}
     steps_games = {"tracesSha256": files["traces.jsonl.gz"], "code": {rel: frozen[rel] for rel in c.STEPS_CODE}}
 
-    # Only the hash of the history bytes the rows were parsed from is read.
-    class Parsed:
-        history_sha256 = files["history.json"]
+    # Only the hashes of the history bytes the rows were parsed from and of
+    # the feature code they name are read.
+    features = {rel: frozen[rel] for rel in ev.FEATURE_SOURCES}
 
-    class OtherHistory:
-        history_sha256 = "0" * 64
+    def parsed(history: str = files["history.json"], sources: dict[str, str] = features) -> SimpleNamespace:
+        return SimpleNamespace(history_sha256=history, feature_sources=sources)
 
-    rows = {"9x9/10@standard": Parsed(), "30x16/99@standard": Parsed()}
+    rows = {"9x9/10@standard": parsed(), "30x16/99@standard": parsed()}
     c.check_bound(extract, steps_games, rows, frozen)
-    raises(c.check_bound, extract, steps_games, rows | {"30x16/99@standard": OtherHistory()}, frozen,
+    raises(c.check_bound, extract, steps_games, rows | {"30x16/99@standard": parsed("0" * 64)}, frozen,
            match="30x16/99@standard: history.json is not the file the extract wrote")
+    raises(c.check_bound, extract, steps_games,
+           rows | {"9x9/10@standard": parsed(sources=features | {"next-move.js": "0" * 64})}, frozen,
+           match="9x9/10@standard: the rows name feature code other than the frozen code")
     raises(c.check_bound, extract, steps_games | {"tracesSha256": "0" * 64}, rows, frozen,
            match="built from other traces")
     stale = dict(steps_games["code"], **{"next-move.js": "0" * 64})
@@ -227,18 +234,41 @@ def test_check_bound() -> None:
 
 
 def test_check_frozen() -> None:
-    real = c.SPEC
-    try:
-        with tempfile.TemporaryDirectory() as tmp:
-            spec = pathlib.Path(tmp) / "spec.md"
-            c.SPEC = spec
-            lines = [f"- `{rel}` `{oj.file_sha256(c.REPO / rel)}`" for rel in c.PINNED]
-            assert c.check_frozen("\n".join(lines) + "\n") == {rel: oj.file_sha256(c.REPO / rel) for rel in c.PINNED}
-            raises(c.check_frozen, "\n".join(lines[1:]) + "\n", match="pins")
-            stale = lines[:-1] + [f"- `{c.PINNED[-1]}` `{'0' * 64}`"]
-            raises(c.check_frozen, "\n".join(stale) + "\n", match="pinned code differs")
-    finally:
-        c.SPEC = real
+    code = {rel: (c.REPO / rel).read_bytes() for rel in c.PINNED}
+    lines = [f"- `{rel}` `{hashlib.sha256(raw).hexdigest()}`" for rel, raw in code.items()]
+    assert c.check_frozen("\n".join(lines) + "\n", code) == {rel: hashlib.sha256(raw).hexdigest()
+                                                             for rel, raw in code.items()}
+    raises(c.check_frozen, "\n".join(lines[1:]) + "\n", code, match="pins")
+    raises(c.check_frozen, "\n".join(lines) + "\n", code | {c.PINNED[-1]: b"changed"}, match="pinned code differs")
+
+
+def test_run_from_snapshot() -> None:
+    """The script run on a copy of the repository: the pins are checked on
+    the bytes read, and main runs from the snapshot of those bytes, not from
+    the checkout (a changed pinned file is refused before anything runs)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = pathlib.Path(tmp) / "repo"
+        code = {rel: (c.REPO / rel).read_bytes() for rel in c.PINNED}
+        for rel, raw in code.items():
+            (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (repo / rel).write_bytes(raw)
+        spec = repo / c.SPEC.relative_to(c.REPO)
+        spec.parent.mkdir(parents=True)
+        spec.write_text("".join(f"- `{rel}` `{hashlib.sha256(raw).hexdigest()}`\n" for rel, raw in code.items()))
+        git = ["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.invalid"]
+        subprocess.run(git + ["init", "-q"], check=True)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "freeze"], check=True)
+        out = pathlib.Path(tmp) / "out.json"
+        out.write_text("{}")
+        script = repo / "analysis" / "mentation_eval" / "two_stage_confirm.py"
+        run = subprocess.run([sys.executable, str(script), tmp, str(out)], capture_output=True, text=True)
+        assert run.returncode != 0 and "exists: the confirmation runs once" in run.stderr, run.stderr
+        frames = re.findall(r'File "([^"]+)", line \d+, in main', run.stderr)
+        assert frames and all("two-stage-confirm-" in f and not f.startswith(str(repo)) for f in frames), run.stderr
+        script.write_bytes(code[c.PINNED[0]] + b"\n")
+        run = subprocess.run([sys.executable, str(script), tmp, str(out)], capture_output=True, text=True)
+        assert run.returncode != 0 and "pinned code differs" in run.stderr, run.stderr
 
 
 def main() -> None:

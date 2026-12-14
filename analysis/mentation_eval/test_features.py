@@ -123,6 +123,10 @@ def main() -> None:
         meta_file.write_text(json.dumps({**meta, "sources": {**meta["sources"], "next-move.js": "0" * 64}}))
         raises(lambda: ev.logit_features(rows), "other feature code (next-move.js)")
         meta_file.write_text(json.dumps(meta))
+        # Rows name the feature code as load read it: a matrix rebuilt by
+        # code changed since then is refused even if the disk now matches it.
+        stale = dataclasses.replace(rows, feature_sources={**rows.feature_sources, "next-move.js": "0" * 64})
+        raises(lambda: ev.logit_features(stale), "other feature code (next-move.js)")
 
         # Same-shaped values from another build: refused by their bytes.
         val = features / "9x9_10_standard.val.f32"

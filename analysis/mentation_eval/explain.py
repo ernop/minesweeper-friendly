@@ -48,7 +48,7 @@ def game_rows(rows: ev.Rows, game: int) -> ev.Rows:
     fields = {}
     for f in dataclasses.fields(rows):
         value = getattr(rows, f.name)
-        if f.name in ("key", "data_dir", "steps_sha256", "history_sha256", "tech_names"):
+        if f.name in ("key", "data_dir", "steps_sha256", "history_sha256", "feature_sources", "tech_names"):
             fields[f.name] = value
         elif f.name == "row_first":
             fields[f.name] = value + int(idx[0])

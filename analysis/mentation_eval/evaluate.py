@@ -138,6 +138,7 @@ class Rows:
     data_dir: pathlib.Path  # holds the steps.jsonl.gz these rows came from and its feature matrix
     steps_sha256: str  # of the steps.jsonl.gz bytes these rows were parsed from
     history_sha256: str  # of the history.json bytes their start times were parsed from
+    feature_sources: dict[str, str]  # SHA-256 of each FEATURE_SOURCES file as load read it: the code their features must come from
     row_first: int  # this Rows' first row's position number in the feature matrix (0 unless a subset)
 
 
@@ -152,6 +153,7 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
     history_bytes = (data_dir / "history.json").read_bytes()
     history_sha256 = hashlib.sha256(history_bytes).hexdigest()
     history = json.loads(history_bytes)
+    feature_sources = {f: hashlib.sha256((REPO / f).read_bytes()).hexdigest() for f in FEATURE_SOURCES}
     out = {}
     for key, rows in by_key.items():
         rows.sort(key=lambda r: (r["endedAt"], r["k"]))
@@ -228,7 +230,8 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             trail=trail, cursor=cursor,
             offsets=offsets, c_index=cands[:, 0], c_kind=cands[:, 1], c_age=cands[:, 2],
             c_level=cands[:, 3], c_extra=cands[:, 4], c_tech=c_tech, tech_names=tech_names,
-            data_dir=data_dir, steps_sha256=steps_sha256, history_sha256=history_sha256, row_first=0,
+            data_dir=data_dir, steps_sha256=steps_sha256, history_sha256=history_sha256,
+            feature_sources=feature_sources, row_first=0,
         )
     return out
 
@@ -270,17 +273,18 @@ def candidate_geometry(rows: Rows) -> tuple[np.ndarray, np.ndarray, np.ndarray, 
 def logit_features(rows: Rows) -> tuple[np.ndarray, list[str], list[str], np.ndarray]:
     """Candidate features as next-move.js builds them (build-features.js
     output), their names, the feature group of each, and row_of. Raises
-    unless the matrix was built from the same steps bytes by the current
-    feature code, each array file is the one features.json was written
-    with, and its positions and candidates are exactly these rows'."""
+    unless the matrix was built from the same steps bytes by the feature
+    code these rows name (as load read it, not as it is now), each array
+    file is the one features.json was written with, and its positions and
+    candidates are exactly these rows'."""
     out_dir = rows.data_dir / FEATURES_DIR
     rebuild = f"rerun node build-features.js {rows.data_dir}"
     meta = json.loads((out_dir / "features.json").read_text())
     if meta["stepsSha256"] != rows.steps_sha256:
         raise ValueError(f"{out_dir} was built from other steps.jsonl.gz bytes than these rows: {rebuild}")
-    current = {f: hashlib.sha256((REPO / f).read_bytes()).hexdigest() for f in FEATURE_SOURCES}
-    if meta["sources"] != current:
-        changed = sorted(f for f in set(meta["sources"]) | set(current) if meta["sources"].get(f) != current.get(f))
+    want = rows.feature_sources
+    if meta["sources"] != want:
+        changed = sorted(f for f in set(meta["sources"]) | set(want) if meta["sources"].get(f) != want.get(f))
         raise ValueError(f"{out_dir} was built by other feature code ({', '.join(changed)}): {rebuild}")
     size = meta["sizes"][rows.key]
     prefix = out_dir / size["file"]

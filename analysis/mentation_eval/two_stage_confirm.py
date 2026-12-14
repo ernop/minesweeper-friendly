@@ -43,7 +43,9 @@ two-stage next-move model lower the log-loss of the move played?
   resamples for both. A contrast is confirmed only if its interval lies
   entirely below 0.
 - Once only: the code must match the SHA-256 list in the spec's "Frozen
-  code" section; the one output file (result, revision, and the scored and
+  code" section, and the run uses a private copy of those checked bytes
+  (run_from_snapshot), never the files as they are later; the one output
+  file (result, revision, and the scored and
   training games' finish times under "manifest") is published atomically
   and never overwritten. The committed snapshot is that file without
   "manifest".
@@ -56,24 +58,17 @@ from a detached worktree W of the commit that froze the spec, as the spec's
 from __future__ import annotations
 
 import argparse
+import hashlib
+import importlib
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 
-import numpy as np
-
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parent / "state_drift"))
-import drift  # noqa: E402
-import evaluate as ev  # noqa: E402
-import jump_landing as jl  # noqa: E402
-import optional_jumps as oj  # noqa: E402
-import two_stage_jumps as ts  # noqa: E402
-
 REPO = HERE.parent.parent
 SPEC = REPO / "reference" / "live-two-stage-2026-12-14.md"
 # Every file that decides the result: this script and the Python it imports,
@@ -101,6 +96,68 @@ PINNED = (
     "solver.js",
     "rng.js",
 )
+
+
+def check_frozen(spec_text: str, code: dict[str, bytes]) -> dict[str, str]:
+    """The SHA-256 of each pinned file as the spec's "Frozen code" list
+    gives it; raises unless the list names exactly PINNED and the bytes
+    read for each file (code) match."""
+    listed = dict(re.findall(r"^- `([^`]+)` `([0-9a-f]{64})`$", spec_text, flags=re.M))
+    if set(listed) != set(PINNED):
+        raise ValueError(f"{SPEC.name} pins {sorted(listed)}, not {sorted(PINNED)}")
+    changed = [rel for rel, digest in listed.items() if hashlib.sha256(code[rel]).hexdigest() != digest]
+    if changed:
+        raise ValueError(f"pinned code differs from {SPEC.name}: {changed}; run from a worktree of the freeze commit")
+    return listed
+
+
+def run_from_snapshot() -> None:
+    """Runs the confirmation (main) from a private copy of the pinned files
+    written from the very bytes checked against the spec's pins, so no file
+    changed on disk afterwards, and no module read before the check, takes
+    part. Run as a script, this file imports none of the scoring code; its
+    copy in the snapshot does, with the checkout's pinned code directories
+    off sys.path, and every pinned module loaded must come from the copy."""
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("data_dir", type=pathlib.Path)
+    parser.add_argument("out_json", type=pathlib.Path)
+    args = parser.parse_args()
+    code = {rel: (REPO / rel).read_bytes() for rel in PINNED}
+    frozen = check_frozen(SPEC.read_text(), code)
+    revision = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    code_dirs = {(REPO / rel).parent for rel in PINNED}
+    sys.path[:] = [entry for entry in sys.path if pathlib.Path(entry).resolve() not in code_dirs]
+    with tempfile.TemporaryDirectory(prefix="two-stage-confirm-") as tmp:
+        root = pathlib.Path(tmp).resolve()
+        for rel, raw in code.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_bytes(raw)
+        sys.path.insert(0, str(root / "analysis" / "mentation_eval"))
+        snapshot = importlib.import_module("two_stage_confirm")
+        modules = {pathlib.Path(rel).stem: root / rel for rel in PINNED if rel.endswith(".py")}
+        elsewhere = sorted(name for name, path in modules.items() if name in sys.modules
+                           and pathlib.Path(sys.modules[name].__file__).resolve() != path)
+        if elsewhere:
+            raise RuntimeError(f"pinned modules loaded from outside the checked snapshot: {elsewhere}")
+        snapshot.main(args.data_dir, args.out_json, frozen, revision)
+
+
+# Run as a script, nothing below runs here: the snapshot's copy runs it.
+if __name__ == "__main__":
+    run_from_snapshot()
+    raise SystemExit(0)
+
+import numpy as np  # noqa: E402
+
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "state_drift"))
+import drift  # noqa: E402
+import evaluate as ev  # noqa: E402
+import jump_landing as jl  # noqa: E402
+import optional_jumps as oj  # noqa: E402
+import two_stage_jumps as ts  # noqa: E402
+
 KEYS = tuple(ts.KEYS)
 # The files build-steps.js records in steps-games.json as the code that built the rows.
 STEPS_CODE = ("analysis/mentation_eval/build-steps.js", "next-move.js", "guardian-angel.js", "training-core.js",
@@ -177,13 +234,19 @@ def check_steps_games(steps_games: dict, traced: set[tuple[str, int]]) -> dict[t
 def check_bound(extract: dict, steps_games: dict, rows_by_key: dict[str, ev.Rows], frozen: dict[str, str]) -> None:
     """Raises unless the history bytes the rows' start times were parsed from
     and the traces bytes build-steps.js read are the files this extract
-    wrote, and the code build-steps.js ran is the frozen code (each hash is
-    of the bytes used, not of the files as they are now)."""
+    wrote, the feature code the rows name (as ev.load read it, which
+    logit_features then holds the matrix to) and the code build-steps.js
+    ran are the frozen code (each hash is of the bytes used, not of the
+    files as they are now)."""
     for key, rows in rows_by_key.items():
         if rows.history_sha256 != extract["files"]["history.json"]:
             raise ValueError(f"{key}: history.json is not the file the extract wrote: extract again")
     if steps_games["tracesSha256"] != extract["files"]["traces.jsonl.gz"]:
         raise ValueError("steps-games.json was built from other traces: rerun build-steps.js on this extract")
+    features = {rel: frozen[rel] for rel in ev.FEATURE_SOURCES}
+    for key, rows in rows_by_key.items():
+        if rows.feature_sources != features:
+            raise ValueError(f"{key}: the rows name feature code other than the frozen code")
     want = {rel: frozen[rel] for rel in STEPS_CODE}
     if steps_games["code"] != want:
         changed = sorted(set(want) ^ set(steps_games["code"]) | {r for r in want if steps_games["code"].get(r) != want[r]})
@@ -288,28 +351,12 @@ def contrasts(parts: dict[str, dict], rng: np.random.Generator, bootstrap: int, 
     return out
 
 
-def check_frozen(spec_text: str) -> dict[str, str]:
-    """The SHA-256 of each pinned file as the spec's "Frozen code" list
-    gives it; raises unless the list names exactly PINNED and every file on
-    disk matches."""
-    listed = dict(re.findall(r"^- `([^`]+)` `([0-9a-f]{64})`$", spec_text, flags=re.M))
-    if set(listed) != set(PINNED):
-        raise ValueError(f"{SPEC.name} pins {sorted(listed)}, not {sorted(PINNED)}")
-    changed = [rel for rel, digest in listed.items() if oj.file_sha256(REPO / rel) != digest]
-    if changed:
-        raise ValueError(f"pinned code differs from {SPEC.name}: {changed}; run from a worktree of the freeze commit")
-    return listed
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("data_dir", type=pathlib.Path)
-    parser.add_argument("out_json", type=pathlib.Path)
-    args = parser.parse_args()
-    frozen = check_frozen(SPEC.read_text())
-    if args.out_json.exists():
-        raise FileExistsError(f"{args.out_json} exists: the confirmation runs once")
-    extract = json.loads((args.data_dir / "extract.json").read_text())
+def main(data_dir: pathlib.Path, out_json: pathlib.Path, frozen: dict[str, str], revision: str) -> None:
+    """The confirmation on data_dir, published to out_json; frozen is the
+    spec's pins (already checked) and revision the checkout's commit."""
+    if out_json.exists():
+        raise FileExistsError(f"{out_json} exists: the confirmation runs once")
+    extract = json.loads((data_dir / "extract.json").read_text())
 
     # Only candidate games' finish times are read before the endpoint is set and the extract checked.
     traced = traced_standard(extract)
@@ -317,7 +364,7 @@ def main() -> None:
     end = endpoint([finish_day(e) for _, e in cands], GAMES_NEEDED, FINISH_DAYS_NEEDED)
     t_ms = end_time(end)
     check_closed(extract, t_ms)
-    steps_games = json.loads((args.data_dir / "steps-games.json").read_text())
+    steps_games = json.loads((data_dir / "steps-games.json").read_text())
     games = check_steps_games(steps_games, traced)
     cohort = [g for g in cands if g[1] < t_ms]
     not_replayed: dict[str, int] = {}
@@ -327,7 +374,7 @@ def main() -> None:
     confirming = {g for g in cohort if games[g]["status"] == "replayed" and games[g]["rows"] > 0}
     no_rows = sum(games[g]["status"] == "replayed" and games[g]["rows"] == 0 for g in cohort)
 
-    rows_by_key = ev.load(args.data_dir)
+    rows_by_key = ev.load(data_dir)
     check_bound(extract, steps_games, rows_by_key, frozen)
     check_rows(rows_by_key, steps_games, games)
     split = masks(rows_by_key, confirming)
@@ -358,8 +405,6 @@ def main() -> None:
     manifest = {"confirming": sorted([k, e] for k, e in confirming),
                 "training": sorted([k, int(g)] for k, rows in rows_by_key.items()
                                    for g in np.unique(rows.game[split[k][0]]))}
-    revision = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
-                              check=True).stdout.strip()
     report = {"spec": "reference/live-two-stage-2026-12-14.md", "frozenCode": frozen, "revision": revision,
               "cutoff": datetime.fromtimestamp(CUTOFF_MS / 1000, timezone.utc).isoformat(),
               "gamesNeeded": GAMES_NEEDED, "finishDaysNeeded": FINISH_DAYS_NEEDED, "endpointFinishDay": end,
@@ -367,13 +412,9 @@ def main() -> None:
               "candidateGamesBeforeT": len(cohort), "candidateFinishDays": len({finish_day(e) for _, e in cohort}),
               "notReplayed": not_replayed, "replayedWithoutRows": no_rows, "confirmingGames": len(confirming),
               "bootstrap": BOOTSTRAP, "seed": SEED, "perSize": per_size} | result
-    oj.publish(args.out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
+    oj.publish(out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
     for name, c in report["contrasts"].items():
         print(f"{name}: {c['nllChange']:+.4f} nats/move [{c['interval'][0]:+.4f}, {c['interval'][1]:+.4f}] "
               f"({c['level']:.1%}); confirmed: {c['confirmed']}")
     print(f"{report['confirmingGames']} confirming games, {report['scoredGames']} scored, {report['moves']} scorable "
           f"moves, through {end}")
-
-
-if __name__ == "__main__":
-    main()
