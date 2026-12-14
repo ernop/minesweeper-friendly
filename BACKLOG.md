@@ -249,16 +249,23 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
-- **found** — **Opening the Training page holds game saves for about 4 s:**
-  `mind-map-worker.js` (`readMindMapInput`) reads up to 360 traces in one
-  read transaction, and a game tab's `storeGame` waits for it. Measured
-  2026-12-14 in headless Firefox on a test profile holding the 2026-12-12
-  history (6,788 traced games), a trace-store write every 50 ms from page
-  load: one wait of 3.5–3.7 s at page start, gone (worst 204 ms) with the
-  mind-map worker stubbed out. Fix: read in batches of 5 per transaction,
-  waiting for each to complete before replaying (as `pattern-worker.js`
-  does). The worker's tag is also in `game/replay-view.js`, so the fix
-  bumps the shared `game/*.js` tag and follows the gameplay latency steps.
+- **found** — **The Training page's Patterns load still delays game saves
+  by up to 0.8 s:** while its eight child workers read the full history
+  (about 20 s after the page opens), a game tab's trace-store write waits
+  a median 55 ms, 90th percentile 150–190 ms, worst 0.5–0.8 s (headless
+  Firefox, 2026-12-12 history, a write every 50 ms from a separate worker,
+  2026-12-14); the page's other three readers alone give a 2 ms median
+  and 0.2 s worst. Options: fewer children (4 children loaded in 25 s
+  against 19 s for 8), 2-trace batches (1.6 s more load), or reading the
+  traces once in the parent and passing them to the children. Measure the
+  worst wait for each before choosing.
+- **found** — **`tests/training-browser-check.js` hangs about one run in
+  15 at its last step:** after `page.route('**/index.html', ...)`, either
+  the Escape press never reaches `index.html` while the page still answers
+  `page.evaluate`, or the next `page.evaluate` never returns (Chromium
+  headless shell, 2026-12-14). Committed `0c99728` hangs there too, and one
+  hang on each of two trees served from different origins started in the
+  same minute. Find the cause before relying on the check.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:

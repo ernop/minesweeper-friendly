@@ -48,7 +48,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `game/replay-view.js` also starts it for the replay next-move readout),
   `switch-cost-worker.js` (`switch-cost.js`), `pattern-worker.js`
   (`pattern-finds.js`; `mind-map.js`, `next-move.js`; `problems-page.js`
-  also starts it for the missed-pattern drill).
+  also starts it for the missed-pattern drill). These four read the game
+  database through `saved-games-read.js`.
 - **Hard invariants (enforced by tests):**
   - Every shipped page/worker/asset must be listed in `deploy/runtime-files.json`
     (`python3 tests/hosting-release-test.py`).

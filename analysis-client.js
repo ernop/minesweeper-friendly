@@ -12,7 +12,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261213-next-move-overlap');
+  return new Worker('analysis-worker.js?v=20261214-short-reads');
 }
 
 async function analysisTask(lane, kind, payload) {

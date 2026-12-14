@@ -147,7 +147,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261213-next-move-overlap');
+  const worker = new Worker('training-worker.js?v=20261214-short-reads');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -162,7 +162,7 @@ function userdataReady() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261213-next-move-overlap');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261214-short-reads');
   activeMindMapWorker = mindMapWorker;
   mindMapWorker.onmessage = ({ data }) => {
     if (data && data.action === 'inspect') {
@@ -181,7 +181,7 @@ function userdataReady() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261210-coop-observe');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261214-short-reads');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -192,7 +192,7 @@ function userdataReady() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261214-pattern-proof');
+  const patternWorker = new Worker('pattern-worker.js?v=20261214-short-reads');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

@@ -14,7 +14,7 @@ const GAME_DB_NAME = 'minesweeper-friendly';
 const GAME_RECORD_STORE = 'records';
 const GAME_TRACE_STORE = 'traces';
 // Replays the player's games for the missed-pattern drill's positions.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-pattern-proof';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-short-reads';
 // The start ring's dot in a missed-pattern position: the middle of the square.
 const MISSED_RING_AT = Object.freeze([0.5, 0.5]);
 const HISTORY_ROWS = 30;

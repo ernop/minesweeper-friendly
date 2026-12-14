@@ -9,8 +9,8 @@
 // On the game page it also computes the replay's next-move readout
 // (next-move.js): action 'next-move'.
 
-importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js',
-  'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
+importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+  'rng.js', 'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap');
 
@@ -19,25 +19,6 @@ const mindMapDeps = {
   fromSeed: GameRandom.fromSeed,
   rngVersion: GameRandom.VERSION,
 };
-
-function requestResult(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function openSavedDatabase(database) {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(database.name, database.version);
-    request.onupgradeneeded = () => {
-      request.transaction.abort();
-      reject(new Error('the saved-game database disappeared while this page was loading; reload the game'));
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
 
 async function readMindMapInput(database) {
   const db = await openSavedDatabase(database);
@@ -78,11 +59,8 @@ async function readMindMapInput(database) {
     if (picks.length === 0 && lossPicks.length === 0) {
       return { picks: [], traces: [], lossPicks: [], lossTraces: [], expertRecords };
     }
-    const traceStore = db.transaction(database.traceStore).objectStore(database.traceStore);
-    const [traces, lossTraces] = await Promise.all([
-      Promise.all(picks.map((p) => requestResult(traceStore.get(p.record.endedAt)))),
-      Promise.all(lossPicks.map((p) => requestResult(traceStore.get(p.record.endedAt)))),
-    ]);
+    const traces = await readTraces(db, database, picks.map((p) => p.record.endedAt));
+    const lossTraces = await readTraces(db, database, lossPicks.map((p) => p.record.endedAt));
     return { picks, traces, lossPicks, lossTraces, expertRecords };
   } finally {
     db.close();
@@ -92,14 +70,13 @@ async function readMindMapInput(database) {
 async function readSingleTrace(database, endedAt) {
   const db = await openSavedDatabase(database);
   try {
-    const traceStore = db.transaction(database.traceStore).objectStore(database.traceStore);
-    return await requestResult(traceStore.get(endedAt));
+    return (await readTraces(db, database, [endedAt]))[0];
   } finally {
     db.close();
   }
 }
 
-// Traces of one board size read per transaction while gathering the fit window.
+// Games of one board size read and replayed per step while gathering the fit window.
 const NEXT_MOVE_TRACE_BATCH = 25;
 // Candidate rows by endedAt (null: the game has no saved trace) of the last
 // finished request's games: an adjacent game's window shares nearly all of
@@ -113,7 +90,7 @@ let nextMoveRows = new Map();
 async function nextMoveReadoutOf(database, endedAt) {
   const db = await openSavedDatabase(database);
   try {
-    const ownTrace = await requestResult(db.transaction(database.traceStore).objectStore(database.traceStore).get(endedAt));
+    const [ownTrace] = await readTraces(db, database, [endedAt]);
     if (ownTrace === undefined) throw new Error(`no saved trace for the game that ended at ${endedAt}`);
     const key = ownTrace.mode;
     const spec = MindMap.KEYS[key];
@@ -125,8 +102,7 @@ async function nextMoveReadoutOf(database, endedAt) {
     const rowsOf = async (endedAts) => {
       const missing = endedAts.filter((e) => !cache.has(e));
       if (missing.length > 0) {
-        const store = db.transaction(database.traceStore).objectStore(database.traceStore);
-        const traces = await Promise.all(missing.map((e) => requestResult(store.get(e))));
+        const traces = await readTraces(db, database, missing);
         missing.forEach((e, i) => cache.set(e, traces[i] === undefined ? null
           : NextMove.gameRows(traces[i], spec, mindMapDeps, NextMove.NO_HOOKS)));
       }

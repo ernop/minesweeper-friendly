@@ -66,6 +66,7 @@
   "problems.css",
   "problems.html",
   "rng.js",
+  "saved-games-read.js",
   "self-check-core.js",
   "self-check-page.js",
   "self-check.html",

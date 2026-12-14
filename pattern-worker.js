@@ -7,17 +7,19 @@
 // reads the judged Standard records and splits the games among child copies
 // of this file (one game's replay is about 10 ms in Firefox, so the whole
 // history on one thread takes a minute and a half). Each child reads its
-// games' traces in small batches (short read transactions, so a game tab
-// saving a game never waits on this page) and replays them
+// games' traces a batch at a time (saved-games-read.js: short read
+// transactions, so a game tab saving a game hardly waits on this page) and
+// replays them
 // (pattern-finds.js); the parent sums their progress, merges their results in
 // finish order, and posts them. It only reads. The page owning the database
 // (or, on the problems page, reading its current version) sends its names
 // and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
-importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js', 'solver.js?v=20261123-guardian-angel',
-  'training-core.js?v=20261125-mindmap-1', 'mind-map.js?v=20261127-mentation-nav',
-  'next-move.js?v=20261213-next-move-overlap', 'pattern-finds.js?v=20261214-pattern-proof');
+importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+  'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
+  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap',
+  'pattern-finds.js?v=20261214-pattern-proof');
 
 const patternDeps = {
   randomPlacement: Solver.randomPlacement,
@@ -25,65 +27,24 @@ const patternDeps = {
   rngVersion: GameRandom.VERSION,
 };
 
-// Traces read per transaction. A game tab's save waits for the read
-// transactions already queued, so batches stay small (Firefox, full history,
-// 8 children, a save every 50 ms: 25 traces gave saves a 120 ms median wait,
-// 5 traces 45 ms, 2 traces 30 ms for 1.6 s more load time).
-const PATTERN_TRACE_BATCH = 5;
 // Most child workers: past 8 the reads, which also scale, stop shrinking
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-pattern-proof';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-short-reads';
 
-function requestResult(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function openSavedDatabase(database) {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(database.name, database.version);
-    // Reachable only if the database was deleted after the page opened it.
-    // Creating an empty one here would hide the game's schema from it.
-    request.onupgradeneeded = () => {
-      request.transaction.abort();
-      reject(new Error('the saved-game database disappeared while this page was loading; reload the game'));
-    };
-    request.onsuccess = () => {
-      const db = request.result;
-      // A newer game tab upgrading the database waits for every open
-      // connection: close this one at once and stop with an error, rather
-      // than hold the game back until the replay ends.
-      db.onversionchange = () => {
-        db.close();
-        self.postMessage({ error: 'a game tab upgraded the saved-game database; reload this page' });
-        self.close();
-      };
-      resolve(db);
-    };
-    request.onerror = () => reject(request.error);
-  });
-}
-
-// One batch's traces from one read transaction, resolved once that
-// transaction has completed: replaying them inside it would keep a game tab's
-// save waiting for the replay.
-function readTraces(db, database, batch) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(database.traceStore);
-    const store = tx.objectStore(database.traceStore);
-    const traces = new Array(batch.length);
-    batch.forEach((record, i) => {
-      store.get(record.endedAt).onsuccess = (event) => {
-        traces[i] = event.target.result;
-      };
-    });
-    tx.oncomplete = () => resolve(traces);
-    tx.onabort = () => reject(new Error('reading saved traces failed: ' + tx.error));
-  });
+// A newer game tab upgrading the database waits for every open connection,
+// and this page's replay keeps one open for its whole length: close it at
+// once and stop with an error, rather than hold the game back until the
+// replay ends.
+async function openWatchedDatabase(database) {
+  const db = await openSavedDatabase(database);
+  db.onversionchange = () => {
+    db.close();
+    self.postMessage({ error: 'a game tab upgraded the saved-game database; reload this page' });
+    self.close();
+  };
+  return db;
 }
 
 // One traced game's drill positions (PatternFinds.missedPositions), or the
@@ -103,9 +64,9 @@ async function replayShare(db, database, job, records) {
   const games = [];
   const notReplayed = {};
   let untraced = 0;
-  for (let start = 0; start < records.length; start += PATTERN_TRACE_BATCH) {
-    const batch = records.slice(start, start + PATTERN_TRACE_BATCH);
-    const traces = await readTraces(db, database, batch);
+  for (let start = 0; start < records.length; start += SAVED_TRACE_BATCH) {
+    const batch = records.slice(start, start + SAVED_TRACE_BATCH);
+    const traces = await readTraces(db, database, batch.map((record) => record.endedAt));
     batch.forEach((record, i) => {
       const trace = traces[i];
       if (trace === undefined) {
@@ -178,7 +139,7 @@ function replayInChildren(database, job, records) {
 
 // Opens the database, runs work(db), and closes it.
 async function withDatabase(database, work) {
-  const db = await openSavedDatabase(database);
+  const db = await openWatchedDatabase(database);
   try {
     return await work(db);
   } finally {

@@ -5,31 +5,10 @@
 // posts the summary. It only reads. The page's storage.js owns opening and
 // upgrading the database and sends the names and version it opened.
 
-importScripts('guardian-angel.js?v=20261210-coop-observe', 'coach.js?v=20261125-coach-m1',
-  'solver.js?v=20261123-guardian-angel', 'rng.js',
-  'game/evaluation.js?v=20261213-next-move-overlap', 'game-data.js?v=20261125-rank-r1',
+importScripts('saved-games-read.js?v=20261214-short-reads', 'guardian-angel.js?v=20261210-coop-observe',
+  'coach.js?v=20261125-coach-m1', 'solver.js?v=20261123-guardian-angel', 'rng.js',
+  'game/evaluation.js?v=20261214-short-reads', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261125-mindmap-1');
-
-function requestResult(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function openSavedDatabase(database) {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open(database.name, database.version);
-    // Reachable only if the database was deleted after the page opened it.
-    // Creating an empty one here would hide the game's schema from it.
-    request.onupgradeneeded = () => {
-      request.transaction.abort();
-      reject(new Error('the saved-game database disappeared while this page was loading; reload the game'));
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
 
 // A game whose evaluation is pending (the game page saves it before judging
 // it, and judges it at its next load if it closed first) is not counted
@@ -53,8 +32,7 @@ async function readTrainingInput(database) {
     }
     const recentWins = records.filter((r) => r.outcome === 'win')
       .sort((a, b) => a.endedAt - b.endedAt).slice(-TrainingCore.RECENT_WINS);
-    const traceStore = db.transaction(database.traceStore).objectStore(database.traceStore);
-    const traces = await Promise.all(recentWins.map((r) => requestResult(traceStore.get(r.endedAt))));
+    const traces = await readTraces(db, database, recentWins.map((r) => r.endedAt));
     return { records, coachRecords, traces };
   } finally {
     db.close();

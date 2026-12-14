@@ -8,15 +8,16 @@ Specification: [docs/product/training.md](../product/training.md).
 | --- | --- |
 | `training.html` | page shell, the plan's static text, section containers |
 | `training.css` | page layout; `style.css` still supplies the base font and the shared `.return-to-game` dress |
-| `training-page.js` | renderer; defines `userdataReady` / `storageFailure` for `storage.js`; starts `training-worker.js`, `mind-map-worker.js`, and `switch-cost-worker.js` in parallel; renders classic mini-board diagrams using `board-icons.js` |
+| `training-page.js` | renderer; defines `userdataReady` / `storageFailure` for `storage.js`; starts `training-worker.js`, `mind-map-worker.js`, `switch-cost-worker.js`, and `pattern-worker.js` in parallel; renders classic mini-board diagrams using `board-icons.js` |
 | `training-worker.js` | reads IndexedDB (`30x16/99@standard` and all `@coach-*` records), replays Expert games, posts the training summary |
+| `saved-games-read.js` | the four workers' reads of the game database: `requestResult`, `openSavedDatabase`, and `readTraces` (traces by `endedAt`, `SAVED_TRACE_BATCH` = 5 per read transaction, handed over only once that transaction has completed); `tests/saved-games-read-test.js` keeps every worker that reads the database on it |
 | `training-core.js` | pure measurements (`TrainingCore`), loaded by the workers and by Node tests; delegates coaching summaries to `coach.js` |
 | `mind-map-worker.js` | reads recent traced Standard wins across Beginner (`<= 100`), Intermediate (`<= 100`), and Expert (`<= 80`) plus late Expert losses (`<= 60`, `>= 20 s`) from IndexedDB, runs `MindMap.analyzeGame`, `MindMap.analyzeLoss`, and `MindMap.summarize` off-thread, and stays alive to answer `{ action: 'inspect' }` requests via `MindMap.inspectGame`; on the game page `game/replay-view.js` starts it for `{ action: 'next-move' }` replay readouts (`next-move.js`; [replay.md](replay.md)) |
 | `mind-map.js` | pure cross-size trace mind-map (`MindMap`): exact `GuardianAngel.proveLevels` technique classification with `deducible-since` fresh-vs-queued information age, press-to-press (`ldown`/`rdown`) timing and pre-down hover separation, 24 canonical visual board diagrams + 5x5 real-game board crops, bevel-calibrated cursor speed/clue-reading/drift/detour/eyes-ahead/chunking mentation profile, pre-death flow breakdown across late losses (`analyzeLoss` / `summarizePreDeath`), endgame pointless-flagging audit, ranked traits, notable highlights, single-game episode reconstruction, and full step-by-step board + cursor trajectory + claim reconstruction (`inspectGame`, `MODEL_VERSION = 'mentation-v1'`) |
 | `coach.js` | pure coaching engine (`Coach`): live detectors plus `summarizePractice`, `summarizeTransfer`, `summarizeStateSamples`, and `diagnoseRecommendation` |
 | `switch-cost-worker.js` | reads flagged standard records & traces from IndexedDB, filters short-range `flag`/`chord` pairs (`<= 2` cells), fits latest & earlier 500 windows |
 | `switch-cost.js` | pure switch-cost transition extractor, short-range filter, P1 OLS fit (`msPerSwitchLow`/`High`), and two-sample `compare` |
-| `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces in batches of 5 per read transaction, waits for that transaction to complete, then runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
+| `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces 5 at a time through `readTraces` (`saved-games-read.js`), then runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
 | `pattern-finds.js` | pure `PatternFinds`: per-move rows through `NextMove.gameRows` hooks (press-to-press gap; `mindMapClassifyStep` classes only where no counting reveal is on offer), the stuck-episode state machine (`episodes`, port of `analysis/mentation_eval/patterns.py`), and `summary` (per family alone and any pattern: find rate with seeded Poisson game-bootstrap intervals, median find time, lost games; latest `LATEST_GAMES` vs earlier games with the change once each side has `MIN_COMPARE` decided episodes) |
 
 The game page links it from `#site-footer` (2026-10-20; from 2026-10-14
@@ -136,11 +137,20 @@ outside its own cell.
 `userdataReady` starts `pattern-worker.js` beside the other three workers
 with the same database descriptor. Short read transactions matter: a game
 tab's `storeGame` waits for every read transaction already queued on the
-trace store, so each batch's transaction completes before its games are
-replayed (replaying inside it held saves for a median 612 ms) and batches
-are 5 traces (measured in headless Firefox on the full history with a save
-every 50 ms: median wait 45 ms, 90th percentile 208 ms; the page's other
-workers alone give one 3.7 s wait at page start). A connection closes and
+trace store, and a promise resolved in a request's success callback runs
+its continuation (the replay or the whole mind-map analysis) before that
+transaction can finish. All four workers therefore read traces through
+`readTraces` in `saved-games-read.js`, which resolves on the transaction's
+completion, 5 traces per transaction. Measured in headless Firefox on the
+full 2026-12-12 history, a trace-store write every 50 ms from a separate
+worker while the page loads: with the committed readers before this
+helper, one wait of 3.6 s at page start (the mind-map worker's analysis
+inside its read of about 340 traces); with it, the training, mind-map, and
+switch-cost workers alone give a median wait of 2 ms and a worst of
+0.2 s, and with the Patterns load a median of 55 ms, 90th percentile
+150–190 ms, worst 0.5–0.8 s (the eight children's queued batches; see
+BACKLOG). Replaying inside the read transaction had held saves for a
+median 612 ms in the Patterns load alone. A connection closes and
 the worker stops with an error when a game tab upgrades the database
 (`versionchange`), so the upgrade waits at most for the batch being
 replayed when it arrives. The child workers exist for load time: in headless
