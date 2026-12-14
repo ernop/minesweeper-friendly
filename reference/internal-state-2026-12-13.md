@@ -200,6 +200,11 @@ mirrored windows cannot remove (the script's notes list them). Board
 change could explain each contrast, so none can be read as a change in
 the player.
 
+Follow-up: [matched-events-2026-12-13.md](matched-events-2026-12-13.md)
+found over half the survived guesses are unproven flags, which open
+nothing, and that squares opened do not explain the change after reveal
+guesses.
+
 ## Limits
 
 - **What differs across a break:** sessions are split by 15 minutes idle.

@@ -106,8 +106,11 @@ discovered bug or gap awaiting action.
   that pooling board sizes lowers error nowhere decisively and does worse than
   same-size session pace on 4 of 12 contrasts; the Intermediate same-size
   time-left hypothesis is tracked under Lifelong self-measurement below.
-  Open: an event control matched on the board change (a guess
-  against a counting reveal that opened as many squares); and whether a
+  Guesses against counting reveals that opened as many squares
+  (`reference/matched-events-2026-12-13.md`): the next move stays slower and
+  less predictable after reveal guesses, and over half the survived guesses
+  are unproven flags. Open: match reveal guesses and counting reveals also on
+  the proven moves the next position offers; and whether a
   multi-feature replay index from a session's first games predicts the rest
   better than move tempo alone, which needs every per-move model refit
   without the held-out play days (nested cross-fitting).

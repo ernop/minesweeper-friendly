@@ -1,0 +1,1062 @@
+{
+ "definitions": {
+  "offsets": {
+   "1": [
+    1
+   ],
+   "2": [
+    2
+   ],
+   "3-5": [
+    3,
+    4,
+    5
+   ]
+  },
+  "lossTailExclude": 5,
+  "bootstrap": 2000,
+  "seed": 20261216,
+  "primary": "counting reveals, same squares opened"
+ },
+ "scoredMoves": 297412,
+ "guesses": 5667,
+ "playDays": 64,
+ "guessesByKind": {
+  "reveal": 2572,
+  "flag": 3095
+ },
+ "guessesBySize": {
+  "9x9/10@standard": {
+   "reveal": 95,
+   "flag": 115
+  },
+  "16x16/40@standard": {
+   "reveal": 571,
+   "flag": 1038
+  },
+  "30x16/99@standard": {
+   "reveal": 1906,
+   "flag": 1942
+  }
+ },
+ "revealGuessesOpeningOne": 2436,
+ "countingRevealsOpeningOne": 21749,
+ "countingReveals": 23547,
+ "otherFlags": 114178,
+ "guessOpenedQuantiles": {
+  "0.25": 0.0,
+  "0.5": 0.0,
+  "0.75": 1.0,
+  "0.9": 1.0
+ },
+ "revealGuessOpenedQuantiles": {
+  "0.25": 1.0,
+  "0.5": 1.0,
+  "0.75": 1.0,
+  "0.9": 1.0
+ },
+ "guessesOpeningNothing": 3095,
+ "contrasts": {
+  "move_tempo": {
+   "unit": "% slower",
+   "1": {
+    "all other moves": {
+     "contrast": 0.16147325027644924,
+     "ci95": [
+      0.1427950939700665,
+      0.17765625862816511
+     ],
+     "events": 5662,
+     "matchedEvents": 5662,
+     "controls": 291667,
+     "scaled": 17.524102036550083,
+     "scaledCi95": [
+      15.3493419691608,
+      19.441468092085223
+     ]
+    },
+    "counting reveals": {
+     "contrast": 0.1893716393968513,
+     "ci95": [
+      0.16323598877591644,
+      0.21906731020407263
+     ],
+     "events": 5662,
+     "matchedEvents": 5662,
+     "controls": 23530,
+     "scaled": 20.848999152898617,
+     "scaledCi95": [
+      17.73144899136536,
+      24.49150693548201
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": 0.07938515106843706,
+     "ci95": [
+      0.04644034979051285,
+      0.1107280714530803
+     ],
+     "events": 5662,
+     "matchedEvents": 2565,
+     "controls": 22876,
+     "scaled": 8.262121449935611,
+     "scaledCi95": [
+      4.753559148737629,
+      11.70910965903158
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": 0.08035340150950704,
+     "ci95": [
+      0.045342584002816676,
+      0.11291583952847264
+     ],
+     "events": 5662,
+     "matchedEvents": 2557,
+     "controls": 22406,
+     "scaled": 8.366997061515779,
+     "scaledCi95": [
+      4.638627370993409,
+      11.953770816222885
+     ]
+    }
+   },
+   "2": {
+    "all other moves": {
+     "contrast": -0.03349077300694671,
+     "ci95": [
+      -0.05109849002726546,
+      -0.016917466803559277
+     ],
+     "events": 5662,
+     "matchedEvents": 5662,
+     "controls": 291665,
+     "scaled": -3.293616571848257,
+     "scaledCi95": [
+      -4.981491783090775,
+      -1.6775170025690844
+     ]
+    },
+    "counting reveals": {
+     "contrast": -0.046688772438553634,
+     "ci95": [
+      -0.0670107471417708,
+      -0.027202964520584995
+     ],
+     "events": 5662,
+     "matchedEvents": 5662,
+     "controls": 23527,
+     "scaled": -4.561561790298541,
+     "scaledCi95": [
+      -6.481484928462777,
+      -2.683629622614969
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": 0.026371587961395025,
+     "ci95": [
+      0.00021225205038931733,
+      0.05655087238049982
+     ],
+     "events": 5662,
+     "matchedEvents": 2567,
+     "controls": 22873,
+     "scaled": 2.672239528031306,
+     "scaledCi95": [
+      0.021227457744954492,
+      5.818044558922986
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": 0.02823323447218017,
+     "ci95": [
+      0.002147167929249206,
+      0.05805174829584402
+     ],
+     "events": 5662,
+     "matchedEvents": 2559,
+     "controls": 22403,
+     "scaled": 2.8635569719746456,
+     "scaledCi95": [
+      0.21494747450523377,
+      5.976983557431836
+     ]
+    }
+   },
+   "3-5": {
+    "all other moves": {
+     "contrast": 0.0034725527429225354,
+     "ci95": [
+      -0.00579320921073315,
+      0.012657681475721438
+     ],
+     "events": 5667,
+     "matchedEvents": 5667,
+     "controls": 291741,
+     "scaled": 0.3478589039295432,
+     "scaledCi95": [
+      -0.5776460931955496,
+      1.2738128993914355
+     ]
+    },
+    "counting reveals": {
+     "contrast": -0.015636823488542645,
+     "ci95": [
+      -0.025653078527574993,
+      -0.004765660953434472
+     ],
+     "events": 5667,
+     "matchedEvents": 5667,
+     "controls": 23547,
+     "scaled": -1.5515203108121267,
+     "scaledCi95": [
+      -2.5326833987737163,
+      -0.4754323209038569
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": -0.003736062321716311,
+     "ci95": [
+      -0.019772276005883136,
+      0.014121475489022454
+     ],
+     "events": 5667,
+     "matchedEvents": 2569,
+     "controls": 22893,
+     "scaled": -0.3729091924195571,
+     "scaledCi95": [
+      -1.9578086518723836,
+      1.4221654527179606
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": -0.0007482232964265186,
+     "ci95": [
+      -0.017106120561384275,
+      0.017247497080288866
+     ],
+     "events": 5667,
+     "matchedEvents": 2561,
+     "controls": 22423,
+     "scaled": -0.07479434471767687,
+     "scaledCi95": [
+      -1.6960641589148562,
+      1.7397093977834954
+     ]
+    }
+   }
+  },
+  "top1": {
+   "unit": "pct points",
+   "1": {
+    "all other moves": {
+     "contrast": -0.12539048936005595,
+     "ci95": [
+      -0.14636133107514188,
+      -0.10166076253278074
+     ],
+     "events": 3014,
+     "matchedEvents": 3014,
+     "controls": 276005,
+     "scaled": -12.539048936005596,
+     "scaledCi95": [
+      -14.636133107514187,
+      -10.166076253278074
+     ]
+    },
+    "counting reveals": {
+     "contrast": -0.10157967929623407,
+     "ci95": [
+      -0.1247778244075913,
+      -0.07274611730806461
+     ],
+     "events": 3014,
+     "matchedEvents": 3014,
+     "controls": 22396,
+     "scaled": -10.157967929623407,
+     "scaledCi95": [
+      -12.47778244075913,
+      -7.274611730806462
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": -0.19185288341421206,
+     "ci95": [
+      -0.2132999754645127,
+      -0.16437985263024812
+     ],
+     "events": 3014,
+     "matchedEvents": 1651,
+     "controls": 21655,
+     "scaled": -19.185288341421206,
+     "scaledCi95": [
+      -21.32999754645127,
+      -16.437985263024814
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": -0.19305697069509523,
+     "ci95": [
+      -0.21808903652756395,
+      -0.16747257002106022
+     ],
+     "events": 3014,
+     "matchedEvents": 1645,
+     "controls": 21161,
+     "scaled": -19.305697069509524,
+     "scaledCi95": [
+      -21.808903652756396,
+      -16.74725700210602
+     ]
+    }
+   },
+   "2": {
+    "all other moves": {
+     "contrast": -0.12001226813235531,
+     "ci95": [
+      -0.13875217292047926,
+      -0.09649815862623332
+     ],
+     "events": 3693,
+     "matchedEvents": 3693,
+     "controls": 273856,
+     "scaled": -12.001226813235531,
+     "scaledCi95": [
+      -13.875217292047925,
+      -9.649815862623331
+     ]
+    },
+    "counting reveals": {
+     "contrast": -0.12254763398499316,
+     "ci95": [
+      -0.14400860488433692,
+      -0.0961606857894148
+     ],
+     "events": 3693,
+     "matchedEvents": 3693,
+     "controls": 22249,
+     "scaled": -12.254763398499316,
+     "scaledCi95": [
+      -14.400860488433691,
+      -9.61606857894148
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": -0.10396051931109278,
+     "ci95": [
+      -0.13625852262145824,
+      -0.06389830862810054
+     ],
+     "events": 3693,
+     "matchedEvents": 1948,
+     "controls": 21537,
+     "scaled": -10.396051931109278,
+     "scaledCi95": [
+      -13.625852262145823,
+      -6.389830862810054
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": -0.10100342829716502,
+     "ci95": [
+      -0.13553791026110107,
+      -0.0556020647703318
+     ],
+     "events": 3693,
+     "matchedEvents": 1941,
+     "controls": 21060,
+     "scaled": -10.100342829716503,
+     "scaledCi95": [
+      -13.553791026110106,
+      -5.56020647703318
+     ]
+    }
+   },
+   "3-5": {
+    "all other moves": {
+     "contrast": -0.055543173892378624,
+     "ci95": [
+      -0.06816461248751392,
+      -0.042516018177637
+     ],
+     "events": 5580,
+     "matchedEvents": 5580,
+     "controls": 290897,
+     "scaled": -5.554317389237863,
+     "scaledCi95": [
+      -6.816461248751391,
+      -4.251601817763699
+     ]
+    },
+    "counting reveals": {
+     "contrast": -0.05341370893698236,
+     "ci95": [
+      -0.06740553445935969,
+      -0.03967129159977104
+     ],
+     "events": 5580,
+     "matchedEvents": 5580,
+     "controls": 23500,
+     "scaled": -5.341370893698236,
+     "scaledCi95": [
+      -6.740553445935969,
+      -3.9671291599771044
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": -0.09264169535778478,
+     "ci95": [
+      -0.11430148859445996,
+      -0.07238873507245369
+     ],
+     "events": 5580,
+     "matchedEvents": 2508,
+     "controls": 22834,
+     "scaled": -9.264169535778478,
+     "scaledCi95": [
+      -11.430148859445996,
+      -7.238873507245369
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": -0.08837003556953396,
+     "ci95": [
+      -0.11027916549372056,
+      -0.06722924544296134
+     ],
+     "events": 5580,
+     "matchedEvents": 2500,
+     "controls": 22371,
+     "scaled": -8.837003556953396,
+     "scaledCi95": [
+      -11.027916549372057,
+      -6.722924544296134
+     ]
+    }
+   }
+  },
+  "surprise": {
+   "unit": "nats",
+   "1": {
+    "all other moves": {
+     "contrast": 0.3651777549609621,
+     "ci95": [
+      0.2969307457297294,
+      0.42253094314893896
+     ],
+     "events": 2580,
+     "matchedEvents": 2580,
+     "controls": 275001,
+     "scaled": 0.3651777549609621,
+     "scaledCi95": [
+      0.2969307457297294,
+      0.42253094314893896
+     ]
+    },
+    "counting reveals": {
+     "contrast": 0.23388126709408802,
+     "ci95": [
+      0.1383210532852908,
+      0.29855024275246206
+     ],
+     "events": 2580,
+     "matchedEvents": 2580,
+     "controls": 22383,
+     "scaled": 0.23388126709408802,
+     "scaledCi95": [
+      0.1383210532852908,
+      0.29855024275246206
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": 0.6131512531623263,
+     "ci95": [
+      0.5174279099454893,
+      0.6958774531143828
+     ],
+     "events": 2580,
+     "matchedEvents": 1221,
+     "controls": 21554,
+     "scaled": 0.6131512531623263,
+     "scaledCi95": [
+      0.5174279099454893,
+      0.6958774531143828
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": 0.6153618595405319,
+     "ci95": [
+      0.5189589229946765,
+      0.6969796831774394
+     ],
+     "events": 2580,
+     "matchedEvents": 1217,
+     "controls": 21097,
+     "scaled": 0.6153618595405319,
+     "scaledCi95": [
+      0.5189589229946765,
+      0.6969796831774394
+     ]
+    }
+   },
+   "2": {
+    "all other moves": {
+     "contrast": 0.22349867306646204,
+     "ci95": [
+      0.16610561193469486,
+      0.2728128918217886
+     ],
+     "events": 3501,
+     "matchedEvents": 3501,
+     "controls": 272525,
+     "scaled": 0.22349867306646204,
+     "scaledCi95": [
+      0.16610561193469486,
+      0.2728128918217886
+     ]
+    },
+    "counting reveals": {
+     "contrast": 0.2385519828976493,
+     "ci95": [
+      0.17546426507750162,
+      0.29438344414884615
+     ],
+     "events": 3501,
+     "matchedEvents": 3501,
+     "controls": 22215,
+     "scaled": 0.2385519828976493,
+     "scaledCi95": [
+      0.17546426507750162,
+      0.29438344414884615
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": 0.340679512166055,
+     "ci95": [
+      0.25073950952425916,
+      0.41330662254605105
+     ],
+     "events": 3501,
+     "matchedEvents": 1764,
+     "controls": 21457,
+     "scaled": 0.340679512166055,
+     "scaledCi95": [
+      0.25073950952425916,
+      0.41330662254605105
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": 0.3423644765497897,
+     "ci95": [
+      0.25305873015121916,
+      0.42025500909742075
+     ],
+     "events": 3501,
+     "matchedEvents": 1758,
+     "controls": 20984,
+     "scaled": 0.3423644765497897,
+     "scaledCi95": [
+      0.25305873015121916,
+      0.42025500909742075
+     ]
+    }
+   },
+   "3-5": {
+    "all other moves": {
+     "contrast": 0.1669003898323989,
+     "ci95": [
+      0.13811289712116126,
+      0.19537424863326944
+     ],
+     "events": 5458,
+     "matchedEvents": 5458,
+     "controls": 290196,
+     "scaled": 0.1669003898323989,
+     "scaledCi95": [
+      0.13811289712116126,
+      0.19537424863326944
+     ]
+    },
+    "counting reveals": {
+     "contrast": 0.1448234013710458,
+     "ci95": [
+      0.11447794292773511,
+      0.17815006467895306
+     ],
+     "events": 5458,
+     "matchedEvents": 5458,
+     "controls": 23487,
+     "scaled": 0.1448234013710458,
+     "scaledCi95": [
+      0.11447794292773511,
+      0.17815006467895306
+     ]
+    },
+    "counting reveals, same squares opened": {
+     "contrast": 0.26502462103592006,
+     "ci95": [
+      0.22228486753976215,
+      0.3131448650998346
+     ],
+     "events": 5458,
+     "matchedEvents": 2406,
+     "controls": 22820,
+     "scaled": 0.26502462103592006,
+     "scaledCi95": [
+      0.22228486753976215,
+      0.3131448650998346
+     ]
+    },
+    "counting reveals, same squares opened and game third": {
+     "contrast": 0.2516374447311574,
+     "ci95": [
+      0.2098312689711093,
+      0.3025011461954474
+     ],
+     "events": 5458,
+     "matchedEvents": 2398,
+     "controls": 22340,
+     "scaled": 0.2516374447311574,
+     "scaledCi95": [
+      0.2098312689711093,
+      0.3025011461954474
+     ]
+    }
+   }
+  }
+ },
+ "exploratoryByGuessKind": {
+  "move_tempo": {
+   "unit": "% slower",
+   "1": {
+    "reveal guesses vs counting reveals": {
+     "contrast": 0.07911196736331873,
+     "ci95": [
+      0.04351833908283557,
+      0.1112438516645925
+     ],
+     "events": 2568,
+     "matchedEvents": 2568,
+     "controls": 23530,
+     "scaled": 8.232550041871246,
+     "scaledCi95": [
+      4.447914892601879,
+      11.766741868738361
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": 0.25441238997494925,
+     "ci95": [
+      0.2291144477577838,
+      0.2774317799324843
+     ],
+     "events": 3094,
+     "matchedEvents": 3094,
+     "controls": 291667,
+     "scaled": 28.97035554327603,
+     "scaledCi95": [
+      25.74859472218001,
+      31.973608358795257
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": 0.2757455996053872,
+     "ci95": [
+      0.24912464857059247,
+      0.30131381127963075
+     ],
+     "events": 3094,
+     "matchedEvents": 3094,
+     "controls": 114155,
+     "scaled": 31.751264565230652,
+     "scaledCi95": [
+      28.29019349962385,
+      35.163343280936466
+     ]
+    }
+   },
+   "2": {
+    "reveal guesses vs counting reveals": {
+     "contrast": 0.022594591213132606,
+     "ci95": [
+      -0.00499078993356579,
+      0.0517927620056859
+     ],
+     "events": 2570,
+     "matchedEvents": 2570,
+     "controls": 23527,
+     "scaled": 2.2851782379558427,
+     "scaledCi95": [
+      -0.49783566340801944,
+      5.31574656556375
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": -0.09060688570092294,
+     "ci95": [
+      -0.10975135684928643,
+      -0.0734558312529957
+     ],
+     "events": 3092,
+     "matchedEvents": 3092,
+     "controls": 291665,
+     "scaled": -8.662329822566917,
+     "scaledCi95": [
+      -10.394309398749623,
+      -7.08228145227956
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": -0.04204744796386309,
+     "ci95": [
+      -0.06211262564697533,
+      -0.024461753039436058
+     ],
+     "events": 3092,
+     "matchedEvents": 3092,
+     "controls": 114152,
+     "scaled": -4.117571476687432,
+     "scaledCi95": [
+      -6.022296216635137,
+      -2.416498907214404
+     ]
+    }
+   },
+   "3-5": {
+    "reveal guesses vs counting reveals": {
+     "contrast": -0.004710789887693401,
+     "ci95": [
+      -0.019952668597197132,
+      0.012729044930316891
+     ],
+     "events": 2572,
+     "matchedEvents": 2572,
+     "controls": 23547,
+     "scaled": -0.46997115197917605,
+     "scaledCi95": [
+      -1.9754931417043542,
+      1.28104040642687
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": -0.005006199023060497,
+     "ci95": [
+      -0.016353476035105403,
+      0.004512888594909028
+     ],
+     "events": 3095,
+     "matchedEvents": 3095,
+     "controls": 291741,
+     "scaled": -0.49936888935036006,
+     "scaledCi95": [
+      -1.6220483894045068,
+      0.4523087012313409
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": -0.007174561935296337,
+     "ci95": [
+      -0.018561985663795223,
+      0.0027374088800069703
+     ],
+     "events": 3095,
+     "matchedEvents": 3095,
+     "controls": 114176,
+     "scaled": -0.7148886206544747,
+     "scaledCi95": [
+      -1.8390772993551519,
+      0.27411590047894396
+     ]
+    }
+   }
+  },
+  "top1": {
+   "unit": "pct points",
+   "1": {
+    "reveal guesses vs counting reveals": {
+     "contrast": -0.1934541402160499,
+     "ci95": [
+      -0.21616353277524106,
+      -0.16924514954874934
+     ],
+     "events": 1653,
+     "matchedEvents": 1653,
+     "controls": 22396,
+     "scaled": -19.345414021604988,
+     "scaledCi95": [
+      -21.616353277524105,
+      -16.924514954874933
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": -0.01362179836528362,
+     "ci95": [
+      -0.047727347236264456,
+      0.02748145766667343
+     ],
+     "events": 1361,
+     "matchedEvents": 1361,
+     "controls": 276005,
+     "scaled": -1.362179836528362,
+     "scaledCi95": [
+      -4.772734723626446,
+      2.748145766667343
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": -0.024065259666538018,
+     "ci95": [
+      -0.06111779443429367,
+      0.015113054121627586
+     ],
+     "events": 1361,
+     "matchedEvents": 1361,
+     "controls": 107553,
+     "scaled": -2.4065259666538017,
+     "scaledCi95": [
+      -6.111779443429366,
+      1.5113054121627585
+     ]
+    }
+   },
+   "2": {
+    "reveal guesses vs counting reveals": {
+     "contrast": -0.10188749247562102,
+     "ci95": [
+      -0.13442451628855398,
+      -0.06003007088328419
+     ],
+     "events": 1950,
+     "matchedEvents": 1950,
+     "controls": 22249,
+     "scaled": -10.188749247562102,
+     "scaledCi95": [
+      -13.442451628855398,
+      -6.003007088328419
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": -0.14354231160460693,
+     "ci95": [
+      -0.17185844147997245,
+      -0.11000345619370831
+     ],
+     "events": 1743,
+     "matchedEvents": 1743,
+     "controls": 273856,
+     "scaled": -14.354231160460692,
+     "scaledCi95": [
+      -17.185844147997244,
+      -11.000345619370831
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": -0.13540973076982496,
+     "ci95": [
+      -0.1659167145619454,
+      -0.09890586807379549
+     ],
+     "events": 1743,
+     "matchedEvents": 1743,
+     "controls": 107251,
+     "scaled": -13.540973076982496,
+     "scaledCi95": [
+      -16.59167145619454,
+      -9.890586807379549
+     ]
+    }
+   },
+   "3-5": {
+    "reveal guesses vs counting reveals": {
+     "contrast": -0.09195309886216851,
+     "ci95": [
+      -0.11574278606848866,
+      -0.07229139738178798
+     ],
+     "events": 2511,
+     "matchedEvents": 2511,
+     "controls": 23500,
+     "scaled": -9.195309886216851,
+     "scaledCi95": [
+      -11.574278606848866,
+      -7.229139738178798
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": -0.023718178438468,
+     "ci95": [
+      -0.04146772715719654,
+      -0.005526206324145751
+     ],
+     "events": 3069,
+     "matchedEvents": 3069,
+     "controls": 290897,
+     "scaled": -2.3718178438468,
+     "scaledCi95": [
+      -4.146772715719655,
+      -0.552620632414575
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": -0.029783576172900898,
+     "ci95": [
+      -0.04938032150771545,
+      -0.009594859638423452
+     ],
+     "events": 3069,
+     "matchedEvents": 3069,
+     "controls": 113914,
+     "scaled": -2.9783576172900896,
+     "scaledCi95": [
+      -4.938032150771545,
+      -0.9594859638423452
+     ]
+    }
+   }
+  },
+  "surprise": {
+   "unit": "nats",
+   "1": {
+    "reveal guesses vs counting reveals": {
+     "contrast": 0.6073910366334794,
+     "ci95": [
+      0.5204442741443044,
+      0.6886772697275138
+     ],
+     "events": 1222,
+     "matchedEvents": 1222,
+     "controls": 22383,
+     "scaled": 0.6073910366334794,
+     "scaledCi95": [
+      0.5204442741443044,
+      0.6886772697275138
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": 0.030876917092448476,
+     "ci95": [
+      -0.06579833924633634,
+      0.1080827892378707
+     ],
+     "events": 1358,
+     "matchedEvents": 1358,
+     "controls": 275001,
+     "scaled": 0.030876917092448476,
+     "scaledCi95": [
+      -0.06579833924633634,
+      0.1080827892378707
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": 0.12561080788587572,
+     "ci95": [
+      0.03328559909359932,
+      0.20823075999097965
+     ],
+     "events": 1358,
+     "matchedEvents": 1358,
+     "controls": 107299,
+     "scaled": 0.12561080788587572,
+     "scaledCi95": [
+      0.03328559909359932,
+      0.20823075999097965
+     ]
+    }
+   },
+   "2": {
+    "reveal guesses vs counting reveals": {
+     "contrast": 0.3364299809638818,
+     "ci95": [
+      0.2527131810452823,
+      0.41841488737273
+     ],
+     "events": 1766,
+     "matchedEvents": 1766,
+     "controls": 22215,
+     "scaled": 0.3364299809638818,
+     "scaledCi95": [
+      0.2527131810452823,
+      0.41841488737273
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": 0.12621583784740179,
+     "ci95": [
+      0.05229441735955331,
+      0.1855465203632657
+     ],
+     "events": 1735,
+     "matchedEvents": 1735,
+     "controls": 272525,
+     "scaled": 0.12621583784740179,
+     "scaledCi95": [
+      0.05229441735955331,
+      0.1855465203632657
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": 0.1210423464789013,
+     "ci95": [
+      0.04682244594600773,
+      0.1824843769189211
+     ],
+     "events": 1735,
+     "matchedEvents": 1735,
+     "controls": 106869,
+     "scaled": 0.1210423464789013,
+     "scaledCi95": [
+      0.04682244594600773,
+      0.1824843769189211
+     ]
+    }
+   },
+   "3-5": {
+    "reveal guesses vs counting reveals": {
+     "contrast": 0.2593068527793986,
+     "ci95": [
+      0.21545675178178722,
+      0.3086713597312974
+     ],
+     "events": 2408,
+     "matchedEvents": 2408,
+     "controls": 23487,
+     "scaled": 0.2593068527793986,
+     "scaledCi95": [
+      0.21545675178178722,
+      0.3086713597312974
+     ]
+    },
+    "flag guesses vs all other moves": {
+     "contrast": 0.07672343197246517,
+     "ci95": [
+      0.032658579572378804,
+      0.116688550767726
+     ],
+     "events": 3050,
+     "matchedEvents": 3050,
+     "controls": 290196,
+     "scaled": 0.07672343197246517,
+     "scaledCi95": [
+      0.032658579572378804,
+      0.116688550767726
+     ]
+    },
+    "flag guesses vs other flags": {
+     "contrast": 0.09576821205566016,
+     "ci95": [
+      0.055538424921574556,
+      0.1336802053762558
+     ],
+     "events": 3050,
+     "matchedEvents": 3050,
+     "controls": 113700,
+     "scaled": 0.09576821205566016,
+     "scaledCi95": [
+      0.055538424921574556,
+      0.1336802053762558
+     ]
+    }
+   }
+  }
+ }
+}

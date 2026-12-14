@@ -187,8 +187,14 @@ It reads the git-ignored data folder of
    - **Primary test:** offset 1 against the primary control; the slowdown
      holds if the move-tempo interval lies above 0, the top-1 drop if the
      top-1 interval lies below 0.
+   - **Added after the primary result was read (exploratory):** over half
+     the survived guesses are flags, which open nothing and so have no
+     counting reveal to match. `by_guess_kind` compares reveal guesses with
+     counting reveals, and flag guesses with all other moves and with
+     flags that are not guesses (by board size).
    `test_matched_events.py` checks the opened count, agreement with step 3
    on one game, and the strata on hand-built moves.
+   Results: [reference/matched-events-2026-12-13.md](../../reference/matched-events-2026-12-13.md).
 
 ## Run
 

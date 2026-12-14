@@ -414,6 +414,7 @@ def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
         "survived_guess": unproven_guess,
         # For matched_events.py.
         "opened": own_opened(rows.game, rows.prev_opened),
+        "kind": rows.kind,
         "counting_reveal": ((rows.kind == ev.KINDS.index("reveal")) & (rows.tier == ev.TIERS.index("counting"))).astype(np.float64),
         "progress": 1 - rows.rem_safe / dr.SAFE_SQUARES[rows.key],
     }

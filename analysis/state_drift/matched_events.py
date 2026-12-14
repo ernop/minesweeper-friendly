@@ -67,7 +67,7 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
     board size, play day, guess and counting-reveal flags, opened count, game
     third, and the change per outcome and offset label."""
     max_off = max(o for _, offs in ist.EVENT_OFFSETS for o in offs)
-    cols: dict[str, list] = {c: [] for c in ("size", "day", "guess", "counting", "opened", "third")}
+    cols: dict[str, list] = {c: [] for c in ("size", "day", "guess", "counting", "kind", "opened", "third")}
     changes: dict[str, list] = {f"{o} {label}": [] for o, _ in OUTCOMES for label, _ in ist.EVENT_OFFSETS}
     for size, key in enumerate(ist.KEYS):
         m = moves[key]
@@ -85,6 +85,7 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
             cols["day"].append(np.full(n, day_of[(key, g)], dtype=object))
             cols["guess"].append(m["survived_guess"][t] == 1.0)
             cols["counting"].append(m["counting_reveal"][t] == 1.0)
+            cols["kind"].append(m["kind"][t])
             cols["opened"].append(m["opened"][t])
             cols["third"].append(np.minimum((m["progress"][t] * 3).astype(int), 2))
             for o, _ in OUTCOMES:
@@ -131,24 +132,50 @@ def stratified_contrast(d: np.ndarray, event: np.ndarray, control: np.ndarray, s
             "controls": int(c_n.sum(0)[both].sum())}
 
 
-def compare(table: dict[str, np.ndarray], rng: np.random.Generator) -> dict:
-    size = table["size"].astype(np.int64)
-    opened = table["opened"].astype(np.int64)
-    width = int(opened.max()) + 1
-    strata = {CONTROLS[0]: size, CONTROLS[1]: size, CONTROLS[2]: size * width + opened,
-              CONTROLS[3]: (size * width + opened) * 3 + table["third"]}
-    control = {CONTROLS[0]: ~table["guess"], CONTROLS[1]: table["counting"] & ~table["guess"],
-               CONTROLS[2]: table["counting"] & ~table["guess"], CONTROLS[3]: table["counting"] & ~table["guess"]}
+Spec = tuple[str, np.ndarray, np.ndarray, np.ndarray]  # (name, events, controls, strata)
+
+
+def contrasts(table: dict[str, np.ndarray], specs: list[Spec], rng: np.random.Generator) -> dict:
+    """Every spec's stratified_contrast per outcome and offset label, raw and scaled."""
     out: dict = {}
     for o, unit in OUTCOMES:
         out[o] = {"unit": unit}
         for label, _ in ist.EVENT_OFFSETS:
             out[o][label] = {}
-            for name in CONTROLS:
-                r = stratified_contrast(table[f"{o} {label}"], table["guess"], control[name], strata[name], table["day"], rng)
+            for name, events, control, stratum in specs:
+                r = stratified_contrast(table[f"{o} {label}"], events, control, stratum, table["day"], rng)
                 out[o][label][name] = r | {"scaled": float(scaled(unit, r["contrast"])),
                                            "scaledCi95": [float(scaled(unit, v)) for v in r["ci95"]]}
     return out
+
+
+def compare(table: dict[str, np.ndarray], rng: np.random.Generator) -> dict:
+    size = table["size"].astype(np.int64)
+    opened = table["opened"].astype(np.int64)
+    width = int(opened.max()) + 1
+    guess, counting = table["guess"], table["counting"] & ~table["guess"]
+    return contrasts(table, [(CONTROLS[0], guess, ~guess, size), (CONTROLS[1], guess, counting, size),
+                             (CONTROLS[2], guess, counting, size * width + opened),
+                             (CONTROLS[3], guess, counting, (size * width + opened) * 3 + table["third"])], rng)
+
+
+def by_guess_kind(table: dict[str, np.ndarray], rng: np.random.Generator) -> dict:
+    """Added after the primary result was read, so exploratory: over half the
+    guesses are flags, which open nothing and so have no counting reveal to
+    match; this splits the guesses by kind against like moves."""
+    size = table["size"].astype(np.int64)
+    guess, kind = table["guess"], table["kind"]
+    reveal_guess = guess & (kind == ev_kind("reveal"))
+    flag_guess = guess & (kind == ev_kind("flag"))
+    return contrasts(table, [
+        ("reveal guesses vs counting reveals", reveal_guess, table["counting"] & ~guess, size),
+        ("flag guesses vs all other moves", flag_guess, ~guess, size),
+        ("flag guesses vs other flags", flag_guess, (kind == ev_kind("flag")) & ~guess, size),
+    ], rng)
+
+
+def ev_kind(name: str) -> int:
+    return ist.ev.KINDS.index(name)
 
 
 def main() -> None:
@@ -159,24 +186,41 @@ def main() -> None:
     _, moves, outcome_of, day_of, _ = ist.build_game_table(args.data_dir)
     table = change_table(moves, outcome_of, day_of)
     del moves
-    guess_opened = table["opened"][table["guess"]]
+    guess, kind = table["guess"], table["kind"]
+    if not np.isin(kind[guess], [ev_kind("reveal"), ev_kind("flag")]).all():
+        raise ValueError("a survived guess is neither a reveal nor a flag")
+    if (table["opened"][guess & (kind == ev_kind("reveal"))] < 1).any():
+        raise ValueError("a reveal guess opened no square")
+    guess_opened = table["opened"][guess]
     report = {"definitions": {"offsets": {label: list(offs) for label, offs in ist.EVENT_OFFSETS},
                               "lossTailExclude": ist.LOSS_TAIL_EXCLUDE, "bootstrap": BOOTSTRAP, "seed": SEED,
                               "primary": PRIMARY},
-              "scoredMoves": int(len(table["guess"])), "guesses": int(table["guess"].sum()),
-              "countingReveals": int((table["counting"] & ~table["guess"]).sum()),
+              "scoredMoves": int(len(guess)), "guesses": int(guess.sum()),
+              "playDays": int(len(np.unique(table["day"]))),
+              "guessesByKind": {k: int((guess & (kind == ev_kind(k))).sum()) for k in ("reveal", "flag")},
+              "guessesBySize": {key: {k: int((guess & (kind == ev_kind(k)) & (table["size"] == i)).sum()) for k in ("reveal", "flag")}
+                                for i, key in enumerate(ist.KEYS)},
+              "revealGuessesOpeningOne": int((table["opened"][guess & (kind == ev_kind("reveal"))] == 1).sum()),
+              "countingRevealsOpeningOne": int((table["opened"][table["counting"] & ~guess] == 1).sum()),
+              "countingReveals": int((table["counting"] & ~guess).sum()),
+              "otherFlags": int(((kind == ev_kind("flag")) & ~guess).sum()),
               "guessOpenedQuantiles": {q: float(np.quantile(guess_opened, float(q))) for q in ("0.25", "0.5", "0.75", "0.9")},
+              "revealGuessOpenedQuantiles": {q: float(np.quantile(table["opened"][guess & (kind == ev_kind("reveal"))], float(q)))
+                                             for q in ("0.25", "0.5", "0.75", "0.9")},
               "guessesOpeningNothing": int((guess_opened == 0).sum()),
-              "contrasts": compare(table, np.random.default_rng(SEED))}
+              "contrasts": compare(table, np.random.default_rng(SEED)),
+              "exploratoryByGuessKind": by_guess_kind(table, np.random.default_rng(SEED + 1))}
     args.out_json.write_text(json.dumps(report, indent=1) + "\n")
-    print(f"{report['scoredMoves']} scored moves, {report['guesses']} survived guesses "
-          f"({report['guessesOpeningNothing']} opened nothing), {report['countingReveals']} counting reveals")
-    for o, unit in OUTCOMES:
-        for label, _ in ist.EVENT_OFFSETS:
-            for name in CONTROLS:
-                r = report["contrasts"][o][label][name]
-                print(f"{o:10s} {label:3s} vs {name:52s} {r['scaled']:+7.2f} {unit} "
-                      f"[{r['scaledCi95'][0]:+.2f}, {r['scaledCi95'][1]:+.2f}]  matched {r['matchedEvents']}/{r['events']}")
+    print(f"{report['scoredMoves']} scored moves, {report['guesses']} survived guesses {report['guessesByKind']} "
+          f"({report['guessesOpeningNothing']} opened nothing), {report['countingReveals']} counting reveals, "
+          f"{report['otherFlags']} other flags")
+    for section in ("contrasts", "exploratoryByGuessKind"):
+        print(section)
+        for o, unit in OUTCOMES:
+            for label, _ in ist.EVENT_OFFSETS:
+                for name, r in report[section][o][label].items():
+                    print(f"{o:10s} {label:3s} {name:55s} {r['scaled']:+7.2f} {unit} "
+                          f"[{r['scaledCi95'][0]:+.2f}, {r['scaledCi95'][1]:+.2f}]  matched {r['matchedEvents']}/{r['events']}")
 
 
 if __name__ == "__main__":

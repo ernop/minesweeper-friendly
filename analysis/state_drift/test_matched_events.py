@@ -34,7 +34,8 @@ def synthetic_moves(rng: np.random.Generator) -> tuple[dict, dict, dict, dict]:
             outcome_of[(key, g)] = outcome
             day_of[(key, g)] = DAY
         guess = (rng.random(n) < 0.2).astype(np.float64)
-        moves[key] = {"game": game, "has_day": np.ones(n, dtype=bool), "survived_guess": guess,
+        kind = np.where(guess == 1, rng.integers(0, 2, n), 0)
+        moves[key] = {"game": game, "has_day": np.ones(n, dtype=bool), "survived_guess": guess, "kind": kind,
                       "counting_reveal": (1 - guess) * (rng.random(n) < 0.6),
                       "opened": rng.integers(1, 4, n).astype(np.float64), "progress": np.linspace(0, 0.99, n),
                       "move_tempo": rng.normal(size=n), "top1": (rng.random(n) < 0.5).astype(np.float64),
@@ -85,7 +86,7 @@ def test_compare_controls() -> None:
     n = 4
     table = {"size": np.zeros(n, dtype=int), "day": np.full(n, DAY, dtype=object),
              "guess": np.array([True, False, False, False]), "counting": np.array([False, True, True, False]),
-             "opened": np.array([1.0, 1, 9, 1]), "third": np.zeros(n, dtype=int)}
+             "kind": np.zeros(n, dtype=int), "opened": np.array([1.0, 1, 9, 1]), "third": np.zeros(n, dtype=int)}
     for o, _ in me.OUTCOMES:
         for label, _ in ist.EVENT_OFFSETS:
             table[f"{o} {label}"] = np.array([5.0, 1, 100, 50])
@@ -96,11 +97,32 @@ def test_compare_controls() -> None:
         assert math.isclose(got[name]["scaled"], 100 * value), (name, got[name])
 
 
+def test_by_guess_kind() -> None:
+    # A reveal guess (change 5), a flag guess (7), a counting reveal (1), a
+    # flag that is not a guess (3), and a chord (20).
+    reveal, flag, chord = (ist.ev.KINDS.index(k) for k in ("reveal", "flag", "chord"))
+    n = 5
+    table = {"size": np.zeros(n, dtype=int), "day": np.full(n, DAY, dtype=object),
+             "guess": np.array([True, True, False, False, False]), "counting": np.array([False, False, True, False, False]),
+             "kind": np.array([reveal, flag, reveal, flag, chord]), "opened": np.array([2.0, 0, 2, 0, 6]),
+             "third": np.zeros(n, dtype=int)}
+    for o, _ in me.OUTCOMES:
+        for label, _ in ist.EVENT_OFFSETS:
+            table[f"{o} {label}"] = np.array([5.0, 7, 1, 3, 20])
+    got = me.by_guess_kind(table, np.random.default_rng(0))["surprise"]["3-5"]
+    want = {"reveal guesses vs counting reveals": 4.0, "flag guesses vs all other moves": 7 - 8.0,
+            "flag guesses vs other flags": 4.0}
+    assert set(got) == set(want), got
+    for name, value in want.items():
+        assert math.isclose(got[name]["contrast"], value), (name, got[name])
+
+
 def main() -> None:
     test_own_opened()
     test_change_table_matches_internal_state()
     test_stratified_contrast()
     test_compare_controls()
+    test_by_guess_kind()
     print("test_matched_events: ok")
 
 
