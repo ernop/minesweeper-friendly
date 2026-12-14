@@ -35,7 +35,7 @@ its two sides. Script: `analysis/state_drift/guess_levels.py` (method in
 
 | Top-1 contrast | Points | 95% interval |
 | --- | --- | --- |
-| Move before | +22.9 | 19.0 to 30.3 |
+| Move before | +22.9 | 19.0 to 30.2 |
 | Move after | +7.3 | 3.7 to 13.4 |
 | Change (after - before) | -15.6 | -21.1 to -11.9 |
 
@@ -49,7 +49,8 @@ its two sides. Script: `analysis/state_drift/guess_levels.py` (method in
 So the before-to-after top-1 fall the guess studies measured comes from the
 move before the guess, not from a less predictable move after it.
 
-Secondary (same matched moves):
+Secondary (the same matching rules; each outcome has its own matched
+cohort: 968 guesses for surprise, 1,900 for move tempo):
 
 - **Surprise:** before `-0.67 [-0.77, -0.61]` nats, after
   `-0.13 [-0.29, 0.03]`; change `+0.54`.
