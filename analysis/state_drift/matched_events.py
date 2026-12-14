@@ -66,10 +66,14 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
                  day_of: dict[tuple[str, int], str]) -> dict[str, np.ndarray]:
     """One row per move that internal_state's after-event contrast scores:
     board size, play day, guess and counting-reveal flags, opened count, game
-    third, and the change per outcome and offset label."""
+    third, the change per outcome and offset label, and per outcome the
+    values at the moves just before and after (``{o} before1``, ``{o}
+    after1``), nan unless both are finite, so their difference is the
+    offset-1 change on the same moves."""
     max_off = max(o for _, offs in ist.EVENT_OFFSETS for o in offs)
     cols: dict[str, list] = {c: [] for c in ("size", "day", "guess", "counting", "kind", "opened", "next_cands", "next_new_cands", "third")}
     changes: dict[str, list] = {f"{o} {label}": [] for o, _ in OUTCOMES for label, _ in ist.EVENT_OFFSETS}
+    changes |= {f"{o} {side}1": [] for o, _ in OUTCOMES for side in ("before", "after")}
     for size, key in enumerate(ist.KEYS):
         m = moves[key]
         bounds = np.flatnonzero(np.r_[True, m["game"][1:] != m["game"][:-1], True])
@@ -94,6 +98,10 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
             for o, _ in OUTCOMES:
                 for label, offs in ist.EVENT_OFFSETS:
                     changes[f"{o} {label}"].append(ist.mirrored_changes(m[o][lo:end], offs, max_off)[max_off:end - lo - max_off])
+                before, after = m[o][t - 1], m[o][t + 1]
+                both = np.isfinite(before) & np.isfinite(after)
+                changes[f"{o} before1"].append(np.where(both, before, np.nan))
+                changes[f"{o} after1"].append(np.where(both, after, np.nan))
     out = {c: np.concatenate(v) for c, v in cols.items()}
     out |= {c: np.concatenate(v) for c, v in changes.items()}
     if any(np.isnan(out[c]).any() for c in ("opened", "next_cands", "next_new_cands")):

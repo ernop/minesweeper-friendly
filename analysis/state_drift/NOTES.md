@@ -230,6 +230,19 @@ It reads the git-ignored data folder of
    `test_new_candidates.py` checks the new-candidate count, the strata, and
    the common cohort.
    Results: [reference/new-candidates-2026-12-13.md](../../reference/new-candidates-2026-12-13.md).
+8. **The move before and the move after a guess** (`guess_levels.py`):
+   step 7's offset-1 change is the value at the move after minus at the
+   move before (`change_table`'s `before1` and `after1`, both finite), so
+   on the same matched moves and weights its contrast splits exactly into
+   an after contrast minus a before contrast; the script checks the
+   identity.
+   - **Fixed before it was run:** step 7's events, controls, and primary
+     strata; the same play-day draws for the change and both levels.
+   - **Primary tests (top-1):** the move before a reveal guess is predicted
+     more often than before a matched counting reveal if the before
+     interval lies above 0; the move after less often if the after
+     interval lies below 0. Move tempo and surprise are secondary.
+   `test_guess_levels.py` checks the level columns and the split.
 
 ## Run
 
@@ -248,6 +261,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_proven_moves.py
 .venv/bin/python ../state_drift/new_candidates.py data data/new-candidates.json   # ~4 min, 11 GB
 .venv/bin/python ../state_drift/test_new_candidates.py
+.venv/bin/python ../state_drift/guess_levels.py data data/guess-levels.json   # ~4 min, 11 GB
+.venv/bin/python ../state_drift/test_guess_levels.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of
