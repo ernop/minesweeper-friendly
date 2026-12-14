@@ -55,6 +55,9 @@ const PATTERN_FINDS_LATEST_GAMES = 1000;
 const PATTERN_FINDS_MIN_COMPARE = 20;
 const PATTERN_FINDS_BOOTSTRAP = 1000;
 const PATTERN_FINDS_SEED = 'f1d5c0de20261214a11ce5ba5e1ba11e';
+// The patterns the problems page's missed-pattern drill practises: the two
+// shapes behind most missed patterns (reference/pattern-knowledge-2026-12-12.md).
+const PATTERN_FINDS_DRILL_FAMILIES = Object.freeze(['1-1', '1-2']);
 
 // When the press that decided a move went down: the matching left press for an
 // open or a chord, the right press itself for a flag (build-steps.js pressOf).
@@ -70,7 +73,8 @@ function patternFindsPressTimes(trace) {
 }
 
 // Each move of a replayed game as patterns.py reads its steps row: the move,
-// its press-to-press gap, and its candidates with their technique classes.
+// its press-to-press gap, its candidates with their technique classes, and the
+// board the player saw before it (view: opened squares and flags).
 // Classes are needed only where an episode can read them (no counting reveal
 // on offer), so other positions skip the classifier.
 function patternFindsRows(trace, board, deps) {
@@ -95,7 +99,7 @@ function patternFindsRows(trace, board, deps) {
       const candTech = countingReveal ? null : b.cands.map((c) => (c[3] > COUNTING
         ? mindMapClassifyStep({ kind: c[1] === KIND.flag ? 'flag' : 'reveal', index: c[0] }, b.lightView, board, b.proof).techId
         : null));
-      return { gapMs, countingReveal, candTech };
+      return { gapMs, countingReveal, candTech, view: b.lightView };
     },
   };
   return NextMove.gameRows(trace, board, deps, hooks);
@@ -134,7 +138,8 @@ function patternFindsDecision(row, board, endedAt) {
 }
 
 // The stuck episodes of one game's rows (patterns.py episodes, without the
-// guess-placement fields the page does not show). A stuck position offers no
+// guess-placement fields the page does not show); startRow and endRow index
+// the rows of the first stuck position and the deciding move. A stuck position offers no
 // counting reveal and no ready chord, but a pattern proves a safe square; the
 // episode runs through moves that open nothing while that holds. lost: the
 // game was lost, so a guess on its last move lost it.
@@ -172,6 +177,8 @@ function patternFindsEpisodes(rows, board, endedAt, lost) {
     }
     const [outcome, tech] = decided;
     episodes.push({
+      startRow: start,
+      endRow: r,
       families: [...families].sort(),
       result: outcome === null ? PATTERN_FINDS_LEFT : outcome,
       family: tech === null ? null : PATTERN_FINDS_FAMILY_OF[tech],
@@ -186,6 +193,48 @@ function patternFindsGameEpisodes(trace, board, deps, lost) {
   const result = patternFindsRows(trace, board, deps);
   if (result.status !== 'replayed') return { status: result.status, episodes: [] };
   return { status: 'replayed', episodes: patternFindsEpisodes(result.rows, board, trace.endedAt, lost) };
+}
+
+// The missed-pattern drill's positions in one replayed game: each episode
+// where a 1-1 or a 1-2 was the only pattern on offer and the player opened a
+// square nothing proved, or a mine. Each holds the board as it stood when the
+// pattern became the only way forward (mines, opened squares, the player's
+// flags), the squares the pattern proves safe and mined, start (the square of
+// the move just before, where the player's cursor was), and the move made
+// instead. mine: the game's mine layout (training-core.js trainingMineLayout).
+function patternFindsMissedPositions(rows, episodes, mine, board, endedAt) {
+  const KIND = NextMove.KIND;
+  const COUNTING = NextMove.LEVEL.counting;
+  const squares = (flags) => {
+    const out = [];
+    for (let i = 0; i < flags.length; i++) if (flags[i]) out.push(i);
+    return out;
+  };
+  const proven = (cands, kind) => cands.filter((c) => c[1] === kind && c[3] > COUNTING).map((c) => c[0]).sort((a, b) => a - b);
+  const positions = [];
+  for (const episode of episodes) {
+    if (episode.families.length !== 1 || !PATTERN_FINDS_DRILL_FAMILIES.includes(episode.families[0])) continue;
+    if (episode.result !== PATTERN_FINDS_GUESSED && episode.result !== PATTERN_FINDS_OPENED_MINE) continue;
+    const at = rows[episode.startRow];
+    const move = rows[episode.endRow];
+    positions.push({
+      id: endedAt + '-' + at.k,
+      endedAt,
+      k: at.k,
+      family: episode.families[0],
+      width: board.width,
+      height: board.height,
+      mines: squares(mine),
+      opened: squares(at.view.revealed),
+      flags: squares(at.view.flagged),
+      safe: proven(at.cands, KIND.reveal),
+      patternMines: proven(at.cands, KIND.flag),
+      start: at.prevIndex,
+      missed: { square: move.index, kind: move.kind === KIND.chord ? 'chord' : 'reveal', result: episode.result,
+        timeMs: episode.timeMs, lost: episode.lost },
+    });
+  }
+  return positions;
 }
 
 function patternFindsMedian(values) {
@@ -313,12 +362,14 @@ const PatternFinds = {
   FAMILY_OF: PATTERN_FINDS_FAMILY_OF,
   FAMILIES: PATTERN_FINDS_FAMILIES,
   LATEST_GAMES: PATTERN_FINDS_LATEST_GAMES,
+  DRILL_FAMILIES: PATTERN_FINDS_DRILL_FAMILIES,
   MIN_COMPARE: PATTERN_FINDS_MIN_COMPARE,
   pressTimes: patternFindsPressTimes,
   rows: patternFindsRows,
   decision: patternFindsDecision,
   episodes: patternFindsEpisodes,
   gameEpisodes: patternFindsGameEpisodes,
+  missedPositions: patternFindsMissedPositions,
   median: patternFindsMedian,
   quantile: patternFindsQuantile,
   stats: patternFindsStats,

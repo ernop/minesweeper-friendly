@@ -142,7 +142,8 @@ are 5 traces (measured in headless Firefox on the full history with a save
 every 50 ms: median wait 45 ms, 90th percentile 208 ms; the page's other
 workers alone give one 3.7 s wait at page start). A connection closes and
 the worker stops with an error when a game tab upgrades the database
-(`versionchange`), so the upgrade never waits for the replay. The child workers exist for load time: in headless
+(`versionchange`), so the upgrade waits at most for the batch being
+replayed when it arrives. The child workers exist for load time: in headless
 Firefox on the full 2026-12-12 history (6,788 traced games, 32-thread PC),
 one thread took 89 s (27 s of it reading and unpacking traces, which runs
 on the reading worker's own thread, so prefetching the next batch saved
@@ -159,6 +160,16 @@ Lost games use the record's outcome, as `patterns.py` used the history's.
 `patternFindsRateDraws` keeps bootstrap draws in draw order, because a
 change subtracts the latest and earlier windows' draws pairwise; the
 intervals sort copies.
+
+The same worker serves the problems page's missed-pattern drill (job
+`missed`, [problems.md](problems.md)): the parent keeps the judged records
+whose trace exists (`getAllKeys` on the trace store, read with the records),
+takes the latest `PatternFinds.LATEST_GAMES`, and the children return
+`PatternFinds.missedPositions` per game (the episode's `startRow` row's
+`view` and candidates, its `endRow` move, and the mine layout from
+`trainingMineLayout`). On the full 2026-12-12 history in headless Firefox:
+95 positions (88 with a 1-1, 7 with a 1-2) from the latest 1,000 traced
+games in 3.0 s, every one valid.
 
 `node analysis/mentation_eval/pattern-finds-check.js DATA_DIR SNAPSHOT_JSON`
 runs `PatternFinds` on an extract (`extract_idb.py`) and requires

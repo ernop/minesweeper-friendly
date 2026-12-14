@@ -32,6 +32,16 @@ Practices replacing the common wasted `chord-short-of-flags → flag → chord` 
 - **Run:** `10` least-practiced positions per drill. Resting cursor on the start ring shows the board on the next frame (time zero) with a focus box around the number; opening its safe squares via any method finishes (`10 s` timeout; mine ends the position).
 - **Result:** reports completion time, clicks, whether a both-button chord (`1.5` click, `gesture: true`) was used, and the original player's time.
 
+## Missed-pattern drill (`missed-pattern-v1`, `#problems-missed`)
+
+Practises finding the pattern in the player's own positions where it was the only way forward and they guessed instead. It follows from the Training page's **Patterns you find** section ([training.md](training.md)), which links here.
+
+- **Positions:** from the player's latest `1,000` traced Standard games (all three sizes, read from the game's database, never written), every position where no number could be counted out, no chord was ready, a 1-1 or a 1-2 was the only pattern proving a square safe, and the player then opened a square nothing proved, or a mine (the Training page's definition of a miss). The board is shown as it stood at the move after which the pattern was the only way forward: the opened squares and the player's own flags.
+- **Run:** `10` positions per drill, the least practised first (random among ties), each at its own board size and the saved square size. The start ring sits on the square of the player's previous move in that game, where their cursor was; resting on it shows the board in the next frame (time zero). Nothing marks where the pattern is: finding it on the whole board is the drill.
+- **Deciding click:** the first click that opens anything decides. **Solved** when every square it opens directly is one the pattern proves safe (an open, or a chord after the player's own flags); **opened a square nothing proved** for any other safe square; **opened a mine**. Flags decide nothing. Also ends on `20 s` (`timeout`), `Esc` (`abandoned`), or tab hide/blur (`interrupted`).
+- **Result:** the pattern, the time from time zero to the deciding press, the answer key (the squares the pattern proves safe and mined, dashed; the player's move in the game, solid red), and what happened in the game (date, press-to-press time, whether the square was a mine and lost the game).
+- **Home card:** how many positions the latest games hold (with a 1-1, with a 1-2) and since when, a progress line while the games are read, and over finished attempts: positions tried, found share, and the median time to find with its number of finds. With no game saved on the site it says where positions come from.
+
 ## Cluttered sub-board & mentation skill drills (`#mentation-drills`)
 
 Six 8-round iterated, monitored, scored drills built on real `30x16` board clutter from the pro-game bank (`SKILL_DRILL_SPECS` in `problems-core.js`), each linked directly from its corresponding bottleneck on `training.html` (`problems.html?drill=<id>#mentation-drills`) and persisting progress in `minesweeper-problems` IndexedDB `preferences['skillDrills']`:
@@ -53,6 +63,6 @@ Measures hand speed and click accuracy without deduction.
 
 ## Storage, backup, and archive
 
-- **Separate database (`minesweeper-problems`):** stores `attempts`, `drillAttempts`, and `pointingRuns` (each keyed by `startedAt`), independent of the game page's database version. Loading validates every record and fails visibly if malformed. Attempts keep matching their problem id across bank rebuilds.
+- **Separate database (`minesweeper-problems`):** stores `attempts`, `drillAttempts` (last-flag and missed-pattern attempts, told apart by protocol), and `pointingRuns` (each keyed by `startedAt`), independent of the game page's database version. Loading validates every record and fails visibly if malformed. Attempts keep matching their problem id across bank rebuilds; a missed-pattern attempt carries its whole position, so it stays readable after the game leaves the latest `1,000` or the game history changes.
 - **Backup & archive:** exports/imports `{ format: "minesweeper-problems-attempts", formatVersion: 3, exportedAt, attempts, pointingRuns, drillAttempts }` merged by `startedAt`. Every stored item automatically syncs to the user's [archive folder](storage-and-history.md#archive-folder) on the next sync from the game, settings, or self-check page.
-- **Unbuilt upgrades:** tracked in [BACKLOG.md](../../BACKLOG.md#training-coaching-and-mind-map) (off-answer exact judgment, adaptive scheduling, mine-answer/edge classes, own-game drills, and direct archive sync from `problems.html`).
+- **Unbuilt upgrades:** tracked in [BACKLOG.md](../../BACKLOG.md#training-coaching-and-mind-map) (off-answer exact judgment, adaptive scheduling, mine-answer/edge classes, more own-game drills, and direct archive sync from `problems.html`).

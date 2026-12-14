@@ -8,6 +8,15 @@
 
 const PROBLEM_DB_VERSION = 3;
 const PROBLEM_BANK_URL = 'problems-bank.json?v=20260927-bank-3498';
+// The game's database, read here and never created or upgraded: its stores
+// are named as in storage.js (tests/problems-game-db-test.js keeps them equal).
+const GAME_DB_NAME = 'minesweeper-friendly';
+const GAME_RECORD_STORE = 'records';
+const GAME_TRACE_STORE = 'traces';
+// Replays the player's games for the missed-pattern drill's positions.
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-missed-pattern';
+// The start ring's dot in a missed-pattern position: the middle of the square.
+const MISSED_RING_AT = Object.freeze([0.5, 0.5]);
 const HISTORY_ROWS = 30;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 // Vertical distance between ladder labels, px.
@@ -16,6 +25,7 @@ const OUTCOME_TEXT = {
   solved: 'Solved',
   mine: 'Opened a mine',
   timeout: 'Out of time',
+  guessed: 'Opened a square nothing proved',
   abandoned: 'Stopped',
   interrupted: 'Interrupted (tab or window changed)',
 };
@@ -42,6 +52,11 @@ let boardGrid = null;
 let pointingRuns = [];
 let drillAttempts = [];
 let skillDrillStats = {};
+// The missed-pattern drill's positions. status: loading (progress null until
+// the first batch), none (no game database on this site), ready, error.
+let missed = { status: 'loading', progress: null };
+// The board on screen: { width, height }.
+let boardShape = null;
 // The pointing test on screen. phase: ready (waiting for the start square's
 // press), showing (a target is drawn), between (pressed; next target not yet
 // drawn), done.
@@ -105,7 +120,7 @@ async function loadBank() {
 function readGameCellSize() {
   return new Promise((resolve) => {
     let existed = true;
-    const req = indexedDB.open('minesweeper-friendly');
+    const req = indexedDB.open(GAME_DB_NAME);
     req.onupgradeneeded = (event) => {
       if (event.oldVersion === 0) {
         existed = false;
@@ -183,6 +198,118 @@ async function startProblemsPage() {
   }
   byId('problems-status').hidden = true;
   renderHome();
+  // The home cards were hidden when the browser looked for a linked one
+  // (training.html links to drills by #id).
+  const linked = location.hash === '' ? null : document.getElementById(location.hash.slice(1));
+  if (linked !== null) linked.scrollIntoView();
+  loadMissedPositions();
+}
+
+//-------MISSED-PATTERN POSITIONS (from the player's own games)-------
+
+// The game database as pattern-worker.js opens it, at its current version, or
+// null when this site has none (opening never creates it).
+function readGameDatabase() {
+  return new Promise((resolve, reject) => {
+    let existed = true;
+    const request = indexedDB.open(GAME_DB_NAME);
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion === 0) {
+        existed = false;
+        event.target.transaction.abort();
+      }
+    };
+    request.onerror = () => {
+      if (existed) reject(new Error('the game database failed to open: ' + request.error));
+      else resolve(null);
+    };
+    request.onsuccess = () => {
+      const gameDb = request.result;
+      const database = { name: GAME_DB_NAME, version: gameDb.version, recordStore: GAME_RECORD_STORE, traceStore: GAME_TRACE_STORE };
+      gameDb.close();
+      resolve(database);
+    };
+  });
+}
+
+// Shown on the drill's card with a reload, then thrown for the error bar.
+function missedFailed(message) {
+  missed = { status: 'error', message };
+  renderMissedHome();
+  throw new Error(message);
+}
+
+async function loadMissedPositions() {
+  let database;
+  try {
+    database = await readGameDatabase();
+  } catch (error) {
+    missedFailed('Your games could not be read: ' + error.message);
+  }
+  if (database === null) {
+    missed = { status: 'none' };
+    renderMissedHome();
+    return;
+  }
+  const worker = new Worker(PATTERN_WORKER_URL);
+  worker.onmessage = ({ data }) => {
+    if (data.progress !== undefined) {
+      missed = { status: 'loading', progress: data.progress };
+      renderMissedHome();
+      return;
+    }
+    worker.terminate();
+    if (data.error !== undefined) missedFailed('Your missed patterns could not be read: ' + data.error);
+    for (const position of data.missed.positions) {
+      const problem = missedPatternPositionProblem(position);
+      if (problem !== null) missedFailed('Position ' + position.id + ' ' + problem);
+    }
+    missed = { status: 'ready', ...data.missed };
+    renderMissedHome();
+  };
+  worker.onerror = (event) => {
+    event.preventDefault();
+    missedFailed('Your missed patterns could not be read: ' + event.message);
+  };
+  worker.postMessage({ database, job: 'missed' });
+}
+
+function renderMissedHome() {
+  const start = byId('missed-start');
+  const status = byId('missed-status');
+  start.hidden = true;
+  status.classList.remove('problems-error');
+  if (missed.status === 'loading') {
+    status.replaceChildren(missed.progress === null ? 'Reading your latest games\u2026'
+      : 'Reading your latest traced games: ' + missed.progress.done.toLocaleString() + ' of '
+        + missed.progress.total.toLocaleString() + '\u2026');
+  } else if (missed.status === 'none') {
+    status.replaceChildren('No games saved on this site yet: the positions come from your own Standard games.');
+  } else if (missed.status === 'error') {
+    status.classList.add('problems-error');
+    const reload = document.createElement('button');
+    reload.type = 'button';
+    reload.textContent = 'Reload the page';
+    reload.addEventListener('click', () => location.reload());
+    status.replaceChildren(missed.message + ' ', reload);
+  } else {
+    const count = (family) => missed.positions.filter((position) => position.family === family).length;
+    const skipped = Object.entries(missed.notReplayed).map(([why, n]) => n.toLocaleString() + ' could not be replayed (' + why + ')');
+    const source = 'your latest ' + missed.games.toLocaleString() + ' traced Standard games'
+      + (missed.from === null ? '' : ' (since ' + new Date(missed.from).toLocaleDateString() + ')')
+      + (skipped.length === 0 ? '' : '; ' + skipped.join(', '));
+    status.replaceChildren(missed.positions.length === 0
+      ? 'No missed 1-1 or 1-2 in ' + source + '.'
+      : missed.positions.length.toLocaleString() + ' positions from ' + source + ': ' + count('1-1').toLocaleString()
+        + ' with a 1-1, ' + count('1-2').toLocaleString() + ' with a 1-2.');
+    start.hidden = missed.positions.length === 0;
+  }
+  const profile = missedPatternProfile(drillAttempts);
+  byId('missed-stats').textContent = profile.tried === 0 ? 'Not tried yet.'
+    : profile.tried.toLocaleString() + ' positions tried, ' + profile.found.toLocaleString() + ' found ('
+      + Math.round(100 * profile.found / profile.tried) + '%)'
+      + (profile.findMs === null ? '.' : '; median time to find ' + seconds(profile.findMs) + ', from ' + profile.found.toLocaleString()
+        + (profile.found === 1 ? ' find.' : ' finds.'));
 }
 
 //-------HOME: start, profile, history, backup-------
@@ -199,12 +326,13 @@ function renderHome() {
   renderCellSizes();
   renderProfile();
   renderDrillHome();
+  renderMissedHome();
   renderSkillDrillsHome();
   renderPointingHome();
   renderHistory();
 }
 
-const HOME_SECTIONS = ['problems-start', 'problems-profile', 'problems-drill', 'mentation-drills', 'problems-pointing', 'problems-history', 'problems-backup'];
+const HOME_SECTIONS = ['problems-start', 'problems-profile', 'problems-drill', 'problems-missed', 'mentation-drills', 'problems-pointing', 'problems-history', 'problems-backup'];
 
 function hideHome() {
   for (const id of [...HOME_SECTIONS, 'problems-summary']) byId(id).hidden = true;
@@ -523,6 +651,15 @@ function beginDrill() {
   showProblem();
 }
 
+function beginMissedDrill() {
+  run = { mode: 'missed-pattern', problems: pickMissedPatternSet(missed.positions, drillAttempts, cryptoRandom), index: 0,
+    setStartedAt: Date.now(), results: [] };
+  hideHome();
+  byId('problems-play').hidden = false;
+  document.body.classList.add('problems-running');
+  showProblem();
+}
+
 function beginSkillDrill(drillId) {
   const spec = SKILL_DRILL_BY_ID.get(drillId);
   if (!spec) return;
@@ -541,14 +678,15 @@ function beginSkillDrill(drillId) {
   showProblem();
 }
 
-function buildBoard() {
+function buildBoard(width, height) {
   const boardElement = byId('board');
   boardElement.style.setProperty('--cell-size', cellPx + 'px');
-  boardElement.style.setProperty('--board-width', String(bank.width));
-  if (squareElements.length !== bank.width * bank.height) {
+  boardElement.style.setProperty('--board-width', String(width));
+  if (boardShape === null || boardShape.width !== width || boardShape.height !== height) {
+    boardShape = { width, height };
     boardElement.replaceChildren();
     squareElements = [];
-    for (let i = 0; i < bank.width * bank.height; i++) {
+    for (let i = 0; i < width * height; i++) {
       const square = document.createElement('div');
       boardElement.append(square);
       squareElements.push(square);
@@ -586,16 +724,18 @@ function setInstruction(text) {
 
 function showProblem() {
   const problem = run.problems[run.index];
+  const ownPosition = run.mode === 'missed-pattern';
   live = {
     mode: run.mode,
     problem,
-    board: problemBoard(bank, problem),
+    board: ownPosition ? missedPatternBoard(problem) : problemBoard(bank, problem),
     phase: 'waiting',
     previewT: null,
     startT: null,
     actions: [],
     samples: { t: [], x: [], y: [] },
     leftDown: false,
+    leftDownT: null,
     chordGesture: false,
     bailedWithSpace: false,
     previewTimer: null,
@@ -603,17 +743,27 @@ function showProblem() {
   };
   byId('problems-result').hidden = true;
   byId('problems-bail-box').hidden = true;
+  byId('problems-key-missed-wrap').hidden = !ownPosition;
   const titlePrefix = run.mode === 'drill'
     ? 'Last-flag drill '
-    : run.mode === 'skill-drill'
-      ? run.spec.title + ' \u2014 Round '
-      : 'Problem ';
+    : ownPosition
+      ? 'Missed pattern '
+      : run.mode === 'skill-drill'
+        ? run.spec.title + ' \u2014 Round '
+        : 'Problem ';
   byId('problems-play-count').textContent = titlePrefix + (run.index + 1) + ' of ' + run.problems.length;
-  setInstruction('Rest the cursor on the ringed square.');
-  buildBoard();
+  setInstruction(ownPosition ? 'Rest the cursor on the ringed square, where your cursor was in that game.'
+    : 'Rest the cursor on the ringed square.');
+  if (ownPosition) buildBoard(problem.width, problem.height);
+  else buildBoard(bank.width, bank.height);
   paintBoard(false);
   measureGrid();
   placeRing(problem);
+  // The drill is finding the pattern on the whole board: nothing marks where.
+  if (ownPosition) {
+    byId('problems-focus-box').hidden = true;
+    return;
+  }
   // A drill's box surrounds the number whose last flag is missing.
   const boxProblem = (run.mode === 'drill' || problem.isLastFlagStyle)
     ? { ...problem, start: problem.number }
@@ -636,8 +786,8 @@ function measureGrid() {
   boardGrid = {
     left: first.left + window.scrollX,
     top: first.top + window.scrollY,
-    cellW: (last.right - first.left) / bank.width,
-    cellH: (last.bottom - first.top) / bank.height,
+    cellW: (last.right - first.left) / boardShape.width,
+    cellH: (last.bottom - first.top) / boardShape.height,
   };
 }
 
@@ -653,7 +803,7 @@ function squareInArea(cell) {
 }
 
 function placeRing(problem) {
-  placeRingOver(problem.start, problem.startAt);
+  placeRingOver(problem.start, live.mode === 'missed-pattern' ? MISSED_RING_AT : problem.startAt);
 }
 
 // The ring around a square; its dot at `at` (fractions of the square).
@@ -712,8 +862,8 @@ function gridPosition(event) {
 function squareAt(position) {
   const col = Math.floor(position.x);
   const row = Math.floor(position.y);
-  if (col < 0 || row < 0 || col >= bank.width || row >= bank.height) return null;
-  return row * bank.width + col;
+  if (col < 0 || row < 0 || col >= boardShape.width || row >= boardShape.height) return null;
+  return row * boardShape.width + col;
 }
 
 function onPointerMove(event) {
@@ -726,7 +876,7 @@ function onPointerMove(event) {
   const square = squareAt(position);
   if (live.phase === 'waiting') {
     if (square !== live.problem.start) return;
-    if (live.mode === 'drill' || (live.mode === 'skill-drill' && live.problem.isLastFlagStyle)) {
+    if (live.mode === 'drill' || live.mode === 'missed-pattern' || (live.mode === 'skill-drill' && live.problem.isLastFlagStyle)) {
       startDrillPosition(event.timeStamp, position);
     } else {
       beginPreview(event.timeStamp, position);
@@ -750,6 +900,11 @@ function startDrillPosition(t, position) {
     byId('problems-start-ring').hidden = true;
     live.startT = frameT;
     live.phase = 'running';
+    if (live.mode === 'missed-pattern') {
+      setInstruction('No number can be counted out here. Find the pattern and open a square it proves safe.');
+      live.timeoutTimer = setTimeout(() => finishCurrent('timeout', performance.now()), MISSED_PATTERN_TIMEOUT_MS);
+      return;
+    }
     setInstruction(live.mode === 'skill-drill'
       ? run.spec.instruction
       : 'Open the boxed number\'s squares: flag its missing mine and chord in one motion.');
@@ -759,6 +914,7 @@ function startDrillPosition(t, position) {
 
 function finishCurrent(outcome, t) {
   if (live.mode === 'drill') finishDrillAttempt(outcome, t);
+  else if (live.mode === 'missed-pattern') finishMissedPatternAttempt(outcome, t);
   else if (live.mode === 'skill-drill') finishSkillDrillAttempt(outcome, t);
   else finishAttempt(outcome, t);
 }
@@ -803,6 +959,10 @@ function openStartSquare() {
 
 // gesture: the chord came from both buttons (the second half of a 1.5 click).
 function act(kind, cell, t, gesture) {
+  if (live.mode === 'missed-pattern') {
+    actOnMissedPattern(kind, cell, t, gesture);
+    return;
+  }
   const effect = applyProblemAction(live.board, kind, cell);
   live.actions.push({ t: t - live.startT, kind, cell, ...(gesture ? { gesture: true } : {}) });
   for (const opened of effect.opened) paintSquare(opened, true);
@@ -842,6 +1002,7 @@ function onBoardMouseDown(event) {
   }
   if (event.button !== 0) return;
   live.leftDown = true;
+  live.leftDownT = event.timeStamp;
   live.chordGesture = (event.buttons & 2) !== 0;
 }
 
@@ -989,6 +1150,16 @@ function renderSummary() {
       cellText(tr, seconds(summary.doneMs), 'problems-number');
       cellText(tr, String(summary.clicks), 'problems-number');
       cellText(tr, summary.usedGesture ? 'yes' : 'no', 'problems-text');
+    });
+  } else if (run.mode === 'missed-pattern') {
+    const body = headerRow(byId('problems-summary-table'), ['#', 'Pattern', 'Result', 'Time to the click'], [1, 2]);
+    run.results.forEach((attempt, i) => {
+      const summary = replayMissedPatternAttempt(attempt);
+      const tr = body.insertRow();
+      cellText(tr, String(i + 1));
+      cellText(tr, summary.family, 'problems-text');
+      cellText(tr, OUTCOME_TEXT[attempt.outcome], 'problems-text');
+      cellText(tr, seconds(summary.decideMs), 'problems-number');
     });
   } else if (run.mode === 'skill-drill') {
     const body = headerRow(byId('problems-summary-table'),
@@ -1212,6 +1383,83 @@ function renderDrillHome() {
     + Math.round(100 * gestureShare) + '% of solved positions.';
 }
 
+//-------MISSED-PATTERN DRILL-------
+
+// The first click that opens anything decides, judged on the board before it.
+// An open or a chord keeps its left press time: time to find counts to the
+// press, as the Training page's press-to-press times do.
+function actOnMissedPattern(kind, cell, t, gesture) {
+  const verdict = judgeMissedPatternAction(live.board, live.problem, kind, cell);
+  const effect = applyProblemAction(live.board, kind, cell);
+  live.actions.push({ t: t - live.startT, kind, cell,
+    ...(kind === 'reveal' || kind === 'chord' ? { pressT: live.leftDownT - live.startT } : {}),
+    ...(gesture ? { gesture: true } : {}) });
+  for (const opened of effect.opened) paintSquare(opened, true);
+  if (effect.flagChanged) paintSquare(cell, true);
+  if (verdict !== null) finishCurrent(verdict, t);
+}
+
+function finishMissedPatternAttempt(outcome, endT) {
+  clearTimeout(live.timeoutTimer);
+  live.phase = 'done';
+  const attempt = {
+    startedAt: Math.round(performance.timeOrigin + live.startT),
+    protocol: MISSED_PATTERN_PROTOCOL,
+    position: live.problem,
+    setStartedAt: run.setStartedAt,
+    cellPx,
+    timeOriginMs: performance.timeOrigin,
+    startT: live.startT,
+    endT,
+    outcome,
+    actions: live.actions,
+    samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
+  };
+  if (!validDrillAttempt(attempt)) showFailure('missed-pattern attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
+  const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
+  tx.objectStore(DRILL_STORE).add(attempt);
+  tx.onerror = () => showFailure('missed-pattern attempt not saved: ' + tx.error);
+  tx.oncomplete = () => {
+    drillAttempts.push(attempt);
+    run.results.push(attempt);
+    reportPlayStatistics('missed-pattern-drill', outcome, attempt.startT, endT);
+    if (outcome === 'abandoned') renderSummary();
+    else renderMissedPatternResult(attempt);
+  };
+}
+
+function renderMissedPatternResult(attempt) {
+  const summary = replayMissedPatternAttempt(attempt);
+  const position = attempt.position;
+  paintBoard(true);
+  for (const cell of position.safe) squareElements[cell].classList.add('problems-answer-safe');
+  for (const cell of position.patternMines) squareElements[cell].classList.add('problems-answer-mine');
+  squareElements[position.missed.square].classList.add('problems-original-miss');
+  setInstruction(OUTCOME_TEXT[attempt.outcome]);
+  byId('problems-result-values').replaceChildren(
+    valueBlock(position.family, 'pattern'),
+    valueBlock(seconds(summary.decideMs), attempt.outcome === 'solved' ? 'to find it' : 'to the click'),
+  );
+  // lost: the move was the game's last, so what it opened held a mine.
+  const missedMove = position.missed;
+  const what = missedMove.kind === 'chord'
+    ? ': it opened squares nothing proved safe' + (missedMove.lost ? ', one of them a mine.' : '.')
+    : missedMove.result === 'openedMine' ? ': the numbers prove it is a mine.'
+      : ': nothing proved it safe' + (missedMove.lost ? ', and it was a mine.' : '.');
+  const original = document.createElement('p');
+  original.textContent = 'In that game (' + new Date(position.endedAt).toLocaleDateString() + ') you '
+    + (missedMove.kind === 'chord' ? 'chorded the number' : 'opened the square') + ' outlined in solid red'
+    + (missedMove.timeMs === null ? '' : ', ' + seconds(missedMove.timeMs) + ' after your previous press')
+    + what + ' The ' + position.family + ' proved the squares outlined in green safe.';
+  byId('problems-result-ladder').replaceChildren(original);
+  byId('problems-answer-key').hidden = false;
+  byId('problems-stop').hidden = false;
+  const last = run.index === run.problems.length - 1;
+  byId('problems-next').textContent = last ? 'Finish the drill (Enter)' : 'Next position (Enter)';
+  byId('problems-result').hidden = false;
+  byId('problems-next').focus();
+}
+
 //-------POINTING TEST-------
 
 const POINTING_BUCKETS = ['2-4', '4-8', '8+'];
@@ -1222,7 +1470,7 @@ function beginPointing() {
   byId('problems-result').hidden = true;
   document.body.classList.add('problems-running');
   live = null;
-  buildBoard();
+  buildBoard(bank.width, bank.height);
   for (const square of squareElements) {
     square.className = 'cell hidden';
     square.innerHTML = '';
@@ -1465,6 +1713,7 @@ document.addEventListener('keydown', (event) => {
 byId('problems-start-set').addEventListener('click', beginSet);
 byId('pointing-start').addEventListener('click', beginPointing);
 byId('drill-start').addEventListener('click', beginDrill);
+byId('missed-start').addEventListener('click', beginMissedDrill);
 byId('problems-next').addEventListener('click', nextProblem);
 byId('problems-stop').addEventListener('click', stopSet);
 byId('problems-summary-done').addEventListener('click', renderHome);

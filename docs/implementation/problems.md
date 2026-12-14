@@ -26,6 +26,9 @@ Spec: [docs/product/problems.md](../product/problems.md).
   - `readProblemBank` validates the bank and decodes each problem's hex square
     maps (`problemBits`, four squares per hex digit, most significant first)
     and adjacency once; `problemBoard` gives the board before the start square;
+  - `problemActionTargets(board, kind, cell)`: the squares an open or a chord
+    opens directly (shared by `applyProblemAction` and the missed-pattern
+    judge);
   - `applyProblemAction(board, kind, cell)` returns `{ opened, mineHit,
     flagChanged }` with the game's rules (chain opening from zeros, chords only
     with exactly the number's flags); `problemSolved`; `answersProblem`;
@@ -42,8 +45,22 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `LAST_FLAG_SET_SIZE`; `readProblemBank` decodes and validates
     `bank.lastFlag` into the problem shape (`freshSafe` = the number's safe
     squares, `freshMines` = its missing mine, `mineCell`, `number`) with
-    `bank.lastFlagById`; `summarizeDrillAttempt`, `validDrillAttempt`,
-    `pickDrillSet`;
+    `bank.lastFlagById`; `summarizeDrillAttempt`, `validDrillAttempt`
+    (dispatches on protocol to `validLastFlagAttempt` or
+    `validMissedPatternAttempt`), `pickDrillSet` (both drills pick through
+    `leastTriedFirst`);
+  - missed-pattern drill: `MISSED_PATTERN_PROTOCOL`,
+    `MISSED_PATTERN_TIMEOUT_MS`, `MISSED_PATTERN_SET_SIZE`,
+    `MISSED_PATTERN_FAMILIES`, `MISSED_PATTERN_OUTCOMES` (adds `guessed`),
+    `MISSED_PATTERN_BOARDS`; `missedPatternPositionProblem` (what is wrong
+    with a position as `pattern-worker.js` builds it, or null: Standard size,
+    id `endedAt-k`, the board's mine count, sorted square lists, safe squares
+    covered and mine-free, proven mines mined, the game's move),
+    `missedPatternBoard`, `judgeMissedPatternAction` (`solved`, `mine`,
+    `guessed`, or null for a click that opens nothing),
+    `replayMissedPatternAttempt` (null unless the outcome is the first
+    decision and made by the last click), `validMissedPatternAttempt`,
+    `pickMissedPatternSet`, `missedPatternProfile`;
   - pointing test: `POINTING_PROTOCOL`, `POINTING_START`, `POINTING_MOVES`,
     `pointingTargets(width, height)`, `movementSplitAt(samples, startT,
     clickT, square)` (the same split from any start time),
@@ -87,7 +104,8 @@ Spec: [docs/product/problems.md](../product/problems.md).
     and window `blur` interrupt a running attempt and restart a preview;
   - `reportPlayStatistics` sends one play-statistics event on each saved
     attempt or run, from `finishAttempt`, `finishDrillAttempt`, and
-    `finishPointing` ([hosting](hosting.md#play-statistics-2026-10-11));
+    `finishPointing`, and `finishMissedPatternAttempt` (mode
+    `missed-pattern-drill`) ([hosting](hosting.md#play-statistics-2026-10-11));
   - `renderLadder` draws a ladder from `ladderLayout` (band with ticks, dots,
     SVG leaders, labels); `levelEntries` supplies the levels with enough
     corpus moves and names the rest;
@@ -97,6 +115,29 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `finishAttempt`), `renderDrillResult`, `renderDrillHome`; `act` records
     `gesture: true` on both-button chords; database version 3 adds the
     `drillAttempts` store;
+  - the missed-pattern drill (`run.mode` / `live.mode` `missed-pattern`):
+    `loadMissedPositions` (after the home renders) opens the game database
+    with `readGameDatabase` (current version, never created: an aborted
+    first upgrade means no database), starts `pattern-worker.js` with job
+    `missed`, and keeps `missed` (`loading` with progress, `none`, `ready`
+    with `positions`, `games`, `from`, `notReplayed`, or `error` via
+    `missedFailed`, which renders a reload and throws for the error bar);
+    every position is checked with `missedPatternPositionProblem`.
+    `GAME_DB_NAME`, `GAME_RECORD_STORE`, `GAME_TRACE_STORE` repeat
+    `storage.js`'s names (`tests/problems-game-db-test.js`).
+    `beginMissedDrill`, `showProblem` (`missedPatternBoard`, a board of the
+    position's size via `buildBoard(width, height)`, ring at
+    `MISSED_RING_AT`, no focus box), `startDrillPosition` (time zero,
+    `MISSED_PATTERN_TIMEOUT_MS`), `actOnMissedPattern` (judges with
+    `judgeMissedPatternAction` before applying; opens and chords keep
+    `pressT`, the left press, from `live.leftDownT`),
+    `finishMissedPatternAttempt` (into `drillAttempts`),
+    `renderMissedPatternResult`, `renderMissedHome`; `renderSummary` has a
+    `missed-pattern` table. After the first home render the page scrolls to
+    the card named by `location.hash` (Training-page links);
+  - `boardShape` (set by `buildBoard`) sizes `measureGrid` and `squareAt`;
+    the bank's problems, both bank drills, and the pointing test build the
+    bank's `30x16`;
   - database version 2 adds the `pointingRuns` store; `beginPointing`,
     `showNextTarget` (draws a target in the next frame and stamps `shownT`),
     `onPointingMove`, `onPointingPress`, `finishPointing`,
@@ -144,6 +185,20 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   board, answer crediting, the movement split, attempt summaries, profile
   grouping across banks, set picking, the ladder layout, class names,
   validation, backup files, and loud bank failures.
+- `node tests/problems-core-test.js` also builds a missed-pattern position
+  from `tests/pattern-finds-fixture.js` through `pattern-finds.js` and checks
+  the deciding-click judge, attempt replay and validation (outcome equals the
+  first decision, made by the last click; opens need `pressT`), dispatch
+  with last-flag attempts, set picking, and the home profile.
+- `node tests/problems-game-db-test.js`: the page's game-database names equal
+  `storage.js`'s.
+- `node tests/missed-pattern-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
+  on `http://127.0.0.1:8099/`: no game database (and none created), then the
+  two fixture Beginner games seeded through `storage.js`: two positions, the
+  game's board size, no focus box, a flag deciding nothing, a find, a guess,
+  saved records with positions and press times, the answer key and game
+  text, the summary, the home figures, and a `#problems-missed` link
+  scrolling to the card.
 - `node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
   on `http://127.0.0.1:8099/`: the ring, the preview and its cancel, the timed
   opening, solving, a mine, the 1.5 click, an interruption, Esc, saved records,

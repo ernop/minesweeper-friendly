@@ -181,6 +181,7 @@ function fixture() {
       ['1-1', '3', '33% (0\u201350%)', '2', '2', '450 ms of 1', '33% of 3', 'needs 20 earlier and 20 latest'],
     ], 'one find and two misses, both misses ending their games');
     assert.equal(await page.locator('#training-patterns tbody tr:nth-child(2) .training-mini-board').count(), 1, '1-1 shows its diagram');
+    assert.equal(await page.locator('#training-patterns a.training-drill-link').getAttribute('href'), 'problems.html#problems-missed');
     assert.match(await page.locator('#training-patterns').innerText(),
       /From 8 traced Standard games on all three sizes; the latest 8 since 2026-09-21\. Not counted: 3 without a saved trace\./);
 

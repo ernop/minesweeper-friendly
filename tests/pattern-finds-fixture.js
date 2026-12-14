@@ -32,4 +32,4 @@ const foundGame = (endedAt) => patternFindsGame(endedAt, [[FIRST, 1000], [57, 14
 // Missed: a guess on a mine while the 1-1 is the only way forward.
 const missedGame = (endedAt) => patternFindsGame(endedAt, [[FIRST, 1000], [66, 1800]], 'loss', 66);
 
-module.exports = { foundGame, missedGame };
+module.exports = { foundGame, missedGame, MINES, FIRST };

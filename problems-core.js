@@ -150,6 +150,20 @@ function openFrom(board, start) {
   return opened;
 }
 
+// The covered squares an open or a chord opens directly (a chain opening from
+// a zero comes on top), with the game's rules: a chord only with exactly the
+// number's flags.
+function problemActionTargets(board, kind, cell) {
+  if (kind === 'reveal') return board.revealed[cell] || board.flagged[cell] ? [] : [cell];
+  if (kind === 'chord') {
+    const around = board.neighbors[cell];
+    const flags = around.filter((n) => board.flagged[n]).length;
+    return !board.revealed[cell] || board.adjacent[cell] === 0 || flags !== board.adjacent[cell] ? []
+      : around.filter((n) => !board.revealed[n] && !board.flagged[n]);
+  }
+  throw new Error('problem action: unknown kind ' + kind);
+}
+
 // Applies one click to the board and returns what it changed: the squares it
 // opened, the mine it hit (or null), and whether a flag was placed or removed.
 // A click that changes nothing returns an empty effect.
@@ -161,18 +175,7 @@ function applyProblemAction(board, kind, cell) {
     effect.flagChanged = true;
     return effect;
   }
-  let targets;
-  if (kind === 'reveal') {
-    targets = board.revealed[cell] || board.flagged[cell] ? [] : [cell];
-  } else if (kind === 'chord') {
-    const around = board.neighbors[cell];
-    const flags = around.filter((n) => board.flagged[n]).length;
-    targets = !board.revealed[cell] || board.adjacent[cell] === 0 || flags !== board.adjacent[cell] ? []
-      : around.filter((n) => !board.revealed[n] && !board.flagged[n]);
-  } else {
-    throw new Error('problem action: unknown kind ' + kind);
-  }
-  for (const target of targets) {
+  for (const target of problemActionTargets(board, kind, cell)) {
     effect.opened.push(...openFrom(board, target));
     if (board.mine[target] && effect.mineHit === null) effect.mineHit = target;
   }
@@ -444,9 +447,14 @@ function summarizeDrillAttempt(bank, attempt) {
   };
 }
 
+// The drill-attempt store holds both drills; the protocol says which.
 function validDrillAttempt(attempt) {
-  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   if (attempt === null || typeof attempt !== 'object') return false;
+  return attempt.protocol === MISSED_PATTERN_PROTOCOL ? validMissedPatternAttempt(attempt) : validLastFlagAttempt(attempt);
+}
+
+function validLastFlagAttempt(attempt) {
+  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   if (!finite(attempt.startedAt) || attempt.protocol !== LAST_FLAG_PROTOCOL) return false;
   if (typeof attempt.bankId !== 'string' || typeof attempt.positionId !== 'string') return false;
   if (!finite(attempt.setStartedAt) || !PROBLEM_CELL_SIZES.includes(attempt.cellPx)) return false;
@@ -460,20 +468,158 @@ function validDrillAttempt(attempt) {
   return s.t.every(finite) && s.x.every(finite) && s.y.every(finite);
 }
 
-// LAST_FLAG_SET_SIZE positions, the least attempted first (random among ties),
-// in random order.
-function pickDrillSet(bank, drillAttempts, random) {
+// size positions, the least attempted first (random among ties), in random
+// order. triedIds: the position id of every earlier attempt.
+function leastTriedFirst(positions, triedIds, size, random) {
   const tries = new Map();
-  for (const attempt of drillAttempts) tries.set(attempt.positionId, (tries.get(attempt.positionId) || 0) + 1);
-  const picked = bank.lastFlag.map((position) => ({ position, tries: tries.get(position.id) || 0, tie: random() }))
+  for (const id of triedIds) tries.set(id, (tries.get(id) || 0) + 1);
+  const picked = positions.map((position) => ({ position, tries: tries.get(position.id) || 0, tie: random() }))
     .sort((a, b) => a.tries - b.tries || a.tie - b.tie)
-    .slice(0, LAST_FLAG_SET_SIZE)
+    .slice(0, size)
     .map((entry) => entry.position);
   for (let i = picked.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [picked[i], picked[j]] = [picked[j], picked[i]];
   }
   return picked;
+}
+
+function pickDrillSet(bank, drillAttempts, random) {
+  const tried = drillAttempts.filter((a) => a.protocol === LAST_FLAG_PROTOCOL).map((a) => a.positionId);
+  return leastTriedFirst(bank.lastFlag, tried, LAST_FLAG_SET_SIZE, random);
+}
+
+//-------MISSED-PATTERN DRILL (the player's own positions)-------
+
+// A released protocol id names one exact drill procedure: the player's own
+// positions where a 1-1 or a 1-2 was the only way forward and they opened a
+// square nothing proved, or a mine (pattern-finds.js missedPositions). The
+// board appears in the frame after the cursor rests on the start ring (the
+// square of the move before); the first click that opens anything decides.
+const MISSED_PATTERN_PROTOCOL = 'missed-pattern-v1';
+const MISSED_PATTERN_TIMEOUT_MS = 20000;
+const MISSED_PATTERN_SET_SIZE = 10;
+const MISSED_PATTERN_FAMILIES = Object.freeze(['1-1', '1-2']);
+const MISSED_PATTERN_DECIDED = Object.freeze(['solved', 'guessed', 'mine']);
+const MISSED_PATTERN_OUTCOMES = Object.freeze([...MISSED_PATTERN_DECIDED, 'timeout', 'abandoned', 'interrupted']);
+// Standard boards: width, height, mines.
+const MISSED_PATTERN_BOARDS = Object.freeze([[9, 9, 10], [16, 16, 40], [30, 16, 99]]);
+
+// What is wrong with a position as pattern-worker.js builds it, or null.
+function missedPatternPositionProblem(position) {
+  if (position === null || typeof position !== 'object') return 'is not an object';
+  const { width, height } = position;
+  const size = MISSED_PATTERN_BOARDS.find(([w, h]) => w === width && h === height);
+  if (size === undefined) return 'has a board size that is not Standard';
+  const count = width * height;
+  const squares = (list) => Array.isArray(list) && list.every((c, i) => Number.isInteger(c) && c >= 0 && c < count && (i === 0 || c > list[i - 1]));
+  if (!Number.isFinite(position.endedAt) || !Number.isInteger(position.k) || position.k < 1
+    || position.id !== position.endedAt + '-' + position.k) return 'has an id that is not its game and move';
+  if (!MISSED_PATTERN_FAMILIES.includes(position.family)) return 'has a pattern the drill does not practise';
+  if (!squares(position.mines) || position.mines.length !== size[2]) return 'does not have the board\'s mines';
+  if (!squares(position.opened) || !squares(position.flags) || !squares(position.safe) || !squares(position.patternMines)) {
+    return 'has a malformed square list';
+  }
+  const mine = new Set(position.mines);
+  const opened = new Set(position.opened);
+  if (position.opened.some((c) => mine.has(c)) || position.flags.some((c) => opened.has(c))) return 'has an opened mine or a flag on an open square';
+  if (position.safe.length === 0 || position.safe.some((c) => mine.has(c) || opened.has(c))) return 'has an invalid safe square';
+  if (position.patternMines.some((c) => !mine.has(c) || opened.has(c))) return 'has an invalid proven mine';
+  if (!Number.isInteger(position.start) || position.start < 0 || position.start >= count) return 'has no start square';
+  const missed = position.missed;
+  if (missed === null || typeof missed !== 'object' || !Number.isInteger(missed.square) || missed.square < 0 || missed.square >= count
+    || !['reveal', 'chord'].includes(missed.kind) || !['guessed', 'openedMine'].includes(missed.result)
+    || !(missed.timeMs === null || (Number.isFinite(missed.timeMs) && missed.timeMs >= 0)) || typeof missed.lost !== 'boolean') {
+    return 'has a malformed game move';
+  }
+  return null;
+}
+
+// The board the drill plays on, as problemBoard gives one.
+function missedPatternBoard(position) {
+  const count = position.width * position.height;
+  const neighbors = problemNeighbors(position.width, position.height);
+  const mark = (list) => {
+    const out = new Array(count).fill(false);
+    for (const c of list) out[c] = true;
+    return out;
+  };
+  const mine = mark(position.mines);
+  return {
+    width: position.width,
+    height: position.height,
+    neighbors,
+    mine,
+    adjacent: mine.map((_, i) => neighbors[i].filter((n) => mine[n]).length),
+    revealed: mark(position.opened),
+    flagged: mark(position.flags),
+  };
+}
+
+// What a click decides, judged on the board before it: 'solved' when every
+// square it opens directly is one the pattern proves safe, 'mine' when it
+// opens a mine, 'guessed' when it opens any other square, null when it opens
+// nothing (a flag, or a click that changes nothing).
+function judgeMissedPatternAction(board, position, kind, cell) {
+  if (kind === 'flag' || kind === 'unflag') return null;
+  const targets = problemActionTargets(board, kind, cell);
+  if (targets.length === 0) return null;
+  if (targets.some((c) => board.mine[c])) return 'mine';
+  return targets.every((c) => position.safe.includes(c)) ? 'solved' : 'guessed';
+}
+
+// Replays an attempt's clicks: its outcome must be the first decision, made by
+// its last click. decideMs: that click's press (ms after the board appeared).
+// Null when the attempt is not one the drill could have recorded.
+function replayMissedPatternAttempt(attempt) {
+  const board = missedPatternBoard(attempt.position);
+  let decided = null;
+  let decideMs = null;
+  for (const [i, action] of attempt.actions.entries()) {
+    if (decided !== null) return null;
+    const verdict = judgeMissedPatternAction(board, attempt.position, action.kind, action.cell);
+    applyProblemAction(board, action.kind, action.cell);
+    if (verdict !== null) {
+      if (i !== attempt.actions.length - 1) return null;
+      decided = verdict;
+      decideMs = action.pressT;
+    }
+  }
+  if (MISSED_PATTERN_DECIDED.includes(attempt.outcome) ? decided !== attempt.outcome : decided !== null) return null;
+  return { outcome: attempt.outcome, family: attempt.position.family, decideMs, clicks: attempt.actions.length };
+}
+
+function validMissedPatternAttempt(attempt) {
+  const finite = (v) => typeof v === 'number' && Number.isFinite(v);
+  if (!finite(attempt.startedAt) || attempt.protocol !== MISSED_PATTERN_PROTOCOL) return false;
+  if (missedPatternPositionProblem(attempt.position) !== null) return false;
+  if (!finite(attempt.setStartedAt) || !PROBLEM_CELL_SIZES.includes(attempt.cellPx)) return false;
+  if (!finite(attempt.timeOriginMs) || !finite(attempt.startT) || !finite(attempt.endT) || attempt.endT < attempt.startT) return false;
+  if (!MISSED_PATTERN_OUTCOMES.includes(attempt.outcome) || !Array.isArray(attempt.actions)) return false;
+  // pressT: the left press of an open or a chord (a flag's t is its press).
+  if (!attempt.actions.every((a) => finite(a.t) && PROBLEM_ACTION_KINDS.includes(a.kind) && Number.isInteger(a.cell)
+    && a.cell >= 0 && a.cell < attempt.position.width * attempt.position.height
+    && (a.gesture === undefined || a.gesture === true)
+    && ((a.kind === 'reveal' || a.kind === 'chord') ? finite(a.pressT) && a.pressT <= a.t : a.pressT === undefined))) return false;
+  const s = attempt.samples;
+  if (s === null || typeof s !== 'object' || !Array.isArray(s.t) || !Array.isArray(s.x) || !Array.isArray(s.y)) return false;
+  if (s.t.length !== s.x.length || s.t.length !== s.y.length) return false;
+  if (!(s.t.every(finite) && s.x.every(finite) && s.y.every(finite))) return false;
+  return replayMissedPatternAttempt(attempt) !== null;
+}
+
+function pickMissedPatternSet(positions, drillAttempts, random) {
+  const tried = drillAttempts.filter((a) => a.protocol === MISSED_PATTERN_PROTOCOL).map((a) => a.position.id);
+  return leastTriedFirst(positions, tried, MISSED_PATTERN_SET_SIZE, random);
+}
+
+// Home figures over the attempts that reached a decision or ran out of time:
+// how many, how many found the pattern, and the median press time of a find.
+function missedPatternProfile(drillAttempts) {
+  const done = drillAttempts.filter((a) => a.protocol === MISSED_PATTERN_PROTOCOL
+    && a.outcome !== 'abandoned' && a.outcome !== 'interrupted').map(replayMissedPatternAttempt);
+  const found = done.filter((summary) => summary.outcome === 'solved');
+  return { tried: done.length, found: found.length, findMs: found.length === 0 ? null : problemMedian(found.map((f) => f.decideMs)) };
 }
 
 //-------POINTING TEST (the hand alone, on the board grid)-------

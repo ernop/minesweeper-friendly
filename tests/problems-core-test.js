@@ -326,6 +326,74 @@ check('a drill attempt: the 1.5 click, and a chord tried one flag short', () => 
   assert.equal(set.some((p) => p.id === position.id), false, 'untried positions first');
 });
 
+// A missed-pattern position built as pattern-worker.js builds one, from the
+// fixture game where only a 1-1 proved squares 38 and 57 safe and the player
+// opened the mine at 66 (tests/pattern-finds-fixture.js).
+function fixturePosition() {
+  const Steps = require(path.join(repo, 'analysis', 'mentation_eval', 'build-steps.js'));
+  const { deps } = Steps.loadModules();
+  globalThis.NextMove = require(path.join(repo, 'next-move.js'));
+  globalThis.GameRandom = require(path.join(repo, 'rng.js'));
+  const PatternFinds = require(path.join(repo, 'pattern-finds.js'));
+  const { missedGame, MINES } = require(path.join(__dirname, 'pattern-finds-fixture.js'));
+  const board = { width: 9, height: 9, mines: 10 };
+  const replayed = PatternFinds.rows(missedGame(5), board, deps);
+  const episodes = PatternFinds.episodes(replayed.rows, board, 5, true);
+  return PatternFinds.missedPositions(replayed.rows, episodes, Array.from({ length: 81 }, (_, i) => MINES.has(i)), board, 5)[0];
+}
+
+function missedAttempt(position, outcome, actions) {
+  return { startedAt: 1790000000000, protocol: MISSED_PATTERN_PROTOCOL, position, setStartedAt: 1789999990000, cellPx: 24,
+    timeOriginMs: 1789999000000, startT: 1000, endT: 2500, outcome, actions, samples: { t: [0], x: [1.5], y: [8.5] } };
+}
+
+check('missed-pattern drill: positions, the deciding click, attempts, set, profile', () => {
+  assert.equal(MISSED_PATTERN_PROTOCOL, 'missed-pattern-v1');
+  assert.equal(MISSED_PATTERN_TIMEOUT_MS, 20000);
+  assert.equal(MISSED_PATTERN_SET_SIZE, 10);
+  const position = fixturePosition();
+  assert.equal(missedPatternPositionProblem(position), null);
+  assert.deepEqual(position.safe, [38, 57]);
+  const board = missedPatternBoard(position);
+  const unproven = board.mine.findIndex((m, i) => !m && !board.revealed[i] && !position.safe.includes(i));
+  assert.ok(unproven >= 0);
+  assert.equal(judgeMissedPatternAction(board, position, 'reveal', 57), 'solved');
+  assert.equal(judgeMissedPatternAction(board, position, 'reveal', 66), 'mine');
+  assert.equal(judgeMissedPatternAction(board, position, 'reveal', unproven), 'guessed');
+  assert.equal(judgeMissedPatternAction(board, position, 'flag', 66), null);
+  assert.equal(judgeMissedPatternAction(board, position, 'reveal', position.opened[0]), null, 'an open square opens nothing');
+  assert.equal(judgeMissedPatternAction(board, position, 'chord', position.opened[0]), null, 'a chord short of flags opens nothing');
+
+  const found = missedAttempt(position, 'solved', [{ t: 70, kind: 'flag', cell: 66 }, { t: 900, pressT: 840, kind: 'reveal', cell: 57 }]);
+  assert.equal(validDrillAttempt(found), true);
+  assert.deepEqual(replayMissedPatternAttempt(found), { outcome: 'solved', family: '1-1', decideMs: 840, clicks: 2 });
+  const guessed = missedAttempt(position, 'guessed', [{ t: 500, pressT: 450, kind: 'reveal', cell: unproven }]);
+  assert.equal(validDrillAttempt(guessed), true);
+  assert.equal(validDrillAttempt({ ...guessed, outcome: 'solved' }), false, 'the outcome is the click\'s decision');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [...found.actions, { t: 990, pressT: 950, kind: 'reveal', cell: 38 }])), false,
+    'nothing after the deciding click');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 900, kind: 'reveal', cell: 57 }])), false, 'an open needs its press time');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 70, kind: 'flag', cell: 66 }])), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', found.actions)), false, 'a decided position cannot time out');
+  assert.equal(validDrillAttempt({ ...found, position: { ...position, family: '1-2-1 edge' } }), false);
+  assert.equal(validDrillAttempt(drillAttempt(bank.lastFlag[0], true)), true, 'last-flag attempts still pass');
+
+  assert.match(missedPatternPositionProblem({ ...position, safe: [38, 66] }), /invalid safe square/);
+  assert.match(missedPatternPositionProblem({ ...position, mines: position.mines.slice(1) }), /mines/);
+  assert.match(missedPatternPositionProblem({ ...position, width: 10 }), /not Standard/);
+  assert.match(missedPatternPositionProblem({ ...position, id: '5-2' }), /its game and move/);
+
+  const other = { ...position, id: '6-1', endedAt: 6 };
+  assert.deepEqual(pickMissedPatternSet([position, other], [found], () => 0.5).map((p) => p.id).sort(), ['5-1', '6-1']);
+  const many = Array.from({ length: 12 }, (_, i) => ({ ...position, id: (10 + i) + '-1', endedAt: 10 + i }));
+  const tried = many.slice(0, 3).map((p) => missedAttempt(p, 'guessed', guessed.actions));
+  const set = pickMissedPatternSet(many, [...tried, drillAttempt(bank.lastFlag[0], true)], () => 0.5);
+  assert.equal(set.length, MISSED_PATTERN_SET_SIZE);
+  assert.equal(set.filter((p) => tried.some((a) => a.position.id === p.id)).length, 1, 'untried positions first');
+  assert.deepEqual(missedPatternProfile([found, guessed, missedAttempt(position, 'abandoned', []), drillAttempt(bank.lastFlag[0], true)]),
+    { tried: 2, found: 1, findMs: 840 });
+});
+
 // A complete pointing run on the fixed route: each target shown 50 ms after
 // the previous press and pressed after 200 + 100 * index of difficulty ms, the
 // cursor resting 60 ms before each press; one miss on the first target.

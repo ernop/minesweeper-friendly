@@ -35,7 +35,7 @@ const stuckTech = ['reveal-1-1-wall', 'flag-1-2-interior'];
 
 // Found by flagging the 1-2's mine; both patterns were on offer.
 let eps = PatternFinds.episodes([row(1, F, at(5, 5), stuck, stuckTech, 420)], board, 1, false);
-assert.deepStrictEqual(eps, [{ families: ['1-1', '1-2'], result: 'found', family: '1-2', timeMs: 420, lost: false }]);
+assert.deepStrictEqual(eps, [{ startRow: 0, endRow: 0, families: ['1-1', '1-2'], result: 'found', family: '1-2', timeMs: 420, lost: false }]);
 
 // A flag no clue proves opens nothing, so the episode goes on; the guess on
 // the last move of a lost game lost it. Time adds both gaps.
@@ -43,7 +43,7 @@ eps = PatternFinds.episodes([
   row(1, F, at(0, 0), stuck, stuckTech, 500),
   row(2, R, at(8, 8), [[at(2, 2), R, 1, 1, 0]], ['reveal-1-1-interior'], 700),
 ], board, 2, true);
-assert.deepStrictEqual(eps, [{ families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: 1200, lost: true }]);
+assert.deepStrictEqual(eps, [{ startRow: 0, endRow: 1, families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: 1200, lost: true }]);
 
 // The same guess in a won game (not its last move) loses nothing; an unknown
 // press time leaves the episode untimed.
@@ -51,7 +51,7 @@ eps = PatternFinds.episodes([
   row(1, R, at(8, 8), stuck, stuckTech, null),
   row(2, R, at(0, 0), [[at(0, 0), R, 0, 0, 0]], [null]),
 ], board, 3, true);
-assert.deepStrictEqual(eps, [{ families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: null, lost: false }]);
+assert.deepStrictEqual(eps, [{ startRow: 0, endRow: 0, families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: null, lost: false }]);
 
 // Opening a square the clues prove is a mine.
 eps = PatternFinds.episodes([row(1, R, at(5, 5), stuck, stuckTech)], board, 4, true);
@@ -107,11 +107,35 @@ const { foundGame, missedGame } = require(path.join(__dirname, 'pattern-finds-fi
 const found = PatternFinds.gameEpisodes(foundGame(1), board, deps, true);
 assert.strictEqual(found.status, 'replayed');
 assert.deepStrictEqual(found.episodes, [
-  { families: ['1-1'], result: 'found', family: '1-1', timeMs: 450, lost: false },
-  { families: ['1-1'], result: 'guessed', family: null, timeMs: 950, lost: true },
+  { startRow: 0, endRow: 0, families: ['1-1'], result: 'found', family: '1-1', timeMs: 450, lost: false },
+  { startRow: 1, endRow: 1, families: ['1-1'], result: 'guessed', family: null, timeMs: 950, lost: true },
 ], 'the 1-1 found 450 ms after the first press; the mine guessed 950 ms after the find lost the game');
 assert.deepStrictEqual(PatternFinds.gameEpisodes(missedGame(2), board, deps, true).episodes,
-  [{ families: ['1-1'], result: 'guessed', family: null, timeMs: 800, lost: true }]);
+  [{ startRow: 0, endRow: 0, families: ['1-1'], result: 'guessed', family: null, timeMs: 800, lost: true }]);
+
+// Drill positions: the missed 1-1 becomes one, with the board as it stood
+// after the first click; the found game's later guess is a 1-1 miss too.
+const { MINES, FIRST } = require(path.join(__dirname, 'pattern-finds-fixture.js'));
+const mineLayout = Array.from({ length: 81 }, (_, i) => MINES.has(i));
+const missedRows = PatternFinds.rows(missedGame(2), board, deps);
+const missedEpisodes = PatternFinds.episodes(missedRows.rows, board, 2, true);
+const [position] = PatternFinds.missedPositions(missedRows.rows, missedEpisodes, mineLayout, board, 2);
+assert.deepStrictEqual({ ...position, opened: position.opened.length }, {
+  id: '2-1', endedAt: 2, k: 1, family: '1-1', width: 9, height: 9,
+  mines: [...MINES].sort((a, b) => a - b), opened: missedRows.rows[0].view.revealed.reduce((n, v) => n + v, 0),
+  flags: [], safe: [38, 57], patternMines: [], start: FIRST,
+  missed: { square: 66, kind: 'reveal', result: 'guessed', timeMs: 800, lost: true },
+});
+assert(position.opened.includes(FIRST) && !position.opened.includes(57));
+const foundRows = PatternFinds.rows(foundGame(1), board, deps);
+const foundPositions = PatternFinds.missedPositions(foundRows.rows, PatternFinds.episodes(foundRows.rows, board, 1, true), mineLayout, board, 1);
+assert.deepStrictEqual(foundPositions.map((x) => [x.id, x.start, x.safe, x.missed.square]), [['1-2', 57, [38, 49, 58, 67], 66]],
+  'only the miss after the find: with 57 open, its number lets the 1-1 prove four squares');
+// Only a 1-1 or a 1-2 alone, and only misses.
+const twoFamilies = [{ startRow: 0, endRow: 0, families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: 1, lost: false }];
+assert.deepStrictEqual(PatternFinds.missedPositions(missedRows.rows, twoFamilies, mineLayout, board, 2), []);
+assert.deepStrictEqual(PatternFinds.missedPositions(missedRows.rows, [{ ...twoFamilies[0], families: ['1-1'], result: 'left' }],
+  mineLayout, board, 2), []);
 
 // Summary: rates and lost games over decided episodes; the latest window and
 // its change appear only with enough episodes on both sides.

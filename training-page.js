@@ -106,7 +106,7 @@ async function loadProblemsDrillProgress() {
         if (names.contains('drillAttempts')) {
           tx.objectStore('drillAttempts').getAll().onsuccess = (e) => {
             const list = e.target.result || [];
-            problemsDrillSummary.lastFlagSolved = list.filter((a) => a && a.outcome === 'solved').length;
+            problemsDrillSummary.lastFlagSolved = list.filter((a) => a && a.protocol === 'last-flag-v1' && a.outcome === 'solved').length;
           };
         }
         if (names.contains('preferences')) {
@@ -192,7 +192,7 @@ function userdataReady() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261214-pattern-finds');
+  const patternWorker = new Worker('pattern-worker.js?v=20261214-missed-pattern');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);
@@ -205,7 +205,7 @@ function userdataReady() {
   patternWorker.onerror = (event) => {
     renderTrainingPatternsError('Patterns worker failed: ' + event.message);
   };
-  patternWorker.postMessage({ database });
+  patternWorker.postMessage({ database, job: 'summary' });
 }
 
 function trainingElement(tag, className, text) {
@@ -570,9 +570,11 @@ function renderTrainingPatterns(data) {
     + '.' + (notCounted.length === 0 ? '' : ' Not counted: ' + notCounted.join(', ') + '.'));
   // With games saved but no position decided yet, the scope line still says
   // which games were read and which were not.
+  const drill = trainingElement('a', 'training-drill-link', 'Practise the 1-1 and 1-2 positions you missed \u2192');
+  drill.href = 'problems.html#problems-missed';
   content.replaceChildren(...(rows.length === 0
     ? [trainingElement('p', '', 'No position yet where a pattern was the only way forward and you then opened a square.')]
-    : [lead, table]), scope);
+    : [lead, table, drill]), scope);
   section.dataset.status = 'ready';
   section.hidden = false;
 }

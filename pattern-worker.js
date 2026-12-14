@@ -1,20 +1,23 @@
 'use strict';
 
-// Training page's Patterns section off the page thread. The page starts one
-// copy, which reads the judged Standard records and splits the games among
-// child copies of this file (one game's replay is about 10 ms in Firefox, so
-// the whole history on one thread takes a minute and a half). Each child reads
-// its games' traces in small batches (short read transactions, so a game tab
-// saving a game never waits on this page) and finds each game's stuck
-// episodes (pattern-finds.js); the parent sums their progress, merges their
-// games in finish order, and posts the per-pattern summary. It only reads. The
-// page's storage.js owns opening and upgrading the database and sends its
-// names and version.
+// Pattern finds off the page thread, for two jobs: 'summary', the Training
+// page's Patterns section over every judged Standard game, and 'missed', the
+// problems page's missed-pattern drill positions from the latest
+// PatternFinds.LATEST_GAMES traced ones. The page starts one copy, which
+// reads the judged Standard records and splits the games among child copies
+// of this file (one game's replay is about 10 ms in Firefox, so the whole
+// history on one thread takes a minute and a half). Each child reads its
+// games' traces in small batches (short read transactions, so a game tab
+// saving a game never waits on this page) and replays them
+// (pattern-finds.js); the parent sums their progress, merges their results in
+// finish order, and posts them. It only reads. The page owning the database
+// (or, on the problems page, reading its current version) sends its names
+// and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
 importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js', 'solver.js?v=20261123-guardian-angel',
   'training-core.js?v=20261125-mindmap-1', 'mind-map.js?v=20261127-mentation-nav',
-  'next-move.js?v=20261213-next-move-overlap', 'pattern-finds.js?v=20261214-pattern-finds');
+  'next-move.js?v=20261213-next-move-overlap', 'pattern-finds.js?v=20261214-missed-pattern');
 
 const patternDeps = {
   randomPlacement: Solver.randomPlacement,
@@ -31,7 +34,7 @@ const PATTERN_TRACE_BATCH = 5;
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-pattern-finds';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-missed-pattern';
 
 function requestResult(request) {
   return new Promise((resolve, reject) => {
@@ -83,9 +86,20 @@ function readTraces(db, database, batch) {
   });
 }
 
-// A child's share: [{ key, endedAt, lost }] -> its replayed games, untraced
-// count, and statuses of games that did not replay; progress per batch.
-async function replayShare(db, database, records) {
+// One traced game's drill positions (PatternFinds.missedPositions), or the
+// replay's status when it did not replay.
+function gameMissedPositions(trace, board, record) {
+  const replayed = PatternFinds.rows(trace, board, patternDeps);
+  if (replayed.status !== 'replayed') return replayed;
+  const episodes = PatternFinds.episodes(replayed.rows, board, record.endedAt, record.lost);
+  const mine = trainingMineLayout(trace, board, trainingFirstRevealIndex(TrainingCore.boardInputs(trace)), patternDeps);
+  return { status: 'replayed', positions: PatternFinds.missedPositions(replayed.rows, episodes, mine, board, record.endedAt) };
+}
+
+// A child's share: [{ key, endedAt, lost }] -> its replayed games (job
+// 'summary': episodes; 'missed': drill positions), untraced count, and
+// statuses of games that did not replay; progress per batch.
+async function replayShare(db, database, job, records) {
   const games = [];
   const notReplayed = {};
   let untraced = 0;
@@ -98,30 +112,36 @@ async function replayShare(db, database, records) {
         untraced++;
         return;
       }
-      const game = PatternFinds.gameEpisodes(trace, PatternFinds.KEYS[record.key], patternDeps, record.lost);
-      if (game.status === 'replayed') games.push({ endedAt: record.endedAt, episodes: game.episodes });
-      else notReplayed[game.status] = (notReplayed[game.status] || 0) + 1;
+      const board = PatternFinds.KEYS[record.key];
+      const game = job === 'summary' ? PatternFinds.gameEpisodes(trace, board, patternDeps, record.lost)
+        : gameMissedPositions(trace, board, record);
+      if (game.status !== 'replayed') notReplayed[game.status] = (notReplayed[game.status] || 0) + 1;
+      else if (job === 'summary') games.push({ endedAt: record.endedAt, episodes: game.episodes });
+      else games.push({ endedAt: record.endedAt, positions: game.positions });
     });
     self.postMessage({ progress: batch.length });
   }
   return { games, untraced, notReplayed };
 }
 
-// Every judged Standard record on the three sizes, oldest first.
+// Every judged Standard record on the three sizes, oldest first, and the
+// finish times of the saved traces.
 async function judgedRecords(db, database) {
-  const recordStore = db.transaction(database.recordStore).objectStore(database.recordStore);
+  const tx = db.transaction([database.recordStore, database.traceStore]);
+  const recordStore = tx.objectStore(database.recordStore);
   const keys = Object.keys(PatternFinds.KEYS);
-  const lists = await Promise.all(keys.map((key) =>
-    requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity])))));
-  return lists.flatMap((list, i) => list
+  const [traced, ...lists] = await Promise.all([requestResult(tx.objectStore(database.traceStore).getAllKeys()),
+    ...keys.map((key) => requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, Infinity]))))]);
+  const judged = lists.flatMap((list, i) => list
     .filter((r) => r.evaluationPending !== true)
     .map((r) => ({ key: keys[i], endedAt: r.endedAt, lost: r.outcome === 'loss' })))
     .sort((a, b) => a.endedAt - b.endedAt);
+  return { judged, traced: new Set(traced) };
 }
 
 // Runs the children on records (child i takes every n-th game from i, so each
 // gets a mix of sizes and dates) and resolves with their merged results.
-function replayInChildren(database, records) {
+function replayInChildren(database, job, records) {
   const n = Math.min(PATTERN_MAX_CHILDREN, navigator.hardwareConcurrency, records.length);
   const children = [];
   return new Promise((resolve, reject) => {
@@ -151,7 +171,7 @@ function replayInChildren(database, records) {
         event.preventDefault();
         fail(`a Patterns child worker failed to run: ${event.message}`);
       };
-      child.postMessage({ database, records: records.filter((_, r) => r % n === i) });
+      child.postMessage({ database, job, records: records.filter((_, r) => r % n === i) });
     }
   });
 }
@@ -167,21 +187,29 @@ async function withDatabase(database, work) {
 }
 
 self.onmessage = async ({ data }) => {
-  const { database, records } = data;
+  const { database, job, records } = data;
   try {
+    if (job !== 'summary' && job !== 'missed') throw new Error(`unknown pattern job ${job}`);
     if (records !== undefined) {
-      self.postMessage({ share: await withDatabase(database, (db) => replayShare(db, database, records)) });
+      self.postMessage({ share: await withDatabase(database, (db) => replayShare(db, database, job, records)) });
       return;
     }
-    const judged = await withDatabase(database, (db) => judgedRecords(db, database));
-    const parts = judged.length === 0 ? [] : await replayInChildren(database, judged);
+    const { judged, traced } = await withDatabase(database, (db) => judgedRecords(db, database));
+    const chosen = job === 'summary' ? judged
+      : judged.filter((r) => traced.has(r.endedAt)).slice(-PatternFinds.LATEST_GAMES);
+    const parts = chosen.length === 0 ? [] : await replayInChildren(database, job, chosen);
     const notReplayed = {};
     for (const part of parts) {
       for (const [status, count] of Object.entries(part.notReplayed)) notReplayed[status] = (notReplayed[status] || 0) + count;
     }
     const games = parts.flatMap((part) => part.games).sort((a, b) => a.endedAt - b.endedAt);
-    self.postMessage({ patternFinds: { ...PatternFinds.summary(games), records: judged.length,
-      untraced: parts.reduce((sum, part) => sum + part.untraced, 0), notReplayed } });
+    if (job === 'summary') {
+      self.postMessage({ patternFinds: { ...PatternFinds.summary(games), records: judged.length,
+        untraced: parts.reduce((sum, part) => sum + part.untraced, 0), notReplayed } });
+    } else {
+      self.postMessage({ missed: { games: chosen.length, from: chosen.length === 0 ? null : chosen[0].endedAt,
+        positions: games.flatMap((game) => game.positions), notReplayed } });
+    }
   } catch (error) {
     self.postMessage({ error: error.message });
   }

@@ -35,7 +35,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   - `problems.html` + `problems-page.js` (`style.css`, `problems.css`,
     `board-icons.js`, `problems-core.js`, `problems-storage.js`,
     `problems-bank.json`; separate `minesweeper-problems` IndexedDB, does not
-    load `storage.js`).
+    load `storage.js`; reads the game database through `pattern-worker.js`).
   - `self-check.html` + `self-check-page.js` (`style.css`, `storage.js`,
     `observation-context.js`, `archive.js`, `self-check-core.js`).
   - `guardian-angel-help.html` (static diagrams; loads only
@@ -47,7 +47,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   (`training-core.js`), `mind-map-worker.js` (`mind-map.js`, `next-move.js`;
   `game/replay-view.js` also starts it for the replay next-move readout),
   `switch-cost-worker.js` (`switch-cost.js`), `pattern-worker.js`
-  (`pattern-finds.js`; `mind-map.js`, `next-move.js`).
+  (`pattern-finds.js`; `mind-map.js`, `next-move.js`; `problems-page.js`
+  also starts it for the missed-pattern drill).
 - **Hard invariants (enforced by tests):**
   - Every shipped page/worker/asset must be listed in `deploy/runtime-files.json`
     (`python3 tests/hosting-release-test.py`).
