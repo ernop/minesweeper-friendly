@@ -17,29 +17,38 @@ published atomically, and the counter uses session play days. Amended a
 third time before the cutoff after Codex audit 426: wins are chosen by
 finish time before a fixed end time T, and every input the test uses
 ended before T, so nothing that finishes later (a board in a suspended tab
-included) can change it.
+included) can change it. Amended a fourth time before the cutoff after
+Codex audit 427: finish days and T use one fixed offset, and the traced
+wins come from the extract's own trace inventory, which the derived files
+must match.
 
 ## Games
 
 - **Candidate wins:** traced Intermediate (16x16, 40 mines) Standard wins
   that ended at or after **2026-12-14 08:00 UTC** (00:00 PST) and have a
-  recorded UTC offset.
-- **Finish day of a win:** the play day (turning at 04:00 local, in the
-  win's recorded UTC offset) that contains its finish.
+  recorded UTC offset. "Traced" means the extract's own trace inventory
+  (`extract.json`) lists the win's trace.
+- **Finish day of a win:** the day, turning at 04:00, that contains its
+  finish, always at the fixed offset UTC-8 (PST), whatever offset the win
+  recorded.
 - **Endpoint:** the first finish day D by whose end there are at least
   **165** candidate wins (the size of the study's held-out Intermediate set)
   over at least **12** finish days (the days that set spanned). T is 04:00
-  local on the calendar day after D, in the UTC offset of the last
-  candidate win that finished on D. The confirming wins are the candidate
-  wins that ended before T; later wins are never used.
+  UTC-8 on the calendar day after D (12:00 UTC), so no later win can move
+  it. The confirming wins are the candidate wins that ended before T;
+  later wins are never used.
 - **Inputs end before T:** sessions, pace terms, and recent form are built
   only from records of games that ended before T and play spans whose
   recorded end is before T (unfinished spans are left out). A game or
   board that finishes after T therefore cannot change any input.
 - **Closed extract:** the extract was taken after T, read every store in
   one read transaction, and skipped no record or trace still awaiting
-  evaluation (`extract.json`). On such an extract the test scores the same
-  wins with the same inputs whenever it is run.
+  evaluation. `extract_idb.py` removes `extract.json` before it writes
+  anything and writes it last, so the file certifies a completed extract.
+  The derived `solve-progress.jsonl` and `solve-boards.jsonl` must hold
+  exactly the traced Intermediate Standard wins of the trace inventory,
+  so a file built from another extract is refused. On such an extract the
+  test scores the same wins with the same inputs whenever it is run.
 - **Play day of a win, for resampling:** the play day of the first finished
   game of its session (sessions as above), so no session is split across
   resampled days.
