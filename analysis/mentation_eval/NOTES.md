@@ -141,6 +141,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_jump_area.py   # <1 s
 .venv/bin/python optional_jumps.py data data/optional-jumps.json   # at-(k-1) optional-jump gate and binary jump model, held out
 .venv/bin/python test_optional_jumps.py   # <1 s
+.venv/bin/python jump_landing.py data data/jump-landing.json   # at-(k-1) jump-landing features + jump-only conditional logits, held out
+.venv/bin/python test_jump_landing.py   # <1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -282,6 +284,51 @@ weighted ROC/PR AUC, empty-scope handling, the clean-code check on a
 modified dependency, and exclusive publishing.
 Results: [reference/optional-jumps-2026-12-14.md](../../reference/optional-jumps-2026-12-14.md);
 snapshot `optional-jumps-2026-12-14.json` (the output without `manifest`).
+
+`jump_landing.py` is an exploratory held-out experiment motivated by
+[reference/optional-jumps-2026-12-14.md](../../reference/optional-jumps-2026-12-14.md)
+(where `+jump gate` improved optional-jump timing/probability but shifted every
+jump candidate equally, leaving 93.7% of optional jump targets unranked first,
+with 70.0% landing inside the previous move's connected frontier cluster). It
+defines 31 strictly causal, at-(k-1) jump-landing features that are nonzero
+only on jump candidates (`dist >= JUMP_DIST`) and vary across jump candidates
+within a position — 12 `jump payoff & rank` columns (nearest jump candidate in
+Chebyshev distance, log excess Chebyshev and Euclidean distance over the
+nearest jump, freshest jump candidate, fresh `age == 0`, fresh after a zero
+opening, `log(1+age)`, non-counting level, chord payoff `log(1+cells)`,
+number-completing flag, chord-reachable reveal, touching candidate count), 9
+`frontier & memory` columns (jump-interacted connected cluster under Chebyshev
+`<= 2`: same cluster as previous, cluster cell count, small pocket `<= 2`,
+cluster chord/fresh, plus per-cell whole-game visit memory over moves `0..k-2`:
+never visited within Chebyshev `<= 2`, `log(1+moves since visited)`, visited
+`10+` moves ago beyond `base`'s `k-2..k-9` window, and most recently visited
+jump candidate), and 10 `trajectory & scan` columns (4-move sweep displacement
+alignment from `max(0, k-1-4)` to `k-1` — cosine, continues `>= 0.5`, reverses
+`<= -0.5` — plus jump-specific board `x`, `y`, `x*y`, distance from center,
+board edge, and signed horizontal/vertical jump direction). On
+`evaluate.split_games`, it fits six joint conditional logits (`base`,
+`+jump gate`, `+gate + payoff/rank`, `+gate + frontier/memory`,
+`+gate + trajectory/scan`, and `+gate + landing`) over all scorable moves plus
+two dedicated jump-only conditional logits (`jumpOnlyBase`, `jumpOnlyLanding`)
+over the jump pool `J` on training jumps with `|J| >= 2`. Primary comparison
+(fixed before the run, exploratory because held-out games were already scored
+by earlier next-move studies): pooled held-out candidate NLL change
+(`+gate + landing` minus `+jump gate`, nats/move) over prefix-defined
+`bothLocalAndFar` scorable moves, with a 95% paired game-bootstrap interval
+(below 0 = exploratory gain) and exact additive NLL decomposition into binary
+jump-gate NLL, local-choice NLL contribution, and conditional jump-landing NLL
+contribution. Secondary: joint choice metrics against `+jump gate` and `base`,
+plus conditional within-jump landing metrics (`top1`, `clusterTop1`, `top3`,
+`nll`) on prefix-defined `forcedMultiJump` and descriptive `optionalMultiJump`
+(and its same-cluster / disconnected-cluster split). Provenance checks
+`CODE_DEPENDENCIES` (including `analysis/solve_time/solve_time.py` transitively
+imported by `drift.py`), records input/feature hashes and `revision`, isolates
+finish-time boundaries under `manifest`, and publishes via
+`optional_jumps.publish` (never overwriting).
+`test_jump_landing.py` checks all 31 feature definitions, causal memory and
+sweep resets, candidate-order invariance, loud validation failures, exact NLL
+decomposition, within-jump tie handling and NaN isolation, jump-only fitting,
+empty-scope behavior, and transitive clean-code checks.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
