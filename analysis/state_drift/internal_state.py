@@ -302,12 +302,14 @@ def timing_features_without_prev_gap(rows: ev.Rows) -> tuple[np.ndarray, np.ndar
     return tx_full, tx_full[:, keep]
 
 
-def own_opened(game: np.ndarray, prev_opened: np.ndarray) -> np.ndarray:
-    """Squares each move opened: Rows keep only the previous move's count, and
-    a game's rows are its consecutive moves, so it is the next row's
-    ``prev_opened``; nan at a game's last row."""
+def next_row_values(game: np.ndarray, values: np.ndarray) -> np.ndarray:
+    """Each row's next row's value within its game, nan at a game's last row.
+    A game's rows are its consecutive moves, so this gives a move's own
+    opened count from the next row's ``prev_opened`` (Rows keep only the
+    previous move's) and the proven moves the position after it offers from
+    the next row's candidate count."""
     same_game_next = np.r_[game[1:] == game[:-1], False]
-    return np.where(same_game_next, np.r_[prev_opened[1:], 0], np.nan)
+    return np.where(same_game_next, np.r_[values[1:], 0], np.nan)
 
 
 def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
@@ -413,7 +415,8 @@ def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
         "stall": stall,
         "survived_guess": unproven_guess,
         # For matched_events.py.
-        "opened": own_opened(rows.game, rows.prev_opened),
+        "opened": next_row_values(rows.game, rows.prev_opened),
+        "next_cands": next_row_values(rows.game, np.diff(rows.offsets)),
         "kind": rows.kind,
         "counting_reveal": ((rows.kind == ev.KINDS.index("reveal")) & (rows.tier == ev.TIERS.index("counting"))).astype(np.float64),
         "progress": 1 - rows.rem_safe / dr.SAFE_SQUARES[rows.key],

@@ -195,6 +195,21 @@ It reads the git-ignored data folder of
    `test_matched_events.py` checks the opened count, agreement with step 3
    on one game, and the strata on hand-built moves.
    Results: [reference/matched-events-2026-12-13.md](../../reference/matched-events-2026-12-13.md).
+6. **Guesses against reveals with as many proven moves next**
+   (`proven_moves.py`): whether step 5's change after a reveal guess holds
+   when the next position also offers as many proven moves (the next
+   move's candidates: chord-ready numbers, squares proven safe or proven
+   mines, any deduction level).
+   - **Moves, changes, and contrast:** step 5's, with reveal guesses as
+     events and counting reveals as controls.
+   - **Strata, fixed before it was run:** board size with exact squares
+     opened (step 5's primary); with the exact proven moves next; with both
+     (primary); and with both and the game third.
+   - **Primary test:** offset 1 against the primary control; the slowdown
+     holds if the move-tempo interval lies above 0, the top-1 drop if the
+     top-1 interval lies below 0.
+   `test_proven_moves.py` checks the proven-move count and the strata on
+   hand-built moves.
 
 ## Run
 
@@ -209,6 +224,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_session_pace.py
 .venv/bin/python ../state_drift/matched_events.py data data/matched-events.json   # step 3's per-move fits
 .venv/bin/python ../state_drift/test_matched_events.py
+.venv/bin/python ../state_drift/proven_moves.py data data/proven-moves.json   # ~4 min, 11 GB
+.venv/bin/python ../state_drift/test_proven_moves.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of

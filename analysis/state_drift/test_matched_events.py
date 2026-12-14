@@ -14,10 +14,10 @@ import matched_events as me
 DAY = "2026-12-01"
 
 
-def test_own_opened() -> None:
+def test_next_row_values() -> None:
     game = np.array([1, 1, 1, 2, 2])
     prev_opened = np.array([-1, 3, 5, -1, 7])
-    got = ist.own_opened(game, prev_opened)
+    got = ist.next_row_values(game, prev_opened)
     assert np.array_equal(got[[0, 1, 3]], [3, 5, 7]) and np.isnan(got[[2, 4]]).all(), got
 
 
@@ -37,7 +37,8 @@ def synthetic_moves(rng: np.random.Generator) -> tuple[dict, dict, dict, dict]:
         kind = np.where(guess == 1, rng.integers(0, 2, n), 0)
         moves[key] = {"game": game, "has_day": np.ones(n, dtype=bool), "survived_guess": guess, "kind": kind,
                       "counting_reveal": (1 - guess) * (rng.random(n) < 0.6),
-                      "opened": rng.integers(1, 4, n).astype(np.float64), "progress": np.linspace(0, 0.99, n),
+                      "opened": rng.integers(1, 4, n).astype(np.float64), "next_cands": rng.integers(0, 6, n).astype(np.float64),
+                      "progress": np.linspace(0, 0.99, n),
                       "move_tempo": rng.normal(size=n), "top1": (rng.random(n) < 0.5).astype(np.float64),
                       "surprise": rng.normal(size=n)}
     return moves, outcome_of, day_of, lengths
@@ -167,7 +168,7 @@ def test_by_guess_kind() -> None:
 
 
 def main() -> None:
-    test_own_opened()
+    test_next_row_values()
     test_change_table_matches_internal_state()
     test_stratified_contrast()
     test_day_bootstrap()
