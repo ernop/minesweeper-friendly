@@ -267,14 +267,19 @@ by earlier next-move studies): pooled held-out binary optional-jump log-loss
 change (`+jump gate` minus `base`, nats/move) over `bothLocalAndFar` scorable
 moves, with a 95% paired game-bootstrap interval (below 0 = exploratory gain).
 Secondary: binary Brier, tie-aware ROC-AUC and PR-AUC, predicted vs actual
-jump rates, choice top-1/top-3/NLL across all 6 scopes, and descriptive
+jump rates (descriptive point estimates, no intervals), choice top-1/top-3/NLL across all 6 scopes, and descriptive
 counts of held-out optional jumps whose target cluster touches `prev_index`
-vs is disconnected. Output records `stepsSha256`, code revision (refusing
-uncommitted changes in this folder), split counts, and `manifest` (stripped
-for any committed snapshot), and is never overwritten.
+vs is disconnected. Output records the SHA-256 of `steps.jsonl.gz`,
+`history.json`, and the feature sources, the code revision (refusing
+uncommitted changes in `CODE_DEPENDENCIES`: this folder, the `drift.py` it
+imports, and the next-move feature code), split counts, and `manifest`
+(stripped for any committed snapshot); it is published through a per-run
+temporary file and an exclusive link, so it is never overwritten (pre-run
+Codex audit 441).
 `test_optional_jumps.py` checks feature values, candidate-order invariance,
 loud validation failures, log-space binary scoring stability, exact tie-aware
-weighted ROC/PR AUC, and empty-scope handling.
+weighted ROC/PR AUC, empty-scope handling, the clean-code check on a
+modified dependency, and exclusive publishing.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

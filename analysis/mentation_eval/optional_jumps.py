@@ -68,9 +68,10 @@ Fixed before this comparison was run:
 - Secondary (also with paired game-bootstrap 95% intervals, pooled and per
   board size):
   - Binary optional-jump prediction on ``bothLocalAndFar``: log-loss, Brier
-    score, tie-aware ROC-AUC, tie-aware PR-AUC (average precision), and mean
-    predicted vs actual jump rate for ``+jump gate``, ``+prev context``,
-    ``+local/far context``, and ``contextBinary`` against ``base``.
+    score, tie-aware ROC-AUC, and tie-aware PR-AUC (average precision) for
+    ``+jump gate``, ``+prev context``, ``+local/far context``, and
+    ``contextBinary`` against ``base``; the mean predicted and actual jump
+    rates are descriptive point estimates without intervals.
   - Next-move candidate prediction across all 6 scopes: exact top-1, top-3,
     and candidate NLL (nats/move) for ``+jump gate``, ``+prev context``, and
     ``+local/far context`` against ``base``.
@@ -81,19 +82,26 @@ Fixed before this comparison was run:
   - An empty secondary scope is reported as not estimable with zero counts; an
     empty primary scope (``allMoves`` or ``bothLocalAndFar``) or a single-class
     binary scope (in data or any bootstrap resample) raises.
-- Provenance: records steps.jsonl.gz SHA-256, code revision (refusing
-  uncommitted changes in analysis/mentation_eval/), and split game/move counts;
+- Provenance: records the SHA-256 of steps.jsonl.gz, history.json (its
+  durations give the game starts the split's overlap check uses), and the
+  feature sources (evaluate.FEATURE_SOURCES), the code revision (refusing
+  uncommitted changes in CODE_DEPENDENCIES), and split game/move counts;
   game finish-time boundaries sit under ``manifest`` (stripped for the
-  committed snapshot). The output is written once and never overwritten.
+  committed snapshot). The output is published whole through a temporary
+  file created for the run and an exclusive link, so it is never
+  overwritten, even by a run started concurrently.
 
 Usage: .venv/bin/python optional_jumps.py DATA_DIR OUT_JSON
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 
 import numpy as np
 from scipy.special import logsumexp
@@ -106,6 +114,9 @@ BOOTSTRAP = 2000
 BOOTSTRAP_SEED = 20261225
 KEYS = ja.KEYS
 REPO = pathlib.Path(__file__).resolve().parents[2]
+# Everything this run's results depend on that git tracks: this folder, the
+# drift.py it imports (through state_terms), and the next-move feature code.
+CODE_DEPENDENCIES = ("analysis/mentation_eval/", "analysis/state_drift/drift.py") + ev.FEATURE_SOURCES
 CHOICE_SCOPES = ("allMoves", "bothLocalAndFar", "localOnly", "forcedJumps", "optionalJumps", "stayedLocal")
 PRIMARY_CHOICE_SCOPES = ("allMoves", "bothLocalAndFar")
 
@@ -658,18 +669,41 @@ def evaluate_size(rows: ev.Rows) -> tuple[dict, dict, dict]:
     return part, meta, boundary
 
 
+def check_clean(repo: pathlib.Path, paths: tuple[str, ...]) -> None:
+    """Raises if git reports any change (staged, unstaged, or untracked) under ``paths``."""
+    dirty = subprocess.run(["git", "-C", str(repo), "status", "--porcelain", "--", *paths],
+                           capture_output=True, text=True, check=True).stdout
+    if dirty:
+        raise RuntimeError(f"uncommitted changes in the code this run depends on; commit before the run:\n{dirty}")
+
+
+def file_sha256(path: pathlib.Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def publish(path: pathlib.Path, text: str) -> None:
+    """Write ``path`` whole or not at all through a temporary file created
+    for this call alone; raises FileExistsError if ``path`` exists."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
+        os.link(tmp, path)
+    finally:
+        os.unlink(tmp)
+
+
 def main() -> None:
     if len(sys.argv) != 3:
         raise SystemExit("usage: optional_jumps.py DATA_DIR OUT_JSON")
     data_dir, out_path = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     if out_path.exists():
         raise FileExistsError(f"{out_path} exists: this comparison runs once")
+    check_clean(REPO, CODE_DEPENDENCIES)
     revision = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
-    dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "analysis/mentation_eval/"],
-                           capture_output=True, text=True, check=True).stdout
-    if dirty:
-        raise RuntimeError(f"analysis/mentation_eval has uncommitted changes; commit before the run:\n{dirty}")
+    history_sha256 = file_sha256(data_dir / "history.json")
+    feature_sources = {f: file_sha256(REPO / f) for f in ev.FEATURE_SOURCES}
 
     rng = np.random.default_rng(BOOTSTRAP_SEED)
     rows_by_key = ev.load(data_dir)
@@ -694,7 +728,8 @@ def main() -> None:
             "primaryComparison": "pooled bothLocalAndFar binaryNllChange (+jump gate minus base, nats/move), "
                                  "95% game-bootstrap CI < 0; exploratory (reused held-out games)",
         },
-        "inputs": {"stepsSha256": steps_sha256.pop(), "revision": revision},
+        "inputs": {"stepsSha256": steps_sha256.pop(), "historySha256": history_sha256,
+                   "featureSources": feature_sources, "revision": revision},
         "bySize": {},
         "pooled": {},
     }
@@ -721,7 +756,9 @@ def main() -> None:
         "binary": {v: summarize_binary(parts, v, rng) for v in binary_variants},
         "choice": {v: summarize_choice(parts, v, rng) for v in choice_variants},
     }
-    out_path.write_text(json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
+    if file_sha256(data_dir / "history.json") != history_sha256:
+        raise RuntimeError("history.json changed during the run")
+    publish(out_path, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
 
     print("=== Binary optional-jump prediction (pooled bothLocalAndFar) ===", flush=True)
     for v in binary_variants:

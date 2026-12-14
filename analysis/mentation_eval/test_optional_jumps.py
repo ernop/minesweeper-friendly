@@ -5,6 +5,10 @@ Usage: .venv/bin/python test_optional_jumps.py
 from __future__ import annotations
 
 import math
+import pathlib
+import subprocess
+import tempfile
+import threading
 from types import SimpleNamespace
 
 import numpy as np
@@ -276,12 +280,69 @@ def test_scopes_and_empty_secondary() -> None:
         pass
 
 
+def test_check_clean_covers_dependencies() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        repo = pathlib.Path(d)
+        git = lambda *args: subprocess.run(["git", "-C", d, *args], check=True, capture_output=True)
+        git("init", "-q")
+        git("config", "user.email", "test@example.invalid")
+        git("config", "user.name", "test")
+        (repo / "feature.js").write_text("a\n")
+        (repo / "other.js").write_text("a\n")
+        git("add", ".")
+        git("commit", "-q", "-m", "init")
+        oj.check_clean(repo, ("feature.js",))
+        (repo / "other.js").write_text("b\n")
+        oj.check_clean(repo, ("feature.js",))  # outside the dependencies
+        (repo / "feature.js").write_text("b\n")
+        try:
+            oj.check_clean(repo, ("feature.js",))
+        except RuntimeError as e:
+            assert "feature.js" in str(e), e
+        else:
+            raise AssertionError("expected RuntimeError for a modified dependency")
+    assert "next-move.js" in oj.CODE_DEPENDENCIES and "analysis/state_drift/drift.py" in oj.CODE_DEPENDENCIES
+
+
+def test_publish_never_overwrites() -> None:
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "out.json"
+        path.write_text("first")  # appeared after the run's preflight check
+        try:
+            oj.publish(path, "second")
+        except FileExistsError:
+            pass
+        else:
+            raise AssertionError("expected FileExistsError")
+        assert path.read_text() == "first" and sorted(p.name for p in pathlib.Path(d).iterdir()) == ["out.json"]
+        race = pathlib.Path(d) / "race.json"
+        texts = [str(i) * 100_000 for i in range(6)]
+        outcomes: list[str] = []
+
+        def run(text: str) -> None:
+            try:
+                oj.publish(race, text)
+                outcomes.append("published")
+            except FileExistsError:
+                outcomes.append("exists")
+        threads = [threading.Thread(target=run, args=(t,)) for t in texts]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        assert sorted(outcomes) == ["exists"] * 5 + ["published"], outcomes
+        assert race.read_text() in texts
+        assert sorted(p.name for p in pathlib.Path(d).iterdir()) == ["out.json", "race.json"]
+
+
 def main() -> None:
     test_context_features_and_order_invariance()
     test_validation_fails_loudly()
     test_binary_scoring_and_logspace_stability()
     test_weighted_roc_pr_auc_exact_and_ties()
     test_scopes_and_empty_secondary()
+    test_check_clean_covers_dependencies()
+    test_publish_never_overwrites()
     print("test_optional_jumps: ok")
 
 
