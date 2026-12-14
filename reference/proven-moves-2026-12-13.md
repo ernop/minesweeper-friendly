@@ -1,9 +1,10 @@
 # Guesses against reveals with as many proven moves next: the slowdown is not established; the top-1 drop holds (2026-12-13)
 
-[matched-events-2026-12-13.md](matched-events-2026-12-13.md) found the move
-after a survived reveal guess `8.3% [4.8, 11.7]` slower and `19.2` top-1
-points lower than after a counting reveal (a move proven safe by a single
-number) that opened as many squares. It left one difference between the
+[matched-events-2026-12-13.md](matched-events-2026-12-13.md) found that,
+from the move before a survived reveal guess to the move after it, move
+tempo slows `8.3% [4.8, 11.7]` and top-1 falls `19.2` points more than
+around a counting reveal (a move proven safe by a single number) that
+opened as many squares. It left one difference between the
 two positions open: the position after a guess may offer fewer proven
 moves. This study also matches on that. Script:
 `analysis/state_drift/proven_moves.py` (method in
@@ -46,7 +47,11 @@ few proven moves, a thin tail of them: the intervals widen accordingly.
 ## Result of the fixed test
 
 At offset 1 against the primary control (2,481 of 2,568 guesses matched
-for move tempo; 1,589 of 1,653 with a scored move on both sides for top-1):
+for move tempo; 1,589 of 1,653 with a scored move on both sides for top-1).
+Each figure is the change from the move before to the move after, around
+reveal guesses minus around the matched counting reveals; top-1 is scored
+only at moves among the proven candidates, so its pairs are those where
+both moves were:
 
 - **Move tempo:** `-2.1% [-7.3, 6.2]`. **The slowdown is not
   established:** the interval includes 0, and it cannot exclude a slowdown
@@ -63,19 +68,22 @@ The same at offset 1 against each control:
 | Both (primary) | -2.1% | -21.8 |
 | Both and game third | -3.0% | -24.4 |
 
-Matching on proven moves next alone removes the slowdown; squares opened
-add nothing to it. Further on, top-1 stays lower (`-12.8 [-19.1, -6.4]`
-at offset 2, `-5.4 [-10.9, -1.4]` at 3-5) and surprise higher (`+0.30`,
-`+0.22` nats), each interval excluding 0, while against the primary
-control no move-tempo interval excludes 0 at any offset.
+Matching on proven moves next alone leaves no established slowdown
+(`-1.8%`); adding squares opened gives a similar point estimate. At wider
+offsets the top-1 change stays more negative (`-12.8 [-19.1, -6.4]` at
+offset 2, `-5.4 [-10.9, -1.4]` at 3-5) and the surprise change more
+positive (`+0.30`, `+0.22` nats), each interval excluding 0, while against
+the primary control no move-tempo interval excludes 0 at any offset.
 
 ## What this does and does not show
 
-- The slower move after a reveal guess goes with the position it leaves:
+- The slowdown around a reveal guess goes with the position it leaves:
   fewer proven moves next. Against counting reveals that leave as many, no
   slowdown is established.
-- The move after a reveal guess is less often the next-move model's first
-  choice, even with as many proven moves to choose from. Top-1 measures
+- Agreement with the next-move model's first choice falls more from the
+  move before a reveal guess to the move after it than around a counting
+  reveal that leaves as many proven moves, among pairs where both moves are
+  scored. This is a change, not a level after the guess. Top-1 measures
   agreement with the model, whose inputs also include how long each
   candidate has been proven and how far it lies from the last move. After a
   guess, many candidates may have been proven by the guess itself and lie

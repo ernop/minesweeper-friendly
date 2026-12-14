@@ -1,8 +1,9 @@
 # Guesses against matched reveals: the change after a reveal guess holds; matching on squares opened barely changes it (2026-12-13)
 
 [internal-state-2026-12-13.md](internal-state-2026-12-13.md) section 6
-found the move after a guess that did not end the game `21% [19, 23]`
-slower and `13` top-1 points lower than at the game's other moves. Its
+found that from the move before a guess that did not end the game to the
+move after it, move tempo slows `21% [19, 23]` and top-1 falls `13` points
+more than around the game's other moves. Its
 caveat: a guess usually opens new board, so the next move may start from a
 changed position rather than a changed player. This study compares guesses
 against counting reveals (moves proven safe by a single number) that opened
@@ -36,8 +37,10 @@ step 5); snapshot `analysis/state_drift/matched-events-2026-12-13.json`
 
 ## Result of the fixed test
 
-Both hold. The next move after a guess, against counting reveals that
-opened as many squares:
+Both hold. Each figure is the change from the move before a guess to the
+move after it, minus the same change around counting reveals that opened
+as many squares (top-1 only over pairs where both moves are scored, being
+among the proven candidates):
 
 - **Move tempo:** `8.3% [4.8, 11.7]` slower (2,565 guesses matched).
 - **Top-1:** `-19.2 [-21.3, -16.4]` points (1,651 matched guesses with a

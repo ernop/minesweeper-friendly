@@ -72,9 +72,10 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   size's session in 4 of 12 comparisons; the same-size session term helps Intermediate (time left
   `-200 ms [-385, -99]` of 2,773), a hypothesis to confirm (84 contrasts,
   13 intervals excluding 0). Harness: `analysis/state_drift/session_pace.py`.
-- `reference/matched-events-2026-12-13.md` — the move after a survived guess
-  against counting reveals that opened as many squares, as committed in
-  advance: still `8.3% [4.8, 11.7]` slower with top-1 `-19.2` points lower;
+- `reference/matched-events-2026-12-13.md` — the change from the move before
+  a survived guess to the move after it, against counting reveals that
+  opened as many squares, as committed in advance: tempo still slows
+  `8.3% [4.8, 11.7]` and top-1 falls `19.2` points more;
   matching on squares opened barely changes it (almost every guess and
   counting reveal opens one square). Over half the survived guesses are
   unproven flags, whose next move is about 30% slower; within this
@@ -84,8 +85,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   reveals that also leave as many proven moves next, as committed in
   advance: the position after a reveal guess offers far fewer (median 8
   against 30), and with that matched no slowdown is established
-  (`-2.1% [-7.3, 6.2]`) while top-1 stays `-21.8 [-27.6, -15.7]` points
-  lower, which the model's ranking of newly proven moves may explain.
+  (`-2.1% [-7.3, 6.2]`) while top-1 still falls `21.8 [15.7, 27.6]` points
+  more, which the model's ranking of newly proven moves may explain.
   Harness: `analysis/state_drift/proven_moves.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:

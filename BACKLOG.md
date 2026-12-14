@@ -107,11 +107,12 @@ discovered bug or gap awaiting action.
   same-size session pace on 4 of 12 contrasts; the Intermediate same-size
   time-left hypothesis is tracked under Lifelong self-measurement below.
   Guesses against counting reveals that opened as many squares
-  (`reference/matched-events-2026-12-13.md`): the next move stays slower and
-  less predictable after reveal guesses, and over half the survived guesses
-  are unproven flags. Matched also on the proven moves the next position
-  offers (`reference/proven-moves-2026-12-13.md`), no slowdown is
-  established and top-1 stays about 22 points lower. Open: whether that drop
+  (`reference/matched-events-2026-12-13.md`): from the move before a reveal
+  guess to the move after it, tempo still slows and top-1 falls more, and
+  over half the survived guesses are unproven flags. Matched also on the
+  proven moves the next position offers
+  (`reference/proven-moves-2026-12-13.md`), no slowdown is established and
+  top-1 still falls about 22 points more. Open: whether that drop
   holds when the next position's candidates are also matched on how many
   the guess itself proved (the model ranks by how long a move has been
   proven and its distance from the last move); and whether a
