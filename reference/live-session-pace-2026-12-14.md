@@ -8,9 +8,10 @@ contrasts read, it is a hypothesis. This file fixes the confirming test on
 games played after it. It was committed before any confirming game existed;
 nothing below may change once one has been scored.
 
-Amended 2026-12-14 before the 08:00 UTC cutoff, so before any confirming game existed,
-after Codex audit 418: a minimum number of play days, a fixed endpoint,
-session play days as the resampling unit, a once-only run, and pinned code.
+Amended 2026-12-14 before the 08:00 UTC cutoff, so before any confirming
+game existed, after Codex audit 418: a minimum number of play days, a fixed
+endpoint, session play days as the resampling unit, a once-only run, and
+pinned code.
 
 ## Games
 
@@ -76,4 +77,4 @@ differs from that revision.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
-Frozen code: (set by the commit that pins it)
+Frozen code: `f5c7dc1`

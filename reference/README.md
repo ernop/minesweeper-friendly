@@ -118,7 +118,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   was higher (`+9.6% [+2.1, +20.1]`). Harness: `analysis/state_drift/replay_index.py`.
 - `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
   for the session-pace study's one candidate: on traced Intermediate wins
-  ending at or after 2026-12-14 08:00 UTC (run once there are 165), does
+  ending at or after 2026-12-14 08:00 UTC (run once there are 165 over 12
+  play days), does
   adding the same-size session pace to time left's
   `pace+form+board+remaining` lower the MAE, with a play-day interval
   entirely below 0?

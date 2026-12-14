@@ -100,6 +100,26 @@ def test_write_once() -> None:
         assert path.read_text() == "a"
 
 
+def test_frozen_revision() -> None:
+    spec = spc.SPEC
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            # 95b7383 holds the spec before session_pace_confirm.py existed.
+            for text, message in (("Frozen code: `95b7383`\n", "pinned code differs from the frozen revision 95b7383"),
+                                  ("no revision\n", "names no frozen code revision")):
+                spc.SPEC = pathlib.Path(d) / "spec.md"
+                spc.SPEC.write_text(text)
+                try:
+                    spc.frozen_revision()
+                except ValueError as e:
+                    assert message in str(e), e
+                else:
+                    raise AssertionError(f"expected ValueError for {text!r}")
+    finally:
+        spc.SPEC = spec
+    assert spc.frozen_revision() == "f5c7dc1"
+
+
 def test_confirms_a_real_term() -> None:
     c, term, day = synthetic(np.random.default_rng(6), 400, 0.4)
     got = spc.confirm(c, term, day, int(c.ended[230]), np.random.default_rng(spc.SEED))
@@ -122,6 +142,7 @@ def main() -> None:
     test_endpoint()
     test_session_days()
     test_write_once()
+    test_frozen_revision()
     test_confirms_a_real_term()
     test_no_term_is_not_confirmed()
     print("test_session_pace_confirm: ok")
