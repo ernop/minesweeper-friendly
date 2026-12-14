@@ -67,9 +67,9 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `analysis/state_drift/internal_state.py`.
 - `reference/session-pace-2026-12-13.md` — a session pace term (wins' ms per
   3BV against recent form) for solve time, time left, and press gaps,
-  compared as committed in advance: pooling board sizes never lowers
-  held-out error and does worse than the same size's session in 4 of 12
-  comparisons; the same-size session term helps Intermediate (time left
+  compared as committed in advance: pooling board sizes lowers held-out
+  error nowhere with an interval below 0 and does worse than the same
+  size's session in 4 of 12 comparisons; the same-size session term helps Intermediate (time left
   `-200 ms [-385, -99]` of 2,773), a hypothesis to confirm (84 contrasts,
   13 intervals excluding 0). Harness: `analysis/state_drift/session_pace.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left

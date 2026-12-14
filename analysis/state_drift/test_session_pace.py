@@ -51,7 +51,7 @@ def history() -> dict:
 
 def test_pace_terms() -> None:
     h = history()
-    terms = sp.pace_terms(h, sp.drift.session_table(h, []))
+    terms, sizes = sp.pace_terms(h, sp.drift.session_table(h, []))
     paces = {(k, e): p for k, e, p in sp.win_paces(h)}
     # Day-1 wins lack FORM_WINDOW earlier wins of their size; the four day-2 wins (D, A, B, E) have them.
     assert len(paces) == 4, sorted(paces)
@@ -59,6 +59,7 @@ def test_pace_terms() -> None:
     c = terms[(SMALL, at(2, 10, 3) + 30_000)]
     expected = [math.log(2) / 6, 0.0, math.log(2) / 6, math.log(4) / 8]
     assert np.allclose(c, expected, atol=1e-12), (c, expected)
+    assert sizes[(SMALL, at(2, 10, 3) + 30_000)].tolist() == [1, 2, 1, 3], "pools: A; A, B; A; D, A, B"
     assert (SMALL, at(2, 10, 20)) not in terms, "no UTC offset: no play day, no terms"
     a = terms[(SMALL, at(2, 10) + 2000)]
     assert np.allclose(a, [0, 0, 0, math.log(4) / 6]), a

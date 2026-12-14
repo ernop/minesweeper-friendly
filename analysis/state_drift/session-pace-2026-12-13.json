@@ -9,6 +9,27 @@
   "seed": 20261215
  },
  "gamesWithTerms": 7559,
+ "pacedWins": 4524,
+ "nonEmptyPoolShare": {
+  "9x9/10@standard": {
+   "session, same size": 0.9152,
+   "session, all sizes": 0.9471,
+   "day, same size": 0.9627,
+   "day, all sizes": 0.9806
+  },
+  "16x16/40@standard": {
+   "session, same size": 0.8105,
+   "session, all sizes": 0.8578,
+   "day, same size": 0.9341,
+   "day, all sizes": 0.9556
+  },
+  "30x16/99@standard": {
+   "session, same size": 0.7304,
+   "session, all sizes": 0.9119,
+   "day, same size": 0.8622,
+   "day, all sizes": 0.9798
+  }
+ },
  "solveTime": {
   "9x9/10@standard": {
    "wins": 717,

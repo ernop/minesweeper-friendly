@@ -36,10 +36,13 @@ Held-out sets (Beginner / Intermediate / Expert):
 ## Summary
 
 - **The pooled session term does not help.** For no size and no
-  prediction does it lower held-out error with an interval below 0. On
+  prediction does it lower held-out error with a 95% interval entirely
+  below 0 (five point estimates are below 0, none decisively). On
   Beginner time left it raises it (`+13.0 ms [+0.1, +38.6]` of 763).
 - **It predicts worse than the same-size session term** in 4 of 12
-  size-by-prediction comparisons, and better in none:
+  size-by-prediction comparisons (intervals above 0), and better in none
+  by the same criterion (four point estimates favor it, none
+  decisively):
 
   | Comparison | Pooled minus same size | Base MAE |
   | --- | --- | --- |
@@ -61,8 +64,9 @@ Held-out sets (Beginner / Intermediate / Expert):
   an interval below 0 for any size or prediction.
 - **Beginner time left gets slightly worse with every term:** `+10.7` to
   `+19.4 ms` of 763, all four intervals above 0.
-- **Every fitted coefficient is positive:** a slow session predicts a
-  slower game, as expected.
+- **Every coefficient the snapshot records is positive** (for solve
+  time's rolling origin, the last fold's): a slow session predicts a slower
+  game, as expected.
 
 ## Reading
 
@@ -76,7 +80,8 @@ belongs in the models.
 The same-size session gain on Intermediate is the one candidate. It is
 a hypothesis, not an established gain:
 - 84 contrasts were read, and 13 intervals exclude 0, where about 4 would
-  by chance;
+  if no term had any effect (a nominal count, not a multiplicity
+  correction);
 - each held-out set of the latest games spans only 8 to 14 play days.
 
 Time left's frozen model (`time_left.py`, awaiting its Expert

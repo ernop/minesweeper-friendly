@@ -77,9 +77,10 @@ def win_paces(history: dict) -> list[tuple[str, int, float]]:
     return out
 
 
-def pace_terms(history: dict, sessions: dict) -> dict[tuple[str, int], np.ndarray]:
+def pace_terms(history: dict, sessions: dict) -> tuple[dict[tuple[str, int], np.ndarray], dict[tuple[str, int], np.ndarray]]:
     """TERMS per (key, endedAt) of every Standard game with a recorded UTC
-    offset, from the paces of the wins finished by its start."""
+    offset, from the paces of the wins finished by its start, and the number
+    of wins in each pool."""
     record = {(key, r["endedAt"]): r for key in st.KEYS for r in history[key]}
     by_session: dict[float, list[tuple[str, int, float]]] = defaultdict(list)
     by_day: dict[str, list[tuple[str, int, float]]] = defaultdict(list)
@@ -90,19 +91,19 @@ def pace_terms(history: dict, sessions: dict) -> dict[tuple[str, int], np.ndarra
             by_day[drift.play_day(r)].append((key, ended, pace))
 
     # A win ends after it starts (win_paces checks), so no game is in its own pools.
-    def shrunk(pool: list[tuple[str, int, float]], key: str, start: int, same_size: bool) -> float:
-        paces = [p for k, e, p in pool if e <= start and (k == key or not same_size)]
-        return sum(paces) / (len(paces) + PACE_SHRINK)
+    def paces_in(pool: list[tuple[str, int, float]], key: str, start: int, same_size: bool) -> list[float]:
+        return [p for k, e, p in pool if e <= start and (k == key or not same_size)]
 
-    out = {}
+    terms, sizes = {}, {}
     for (key, ended), r in record.items():
         if "utcOffsetMin" not in r:
             continue
         start = ended - r["timeMs"]
         session, day = by_session[sessions[(key, ended)]["session"]], by_day[drift.play_day(r)]
-        out[(key, ended)] = np.array([shrunk(session, key, start, True), shrunk(session, key, start, False),
-                                      shrunk(day, key, start, True), shrunk(day, key, start, False)])
-    return out
+        pools = [paces_in(pool, key, start, same) for pool, same in ((session, True), (session, False), (day, True), (day, False))]
+        terms[(key, ended)] = np.array([sum(p) / (len(p) + PACE_SHRINK) for p in pools])
+        sizes[(key, ended)] = np.array([len(p) for p in pools])
+    return terms, sizes
 
 
 def day_changes(errors: dict[str, np.ndarray], day: np.ndarray, rng: np.random.Generator) -> dict:
@@ -215,7 +216,7 @@ def main() -> None:
     args = parser.parse_args()
     history = json.loads((args.data_dir / "history.json").read_text())
     sessions = drift.session_table(history, json.loads((args.data_dir / "play-spans.json").read_text()))
-    terms = pace_terms(history, sessions)
+    terms, pool_sizes = pace_terms(history, sessions)
     day_of = {(key, r["endedAt"]): drift.play_day(r) for key in st.KEYS for r in history[key] if "utcOffsetMin" in r}
     rng = np.random.default_rng(SEED)
     boards = [json.loads(line) for line in (args.data_dir / "solve-boards.jsonl").read_text().splitlines()]
@@ -223,7 +224,9 @@ def main() -> None:
     report = {"definitions": {"paceShrink": PACE_SHRINK, "formWindow": st.FORM_WINDOW,
                               "sessionBreakMinutes": drift.SESSION_BREAK_MS / 60000, "dayStartHour": drift.DAY_START_HOUR,
                               "timeLeftModel": TIME_LEFT_MODEL, "bootstrap": BOOTSTRAP, "seed": SEED},
-              "gamesWithTerms": len(terms)}
+              "gamesWithTerms": len(terms), "pacedWins": len(win_paces(history)),
+              "nonEmptyPoolShare": {key: dict(zip(TERMS, np.mean([n > 0 for (k, _), n in pool_sizes.items() if k == key],
+                                                                 axis=0).round(4).tolist())) for key in st.KEYS}}
     report["solveTime"] = solve_time_part(boards, history, terms, day_of, rng)
     report["timeLeft"] = time_left_part(progress, {b["endedAt"]: b for b in boards}, history, terms, day_of, rng)
     report["timing"] = timing_part(ev.load(args.data_dir), terms, day_of, rng)
