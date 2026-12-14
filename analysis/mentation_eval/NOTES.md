@@ -135,6 +135,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python pattern_misses.py data pattern-misses-2026-12-13.json  # ~20 s; pre-opening routine vs open-board edge overshoots
 .venv/bin/python test_pattern_misses.py   # <1 s; geometry and bootstrap helper unit checks
 .venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
+.venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
+.venv/bin/python test_prev_guess.py   # <1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -191,6 +193,18 @@ It uses only games with a stored UTC offset, and reports paired-bootstrap
 intervals per change. The results and the decision not to merge them are in
 [reference/state-drift-2026-12-10.md](../../reference/state-drift-2026-12-10.md);
 the snapshot is `state-terms-2026-12-10.json`.
+
+`prev_guess.py` is a held-out experiment in the same form. It tests whether
+the next-move logit predicts the move after a survived reveal guess better
+when it knows the previous move was one (it otherwise sees only the
+previous move's kind), entering that fact as interactions with the
+distance and deducible-since features. Motivation:
+[reference/new-candidates-2026-12-13.md](../../reference/new-candidates-2026-12-13.md).
+The primary test, fixed before the run: the change in held-out top-1 at
+moves right after a reveal guess, pooled over sizes, with a paired
+bootstrap over held-out games; it counts as learned if the interval lies
+above 0. The change over all held-out moves is secondary.
+`test_prev_guess.py` checks the fact and the pooling.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
