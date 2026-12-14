@@ -37,7 +37,7 @@ def synthetic_moves(rng: np.random.Generator) -> tuple[dict, dict, dict, dict]:
         kind = np.where(guess == 1, rng.integers(0, 2, n), 0)
         moves[key] = {"game": game, "has_day": np.ones(n, dtype=bool), "survived_guess": guess, "kind": kind,
                       "counting_reveal": (1 - guess) * (rng.random(n) < 0.6),
-                      "opened": rng.integers(1, 4, n).astype(np.float64), "next_cands": rng.integers(0, 6, n).astype(np.float64),
+                      "opened": rng.integers(1, 4, n).astype(np.float64), "next_cands": rng.integers(0, 6, n).astype(np.float64), "next_new_cands": rng.integers(0, 3, n).astype(np.float64),
                       "progress": np.linspace(0, 0.99, n),
                       "move_tempo": rng.normal(size=n), "top1": (rng.random(n) < 0.5).astype(np.float64),
                       "surprise": rng.normal(size=n)}

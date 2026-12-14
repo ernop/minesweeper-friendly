@@ -1,7 +1,8 @@
 """Do the changes after a survived guess hold against counting reveals that
 opened as many squares? reference/internal-state-2026-12-13.md section 6
-found the next move 21% slower and top-1 13 points lower after a guess
-that did not end the game, against the game's other moves, and noted that
+found that from the move before a guess that did not end the game to the
+move after it, tempo slows 21% and top-1 falls 13 points more than around
+the game's other moves, and noted that
 the guess usually opens new board, so the change may come from the
 position rather than the player.
 
@@ -67,7 +68,7 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
     board size, play day, guess and counting-reveal flags, opened count, game
     third, and the change per outcome and offset label."""
     max_off = max(o for _, offs in ist.EVENT_OFFSETS for o in offs)
-    cols: dict[str, list] = {c: [] for c in ("size", "day", "guess", "counting", "kind", "opened", "next_cands", "third")}
+    cols: dict[str, list] = {c: [] for c in ("size", "day", "guess", "counting", "kind", "opened", "next_cands", "next_new_cands", "third")}
     changes: dict[str, list] = {f"{o} {label}": [] for o, _ in OUTCOMES for label, _ in ist.EVENT_OFFSETS}
     for size, key in enumerate(ist.KEYS):
         m = moves[key]
@@ -88,13 +89,14 @@ def change_table(moves: dict[str, dict[str, np.ndarray]], outcome_of: dict[tuple
             cols["kind"].append(m["kind"][t])
             cols["opened"].append(m["opened"][t])
             cols["next_cands"].append(m["next_cands"][t])
+            cols["next_new_cands"].append(m["next_new_cands"][t])
             cols["third"].append(np.minimum((m["progress"][t] * 3).astype(int), 2))
             for o, _ in OUTCOMES:
                 for label, offs in ist.EVENT_OFFSETS:
                     changes[f"{o} {label}"].append(ist.mirrored_changes(m[o][lo:end], offs, max_off)[max_off:end - lo - max_off])
     out = {c: np.concatenate(v) for c, v in cols.items()}
     out |= {c: np.concatenate(v) for c, v in changes.items()}
-    if np.isnan(out["opened"]).any() or np.isnan(out["next_cands"]).any():
+    if any(np.isnan(out[c]).any() for c in ("opened", "next_cands", "next_new_cands")):
         raise ValueError("a scored move has no next row (a game's last row cannot be scored)")
     return out
 

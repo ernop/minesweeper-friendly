@@ -312,6 +312,14 @@ def next_row_values(game: np.ndarray, values: np.ndarray) -> np.ndarray:
     return np.where(same_game_next, np.r_[values[1:], 0], np.nan)
 
 
+def new_candidates(rows: ev.Rows) -> np.ndarray:
+    """Candidates first proven (or first ready to chord) at each row's
+    position, so proven by the move before it: age 0, as the timing model's
+    new-candidate feature counts them."""
+    row_of = np.repeat(np.arange(len(rows.k)), np.diff(rows.offsets))
+    return np.bincount(row_of, weights=rows.c_age == 0, minlength=len(rows.k))
+
+
 def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
                             day_fold: dict[str, int]) -> tuple[dict[int, dict], dict[str, np.ndarray]]:
     """Cross-fitted per-move and per-game signals using whole play-day folds."""
@@ -417,6 +425,7 @@ def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
         # For matched_events.py.
         "opened": next_row_values(rows.game, rows.prev_opened),
         "next_cands": next_row_values(rows.game, np.diff(rows.offsets)),
+        "next_new_cands": next_row_values(rows.game, new_candidates(rows)),
         "kind": rows.kind,
         "counting_reveal": ((rows.kind == ev.KINDS.index("reveal")) & (rows.tier == ev.TIERS.index("counting"))).astype(np.float64),
         "progress": 1 - rows.rem_safe / dr.SAFE_SQUARES[rows.key],

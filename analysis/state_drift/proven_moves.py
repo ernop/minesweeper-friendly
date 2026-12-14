@@ -1,8 +1,9 @@
 """Does the change after a reveal guess hold when the next position offers
-as many proven moves? reference/matched-events-2026-12-13.md found the
-move after a survived reveal guess 8.3% slower and 19.2 top-1 points lower
-than after a counting reveal that opened as many squares, and noted that
-the position after a guess may offer fewer proven moves.
+as many proven moves? reference/matched-events-2026-12-13.md found that,
+from the move before a survived reveal guess to the move after it, tempo
+slows 8.3% and top-1 falls 19.2 points more than around a counting reveal
+that opened as many squares, and noted that the position after a guess may
+offer fewer proven moves.
 
 Moves, changes, signals, and the stratified contrast are
 matched_events.py's (internal_state's after-event moves and mirrored

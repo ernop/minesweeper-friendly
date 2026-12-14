@@ -211,6 +211,20 @@ It reads the git-ignored data folder of
    `test_proven_moves.py` checks the proven-move count and the strata on
    hand-built moves.
    Results: [reference/proven-moves-2026-12-13.md](../../reference/proven-moves-2026-12-13.md).
+7. **Guesses against reveals that leave as many new proven moves**
+   (`new_candidates.py`): whether step 6's larger top-1 fall around a
+   reveal guess holds when the next position's candidates are also matched
+   on how many are new (first proven, or first ready to chord, at that
+   position: age 0, the timing model's new-candidate count), since the
+   next-move model ranks partly by how long a candidate has been proven.
+   - **Moves, changes, and contrast:** step 6's.
+   - **Strata, fixed before it was run, all within board size:** squares
+     opened with proven moves next (step 6's primary); new proven moves
+     next; proven moves next with new; and squares opened, proven moves
+     next, and new (primary).
+   - **Primary test:** the top-1 change at offset 1 against the primary
+     control; the drop holds if its interval lies below 0.
+   `test_new_candidates.py` checks the new-candidate count and the strata.
 
 ## Run
 
@@ -227,6 +241,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_matched_events.py
 .venv/bin/python ../state_drift/proven_moves.py data data/proven-moves.json   # ~4 min, 11 GB
 .venv/bin/python ../state_drift/test_proven_moves.py
+.venv/bin/python ../state_drift/new_candidates.py data data/new-candidates.json   # ~4 min, 11 GB
+.venv/bin/python ../state_drift/test_new_candidates.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of
