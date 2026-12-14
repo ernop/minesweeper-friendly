@@ -401,6 +401,19 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
     'open at the deadline is a timeout');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [], 1000.25 + 1500)), false, 'no early timeout');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 19999, kind: 'flag', cell: 66 }])), true);
+  // Clicks as the page records them.
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: 66 },
+    { t: 200, kind: 'flag', cell: 66 }])), false, 'no flag on a flag');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'unflag', cell: 66 }])), false, 'no unflag without a flag');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: position.opened[0] }])), false,
+    'no flag on an open square');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, pressT: 50, kind: 'reveal', cell: position.opened[0] }])),
+    false, 'an open square is chorded, not opened');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, pressT: 50, kind: 'chord', cell: 66 }])), false,
+    'no chord on a covered square');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: 66 },
+    { t: 200, pressT: 150, kind: 'reveal', cell: 66 }, { t: 300, kind: 'unflag', cell: 66 }])), true,
+  'opening a flagged square opens nothing');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: MISSED_PATTERN_TIMEOUT_MS, kind: 'flag', cell: 66 }])), false,
     'no click at the deadline');
   assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 600)), true,

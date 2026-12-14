@@ -170,6 +170,7 @@ const screenshots = process.argv[4];
     await showPosition(480);
     await page.evaluate(() => {
       live.startT = performance.now() - MISSED_PATTERN_TIMEOUT_MS - 1;
+      live.leftDownT = live.startT + MISSED_PATTERN_TIMEOUT_MS - 60;
       act('reveal', live.problem.safe[0], live.startT + MISSED_PATTERN_TIMEOUT_MS - 1);
     });
     await page.waitForSelector('#problems-result:not([hidden])');

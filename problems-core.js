@@ -597,6 +597,12 @@ function replayMissedPatternAttempt(attempt) {
   let decideMs = null;
   for (const [i, action] of attempt.actions.entries()) {
     if (decided !== null) return null;
+    // Each click as the page records it: a chord on an open square, an open
+    // on a covered one, a flag on an unflagged covered square, an unflag on a flag.
+    const open = board.revealed[action.cell];
+    const flagged = board.flagged[action.cell];
+    if (action.kind === 'chord' ? !open : action.kind === 'reveal' ? open
+      : open || flagged !== (action.kind === 'unflag')) return null;
     const verdict = judgeMissedPatternAction(board, attempt.position, action.kind, action.cell);
     applyProblemAction(board, action.kind, action.cell);
     if (verdict !== null) {

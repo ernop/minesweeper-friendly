@@ -64,7 +64,10 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `problems.html` loads `guardian-angel.js` before `problems-core.js`),
     `judgeMissedPatternAction` (`solved`, `mine`, `guessed`, or null for a
     click that opens nothing), `replayMissedPatternAttempt` (null unless the
-    outcome is the first decision and made by the last click),
+    outcome is the first decision and made by the last click, and every
+    click is one the page records: a chord on an open square, an open on a
+    covered one, a flag on an unflagged covered square, an unflag on a
+    flag),
     `validMissedPatternAttempt` (also times: every press at or after time
     zero and after the click before it ended, no release before its press,
     a decided attempt ending at its deciding click, a timeout ending at
