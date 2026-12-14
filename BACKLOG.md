@@ -147,9 +147,17 @@ discovered bug or gap awaiting action.
   adds 2 to 3 points of landing top-1, and forced jumps gain about 2 points
   of top-1 (exploratory; `reference/jump-landing-2026-12-14.md`).
   Of the optional jumps the model misses, the landing was right in 2,801
-  and wrong in 3,218. Open: a confirming test on games finished after
-  2026-12-14 of a two-stage next-move model (whether to jump, then where,
-  with the landing model fit on jumps alone), with the design fixed first.
+  and wrong in 3,218.
+  A complete two-stage model (whether to jump, then which local move or
+  which jump candidate, each fit on its own moves) lowers held-out
+  log-loss over all scorable moves by `-0.0139 [-0.0154, -0.0126]` nats
+  per move and raises top-1 by `+0.45` points over the best single model
+  (exploratory; `reference/two-stage-jumps-2026-12-14.md`). The gain comes
+  from fitting stays and jumps apart; the nested first stage predicts
+  whether the player jumps no better than the single model. Open: a
+  confirming test on games finished after 2026-12-14 of the hybrid design
+  (the single model's jump probability with stays and jumps fit apart),
+  with the design fixed first.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

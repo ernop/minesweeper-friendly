@@ -369,6 +369,8 @@ partition and temporal-overlap purging, inclusive-value NaN isolation, Stage 1
 gate stability, exact two-stage normalization and factorization, 5-part NLL
 decomposition and tie handling, synthetic end-to-end identities, and transitive
 clean-code checks.
+Results: [reference/two-stage-jumps-2026-12-14.md](../../reference/two-stage-jumps-2026-12-14.md);
+snapshot `two-stage-jumps-2026-12-14.json` (the output without `manifest`).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

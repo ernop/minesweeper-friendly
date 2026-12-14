@@ -165,6 +165,5 @@ causes.
 
 ## Follow-up
 
-Open in [BACKLOG.md](../BACKLOG.md): a confirming test on games finished
-after this run of a two-stage next-move model (whether to jump, then where,
-with the landing model fit on jumps alone), with the design fixed first.
+The complete two-stage model was tested next:
+[two-stage-jumps-2026-12-14.md](two-stage-jumps-2026-12-14.md).
