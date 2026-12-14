@@ -8,15 +8,44 @@ def main() -> None:
     c = cc.CUTOFF_MS
     games = [
         (cc.EXPERT, c - 1, {"outcome": "win"}),  # before the cutoff
-        (cc.EXPERT, c, {"outcome": "win"}),  # at the cutoff counts
-        (cc.EXPERT, c + 1, {"outcome": "win", "evaluationPending": True}),
-        (cc.EXPERT, c + 2, {"outcome": "loss"}),
+        (cc.EXPERT, c, {"outcome": "win"}),  # at the cutoff, traced: counts
+        (cc.EXPERT, c + 1, {"outcome": "win", "evaluationPending": True}),  # record pending
+        (cc.EXPERT, c + 2, {"outcome": "loss"}),  # loss
         ("30x16/99@mine-marking", c + 3, {"outcome": "win"}),  # not Standard
-        ("9x9/10@standard", c + 4, {"outcome": "win"}),
+        ("9x9/10@standard", c + 4, {"outcome": "win"}),  # non-Expert, untraced
+        ("20x20/50@standard", c + 5, {"outcome": "win"}),  # custom Standard board: excluded
+        (cc.EXPERT, c + 6, {"outcome": "win"}),  # untraced Expert win: excluded from expert_wins
+        (cc.EXPERT, c + 7, {"outcome": "win"}),  # trace pending: excluded from expert_wins
+        (cc.EXPERT, c + 8, {"outcome": "win"}),  # trace from another mode at same ms: untraced
     ]
-    got = cc.tally(games, traced={c, c + 2})
-    assert got == {(cc.EXPERT, "win", "traced"): 1, (cc.EXPERT, "win", "pending"): 1, (cc.EXPERT, "loss", "traced"): 1,
-                   ("9x9/10@standard", "win", "untraced"): 1}, got
+    traces = {
+        c: {"endedAt": c, "mode": cc.EXPERT, "outcome": "win"},
+        c + 2: {"endedAt": c + 2, "mode": cc.EXPERT, "outcome": "loss"},
+        c + 7: {"endedAt": c + 7, "mode": cc.EXPERT, "outcome": "win", "evaluationPending": True},
+        c + 8: {"endedAt": c + 8, "mode": "9x9/10@standard", "outcome": "win"},
+    }
+    got = cc.tally(games, traces)
+    assert got == {
+        (cc.EXPERT, "win", "traced"): 1,
+        (cc.EXPERT, "win", "pending"): 2,
+        (cc.EXPERT, "win", "untraced"): 2,
+        (cc.EXPERT, "loss", "traced"): 1,
+        ("9x9/10@standard", "win", "untraced"): 1,
+    }, got
+    assert cc.expert_wins(got) == 1, cc.expert_wins(got)
+
+    # Outcome or timestamp mismatch between record and trace fails loudly.
+    for bad_trace in (
+        {"endedAt": c + 9, "mode": cc.EXPERT, "outcome": "loss"},
+        {"endedAt": c + 10, "mode": cc.EXPERT, "outcome": "win"},
+    ):
+        try:
+            cc.tally([(cc.EXPERT, c + 9, {"outcome": "win"})], {c + 9: bad_trace})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"expected ValueError for {bad_trace!r}")
+
     print("test_confirmation_count: ok")
 
 

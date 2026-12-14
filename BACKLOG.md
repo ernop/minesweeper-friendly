@@ -101,10 +101,12 @@ discovered bug or gap awaiting action.
   carryover timescales, signal structure, within-game readability, and
   changes after stalls, guesses, detours, and no-op clicks) found that
   signals correlate within sessions and hardly across them
-  (`reference/internal-state-2026-12-13.md`), partly across board sizes.
-  Open: a session-level pace term (reset at a 15-minute break, pooled over
-  board sizes) for the timing, solve-time, and time-left models, scored on
-  held-out error; an event control matched on the board change (a guess
+  (`reference/internal-state-2026-12-13.md`), partly across board sizes. A
+  held-out session-pace test (`reference/session-pace-2026-12-13.md`) found
+  that pooling board sizes lowers error nowhere decisively and does worse than
+  same-size session pace on 4 of 12 contrasts; the Intermediate same-size
+  time-left hypothesis is tracked under Lifelong self-measurement below.
+  Open: an event control matched on the board change (a guess
   against a counting reveal that opened as many squares); and whether a
   multi-feature replay index from a session's first games predicts the rest
   better than move tempo alone, which needs every per-move model refit
