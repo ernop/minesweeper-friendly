@@ -4,8 +4,9 @@ Compares, per board size, the readout model NextMove.fit built
 (next-move-check.js) with the scipy fits (evaluate.fit_logit,
 loss_cue.fit_logistic) on the same rows and features (build-features.js):
 the same window of recent games before the held-out ones, split 80/20 into
-logit and outside-model games. Raises on any mismatch beyond optimizer
-tolerance.
+logit and outside-model games, less any outside-model game that started
+before the last logit game ended (next-move.js nextMoveFitSplit). Raises on
+any mismatch beyond optimizer tolerance.
 
 Usage: node next-move-check.js DATA_DIR && .venv/bin/python next_move_check.py DATA_DIR
 """
@@ -41,12 +42,13 @@ def check_key(rows: ev.Rows, check_dir: pathlib.Path) -> dict:
     test = ev.split_games(rows)
     window = ts.recent_rows(rows, ~test, POSITION_CAP)
     games = np.unique(rows.game[window])
-    if (len(games), int(window.sum()), int(games[0]), int(games[-1])) != (
-            model["games"], model["positions"], model["firstEndedAt"], model["lastEndedAt"]):
-        raise ValueError(f"{rows.key}: JS window {model['games']} games / {model['positions']} positions differs")
     cut = games[int(np.floor(len(games) * LOGIT_SHARE))]
-    fit, rest = window & (rows.game < cut), window & (rows.game >= cut)
-    ev.check_no_overlap(rows, fit, rest, "fit/rest split")
+    fit = window & (rows.game < cut)
+    rest = window & (rows.game >= cut) & (rows.start >= rows.game[fit].max())
+    used = np.unique(rows.game[fit | rest])
+    if (len(used), int((fit | rest).sum()), int(used[0]), int(used[-1])) != (
+            model["games"], model["positions"], model["firstEndedAt"], model["lastEndedAt"]):
+        raise ValueError(f"{rows.key}: JS fit {model['games']} games / {model['positions']} positions differs")
     w_py = ev.fit_logit(rows, x, row_of, fit)
     w_js = np.array(model["weights"])
 

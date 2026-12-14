@@ -47,7 +47,7 @@ const NEXT_MOVE_POSITION_CAP = 20000;
 // most 1.1 top-1 points against all history. Fewer is untested.
 const NEXT_MOVE_MIN_POSITIONS = 1000;
 // The logit fits on the window's earlier games; the outside model on the
-// rest, scored by a logit that never saw them.
+// rest, scored by a logit that never saw them (nextMoveFitSplit).
 const NEXT_MOVE_LOGIT_SHARE = 0.8;
 const NEXT_MOVE_OUTSIDE_FEATURES = Object.freeze(['log(1+candidates)', 'top probability', 'progress',
   'no-op just before', 'previous action 1', 'previous action 2', 'previous action 3']);
@@ -723,28 +723,49 @@ function nextMoveRecentWindow(games, cap) {
   return kept.reverse();
 }
 
-// Fits the readout model on one board size's games ({ endedAt, rows }, time
-// order): the logit on the window's earlier NEXT_MOVE_LOGIT_SHARE of games,
-// the outside model on the rest. Returns { ready: false, positions } below
-// NEXT_MOVE_MIN_POSITIONS. A game has at most a few hundred positions, so a
-// ready window holds at least three games and both parts are non-empty.
+// Splits a window of games ({ endedAt, startedAt, rows }, finish order): the
+// logit's games are the earlier NEXT_MOVE_LOGIT_SHARE; the outside model's
+// are the rest that started at or after the last of those ended. A game open
+// across that boundary (another tab) is in neither, since the logit scoring
+// it would have seen a game that finished while it was being played.
+function nextMoveFitSplit(window) {
+  for (const g of window) {
+    if (!(g.startedAt <= g.endedAt)) throw new Error(`game ${g.endedAt}: startedAt ${g.startedAt} is not a start at or before its end`);
+  }
+  const logitGames = Math.floor(window.length * NEXT_MOVE_LOGIT_SHARE);
+  const lastLogitEnd = window[logitGames - 1].endedAt;
+  const outside = window.slice(logitGames).filter((g) => g.startedAt >= lastLogitEnd);
+  if (outside.length === 0) {
+    throw new Error(`all ${window.length - logitGames} outside-model games started before the last logit game ended`);
+  }
+  return { logit: window.slice(0, logitGames), outside };
+}
+
+// Fits the readout model on one board size's games ({ endedAt, startedAt,
+// rows }, finish order), split by nextMoveFitSplit. Returns { ready: false,
+// positions } below NEXT_MOVE_MIN_POSITIONS. A game has at most a few
+// hundred positions, so a window that size holds at least three games and
+// the logit part is non-empty.
 function nextMoveFit(games, board) {
   const window = nextMoveRecentWindow(games, NEXT_MOVE_POSITION_CAP);
-  const positions = window.reduce((sum, g) => sum + g.rows.length, 0);
-  if (positions < NEXT_MOVE_MIN_POSITIONS) return { ready: false, games: window.length, positions };
-  const logitGames = Math.floor(window.length * NEXT_MOVE_LOGIT_SHARE);
-  const pos = nextMovePositions(window.map((g) => g.rows), board);
+  const windowPositions = window.reduce((sum, g) => sum + g.rows.length, 0);
+  if (windowPositions < NEXT_MOVE_MIN_POSITIONS) return { ready: false, games: window.length, positions: windowPositions };
+  const split = nextMoveFitSplit(window);
+  const used = split.logit.concat(split.outside);
+  const positions = used.reduce((sum, g) => sum + g.rows.length, 0);
+  if (positions < NEXT_MOVE_MIN_POSITIONS) return { ready: false, games: used.length, positions };
+  const pos = nextMovePositions(used.map((g) => g.rows), board);
   const logitPositions = [];
   const outsidePositions = [];
-  for (let p = 0; p < pos.positionCount; p++) (pos.gameOf[p] < logitGames ? logitPositions : outsidePositions).push(p);
+  for (let p = 0; p < pos.positionCount; p++) (pos.gameOf[p] < split.logit.length ? logitPositions : outsidePositions).push(p);
   const w = nextMoveFitLogit(pos, logitPositions);
   const scores = nextMoveScores(pos, w);
   const out = nextMoveOutsideRows(pos, scores, outsidePositions);
   const outside = nextMoveFitOutside(out.x, out.outside);
   return {
     ready: true, names: pos.names, groups: pos.groups, weights: Array.from(w), outside,
-    games: window.length, positions: pos.positionCount,
-    firstEndedAt: window[0].endedAt, lastEndedAt: window[window.length - 1].endedAt,
+    games: used.length, positions: pos.positionCount,
+    firstEndedAt: used[0].endedAt, lastEndedAt: used[used.length - 1].endedAt,
   };
 }
 
@@ -815,6 +836,7 @@ const NextMove = {
   fitOutside: nextMoveFitOutside,
   outsideShare: nextMoveOutsideShare,
   recentWindow: nextMoveRecentWindow,
+  fitSplit: nextMoveFitSplit,
   fit: nextMoveFit,
   readout: nextMoveReadout,
 };

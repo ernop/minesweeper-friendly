@@ -217,12 +217,14 @@ discovered bug or gap awaiting action.
   splits are by end time, so a training game that finished while a held-out
   game was open (a board left open in another tab) would inform the fit used
   on it. `evaluate.check_no_overlap` (the mentation test split and the
-  calibration and next-move-check inner splits) and
+  calibration inner split) and
   `solve_time.check_chronological` (solve-time and drift held-out splits
   with their inner folds; time-left on the games its fit uses) raise when
   that happens; none does on the 2026-12-12 data. The cross-fitted
   descriptive residuals in `drift.py` and `internal_state.py` train on
-  later blocks by design and make no forecasting claim. When one
+  later blocks by design and make no forecasting claim. The app's replay
+  readout already leaves overlapping games out (`NextMove.fitSplit`, and its
+  cutoff at the replayed game's start). When one
   fires, drop from that training set the games ending after the held-out
   set's earliest start, and test it with an overlapping pair at a split
   boundary.

@@ -123,11 +123,14 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `mind-map-worker.js` on the game page and posts
   `{ action: 'next-move', requestId, endedAt, database }`; the worker
   (`nextMoveReadoutOf`) takes the board key from the stored trace's `mode`,
-  replays earlier traced records of that key newest first through
+  replays traced records of that key that ended before the replayed game
+  started (its record's `endedAt - timeMs`) newest first through
   `NextMove.gameRows` (25 traces per IndexedDB transaction; rows of the last
   finished request's games cached, each request keeping the map it started
   with so overlapping requests never drop each other's rows) until `NextMove.POSITION_CAP`, fits with
-  `NextMove.fit`, and replies `status` `'ready'` (`fit`, per-row `readout`),
+  `NextMove.fit` (`NextMove.fitSplit`: the logit on the window's earlier
+  80% of games, the outside model on the later games that started at or
+  after the last logit game ended), and replies `status` `'ready'` (`fit`, per-row `readout`),
   `'not-ready'`, or `'other-board'`, or `error` with its stack, which the page
   shows in the section and raises to the error bar. A reply for a game no
   longer shown is dropped; a worker load failure stays recorded so later
@@ -142,7 +145,8 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   real games (ranks and percentages equal; Expert with a full window shows
   the readout 7.2 s after page load), by `tests/next-move-test.js`, and by
   `tests/next-move-readout-browser-check.js` (synthetic earlier games plus
-  games played in the page; every table cell, the rank and fit lines, and
+  games played in the page, plus a traced game ending while the replayed one
+  was open, which the fit leaves out; every table cell, the rank and fit lines, and
   the first-click and not-enough-games states equal `NextMove` in Node).
   Solver layers come from `replaySolverRead` (`Odds.analyzeView`'s exact
   counts and its structure's facts, every position measured since

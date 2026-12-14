@@ -24,9 +24,15 @@ async function main() {
   if (dataDir === undefined) throw new Error('usage: node next-move-check.js DATA_DIR');
   const outDir = path.join(dataDir, 'next-move-check');
   fs.mkdirSync(outDir, { recursive: true });
+  // NextMove.fit splits by game start, which history.json records hold.
+  const history = JSON.parse(fs.readFileSync(path.join(dataDir, 'history.json'), 'utf8'));
   const summary = {};
   for (const [key, board] of Object.entries(BOARDS)) {
-    const games = await gamesOf(path.join(dataDir, 'steps.jsonl.gz'), key);
+    const startOf = new Map((history[key] || []).map((r) => [r.endedAt, r.endedAt - r.timeMs]));
+    const games = (await gamesOf(path.join(dataDir, 'steps.jsonl.gz'), key)).map((g) => {
+      if (!startOf.has(g.endedAt)) throw new Error(`${key}: traced game ${g.endedAt} has no history.json record`);
+      return { ...g, startedAt: startOf.get(g.endedAt) };
+    });
     const slug = key.replace(/[^A-Za-z0-9]/g, '_');
     const trainGames = games.slice(0, Math.floor(games.length * (1 - TEST_FRACTION)));
     const started = Date.now();

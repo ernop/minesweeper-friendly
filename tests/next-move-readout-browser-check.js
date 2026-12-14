@@ -5,7 +5,8 @@
 // one Beginner game are played in the page with the solver. Section 4 of the
 // replay Mentation panel must equal NextMove run in Node on the same games:
 // every cell of the table, the rank line, and the fit line on Intermediate,
-// whose earlier games pass NextMove.MIN_POSITIONS; "not enough games" with
+// whose earlier games pass NextMove.MIN_POSITIONS, with a traced game that
+// ended while the played one was open left out of the fit; "not enough games" with
 // the exact count on Beginner, whose earlier games do not; and no prediction
 // before the first opening click. No page errors.
 //
@@ -52,7 +53,8 @@ const fixture = switchCostFixtureGames();
 const lastFixtureEndedAt = Math.max(...fixture.map((g) => g.record.endedAt));
 function fitOn(key) {
   const games = fixture.filter((g) => g.key === key).sort((a, b) => a.record.endedAt - b.record.endedAt)
-    .map((g) => ({ endedAt: g.record.endedAt, rows: NextMove.gameRows(g.trace, MindMap.KEYS[key], deps, NextMove.NO_HOOKS).rows }));
+    .map((g) => ({ endedAt: g.record.endedAt, startedAt: g.record.endedAt - g.record.timeMs,
+      rows: NextMove.gameRows(g.trace, MindMap.KEYS[key], deps, NextMove.NO_HOOKS).rows }));
   return NextMove.fit(games, MindMap.KEYS[key]);
 }
 
@@ -173,6 +175,23 @@ function fitOn(key) {
     const model = fitOn(intermediate);
     assert.ok(model.ready, `the fixture's Intermediate games give ${model.positions} positions, below the minimum`);
     const trace = await play('intermediate', intermediate);
+    // A traced game that ended 1 ms before the played one, while it was open
+    // (another tab): not a game before it, so the fit still equals the
+    // fixture's.
+    const playedTimeMs = await page.evaluate(({ k, e }) => history[k].find((r) => r.endedAt === e).timeMs,
+      { k: intermediate, e: trace.endedAt });
+    assert.ok(playedTimeMs > 1, `the played Intermediate game took ${playedTimeMs} ms`);
+    const openDuring = fixture.filter((g) => g.key === intermediate).at(-1);
+    await page.evaluate(async ({ key, record, trace: t }) => {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction([RECORD_STORE, TRACE_STORE], 'readwrite');
+        tx.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
+        tx.objectStore(TRACE_STORE).put(t);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    }, { key: intermediate, record: { ...openDuring.record, endedAt: trace.endedAt - 1 },
+      trace: { ...openDuring.trace, endedAt: trace.endedAt - 1 } });
     const board = MindMap.KEYS[intermediate];
     const own = NextMove.gameRows(trace, board, deps, NextMove.NO_HOOKS);
     assert.equal(own.status, 'replayed');

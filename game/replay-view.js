@@ -572,7 +572,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
   }
   if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
   if (nextMoveWorker === null) {
-    nextMoveWorker = new Worker('mind-map-worker.js?v=20261210-next-move-audit');
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261213-next-move-overlap');
     nextMoveWorker.onmessage = ({ data }) => {
       if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
       nextMoveShown.reply = data;

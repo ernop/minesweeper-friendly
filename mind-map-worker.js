@@ -12,7 +12,7 @@
 importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js',
   'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
-  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261210-next-move-audit');
+  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap');
 
 const mindMapDeps = {
   randomPlacement: Solver.randomPlacement,
@@ -140,19 +140,24 @@ async function nextMoveReadoutOf(database, endedAt) {
       });
     };
     const recordStore = db.transaction(database.recordStore).objectStore(database.recordStore);
-    const earlier = (await requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, endedAt], false, true))))
+    const ownRecord = await requestResult(recordStore.get([key, endedAt]));
+    if (ownRecord === undefined) throw new Error(`no saved record for the game that ended at ${endedAt}`);
+    // Only games that ended before this one started: one finished in another
+    // tab while this one was open is not a game before it.
+    const startedAt = endedAt - ownRecord.timeMs;
+    const earlier = (await requestResult(recordStore.getAll(IDBKeyRange.bound([key, -Infinity], [key, startedAt], false, true))))
       .filter((r) => r.evaluationPending !== true)
-      .map((r) => r.endedAt)
-      .sort((a, b) => b - a);
+      .map((r) => ({ endedAt: r.endedAt, startedAt: r.endedAt - r.timeMs }))
+      .sort((a, b) => b.endedAt - a.endedAt);
     const games = [];
     let positions = 0;
     for (let i = 0; i < earlier.length && positions <= NextMove.POSITION_CAP; i += NEXT_MOVE_TRACE_BATCH) {
       const batch = earlier.slice(i, i + NEXT_MOVE_TRACE_BATCH);
-      const results = await rowsOf(batch);
+      const results = await rowsOf(batch.map((g) => g.endedAt));
       for (let j = 0; j < batch.length && positions <= NextMove.POSITION_CAP; j++) {
         // null: played before this browser saved traces
         if (results[j] === null) continue;
-        games.push({ endedAt: batch[j], rows: results[j].rows });
+        games.push({ ...batch[j], rows: results[j].rows });
         positions += results[j].rows.length;
       }
     }

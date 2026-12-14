@@ -79,7 +79,9 @@ features per move. Results and findings:
    of games by `endedAt` are held out; everything earlier trains.
    `check_no_overlap` raises if a fitted game ended after a held-out game
    started (game starts come from `history.json`); it guards `split_games`
-   and the inner splits in `calibration.py` and `next_move_check.py`.
+   and the inner split in `calibration.py`. `next_move_check.py` mirrors
+   next-move.js instead, which leaves out of the outside model's games any
+   that started before the last logit game ended.
    Next-move
    models rank the candidate set:
    - `nearest`: closest candidate to the previous move, ties to the

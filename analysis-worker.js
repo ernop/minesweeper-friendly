@@ -1,14 +1,14 @@
 "use strict";
 
 importScripts('trend-fit.js?v=20260925-worker-analysis',
-  'game/trace-metrics.js?v=20261212-replay-in-time',
-  'game/evaluation.js?v=20261212-replay-in-time',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261212-replay-in-time',
+  'game/trace-metrics.js?v=20261213-next-move-overlap',
+  'game/evaluation.js?v=20261213-next-move-overlap',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261213-next-move-overlap',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261212-replay-in-time',
-  'game/charts.js?v=20261212-replay-in-time', 'game/game-data-chart.js?v=20261212-replay-in-time',
+  'game/rankings.js?v=20261213-next-move-overlap',
+  'game/charts.js?v=20261213-next-move-overlap', 'game/game-data-chart.js?v=20261213-next-move-overlap',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261212-replay-in-time',
+  'game/replay-model.js?v=20261213-next-move-overlap',
   'during-game.js?v=20261201-mine-marking');
 
 let config;

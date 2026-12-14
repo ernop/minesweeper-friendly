@@ -179,8 +179,29 @@ assert.deepStrictEqual(NextMove.recentWindow(games, 7).map((g) => g.endedAt), [2
 assert.deepStrictEqual(NextMove.recentWindow(games, 11).map((g) => g.endedAt), [2, 3]);
 assert.deepStrictEqual(NextMove.recentWindow(games, 12).map((g) => g.endedAt), [1, 2, 3]);
 assert.deepStrictEqual(NextMove.recentWindow(games, 2), []);
-assert.deepStrictEqual(NextMove.fit([{ endedAt: 1, rows: game1 }, { endedAt: 2, rows: game2 }], board),
+assert.deepStrictEqual(NextMove.fit([{ endedAt: 1, startedAt: 0, rows: game1 }, { endedAt: 2, startedAt: 1, rows: game2 }], board),
   { ready: false, games: 2, positions: 5 }, 'below the minimum the fit reports how many positions it has');
+
+// Split: ten games 10 s apart, each 5 s long; the logit takes the first
+// eight, the outside model the rest that started once game 8 had ended.
+const timed = (n, overlap = -1) => Array.from({ length: 10 }, (_, i) => ({
+  endedAt: (i + 1) * 10000, startedAt: i === overlap ? 8 * 10000 - 1 : (i + 1) * 10000 - 5000, rows: new Array(n).fill(null) }));
+const ends = (gs) => gs.map((g) => g.endedAt / 10000);
+const clean = NextMove.fitSplit(timed(1));
+assert.deepStrictEqual([ends(clean.logit), ends(clean.outside)], [[1, 2, 3, 4, 5, 6, 7, 8], [9, 10]]);
+const overlapped = NextMove.fitSplit(timed(1, 8));
+assert.deepStrictEqual([ends(overlapped.logit), ends(overlapped.outside)], [[1, 2, 3, 4, 5, 6, 7, 8], [10]],
+  'game 9 started 1 ms before game 8 ended: in neither part');
+const touching = timed(1);
+touching[8].startedAt = 80000;
+assert.deepStrictEqual(ends(NextMove.fitSplit(touching).outside), [9, 10], 'starting as game 8 ends is not an overlap');
+const allOpen = timed(1, 8);
+allOpen[9].startedAt = 79999;
+assert.throws(() => NextMove.fitSplit(allOpen), /all 2 outside-model games started before the last logit game ended/);
+assert.throws(() => NextMove.fitSplit(timed(1).map(({ startedAt, ...g }) => g)), /startedAt undefined is not a start/);
+// 10 games of 105 positions pass the minimum; leaving out game 9 drops them
+// to 945, below it, so the fit says so with the counts it would have used.
+assert.deepStrictEqual(NextMove.fit(timed(105, 8), board), { ready: false, games: 9, positions: 945 });
 
 // Readout: hand-set weights favour a reveal one square away; a constant
 // outside model leaves the candidates a quarter of the time.
