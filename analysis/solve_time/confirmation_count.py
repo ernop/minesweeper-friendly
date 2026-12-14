@@ -8,8 +8,9 @@
   INTERMEDIATE_PLAY_DAYS_NEEDED play days. Before then it prints only these
   counts.
 
-Reads the records store and only post-cutoff traces of the game's IndexedDB,
-read-only in place, so a check takes about a second instead of a full
+Reads the records and play-span stores (for session play days, as the
+confirmation computes them) and only post-cutoff traces of the game's
+IndexedDB, read-only in place, so a check takes seconds instead of a full
 extract_idb.py run. Writes nothing.
 
 Usage (from analysis/mentation_eval): .venv/bin/python ../solve_time/confirmation_count.py <IDB_SQLITE>
@@ -74,19 +75,12 @@ def expert_wins(counts: collections.Counter) -> int:
     return counts[(EXPERT, "win", "traced")]
 
 
-def session_pace_days(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> list[str]:
-    """The play day of each evaluated, traced Intermediate win with a
-    recorded UTC offset that ended at or after SESSION_PACE_CUTOFF_MS (the
-    session-pace confirmation's candidate wins). The day is the game's own;
-    the confirmation's endpoint uses its session's first game's, which can
-    differ only for a session crossing the 04:00 turn."""
-    out = []
-    for m, e, r in records:
-        if e < SESSION_PACE_CUTOFF_MS or "utcOffsetMin" not in r:
-            continue
-        if tally([(m, e, r)], traces)[(INTERMEDIATE, "win", "traced")]:
-            out.append(drift.play_day(r))
-    return out
+def session_pace_wins(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> list[int]:
+    """Finish times of the evaluated, traced Intermediate wins with a
+    recorded UTC offset that ended at or after SESSION_PACE_CUTOFF_MS: the
+    session-pace confirmation's candidate wins."""
+    return [e for m, e, r in records if e >= SESSION_PACE_CUTOFF_MS and "utcOffsetMin" in r
+            and tally([(m, e, r)], traces)[(INTERMEDIATE, "win", "traced")]]
 
 
 def main() -> None:
@@ -107,20 +101,24 @@ def main() -> None:
             if ended >= CUTOFF_MS:
                 traces[ended] = x.to_json(x.decode_value(idb, data, file_ids))
 
-        def records():
-            for key, data, file_ids in x.store_rows(conn, x.RECORD_STORE):
-                mode, ended_raw = gecko.IDBKey.FromBytes(key).value[:2]
-                if mode not in MODES:
-                    continue
-                ended = x.to_json(ended_raw)
-                if type(ended) is not int:
-                    raise ValueError(f"unexpected record timestamp {ended!r} for {mode}")
-                if ended >= CUTOFF_MS:
-                    yield mode, ended, x.to_json(x.decode_value(idb, data, file_ids))
-
-        later = list(records())
+        # Every record and play span, pending records skipped as the extract
+        # skips them, so session play days match the confirmation's.
+        history: dict[str, list[dict]] = {}
+        later = []
+        for key, data, file_ids in x.store_rows(conn, x.RECORD_STORE):
+            mode, ended_raw = gecko.IDBKey.FromBytes(key).value[:2]
+            ended = x.to_json(ended_raw)
+            if type(ended) is not int:
+                raise ValueError(f"unexpected record timestamp {ended!r} for {mode}")
+            r = x.to_json(x.decode_value(idb, data, file_ids))
+            if mode in MODES and ended >= CUTOFF_MS:
+                later.append((mode, ended, r))
+            if r.get("evaluationPending") is not True:
+                history.setdefault(mode, []).append(r)
+        spans = [x.to_json(x.decode_value(idb, data, file_ids)) for _, data, file_ids in x.store_rows(conn, x.PLAY_SPAN_STORE)]
         counts = tally(later, traces)
-        pace_days = session_pace_days(later, traces)
+        day_of = drift.session_days(history, drift.session_table(history, spans))
+        pace_days = [day_of[(INTERMEDIATE, e)] for e in session_pace_wins(later, traces)]
     finally:
         conn.close()
     wins = expert_wins(counts)

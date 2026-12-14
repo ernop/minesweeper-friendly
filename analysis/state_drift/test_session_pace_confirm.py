@@ -82,42 +82,65 @@ def test_session_days() -> None:
     history = {mode: [first, second, old]}
     sessions = {(mode, first["endedAt"]): {"session": 1, "index": 0}, (mode, second["endedAt"]): {"session": 1, "index": 1},
                 (mode, old["endedAt"]): {"session": 2, "index": 0}}
-    got = spc.session_days(history, sessions)
+    got = spc.drift.session_days(history, sessions)
     assert got == {(mode, first["endedAt"]): "2026-12-14", (mode, second["endedAt"]): "2026-12-14"}, got
     assert spc.drift.play_day(second) == "2026-12-15"
 
 
-def test_write_once() -> None:
+def test_publish() -> None:
     with tempfile.TemporaryDirectory() as d:
         path = pathlib.Path(d) / "out.json"
-        spc.write_once(path, "a")
+        spc.publish(path, "a")
         try:
-            spc.write_once(path, "b")
+            spc.publish(path, "b")
         except FileExistsError:
             pass
         else:
-            raise AssertionError("expected FileExistsError on a second write")
-        assert path.read_text() == "a"
+            raise AssertionError("expected FileExistsError on a second publish")
+        assert path.read_text() == "a" and sorted(p.name for p in pathlib.Path(d).iterdir()) == ["out.json"]
+        try:
+            spc.publish(pathlib.Path(d) / "missing" / "out.json", "c")
+        except FileNotFoundError:
+            pass
+        else:
+            raise AssertionError("expected FileNotFoundError for a missing directory")
+        assert sorted(p.name for p in pathlib.Path(d).iterdir()) == ["out.json"]
 
 
-def test_frozen_revision() -> None:
-    spec = spc.SPEC
-    try:
-        with tempfile.TemporaryDirectory() as d:
-            # 95b7383 holds the spec before session_pace_confirm.py existed.
-            for text, message in (("Frozen code: `95b7383`\n", "pinned code differs from the frozen revision 95b7383"),
-                                  ("no revision\n", "names no frozen code revision")):
-                spc.SPEC = pathlib.Path(d) / "spec.md"
-                spc.SPEC.write_text(text)
-                try:
-                    spc.frozen_revision()
-                except ValueError as e:
-                    assert message in str(e), e
-                else:
-                    raise AssertionError(f"expected ValueError for {text!r}")
-    finally:
-        spc.SPEC = spec
-    assert spc.frozen_revision() == "f5c7dc1"
+def test_check_closed() -> None:
+    now = 10_000_000
+    closed = {"extractedAtMs": now, "skippedPending": {"records": 0, "traces": 0}}
+    spans = [{"endedAt": now - 5_000, "lastSeenAt": now - 5_000},  # finished
+             {"endedAt": None, "lastSeenAt": now - spc.PLAY_SPAN_LIVE_MS - 1}]  # page closed in play
+    spc.check_closed(closed, spans)
+    for extract, extra, message in (
+            (closed, [{"endedAt": None, "lastSeenAt": now - spc.PLAY_SPAN_LIVE_MS}], "1 boards were in play"),
+            ({"extractedAtMs": now, "skippedPending": {"records": 0, "traces": 1}}, [], "as pending")):
+        try:
+            spc.check_closed(extract, spans + extra)
+        except ValueError as e:
+            assert message in str(e), e
+        else:
+            raise AssertionError(f"expected ValueError: {message}")
+
+
+def test_check_frozen() -> None:
+    real = {rel: spc.file_sha256(rel) for rel in spc.PINNED}
+
+    def spec(pins: dict[str, str]) -> str:
+        return "## Frozen code\n\n" + "".join(f"- `{rel}` `{digest}`\n" for rel, digest in pins.items())
+    assert spc.check_frozen(spec(real)) == real
+    one = spc.PINNED[1]
+    for pins, message in ((real | {one: "0" * 64}, f"pinned code differs from {spc.SPEC.name}: ['{one}']"),
+                          ({k: v for k, v in real.items() if k != one}, "pins"),
+                          ({}, "pins []")):
+        try:
+            spc.check_frozen(spec(pins))
+        except ValueError as e:
+            assert message in str(e), e
+        else:
+            raise AssertionError(f"expected ValueError: {message}")
+    assert spc.check_frozen(spc.SPEC.read_text()) == real  # the committed spec pins the code on disk
 
 
 def test_confirms_a_real_term() -> None:
@@ -141,8 +164,9 @@ def main() -> None:
     test_is_confirmed()
     test_endpoint()
     test_session_days()
-    test_write_once()
-    test_frozen_revision()
+    test_publish()
+    test_check_closed()
+    test_check_frozen()
     test_confirms_a_real_term()
     test_no_term_is_not_confirmed()
     print("test_session_pace_confirm: ok")

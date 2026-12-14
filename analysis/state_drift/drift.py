@@ -163,6 +163,15 @@ def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dic
     return out
 
 
+def session_days(history: dict, sessions: dict) -> dict[tuple[str, int], str]:
+    """Per (mode, endedAt) finished game: the play day of its session's first
+    finished game, for sessions whose first game has a recorded UTC offset."""
+    first = {s["session"]: game for game, s in sessions.items() if s["index"] == 0}
+    record = {(mode, r["endedAt"]): r for mode, recs in history.items() for r in recs}
+    day = {sid: play_day(record[g]) for sid, g in first.items() if "utcOffsetMin" in record[g]}
+    return {game: day[s["session"]] for game, s in sessions.items() if s["session"] in day}
+
+
 def contiguous_folds(order_keys: np.ndarray) -> np.ndarray:
     """Fold per item: CROSS_FOLDS equal time-ordered blocks of the unique keys."""
     uniq = np.unique(order_keys)

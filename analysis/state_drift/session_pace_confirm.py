@@ -9,8 +9,9 @@ pace to time left's pace+form+board+remaining lower the MAE?
   game's.
 - Endpoint: the first play day D by whose end there are at least
   INTERMEDIATE_WINS_NEEDED candidate wins over at least
-  INTERMEDIATE_PLAY_DAYS_NEEDED play days; the extract must hold a Standard
-  game from a later play day.
+  INTERMEDIATE_PLAY_DAYS_NEEDED play days. It is complete only on a closed
+  extract: a Standard game from a later play day, nothing skipped as
+  pending, and no board in play when the extract was taken.
   This is checked before any pace term or checkpoint is computed, and every
   game from a play day after D is then dropped.
 - Confirming wins: the candidate wins up to D. Training wins: the same kind
@@ -23,9 +24,10 @@ pace to time left's pace+form+board+remaining lower the MAE?
   with-session-pace minus base with a 95% interval from 2,000 play-day
   resamples (session_pace.day_changes, seed 20261222). Confirmed only if the
   interval's upper end is below 0.
-- Once only: the code must match the revision on the spec's "Frozen code"
-  line; the output and a local manifest of the scored wins' finish times
-  are never overwritten.
+- Once only: the code must match the SHA-256 list in the spec's "Frozen
+  code" section; the one output file (result, revision, and the scored wins' finish
+  times) is published atomically and never overwritten. The committed
+  snapshot is that file without its "manifest".
 
 Usage (from analysis/mentation_eval):
   .venv/bin/python ../state_drift/session_pace_confirm.py data data/session-pace-confirm.json
@@ -35,6 +37,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -58,17 +61,9 @@ PINNED = ("analysis/state_drift/session_pace_confirm.py", "analysis/state_drift/
 KEY = cc.INTERMEDIATE
 TERM = "session, same size"
 SEED = 20261222
-MANIFEST = "session-pace-confirm-manifest.json"
+# play-limits.js PLAY_SPAN_LIVE_MS: an unfinished span seen this recently is in play.
+PLAY_SPAN_LIVE_MS = 70_000
 BASE, WITH = "base", "with session pace"
-
-
-def session_days(history: dict, sessions: dict) -> dict[tuple[str, int], str]:
-    """Per (mode, endedAt) finished game: the play day of its session's first
-    finished game, for sessions whose first game has a recorded UTC offset."""
-    first = {s["session"]: game for game, s in sessions.items() if s["index"] == 0}
-    record = {(mode, r["endedAt"]): r for mode, recs in history.items() for r in recs}
-    day = {sid: drift.play_day(record[g]) for sid, g in first.items() if "utcOffsetMin" in record[g]}
-    return {game: day[s["session"]] for game, s in sessions.items() if s["session"] in day}
 
 
 def endpoint(win_days: list[str], standard_days: list[str], wins_needed: int, days_needed: int) -> str:
@@ -124,23 +119,43 @@ def confirm(c: tl.Checkpoints, term: np.ndarray, day: np.ndarray, cutoff_ms: int
             "confirmingEndedAt": [int(e) for e in c.ended[confirming]]}
 
 
-def frozen_revision() -> str:
-    """The revision on the spec's "Frozen code" line; raises if any pinned
-    file differs from it, committed or not."""
-    m = re.search(r"^Frozen code: `([0-9a-f]{7,40})`", SPEC.read_text(), flags=re.M)
-    if m is None:
-        raise ValueError(f"{SPEC.name} names no frozen code revision")
-    rev = m.group(1)
-    diff = subprocess.run(["git", "-C", str(REPO), "diff", "--name-only", rev, "--", *PINNED],
-                          capture_output=True, text=True, check=True).stdout.split()
-    if diff:
-        raise ValueError(f"pinned code differs from the frozen revision {rev}: {diff}")
-    return rev
+def file_sha256(rel: str) -> str:
+    return hashlib.sha256((REPO / rel).read_bytes()).hexdigest()
 
 
-def write_once(path: pathlib.Path, text: str) -> None:
-    with path.open("x") as f:
-        f.write(text)
+def check_frozen(spec_text: str) -> dict[str, str]:
+    """The SHA-256 of each pinned file as the spec's "Frozen code" list
+    gives it; raises unless the list names exactly PINNED and every file on
+    disk matches."""
+    listed = dict(re.findall(r"^- `([^`]+)` `([0-9a-f]{64})`$", spec_text, flags=re.M))
+    if set(listed) != set(PINNED):
+        raise ValueError(f"{SPEC.name} pins {sorted(listed)}, not {sorted(PINNED)}")
+    changed = [rel for rel, digest in listed.items() if file_sha256(rel) != digest]
+    if changed:
+        raise ValueError(f"pinned code differs from {SPEC.name}: {changed}")
+    return listed
+
+
+def check_closed(extract: dict, spans: list[dict]) -> None:
+    """Raises unless the extract skipped nothing as pending and no board was
+    in play when its play spans were read."""
+    if any(extract["skippedPending"].values()):
+        raise ValueError(f"the extract skipped {extract['skippedPending']} as pending: open the game page so they "
+                         "finish evaluating, then extract again")
+    live = [span for span in spans
+            if span["endedAt"] is None and span["lastSeenAt"] >= extract["extractedAtMs"] - PLAY_SPAN_LIVE_MS]
+    if live:
+        raise ValueError(f"{len(live)} boards were in play when the extract was taken: finish or close them, then extract again")
+
+
+def publish(path: pathlib.Path, text: str) -> None:
+    """Write ``path`` whole or not at all; raises FileExistsError if it exists."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(text)
+    try:
+        os.link(tmp, path)
+    finally:
+        tmp.unlink()
 
 
 def main() -> None:
@@ -148,13 +163,13 @@ def main() -> None:
     parser.add_argument("data_dir", type=pathlib.Path)
     parser.add_argument("out_json", type=pathlib.Path)
     args = parser.parse_args()
-    frozen = frozen_revision()
-    for path in (args.out_json, args.data_dir / MANIFEST):
-        if path.exists():
-            raise FileExistsError(f"{path} exists: the confirmation runs once")
+    frozen = check_frozen(SPEC.read_text())
+    if args.out_json.exists():
+        raise FileExistsError(f"{args.out_json} exists: the confirmation runs once")
     history = json.loads((args.data_dir / "history.json").read_text())
-    sessions = drift.session_table(history, json.loads((args.data_dir / "play-spans.json").read_text()))
-    day_of = session_days(history, sessions)
+    spans = json.loads((args.data_dir / "play-spans.json").read_text())
+    sessions = drift.session_table(history, spans)
+    day_of = drift.session_days(history, sessions)
 
     # Only candidate wins' play days are read before the endpoint is complete.
     progress_all = [json.loads(line) for line in (args.data_dir / "solve-progress.jsonl").read_text().splitlines()]
@@ -163,6 +178,7 @@ def main() -> None:
                   and r["endedAt"] in traced and "utcOffsetMin" in r]
     end = endpoint([day_of[(KEY, e)] for e in candidates], [d for (m, _), d in day_of.items() if m in st.KEYS],
                    cc.INTERMEDIATE_WINS_NEEDED, cc.INTERMEDIATE_PLAY_DAYS_NEEDED)
+    check_closed(json.loads((args.data_dir / "extract.json").read_text()), spans)
     history = {mode: [r for r in recs if day_of.get((mode, r["endedAt"]), end) <= end] for mode, recs in history.items()}
 
     terms, _ = sp.pace_terms(history, sessions)
@@ -174,16 +190,14 @@ def main() -> None:
     day = np.array([day_of[(KEY, g["endedAt"])] for g in c.games])
     result = confirm(c, term, day, cc.SESSION_PACE_CUTOFF_MS, np.random.default_rng(SEED))
 
-    manifest = json.dumps({"training": result.pop("trainingEndedAt"), "confirming": result.pop("confirmingEndedAt")}) + "\n"
-    write_once(args.data_dir / MANIFEST, manifest)
+    manifest = {"training": result.pop("trainingEndedAt"), "confirming": result.pop("confirmingEndedAt")}
     revision = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
     report = {"spec": "reference/live-session-pace-2026-12-14.md", "frozenCode": frozen, "revision": revision,
               "cutoff": datetime.fromtimestamp(cc.SESSION_PACE_CUTOFF_MS / 1000, timezone.utc).isoformat(), "winsNeeded": cc.INTERMEDIATE_WINS_NEEDED,
               "playDaysNeeded": cc.INTERMEDIATE_PLAY_DAYS_NEEDED, "endpointPlayDay": end, "term": TERM,
-              "timeLeftModel": sp.TIME_LEFT_MODEL, "bootstrap": sp.BOOTSTRAP, "seed": SEED,
-              "manifestSha256": hashlib.sha256(manifest.encode()).hexdigest()} | result
-    write_once(args.out_json, json.dumps(report, indent=1) + "\n")
+              "timeLeftModel": sp.TIME_LEFT_MODEL, "bootstrap": sp.BOOTSTRAP, "seed": SEED} | result
+    publish(args.out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
     ch = report["change"]
     print(f"{report['confirmingWins']} confirming wins ({report['confirmingCheckpoints']} checkpoints, "
           f"{report['confirmingPlayDays']} play days, through {end}), {report['trainingWins']} training wins; "

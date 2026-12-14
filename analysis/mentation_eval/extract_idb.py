@@ -10,6 +10,9 @@ reads one format:
   plain lists)
 - ``play-spans.json``: every board put into play, finished or abandoned, in
   start order (play-limits.js; recorded since 2026-10-12)
+- ``extract.json``: when the play spans were read (``extractedAtMs``, so a
+  span still in play then can be told apart) and how many records and
+  traces were skipped as pending
 
 Records and traces still marked ``evaluationPending`` are skipped, as the
 exports skip them.
@@ -28,6 +31,7 @@ import argparse
 import gzip
 import json
 import math
+import time
 import pathlib
 import sqlite3
 import struct
@@ -140,7 +144,9 @@ def main() -> None:
             traces += 1
     spans = sorted((to_json(decode_value(idb_path, data, file_ids)) for _key, data, file_ids
                     in store_rows(conn, PLAY_SPAN_STORE)), key=lambda span: span["startedAt"])
+    extracted_at_ms = time.time_ns() // 1_000_000
     (args.out_dir / "play-spans.json").write_text(json.dumps(spans, separators=(",", ":")))
+    (args.out_dir / "extract.json").write_text(json.dumps({"extractedAtMs": extracted_at_ms, "skippedPending": pending}) + "\n")
     print(json.dumps({"records": sum(len(v) for v in history.values()), "historyKeys": len(history),
                       "traces": traces, "playSpans": len(spans), "skippedPending": pending}))
 

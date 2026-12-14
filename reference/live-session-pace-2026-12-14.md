@@ -40,11 +40,11 @@ published atomically, and the counter uses session play days.
 
 ## Models
 
-The code is pinned at the revision on this file's "Frozen code" line
-below: `analysis/state_drift/session_pace_confirm.py` and what it imports
-(`session_pace.py`, `drift.py`, `analysis/solve_time/time_left.py`,
-`solve_time.py`, `confirmation_count.py`). The script raises if any of them
-differs from that revision.
+The code is pinned by the SHA-256 of each file in the "Frozen code" list
+at the end: `analysis/state_drift/session_pace_confirm.py` and what it
+imports for the test (`session_pace.py`, `drift.py`,
+`analysis/solve_time/time_left.py`, `solve_time.py`,
+`confirmation_count.py`). The script raises if any of them differs.
 
 - **Base:** time left's `pace+form+board+remaining` (`time_left.GROUPS`),
   on the log of the time left at `time_left.key_checkpoints` checkpoints.
@@ -86,4 +86,11 @@ differs from that revision.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
-Frozen code: `f5c7dc1`
+## Frozen code
+
+- `analysis/state_drift/session_pace_confirm.py` `b40533626074ea3a345c606b97542efaab752b5c473c20a524855b6d0c5f5b2b`
+- `analysis/state_drift/session_pace.py` `bb74bae5eab4aa559e21d06a12cd12f28a6366487abddf1efed9048a2f51abf8`
+- `analysis/state_drift/drift.py` `c583e486e040837e04bb3685f2ec49870b1dd7c0f1c3fe2e85a04715b677119d`
+- `analysis/solve_time/time_left.py` `51f55686128e9fe57f9bf3a98ac34e404f81b539d83ce14287f75f82dd38f417`
+- `analysis/solve_time/solve_time.py` `7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492`
+- `analysis/solve_time/confirmation_count.py` `acf5ec5e9092f2f9f4c0cdce5e45c3d35fb52b0f7a0f2373d535cb4276700fdb`
