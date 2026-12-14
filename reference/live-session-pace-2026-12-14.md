@@ -8,22 +8,36 @@ contrasts read, it is a hypothesis. This file fixes the confirming test on
 games played after it. It was committed before any confirming game existed;
 nothing below may change once one has been scored.
 
+Amended 2026-12-14 before the 08:00 UTC cutoff, so before any confirming game existed,
+after Codex audit 418: a minimum number of play days, a fixed endpoint,
+session play days as the resampling unit, a once-only run, and pinned code.
+
 ## Games
 
-- **Confirming wins:** traced Intermediate (16x16, 40 mines) Standard wins
+- **Candidate wins:** traced Intermediate (16x16, 40 mines) Standard wins
   that ended at or after **2026-12-14 08:00 UTC** (00:00 PST) and have a
   recorded UTC offset.
-- **When to run:** once there are at least **165** confirming wins, the size
-  of the study's held-out Intermediate set. The test runs once, on every
-  confirming win in the extract it is run on.
+- **Play day of a win:** the play day (`drift.play_day`, turning at 04:00
+  local) of the first finished game of its session, so no session spans
+  two play days.
+- **Endpoint:** the first play day D by whose end there are at least
+  **165** candidate wins (the size of the study's held-out Intermediate set)
+  over at least **12** play days (the days that set spanned). The
+  confirming wins are every candidate win whose play day is D or earlier;
+  later wins are never used. The test runs only on an extract that holds a
+  Standard game from a play day after D, so D is complete. Whenever it is
+  run after that, it scores the same wins.
 - **Training wins:** every traced Intermediate Standard win with a recorded
   UTC offset that ended before the earliest start of any confirming win, so
   no training game overlaps a confirming one.
 
 ## Models
 
-The code is `analysis/solve_time/time_left.py` and
-`analysis/state_drift/session_pace.py` at the commit that adds this file.
+The code is pinned at the revision on this file's "Frozen code" line
+below: `analysis/state_drift/session_pace_confirm.py` and what it imports
+(`session_pace.py`, `drift.py`, `analysis/solve_time/time_left.py`,
+`solve_time.py`, `confirmation_count.py`). The script raises if any of them
+differs from that revision.
 
 - **Base:** time left's `pace+form+board+remaining` (`time_left.GROUPS`),
   on the log of the time left at `time_left.key_checkpoints` checkpoints.
@@ -41,17 +55,25 @@ The code is `analysis/solve_time/time_left.py` and
 
 - **Score:** the MAE of the time left over all checkpoints of the confirming
   wins. The change is with-session-pace minus base, in ms, with a 95%
-  interval from 2,000 resamples of the confirming wins' play days
-  (`session_pace.day_changes`, random seed 20261222).
+  interval from 2,000 resamples of the confirming wins' play days, as
+  defined above (`session_pace.day_changes`, random seed 20261222).
 - **Confirmed** if the interval lies entirely below 0. Otherwise the gain is
   not confirmed and the term stays out of the model.
 - Also reported, descriptive only: both MAEs, the change as a share of the
   base MAE, and the numbers of confirming wins, checkpoints, and play days.
 - Only this contrast is tested; no other size, term, or model is.
 
-## Status
+## Running it once
 
-The confirming script is written, tested, and committed before any
-confirming win is scored, implementing exactly the above. Until then the
-count of confirming wins is the only thing read from games after the
-cutoff. Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
+- Until the endpoint is complete, the only facts read from games after the
+  cutoff are the number of candidate wins and their play days
+  (`confirmation_count.py` prints nothing else about them). The script
+  checks the endpoint before it computes any pace term or checkpoint.
+- The script refuses to overwrite its output. It records the repository
+  revision, and it writes the finish times of the training and confirming
+  wins to a manifest in the gitignored `data/` directory, whose SHA-256 the
+  output records. Only aggregates are committed.
+
+Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
+
+Frozen code: (set by the commit that pins it)
