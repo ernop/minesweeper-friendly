@@ -143,6 +143,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_optional_jumps.py   # <1 s
 .venv/bin/python jump_landing.py data data/jump-landing.json   # at-(k-1) jump-landing features + jump-only conditional logits, held out
 .venv/bin/python test_jump_landing.py   # <1 s
+.venv/bin/python two_stage_jumps.py data data/two-stage-jumps.json   # complete two-stage (nested) next-move model vs single-stage, held out
+.venv/bin/python test_two_stage_jumps.py   # <1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -331,6 +333,42 @@ decomposition, within-jump tie handling and NaN isolation, jump-only fitting,
 empty-scope behavior, and transitive clean-code checks.
 Results: [reference/jump-landing-2026-12-14.md](../../reference/jump-landing-2026-12-14.md);
 snapshot `jump-landing-2026-12-14.json` (the output without `manifest`).
+
+`two_stage_jumps.py` is an exploratory held-out experiment motivated by
+[reference/jump-landing-2026-12-14.md](../../reference/jump-landing-2026-12-14.md)
+(where conditional logits fit only on jumps beat `+gate + landing` by 1.7 to
+1.9 points of within-jump top-1, leaving open whether a complete two-stage
+next-move model beats `+gate + landing` over all scorable moves before fixing
+a confirming test on games finished after 2026-12-14). On
+`evaluate.split_games`, it fits three single-stage baselines (`base`,
+`+jump gate`, `+gate + landing`), Stage 2a within-local conditional logit
+(`localOnlyBase`, fit on training local moves with `|L| >= 2` using `base`'s
+103 features), Stage 2b within-jump conditional logits (`jumpOnlyBase` and
+`jumpOnlyLanding`, fit on training jumps with `|J| >= 2`), and Stage 1 binary
+jump gates on `bothLocalAndFar` using strictly out-of-fold nested-logit
+inclusive values `I_L = logsumexp(u_L)` and `I_J = logsumexp(u_J)` (`OOF_FOLDS
+= 5` contiguous game blocks inside training, purging any training game whose
+`[start, end]` strictly overlaps a validation block's `[min_start, max_end]`),
+producing four complete next-move distributions (`hybridFullGate`,
+`twoStagePureNested`, `twoStageBase`, `twoStageLanding`) combined cleanly
+across `localOnly`, `forcedJumps`, and `bothLocalAndFar`. Primary comparison
+(fixed before the run, exploratory because held-out games were already scored
+by earlier next-move studies): pooled held-out candidate NLL change
+(`twoStageLanding` minus `+gate + landing`, nats/move) over all scorable moves
+(`allMoves`), with a 95% paired game-bootstrap interval (below 0 = exploratory
+gain) and exact 5-part additive NLL decomposition (`localOnly`, `forcedJumps`,
+and `bothLocalAndFar` binary gate, within-local, and within-jump). Secondary:
+choice, binary jump-gate (including tie-aware ROC/PR AUC), conditional
+within-local, and conditional within-jump comparisons against `+gate + landing`
+and `base`, plus the direct `twoStageLanding` vs `hybridFullGate` gate
+comparison. Provenance checks `CODE_DEPENDENCIES`, records input/feature hashes
+and `revision`, isolates finish-time boundaries under `manifest`, and publishes
+via `optional_jumps.publish` (never overwriting).
+`test_two_stage_jumps.py` checks local-only fitting and order invariance, OOF
+partition and temporal-overlap purging, inclusive-value NaN isolation, Stage 1
+gate stability, exact two-stage normalization and factorization, 5-part NLL
+decomposition and tie handling, synthetic end-to-end identities, and transitive
+clean-code checks.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
