@@ -30,7 +30,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
     `board-icons.js`, `settings-core.js`, `play-limits.js`).
   - `training.html` + `training-page.js` (`style.css`, `training.css`,
     `storage.js`, `board-icons.js`; runs read-only workers `training-worker.js`,
-    `mind-map-worker.js`, `switch-cost-worker.js` in parallel).
+    `mind-map-worker.js`, `switch-cost-worker.js`, `pattern-worker.js` in
+    parallel).
   - `problems.html` + `problems-page.js` (`style.css`, `problems.css`,
     `board-icons.js`, `problems-core.js`, `problems-storage.js`,
     `problems-bank.json`; separate `minesweeper-problems` IndexedDB, does not
@@ -45,7 +46,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `archive-format.js`, `problems-storage.js`), `training-worker.js`
   (`training-core.js`), `mind-map-worker.js` (`mind-map.js`, `next-move.js`;
   `game/replay-view.js` also starts it for the replay next-move readout),
-  `switch-cost-worker.js` (`switch-cost.js`).
+  `switch-cost-worker.js` (`switch-cost.js`), `pattern-worker.js`
+  (`pattern-finds.js`; `mind-map.js`, `next-move.js`).
 - **Hard invariants (enforced by tests):**
   - Every shipped page/worker/asset must be listed in `deploy/runtime-files.json`
     (`python3 tests/hosting-release-test.py`).

@@ -1,0 +1,158 @@
+'use strict';
+
+// Known answers for pattern-finds.js: the stuck-episode rules on hand-built
+// rows (found, guessed, opened a mine, left, chords, timing, lost games, loud
+// failures), two real 9x9 games through the replay, and the summary's rates,
+// windows, and change rule. The match with patterns.py on the player's own
+// games is analysis/mentation_eval/pattern-finds-check.js.
+
+const assert = require('assert');
+const path = require('path');
+const Steps = require(path.join(__dirname, '..', 'analysis', 'mentation_eval', 'build-steps.js'));
+
+const { deps } = Steps.loadModules();
+globalThis.NextMove = require(path.join(__dirname, '..', 'next-move.js'));
+globalThis.GameRandom = require(path.join(__dirname, '..', 'rng.js'));
+const PatternFinds = require(path.join(__dirname, '..', 'pattern-finds.js'));
+
+const W = 9;
+const board = { width: 9, height: 9, mines: 10 };
+const at = (x, y) => y * W + x;
+const R = NextMove.KIND.reveal;
+const F = NextMove.KIND.flag;
+const C = NextMove.KIND.chord;
+const U = NextMove.KIND.unflag;
+
+// A row as patternFindsRows gives it: candidates [index, kind, age, level, extra].
+function row(k, kind, index, cands, tech, gapMs = 300) {
+  const target = cands.findIndex((c) => c[0] === index && c[1] === kind);
+  const countingReveal = cands.some((c) => c[1] === R && c[3] === 0);
+  return { k, kind, index, target, cands, gapMs, countingReveal,
+    candTech: countingReveal ? null : cands.map((c, i) => (c[3] > 0 ? tech[i] : null)) };
+}
+const stuck = [[at(2, 2), R, 0, 1, 0], [at(5, 5), F, 0, 1, 0]];
+const stuckTech = ['reveal-1-1-wall', 'flag-1-2-interior'];
+
+// Found by flagging the 1-2's mine; both patterns were on offer.
+let eps = PatternFinds.episodes([row(1, F, at(5, 5), stuck, stuckTech, 420)], board, 1, false);
+assert.deepStrictEqual(eps, [{ families: ['1-1', '1-2'], result: 'found', family: '1-2', timeMs: 420, lost: false }]);
+
+// A flag no clue proves opens nothing, so the episode goes on; the guess on
+// the last move of a lost game lost it. Time adds both gaps.
+eps = PatternFinds.episodes([
+  row(1, F, at(0, 0), stuck, stuckTech, 500),
+  row(2, R, at(8, 8), [[at(2, 2), R, 1, 1, 0]], ['reveal-1-1-interior'], 700),
+], board, 2, true);
+assert.deepStrictEqual(eps, [{ families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: 1200, lost: true }]);
+
+// The same guess in a won game (not its last move) loses nothing; an unknown
+// press time leaves the episode untimed.
+eps = PatternFinds.episodes([
+  row(1, R, at(8, 8), stuck, stuckTech, null),
+  row(2, R, at(0, 0), [[at(0, 0), R, 0, 0, 0]], [null]),
+], board, 3, true);
+assert.deepStrictEqual(eps, [{ families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: null, lost: false }]);
+
+// Opening a square the clues prove is a mine.
+eps = PatternFinds.episodes([row(1, R, at(5, 5), stuck, stuckTech)], board, 4, true);
+assert.strictEqual(eps[0].result, 'openedMine');
+assert.strictEqual(eps[0].lost, true);
+
+// Left: a flag no clue proves, after which a number can be counted out.
+eps = PatternFinds.episodes([
+  row(1, F, at(0, 0), stuck, stuckTech),
+  row(2, R, at(3, 3), [[at(3, 3), R, 0, 0, 0], ...stuck], [null, ...stuckTech]),
+], board, 5, false);
+assert.deepStrictEqual(eps.map((e) => e.result), ['left']);
+
+// A ready chord means the position is not stuck; a counting reveal neither.
+assert.deepStrictEqual(PatternFinds.episodes([row(1, R, at(2, 2), [[at(4, 4), C, 0, 0, 1], ...stuck],
+  ['chord-single-other', ...stuckTech])], board, 6, false), []);
+assert.deepStrictEqual(PatternFinds.episodes([row(1, R, at(2, 2), [[at(7, 7), R, 0, 0, 0], ...stuck],
+  [null, ...stuckTech])], board, 7, false), []);
+
+// A chord that became ready during the episode: found when every square it
+// opens is proven safe (class of the hardest), else a guess resting on an
+// unproven flag.
+const chordNumber = at(3, 3);
+const twoSafe = [[at(2, 2), R, 0, 1, 0], [at(4, 4), R, 0, 2, 0]];
+const twoTech = ['reveal-1-1-wall', 'all-numbers'];
+eps = PatternFinds.episodes([
+  row(1, F, at(0, 0), twoSafe, twoTech),
+  row(2, C, chordNumber, [[chordNumber, C, 0, 0, 2], ...twoSafe], ['chord-multi', ...twoTech]),
+], board, 8, false);
+assert.deepStrictEqual([eps[0].result, eps[0].family, eps[0].families], ['found', 'multi-clue', ['1-1', 'multi-clue']]);
+eps = PatternFinds.episodes([
+  row(1, F, at(0, 0), twoSafe, twoTech),
+  row(2, C, chordNumber, [[chordNumber, C, 0, 0, 3], ...twoSafe], ['chord-multi', ...twoTech]),
+], board, 9, true);
+assert.deepStrictEqual([eps[0].result, eps[0].lost], ['guessed', true]);
+
+// Removing a flag opens nothing either.
+eps = PatternFinds.episodes([
+  row(1, U, at(0, 0), stuck, stuckTech),
+  row(2, R, at(2, 2), stuck, stuckTech),
+], board, 10, false);
+assert.deepStrictEqual([eps.length, eps[0].result, eps[0].family], [1, 'found', '1-1']);
+
+// Loud failures: a pattern-level class outside the families, a chord that is
+// no candidate.
+assert.throws(() => PatternFinds.episodes([row(1, R, at(2, 2), stuck, ['reveal-counting-noflag', 'flag-1-2-interior'])],
+  board, 11, false), /classed reveal-counting-noflag/);
+assert.throws(() => PatternFinds.episodes([row(1, F, at(0, 0), twoSafe, twoTech), row(2, C, chordNumber, twoSafe, twoTech)],
+  board, 12, false), /a chord that is no candidate/);
+
+// Real games through the replay (tests/pattern-finds-fixture.js).
+const { foundGame, missedGame } = require(path.join(__dirname, 'pattern-finds-fixture.js'));
+const found = PatternFinds.gameEpisodes(foundGame(1), board, deps, true);
+assert.strictEqual(found.status, 'replayed');
+assert.deepStrictEqual(found.episodes, [
+  { families: ['1-1'], result: 'found', family: '1-1', timeMs: 450, lost: false },
+  { families: ['1-1'], result: 'guessed', family: null, timeMs: 950, lost: true },
+], 'the 1-1 found 450 ms after the first press; the mine guessed 950 ms after the find lost the game');
+assert.deepStrictEqual(PatternFinds.gameEpisodes(missedGame(2), board, deps, true).episodes,
+  [{ families: ['1-1'], result: 'guessed', family: null, timeMs: 800, lost: true }]);
+
+// Summary: rates and lost games over decided episodes; the latest window and
+// its change appear only with enough episodes on both sides.
+const ep = (result, families, timeMs = 300, lost = false) => ({ families, result,
+  family: result === 'found' ? families[0] : null, timeMs, lost });
+const games = [];
+for (let i = 0; i < 1030; i++) {
+  const early = i < 30;
+  games.push({ endedAt: 1000 + i, episodes: i % 2 === 0 ? [] : [
+    ep(early ? 'guessed' : 'found', ['1-1'], 200 + (i % 7), early && i % 3 === 0),
+    ep('left', ['1-2']),
+  ] });
+}
+const summary = PatternFinds.summary(games);
+assert.strictEqual(summary.games, 1030);
+assert.strictEqual(summary.latestGames, PatternFinds.LATEST_GAMES);
+assert.strictEqual(summary.latestFrom, 1030);
+const [any, oneOne, oneTwo] = summary.rows;
+assert.deepStrictEqual([any.id, oneOne.id, oneTwo.id], ['all', '1-1', '1-2']);
+assert.strictEqual(oneOne.all.decided, 515);
+assert.strictEqual(oneOne.all.found, 500);
+assert.strictEqual(oneOne.all.lostGames, 5, 'odd early games 3, 9, 15, 21, 27 lost on their guess');
+assert.strictEqual(oneOne.earlier.decided, 15);
+assert.strictEqual(oneOne.change, null, 'fewer than 20 earlier episodes');
+assert.strictEqual(oneTwo.all.decided, 0, 'left episodes are not decided');
+assert(oneOne.all.foundRate95[0] <= oneOne.all.foundRate && oneOne.all.foundRate <= oneOne.all.foundRate95[1]);
+assert.deepStrictEqual(PatternFinds.summary(games), summary, 'seeded resampling repeats exactly');
+assert(!Object.hasOwn(oneOne.all, 'draws'));
+const moreEarly = [...Array.from({ length: 40 }, (_, i) => ({ endedAt: i, episodes: [ep(i % 4 === 0 ? 'guessed' : 'found', ['1-1'])] })),
+  ...games.map((g) => ({ ...g, endedAt: g.endedAt + 100 }))];
+const compared = PatternFinds.summary(moreEarly).rows[1];
+assert.strictEqual(compared.earlier.decided, 55);
+assert(compared.change !== null);
+assert.strictEqual(compared.change.points, compared.latest.foundRate - compared.earlier.foundRate);
+assert(compared.change.points95[0] <= compared.change.points95[1]);
+assert.throws(() => PatternFinds.summary([games[1], games[0]]), /sorted oldest first/);
+assert.deepStrictEqual(PatternFinds.summary([]).rows.map((r) => r.all.decided), Array(9).fill(0));
+
+// numpy's linear quantile and median.
+assert.strictEqual(PatternFinds.quantile([1, 2, 3, 4], 0.5), 2.5);
+assert.strictEqual(PatternFinds.quantile([0, 10], 0.025), 0.25);
+assert.strictEqual(PatternFinds.median([5, 1, 3, 2]), 2.5);
+
+console.log('pattern-finds-test: ok');

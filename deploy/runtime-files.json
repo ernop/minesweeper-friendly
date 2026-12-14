@@ -54,6 +54,8 @@
   "odds.js",
   "page-errors.js",
   "pages-redirect.js",
+  "pattern-finds.js",
+  "pattern-worker.js",
   "play-limits.js",
   "preferences-game.js",
   "pregen.js",

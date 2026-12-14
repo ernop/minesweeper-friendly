@@ -1,0 +1,325 @@
+'use strict';
+
+// Pattern finds: how often the player finds a pattern when it is the only way
+// forward, how fast, and how many games the misses cost
+// (reference/pattern-knowledge-2026-12-12.md, section 1). The episode
+// definition is analysis/mentation_eval/patterns.py's; its check,
+// analysis/mentation_eval/pattern-finds-check.js, runs this file on the
+// study's games and requires the study's counts. Pure; runs in
+// pattern-worker.js and in Node.
+//
+// Needs TrainingCore (training-core.js), GuardianAngel (guardian-angel.js),
+// NextMove (next-move.js), and mind-map.js (mindMapClassifyStep,
+// MIND_MAP_TECH_BY_ID) loaded first.
+
+const PATTERN_FINDS_KEYS = Object.freeze({
+  '9x9/10@standard': Object.freeze({ width: 9, height: 9, mines: 10 }),
+  '16x16/40@standard': Object.freeze({ width: 16, height: 16, mines: 40 }),
+  '30x16/99@standard': Object.freeze({ width: 30, height: 16, mines: 99 }),
+});
+
+// mind-map.js technique classes above counting, grouped by the shape a player
+// learns (the flag and open forms of one shape together).
+const PATTERN_FINDS_FAMILY_OF = Object.freeze({
+  'reveal-1-1-wall': '1-1', 'reveal-1-1-interior': '1-1',
+  'flag-1-2-wall': '1-2', 'reveal-1-2-wall': '1-2', 'flag-1-2-interior': '1-2', 'reveal-1-2-interior': '1-2',
+  'flag-edge-1-2-1': '1-2-1 edge', 'reveal-edge-1-2-1': '1-2-1 edge',
+  'flag-edge-1-2-2-1': '1-2-2-1 edge',
+  'overlap-chain-flag': 'overlap chain', 'overlap-chain-reveal': 'overlap chain',
+  'corner-1-3-1': '1-3-1 corner',
+  'all-numbers': 'multi-clue',
+  'mine-total': 'mine count',
+});
+
+// Page order, player-facing names, and the catalog diagram shown beside each.
+const PATTERN_FINDS_FAMILIES = Object.freeze([
+  Object.freeze({ id: '1-1', label: '1-1', diagramTech: 'reveal-1-1-wall' }),
+  Object.freeze({ id: '1-2', label: '1-2', diagramTech: 'reveal-1-2-wall' }),
+  Object.freeze({ id: '1-2-1 edge', label: '1-2-1 on an edge', diagramTech: 'reveal-edge-1-2-1' }),
+  Object.freeze({ id: '1-2-2-1 edge', label: '1-2-2-1 on an edge', diagramTech: 'flag-edge-1-2-2-1' }),
+  Object.freeze({ id: 'overlap chain', label: 'Overlap chain', diagramTech: 'overlap-chain-reveal' }),
+  Object.freeze({ id: '1-3-1 corner', label: '1-3-1 corner', diagramTech: 'corner-1-3-1' }),
+  Object.freeze({ id: 'multi-clue', label: 'Multi-clue shape', diagramTech: 'all-numbers' }),
+  Object.freeze({ id: 'mine count', label: 'Mine count', diagramTech: 'mine-total' }),
+]);
+
+const PATTERN_FINDS_FOUND = 'found';
+const PATTERN_FINDS_GUESSED = 'guessed';
+const PATTERN_FINDS_OPENED_MINE = 'openedMine';
+const PATTERN_FINDS_LEFT = 'left';
+// Same press-matching window as mind-map.js (matchLdown) and build-steps.js.
+const PATTERN_FINDS_PRESS_MATCH_MS = 2000;
+// The latest games compared with all earlier ones, so a change in finding is visible.
+const PATTERN_FINDS_LATEST_GAMES = 1000;
+// Fewest decided episodes on each side for a change to be shown (patterns.py learning).
+const PATTERN_FINDS_MIN_COMPARE = 20;
+const PATTERN_FINDS_BOOTSTRAP = 1000;
+const PATTERN_FINDS_SEED = 'f1d5c0de20261214a11ce5ba5e1ba11e';
+
+// When the press that decided a move went down: the matching left press for an
+// open or a chord, the right press itself for a flag (build-steps.js pressOf).
+function patternFindsPressTimes(trace) {
+  const ldowns = trace.events.filter((e) => e.kind === 'ldown').map((e) => e.t);
+  let ptr = 0;
+  return (step) => {
+    if (step.kind === 'flag' || step.kind === 'unflag') return step.t;
+    while (ptr + 1 < ldowns.length && ldowns[ptr + 1] <= step.t) ptr++;
+    return ptr < ldowns.length && ldowns[ptr] <= step.t && step.t - ldowns[ptr] <= PATTERN_FINDS_PRESS_MATCH_MS
+      ? ldowns[ptr] : null;
+  };
+}
+
+// Each move of a replayed game as patterns.py reads its steps row: the move,
+// its press-to-press gap, and its candidates with their technique classes.
+// Classes are needed only where an episode can read them (no counting reveal
+// on offer), so other positions skip the classifier.
+function patternFindsRows(trace, board, deps) {
+  const KIND = NextMove.KIND;
+  const COUNTING = NextMove.LEVEL.counting;
+  const pressOf = patternFindsPressTimes(trace);
+  let prevPressT = null;
+  const hooks = {
+    before: (event, view, { proof }) => ({
+      proof,
+      lightView: { revealed: new Uint8Array(view.revealed), flagged: new Uint8Array(view.flagged),
+        adjacent: view.adjacent, around: view.around },
+    }),
+    start: (step) => {
+      prevPressT = pressOf(step);
+    },
+    row: (s, prev, b) => {
+      const pressT = pressOf(s);
+      const gapMs = pressT !== null && prevPressT !== null ? pressT - prevPressT : null;
+      prevPressT = pressT;
+      const countingReveal = b.cands.some((c) => c[1] === KIND.reveal && c[3] === COUNTING);
+      const candTech = countingReveal ? null : b.cands.map((c) => (c[3] > COUNTING
+        ? mindMapClassifyStep({ kind: c[1] === KIND.flag ? 'flag' : 'reveal', index: c[0] }, b.lightView, board, b.proof).techId
+        : null));
+      return { gapMs, countingReveal, candTech };
+    },
+  };
+  return NextMove.gameRows(trace, board, deps, hooks);
+}
+
+// Result of an episode move: [result or null for a move that opens nothing,
+// technique class of a find] (patterns.py decision).
+function patternFindsDecision(row, board, endedAt) {
+  const KIND = NextMove.KIND;
+  const COUNTING = NextMove.LEVEL.counting;
+  const t = row.target;
+  if (row.kind === KIND.chord) {
+    if (t < 0) throw new Error(`game ${endedAt} move ${row.k}: a chord that is no candidate`);
+    const nx = row.index % board.width;
+    const ny = Math.floor(row.index / board.width);
+    let opened = 0;
+    let hardest = -1;
+    row.cands.forEach((c, i) => {
+      if (c[1] !== KIND.reveal) return;
+      const cx = c[0] % board.width;
+      const cy = Math.floor(c[0] / board.width);
+      if (Math.max(Math.abs(cx - nx), Math.abs(cy - ny)) !== 1) return;
+      opened++;
+      if (hardest === -1 || c[3] > row.cands[hardest][3]) hardest = i;
+    });
+    // A chord's candidate extra is the count of squares it opens.
+    if (opened < row.cands[t][4]) return [PATTERN_FINDS_GUESSED, null];
+    return [PATTERN_FINDS_FOUND, row.candTech[hardest]];
+  }
+  if (t >= 0) return row.cands[t][3] > COUNTING ? [PATTERN_FINDS_FOUND, row.candTech[t]] : [null, null];
+  if (row.kind === KIND.reveal) {
+    const mine = row.cands.some((c) => c[1] === KIND.flag && c[0] === row.index);
+    return [mine ? PATTERN_FINDS_OPENED_MINE : PATTERN_FINDS_GUESSED, null];
+  }
+  return [null, null];
+}
+
+// The stuck episodes of one game's rows (patterns.py episodes, without the
+// guess-placement fields the page does not show). A stuck position offers no
+// counting reveal and no ready chord, but a pattern proves a safe square; the
+// episode runs through moves that open nothing while that holds. lost: the
+// game was lost, so a guess on its last move lost it.
+function patternFindsEpisodes(rows, board, endedAt, lost) {
+  const KIND = NextMove.KIND;
+  const COUNTING = NextMove.LEVEL.counting;
+  const patternSafe = (row) => row.cands.some((c) => c[1] === KIND.reveal && c[3] > COUNTING);
+  const goesOn = (row) => patternSafe(row) && !row.countingReveal;
+  const starts = (row) => goesOn(row) && !row.cands.some((c) => c[1] === KIND.chord);
+  const offeredAt = (row, into) => {
+    row.cands.forEach((c, i) => {
+      if (c[3] > COUNTING) into.add(row.candTech[i]);
+    });
+  };
+  const episodes = [];
+  for (let r = 0; r < rows.length; r++) {
+    if (!starts(rows[r])) continue;
+    const start = r;
+    const techs = new Set();
+    offeredAt(rows[r], techs);
+    let timeMs = 0;
+    let decided;
+    for (;;) {
+      timeMs = timeMs === null || rows[r].gapMs === null ? null : timeMs + rows[r].gapMs;
+      decided = patternFindsDecision(rows[r], board, endedAt);
+      if (decided[0] !== null || r === rows.length - 1 || !goesOn(rows[r + 1])) break;
+      r++;
+      offeredAt(rows[r], techs);
+    }
+    const families = new Set();
+    for (const tech of techs) {
+      const family = PATTERN_FINDS_FAMILY_OF[tech];
+      if (family === undefined) throw new Error(`game ${endedAt} move ${rows[start].k}: pattern-level candidate classed ${tech}`);
+      families.add(family);
+    }
+    const [outcome, tech] = decided;
+    episodes.push({
+      families: [...families].sort(),
+      result: outcome === null ? PATTERN_FINDS_LEFT : outcome,
+      family: tech === null ? null : PATTERN_FINDS_FAMILY_OF[tech],
+      timeMs,
+      lost: lost && r === rows.length - 1 && (outcome === PATTERN_FINDS_GUESSED || outcome === PATTERN_FINDS_OPENED_MINE),
+    });
+  }
+  return episodes;
+}
+
+function patternFindsGameEpisodes(trace, board, deps, lost) {
+  const result = patternFindsRows(trace, board, deps);
+  if (result.status !== 'replayed') return { status: result.status, episodes: [] };
+  return { status: 'replayed', episodes: patternFindsEpisodes(result.rows, board, trace.endedAt, lost) };
+}
+
+function patternFindsMedian(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+// numpy's default (linear) quantile.
+function patternFindsQuantile(sorted, q) {
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.min(lo + 1, sorted.length - 1);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+function patternFindsPoisson1(random) {
+  const limit = Math.exp(-1);
+  let k = 0;
+  let p = random();
+  while (p > limit) {
+    k++;
+    p *= random();
+  }
+  return k;
+}
+
+// Game-bootstrap draws of the find rate (Poisson weights per game, as
+// patterns.py game_bootstrap).
+function patternFindsRateDraws(perGame, random) {
+  const draws = new Float64Array(PATTERN_FINDS_BOOTSTRAP);
+  for (let b = 0; b < PATTERN_FINDS_BOOTSTRAP; b++) {
+    let found = 0;
+    let decided = 0;
+    for (const g of perGame) {
+      const w = patternFindsPoisson1(random);
+      found += w * g.found;
+      decided += w * g.decided;
+    }
+    draws[b] = found / Math.max(decided, 1e-12);
+  }
+  return draws.sort();
+}
+
+// Find rate, time to find, and games lost over the decided episodes of one
+// selection (patterns.py summarize).
+function patternFindsStats(entries, random) {
+  const byGame = new Map();
+  let found = 0;
+  let lostGames = 0;
+  const findTimes = [];
+  for (const { endedAt, episode } of entries) {
+    const g = byGame.get(endedAt) || { found: 0, decided: 0 };
+    g.decided++;
+    if (episode.result === PATTERN_FINDS_FOUND) {
+      g.found++;
+      found++;
+      if (episode.timeMs !== null) findTimes.push(episode.timeMs);
+    }
+    if (episode.lost) lostGames++;
+    byGame.set(endedAt, g);
+  }
+  const decided = entries.length;
+  if (decided === 0) return { decided: 0, games: 0, found: 0, foundRate: null, foundRate95: null, findTimeMs: null, lostGames: 0, draws: null };
+  const draws = patternFindsRateDraws([...byGame.values()], random);
+  return {
+    decided,
+    games: byGame.size,
+    found,
+    foundRate: found / decided,
+    foundRate95: [patternFindsQuantile(draws, 0.025), patternFindsQuantile(draws, 0.975)],
+    findTimeMs: findTimes.length === 0 ? null : { n: findTimes.length, median: patternFindsMedian(findTimes) },
+    lostGames,
+    draws,
+  };
+}
+
+// games: every traced game read, oldest first: { endedAt, episodes }.
+// Each row is one pattern alone (or any stuck position): its find rate over
+// all games, over the latest PATTERN_FINDS_LATEST_GAMES games, and the change
+// from the earlier games (patterns.py learning, with these windows).
+function patternFindsSummary(games) {
+  for (let i = 1; i < games.length; i++) {
+    if (games[i].endedAt <= games[i - 1].endedAt) throw new Error('pattern-finds games must be sorted oldest first');
+  }
+  const random = GameRandom.fromSeed(PATTERN_FINDS_SEED);
+  const latestStart = Math.max(0, games.length - PATTERN_FINDS_LATEST_GAMES);
+  const decided = [];
+  games.forEach((game, i) => {
+    for (const episode of game.episodes) {
+      if (episode.result !== PATTERN_FINDS_LEFT) decided.push({ endedAt: game.endedAt, latest: i >= latestStart, episode });
+    }
+  });
+  const strip = ({ draws, ...stats }) => stats;
+  const selections = [{ id: 'all', label: 'Any pattern', diagram: null, pick: () => true },
+    ...PATTERN_FINDS_FAMILIES.map((f) => ({ id: f.id, label: f.label, diagram: MIND_MAP_TECH_BY_ID.get(f.diagramTech).diagram,
+      pick: (e) => e.families.length === 1 && e.families[0] === f.id }))];
+  const rows = selections.map(({ id, label, diagram, pick }) => {
+    const chosen = decided.filter((d) => pick(d.episode));
+    const all = patternFindsStats(chosen, random);
+    const latest = patternFindsStats(chosen.filter((d) => d.latest), random);
+    const earlier = patternFindsStats(chosen.filter((d) => !d.latest), random);
+    let change = null;
+    if (latest.decided >= PATTERN_FINDS_MIN_COMPARE && earlier.decided >= PATTERN_FINDS_MIN_COMPARE) {
+      const diffs = latest.draws.map((v, i) => v - earlier.draws[i]).sort();
+      change = { points: latest.foundRate - earlier.foundRate,
+        points95: [patternFindsQuantile(diffs, 0.025), patternFindsQuantile(diffs, 0.975)] };
+    }
+    return { id, label, diagram, all: strip(all), latest: strip(latest), earlier: strip(earlier), change };
+  });
+  return {
+    games: games.length,
+    latestGames: games.length - latestStart,
+    latestFrom: games.length === 0 ? null : games[latestStart].endedAt,
+    minCompare: PATTERN_FINDS_MIN_COMPARE,
+    rows,
+  };
+}
+
+const PatternFinds = {
+  KEYS: PATTERN_FINDS_KEYS,
+  FAMILY_OF: PATTERN_FINDS_FAMILY_OF,
+  FAMILIES: PATTERN_FINDS_FAMILIES,
+  LATEST_GAMES: PATTERN_FINDS_LATEST_GAMES,
+  MIN_COMPARE: PATTERN_FINDS_MIN_COMPARE,
+  pressTimes: patternFindsPressTimes,
+  rows: patternFindsRows,
+  decision: patternFindsDecision,
+  episodes: patternFindsEpisodes,
+  gameEpisodes: patternFindsGameEpisodes,
+  median: patternFindsMedian,
+  quantile: patternFindsQuantile,
+  stats: patternFindsStats,
+  summary: patternFindsSummary,
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = PatternFinds;

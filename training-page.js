@@ -191,6 +191,21 @@ function userdataReady() {
     renderTrainingSwitchCostError('Button switch cost worker failed: ' + event.message);
   };
   switchWorker.postMessage({ database });
+
+  const patternWorker = new Worker('pattern-worker.js?v=20261214-pattern-finds');
+  patternWorker.onmessage = ({ data }) => {
+    if (data.progress !== undefined) {
+      renderTrainingPatternsProgress(data.progress);
+      return;
+    }
+    patternWorker.terminate();
+    if (data.error !== undefined) renderTrainingPatternsError('Patterns failed: ' + data.error);
+    else renderTrainingPatterns(data.patternFinds);
+  };
+  patternWorker.onerror = (event) => {
+    renderTrainingPatternsError('Patterns worker failed: ' + event.message);
+  };
+  patternWorker.postMessage({ database });
 }
 
 function trainingElement(tag, className, text) {
@@ -453,6 +468,101 @@ function renderTrainingSwitchCost(data) {
       + (data.totalStandardGames - data.totalFlaggedGames) + ' no-mark or flag-blocked standard games.')]
     : [];
   content.replaceChildren(lead, table, verdict, ...scopeNote);
+  section.dataset.status = 'ready';
+  section.hidden = false;
+}
+
+function renderTrainingPatternsProgress(progress) {
+  const section = document.getElementById('training-patterns');
+  section.dataset.status = 'loading';
+  document.getElementById('training-patterns-content').replaceChildren(trainingElement('p', '',
+    'Reading your traced games: ' + progress.done.toLocaleString() + ' of ' + progress.total.toLocaleString() + '…'));
+  section.hidden = false;
+}
+
+function renderTrainingPatternsError(message) {
+  const section = document.getElementById('training-patterns');
+  section.dataset.status = 'error';
+  document.getElementById('training-patterns-content').replaceChildren(trainingElement('p', 'training-error', message));
+  section.hidden = false;
+}
+
+function trainingPatternRate(stats) {
+  return Math.round(stats.foundRate * 100) + '% (' + Math.round(stats.foundRate95[0] * 100) + '–'
+    + Math.round(stats.foundRate95[1] * 100) + '%)';
+}
+
+function trainingPatternPoints(value) {
+  return trainingSignedNumber(value * 100, 1);
+}
+
+function renderTrainingPatterns(data) {
+  const section = document.getElementById('training-patterns');
+  const content = document.getElementById('training-patterns-content');
+  const rows = data.rows.filter((r) => r.all.decided > 0);
+  if (rows.length === 0) {
+    section.dataset.status = 'empty';
+    content.replaceChildren();
+    section.hidden = true;
+    return;
+  }
+  const lead = trainingElement('p', 'training-inline-def',
+    'A pattern is the only way forward when no number can be counted out and no chord is ready, but a pattern proves '
+    + 'a square safe. Found = you then played a square a pattern proves (opened it, flagged it, or chorded open only '
+    + 'proven squares); missed = you opened a square nothing proves, or a mine. Each pattern row counts the positions '
+    + 'where it was the only pattern on offer. Time to find is press to press from the move after which a pattern was the only way forward.');
+  const table = trainingElement('table', 'training-table');
+  const head = table.createTHead().insertRow();
+  const latestLabel = 'latest ' + data.latestGames.toLocaleString() + ' games';
+  [
+    { text: 'shape' },
+    { text: 'pattern' },
+    { text: 'times only way forward', num: true },
+    { text: 'found (95% interval)', num: true },
+    { text: 'missed', num: true },
+    { text: 'games lost on a miss', num: true },
+    { text: 'median time to find', num: true },
+    { text: 'found in ' + latestLabel, num: true },
+    { text: 'change from earlier games (points, 95% interval)', num: true },
+  ].forEach((col) => {
+    const th = trainingElement('th', col.num ? 'training-number' : '', col.text);
+    th.scope = 'col';
+    head.appendChild(th);
+  });
+  const body = table.createTBody();
+  for (const r of rows) {
+    const tr = body.insertRow();
+    const shapeTd = trainingElement('td', '');
+    if (r.diagram !== null) shapeTd.appendChild(renderTrainingMiniBoard(r.diagram, false));
+    const nameTd = trainingElement('td', '');
+    nameTd.appendChild(trainingElement('div', 'training-trait-title', r.label));
+    const number = (text) => trainingElement('td', 'training-number', text);
+    const latest = r.latest.decided === 0 ? '–'
+      : Math.round(r.latest.foundRate * 100) + '% of ' + r.latest.decided.toLocaleString();
+    const change = r.change !== null
+      ? trainingPatternPoints(r.change.points) + ' (' + trainingPatternPoints(r.change.points95[0]) + ' to '
+        + trainingPatternPoints(r.change.points95[1]) + ')'
+      : 'needs ' + data.minCompare + ' earlier and ' + data.minCompare + ' latest';
+    tr.append(shapeTd, nameTd,
+      number(r.all.decided.toLocaleString()),
+      number(trainingPatternRate(r.all)),
+      number((r.all.decided - r.all.found).toLocaleString()),
+      number(r.all.lostGames.toLocaleString()),
+      number(r.all.findTimeMs === null ? '–' : Math.round(r.all.findTimeMs.median) + ' ms'),
+      number(latest),
+      number(change));
+  }
+  const notCounted = [];
+  if (data.untraced > 0) notCounted.push(data.untraced.toLocaleString() + ' without a saved trace');
+  for (const [status, n] of Object.entries(data.notReplayed)) {
+    notCounted.push(n.toLocaleString() + ' that could not be replayed (' + status + ')');
+  }
+  const scope = trainingElement('p', '',
+    'From ' + data.games.toLocaleString() + ' traced Standard games on all three sizes'
+    + (data.latestFrom === null ? '' : '; the latest ' + data.latestGames.toLocaleString() + ' since '
+      + trainingDate(data.latestFrom))
+    + '.' + (notCounted.length === 0 ? '' : ' Not counted: ' + notCounted.join(', ') + '.'));
+  content.replaceChildren(lead, table, scope);
   section.dataset.status = 'ready';
   section.hidden = false;
 }

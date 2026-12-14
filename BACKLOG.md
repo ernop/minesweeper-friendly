@@ -93,10 +93,14 @@ discovered bug or gap awaiting action.
   (those finds do it at a similar rate). No day-level association of
   finding patterns was detected (unlike pace), nor a warm-up, fatigue, or
   tilt effect (report section 5; not proof of absence).
-  Open: whether to show per-pattern find rates on the Training page and to
-  turn the misread positions into `problems.html` drills (needs Ernest's
-  decision); and whether to put the pattern class in the timing model
-  (small held-out gain).
+  Ernest chose (2026-12-14, Overseer decision 7) both a Training-page
+  measure and a drill, the measure first. The Training page's **Patterns
+  you find** section now shows each pattern's find rate, time, and games
+  lost, with the latest 1,000 games against earlier ones
+  ([docs/product/training.md](docs/product/training.md)). Open: a
+  `problems.html` drill built from the player's own positions where a
+  1-1 or 1-2 was the only way forward and was missed; and whether to put
+  the pattern class in the timing model (small held-out gain).
   An exploratory internal-state harness (`analysis/state_drift/internal_state.py`:
   carryover timescales, signal structure, within-game readability, and
   changes after stalls, guesses, detours, and no-op clicks) found that

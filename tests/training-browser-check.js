@@ -9,6 +9,7 @@ const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
 const Solver = require('../solver.js');
 const GameRandom = require('../rng.js');
+const { foundGame, missedGame } = require('./pattern-finds-fixture.js');
 
 const ORIGIN = 'http://127.0.0.1:8099/';
 const W = 30;
@@ -69,7 +70,18 @@ function flaggerGame(seed, endedAt, withFinalBoard) {
       if (adjacent[c] === 0) for (const n of neighbors(c)) if (!open[n]) stack.push(n);
     }
   };
-  const input = (kind, index) => { events.push({ kind, index, t, atMs: t - 1000 }); t += 280; };
+  // Stored traces carry a layout and pointer samples (storedTraceOf); one sample per input, on its square.
+  events.push({ t: 0, kind: 'layout', left: 0, top: 0, width: W * 20 + 5, height: H * 20 + 5, boardWidth: W, boardHeight: H });
+  const sampleT = [];
+  const sampleX = [];
+  const sampleY = [];
+  const input = (kind, index) => {
+    sampleT.push(t - 5);
+    sampleX.push((index % W + 0.625) * 20);
+    sampleY.push((Math.floor(index / W) + 0.625) * 20);
+    events.push({ kind, index, t, atMs: t - 1000 });
+    t += 280;
+  };
   input('lup', first);
   clicks++;
   flood(first);
@@ -99,8 +111,8 @@ function flaggerGame(seed, endedAt, withFinalBoard) {
   const record = { endedAt, outcome: 'win', timeMs: events[events.length - 1].t - 1000, bv3: threeBV(mine, adjacent),
     boardChangingClicks: clicks, noOpClicks: noops, flagsPlaced: flagged.reduce((a, b) => a + b, 0), actionEvaluations: [],
     seed, firstRevealIndex: first, rngVersion: GameRandom.VERSION, boardVersion: 'uniform-first-safe-fisher-yates-v1' };
-  const trace = { endedAt, mode: '30x16/99@standard', seed, rngVersion: GameRandom.VERSION,
-    boardVersion: 'uniform-first-safe-fisher-yates-v1', events,
+  const trace = { endedAt, mode: '30x16/99@standard', outcome: 'win', seed, rngVersion: GameRandom.VERSION,
+    boardVersion: 'uniform-first-safe-fisher-yates-v1', events, sampleT, sampleX, sampleY,
     ...(withFinalBoard ? { finalBoard: { cells: mine.map((m) => ({ mine: m })) } } : {}) };
   return { record, trace };
 }
@@ -123,7 +135,11 @@ function fixture() {
   records.push(lossRecord(start + 100000, 34000, ['opened-proven-mine'], { safeAvailable: true, knowledge: 'proven-mine' }));
   records.push(lossRecord(start + 200000, 41000, [], { chosenRisk: 0.5, bestRisk: 0.5, boardProgress: 0.7 }));
   records.push(lossRecord(start + 300000, 2500, [], { boardProgress: 0.01 }));
-  return { history: { '30x16/99@standard': records }, traces, records };
+  // Two Beginner losses where a 1-1 was the only way forward: found once, missed twice.
+  const beginner = [foundGame(start - 3600000), missedGame(start - 1800000)];
+  traces.push(...beginner);
+  return { history: { '30x16/99@standard': records,
+    '9x9/10@standard': beginner.map((t) => ({ endedAt: t.endedAt, outcome: 'loss', timeMs: 2000 })) }, traces, records };
 }
 
 (async () => {
@@ -156,6 +172,17 @@ function fixture() {
     await page.waitForFunction(() => /Computed from/.test(document.getElementById('training-status').textContent));
     await page.waitForFunction(() => document.getElementById('training-traits').dataset.status === 'ready'
       && document.getElementById('training-mind-map').dataset.status === 'ready');
+    await page.waitForFunction(() => ['ready', 'empty', 'error'].includes(document.getElementById('training-patterns').dataset.status));
+    assert.equal(await page.evaluate(() => document.getElementById('training-patterns').dataset.status), 'ready',
+      await page.locator('#training-patterns').innerText());
+    const patternRows = await page.locator('#training-patterns tbody tr').allInnerTexts();
+    assert.deepEqual(patternRows.map((r) => r.split('\t').map((c) => c.trim()).slice(1)), [
+      ['Any pattern', '3', '33% (0\u201350%)', '2', '2', '450 ms', '33% of 3', 'needs 20 earlier and 20 latest'],
+      ['1-1', '3', '33% (0\u201350%)', '2', '2', '450 ms', '33% of 3', 'needs 20 earlier and 20 latest'],
+    ], 'one find and two misses, both misses ending their games');
+    assert.equal(await page.locator('#training-patterns tbody tr:nth-child(2) .training-mini-board').count(), 1, '1-1 shows its diagram');
+    assert.match(await page.locator('#training-patterns').innerText(),
+      /From 8 traced Standard games on all three sizes; the latest 8 since 2026-09-21\. Not counted: 3 without a saved trace\./);
 
     assert.match(await page.locator('#training-status').innerText(), /Computed from 9 saved Expert games/);
     assert.ok(await page.locator('#training-traits .training-val-pair').count() >= 2, 'ranked traits render aligned value/unit cells');
@@ -211,7 +238,7 @@ function fixture() {
     assert.deepEqual(errors, []);
     await page.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
     await Promise.all([page.waitForURL('**/index.html'), page.keyboard.press('Escape')]);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, stages, budget, weeks, states compared, black text, Esc returns');
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, stages, budget, weeks, states compared, black text, Esc returns');
   } finally {
     await browser.close();
   }
