@@ -9,7 +9,8 @@ index weights on training sessions whose signals came from models that saw
 the held-out days would leak those days into the weights, so the per-move
 models are cross-fitted inside each outer fold (nested cross-fitting):
 - Outer folds are internal_state's 5 contiguous play-day folds. Sessions
-  never span a play day; the script raises if one does.
+  never span a play day (each session is held out and resampled with its
+  one play day); the script raises if one does.
 - For outer fold k, a game on fold k gets signals from models fitted on the
   other 4 folds (the same fits internal_state uses); a game on another fold
   j gets signals from models fitted on the 3 folds outside {j, k}. No
@@ -113,12 +114,14 @@ def game_table(history: dict, sessions: dict, day_of: dict[tuple[str, int], str]
                           "fold": day_fold[day_of[(key, ended)]], "session": int(sessions[(key, ended)]["session"]),
                           "record": ist.record_signals(r)})
     games.sort(key=lambda g: (g["endedAt"], g["key"]))
-    folds_of: dict[int, set[int]] = {}
+    # A session is held out, and resampled in the bootstrap, as part of one
+    # play day, so it must not span two.
+    days_of: dict[int, set[str]] = {}
     for g in games:
-        folds_of.setdefault(g["session"], set()).add(g["fold"])
-    spanning = [s for s, f in folds_of.items() if len(f) > 1]
+        days_of.setdefault(g["session"], set()).add(g["day"])
+    spanning = [s for s, d in days_of.items() if len(d) > 1]
     if spanning:
-        raise ValueError(f"{len(spanning)} sessions span play-day folds; whole sessions cannot be held out")
+        raise ValueError(f"{len(spanning)} sessions span play days; a session must stay in one play day")
     return games
 
 

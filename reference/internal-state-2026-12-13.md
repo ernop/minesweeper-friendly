@@ -210,8 +210,8 @@ established, and the top-1 fall comes from the move before the guess, not
 a less predictable move after it. For section 3,
 [replay-index-2026-12-13.md](replay-index-2026-12-13.md) finds that an
 index of the five core signals from a session's first game gains no
-established held-out accuracy over its move tempo alone, and with three
-first games predicts worse.
+established held-out accuracy over its move tempo alone; with three first
+games (a secondary comparison) its held-out error was higher.
 
 ## Limits
 

@@ -122,8 +122,8 @@ discovered bug or gap awaiting action.
   predicted `7.3` points more often (`reference/guess-levels-2026-12-13.md`).
   With nested cross-fitting, an index of the five core signals from a
   session's first game gains no established held-out accuracy over its move
-  tempo alone, and with three first games predicts worse
-  (`reference/replay-index-2026-12-13.md`). Open: a shrunken or fixed-weight
+  tempo alone; with three first games (a secondary comparison) its held-out
+  error was higher (`reference/replay-index-2026-12-13.md`). Open: a shrunken or fixed-weight
   index, and targets other than the rest of the session's move tempo.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words

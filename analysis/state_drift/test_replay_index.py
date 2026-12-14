@@ -112,20 +112,21 @@ def test_ols_and_sse_change() -> None:
     assert np.allclose(got["ci95"], np.percentile(boot, [2.5, 97.5]))
 
 
-def test_sessions_spanning_folds_raise() -> None:
+def test_sessions_spanning_days_raise() -> None:
     history = {key: [] for key in ist.KEYS}
     k = ist.KEYS[0]
     history[k] = [{"endedAt": 1, "outcome": "win", "boardChangingClicks": 3, "noOpClicks": 1},
                   {"endedAt": 2, "outcome": "win", "boardChangingClicks": 3, "noOpClicks": 0}]
     sessions = {(k, 1): {"session": 7}, (k, 2): {"session": 7}}
     day_of = {(k, 1): "d1", (k, 2): "d2"}
-    try:
-        ri.game_table(history, sessions, day_of, {"d1": 0, "d2": 1})
-    except ValueError as e:
-        assert "1 sessions span" in str(e), e
-    else:
-        raise AssertionError("expected ValueError for a session spanning folds")
-    games = ri.game_table(history, sessions, day_of, {"d1": 0, "d2": 0})
+    for day_fold in ({"d1": 0, "d2": 1}, {"d1": 0, "d2": 0}):  # across folds, and across days in one fold
+        try:
+            ri.game_table(history, sessions, day_of, day_fold)
+        except ValueError as e:
+            assert "1 sessions span play days" in str(e), e
+        else:
+            raise AssertionError(f"expected ValueError for a session spanning play days ({day_fold})")
+    games = ri.game_table(history, sessions, {(k, 1): "d1", (k, 2): "d1"}, {"d1": 0})
     assert [g["record"]["no-op share"] for g in games] == [0.25, 0.0]
 
 
@@ -135,7 +136,7 @@ def main() -> None:
     test_centering_uses_training_games_only()
     test_short_sessions_dropped()
     test_ols_and_sse_change()
-    test_sessions_spanning_folds_raise()
+    test_sessions_spanning_days_raise()
     print("test_replay_index: ok")
 
 

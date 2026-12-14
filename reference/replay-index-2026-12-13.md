@@ -53,8 +53,9 @@ Change in held-out squared error, index against tempo-only:
 | 3 | 105 | +9.6% | +2.1 to +20.1 |
 | 5 | 86 | +10.5% | -1.2 to +25.6 |
 
-- With 3 first games the index predicts worse than tempo-only. With 2 or 5
-  its estimate is also worse, with intervals that just include 0.
+- With 3 first games the index has higher held-out error than tempo-only,
+  with an interval above 0; this is a secondary comparison. With 2 or 5 its
+  estimate is also higher, with intervals that just include 0.
 - **Tempo-only against the training mean:** `-26.3% [-37.6, -9.9]` with 1
   first game, `-15.1% [-30.6, +0.4]` with 2, `-27.9% [-42.7, -2.0]` with 3,
   and `-45.8% [-68.7, -11.4]` with 5. Under nested fitting, the first
@@ -73,8 +74,8 @@ Change in held-out squared error, index against tempo-only:
 
 - For a readout of session form from its first games, move tempo alone is
   the signal with held-out support here. The other four signals add no
-  established accuracy with one first game, and with three they make the
-  prediction worse.
+  established accuracy with one first game; in the secondary three-game
+  comparison the index had higher held-out error.
 - One main axis across signals (section 5) does not by itself make a
   better predictor: fitted on 58 to 122 training sessions, the index's four
   extra weights gave no established held-out improvement at any prefix.
