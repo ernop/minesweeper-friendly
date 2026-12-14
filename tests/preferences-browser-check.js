@@ -285,7 +285,8 @@ const { chromium } = require(process.argv[2]);
   assert.equal(entries[0], undefined);
   const stored = Object.fromEntries(entries[1]);
   assert.deepEqual([stored.cellSize, stored.coopStatus, stored['panels.states'], stored['panels.dataFormat'],
-    stored['drafts.stateName'], stored['drafts.historyImport']], [48, 'private', true, false, 'newer draft', '']);
+    stored['drafts.stateName'], stored['drafts.historyImport']], [48, 'private', true, false, 'newer draft', undefined],
+  'a whole drafts entry is newer than the single entry, which adds nothing to drafts');
   assert.equal(Object.hasOwn(stored, 'panels'), false, 'a field of independent members is stored member by member');
   assert.equal(Object.hasOwn(stored, 'drafts'), false, 'a whole entry of such a field is split');
   console.log('Single settings entry split into field and member entries');

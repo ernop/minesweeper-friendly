@@ -107,8 +107,13 @@ function importHistory(text) {
   // History takes what storage holds once the import is stored: a game
   // another tab saved meanwhile stays as that tab saved it.
   addGameRecords(incoming, (added, kept) => {
+    // Another import may have added the same games to history meanwhile.
+    const held = new Map();
     for (const [mode, r] of [...added, ...kept]) {
       if (!(mode in history)) history[mode] = [];
+      if (!held.has(mode)) held.set(mode, new Set(history[mode].map((record) => record.endedAt)));
+      if (held.get(mode).has(r.endedAt)) continue;
+      held.get(mode).add(r.endedAt);
       history[mode].push(r);
     }
     // Merged-in records restore the chronological-order invariant.

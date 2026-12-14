@@ -24,6 +24,7 @@ const context = vm.createContext({
   navigator: {},
   localStorage: { getItem: () => null, removeItem: () => {} },
   storageFailure: (what) => { failures.push(what); throw new Error(what); },
+  queueMicrotask,
   // The one range storage.js asks for: every ['settings', ...] key.
   IDBKeyRange: { bound: (lower) => ({ arrayKeysUnder: lower[0] }) },
   Error,
@@ -198,7 +199,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   const move = async (entries) => {
     data = new Map(entries);
     context.db = fakeDb(data);
-    run("db = globalThis.db; moveLegacySettings(new Set(['panels', 'drafts']))");
+    run("db = globalThis.db; moveLegacySettings(new Set(['panels', 'drafts', 'trialSections']))");
     await settle();
     return Object.fromEntries(data);
   };
@@ -214,13 +215,15 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     { '["settings","playerStates"]': ['rested'] });
   // A field of independent members splits into member entries; a member
   // entry already saved stays, and a whole entry of such a field (newer than
-  // the single entry) splits too and is deleted.
+  // the single entry) splits too and is deleted, and the single entry adds
+  // nothing to that field: a member the whole entry dropped stays dropped.
   assert.deepEqual(await move([['settings', { panels: { states: true, dataFormat: true }, drafts: 'bad' }],
     ['["settings","panels","states"]', false]]),
   { '["settings","panels","states"]': false, '["settings","panels","dataFormat"]': true });
   assert.deepEqual(await move([['settings', { panels: { states: true, dataFormat: true } }],
     ['["settings","panels"]', { dataFormat: false }]]),
-  { '["settings","panels","dataFormat"]': false, '["settings","panels","states"]': true });
+  { '["settings","panels","dataFormat"]': false });
+  assert.deepEqual(await move([['settings', { trialSections: { x: true } }], ['["settings","trialSections"]', {}]]), {});
   // Another tab already moved them: nothing changes.
   assert.deepEqual(await move([['["settings","cellSize"]', 40], ['trial', { nextIndex: 3 }]]),
     { '["settings","cellSize"]': 40, trial: { nextIndex: 3 } });
@@ -245,6 +248,29 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(failures.splice(0), ['trial save failed: QuotaExceededError: the quota was exceeded']);
   reported.splice(-1);
   assert.deepEqual(data.get('trial'), { nextIndex: 2 });
+
+  // Moves made in one task are one claim from the first move's state, so
+  // the state between them (never stored) is never claimed.
+  data = new Map([['trial', { nextIndex: 0 }]]);
+  context.db = fakeDb(data);
+  run("db = globalThis.db; claimUserdata('trial', 's:0:null', { nextIndex: 1 }, () => {}, () => {}); claimUserdata('trial', 's:1:null', { nextIndex: 1, endedHow: 'completed' }, () => {}, () => {})");
+  await settle();
+  assert.deepEqual(Object.fromEntries(data), { trial: { nextIndex: 1, endedHow: 'completed' }, '["transition","trial","s:0:null"]': true });
+  // A move made while a claim is in flight waits for it: stored after it,
+  // or dropped with it when it is refused (another tab moved on first).
+  const chain = async (claimed) => {
+    data = new Map([['trial', { nextIndex: 5 }], ...claimed.map((from) => [JSON.stringify(['transition', 'trial', from]), true])]);
+    context.db = fakeDb(data);
+    context.taken = [];
+    run("db = globalThis.db; claimUserdata('trial', 's:0:null', { nextIndex: 1 }, () => {}, (stored) => taken.push(stored))");
+    await null;
+    run("claimUserdata('trial', 's:1:null', { nextIndex: 2 }, () => {}, (stored) => taken.push(stored))");
+    await settle();
+    return [data.get('trial'), data.has('["transition","trial","s:1:null"]'), JSON.parse(JSON.stringify(context.taken))];
+  };
+  assert.deepEqual(await chain([]), [{ nextIndex: 2 }, true, []]);
+  assert.deepEqual(await chain(['s:0:null']), [{ nextIndex: 5 }, false, [{ nextIndex: 5 }]],
+    'a move after a refused one is dropped, and the page takes what is stored once');
 
   // A record change applies to the stored record, so a measurement another tab added stays.
   data = new Map([['["9x9/10@standard",5]', { endedAt: 5, timeMs: 900, hzini: 12 }]]);

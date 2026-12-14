@@ -81,12 +81,21 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   in `#trial-notice`. A progress string ('none' or startedAt:nextIndex:
   endedHow) never repeats, because a stored trial is never deleted, so
   claims are kept (a back-forward-cache page may hold any old progress);
-  a trial step adds about one small key. Play-limit and penalty changes
+  a trial step adds about one small key. A page's claims of one kind are
+  chained, because a later step starts from a progress only the earlier
+  claim stores: steps in one task (a last result, then the end) are one
+  claim from the first step's progress, sent in a microtask after the
+  task's code (so the `pagehide` flush stays one transaction), and a step
+  made while a claim is in flight waits for it and is dropped with it if
+  it is refused or fails. A step still waiting when the page closes is
+  lost, as if made a moment later. Play-limit and penalty changes
   check their lock against the stored limits in the writing transaction
   and broadcast only after it commits; the single 'settings' entry, whole
   entries of member fields, and the retired 'states' entry move into
   field and member entries in one transaction that reads the entries
-  first, so an entry another tab saved stays (`moveLegacySettings`). A
+  first, so an entry another tab saved stays, and a field with a whole
+  entry takes nothing from the single entry (a member the newer whole
+  entry dropped stays dropped) (`moveLegacySettings`). A
   read-then-write save needs the page open for its read (a few
   milliseconds): a page unloaded first aborts it. The saves made just
   before leaving a page (settings drafts, the scroll position and the
@@ -100,8 +109,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   (`completionOf`, saved with its trace by `storeCompletedGame`). Only
   records new to the store are put whole: a finished game (`storeGame`)
   and an imported game where none is stored (`addGameRecords`, whose
-  callback puts the added and the already-stored records into RAM, so an
-  import never replaces a game another tab saved). Writes are async
+  callback puts the added and the already-stored records into RAM unless
+  history already holds them, as after an overlapping import, so an import
+  never replaces a game another tab saved). Writes are async
   fire-and-forget (IndexedDB clones at put() time, so later RAM mutations
   cannot race).
   Every transaction reports failure from `onabort`, which fires for a

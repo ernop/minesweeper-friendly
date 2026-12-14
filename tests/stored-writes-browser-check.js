@@ -10,8 +10,11 @@
 // - trial: a tab whose session copy is behind is refused, takes the stored
 //   session, and says so; a refused step never moves progress backward or
 //   replaces the session; two steps in a row in one tab are both kept
-//   without a notice, and a step followed at once by a reload is kept; the
-//   review reads move evaluations from the game records;
+//   without a notice, and a step followed at once by a reload is kept; a
+//   stale tab's two steps (in one task or two) never overwrite a newer
+//   trial; the review reads move evaluations from the game records;
+// - import: two overlapping imports add each game once, and a game another
+//   tab stored stays as stored;
 // - play limits: two limits confirmed in two settings tabs are both kept,
 //   and the first tab hears of the second only once it is stored.
 //
@@ -159,6 +162,77 @@ async function openSettings(context, errors) {
     await b.reload();
     await b.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal((await readStored(b, 'trial')).startedAt, restarted, 'a step followed at once by a reload is kept');
+    // Two steps from a stale tab never claim the state between them: A quits
+    // and starts another trial; B, still on the old one, records a result
+    // and ends it in one task, then (once synced) records a result and ends
+    // it in two tasks after A has moved on. Neither overwrites A's trial.
+    const takeStored = (page) => page.evaluate(() => new Promise((resolve) => {
+      const request = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get('trial');
+      request.onsuccess = () => { takeStoredTrial(request.result); resolve(); };
+    }));
+    await takeStored(a);
+    await a.evaluate(() => {
+      const before = trialProgressOf(trialSession);
+      Trial.finishSession(trialSession, 'quit');
+      saveTrialStep(before);
+    });
+    await readStored(a, 'trial');
+    await a.waitForTimeout(5);
+    const newer = await startTrial(a);
+    await readStored(a, 'trial');
+    await b.evaluate(() => {
+      let before = trialProgressOf(trialSession);
+      Trial.recordResult(trialSession, { identityIndex: 0, transform: 'id', endedAt: 400, outcome: 'win' });
+      saveTrialStep(before);
+      before = trialProgressOf(trialSession);
+      Trial.finishSession(trialSession, 'completed');
+      saveTrialStep(before);
+    });
+    await b.waitForFunction((started) => trialSession.startedAt === started, newer);
+    assert.deepEqual(await readStored(b, 'trial').then((t) => [t.startedAt, t.endedHow]), [newer, null],
+      'a same-task pair of steps from a stale tab is one refused claim');
+    await record(a, 500);
+    await readStored(a, 'trial');
+    await b.evaluate(() => new Promise((resolve) => {
+      let before = trialProgressOf(trialSession);
+      Trial.recordResult(trialSession, { identityIndex: 0, transform: 'id', endedAt: 600, outcome: 'win' });
+      saveTrialStep(before);
+      setTimeout(() => {
+        before = trialProgressOf(trialSession);
+        Trial.finishSession(trialSession, 'completed');
+        saveTrialStep(before);
+        resolve();
+      }, 0);
+    }));
+    await b.waitForFunction(() => trialSession.results.some((r) => r.endedAt === 500));
+    await b.waitForTimeout(50);
+    const kept = await readStored(b, 'trial');
+    assert.deepEqual([kept.startedAt, kept.results.map((r) => r.endedAt), kept.endedHow], [newer, [500], null],
+      'a step waiting on a refused one is dropped with it');
+
+    // Import: two imports of one export started together add each game
+    // once, and an imported game another tab has stored stays as stored.
+    const game = (endedAt, extra = {}) => ({ endedAt, outcome: 'win', timeMs: 5000, bv3: 10,
+      boardChangingClicks: 12, mousePathPx: 900, ...extra });
+    const mode = '9x9/10@standard';
+    await b.evaluate(([m, record]) => new Promise((resolve, reject) => {
+      const tx = db.transaction(RECORD_STORE, 'readwrite');
+      tx.objectStore(RECORD_STORE).put(record, [m, record.endedAt]);
+      tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
+    }), [mode, game(1700000000300, { hzini: 7 })]);
+    const exported = JSON.stringify({ [mode]: [game(1700000000100), game(1700000000200), game(1700000000300)] });
+    await a.evaluate((text) => { importHistory(text); importHistory(text); }, exported);
+    await a.waitForFunction(() => /^imported/.test(backupStatus.textContent));
+    await a.evaluate(() => new Promise((resolve) => readGameRecords(resolve)));
+    const imported = await a.evaluate((m) => history[m].filter((r) => r.endedAt >= 1700000000100)
+      .map((r) => [r.endedAt, r.hzini ?? null]), mode);
+    assert.deepEqual(imported, [[1700000000100, null], [1700000000200, null], [1700000000300, 7]],
+      'each game once, and the stored copy of a game another tab saved');
+    const storedCopy = await a.evaluate((m) => new Promise((resolve) => {
+      const request = db.transaction(RECORD_STORE).objectStore(RECORD_STORE).get([m, 1700000000300]);
+      request.onsuccess = () => resolve(request.result.hzini);
+    }), mode);
+    assert.equal(storedCopy, 7, 'an import never replaces a stored game');
 
     // Play limits: two settings tabs confirm different limits.
     const c = await openSettings(context, errors);
@@ -177,7 +251,7 @@ async function openSettings(context, errors) {
     assert.deepEqual(await d.evaluate(() => playLimits), { games: 20, playMinutes: 90 });
 
     assert.deepEqual(errors, []);
-    console.log(`stored-writes (${browserName}): ratings, settings fields, trial steps, and play limits keep both tabs' writes`);
+    console.log(`stored-writes (${browserName}): ratings, settings fields, trial steps, imports, and play limits keep both tabs' writes`);
   } finally {
     await browser.close();
   }

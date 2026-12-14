@@ -440,17 +440,45 @@ function updateUserdataKinds(kinds, change, onStored) {
 // a page has already moved the state on from there; then nothing is written
 // and onTaken gets what is stored. No read comes first, so a save begun as
 // the page closes is not lost. Claims are kept: a page restored by the
-// back button may still hold any earlier state. No commit() call: Firefox
-// then commits the put even when the add fails
-// (tests/stored-writes-browser-check.js).
+// back button may still hold any earlier state.
+//
+// A page's claims of one kind form a chain, because a later move starts
+// from a state only the earlier claim stores: moves made in the same task
+// (a game's result, then the end of the trial) are one claim from the
+// first move's `from`, sent once the task's code has run (so the page-close
+// flush is still one transaction); a move made while a claim is in flight
+// waits for it and is dropped with it if it is refused. A move waiting
+// when the page closes is lost, as if made a moment later.
+const claimChains = new Map();
+
 function claimUserdata(kind, from, value, onStored, onTaken) {
+  if (!claimChains.has(kind)) claimChains.set(kind, { inFlight: false, next: null });
+  const chain = claimChains.get(kind);
+  const scheduled = chain.next !== null;
+  chain.next = { from: scheduled ? chain.next.from : from, value, onStored, onTaken };
+  if (!scheduled && !chain.inFlight) queueMicrotask(() => sendClaim(kind, chain));
+}
+
+// No commit() call: Firefox then commits the put even when the add fails
+// (tests/stored-writes-browser-check.js).
+function sendClaim(kind, chain) {
   if (db === null) storageFailure(kind + ' not saved: database is not open');
+  const { from, value, onStored, onTaken } = chain.next;
+  chain.next = null;
+  chain.inFlight = true;
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   store.add(true, ['transition', kind, from]);
   store.put(value, kind);
-  tx.oncomplete = () => onStored();
+  tx.oncomplete = () => {
+    chain.inFlight = false;
+    onStored();
+    if (chain.next !== null) sendClaim(kind, chain);
+  };
   tx.onabort = () => {
+    // Moves waiting on this one start from a state that was not stored.
+    chain.inFlight = false;
+    chain.next = null;
     if (tx.error === null || tx.error.name !== 'ConstraintError') storageFailure(kind + ' save failed: ' + tx.error);
     const read = db.transaction(USERDATA_STORE);
     const request = read.objectStore(USERDATA_STORE).get(kind);
@@ -503,13 +531,18 @@ function moveLegacySettings(memberFields) {
       if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
       for (const [member, chosen] of Object.entries(value)) put([field, member], chosen);
     };
+    // A whole entry holds every member as of its save, so the older single
+    // entry adds nothing to that field (not even a member it lacks).
+    const wholeSaved = new Set();
     entryKeys.result.forEach((key, i) => {
       if (key.length !== 2 || !memberFields.has(key[1])) return;
       split(key[1], entryValues.result[i]);
+      wholeSaved.add(key[1]);
       store.delete(key);
     });
     if (legacy.result !== undefined) {
       for (const [field, value] of Object.entries(legacy.result)) {
+        if (wholeSaved.has(field)) continue;
         if (memberFields.has(field)) split(field, value);
         else put([field], value);
       }
