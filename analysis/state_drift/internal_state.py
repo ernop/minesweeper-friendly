@@ -320,6 +320,73 @@ def new_candidates(rows: ev.Rows) -> np.ndarray:
     return np.bincount(row_of, weights=rows.c_age == 0, minlength=len(rows.k))
 
 
+def logit_top1_surprise(rows: ev.Rows, x: np.ndarray, row_of: np.ndarray, train: np.ndarray,
+                        score_sel: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Top-1 hit (1.0 or 0.0) and surprise (nats; nan with fewer than 2
+    candidates) at rows ``score_sel``, whose actual moves are candidates,
+    from a next-move logit fit on rows ``train``."""
+    w = ev.fit_logit(rows, x, row_of, train)
+    a, b = rows.offsets[score_sel], rows.offsets[score_sel + 1]
+    take = np.concatenate([np.arange(i, j) for i, j in zip(a, b)])
+    scores = np.zeros(len(rows.c_index), dtype=np.float64)
+    scores[take] = x[take].astype(np.float64) @ w
+    top1 = (ev.rank_of_target(scores, rows, score_sel) == 1).astype(np.float64)
+    surprise = np.full(len(score_sel), np.nan, dtype=np.float64)
+    for out_i, r in enumerate(score_sel):
+        lo, hi = int(rows.offsets[r]), int(rows.offsets[r + 1])
+        if hi - lo >= 2:
+            sc = scores[lo:hi]
+            m = float(np.max(sc))
+            lse = m + float(np.log(np.sum(np.exp(sc - m))))
+            surprise[out_i] = lse - float(sc[int(rows.target[r])])
+    return top1, surprise
+
+
+def ridge_residuals(tx: np.ndarray, log_gap: np.ndarray, train: np.ndarray, score: np.ndarray) -> np.ndarray:
+    """Log press-gap residuals at rows ``score`` from a timing ridge fit on rows ``train``."""
+    beta = ev.fit_ridge(tx[train], log_gap[train])
+    return log_gap[score] - tx[score] @ beta
+
+
+def detour_flags(rows: ev.Rows) -> np.ndarray:
+    """1.0 where the pointer detoured before the move, 0.0 where it went
+    straight, nan where the move has no pointer annotation."""
+    return np.where(np.isfinite(rows.detour_ms), (rows.detour_ms > 0).astype(np.float64), np.nan)
+
+
+def record_signals(record: dict) -> dict[str, float]:
+    """A game's signals from its record alone: loss, and no-op share when it
+    has any clicks."""
+    clicks = record["boardChangingClicks"] + record["noOpClicks"]
+    y = {"loss": float(record["outcome"] == "loss")}
+    if clicks > 0:
+        y["no-op share"] = float(record["noOpClicks"] / clicks)
+    return y
+
+
+def game_signals(game: np.ndarray, per_move: dict[str, np.ndarray], keep_games) -> dict[int, dict[str, float]]:
+    """Per game in ``keep_games``: each per-move signal's mean over its finite
+    moves, given at least MIN_SCORED_MOVES of them; with move tempo also its
+    interquartile range as tempo spread."""
+    out: dict[int, dict[str, float]] = {}
+    bounds = np.flatnonzero(np.r_[True, game[1:] != game[:-1], True])
+    for lo, hi in zip(bounds[:-1], bounds[1:]):
+        g = int(game[lo])
+        if g not in keep_games:
+            continue
+        entry: dict[str, float] = {}
+        for name, values in per_move.items():
+            fin = values[lo:hi][np.isfinite(values[lo:hi])]
+            if len(fin) < MIN_SCORED_MOVES:
+                continue
+            entry[name] = float(np.mean(fin))
+            if name == "move tempo":
+                q25, q75 = np.quantile(fin, [0.25, 0.75])
+                entry["tempo spread"] = float(q75 - q25)
+        out[g] = entry
+    return out
+
+
 def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
                             day_fold: dict[str, int]) -> tuple[dict[int, dict], dict[str, np.ndarray]]:
     """Cross-fitted per-move and per-game signals using whole play-day folds."""
@@ -338,19 +405,7 @@ def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
             continue
         if not tr.any():
             raise ValueError(f"{rows.key} day fold {k}: moves to score but none to fit on")
-        w = ev.fit_logit(rows, x, row_of, tr)
-        a, b = rows.offsets[te_sel], rows.offsets[te_sel + 1]
-        take = np.concatenate([np.arange(i, j) for i, j in zip(a, b)])
-        scores = np.zeros(len(rows.c_index), dtype=np.float64)
-        scores[take] = x[take].astype(np.float64) @ w
-        top1[te_sel] = (ev.rank_of_target(scores, rows, te_sel) == 1).astype(np.float64)
-        for r in te_sel:
-            lo, hi = int(rows.offsets[r]), int(rows.offsets[r + 1])
-            if hi - lo >= 2:
-                sc = scores[lo:hi]
-                m = float(np.max(sc))
-                lse = m + float(np.log(np.sum(np.exp(sc - m))))
-                surprise[r] = lse - float(sc[int(rows.target[r])])
+        top1[te_sel], surprise[te_sel] = logit_top1_surprise(rows, x, row_of, tr, te_sel)
     del x
 
     valid_gap = has_day & np.isfinite(rows.gap) & (rows.gap >= ev.MIN_GAP_MS) & (rows.gap <= ev.MAX_GAP_MS)
@@ -365,51 +420,21 @@ def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
             continue
         if not tr.any():
             raise ValueError(f"{rows.key} day fold {k}: gaps to score but none to fit on")
-        beta_full = ev.fit_ridge(tx_full[tr], log_gap[tr])
-        think[te] = log_gap[te] - tx_full[te] @ beta_full
-        beta_move = ev.fit_ridge(tx_move[tr], log_gap[tr])
-        tempo[te] = log_gap[te] - tx_move[te] @ beta_move
+        think[te] = ridge_residuals(tx_full, log_gap, tr, te)
+        tempo[te] = ridge_residuals(tx_move, log_gap, tr, te)
 
     # Event and share indicators are nan where the trace cannot tell: a move
     # with no pointer annotation has no known detour, a move with no press
     # time has no known gap. The detour comes from the pointer itself, not the
     # exclusive regime, where a no-op before the move would hide it.
-    detour = np.where(np.isfinite(rows.detour_ms), (rows.detour_ms > 0).astype(np.float64), np.nan)
+    detour = detour_flags(rows)
     noop = (rows.noops > 0).astype(np.float64)
     stall = np.where(np.isfinite(rows.gap), (rows.gap > STALL_TRIGGER_MS).astype(np.float64), np.nan)
     guess_tier = ev.TIERS.index("guess")
     unproven_guess = ((rows.target < 0) & (rows.tier == guess_tier)).astype(np.float64)
 
-    per_game: dict[int, dict] = {}
-    bounds = np.flatnonzero(np.r_[True, rows.game[1:] != rows.game[:-1], True])
-    for lo, hi in zip(bounds[:-1], bounds[1:]):
-        g = int(rows.game[lo])
-        if g not in day_of_game:
-            continue
-        entry: dict[str, float] = {}
-        t_vals = tempo[lo:hi]
-        th_vals = think[lo:hi]
-        h_vals = top1[lo:hi]
-        s_vals = surprise[lo:hi]
-        fin_t = t_vals[np.isfinite(t_vals)]
-        fin_th = th_vals[np.isfinite(th_vals)]
-        fin_h = h_vals[np.isfinite(h_vals)]
-        fin_s = s_vals[np.isfinite(s_vals)]
-        if len(fin_t) >= MIN_SCORED_MOVES:
-            entry["move tempo"] = float(np.mean(fin_t))
-            q25, q75 = np.quantile(fin_t, [0.25, 0.75])
-            entry["tempo spread"] = float(q75 - q25)
-        if len(fin_th) >= MIN_SCORED_MOVES:
-            entry["think time"] = float(np.mean(fin_th))
-        if len(fin_h) >= MIN_SCORED_MOVES:
-            entry["next-move top-1"] = float(np.mean(fin_h))
-        if len(fin_s) >= MIN_SCORED_MOVES:
-            entry["move surprise"] = float(np.mean(fin_s))
-        d_vals = detour[lo:hi]
-        fin_d = d_vals[np.isfinite(d_vals)]
-        if len(fin_d) >= MIN_SCORED_MOVES:
-            entry["detour share"] = float(np.mean(fin_d))
-        per_game[g] = entry
+    per_game = game_signals(rows.game, {"move tempo": tempo, "think time": think, "next-move top-1": top1,
+                                        "move surprise": surprise, "detour share": detour}, day_of_game)
 
     per_move = {
         "game": rows.game,
@@ -477,10 +502,7 @@ def build_game_table(data_dir: pathlib.Path) -> tuple[list[dict], dict[str, dict
             if (key, ended) not in day_of:
                 continue
             s = sessions[(key, ended)]
-            clicks = r["boardChangingClicks"] + r["noOpClicks"]
-            y: dict[str, float] = {"loss": float(r["outcome"] == "loss")}
-            if clicks > 0:
-                y["no-op share"] = float(r["noOpClicks"] / clicks)
+            y = record_signals(r)
             if r["outcome"] == "win" and ended in per_win[key]:
                 y["flow speed"] = per_win[key][ended]
                 sw = style[(key, ended)]

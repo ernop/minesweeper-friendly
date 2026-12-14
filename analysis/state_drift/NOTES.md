@@ -244,6 +244,29 @@ It reads the git-ignored data folder of
      interval lies below 0. Move tempo and surprise are secondary.
    `test_guess_levels.py` checks the level columns and the split.
    Results: [reference/guess-levels-2026-12-13.md](../../reference/guess-levels-2026-12-13.md).
+9. **A replay index from a session's first games** (`replay_index.py`):
+   does an index of the five core replay signals (move tempo, tempo
+   spread, surprise, detour share, no-op share) from a session's first
+   games predict the rest of the session's move tempo better than the
+   first games' move tempo alone?
+   - **Nested cross-fitting:** the outer folds are the 5 play-day folds.
+     For outer fold k, games on fold k get signals from models fitted on
+     the other 4 folds, and games on fold j from models fitted on the 3
+     folds outside {j, k}. No signal used for fold k comes from a model
+     that saw it. That makes 15 fits per board size; sessions never span a
+     play day.
+   - Signals are centered per board size by the training games' means.
+     Least squares with an intercept fits a tempo-only model and the
+     five-signal index on training sessions; both predict the held-out
+     sessions.
+   - **Fixed before it was run:** the score is the held-out sum of squared
+     errors over all outer folds. The change is index minus tempo-only, as
+     % of tempo-only, with a play-day bootstrap.
+   - **Primary test (the first game, n = 1):** the index predicts better if
+     the interval lies below 0. n = 2, 3, 5 and the correlations are
+     secondary.
+   `test_replay_index.py` checks the fold rule, the training-only
+   centering, the fit, and the bootstrap.
 
 ## Run
 
@@ -264,6 +287,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_new_candidates.py
 .venv/bin/python ../state_drift/guess_levels.py data data/guess-levels.json   # ~4 min, 11 GB
 .venv/bin/python ../state_drift/test_guess_levels.py
+.venv/bin/python ../state_drift/replay_index.py data data/replay-index.json
+.venv/bin/python ../state_drift/test_replay_index.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of
