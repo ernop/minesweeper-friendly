@@ -49,9 +49,9 @@ Secondary:
 (Points of held-out top-1; held-out moves after a guess: 91 / 253 / 605.
 Over all 67,666 held-out moves the pooled change is `+0.01 [-0.01, 0.03]`.)
 Only Intermediate's interval lies above 0, one of three secondary
-contrasts; Expert, with the most guesses, shows no change.
+contrasts; Expert, with the most guesses, has an interval that includes 0.
 
-## Where the earlier drop comes from (exploratory)
+## Levels around a guess (exploratory)
 
 Added after the primary result was read: the base model's held-out top-1
 and mean candidates (proven moves offered) around reveal guesses, pooled:
@@ -62,20 +62,22 @@ and mean candidates (proven moves offered) around reveal guesses, pooled:
 | Right after the guess | 71.1% | 9.0 |
 | All moves | 56.2% | 22.1 |
 
-The move after a reveal guess is more predictable than the average move,
-not less. The before-to-after fall the guess studies measured is a fall
-from the move just before the guess, which the model predicts unusually
-well (87%, with about as many candidates as after the guess); each size
-shows the same order. These levels are descriptive (no intervals) and do
-not match the positions.
+The model predicts the move right after a reveal guess more often than the
+average move, and the move right before one more often still, with about
+as many candidates as after it; each size shows the same order. These are
+descriptive levels on different rows (763 before, 949 after), with no
+intervals, no pairing, and no counting-reveal controls, so they do not
+explain the guess studies' matched before-to-after contrast. Testing that
+would need the same levels on the matched guesses and controls.
 
 ## What this does and does not show
 
-- Knowing the previous move was a guess does not measurably help the
-  next-move model: at most about 1.5 points after guesses and nothing
-  overall. No model change is proposed.
-- The guess studies' top-1 contrast is better read as a very predictable
-  move before the guess than as an unpredictable move after it. Why the
-  move before a guess is so predictable is not tested here.
+- Told that the previous move was a guess, the next-move model changes
+  held-out top-1 by `+0.74 [0.00, 1.47]` points after guesses and
+  `+0.01 [-0.01, 0.03]` overall: no gain is established, and no model
+  change is proposed.
+- Unmatched, the model predicts the move after a reveal guess more often
+  than the average move (71% against 56%). Whether the guess studies'
+  contrast comes from the move before the guess is not tested here.
 - Other interactions or features might still capture a difference; this
   tests one form, fixed in advance.

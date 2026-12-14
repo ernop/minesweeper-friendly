@@ -42,6 +42,12 @@ def test_summary() -> None:
     assert math.isclose(after["top1Change"], 0.5) and math.isclose(every["top1Change"], 1 / 3), got
     assert after["top1ChangeCi95"][0] <= after["top1ChangeCi95"][1], got
 
+    # Two board sizes with a game ending at the same millisecond are separate
+    # bootstrap clusters.
+    one = (np.array([7]), np.array([True]), np.array([False]), np.array([True]))
+    got = pg.summary([("a", *one), ("b", *one)], np.random.default_rng(0))
+    assert got["afterRevealGuess"]["games"] == 2 and got["allMoves"]["games"] == 2, got
+
 
 def main() -> None:
     test_prev_reveal_guess()

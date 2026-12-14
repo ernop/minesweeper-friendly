@@ -97,10 +97,10 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   kinds still differ. Harness: `analysis/state_drift/new_candidates.py`.
 - `reference/prev-guess-2026-12-13.md` — the next-move model told whether
   the previous move was a reveal guess, as committed in advance: held-out
-  top-1 after guesses `+0.74 [0.00, 1.47]` points, not established, and
-  nothing overall. Descriptively, the model predicts the move right before
-  a guess unusually well (87%, against 71% after it and 56% overall), which
-  is where the guess studies' top-1 fall comes from. Harness:
+  top-1 after guesses `+0.74 [0.00, 1.47]` points and overall
+  `+0.01 [-0.01, 0.03]`: no gain established. Descriptively (unmatched),
+  the model predicts the move right before a guess in 87% of cases, right
+  after it in 71%, and overall in 56%. Harness:
   `analysis/mentation_eval/prev_guess.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:

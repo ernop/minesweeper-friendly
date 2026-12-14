@@ -113,5 +113,4 @@ not separate the two either.
 
 Done in [prev-guess-2026-12-13.md](prev-guess-2026-12-13.md): told whether
 the previous move was a guess, the next-move model gains no established
-held-out top-1 after guesses; the model predicts the move right before a
-guess unusually well, which is where the fall comes from.
+held-out top-1 after guesses (`+0.74 [0.00, 1.47]` points).
