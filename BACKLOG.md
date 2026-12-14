@@ -278,9 +278,11 @@ discovered bug or gap awaiting action.
   Firefox, Playwright reload and navigation, 2026-12-15; a write made
   before the reload was kept, one queued 400 ms behind another tab's write
   was not). In those probes the `pagehide` flushes in `game/controls.js`
-  kept nothing: a game won just before the tab closes (inside the result
-  deferral, about one frame, plus the write's few milliseconds) loses its
-  record and trial result, and up to `PLAY_SPAN_HEARTBEAT_MS` (5 s) of
+  kept nothing: a game won just before the tab closes loses its record
+  and trial result when the close lands before the save finishes, which
+  is the result deferral (about one frame) plus however long the write
+  waits on other transactions (a few milliseconds usually; up to about
+  0.5 s while a Training page loads Patterns, entry below), and up to `PLAY_SPAN_HEARTBEAT_MS` (5 s) of
   play time per tab closed mid-game is missing from the daily play-limit
   count (hiding the tab without closing it saves both). Options: (1) a
   synchronous `localStorage` journal written at `pagehide` and moved into
@@ -290,8 +292,10 @@ discovered bug or gap awaiting action.
   only if the stored progress is still its `from`; traces are typed
   arrays of up to megabytes against a 5 MB origin quota; (2,
   recommended) accept the window and state it in the docs: it needs a
-  close within about a frame of a game's last click, or loses at most 5 s
-  of play time. Codex audit 511: keeping the known loss is Ernest's call.
+  close before the last game's save finishes (usually milliseconds after
+  the last click; up to about half a second while Training loads), or
+  loses at most 5 s of play time. Codex audits 511 and 513: keeping the
+  known loss is Ernest's call.
 - **found** — **The Training page's Patterns load still delays game saves
   by up to about 0.5 s:** while its eight child workers read the full
   history (about 27 s after the page opens), a game tab's trace-store

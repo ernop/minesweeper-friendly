@@ -69,9 +69,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   saves put only the fields and members that differ from the page's
   `settingsSaved` copy, each as its own entry (a member the page no longer
   holds is deleted), without reading first (`saveSettingsFields` ->
-  `persistSettingsEntries`), so the transaction commits at once and a
-  save made just before navigating away (a draft typed, then reload) is
-  kept; feedback merges entries (`mentationFeedbackWith`); a trial step
+  `persistSettingsEntries`), so the transaction is short and a save made
+  just before navigating away (a draft typed, then reload) may finish
+  before the page is discarded (nothing guarantees it; see below);
+  feedback merges entries (`mentationFeedbackWith`); a trial step
   is a claimed move (`saveTrialStep` -> `claimUserdata`): one transaction
   adds the key ['transition', 'trial', progress before the step] and puts
   a copy of the session, so the add fails with ConstraintError when a
