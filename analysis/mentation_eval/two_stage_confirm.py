@@ -159,6 +159,8 @@ import optional_jumps as oj  # noqa: E402
 import two_stage_jumps as ts  # noqa: E402
 
 KEYS = tuple(ts.KEYS)
+# The file extract.json records as the code that took the extract.
+EXTRACT_CODE = "analysis/mentation_eval/extract_idb.py"
 # The files build-steps.js records in steps-games.json as the code that built the rows.
 STEPS_CODE = ("analysis/mentation_eval/build-steps.js", "next-move.js", "guardian-angel.js", "training-core.js",
               "coach.js", "mind-map.js", "solver.js", "rng.js")
@@ -232,12 +234,15 @@ def check_steps_games(steps_games: dict, traced: set[tuple[str, int]]) -> dict[t
 
 
 def check_bound(extract: dict, steps_games: dict, rows_by_key: dict[str, ev.Rows], frozen: dict[str, str]) -> None:
-    """Raises unless the history bytes the rows' start times were parsed from
-    and the traces bytes build-steps.js read are the files this extract
-    wrote, the feature code the rows name (as ev.load read it, which
+    """Raises unless the extract was written by the frozen extractor (the
+    hash of the bytes it ran), the history bytes the rows' start times were
+    parsed from and the traces bytes build-steps.js read are the files this
+    extract wrote, the feature code the rows name (as ev.load read it, which
     logit_features then holds the matrix to) and the code build-steps.js
     ran are the frozen code (each hash is of the bytes used, not of the
     files as they are now)."""
+    if extract["code"] != {EXTRACT_CODE: frozen[EXTRACT_CODE]}:
+        raise ValueError("the extract was taken by code other than the frozen extractor: extract again from the worktree")
     for key, rows in rows_by_key.items():
         if rows.history_sha256 != extract["files"]["history.json"]:
             raise ValueError(f"{key}: history.json is not the file the extract wrote: extract again")

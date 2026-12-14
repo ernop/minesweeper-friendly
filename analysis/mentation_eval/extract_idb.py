@@ -15,7 +15,10 @@ reads one format:
   records and traces were skipped as pending, the inventory of the traces
   written (``[mode, endedAt, outcome]``), and the SHA-256 of the bytes
   written to each file, hashed as they were written (``files``), so a
-  reader can tell these files from another extract's or a replaced one. It is removed before anything is written and written last, so
+  reader can tell these files from another extract's or a replaced one,
+  and the SHA-256 of the extractor code that ran (``code``): run as a
+  script, this file reads its own bytes once and runs from a private copy
+  of them, so the hash names the code that produced the files. It is removed before anything is written and written last, so
   it certifies a completed extract.
 
 Records and traces still marked ``evaluationPending`` are skipped, as the
@@ -34,18 +37,21 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import importlib.util
 import json
 import math
 import time
 import pathlib
 import sqlite3
 import struct
+import tempfile
 from typing import Any, BinaryIO
 
 from dfindexeddb.indexeddb import types
 from dfindexeddb.indexeddb.firefox import definitions, gecko
 
 DB_NAME = "minesweeper-friendly"
+CODE = "analysis/mentation_eval/extract_idb.py"  # as extract.json names this file's hash
 TRACE_STORE = "traces"
 RECORD_STORE = "records"
 PLAY_SPAN_STORE = "playSpans"
@@ -152,7 +158,8 @@ def write_hashed(path: pathlib.Path, data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def main() -> None:
+def main(code: dict[str, str]) -> None:
+    """The extract, recording code (the extractor's hash as run) in extract.json."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("idb_sqlite", type=pathlib.Path)
     parser.add_argument("out_dir", type=pathlib.Path)
@@ -200,10 +207,25 @@ def main() -> None:
                                             json.dumps(spans, separators=(",", ":")).encode())
     (args.out_dir / "extract.json").write_text(json.dumps(
         {"extractedAtMs": extracted_at_ms, "oneReadTransaction": True, "skippedPending": pending,
-         "traces": inventory, "files": files}) + "\n")
+         "traces": inventory, "files": files, "code": code}) + "\n")
     print(json.dumps({"records": sum(len(v) for v in history.values()), "historyKeys": len(history),
                       "traces": len(inventory), "playSpans": len(spans), "skippedPending": pending}))
 
 
+def run_from_snapshot() -> None:
+    """Runs main from a private copy of this file's bytes, read once and
+    hashed, so a change to the file on disk during or after the extract
+    cannot hide which code wrote it."""
+    raw = pathlib.Path(__file__).read_bytes()
+    code = {CODE: hashlib.sha256(raw).hexdigest()}
+    with tempfile.TemporaryDirectory(prefix="extract-idb-") as tmp:
+        copy = pathlib.Path(tmp) / "extract_idb.py"
+        copy.write_bytes(raw)
+        spec = importlib.util.spec_from_file_location("extract_idb_snapshot", copy)
+        snapshot = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(snapshot)
+        snapshot.main(code)
+
+
 if __name__ == "__main__":
-    main()
+    run_from_snapshot()

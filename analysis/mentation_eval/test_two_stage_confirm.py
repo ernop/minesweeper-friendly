@@ -208,7 +208,8 @@ def test_check_bound() -> None:
     files = {"history.json": "1" * 64, "traces.jsonl.gz": "2" * 64}
     frozen = {rel: f"{i:064x}" for i, rel in enumerate(c.PINNED)}
     assert set(c.STEPS_CODE) <= set(c.PINNED)
-    extract = {"files": files}
+    assert c.EXTRACT_CODE in c.PINNED
+    extract = {"files": files, "code": {c.EXTRACT_CODE: frozen[c.EXTRACT_CODE]}}
     steps_games = {"tracesSha256": files["traces.jsonl.gz"], "code": {rel: frozen[rel] for rel in c.STEPS_CODE}}
 
     # Only the hashes of the history bytes the rows were parsed from and of
@@ -225,6 +226,8 @@ def test_check_bound() -> None:
     raises(c.check_bound, extract, steps_games,
            rows | {"9x9/10@standard": parsed(sources=features | {"next-move.js": "0" * 64})}, frozen,
            match="9x9/10@standard: the rows name feature code other than the frozen code")
+    raises(c.check_bound, extract | {"code": {c.EXTRACT_CODE: "0" * 64}}, steps_games, rows, frozen,
+           match="taken by code other than the frozen extractor")
     raises(c.check_bound, extract, steps_games | {"tracesSha256": "0" * 64}, rows, frozen,
            match="built from other traces")
     stale = dict(steps_games["code"], **{"next-move.js": "0" * 64})
@@ -269,6 +272,19 @@ def test_run_from_snapshot() -> None:
         script.write_bytes(code[c.PINNED[0]] + b"\n")
         run = subprocess.run([sys.executable, str(script), tmp, str(out)], capture_output=True, text=True)
         assert run.returncode != 0 and "pinned code differs" in run.stderr, run.stderr
+
+
+def test_extract_runs_from_snapshot() -> None:
+    """Run as a script, the extractor's main runs from its private copy (the
+    bytes whose hash extract.json records), not from the file on disk."""
+    with tempfile.TemporaryDirectory() as tmp:
+        script = c.REPO / c.EXTRACT_CODE
+        missing = pathlib.Path(tmp) / "absent.sqlite"
+        run = subprocess.run([sys.executable, str(script), str(missing), str(pathlib.Path(tmp) / "out")],
+                             capture_output=True, text=True)
+        assert run.returncode != 0 and "unable to open database file" in run.stderr, run.stderr
+        frames = re.findall(r'File "([^"]+)", line \d+, in main', run.stderr)
+        assert frames and all("extract-idb-" in f for f in frames), run.stderr
 
 
 def main() -> None:

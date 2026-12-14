@@ -23,7 +23,9 @@ features per move. Results and findings:
    `data/extract.json`, written last, records when the one read
    transaction ran, what was skipped as pending, the trace inventory, and
    the SHA-256 of the bytes written to each file, hashed as they were
-   written (never read back).
+   written (never read back), and the SHA-256 of the extractor code
+   (`code`): run as a script, `extract_idb.py` reads its own bytes once and
+   runs from a private copy of them.
    - Why not the game's own exports: this PC has no archive folder and no
      traces export on disk. Why not a browser: Playwright's Firefox (157) is
      older than the live profile's Firefox (162) and refuses its storage.

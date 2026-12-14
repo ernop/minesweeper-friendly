@@ -8,14 +8,16 @@ only on its own kind of move) lowered held-out log-loss by
 held-out games had already been scored by earlier next-move studies, so
 the result is a hypothesis. This file fixes the confirming test on games
 played after it. It was committed before any confirming game existed
-(ecd727d) and amended three times, still before the cutoff: for pre-run
+(ecd727d) and amended four times, still before the cutoff: for pre-run
 audit 496 (d57b704: the files are bound to their extract and code, the
 readiness count reads the trace inventory, and the resampled games are
 named), for re-audit 497 (66cf5ef: every hash is of the bytes the run
 used, the feature arrays carry their own hashes, and the extract refuses
-a trace stored under another key), and for re-audit 502 (the extract
-hashes the bytes as it writes them, the rows bind the feature code to the
-frozen hashes, and the script runs from a copy of the bytes it checked).
+a trace stored under another key), for re-audit 502 (305d5b6: the
+extract hashes the bytes as it writes them, the rows bind the feature
+code to the frozen hashes, and the script runs from a copy of the bytes
+it checked), and for re-audit 505 (the extract records the hash of the
+extractor code that ran, which must be the frozen one).
 Nothing below may change once a confirming game has been scored.
 
 ## Games
@@ -47,8 +49,9 @@ Nothing below may change once a confirming game has been scored.
   read every store in one read transaction, skipped nothing still
   awaiting evaluation, and found every trace under its own finish time.
   `extract.json` holds the SHA-256 of each file the extract wrote, hashed
-  as the bytes were written. Every hash checked is of the bytes the run
-  used. The `history.json` bytes
+  as the bytes were written, and of the extractor code, which runs from a
+  private copy of the bytes it hashed; that hash must be the frozen one.
+  Every hash checked is of the bytes the run used. The `history.json` bytes
   whose durations give each game's start (and so the training boundary)
   must be the extract's. `build-steps.js` reads each file of its code
   once, hashes it, and runs from a private copy of those bytes; it writes
@@ -190,12 +193,17 @@ the models before scoring keeps every confirming move out of every fit.
   run used the snapshot of the checked bytes and left no copy behind, and
   the confirming games (290), scored games (213), and both contrasts were
   unchanged.
+- After the audit 505 amendment, the same launcher run on another fresh
+  extract (14,665 records, 7,293 traces, none pending) recorded the
+  extractor's hash as its pin, every check passed, no copy was left
+  behind, and the confirming games (290), scored games (213), and both
+  contrasts were unchanged.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/mentation_eval/two_stage_confirm.py` `05341d885b76e59fabd330f93c6f323850fd3bee801b02a09e5ed37eda8fcf8e`
+- `analysis/mentation_eval/two_stage_confirm.py` `312abb76aa39127c0a3e37ee8209cce2fd7cf97b22029417fa2c2b29f5608d92`
 - `analysis/mentation_eval/two_stage_jumps.py` `0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7`
 - `analysis/mentation_eval/jump_landing.py` `a0f60bf7bd6f83dec52e89cafe7b8907cf47485fbac73df2e9ebea52d058c4eb`
 - `analysis/mentation_eval/optional_jumps.py` `bd705ce0d5ae0ac44b00ca3204bcca42870667f9483360b6ad54ab18d2acdffd`
@@ -204,7 +212,7 @@ Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 - `analysis/mentation_eval/state_terms.py` `973d2a7d3532ea45f1b0ac4b4e988a0586ccfc620da2619f104a9ec643c90d43`
 - `analysis/mentation_eval/patterns.py` `3a11f84bc08a06fa3a28224fa1b5f7fcf34b18de93f03f92b7ed629f83d04305`
 - `analysis/mentation_eval/evaluate.py` `62e0d437ea181276bdf4f6f52b6d19a4ab53b9ae74dc4a1fadc382442de5f053`
-- `analysis/mentation_eval/extract_idb.py` `41894c73945f8ff2ecf888b948c1d34ec0d116c2a62a018ee0edb1401db77f8c`
+- `analysis/mentation_eval/extract_idb.py` `d5505e72951c6c6019497dfe86444b97a80003348f62c24e17ed9e1e154eb8fa`
 - `analysis/mentation_eval/build-steps.js` `713ae9acddc9a5a410b904f6623be3215cfa0a6d7cff3b49d8ef5104c91aa634`
 - `analysis/mentation_eval/build-features.js` `8654368362517d0096a0eb92aa6e126ff114bbaf8a64941e1616bea6f81dc2ad`
 - `analysis/state_drift/drift.py` `74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509`
