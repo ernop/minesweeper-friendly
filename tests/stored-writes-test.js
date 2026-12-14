@@ -75,6 +75,10 @@ function fakeDb(data, { failCommit = () => false, afterError = () => {} } = {}) 
         }
         setImmediate(() => { call(tx.onabort); finish(); });
       };
+      tx.abort = () => {
+        if (aborted || completed) throw new Error('InvalidStateError: the transaction has finished');
+        abort(null);
+      };
       const settle = () => setImmediate(() => {
         if (aborted || completed || pending > 0) return;
         completed = true;
@@ -342,6 +346,27 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     run('claimChains.clear()');
   }
   assert.deepEqual(data.get('trial'), { nextIndex: 5 });
+  // A put that throws after the claim's add was queued (a value that cannot
+  // be cloned) aborts the claim: nothing is stored, and a fresh page claims
+  // the same move.
+  data = new Map([['trial', { nextIndex: 5 }]]);
+  const cloning = fakeDb(data);
+  context.db = { transaction: (...args) => {
+    const tx = cloning.transaction(...args);
+    const objectStore = tx.objectStore;
+    tx.objectStore = () => ({ ...objectStore(), put: () => { throw new Error('DataCloneError: the value could not be cloned'); } });
+    return tx;
+  } };
+  run("db = globalThis.db; claimUserdata('trial', 's:5:null', { nextIndex: 6 }, () => {}, () => {})");
+  await settle();
+  assert.deepEqual(failures.splice(0), ['trial save failed: Error: DataCloneError: the value could not be cloned']);
+  reported.splice(-1);
+  assert.deepEqual(Object.fromEntries(data), { trial: { nextIndex: 5 } }, 'the claim\'s add is not stored alone');
+  run('claimChains.clear()');
+  context.db = fakeDb(data);
+  run("db = globalThis.db; claimUserdata('trial', 's:5:null', { nextIndex: 6 }, () => {}, () => {})");
+  await settle();
+  assert.deepEqual(data.get('trial'), { nextIndex: 6 });
   // A move made after a refusal, before the page has the stored state back,
   // starts from the refused state and is dropped; a move onTaken makes
   // starts from the stored state and is saved.

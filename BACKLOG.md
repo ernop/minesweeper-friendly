@@ -270,24 +270,28 @@ discovered bug or gap awaiting action.
   each. Find the during-game race; for the freeze, find whether the
   machine got noisier or the win path slower before asking the creator
   about the budget.
-- **found** — **Writes made while a page is discarded are aborted:** when a
-  tab is closed, reloaded, or left without the back-forward cache, the
-  browser closes its IndexedDB connections by force and aborts every
-  unfinished transaction, including any made in `pagehide`,
-  `visibilitychange`, or `unload` (headless Chromium and Firefox,
-  Playwright reload and navigation, 2026-12-15; a write made before the
-  reload was kept, one queued 400 ms behind another tab's write was not).
-  So the `pagehide` flushes in `game/controls.js` keep nothing on close:
-  a game won just before the tab closes (inside the result deferral,
-  about one frame, plus the write's few milliseconds) loses its record
-  and trial result, and up to `PLAY_SPAN_HEARTBEAT_MS` (5 s) of play time per closed
-  tab is missing from the daily play-limit count (hiding the tab without
-  closing it saves both). Options: (1, recommended) at `pagehide`, write
-  the pending record, trial step, and play-span progress synchronously to
-  one `localStorage` journal entry, and move it into IndexedDB at the next
-  startup (a trial step only if the stored progress is still the step's
-  `from`); (2) keep the flushes and state the loss in the docs. Measure
-  how often a close lands inside the window before choosing.
+- **found (awaiting decision)** — **Writes made while a page is discarded
+  are aborted:** when a tab is closed, reloaded, or left without the
+  back-forward cache, the browser closes its IndexedDB connections by
+  force and aborts every unfinished transaction, including any made in
+  `pagehide`, `visibilitychange`, or `unload` (headless Chromium and
+  Firefox, Playwright reload and navigation, 2026-12-15; a write made
+  before the reload was kept, one queued 400 ms behind another tab's write
+  was not). In those probes the `pagehide` flushes in `game/controls.js`
+  kept nothing: a game won just before the tab closes (inside the result
+  deferral, about one frame, plus the write's few milliseconds) loses its
+  record and trial result, and up to `PLAY_SPAN_HEARTBEAT_MS` (5 s) of
+  play time per tab closed mid-game is missing from the daily play-limit
+  count (hiding the tab without closing it saves both). Options: (1) a
+  synchronous `localStorage` journal written at `pagehide` and moved into
+  IndexedDB at the next startup: one entry per tab, holding the pending
+  record and trace, play-span progress, and every trial step not yet
+  committed (a step's predecessors may be lost with it), each applied
+  only if the stored progress is still its `from`; traces are typed
+  arrays of up to megabytes against a 5 MB origin quota; (2,
+  recommended) accept the window and state it in the docs: it needs a
+  close within about a frame of a game's last click, or loses at most 5 s
+  of play time. Codex audit 511: keeping the known loss is Ernest's call.
 - **found** — **The Training page's Patterns load still delays game saves
   by up to 0.8 s:** while its eight child workers read the full history
   (about 20 s after the page opens), a game tab's trace-store write waits

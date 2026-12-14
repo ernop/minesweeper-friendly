@@ -438,10 +438,10 @@ function updateUserdataKinds(kinds, change, onStored) {
 // move out of `from` (a string naming the stored state this page last saw)
 // is claimed by adding the key ['transition', kind, from], which fails if
 // a page has already moved the state on from there; then nothing is written
-// and onTaken gets what is stored. No read comes first, so a save made
-// just before a reload finishes while the next page loads. Claims are
-// kept: a page restored by the back button may still hold any earlier
-// state.
+// and onTaken gets what is stored. No read comes first, which keeps the
+// transaction short, so a save made just before a reload may finish before
+// the page is discarded (nothing guarantees it). Claims are kept: a page
+// restored by the back button may still hold any earlier state.
 //
 // A page's claims of one kind form a chain, because a later move starts
 // from a state only the earlier claim stores: moves made in the same task
@@ -488,6 +488,8 @@ function sendClaim(kind, chain) {
     store.add(true, ['transition', kind, from]);
     store.put(value, kind);
   } catch (error) {
+    // A request already queued (the claim's add) must not commit alone.
+    if (tx !== undefined) tx.abort();
     failClaims(kind, chain, 'save failed: ' + error);
   }
   tx.oncomplete = () => {

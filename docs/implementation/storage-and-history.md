@@ -108,15 +108,16 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   read-then-write save needs the page open for its read (a few
   milliseconds): a page unloaded first aborts it. The saves made just
   before leaving a page (settings drafts, the scroll position) never read
-  first, so they finish while a reload or link fetches the next page.
+  first, which keeps their transactions short, so they may finish while a
+  reload or link fetches the next page; nothing guarantees it.
   When a page is discarded (closed, reloaded, or left without the
   back-forward cache), the browser closes its database connections by
   force and aborts every transaction not yet finished, including those
   made in `pagehide`, `visibilitychange`, or `unload` or in a microtask
   after them, and one still queued behind another tab's write (headless
-  Chromium and Firefox, Playwright reload and navigation, 2026-12-15). The
-  `pagehide` flushes (a pending result, its trial step, play-span
-  progress) therefore keep nothing when the page is discarded (BACKLOG).
+  Chromium and Firefox, Playwright reload and navigation, 2026-12-15). In
+  those probes the `pagehide` flushes (a pending result, its trial step,
+  play-span progress) kept nothing when the page was discarded (BACKLOG).
   The Problems page, which opens the game
   database without `storage.js`, reads `['settings', 'cellSize']` and
   then the single entry. A saved game record changes the same way: a
