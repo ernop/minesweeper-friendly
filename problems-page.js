@@ -135,13 +135,18 @@ function readGameCellSize() {
         resolve(null);
         return;
       }
-      const getReq = gameDb.transaction('userdata').objectStore('userdata').get('settings');
-      getReq.onsuccess = () => {
-        const size = getReq.result && typeof getReq.result === 'object' ? getReq.result.cellSize : null;
+      // The game saves each preference as its own ['settings', field] entry,
+      // over the one 'settings' entry older saves used (storage.js).
+      const tx = gameDb.transaction('userdata');
+      const field = tx.objectStore('userdata').get(['settings', 'cellSize']);
+      const legacy = tx.objectStore('userdata').get('settings');
+      tx.oncomplete = () => {
+        const size = field.result !== undefined ? field.result
+          : legacy.result && typeof legacy.result === 'object' ? legacy.result.cellSize : null;
         gameDb.close();
         resolve(PROBLEM_CELL_SIZES.includes(size) ? size : null);
       };
-      getReq.onerror = () => {
+      tx.onabort = () => {
         gameDb.close();
         resolve(null);
       };

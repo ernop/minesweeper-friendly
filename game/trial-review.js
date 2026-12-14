@@ -277,7 +277,7 @@ function appendTrialAttemptCharts(box, attempts) {
 function loadTracesByEndedAt(endedAts, done) {
   if (db === null) storageFailure('trial overlays failed: database is not open');
   const tx = db.transaction(TRACE_STORE);
-  tx.onerror = () => storageFailure('trial overlay load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('trial overlay load failed: ' + tx.error);
   const store = tx.objectStore(TRACE_STORE);
   const traces = new Map();
   for (const endedAt of endedAts) {

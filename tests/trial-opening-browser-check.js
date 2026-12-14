@@ -149,6 +149,12 @@ function solvedBv3(width, height, mineAt, open) {
       tx.onerror = () => reject(tx.error);
     }));
     await page.locator('#trial-progress button', { hasText: 'end trial' }).click();
+    // A trial step reads the stored session before it writes, so it needs
+    // the page open until then; a read begun after it waits for it.
+    assert.notEqual(await page.evaluate(() => new Promise((resolve) => {
+      const request = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get('trial');
+      request.onsuccess = () => resolve(request.result.endedHow ?? null);
+    })), null, 'the ended trial is stored before the reload');
     await page.evaluate((endedAt) => updateSettings({ resultView: 'game', replayPosition: { endedAt, step: 0 } }), saved.endedAt);
     await page.reload();
     await page.waitForFunction(() => preferenceUIReady);

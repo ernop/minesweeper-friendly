@@ -286,7 +286,7 @@ function storeGame(key, record, stored, onStored) {
   tx.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
   tx.objectStore(TRACE_STORE).put(stored);
   tx.oncomplete = onStored;
-  tx.onerror = () => storageFailure('game save failed: ' + tx.error);
+  tx.onabort = () => storageFailure('game save failed: ' + tx.error);
 }
 
 // The stored trace of the game that ended at endedAt.

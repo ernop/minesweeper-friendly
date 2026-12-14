@@ -511,10 +511,68 @@ function startTrial() {
     gameSeed = GameRandom.createSeed();
     gameRandom = GameRandom.fromSeed(gameSeed);
   }
+  const before = trialProgressOf(trialSession);
   trialSession = Trial.createSession(
     boardKey(), config.width, config.height, config.mines, gameRandom, settings.playMode);
-  persistUserdata('trial', trialSession);
+  saveTrialStep(before);
   newGame();
+}
+
+// Which stored session this is and how far it has gone; every trial step
+// moves at least one of these.
+function trialProgressOf(session) {
+  return session === null || session === undefined ? 'none'
+    : session.startedAt + ':' + session.nextIndex + ':' + session.endedHow;
+}
+
+// Saves one trial step: the stored session moves from before (this tab's
+// progress before the step) to this tab's session. All tabs share one
+// stored session, and another tab (or this page restored from the
+// back-forward cache) may have played on, ended it, or started a new one
+// since this tab read it. Then nothing is written and this tab takes the
+// stored session, so progress never moves backward and no session is
+// replaced unseen. The step's new results are appended to the stored
+// ones, which keeps review details saved on earlier results.
+function saveTrialStep(before) {
+  const session = trialSession;
+  let behind = false;
+  updateUserdata('trial', (stored) => {
+    if (trialProgressOf(stored) !== before) {
+      behind = true;
+      return stored;
+    }
+    if (stored === undefined || stored.startedAt !== session.startedAt) return session;
+    return { ...stored, results: [...stored.results, ...session.results.slice(stored.results.length)],
+      nextIndex: session.nextIndex, endedAt: session.endedAt, endedHow: session.endedHow };
+  }, (stored) => {
+    if (behind) takeStoredTrial(stored === undefined ? null : stored);
+  });
+}
+
+// Adds a finished trial game's move evaluations to its stored result, if
+// the stored session still holds that game.
+function saveTrialReviewDetails(endedAt, actionEvaluations) {
+  updateUserdata('trial', (stored) => {
+    const at = stored === undefined ? -1 : stored.results.findIndex((result) => result.endedAt === endedAt);
+    if (at === -1) return stored;
+    const results = stored.results.slice();
+    results[at] = { ...results[at], actionEvaluations };
+    return { ...stored, results };
+  }, () => {});
+}
+
+// Set when this tab took the stored session because another tab had moved
+// it on; the trial chrome says so until the player dismisses it.
+let trialTakenFromStorage = false;
+
+function takeStoredTrial(stored) {
+  trialSession = stored;
+  trialPresentation = null;
+  lastTrialReview = stored !== null && stored.endedHow !== null ? stored : null;
+  trialTakenFromStorage = true;
+  // An untouched board belongs to the session this tab no longer follows.
+  if (gameState === 'ready') newGame();
+  renderTrialChrome();
 }
 
 function trialKindCopy(id) {
@@ -562,8 +620,9 @@ function trialBlocksPlay() {
 
 function endTrial(how) {
   if (!trialIsActive()) return;
+  const before = trialProgressOf(trialSession);
   Trial.finishSession(trialSession, how);
-  persistUserdata('trial', trialSession);
+  saveTrialStep(before);
   lastTrialReview = trialSession;
   clearInterval(timerInterval);
   timerInterval = null;
@@ -572,8 +631,9 @@ function endTrial(how) {
 
 function abandonTrial() {
   if (!trialIsActive()) return;
+  const before = trialProgressOf(trialSession);
   Trial.finishSession(trialSession, 'quit');
-  persistUserdata('trial', trialSession);
+  saveTrialStep(before);
   lastTrialReview = null;
 }
 
@@ -585,6 +645,24 @@ function syncTrialBoardVisibility(phase) {
   resultsBox.hidden = hide;
 }
 
+function renderTrialTakenNotice(phase) {
+  const notice = document.getElementById('trial-notice');
+  notice.textContent = '';
+  notice.hidden = !trialTakenFromStorage || phase === 'none';
+  if (notice.hidden) return;
+  const text = document.createElement('span');
+  text.textContent = 'This trial moved on in another tab, so this tab now shows where it stands.';
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'ui-button';
+  ok.textContent = 'OK';
+  ok.addEventListener('click', () => {
+    trialTakenFromStorage = false;
+    renderTrialChrome();
+  });
+  notice.append(text, ok);
+}
+
 function renderTrialChrome() {
   const stage = document.getElementById('trial-stage');
   const copy = document.getElementById('trial-copy');
@@ -593,6 +671,7 @@ function renderTrialChrome() {
   const box = document.getElementById('trial-progress');
   const phase = trialPhase();
   syncTrialBoardVisibility(phase);
+  renderTrialTakenNotice(phase);
   if (phase === 'none') {
     clearTrialStartArm();
     stage.hidden = true;

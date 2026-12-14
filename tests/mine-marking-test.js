@@ -150,7 +150,8 @@ const context = vm.createContext({
   clearInterval: () => {},
   setTimeout: () => 1,
   clearTimeout: () => {},
-  persistUserdata: () => {},
+  updateUserdata: () => {},
+  persistSettingsFields: () => {},
   storeGame: () => {},
   rememberPreference: () => {},
   updateSettings: () => {},
@@ -289,7 +290,7 @@ check('playModeLabel returns Mine-marking', vm.runInContext("playModeLabel('mine
 check('generator applies to mine-marking', vm.runInContext("generatorAppliesToMode('mine-marking')", context) === true);
 check('guess ledger applies to mine-marking', vm.runInContext("guessLedgerAppliesTo('mine-marking')", context) === true);
 
-vm.runInContext('settings = settingsFrom({ difficulty: "beginner", playMode: "mine-marking", boardGenerator: "pink-noise", guardianAngel: true }); saveSettings();', context);
+vm.runInContext('settingsSaved = settingsFrom({}); settings = settingsFrom({ difficulty: "beginner", playMode: "mine-marking", boardGenerator: "pink-noise", guardianAngel: true }); saveSettings();', context);
 check('guardianAngelAppliesToMode returns true for mine-marking', vm.runInContext('guardianAngelAppliesToMode()', context) === true);
 check('mineMarkingActive returns true when active', vm.runInContext('mineMarkingActive()', context) === true);
 check('preset beginner with mine-marking uses chosen generator', vm.runInContext('activeGenerator().id', context) === 'pink-noise');

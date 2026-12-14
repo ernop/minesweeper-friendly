@@ -2,8 +2,9 @@
 
 Spec: [docs/product/player-states.md](../product/player-states.md). Index: [AGENTS.md](../../AGENTS.md).
 
-- Player states ([Player states](../product/player-states.md)): userdata 'states' holds
-  `[{name, active}]` in display order; absent entry = new player,
+- Player states ([Player states](../product/player-states.md)): the playerStates
+  preference (userdata entry ['settings', 'playerStates']; the retired
+  'states' entry moves there at load) holds `[{name, active}]` in display order; absent entry = new player,
   `userdataReady` fills `playerStates` with the `DEFAULT_STATE_NAMES`
   options (none active) and nothing is persisted until the player
   changes something. `activeStateNames()` is stamped

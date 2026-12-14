@@ -139,7 +139,8 @@ function coopPersistSettingPatch(patch) {
   const cloned = structuredClone(patch);
   const validated = settingsFrom({ ...settings, ...cloned });
   for (const field of Object.keys(patch)) settings[field] = validated[field];
-  persistUserdata('settings', settingsFrom({ ...settings, ...coopSoloReturn }));
+  // Storage keeps the solo board choices while a co-op board is on screen.
+  saveSettingsFields(settingsFrom({ ...settings, ...coopSoloReturn }));
 }
 
 function coopDetectUrlJoin() {

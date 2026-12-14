@@ -121,7 +121,7 @@ Object.assign(game, {
   analysisTask: () => new Promise((resolve) => analyses.push(resolve)),
   analysisFailure: (error) => failures.push(error),
 });
-for (const name of ['renderImmediateGameEnd', 'renderPregenCharts', 'endTrial', 'persistUserdata',
+for (const name of ['renderImmediateGameEnd', 'renderPregenCharts', 'endTrial', 'saveTrialStep', 'saveTrialReviewDetails',
   'renderMotionStats', 'updateSettings', 'showReplayStep', 'renderPathView', 'scheduleMetricsUpdate', 'renderResult',
   'showGuardianAngelSurvivals', 'renderTrialReview', 'requestArchiveSync']) {
   game[name] = () => {};

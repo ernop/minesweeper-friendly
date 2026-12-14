@@ -67,9 +67,9 @@ const replayMentation = document.getElementById('replay-mentation');
 const replayMentationPanel = document.getElementById('replay-mentation-panel');
 const replayAnalysisButton = document.getElementById('replay-analysis');
 let lastReplayToM = null;
-// Calibration ratings (userdata 'mentationFeedback'), filled by userdataReady
-// before any replay renders, so a rating can never start from an empty copy
-// and overwrite the stored ones.
+// Calibration ratings (userdata 'mentationFeedback') as last read or saved,
+// filled by userdataReady before any replay renders. A rating is merged into
+// the stored map, so ratings saved by another tab are kept.
 let replayFeedback = null;
 
 function loadReplayFeedback(stored) {
@@ -818,7 +818,7 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
       if (!currentVerdict || !endedAt) return;
       const claimType = tom.intent.kind !== 'deliberate' ? tom.intent.kind : tom.attention.mode;
       const claimHeadline = tom.intent.kind !== 'deliberate' ? tom.intent.headline : tom.attention.headline;
-      replayFeedback.entries[fbKey] = {
+      const entry = {
         endedAt,
         level: config.width === 30 ? 'Expert' : config.width === 16 ? 'Intermediate' : 'Beginner',
         outcome: gameState === 'won' ? 'win' : 'loss',
@@ -838,8 +838,10 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
         note: noteInput ? noteInput.value.trim() : '',
         updatedAt: Date.now(),
       };
-      persistUserdata('mentationFeedback', replayFeedback);
-      badge.textContent = 'Saved: ' + currentVerdict.toUpperCase();
+      updateUserdata('mentationFeedback', (stored) => mentationFeedbackWith(stored, [entry]), (stored) => {
+        replayFeedback = stored;
+        badge.textContent = 'Saved: ' + entry.verdict.toUpperCase();
+      });
     };
 
     const buttons = [

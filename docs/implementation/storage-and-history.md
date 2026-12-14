@@ -20,8 +20,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   into it) and/or `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
   [self-check implementation](self-check.md)), because each of the two
   version-4 builds created only one of them. The open, upgrade,
-  `readAllUserdata`, `persistUserdata`, `readGameRecords`,
-  `persistGameRecord(s)`, and `persistGameRecordChanges` live in `storage.js`
+  `readAllUserdata`, `updateUserdataKinds`/`updateUserdata`, `readGameRecords`,
+  `persistGameRecords`, `updateGameRecords`, and `moveGameRecords` live in `storage.js`
   (2026-08-23, shared with the settings page and, since 2026-09-26, the
   self-check page). Its open success also calls `navigator.storage.persist()`;
   a rejection is a `storageFailure`. `settings-page.js` reads
@@ -32,21 +32,61 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   been declared — the open can otherwise race later deferred scripts;
   `readyState` cannot signal this because it is already interactive during
   defer execution). `userdata` holds one
-  entry per kind — 'settings', 'trial', 'playLimits', 'playLimitPenalty',
-  and 'mentationFeedback' (replay calibration ratings; read at startup by
-  the game and Training pages so a rating never starts from an empty copy)
-  (absent until the player first changes it); retired 'states' and
-  'rankavgSort' keys remain readable for existing data (`USERDATA_KINDS`);
+  entry per kind — 'trial', 'playLimits', 'playLimitPenalty',
+  and 'mentationFeedback' (replay calibration ratings, read at startup by
+  the game and Training pages)
+  (absent until the player first changes it) — and one entry per
+  preference, keyed ['settings', field] (`settingsFieldKeys()` is their
+  key range); `readAllUserdata` hands the field entries over as one
+  `settings` object, laid over the single 'settings' entry that older
+  saves used until `moveLegacySettings` (run by `loadSettings`) splits
+  it; retired 'states' and 'rankavgSort' keys remain readable for
+  existing data (`USERDATA_KINDS`);
   `records` holds one game record per out-of-line key [history key,
   endedAt], so a key range reads one mode in play order; `traces` holds one entry per game. Userdata
   is RAM-first: the game page's `userdataReady` fills the active RAM objects
   (`settings`, then `history` from `readGameRecords`) via
   `readAllUserdata`, then calls `init()` (states panel, first board —
   everything that reads userdata waits there; only static chrome builds
-  at parse). All reads/mutations touch RAM synchronously; every mutation
-  calls `persistUserdata(kind, ramObject)`, an async fire-and-forget
-  put (IndexedDB clones at put() time, so later RAM mutations cannot
-  race). The game page's `storageFailure` announces in #backup-status
+  at parse). All reads touch RAM synchronously. A userdata write is an
+  operation on the stored value, never the page's RAM copy written over
+  it, because another open tab or a page restored from the back-forward
+  cache may have stored newer data since the page read it:
+  `updateUserdataKinds(kinds, change, onStored)` reads the kinds, applies
+  `change(stored)`, and writes its result in one readwrite transaction
+  (IndexedDB serializes readwrite transactions on a store across tabs),
+  then hands the stored values to `onStored` once committed;
+  `updateUserdata(kind, change, onStored)` is the one-kind form. Settings
+  saves put only the fields that differ from the page's `settingsSaved`
+  copy, each as its own entry, without reading first
+  (`saveSettingsFields` -> `persistSettingsFields`), so the transaction
+  commits at once and a save made just before navigating away (a draft
+  typed, then reload) is kept; feedback merges entries
+  (`mentationFeedbackWith`); trial steps apply only when the stored
+  session is still at the progress the tab last saw (`saveTrialStep`,
+  otherwise the tab takes the stored session and says so in
+  `#trial-notice`) and review details are added to the stored result
+  (`saveTrialReviewDetails`); play-limit and penalty changes check their
+  lock against the stored limits in the writing transaction and broadcast
+  only after it commits; the single 'settings' entry and the retired
+  'states' entry move into field entries in one transaction that also
+  reads the field entries, so a field another tab saved stays
+  (`moveLegacySettings`). A read-then-write save needs the page open for
+  its read (a few milliseconds): a page unloaded first aborts it. No code
+  navigates right after one, and the saves made just before leaving a page
+  (settings drafts, the scroll position on `pagehide`) are settings, which
+  never read first; a browser check that reloads right after a trial step
+  first waits on a read of the trial. The Problems page, which opens the game
+  database without `storage.js`, reads `['settings', 'cellSize']` and
+  then the single entry. A saved game record changes the same way: a
+  change (new measurements, normalization) is a function applied to the
+  stored record inside the writing transaction (`updateGameRecords`,
+  `updateGameRecord`), so a measurement another tab added to the same
+  record stays; only records new to the store are put whole
+  (`persistGameRecords`, `storeGame`), async fire-and-forget (IndexedDB
+  clones at put() time, so later RAM mutations cannot race).
+  Every transaction reports failure from `onabort`, which fires for a
+  failed request and a failed commit alike. The game page's `storageFailure` announces in #backup-status
   (and, while booting, as "Could not load your saved game." on
   #startup-status); the settings page's in #settings-status — no silent
   storage loss. Any other error in `init()` goes to `startupFailure`: "The
@@ -62,14 +102,18 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   transaction, keeping the first of two records sharing a key as
   normalization always did, and deletes the old value. Game records are
   written by `appendGameRecord`, the finished-game worker reply
-  (`reportResult`), restored-trace measurements, board-metric backfill
-  (`persistGameRecord`), and import (`persistGameRecords`, added records
-  only). Load-time normalization returns the exact `writes` and legacy-key
-  `deletions` it implies, applied by `persistGameRecordChanges`; it never
-  clears the store, so a record another tab saved between this page's read
-  and its write survives. `persistGameRecordChanges` issues every put in
-  one task, so a normalization that rewrites many records stalls that load
-  once. The 2026-10-26 fastclick cleanup was measured in Firefox on a test
+  (`reportResult`), restored-trace measurements and board-metric backfill
+  (`updateGameRecord`), and import (`persistGameRecords`, added records
+  only). Load-time normalization returns the exact `rewrites` and
+  legacy-key `moves` it implies; `updateGameRecords` and `moveGameRecords`
+  apply `normalizeGameRecord` again to what is stored when they write, and
+  a move leaves a record already under the modern key in place (it is the
+  newer copy) and skips a record another tab opening at the same time
+  already moved. Normalization never clears the store, so a record or
+  measurement another tab saved between this page's read and its write
+  survives. `updateGameRecords` issues every read and put in one
+  transaction, so a normalization that rewrites many records stalls that
+  load once. The 2026-10-26 fastclick cleanup was measured in Firefox on a test
   profile seeded with the creator's 2026-10-11 export (5,945 of 8,203
   games rewritten): one extra 979 ms stall, beside the 1.0-1.05 s that
   every load spends reading those records. The training

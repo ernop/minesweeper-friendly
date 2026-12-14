@@ -153,10 +153,11 @@ function runBoardMetricQueue() {
     if (result) {
       // Preserve previously recorded research measurements in exports, but
       // only the selected board characteristics drive the live display.
-      job.record.boardMetrics = { ...job.record.boardMetrics, ...result.boardMetrics };
-      job.record.hzini = result.hzini;
+      const measure = (target) => Object.assign(target,
+        { boardMetrics: { ...target.boardMetrics, ...result.boardMetrics }, hzini: result.hzini });
+      measure(job.record);
       job.state.status = 'done';
-      if (history[job.key] && history[job.key].includes(job.record)) persistGameRecord(job.key, job.record);
+      if (history[job.key] && history[job.key].includes(job.record)) updateGameRecord(job.key, job.record.endedAt, measure);
     } else {
       job.state.status = 'error'; job.state.error = error;
     }

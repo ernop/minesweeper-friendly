@@ -107,9 +107,10 @@ function reportResult(outcome, endedAt = Date.now()) {
       ...(hadGivenOpening(record) ? { givenOpeningBv3: record.givenOpeningBv3 } : {}),
       boardChangingClicks: record.boardChangingClicks,
     };
+    const before = trialProgressOf(trialSession);
     Trial.recordResult(trialSession, trialResult);
+    saveTrialStep(before);
     if (trialSession.nextIndex >= Trial.gameCount(trialSession)) endTrial('completed');
-    persistUserdata('trial', trialSession);
   }
   // Capture and persist primary facts before returning to input. Everything
   // below the worker boundary uses this game's snapshot, not mutable globals.
@@ -139,7 +140,7 @@ function reportResult(outcome, endedAt = Date.now()) {
     const modeRecords = addGameRecord(key, record);
     if (trialResult !== null) {
       trialResult.actionEvaluations = record.actionEvaluations;
-      if (trialSession === trialOf) persistUserdata('trial', trialOf);
+      saveTrialReviewDetails(record.endedAt, record.actionEvaluations);
       if (lastTrialReview === trialOf && trialPhase() === 'review') renderTrialReview(trialOf);
     }
     boardState.status = 'done';

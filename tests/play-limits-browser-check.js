@@ -46,7 +46,8 @@ const shots = process.argv[4];
     assert.match(await dialog.innerText(), /Confirm again[\s\S]*2 games per day/);
     await shot(settingsPage, 'dialog-step-2', '#play-limit-dialog');
     await dialog.getByRole('button', { name: 'Set limit' }).click();
-    assert.equal(await dialog.evaluate((d) => d.open), false);
+    // The dialog closes once the change is stored.
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal(await rowText('games'), 'games|0|2|Change');
 
     // The game tab sees the limit and records its boards as play spans.
@@ -142,6 +143,7 @@ const shots = process.argv[4];
     await dialog.getByRole('button', { name: 'Continue' }).click();
     assert.match(await dialog.innerText(), /1 games per day[\s\S]*Already reached today/);
     await dialog.getByRole('button', { name: 'Set limit' }).click();
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal(await rowText('games'), 'games|3|1|closed locked until 4:00 Change');
     await gamePage.waitForFunction(() => document.getElementById('play-limits-use').textContent
       === 'limit reached: 3 of 1 games and 1 without flags');
@@ -158,11 +160,12 @@ const shots = process.argv[4];
     await dialog.locator('input').fill('30');
     await dialog.getByRole('button', { name: 'Continue' }).click();
     await dialog.getByRole('button', { name: 'Set limit' }).click();
+    await dialog.waitFor({ state: 'hidden' });
     await row('playMinutes').getByRole('button', { name: 'Change' }).click();
     await dialog.getByRole('button', { name: 'Remove limit' }).click();
     assert.match(await dialog.innerText(), /Removing is locked: over 2m 00s played today/);
     await settingsPage.keyboard.press('Escape');
-    assert.equal(await dialog.evaluate((d) => d.open), false);
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal(settingsPage.url(), 'http://127.0.0.1:8099/settings.html', 'Esc closes only the dialog');
 
     // The penalty: closing at once tightens, so it works any time; going
@@ -176,7 +179,7 @@ const shots = process.argv[4];
     assert.equal(await dialog.evaluate((d) => d.open), true, 'a double click must not confirm the penalty');
     assert.match(await dialog.innerText(), /Confirm again[\s\S]*When a limit is reached: closed at once/);
     await dialog.getByRole('button', { name: 'Change' }).click();
-    assert.equal(await dialog.evaluate((d) => d.open), false);
+    await dialog.waitFor({ state: 'hidden' });
     assert.equal((await penaltyLine.innerText()).replace(/\s+/g, ' '),
       'when a limit is reached closed at once locked until 4:00 Change');
     await penaltyLine.getByRole('button', { name: 'Change' }).click();

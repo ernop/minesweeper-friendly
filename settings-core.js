@@ -876,11 +876,18 @@ const SETTINGS_SCHEMA = [
   },
 ];
 
-// The RAM copy of the settings block (userdata 'settings').
+// The RAM copy of the settings (userdata ['settings', field] entries).
 let settings = null;
+// The settings as this page last read or saved them. A save writes only the
+// fields that differ from these, each as its own entry (storage.js), so it
+// never undoes a field another tab (or an older copy of this page restored
+// from the back-forward cache) saved meanwhile. Two tabs that change the
+// same field keep the later change.
+let settingsSaved = null;
 
-// Migration/defaulting is read-only: visiting either page never rewrites
-// storage. Only known, valid fields reach RAM; object defaults and loaded
+// Migration/defaulting is read-only: visiting either page never rewrites a
+// stored value (loadSettings only splits the older single settings entry
+// into field entries). Only known, valid fields reach RAM; object defaults and loaded
 // objects are copied so editing one page cannot mutate the schema or input.
 function settingsFrom(stored) {
   if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) stored = {};
@@ -896,7 +903,21 @@ function settingsFrom(stored) {
 
 function saveSettings() {
   settings = settingsFrom(settings);
-  persistUserdata('settings', settings);
+  saveSettingsFields(settings);
+}
+
+// Writes the fields of values (a whole settings object) that differ from
+// settingsSaved; every other stored field stays as stored.
+function saveSettingsFields(values) {
+  const changed = {};
+  for (const { field } of SETTINGS_SCHEMA) {
+    if (JSON.stringify(values[field]) !== JSON.stringify(settingsSaved[field])) {
+      changed[field] = structuredClone(values[field]);
+    }
+  }
+  if (Object.keys(changed).length === 0) return;
+  settingsSaved = { ...settingsSaved, ...structuredClone(changed) };
+  persistSettingsFields(changed, () => {});
 }
 
 // Invalid settings do not make game history unusable. Keep unknown fields on
@@ -934,7 +955,8 @@ function loadSettings(got) {
   const stored = got.settings === undefined ? {} : got.settings;
   const carryStates = got.states !== undefined && !(preferenceObject(stored) && Object.hasOwn(stored, 'playerStates'));
   settings = settingsFrom(carryStates ? { ...stored, playerStates: got.states } : stored);
-  if (got.states !== undefined) consolidatePlayerStates(settings);
+  settingsSaved = structuredClone(settings);
+  moveLegacySettings();
 }
 
 function exportPreferences() {

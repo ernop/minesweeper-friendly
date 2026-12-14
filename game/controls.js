@@ -275,8 +275,9 @@ function requestNewGame() {
   if (trialPhase() === 'lobby' || trialPhase() === 'review') return;
   if (trialIsActive() && trialPresentation !== null
       && gameState !== 'won' && gameState !== 'lost') {
+    const before = trialProgressOf(trialSession);
     Trial.skipPresentation(trialSession);
-    persistUserdata('trial', trialSession);
+    saveTrialStep(before);
     trialPresentation = null;
     if (trialSession.nextIndex >= Trial.gameCount(trialSession)) {
       endTrial('completed');
@@ -305,6 +306,7 @@ function syncModeOptionsVisibility() {
   modeOptions.hidden = customForm.hidden
     && generatorPlayControls.hidden
     && document.getElementById('trial-progress').hidden
+    && document.getElementById('trial-notice').hidden
     && document.getElementById('pregen-progress').hidden
     && document.getElementById('endgame-drill-info').hidden;
 }

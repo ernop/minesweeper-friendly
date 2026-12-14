@@ -42,20 +42,9 @@ function launchGameMode(playMode, difficulty = 'expert') {
     location.href = 'index.html';
     return;
   }
-  const tx = db.transaction(USERDATA_STORE, 'readwrite');
-  const store = tx.objectStore(USERDATA_STORE);
-  const getReq = store.get('settings');
-  getReq.onsuccess = () => {
-    const current = (getReq.result && typeof getReq.result === 'object') ? getReq.result : {};
-    const updated = { ...current, difficulty, playMode };
-    store.put(updated, 'settings');
-  };
-  tx.oncomplete = () => {
+  persistSettingsFields({ difficulty, playMode }, () => {
     location.href = 'index.html';
-  };
-  tx.onerror = () => {
-    location.href = 'index.html';
-  };
+  });
 }
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {
@@ -73,10 +62,6 @@ function showTrainingStatus(text, isError) {
 function storageFailure(what) {
   showTrainingStatus(what, true);
   throw new Error(what);
-}
-
-function saveMentationFeedback() {
-  persistUserdata('mentationFeedback', mentationFeedbackState);
 }
 
 async function loadProblemsDrillProgress() {
@@ -147,7 +132,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261214-read-complete');
+  const worker = new Worker('training-worker.js?v=20261214-stored-writes');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -1592,17 +1577,13 @@ function renderInspectorScoreboard(container) {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      const incoming = Array.isArray(parsed.entries) ? parsed.entries : [];
-      let added = 0;
-      for (const item of incoming) {
-        if (!item || typeof item.endedAt !== 'number' || typeof item.stepIndex !== 'number') continue;
-        const key = item.endedAt + ':' + item.stepIndex;
-        mentationFeedbackState.entries[key] = item;
-        added++;
-      }
-      saveMentationFeedback();
-      renderInspectorScoreboard(container);
-      actionStatus.textContent = 'Imported ' + added + ' feedback entries.';
+      const incoming = (Array.isArray(parsed.entries) ? parsed.entries : [])
+        .filter((item) => item && typeof item.endedAt === 'number' && typeof item.stepIndex === 'number');
+      updateUserdata('mentationFeedback', (stored) => mentationFeedbackWith(stored, incoming), (stored) => {
+        mentationFeedbackState = stored;
+        renderInspectorScoreboard(container);
+        actionStatus.textContent = 'Imported ' + incoming.length + ' feedback entries.';
+      });
     } catch (err) {
       actionStatus.textContent = 'Import failed: ' + err.message;
     }

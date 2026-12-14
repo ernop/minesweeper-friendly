@@ -241,9 +241,12 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
     if (Object.entries(restored.measurements).some(([field, value]) => record[field] !== value)) {
       // A value of the earlier definition gives way to this one's, which a
       // game without a planned pair leaves absent.
-      if ('fastclickGapVersion' in restored.measurements) delete record.fastclickGapMs;
-      Object.assign(record, restored.measurements);
-      if (history[key]?.includes(record)) persistGameRecord(key, record);
+      const measure = (target) => {
+        if ('fastclickGapVersion' in restored.measurements) delete target.fastclickGapMs;
+        return Object.assign(target, restored.measurements);
+      };
+      measure(record);
+      if (history[key]?.includes(record)) updateGameRecord(key, record.endedAt, measure);
     }
     boardState.status = 'done';
     if (trace !== restoredTrace || revision !== resultViewRevision) return;

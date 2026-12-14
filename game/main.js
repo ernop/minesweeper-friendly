@@ -7,7 +7,7 @@
 
 //-------PERSISTENT STORAGE (shared machinery lives in storage.js)-------
 
-// The database open, upgrade path, readAllUserdata, and persistUserdata
+// The database open, upgrade path, readAllUserdata, and updateUserdata
 // moved to storage.js on 2026-08-23, shared with the settings page. This
 // page supplies the two hooks storage.js calls: storageFailure and
 // userdataReady. Traces are far too large for RAM and are written
@@ -55,7 +55,11 @@ function userdataReady() {
     completePendingGames(storedHistory, got.trial).then(() => {
       const loaded = normalizeHistory(storedHistory);
       history = loaded.history;
-      if (loaded.changed) persistGameRecordChanges(loaded.writes, loaded.deletions);
+      const normalized = (stored) => normalizeGameRecord(stored).record;
+      if (loaded.moves.length > 0) moveGameRecords(loaded.moves.map((move) => [...move, normalized]));
+      if (loaded.rewrites.length > 0) {
+        updateGameRecords(loaded.rewrites.map(([key, endedAt]) => [key, endedAt, normalized]));
+      }
       // An absent kind is a player who never stored it, not an error.
       loadSettings(got);
       loadPlayLimits(got.playLimits, got.playLimitPenalty, spans);
@@ -93,7 +97,7 @@ async function completePendingGames(storedHistory, trial) {
       const trialResult = trial?.results.find((result) => result.endedAt === record.endedAt);
       if (trialResult !== undefined) {
         trialResult.actionEvaluations = record.actionEvaluations;
-        persistUserdata('trial', trial);
+        saveTrialReviewDetails(record.endedAt, record.actionEvaluations);
       }
     }
   }

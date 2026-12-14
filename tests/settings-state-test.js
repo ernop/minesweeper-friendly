@@ -9,12 +9,20 @@ const vm = require('node:vm');
 const saved = new Map();
 const context = vm.createContext({
   structuredClone,
-  persistUserdata: (kind, value) => saved.set(kind, structuredClone(value)),
+  // storage.js's persistSettingsFields, committed at once; saved.get('settings')
+  // is what readAllUserdata would hand over.
+  moveLegacySettings: () => {},
+  persistSettingsFields: (fields, onStored) => {
+    saved.set('settings', { ...saved.get('settings'), ...structuredClone(fields) });
+    onStored();
+  },
 });
 for (const file of ['generators.js', 'game-data.js', 'during-game.js', 'board-icons.js', 'settings-core.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context);
 }
 const run = (source) => vm.runInContext(source, context);
+// An empty profile, as loadSettings leaves it.
+run('settingsSaved = settingsFrom({})');
 const plain = (value) => JSON.parse(JSON.stringify(value));
 const defaults = plain(run('settingsFrom({})'));
 
@@ -281,14 +289,31 @@ const choices = {
   coopStatus: 'observe',
 };
 context.choices = choices;
-run('settings = settingsFrom({}); updateSettings(choices)');
+// A fresh profile: a save writes only the fields that changed.
+saved.clear();
+run('settingsSaved = settingsFrom({}); settings = settingsFrom({}); updateSettings(choices)');
 const savedChoices = plain(saved.get('settings'));
 for (const [key, value] of Object.entries(choices)) assert.deepEqual(savedChoices[key], value);
 const preferenceFile = run('exportPreferences()');
 run('settings = settingsFrom({})');
 context.preferenceFile = preferenceFile;
 run('importPreferences(preferenceFile)');
-assert.deepEqual(plain(run('settings')), savedChoices);
+context.storedChoices = saved.get('settings');
+assert.deepEqual(plain(run('settings')), plain(run('settingsFrom(storedChoices)')));
+
+// Another tab's save between this page's read and its next save survives:
+// this page writes only the fields it changed, and a field neither page
+// changed is not written at all.
+saved.set('settings', { ...saved.get('settings'), cellSize: 32, coopStatus: 'private' });
+run('settings.boardOffsetX = 33; saveSettings()');
+assert.deepEqual([saved.get('settings').cellSize, saved.get('settings').coopStatus, saved.get('settings').boardOffsetX],
+  [32, 'private', 33], 'a save keeps fields another tab stored');
+assert.equal(plain(run('settings')).cellSize, defaults.cellSize, 'this page keeps showing its own copy');
+run('settings.coopStatus = "open"; saveSettings()');
+assert.equal(saved.get('settings').coopStatus, 'open', 'the later change to the same field wins');
+const fieldsBefore = Object.keys(saved.get('settings')).length;
+run('saveSettings()');
+assert.equal(Object.keys(saved.get('settings')).length, fieldsBefore, 'an unchanged save writes nothing new');
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`importPreferences('{"difficulty":"not-a-preset"}')`), /invalid preference/);

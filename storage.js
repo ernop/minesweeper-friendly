@@ -13,12 +13,17 @@
 // 'playSpans' (one entry per board put into play, see play-limits.js; since
 // 2026-10-12).
 // Userdata and records are RAM-first: each page reads what it needs into
-// RAM once at startup,
-// all reads and mutations work on RAM synchronously, and each mutation
-// calls persistUserdata or persistGameRecord — an async fire-and-forget
-// write of that kind's RAM object or of that one game record. IndexedDB
-// structured-clones the value at put() time, so RAM mutations after the
-// call cannot race the write.
+// RAM once at startup and all reads work on RAM synchronously. A userdata
+// write is an operation on the stored value (updateUserdata), never this
+// page's RAM copy written over it, because another open tab or a page
+// restored from the back-forward cache may have stored newer data since
+// this page read it. Likewise a change to a saved game record (new
+// measurements, normalization) is applied to the stored record
+// (updateGameRecords). Only records new to the store are put whole
+// (persistGameRecords); IndexedDB structured-clones a value at put() time,
+// so RAM mutations after the call cannot race it.
+// Every transaction reports failure from onabort, which fires for a failed
+// request and for a failed commit alike.
 //
 // Each page defines two globals that this file calls late-bound:
 //   userdataReady()      — the database is open; read what you need.
@@ -218,18 +223,49 @@ dbRequest.onblocked = () => reportStorageOpenFailure('database update blocked; c
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);
 
-// Reads every userdata kind and hands them over as one object. An absent
-// kind arrives as undefined — a player who never stored it, not an error.
+// Each preference is its own userdata entry, keyed ['settings', field], so
+// a settings save puts only the changed fields and commits at once: it
+// never reads first (an edit just before navigating away is kept) and
+// never touches a field another tab saved. Preferences saved before
+// 2026-12-14 sit in the one 'settings' entry until moveLegacySettings
+// splits it; until then these entries override it field by field
+// (BACKLOG.md, "Single settings entry").
+function settingsFieldKeys() {
+  return IDBKeyRange.bound(['settings'], ['settings', []], true, true);
+}
+
+// Reads every userdata kind and hands them over as one object, settings
+// with their field entries applied. An absent kind arrives as undefined —
+// a player who never stored it, not an error.
 function readAllUserdata(onLoaded) {
   const tx = db.transaction(USERDATA_STORE);
-  tx.onerror = () => storageFailure('userdata load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('userdata load failed: ' + tx.error);
   const store = tx.objectStore(USERDATA_STORE);
   const got = {};
   for (const kind of USERDATA_KINDS) {
     const request = store.get(kind);
     request.onsuccess = () => { got[kind] = request.result; };
   }
-  tx.oncomplete = () => onLoaded(got);
+  const fieldKeys = store.getAllKeys(settingsFieldKeys());
+  const fieldValues = store.getAll(settingsFieldKeys());
+  tx.oncomplete = () => {
+    if (fieldKeys.result.length > 0) {
+      got.settings = { ...got.settings, ...Object.fromEntries(fieldKeys.result.map(([, field], i) => [field, fieldValues.result[i]])) };
+    }
+    onLoaded(got);
+  };
+}
+
+// Puts each preference in fields ({ field: value }) as its own entry and
+// commits at once; onStored runs once they are stored.
+function persistSettingsFields(fields, onStored) {
+  if (db === null) storageFailure('settings not saved: database is not open');
+  const tx = db.transaction(USERDATA_STORE, 'readwrite');
+  const store = tx.objectStore(USERDATA_STORE);
+  for (const [field, value] of Object.entries(fields)) store.put(value, ['settings', field]);
+  tx.oncomplete = () => onStored();
+  tx.onabort = () => storageFailure('settings save failed: ' + tx.error);
+  tx.commit();
 }
 
 // Reads every saved game record into the RAM history shape: history key to
@@ -237,7 +273,7 @@ function readAllUserdata(onLoaded) {
 // list arrives chronological.
 function readGameRecords(onLoaded) {
   const tx = db.transaction(RECORD_STORE);
-  tx.onerror = () => storageFailure('game history load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('game history load failed: ' + tx.error);
   const store = tx.objectStore(RECORD_STORE);
   const keys = store.getAllKeys();
   const records = store.getAll();
@@ -251,40 +287,65 @@ function readGameRecords(onLoaded) {
   };
 }
 
-// Persists finished-game records, each [history key, record]; a later call
-// for the same game replaces its stored copy. Fire-and-forget like
-// persistUserdata, and only these records are cloned.
+// Puts game records new to the store (imported games), each [history key,
+// record]. Fire-and-forget, and only these records are cloned.
 function persistGameRecords(entries) {
   if (db === null) storageFailure('game record not saved: database is not open');
   const tx = db.transaction(RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
   for (const [historyKey, record] of entries) store.put(record, [historyKey, record.endedAt]);
-  tx.onerror = () => storageFailure('game record save failed: ' + tx.error);
+  tx.onabort = () => storageFailure('game record save failed: ' + tx.error);
   tx.commit();
 }
 
-function persistGameRecord(historyKey, record) {
-  persistGameRecords([[historyKey, record]]);
-}
-
-// Applies load-time normalization in one transaction: deletes entries it
-// moved off legacy keys ([history key, endedAt]) and puts the records it
-// changed. Clearing and rewriting the whole store instead would erase any
-// game another open tab saved between this page's read and its rewrite.
-function persistGameRecordChanges(writes, deletions) {
-  if (db === null) storageFailure('game history not saved: database is not open');
+// Rewrites saved game records in one transaction from what is stored at
+// that moment, never this page's copy, because another open tab may have
+// added measurements to the same record since this page read it. Each
+// update is [historyKey, endedAt, change]; change(stored) returns the
+// record to put back.
+function updateGameRecords(updates) {
+  if (db === null) storageFailure('game records not saved: database is not open');
   const tx = db.transaction(RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
-  for (const [historyKey, endedAt] of deletions) store.delete([historyKey, endedAt]);
-  for (const [historyKey, record] of writes) store.put(record, [historyKey, record.endedAt]);
-  tx.onerror = () => storageFailure('game history save failed: ' + tx.error);
-  tx.commit();
+  for (const [historyKey, endedAt, change] of updates) {
+    const request = store.get([historyKey, endedAt]);
+    request.onsuccess = () => {
+      if (request.result === undefined) throw new Error('game record ' + historyKey + ' ' + endedAt + ' is not stored');
+      store.put(change(request.result), [historyKey, endedAt]);
+    };
+  }
+  tx.onabort = () => storageFailure('game record update failed: ' + tx.error);
+}
+
+function updateGameRecord(historyKey, endedAt, change) {
+  updateGameRecords([[historyKey, endedAt, change]]);
+}
+
+// Moves saved game records off legacy history keys in one transaction.
+// Each move is [fromKey, toKey, endedAt, change]: change(stored) goes under
+// toKey unless a record is stored there already (it is newer and stays),
+// and the entry under fromKey is deleted. Another tab opening at the same
+// time may have moved it already; then there is nothing to move.
+function moveGameRecords(moves) {
+  if (db === null) storageFailure('game records not moved: database is not open');
+  const tx = db.transaction(RECORD_STORE, 'readwrite');
+  const store = tx.objectStore(RECORD_STORE);
+  for (const [fromKey, toKey, endedAt, change] of moves) {
+    const source = store.get([fromKey, endedAt]);
+    const destination = store.get([toKey, endedAt]);
+    destination.onsuccess = () => {
+      if (source.result === undefined) return;
+      if (destination.result === undefined) store.put(change(source.result), [toKey, endedAt]);
+      store.delete([fromKey, endedAt]);
+    };
+  }
+  tx.onabort = () => storageFailure('game record move failed: ' + tx.error);
 }
 
 // Reads the play spans that started at or after fromMs (one play day's).
 function readPlaySpansSince(fromMs, onLoaded) {
   const tx = db.transaction(PLAY_SPAN_STORE);
-  tx.onerror = () => storageFailure('play time load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('play time load failed: ' + tx.error);
   const spans = tx.objectStore(PLAY_SPAN_STORE).getAll(IDBKeyRange.lowerBound(fromMs));
   tx.oncomplete = () => onLoaded(spans.result);
 }
@@ -294,7 +355,7 @@ function readPlaySpansSince(fromMs, onLoaded) {
 // all of them stay in RAM as the scalar records do.
 function readAllPlaySpans(onLoaded) {
   const tx = db.transaction(PLAY_SPAN_STORE);
-  tx.onerror = () => storageFailure('play spans load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('play spans load failed: ' + tx.error);
   const spans = tx.objectStore(PLAY_SPAN_STORE).getAll();
   tx.oncomplete = () => onLoaded(spans.result);
 }
@@ -304,27 +365,82 @@ function persistPlaySpan(span) {
   if (db === null) storageFailure('play time not saved: database is not open');
   const tx = db.transaction(PLAY_SPAN_STORE, 'readwrite');
   tx.objectStore(PLAY_SPAN_STORE).put(span);
-  tx.onerror = () => storageFailure('play time save failed: ' + tx.error);
+  tx.onabort = () => storageFailure('play time save failed: ' + tx.error);
   tx.commit();
 }
 
-// Persists one userdata kind's RAM object. Fire-and-forget: RAM is already
-// current, so nothing waits on the disk write.
-function persistUserdata(kind, value) {
-  if (db === null) storageFailure(kind + ' not saved: database is not open');
-  const tx = db.transaction(USERDATA_STORE, 'readwrite');
-  tx.objectStore(USERDATA_STORE).put(value, kind);
-  tx.onerror = () => storageFailure(kind + ' save failed: ' + tx.error);
-  // Start committing immediately, including edits followed by navigation.
-  tx.commit();
-}
-
-// Move the tag preference into the settings record atomically. Historical
-// game tags stay on their original game records.
-function consolidatePlayerStates(preferences) {
+// Applies change to the stored values of some userdata kinds in one
+// readwrite transaction. IndexedDB runs readwrite transactions on a store
+// one at a time across every tab, so nothing another tab stored after this
+// page read those kinds is lost, and a check change makes against one kind
+// still holds when it writes another. change(stored) gets { kind: stored
+// value } (undefined when absent) and returns { kind: value } for the kinds
+// to write; it must not read this page's RAM copies of them. onStored gets
+// { kind: value } of what the store now holds, once committed.
+function updateUserdataKinds(kinds, change, onStored) {
+  if (db === null) storageFailure(kinds.join(', ') + ' not saved: database is not open');
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
-  store.put(preferences, 'settings');
-  store.delete('states');
-  tx.onerror = () => storageFailure('player-state preferences move failed: ' + tx.error);
+  const requests = kinds.map((kind) => store.get(kind));
+  let stored;
+  // Requests complete in order, so every read is done when the last one is.
+  requests[requests.length - 1].onsuccess = () => {
+    stored = Object.fromEntries(kinds.map((kind, i) => [kind, requests[i].result]));
+    const writes = change(stored);
+    for (const [kind, value] of Object.entries(writes)) {
+      if (!kinds.includes(kind)) throw new Error('userdata ' + kind + ' written without being read');
+      store.put(value, kind);
+      stored[kind] = value;
+    }
+    // Commit now, so an edit just before navigating away is not lost.
+    tx.commit();
+  };
+  tx.oncomplete = () => onStored(stored);
+  tx.onabort = () => storageFailure(kinds.join(', ') + ' save failed: ' + tx.error);
+}
+
+// updateUserdataKinds for one kind: change(stored) returns the value to
+// store, or the stored value itself to store nothing; onStored(value).
+function updateUserdata(kind, change, onStored) {
+  updateUserdataKinds([kind], (stored) => {
+    const value = change(stored[kind]);
+    return value === stored[kind] ? {} : { [kind]: value };
+  }, (stored) => onStored(stored[kind]));
+}
+
+// The mentationFeedback value with entries added or replaced by their
+// endedAt:stepIndex key, keeping every other stored entry.
+function mentationFeedbackWith(stored, entries) {
+  const merged = { version: 1, ...stored, entries: { ...(stored === undefined ? {} : stored.entries) } };
+  for (const entry of entries) merged.entries[entry.endedAt + ':' + entry.stepIndex] = entry;
+  return merged;
+}
+
+// Splits the single 'settings' entry into field entries and moves the
+// retired 'states' entry into the playerStates entry, in one transaction
+// that also reads the field entries: a field another tab already saved as
+// its own entry is newer, so it stays. Historical game tags stay on their
+// game records. Deleted with the overlay in readAllUserdata (BACKLOG.md,
+// "Single settings entry").
+function moveLegacySettings() {
+  const tx = db.transaction(USERDATA_STORE, 'readwrite');
+  const store = tx.objectStore(USERDATA_STORE);
+  const legacy = store.get('settings');
+  const states = store.get('states');
+  const fieldKeys = store.getAllKeys(settingsFieldKeys());
+  fieldKeys.onsuccess = () => {
+    const saved = new Set(fieldKeys.result.map(([, field]) => field));
+    if (legacy.result !== undefined) {
+      for (const [field, value] of Object.entries(legacy.result)) {
+        if (!saved.has(field)) store.put(value, ['settings', field]);
+        saved.add(field);
+      }
+      store.delete('settings');
+    }
+    if (states.result !== undefined) {
+      if (!saved.has('playerStates')) store.put(states.result, ['settings', 'playerStates']);
+      store.delete('states');
+    }
+  };
+  tx.onabort = () => storageFailure('settings move to field entries failed: ' + tx.error);
 }

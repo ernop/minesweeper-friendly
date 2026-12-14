@@ -169,11 +169,11 @@ function readPlayLimitInput(kind) {
 
 // Refusal text for moving this limit from its current value to `value`, or
 // null when the change is allowed now.
-function playLimitChangeRefusal(kind, value) {
-  const current = playLimits[kind.id];
+function playLimitChangeRefusal(limits, kind, value) {
+  const current = limits[kind.id];
   if (value === current) return 'That is the current limit.';
   if (!playLimitLoosens(kind, current, value)) return null;
-  const lock = playLimitLoosenLock(kind, playLimits, playDayUseNow(), Date.now());
+  const lock = playLimitLoosenLock(kind, limits, playDayUseNow(), Date.now());
   if (lock === null) return null;
   return (value === undefined ? 'Removing' : kind.type === 'clock' ? 'Making it later' : 'Raising')
     + ' is locked: ' + playLimitLockText(lock) + '.';
@@ -185,29 +185,39 @@ function proposePlayLimit(value) {
     ? (kind.type === 'clock' ? 'Enter a time of day.'
       : 'Enter a whole number from 1 to '
         + (kind.type === 'minutes' ? PLAY_LIMIT_MAX_MINUTES : PLAY_LIMIT_MAX_GAMES) + '.')
-    : playLimitChangeRefusal(kind, value);
+    : playLimitChangeRefusal(playLimits, kind, value);
   playLimitEdit = refusal === null ? { kind, step: 'confirm', value, error: null }
     : { kind, step: 'edit', value: value === null || value === undefined ? playLimitEdit.value : value,
       error: refusal };
   renderPlayLimitDialog();
 }
 
+// The second confirmation checks the lock against the stored limits in the
+// transaction that writes them: another tab may have changed a limit since
+// this page read them. Other tabs hear of the change only once it is stored.
 function applyPlayLimit() {
   const { kind, value } = playLimitEdit;
-  const refusal = playLimitChangeRefusal(kind, value);
-  if (refusal !== null) {
-    playLimitEdit = { kind, step: 'edit', value: playLimits[kind.id], error: refusal };
-    renderPlayLimitDialog();
-    return;
-  }
-  const next = { ...playLimits };
-  if (value === undefined) delete next[kind.id];
-  else next[kind.id] = value;
-  playLimits = next;
-  persistUserdata('playLimits', playLimits);
-  playLimitsChannel.postMessage({ limits: playLimits });
-  playLimitDialog.close();
-  renderPlayLimitTable();
+  let refusal = null;
+  updateUserdata('playLimits', (stored) => {
+    const limits = playLimitsFrom(stored);
+    refusal = playLimitChangeRefusal(limits, kind, value);
+    if (refusal !== null) return stored;
+    const next = { ...limits };
+    if (value === undefined) delete next[kind.id];
+    else next[kind.id] = value;
+    return next;
+  }, (stored) => {
+    playLimits = playLimitsFrom(stored);
+    if (refusal !== null) {
+      playLimitEdit = { kind, step: 'edit', value: playLimits[kind.id], error: refusal };
+      renderPlayLimitDialog();
+      renderPlayLimitTable();
+      return;
+    }
+    playLimitsChannel.postMessage({ limits: playLimits });
+    playLimitDialog.close();
+    renderPlayLimitTable();
+  });
 }
 
 function renderPlayLimitDialog() {
@@ -349,32 +359,41 @@ function openPlayLimitPenaltyDialog() {
   playLimitDialog.querySelector('input:checked').focus();
 }
 
-function playLimitPenaltyChangeRefusal(value) {
-  if (value === playLimitPenalty) return 'That is the current choice.';
-  if (!playLimitPenaltyLoosens(playLimitPenalty, value)) return null;
-  const lock = playLimitPenaltyLoosenLock(playLimits, playDayUseNow(), Date.now());
+function playLimitPenaltyChangeRefusal(limits, penalty, value) {
+  if (value === penalty) return 'That is the current choice.';
+  if (!playLimitPenaltyLoosens(penalty, value)) return null;
+  const lock = playLimitPenaltyLoosenLock(limits, playDayUseNow(), Date.now());
   return lock === null ? null : 'Going back to no flags first is locked: ' + playLimitLockText(lock) + '.';
 }
 
 function proposePlayLimitPenalty(value) {
-  const refusal = playLimitPenaltyChangeRefusal(value);
+  const refusal = playLimitPenaltyChangeRefusal(playLimits, playLimitPenalty, value);
   playLimitPenaltyEdit = { step: refusal === null ? 'confirm' : 'edit', value, error: refusal };
   renderPlayLimitPenaltyDialog();
 }
 
+// As applyPlayLimit: the lock is checked against the stored limits and
+// penalty in the transaction that writes the penalty.
 function applyPlayLimitPenalty() {
   const { value } = playLimitPenaltyEdit;
-  const refusal = playLimitPenaltyChangeRefusal(value);
-  if (refusal !== null) {
-    playLimitPenaltyEdit = { step: 'edit', value: playLimitPenalty, error: refusal };
-    renderPlayLimitPenaltyDialog();
-    return;
-  }
-  playLimitPenalty = value;
-  persistUserdata('playLimitPenalty', playLimitPenalty);
-  playLimitsChannel.postMessage({ penalty: playLimitPenalty });
-  playLimitDialog.close();
-  renderPlayLimitTable();
+  let refusal = null;
+  updateUserdataKinds(['playLimits', 'playLimitPenalty'], (stored) => {
+    refusal = playLimitPenaltyChangeRefusal(playLimitsFrom(stored.playLimits),
+      playLimitPenaltyFrom(stored.playLimitPenalty), value);
+    return refusal === null ? { playLimitPenalty: value } : {};
+  }, (stored) => {
+    playLimits = playLimitsFrom(stored.playLimits);
+    playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
+    if (refusal !== null) {
+      playLimitPenaltyEdit = { step: 'edit', value: playLimitPenalty, error: refusal };
+      renderPlayLimitPenaltyDialog();
+      renderPlayLimitTable();
+      return;
+    }
+    playLimitsChannel.postMessage({ penalty: playLimitPenalty });
+    playLimitDialog.close();
+    renderPlayLimitTable();
+  });
 }
 
 function renderPlayLimitPenaltyDialog() {

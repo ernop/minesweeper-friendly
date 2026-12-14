@@ -5,7 +5,7 @@ Index: [AGENTS.md](../../AGENTS.md).
 ## Origins and local servers
 
 - **Player origin (`http://127.0.0.1:8018/`):** canonical local play origin, owned on PC by the enabled systemd user unit `minesweeper-friendly.service` (`systemd/minesweeper-friendly.service`, `Linger=yes`). Manage with `systemctl --user status/restart minesweeper-friendly.service` and `journalctl --user -u minesweeper-friendly.service`; never start a second manual server on `8018`, and never use `localhost:8018` (IndexedDB is origin-scoped).
-  - Read-only verification on `8018` is permitted only when it persists nothing (`persistUserdata` and `storeGame` untouched). **Never scroll the player's live page on `8018`:** scrolling persists `settings.viewPosition` after `150 ms` (`flushViewPosition`). To screenshot the full page read-only, capture `document.documentElement.outerHTML`, strip `<script>` tags, prepend `<base href="http://127.0.0.1:8018/">`, and render in Playwright Chromium.
+  - Read-only verification on `8018` is permitted only when it persists nothing (`updateUserdata` and `storeGame` untouched). **Never scroll the player's live page on `8018`:** scrolling persists `settings.viewPosition` after `150 ms` (`flushViewPosition`). To screenshot the full page read-only, capture `document.documentElement.outerHTML`, strip `<script>` tags, prepend `<base href="http://127.0.0.1:8018/">`, and render in Playwright Chromium.
 - **Test origin (`http://127.0.0.1:8099/`):** single permanent origin for anything writing storage (imports, played test games, settings changes, browser checks). Serve the repo root with:
   ```bash
   python3 -m http.server 8099 --bind 127.0.0.1
@@ -54,6 +54,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
   - `tests/page-errors-browser-check.js` — run in **both** `chromium` and `firefox` after changing `page-errors.js` (stacks differ by engine).
   - `tests/score-list-browser-check.js` (~5 s Chromium, ~7 s Firefox).
   - `tests/replay-moment-browser-check.js` (~15 s; optional 4th arg: screenshot directory) — after changing the replay's moment, frame, or counters: plays a seeded Beginner game with real mouse input and compares the live board at every hover and press with the replay at the same trace moment (squares, pressed squares, counters, face, clock, pointer square), then the analysis switch.
+  - `tests/stored-writes-browser-check.js` (~10 s) — after changing how a page saves userdata or game records: two tabs on one profile change ratings, settings fields, trial steps, and play limits, and each keeps the other's writes; a settings save followed at once by a reload is kept.
   - `tests/next-move-readout-browser-check.js` (~10 s) — after changing `next-move.js`, the mind-map worker's `next-move` job, or the replay readout: seeds the switch-cost fixture's traced games, plays an Intermediate and a Beginner game, and compares section 4 with `NextMove` in Node.
 - **Self-routed (no `8099` server needed in Chromium; route requests under exact `http://127.0.0.1:8099/`):**
   - `tests/self-check-browser-check.js`

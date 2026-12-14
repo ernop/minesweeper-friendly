@@ -252,6 +252,14 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **Two browser checks fail at `d57b704`:**
+  `tests/coach-browser-check.js` times out waiting for the won practice
+  game's `.coach-recap` (line 120), and `tests/score-list-browser-check.js`
+  finds the opened old game's replay not at its finished board ("the replay
+  waits at the finished board", line 312). Both fail the same way on a
+  clean `d57b704` worktree (Chromium, 2026-12-14), so they predate the
+  stored-writes change; neither is in CI. Find whether the check or the
+  page is wrong, then fix the one that is.
 - **found** — **The Training page's Patterns load still delays game saves
   by up to 0.8 s:** while its eight child workers read the full history
   (about 20 s after the page opens), a game tab's trace-store write waits
@@ -348,6 +356,14 @@ discovered bug or gap awaiting action.
 
 ## Pending Step-2 cleanups (delete once active browsers have loaded Step 1)
 
+- **Single settings entry:** once every active browser has loaded the
+  per-field settings save (2026-12-14) and opened the game or Settings
+  page once, delete `moveLegacySettings` and its `loadSettings` call, the
+  overlay onto `got.settings` in `readAllUserdata` (the field entries
+  become the whole settings object), the single-entry read in
+  `problems-page.js`, `'states'` from `USERDATA_KINDS`, the `carryStates`
+  step in `loadSettings`, and their cases in `tests/stored-writes-test.js`
+  and `tests/preferences-browser-check.js`.
 - **Fastclick gap (old definition):** delete legacy `fastclickGapMs` deletion
   block in `normalizeGameRecord` and its test.
 - **Record field rename (`clicks`/`wastedClicks`/`movesRanOut`):** delete

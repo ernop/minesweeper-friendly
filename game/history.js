@@ -307,32 +307,33 @@ function normalizeGameRecord(record) {
 //-------ACTION EVALUATION: HISTORY NORMALIZATION END-------
 
 // Besides the RAM history, lists exactly the stored entries normalization
-// changes: `writes` ([history key, record]) for records whose content or key
-// changed, and `deletions` ([stored key, endedAt]) for entries moved off a
-// legacy key. Persisting only these leaves every other record untouched, so
-// a game another open tab saved meanwhile cannot be erased.
+// changes: `rewrites` ([history key, endedAt]) for records whose content
+// changed, and `moves` ([legacy key, modern key, endedAt]) for entries on a
+// legacy key. Storage applies normalizeGameRecord again to what is stored
+// when it writes (updateGameRecords, moveGameRecords), so neither a game
+// nor a measurement another open tab saved meanwhile is erased.
 function normalizeHistory(raw) {
-  const out = {};
-  const writes = [];
-  const deletions = [];
+  const history = {};
+  const rewrites = [];
+  const moves = [];
   for (const [key, list] of Object.entries(raw)) {
     const norm = normalizeHistoryKey(key);
-    if (!out[norm]) out[norm] = [];
-    const seen = new Set(out[norm].map((r) => r.endedAt));
+    if (!history[norm]) history[norm] = [];
+    // A record already under the modern key is newer than a legacy copy
+    // of the same game, so the legacy copy is only deleted.
+    const modernEndedAt = norm === key ? null : new Set((raw[norm] ?? []).map((r) => r.endedAt));
     for (const sourceRecord of list) {
+      if (norm !== key) moves.push([key, norm, sourceRecord.endedAt]);
+      if (modernEndedAt?.has(sourceRecord.endedAt)) continue;
       const modern = normalizeGameRecord(sourceRecord);
-      const r = modern.record;
-      if (norm !== key) deletions.push([key, sourceRecord.endedAt]);
-      if (seen.has(r.endedAt)) continue;
-      seen.add(r.endedAt);
-      out[norm].push(r);
-      if (norm !== key || modern.changed) writes.push([norm, r]);
+      history[norm].push(modern.record);
+      if (norm === key && modern.changed) rewrites.push([key, sourceRecord.endedAt]);
     }
   }
-  for (const key of Object.keys(out)) {
-    out[key].sort((a, b) => a.endedAt - b.endedAt);
+  for (const key of Object.keys(history)) {
+    history[key].sort((a, b) => a.endedAt - b.endedAt);
   }
-  return { history: out, changed: writes.length > 0 || deletions.length > 0, writes, deletions };
+  return { history, rewrites, moves };
 }
 
 //-------PLAY HISTORY: TRANSFER CLEANING (pure)-------

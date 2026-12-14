@@ -155,7 +155,9 @@ function chooseArchiveFolder() {
 
 function useArchiveFolder(handle) {
   archiveState.folder = { handle, chosenAt: Date.now() };
-  persistUserdata(ARCHIVE_USERDATA_KIND, archiveState.folder);
+  // The folder just chosen replaces whatever any tab chose before.
+  const folder = archiveState.folder;
+  updateUserdata(ARCHIVE_USERDATA_KIND, () => folder, () => {});
   runArchiveSync();
 }
 

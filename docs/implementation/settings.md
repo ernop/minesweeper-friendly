@@ -17,8 +17,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   its browser load does not require a solver unless actually placing boards.
   Every schema validator runs on either page. `settingsFrom` rejects malformed
   fields to defaults and clones object values; schema `migrate` handles older
-  forms. `saveSettings` normalizes the same flat object before writing, while
-  loading never writes. `cellSize` defaults to 28 and permits 16–96 px through
+  forms. `saveSettings` normalizes the same flat object and writes only the
+  fields that differ from `settingsSaved`, each as its own userdata entry
+  ([storage implementation](storage-and-history.md)); loading writes only
+  to split the older single settings entry. `cellSize` defaults to 28 and permits 16–96 px through
   the schema's choices. `initCellSizeControl` builds Zoom from those choices;
   `applyCellSize` updates CSS, selection, position, and trace geometry at load,
   change, and import without starting a game. The data-format card derives
@@ -29,8 +31,9 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `preferences-game.js`, loaded before the game runtime, owns control bindings,
   restoration guards, and scroll/focus capture. The schema also owns board
   presets, drafts, path/overlay choices, disclosure state, and player tags.
-  `loadSettings` moves the former `userdata.states` record into
-  `settings.playerStates` using one atomic transaction. `restorePreferredResult`
+  `loadSettings` splits the older single 'settings' entry and the former
+  `userdata.states` record into field entries (`settings.playerStates`)
+  using one atomic transaction (`moveLegacySettings`). `restorePreferredResult`
   reads a saved finished-board snapshot and trace, rebuilding its metric
   series from stored sample times; those are game data, never preferences.
   The controls themselves are `settings.html` +

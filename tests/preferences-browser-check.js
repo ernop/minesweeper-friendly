@@ -243,7 +243,9 @@ const { chromium } = require(process.argv[2]);
   await page.evaluate(() => new Promise((resolve, reject) => {
     const tx = db.transaction('userdata', 'readwrite');
     const store = tx.objectStore('userdata');
+    // A profile from before tags moved into settings: no preferences at all.
     store.delete('settings');
+    store.delete(settingsFieldKeys());
     store.put([{ name: 'legacy tag', active: true }], 'states');
     tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
   }));
@@ -254,6 +256,27 @@ const { chromium } = require(process.argv[2]);
   }));
   assert.equal(oldTags, undefined);
   console.log('Existing player tags consolidated into preferences');
+  // A profile saved before per-field entries: the single entry splits at
+  // load, and a field saved as its own entry since then stays.
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const tx = db.transaction('userdata', 'readwrite');
+    const store = tx.objectStore('userdata');
+    store.delete(settingsFieldKeys());
+    store.put({ cellSize: 40, coopStatus: 'private' }, 'settings');
+    store.put(48, ['settings', 'cellSize']);
+    tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
+  }));
+  await page.reload(); await page.waitForFunction(() => settings !== null);
+  assert.deepEqual(await page.evaluate(() => [settings.cellSize, settings.coopStatus]), [48, 'private']);
+  assert.deepEqual(await page.evaluate(() => new Promise((resolve) => {
+    const tx = db.transaction('userdata');
+    const store = tx.objectStore('userdata');
+    const single = store.get('settings');
+    const cell = store.get(['settings', 'cellSize']);
+    const coop = store.get(['settings', 'coopStatus']);
+    tx.oncomplete = () => resolve([single.result, cell.result, coop.result]);
+  })), [undefined, 48, 'private']);
+  console.log('Single settings entry split into field entries');
   assert.deepEqual(errors, []);
 
  } finally {await browser.close()}

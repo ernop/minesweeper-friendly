@@ -1,6 +1,7 @@
 'use strict';
 // Load-time normalization must name exactly the stored entries it changes, so
-// persisting it can never clear a record another open tab saved meanwhile.
+// persisting it can never clear a record another open tab saved meanwhile,
+// and a legacy copy never replaces a record under its modern key.
 
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -21,29 +22,30 @@ const normalize = (raw) => JSON.parse(JSON.stringify(vm.runInContext('normalizeH
 
 const modern = (endedAt, outcome = 'win') => ({ endedAt, outcome, actionEvaluations: [] });
 
-// Already-normalized records: nothing to write, nothing to delete.
+// Already-normalized records: nothing to rewrite, nothing to move.
 const clean = normalize({ '9x9/10@standard': [modern(1), modern(2)] });
-assert.equal(clean.changed, false);
-assert.deepEqual(clean.writes, []);
-assert.deepEqual(clean.deletions, []);
+assert.deepEqual(clean.rewrites, []);
+assert.deepEqual(clean.moves, []);
 
-// One upgraded record is the only write; untouched siblings stay untouched.
+// One upgraded record is the only rewrite; untouched siblings stay untouched.
 const upgraded = normalize({ '9x9/10@standard': [modern(1), { endedAt: 2, outcome: 'loss' }, modern(3)] });
-assert.equal(upgraded.changed, true);
-assert.deepEqual(upgraded.writes, [['9x9/10@standard', { endedAt: 2, outcome: 'loss', actionEvaluations: [] }]]);
-assert.deepEqual(upgraded.deletions, []);
+assert.deepEqual(upgraded.rewrites, [['9x9/10@standard', 2]]);
+assert.deepEqual(upgraded.moves, []);
 assert.deepEqual(upgraded.history['9x9/10@standard'].map((r) => r.endedAt), [1, 2, 3]);
+assert.deepEqual(upgraded.history['9x9/10@standard'][1], { endedAt: 2, outcome: 'loss', actionEvaluations: [] });
 
-// A legacy key moves: each entry is deleted there and written under the
-// normalized key. Sorted key order puts the legacy key first, so its copy of a
-// shared endedAt is the one kept, overwriting the modern key's duplicate.
-const moved = normalize({
-  '9x9/10': [modern(5, 'loss'), modern(7)],
-  '9x9/10@standard': [modern(5, 'win'), modern(6)],
-});
-assert.deepEqual(moved.deletions, [['9x9/10', 5], ['9x9/10', 7]]);
-assert.deepEqual(moved.writes, [['9x9/10@standard', modern(5, 'loss')], ['9x9/10@standard', modern(7)]]);
-assert.deepEqual(moved.history['9x9/10@standard'].map((r) => [r.endedAt, r.outcome]),
-  [[5, 'loss'], [6, 'win'], [7, 'win']]);
+// A legacy key moves each entry to the normalized key, whichever key comes
+// first; a record already under the normalized key is the newer copy and
+// stays, in RAM as in storage (moveGameRecords).
+for (const raw of [
+  { '9x9/10': [modern(5, 'loss'), { endedAt: 7, outcome: 'win' }], '9x9/10@standard': [modern(5, 'win'), modern(6)] },
+  { '9x9/10@standard': [modern(5, 'win'), modern(6)], '9x9/10': [modern(5, 'loss'), { endedAt: 7, outcome: 'win' }] },
+]) {
+  const moved = normalize(raw);
+  assert.deepEqual(moved.moves, [['9x9/10', '9x9/10@standard', 5], ['9x9/10', '9x9/10@standard', 7]]);
+  assert.deepEqual(moved.rewrites, []);
+  assert.deepEqual(moved.history['9x9/10@standard'], [modern(5, 'win'), modern(6), modern(7)]);
+  assert.deepEqual(Object.keys(moved.history), ['9x9/10@standard']);
+}
 
-console.log('history normalization: exact writes and legacy-key deletions passed');
+console.log('history normalization: exact rewrites and legacy-key moves that keep the modern copy passed');
