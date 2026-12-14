@@ -280,6 +280,8 @@ Codex audit 441).
 loud validation failures, log-space binary scoring stability, exact tie-aware
 weighted ROC/PR AUC, empty-scope handling, the clean-code check on a
 modified dependency, and exclusive publishing.
+Results: [reference/optional-jumps-2026-12-14.md](../../reference/optional-jumps-2026-12-14.md);
+snapshot `optional-jumps-2026-12-14.json` (the output without `manifest`).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

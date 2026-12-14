@@ -1,0 +1,2840 @@
+{
+ "definitions": {
+  "jumpDist": 3,
+  "clusterRadius": 2,
+  "testFraction": 0.2,
+  "logitL2": 0.001,
+  "logisticL2": 0.001,
+  "bootstrap": 2000,
+  "seed": 20261225,
+  "prevContextFeatures": [
+   "prev kind is flag",
+   "prev kind is chord",
+   "prev kind is unflag",
+   "prev move was a jump",
+   "first scored move after opening",
+   "prev opened 2-5 cells",
+   "prev opened 6+ cells",
+   "prev move opened a zero",
+   "log(prev gap seconds)",
+   "no prev gap",
+   "game progress"
+  ],
+  "localFarContextFeatures": [
+   "log(1+local candidates)",
+   "nearest local candidate is 2 cells away",
+   "local has chord",
+   "local has fresh move",
+   "local has no counting move",
+   "local has only flags",
+   "local has only non-completing flags",
+   "log(1+far candidates)",
+   "far has fresh move",
+   "far has chord",
+   "far has counting move"
+  ],
+  "primaryComparison": "pooled bothLocalAndFar binaryNllChange (+jump gate minus base, nats/move), 95% game-bootstrap CI < 0; exploratory (reused held-out games)"
+ },
+ "inputs": {
+  "stepsSha256": "8a38f0e2b9dcbf4cefd9e6651731421da50eb387b5d419aea53f6551b13a27f4",
+  "historySha256": "71db3bc04fafc686dd511031c5b4e3bb88a92a4efe3b0d210ab640fb1260f8b6",
+  "featureSources": {
+   "next-move.js": "179f1f3b61a7345639c15291d68a5e6a6f48404dc6b653b206fb1c2362997c5a",
+   "analysis/mentation_eval/build-features.js": "49900dcc3a8ee793a97daeefb63f049d494b1c7b3a8a5d6aa72ccbc47ed9e0ce"
+  },
+  "revision": "5542a1d54e0efdf235d4e91ce2153ebeed51b3c7"
+ },
+ "bySize": {
+  "9x9/10@standard": {
+   "trainGames": 907,
+   "testGames": 227,
+   "trainScorableMoves": 13833,
+   "trainBothLocalAndFar": 11881,
+   "trainOptionalJumps": 1535,
+   "testScorableMoves": 3436,
+   "testBothLocalAndFar": 2876,
+   "testOptionalJumps": 333,
+   "optionalJumpClusters": {
+    "moves": 333,
+    "targetClusterTouchesPrev": 203,
+    "targetClusterDisconnected": 130,
+    "targetClusterTouchesPrevShare": 0.6096096096096096
+   },
+   "newFeatureWeights": {
+    "+prev context": {
+     "prev kind is flag": -0.8837125591047761,
+     "prev kind is chord": -0.7081962575526948,
+     "prev kind is unflag": -0.0902732472551786,
+     "prev move was a jump": 0.24310875707841947,
+     "first scored move after opening": -0.36287924757951506,
+     "prev opened 2-5 cells": -0.22285326710305398,
+     "prev opened 6+ cells": -0.12177334501874659,
+     "prev move opened a zero": -0.14641035144250536,
+     "log(prev gap seconds)": 0.03665760790854634,
+     "no prev gap": -0.368369159586177,
+     "game progress": 0.2343763019644211
+    },
+    "+local/far context": {
+     "log(1+local candidates)": 0.2477158453550749,
+     "nearest local candidate is 2 cells away": -1.0254846798030346,
+     "local has chord": -0.593813437235036,
+     "local has fresh move": -0.5371929566951135,
+     "local has no counting move": 0.6491944359966114,
+     "local has only flags": 0.5687715412221164,
+     "local has only non-completing flags": 1.1606397231056655,
+     "log(1+far candidates)": -0.21023932074505397,
+     "far has fresh move": 0.28283184591493493,
+     "far has chord": -0.053509489233700275,
+     "far has counting move": -0.028329353403297352
+    },
+    "+jump gate": {
+     "prev kind is flag": -0.4415290442557793,
+     "prev kind is chord": -0.3612766555490662,
+     "prev kind is unflag": -0.08397527072711533,
+     "prev move was a jump": 0.24573807956525645,
+     "first scored move after opening": -0.2588879048526794,
+     "prev opened 2-5 cells": -0.07595045516815559,
+     "prev opened 6+ cells": 0.04497093152909329,
+     "prev move opened a zero": 0.10611620271201043,
+     "log(prev gap seconds)": -0.08928783698719472,
+     "no prev gap": -0.262566662072558,
+     "game progress": 0.1638933615314979,
+     "log(1+local candidates)": 0.2061214770840402,
+     "nearest local candidate is 2 cells away": -0.9505115783495783,
+     "local has chord": -0.4194161529483265,
+     "local has fresh move": -0.5126646829556224,
+     "local has no counting move": 0.6966310575781067,
+     "local has only flags": 0.5807501127827379,
+     "local has only non-completing flags": 1.1221355377570554,
+     "log(1+far candidates)": -0.23410206601321573,
+     "far has fresh move": 0.22810007534847948,
+     "far has chord": -0.007904998941185078,
+     "far has counting move": -0.04661638422951323
+    },
+    "contextBinaryStandardized": {
+     "intercept": -2.4140820543926695,
+     "prev kind is flag": -0.23389736070193604,
+     "prev kind is chord": -0.3339119100393737,
+     "prev kind is unflag": -0.1844935903953729,
+     "prev move was a jump": 0.15897426034999693,
+     "first scored move after opening": -0.07211483055691219,
+     "prev opened 2-5 cells": 0.016123352102008097,
+     "prev opened 6+ cells": -0.030788683407126566,
+     "prev move opened a zero": 0.1653704962185374,
+     "log(prev gap seconds)": -0.10272532768435964,
+     "no prev gap": -0.0957722809853725,
+     "game progress": -0.0834198828793665,
+     "log(1+local candidates)": -0.3529269842886794,
+     "nearest local candidate is 2 cells away": -0.08293974404318426,
+     "local has chord": -0.17166185234786482,
+     "local has fresh move": -0.039578247123526665,
+     "local has no counting move": 0.33012294557874716,
+     "local has only flags": 0.31471486688364264,
+     "local has only non-completing flags": 0.42026433027006393,
+     "log(1+far candidates)": 0.320026998178445,
+     "far has fresh move": 0.11023830309913753,
+     "far has chord": 0.14165059103987215,
+     "far has counting move": 0.15303891221724272
+    }
+   },
+   "binary": {
+    "+jump gate": {
+     "estimable": true,
+     "moves": 2876,
+     "optionalJumps": 333,
+     "games": 182,
+     "actualJumpRate": 0.11578581363004173,
+     "meanPredJumpRateBase": 0.12339966863644394,
+     "meanPredJumpRateNew": 0.11659469708513011,
+     "binaryNllBase": 0.27840349915614065,
+     "binaryNllNew": 0.26560177983915517,
+     "binaryNllChange": -0.012801719316985483,
+     "binaryNllChangeCi95": [
+      -0.019570608159380536,
+      -0.006660122217951558
+     ],
+     "brierBase": 0.08226744169807249,
+     "brierNew": 0.07814732277064258,
+     "brierChange": -0.004120118927429903,
+     "brierChangeCi95": [
+      -0.006593921767656222,
+      -0.0017634091562560956
+     ],
+     "rocAucBase": 0.8298042438821047,
+     "rocAucNew": 0.8512881737419685,
+     "rocAucChange": 0.021483929859863804,
+     "rocAucChangeCi95": [
+      0.009902061405820565,
+      0.03399900807419789
+     ],
+     "prAucBase": 0.42776359823442517,
+     "prAucNew": 0.4901735999679281,
+     "prAucChange": 0.06241000173350292,
+     "prAucChangeCi95": [
+      0.04163348910950755,
+      0.085546289183385
+     ]
+    },
+    "+prev context": {
+     "estimable": true,
+     "moves": 2876,
+     "optionalJumps": 333,
+     "games": 182,
+     "actualJumpRate": 0.11578581363004173,
+     "meanPredJumpRateBase": 0.12339966863644394,
+     "meanPredJumpRateNew": 0.116037954032368,
+     "binaryNllBase": 0.27840349915614065,
+     "binaryNllNew": 0.2755441887273027,
+     "binaryNllChange": -0.002859310428837969,
+     "binaryNllChangeCi95": [
+      -0.0057493568041895125,
+      -8.906629233828596e-05
+     ],
+     "brierBase": 0.08226744169807249,
+     "brierNew": 0.08115213260799188,
+     "brierChange": -0.0011153090900806045,
+     "brierChangeCi95": [
+      -0.001941001915541063,
+      -0.00025291577325292647
+     ],
+     "rocAucBase": 0.8298042438821047,
+     "rocAucNew": 0.8321707472316988,
+     "rocAucChange": 0.0023665033495940957,
+     "rocAucChangeCi95": [
+      -0.0027312514038333956,
+      0.007605525636883549
+     ],
+     "prAucBase": 0.42776359823442517,
+     "prAucNew": 0.4455377445940676,
+     "prAucChange": 0.017774146359642418,
+     "prAucChangeCi95": [
+      0.006733889321176245,
+      0.027912605163133982
+     ]
+    },
+    "+local/far context": {
+     "estimable": true,
+     "moves": 2876,
+     "optionalJumps": 333,
+     "games": 182,
+     "actualJumpRate": 0.11578581363004173,
+     "meanPredJumpRateBase": 0.12339966863644394,
+     "meanPredJumpRateNew": 0.1185629412306331,
+     "binaryNllBase": 0.27840349915614065,
+     "binaryNllNew": 0.2671002378106761,
+     "binaryNllChange": -0.011303261345464555,
+     "binaryNllChangeCi95": [
+      -0.01786571125515796,
+      -0.005097977716951676
+     ],
+     "brierBase": 0.08226744169807249,
+     "brierNew": 0.07864851189809834,
+     "brierChange": -0.0036189297999741493,
+     "brierChangeCi95": [
+      -0.0059659293286057685,
+      -0.0014142537400208062
+     ],
+     "rocAucBase": 0.8298042438821047,
+     "rocAucNew": 0.8506256945108694,
+     "rocAucChange": 0.020821450628764726,
+     "rocAucChangeCi95": [
+      0.00896914098893022,
+      0.032629262086211225
+     ],
+     "prAucBase": 0.42776359823442517,
+     "prAucNew": 0.4819497563835561,
+     "prAucChange": 0.054186158149130914,
+     "prAucChangeCi95": [
+      0.0345212815345688,
+      0.07588269800770715
+     ]
+    },
+    "contextBinary": {
+     "estimable": true,
+     "moves": 2876,
+     "optionalJumps": 333,
+     "games": 182,
+     "actualJumpRate": 0.11578581363004173,
+     "meanPredJumpRateBase": 0.12339966863644394,
+     "meanPredJumpRateNew": 0.11891073047080958,
+     "binaryNllBase": 0.27840349915614065,
+     "binaryNllNew": 0.2873039445818973,
+     "binaryNllChange": 0.008900445425756631,
+     "binaryNllChangeCi95": [
+      -0.0035244300600332313,
+      0.02157507485163908
+     ],
+     "brierBase": 0.08226744169807249,
+     "brierNew": 0.0829595969610018,
+     "brierChange": 0.0006921552629293171,
+     "brierChangeCi95": [
+      -0.0036295150556017106,
+      0.0049068997280307365
+     ],
+     "rocAucBase": 0.8298042438821047,
+     "rocAucNew": 0.8094256269639675,
+     "rocAucChange": -0.02037861691813725,
+     "rocAucChangeCi95": [
+      -0.04348097583389167,
+      0.004641308875812059
+     ],
+     "prAucBase": 0.42776359823442517,
+     "prAucNew": 0.4374651466664236,
+     "prAucChange": 0.009701548431998441,
+     "prAucChangeCi95": [
+      -0.0368838581171401,
+      0.058850723271098464
+     ]
+    }
+   },
+   "choice": {
+    "+jump gate": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 3436,
+      "games": 189,
+      "top1Base": 0.5436554132712457,
+      "top1New": 0.5532596041909197,
+      "top1Change": 0.009604190919674016,
+      "top1ChangeCi95": [
+       0.0031937293326527445,
+       0.015842536380078483
+      ],
+      "top3Base": 0.8722351571594877,
+      "top3New": 0.8722351571594877,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.00438343555530854,
+       0.004664893277436103
+      ],
+      "nllBase": 1.290749037004299,
+      "nllNew": 1.2678911183405215,
+      "nllChange": -0.02285791866377762,
+      "nllChangeCi95": [
+       -0.028958525828760347,
+       -0.016818735386031732
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 2876,
+      "games": 182,
+      "top1Base": 0.5305980528511822,
+      "top1New": 0.5399860917941586,
+      "top1Change": 0.009388038942976351,
+      "top1ChangeCi95": [
+       0.0021144116650880325,
+       0.01700686298615832
+      ],
+      "top3Base": 0.8654381084840056,
+      "top3New": 0.8661335187760779,
+      "top3Change": 0.0006954102920723182,
+      "top3ChangeCi95": [
+       -0.004743234165731776,
+       0.005922111385001651
+      ],
+      "nllBase": 1.3326684015625052,
+      "nllNew": 1.3068785595508685,
+      "nllChange": -0.0257898420116367,
+      "nllChangeCi95": [
+       -0.03273174193262688,
+       -0.018899062969251645
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 331,
+      "games": 104,
+      "top1Base": 0.7009063444108762,
+      "top1New": 0.7129909365558912,
+      "top1Change": 0.012084592145015005,
+      "top1ChangeCi95": [
+       -0.0033909953986836737,
+       0.029608374822190593
+      ],
+      "top3Base": 0.9577039274924471,
+      "top3New": 0.9577039274924471,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       0.0,
+       0.0
+      ],
+      "nllBase": 0.8075392401907057,
+      "nllNew": 0.7985191442181456,
+      "nllChange": -0.009020095972560038,
+      "nllChangeCi95": [
+       -0.015705786318150568,
+       -0.00224314192172522
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 229,
+      "games": 137,
+      "top1Base": 0.48034934497816595,
+      "top1New": 0.4890829694323144,
+      "top1Change": 0.008733624454148436,
+      "top1ChangeCi95": [
+       -0.008475477821853587,
+       0.026669642857142843
+      ],
+      "top3Base": 0.834061135371179,
+      "top3New": 0.8253275109170306,
+      "top3Change": -0.008733624454148381,
+      "top3ChangeCi95": [
+       -0.022323930973734786,
+       0.0
+      ],
+      "nllBase": 1.4627243657200089,
+      "nllNew": 1.4566869371769786,
+      "nllChange": -0.006037428543030243,
+      "nllChangeCi95": [
+       -0.022468440848555666,
+       0.011503765625178804
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 333,
+      "games": 149,
+      "top1Base": 0.06006006006006006,
+      "top1New": 0.13813813813813813,
+      "top1Change": 0.07807807807807807,
+      "top1ChangeCi95": [
+       0.053125,
+       0.10778589879065398
+      ],
+      "top3Base": 0.44144144144144143,
+      "top3New": 0.44144144144144143,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.03021376911105008,
+       0.029857489660133033
+      ],
+      "nllBase": 3.15753158293422,
+      "nllNew": 3.0984819877771947,
+      "nllChange": -0.05904959515702535,
+      "nllChangeCi95": [
+       -0.11436917494980514,
+       -0.00795750954632039
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 2543,
+      "games": 181,
+      "top1Base": 0.5922139205662603,
+      "top1New": 0.5926071569012977,
+      "top1Change": 0.00039323633503740574,
+      "top1ChangeCi95": [
+       -0.0062287125173344435,
+       0.007074310103078786
+      ],
+      "top3Base": 0.9209594966574911,
+      "top3New": 0.9217459693275659,
+      "top3Change": 0.0007864726700748115,
+      "top3ChangeCi95": [
+       -0.003952608242411739,
+       0.005418558748528824
+      ],
+      "nllBase": 1.0937067659365591,
+      "nllNew": 1.072272212087492,
+      "nllChange": -0.02143455384906723,
+      "nllChangeCi95": [
+       -0.026932753958799027,
+       -0.015843000895843385
+      ]
+     }
+    },
+    "+prev context": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 3436,
+      "games": 189,
+      "top1Base": 0.5436554132712457,
+      "top1New": 0.5500582072176949,
+      "top1Change": 0.00640279394644927,
+      "top1ChangeCi95": [
+       0.0025276982486088727,
+       0.010155455706997591
+      ],
+      "top3Base": 0.8722351571594877,
+      "top3New": 0.8707799767171129,
+      "top3Change": -0.0014551804423748038,
+      "top3ChangeCi95": [
+       -0.005264798833474952,
+       0.0022651664380438628
+      ],
+      "nllBase": 1.290749037004299,
+      "nllNew": 1.2827818955072012,
+      "nllChange": -0.007967141497097874,
+      "nllChangeCi95": [
+       -0.010838059530212536,
+       -0.005049583891901478
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 2876,
+      "games": 182,
+      "top1Base": 0.5305980528511822,
+      "top1New": 0.5347705146036161,
+      "top1Change": 0.004172461752433909,
+      "top1ChangeCi95": [
+       0.0003360895009959852,
+       0.008359500319770185
+      ],
+      "top3Base": 0.8654381084840056,
+      "top3New": 0.864047287899861,
+      "top3Change": -0.0013908205841446364,
+      "top3ChangeCi95": [
+       -0.005427823916699714,
+       0.0028390189823835742
+      ],
+      "nllBase": 1.3326684015625052,
+      "nllNew": 1.3244488331565345,
+      "nllChange": -0.008219568405970712,
+      "nllChangeCi95": [
+       -0.011737322604412358,
+       -0.004908563657048906
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 331,
+      "games": 104,
+      "top1Base": 0.7009063444108762,
+      "top1New": 0.716012084592145,
+      "top1Change": 0.015105740181268867,
+      "top1ChangeCi95": [
+       0.0031051108043861665,
+       0.029674324999265502
+      ],
+      "top3Base": 0.9577039274924471,
+      "top3New": 0.9577039274924471,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       0.0,
+       0.0
+      ],
+      "nllBase": 0.8075392401907057,
+      "nllNew": 0.8059346565635502,
+      "nllChange": -0.0016045836271554315,
+      "nllChangeCi95": [
+       -0.005022555547594225,
+       0.0013801678068957209
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 229,
+      "games": 137,
+      "top1Base": 0.48034934497816595,
+      "top1New": 0.5021834061135371,
+      "top1Change": 0.02183406113537112,
+      "top1ChangeCi95": [
+       0.0043859649122807015,
+       0.0423728813559322
+      ],
+      "top3Base": 0.834061135371179,
+      "top3New": 0.8296943231441049,
+      "top3Change": -0.004366812227074135,
+      "top3ChangeCi95": [
+       -0.02066115702479339,
+       0.009010028127675181
+      ],
+      "nllBase": 1.4627243657200089,
+      "nllNew": 1.4487309060350013,
+      "nllChange": -0.013993459685007537,
+      "nllChangeCi95": [
+       -0.025375516745218707,
+       -0.002028648287575071
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 333,
+      "games": 149,
+      "top1Base": 0.06006006006006006,
+      "top1New": 0.06906906906906907,
+      "top1Change": 0.009009009009009007,
+      "top1ChangeCi95": [
+       -0.00653702270381837,
+       0.024930747922437674
+      ],
+      "top3Base": 0.44144144144144143,
+      "top3New": 0.4294294294294294,
+      "top3Change": -0.012012012012012019,
+      "top3ChangeCi95": [
+       -0.033846153846153845,
+       0.009618506493506478
+      ],
+      "nllBase": 3.15753158293422,
+      "nllNew": 3.182432837219414,
+      "nllChange": 0.024901254285194074,
+      "nllChangeCi95": [
+       -0.0015776658820423784,
+       0.05126192530494597
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 2543,
+      "games": 181,
+      "top1Base": 0.5922139205662603,
+      "top1New": 0.5957530475815965,
+      "top1Change": 0.0035391270153362075,
+      "top1ChangeCi95": [
+       -0.0004052234605388995,
+       0.007601889310625505
+      ],
+      "top3Base": 0.9209594966574911,
+      "top3New": 0.9209594966574911,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.0034992904732800405,
+       0.003386196030765144
+      ],
+      "nllBase": 1.0937067659365591,
+      "nllNew": 1.081150101991399,
+      "nllChange": -0.012556663945160196,
+      "nllChangeCi95": [
+       -0.014920335672400984,
+       -0.010064307114469088
+      ]
+     }
+    },
+    "+local/far context": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 3436,
+      "games": 189,
+      "top1Base": 0.5436554132712457,
+      "top1New": 0.5515133876600699,
+      "top1Change": 0.007857974388824185,
+      "top1ChangeCi95": [
+       0.0016979041285579638,
+       0.01434222490840094
+      ],
+      "top3Base": 0.8722351571594877,
+      "top3New": 0.8722351571594877,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.004607034402859015,
+       0.004426247883745701
+      ],
+      "nllBase": 1.290749037004299,
+      "nllNew": 1.2701008014288453,
+      "nllChange": -0.02064823557545381,
+      "nllChangeCi95": [
+       -0.026211644286992644,
+       -0.015164658713471973
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 2876,
+      "games": 182,
+      "top1Base": 0.5305980528511822,
+      "top1New": 0.5382475660639777,
+      "top1Change": 0.0076495132127955,
+      "top1ChangeCi95": [
+       0.0003454891040196845,
+       0.014763215908933003
+      ],
+      "top3Base": 0.8654381084840056,
+      "top3New": 0.8661335187760779,
+      "top3Change": 0.0006954102920723182,
+      "top3ChangeCi95": [
+       -0.004506694099901354,
+       0.0063230587909040474
+      ],
+      "nllBase": 1.3326684015625052,
+      "nllNew": 1.3093182119272213,
+      "nllChange": -0.023350189635283902,
+      "nllChangeCi95": [
+       -0.030109070283796995,
+       -0.01653766543891546
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 331,
+      "games": 104,
+      "top1Base": 0.7009063444108762,
+      "top1New": 0.7099697885196374,
+      "top1Change": 0.009063444108761254,
+      "top1ChangeCi95": [
+       -0.005918040293040293,
+       0.026058631921824105
+      ],
+      "top3Base": 0.9577039274924471,
+      "top3New": 0.9577039274924471,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       0.0,
+       0.0
+      ],
+      "nllBase": 0.8075392401907057,
+      "nllNew": 0.7989103158061981,
+      "nllChange": -0.008628924384507575,
+      "nllChangeCi95": [
+       -0.014994193557123194,
+       -0.002487133962202415
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 229,
+      "games": 137,
+      "top1Base": 0.48034934497816595,
+      "top1New": 0.4890829694323144,
+      "top1Change": 0.008733624454148436,
+      "top1ChangeCi95": [
+       -0.008368200836820083,
+       0.02702702702702703
+      ],
+      "top3Base": 0.834061135371179,
+      "top3New": 0.8253275109170306,
+      "top3Change": -0.008733624454148381,
+      "top3ChangeCi95": [
+       -0.022222222222222223,
+       0.0
+      ],
+      "nllBase": 1.4627243657200089,
+      "nllNew": 1.4586369505457317,
+      "nllChange": -0.004087415174277131,
+      "nllChangeCi95": [
+       -0.018640248402534264,
+       0.0105042536915013
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 333,
+      "games": 149,
+      "top1Base": 0.06006006006006006,
+      "top1New": 0.13813813813813813,
+      "top1Change": 0.07807807807807807,
+      "top1ChangeCi95": [
+       0.050295444778685,
+       0.10819329951384482
+      ],
+      "top3Base": 0.44144144144144143,
+      "top3New": 0.45345345345345345,
+      "top3Change": 0.012012012012012019,
+      "top3ChangeCi95": [
+       -0.020421911279481852,
+       0.04268422972691265
+      ],
+      "nllBase": 3.15753158293422,
+      "nllNew": 3.092365215166903,
+      "nllChange": -0.0651663677673171,
+      "nllChangeCi95": [
+       -0.11651338211035862,
+       -0.01892098654613893
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 2543,
+      "games": 181,
+      "top1Base": 0.5922139205662603,
+      "top1New": 0.5906409752261109,
+      "top1Change": -0.001572945340149401,
+      "top1ChangeCi95": [
+       -0.008839431577490479,
+       0.005495155475439384
+      ],
+      "top3Base": 0.9209594966574911,
+      "top3New": 0.9201730239874164,
+      "top3Change": -0.0007864726700747005,
+      "top3ChangeCi95": [
+       -0.005492566455162895,
+       0.0041833660432703665
+      ],
+      "nllBase": 1.0937067659365591,
+      "nllNew": 1.0758323086323673,
+      "nllChange": -0.017874457304191793,
+      "nllChangeCi95": [
+       -0.023487313191094147,
+       -0.012185317377860303
+      ]
+     }
+    }
+   }
+  },
+  "16x16/40@standard": {
+   "trainGames": 1705,
+   "testGames": 427,
+   "trainScorableMoves": 81003,
+   "trainBothLocalAndFar": 74469,
+   "trainOptionalJumps": 7543,
+   "testScorableMoves": 21524,
+   "testBothLocalAndFar": 19736,
+   "testOptionalJumps": 1991,
+   "optionalJumpClusters": {
+    "moves": 1991,
+    "targetClusterTouchesPrev": 1382,
+    "targetClusterDisconnected": 609,
+    "targetClusterTouchesPrevShare": 0.694123556002009
+   },
+   "newFeatureWeights": {
+    "+prev context": {
+     "prev kind is flag": -0.6124755509733685,
+     "prev kind is chord": -0.7785591643305528,
+     "prev kind is unflag": -0.005752597173741898,
+     "prev move was a jump": 0.07145562114296854,
+     "first scored move after opening": -0.3691673267724412,
+     "prev opened 2-5 cells": -0.23376249923836562,
+     "prev opened 6+ cells": 0.16426117092379103,
+     "prev move opened a zero": -0.1766024765368502,
+     "log(prev gap seconds)": 0.08035616839789067,
+     "no prev gap": -0.3530127206328569,
+     "game progress": 0.0015491400866356067
+    },
+    "+local/far context": {
+     "log(1+local candidates)": 0.24514220628078687,
+     "nearest local candidate is 2 cells away": -0.8969757341674436,
+     "local has chord": -0.5810006845957854,
+     "local has fresh move": -0.6658997782751264,
+     "local has no counting move": 0.49820016624973473,
+     "local has only flags": 0.06602855725995325,
+     "local has only non-completing flags": 0.9688293178346574,
+     "log(1+far candidates)": -0.13121332805094402,
+     "far has fresh move": 0.2446300348766305,
+     "far has chord": -0.020213026287691435,
+     "far has counting move": -0.00862389365584541
+    },
+    "+jump gate": {
+     "prev kind is flag": -0.3559581413128317,
+     "prev kind is chord": -0.39065439870288765,
+     "prev kind is unflag": -0.02279958509198583,
+     "prev move was a jump": 0.09197235890872071,
+     "first scored move after opening": -0.2627713599569917,
+     "prev opened 2-5 cells": -0.12031256328065598,
+     "prev opened 6+ cells": 0.28219306241767117,
+     "prev move opened a zero": 0.0009021694657090898,
+     "log(prev gap seconds)": -0.011152259813403512,
+     "no prev gap": -0.2464499624246173,
+     "game progress": 0.04793672009023911,
+     "log(1+local candidates)": 0.23976769291347888,
+     "nearest local candidate is 2 cells away": -0.7928652383381567,
+     "local has chord": -0.44176699135041686,
+     "local has fresh move": -0.6447220054303043,
+     "local has no counting move": 0.5368351651003251,
+     "local has only flags": 0.08157969333060189,
+     "local has only non-completing flags": 0.9543038503562055,
+     "log(1+far candidates)": -0.1526203833348583,
+     "far has fresh move": 0.1229336597162802,
+     "far has chord": 0.03381791361481571,
+     "far has counting move": 0.06441474949638007
+    },
+    "contextBinaryStandardized": {
+     "intercept": -2.5092640994291675,
+     "prev kind is flag": -0.2696322054146648,
+     "prev kind is chord": -0.24975581338740457,
+     "prev kind is unflag": -0.14033327190004433,
+     "prev move was a jump": 0.07397435319311846,
+     "first scored move after opening": -0.11891482755435678,
+     "prev opened 2-5 cells": -0.01585881252666931,
+     "prev opened 6+ cells": 0.09632043478919107,
+     "prev move opened a zero": -0.007195538080247106,
+     "log(prev gap seconds)": -0.04297029561208229,
+     "no prev gap": 0.06735673067714157,
+     "game progress": -0.09374212277214226,
+     "log(1+local candidates)": -0.2939176714330752,
+     "nearest local candidate is 2 cells away": 0.04819554111375313,
+     "local has chord": -0.2538349008423288,
+     "local has fresh move": -0.1727542863387479,
+     "local has no counting move": 0.19164236232904172,
+     "local has only flags": -0.12479011696855125,
+     "local has only non-completing flags": 0.31424424103652643,
+     "log(1+far candidates)": 0.17607958115352787,
+     "far has fresh move": 0.1378489199225526,
+     "far has chord": 0.1364342542800653,
+     "far has counting move": 0.09483563666893681
+    }
+   },
+   "binary": {
+    "+jump gate": {
+     "estimable": true,
+     "moves": 19736,
+     "optionalJumps": 1991,
+     "games": 307,
+     "actualJumpRate": 0.1008816376165383,
+     "meanPredJumpRateBase": 0.10132348097350478,
+     "meanPredJumpRateNew": 0.09496674262603641,
+     "binaryNllBase": 0.2858861471781881,
+     "binaryNllNew": 0.272593107138952,
+     "binaryNllChange": -0.013293040039236093,
+     "binaryNllChangeCi95": [
+      -0.015608780101257168,
+      -0.011018548484293436
+     ],
+     "brierBase": 0.08208769068354768,
+     "brierNew": 0.07906385755397831,
+     "brierChange": -0.0030238331295693727,
+     "brierChangeCi95": [
+      -0.003807291013702855,
+      -0.0022870557531201874
+     ],
+     "rocAucBase": 0.7672372110111166,
+     "rocAucNew": 0.8009435528347556,
+     "rocAucChange": 0.03370634182363896,
+     "rocAucChangeCi95": [
+      0.02802036962284714,
+      0.03939502960948063
+     ],
+     "prAucBase": 0.2917808504225856,
+     "prAucNew": 0.33718116211600324,
+     "prAucChange": 0.04540031169341763,
+     "prAucChangeCi95": [
+      0.03727499912077404,
+      0.05396738125863004
+     ]
+    },
+    "+prev context": {
+     "estimable": true,
+     "moves": 19736,
+     "optionalJumps": 1991,
+     "games": 307,
+     "actualJumpRate": 0.1008816376165383,
+     "meanPredJumpRateBase": 0.10132348097350478,
+     "meanPredJumpRateNew": 0.09583143047514207,
+     "binaryNllBase": 0.2858861471781881,
+     "binaryNllNew": 0.2836923883265633,
+     "binaryNllChange": -0.0021937588516248163,
+     "binaryNllChangeCi95": [
+      -0.0032099163698372808,
+      -0.0012612786682495904
+     ],
+     "brierBase": 0.08208769068354768,
+     "brierNew": 0.08146409392548977,
+     "brierChange": -0.0006235967580579121,
+     "brierChangeCi95": [
+      -0.0009081586256241707,
+      -0.00034159327476465705
+     ],
+     "rocAucBase": 0.7672372110111166,
+     "rocAucNew": 0.7729064532294452,
+     "rocAucChange": 0.005669242218328541,
+     "rocAucChangeCi95": [
+      0.002980217320358844,
+      0.008448515566671144
+     ],
+     "prAucBase": 0.2917808504225856,
+     "prAucNew": 0.3017595115433893,
+     "prAucChange": 0.0099786611208037,
+     "prAucChangeCi95": [
+      0.006364605330838456,
+      0.013464683355599244
+     ]
+    },
+    "+local/far context": {
+     "estimable": true,
+     "moves": 19736,
+     "optionalJumps": 1991,
+     "games": 307,
+     "actualJumpRate": 0.1008816376165383,
+     "meanPredJumpRateBase": 0.10132348097350478,
+     "meanPredJumpRateNew": 0.09650015623735599,
+     "binaryNllBase": 0.2858861471781881,
+     "binaryNllNew": 0.27355933309291397,
+     "binaryNllChange": -0.01232681408527414,
+     "binaryNllChangeCi95": [
+      -0.014629225905148077,
+      -0.009988602840478972
+     ],
+     "brierBase": 0.08208769068354768,
+     "brierNew": 0.0795036584473389,
+     "brierChange": -0.0025840322362087748,
+     "brierChangeCi95": [
+      -0.0033029121345052176,
+      -0.0019038136194238458
+     ],
+     "rocAucBase": 0.7672372110111166,
+     "rocAucNew": 0.800505854819497,
+     "rocAucChange": 0.03326864380838035,
+     "rocAucChangeCi95": [
+      0.027411878447949834,
+      0.03905894379044576
+     ],
+     "prAucBase": 0.2917808504225856,
+     "prAucNew": 0.3318811787678945,
+     "prAucChange": 0.04010032834530891,
+     "prAucChangeCi95": [
+      0.032047298197740104,
+      0.048088438383164636
+     ]
+    },
+    "contextBinary": {
+     "estimable": true,
+     "moves": 19736,
+     "optionalJumps": 1991,
+     "games": 307,
+     "actualJumpRate": 0.1008816376165383,
+     "meanPredJumpRateBase": 0.10132348097350478,
+     "meanPredJumpRateNew": 0.09525036963589567,
+     "binaryNllBase": 0.2858861471781881,
+     "binaryNllNew": 0.2894033480646313,
+     "binaryNllChange": 0.0035172008864431947,
+     "binaryNllChangeCi95": [
+      -0.001257427246960961,
+      0.008269362100269805
+     ],
+     "brierBase": 0.08208769068354768,
+     "brierNew": 0.08257861144771403,
+     "brierChange": 0.0004909207641663471,
+     "brierChangeCi95": [
+      -0.0008120835039245081,
+      0.001732887987022562
+     ],
+     "rocAucBase": 0.7672372110111166,
+     "rocAucNew": 0.7488263401140579,
+     "rocAucChange": -0.01841087089705873,
+     "rocAucChangeCi95": [
+      -0.0313775035112264,
+      -0.00554279895055601
+     ],
+     "prAucBase": 0.2917808504225856,
+     "prAucNew": 0.2706970833113268,
+     "prAucChange": -0.02108376711125881,
+     "prAucChangeCi95": [
+      -0.04029304949875556,
+      -0.002545930004263067
+     ]
+    }
+   },
+   "choice": {
+    "+jump gate": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 21524,
+      "games": 341,
+      "top1Base": 0.5543579260360528,
+      "top1New": 0.558121167069318,
+      "top1Change": 0.0037632410332651967,
+      "top1ChangeCi95": [
+       0.0018629921569083706,
+       0.005677146374447462
+      ],
+      "top3Base": 0.8844081025831629,
+      "top3New": 0.8851049990708046,
+      "top3Change": 0.0006968964876417072,
+      "top3ChangeCi95": [
+       -0.0006713858321030715,
+       0.002053559660409733
+      ],
+      "nllBase": 1.2720848067127515,
+      "nllNew": 1.2552390698830151,
+      "nllChange": -0.016845736829736335,
+      "nllChangeCi95": [
+       -0.019136710546271835,
+       -0.01454904608742446
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 19736,
+      "games": 307,
+      "top1Base": 0.5482367247669234,
+      "top1New": 0.5522395622213214,
+      "top1Change": 0.0040028374543980005,
+      "top1ChangeCi95": [
+       0.001975126466097801,
+       0.006144017772686614
+      ],
+      "top3Base": 0.8847790839075801,
+      "top3New": 0.8853871098500202,
+      "top3Change": 0.000608025942440138,
+      "top3ChangeCi95": [
+       -0.0009187013150739876,
+       0.0021078824608305683
+      ],
+      "nllBase": 1.2841710617620685,
+      "nllNew": 1.2658892804854924,
+      "nllChange": -0.018281781276576092,
+      "nllChangeCi95": [
+       -0.020737196693136103,
+       -0.015758868515278992
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 765,
+      "games": 211,
+      "top1Base": 0.7673202614379085,
+      "top1New": 0.7699346405228759,
+      "top1Change": 0.002614379084967311,
+      "top1ChangeCi95": [
+       -0.004026845637583893,
+       0.010050251256281407
+      ],
+      "top3Base": 0.9712418300653595,
+      "top3New": 0.9699346405228758,
+      "top3Change": -0.0013071895424836555,
+      "top3ChangeCi95": [
+       -0.004059953594752015,
+       0.0
+      ],
+      "nllBase": 0.6557834262059516,
+      "nllNew": 0.6501613369351027,
+      "nllChange": -0.005622089270848951,
+      "nllChangeCi95": [
+       -0.008479715448675236,
+       -0.0027072041567299107
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 1023,
+      "games": 277,
+      "top1Base": 0.5131964809384164,
+      "top1New": 0.5131964809384164,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.008858267716535433,
+       0.00900923468558739
+      ],
+      "top3Base": 0.8123167155425219,
+      "top3New": 0.8162267839687195,
+      "top3Change": 0.003910068426197566,
+      "top3ChangeCi95": [
+       -0.0019212757703391708,
+       0.01010152128573181
+      ],
+      "nllBase": 1.4997839527874173,
+      "nllNew": 1.5022497338660667,
+      "nllChange": 0.002465781078649476,
+      "nllChangeCi95": [
+       -0.0042684097894084535,
+       0.00975675745136243
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 1991,
+      "games": 278,
+      "top1Base": 0.03616273229532898,
+      "top1New": 0.053239578101456554,
+      "top1Change": 0.017076845806127575,
+      "top1ChangeCi95": [
+       0.010178735170935644,
+       0.023930725716510986
+      ],
+      "top3Base": 0.43144148669010546,
+      "top3New": 0.42792566549472627,
+      "top3Change": -0.0035158211953791874,
+      "top3ChangeCi95": [
+       -0.012981219228068466,
+       0.006133497257144296
+      ],
+      "nllBase": 3.4955537386818536,
+      "nllNew": 3.430534853890402,
+      "nllChange": -0.06501888479145146,
+      "nllChangeCi95": [
+       -0.08934459009560726,
+       -0.041000735765431354
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 17745,
+      "games": 305,
+      "top1Base": 0.6056917441532826,
+      "top1New": 0.6082276697661313,
+      "top1Change": 0.002535925612848655,
+      "top1ChangeCi95": [
+       0.000460086297222731,
+       0.004714793740346548
+      ],
+      "top3Base": 0.935643843336151,
+      "top3New": 0.9367145674837982,
+      "top3Change": 0.0010707241476471951,
+      "top3ChangeCi95": [
+       -0.00022061632916704394,
+       0.002344868692389599
+      ],
+      "nllBase": 1.036052554591187,
+      "nllNew": 1.02301470530098,
+      "nllChange": -0.013037849290207015,
+      "nllChangeCi95": [
+       -0.01488788256055724,
+       -0.011218288296233208
+      ]
+     }
+    },
+    "+prev context": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 21524,
+      "games": 341,
+      "top1Base": 0.5543579260360528,
+      "top1New": 0.5554265006504367,
+      "top1Change": 0.0010685746143839214,
+      "top1ChangeCi95": [
+       -0.00022940252231128209,
+       0.002359334061133723
+      ],
+      "top3Base": 0.8844081025831629,
+      "top3New": 0.8831072291395652,
+      "top3Change": -0.0013008734435977498,
+      "top3ChangeCi95": [
+       -0.00242261870926436,
+       -0.00019536237358366618
+      ],
+      "nllBase": 1.2720848067127515,
+      "nllNew": 1.267949731226739,
+      "nllChange": -0.004135075486012552,
+      "nllChangeCi95": [
+       -0.005348909636812478,
+       -0.002910533860622854
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 19736,
+      "games": 307,
+      "top1Base": 0.5482367247669234,
+      "top1New": 0.5490474260235103,
+      "top1Change": 0.0008107012565868876,
+      "top1ChangeCi95": [
+       -0.0005124313458624505,
+       0.002202758961852619
+      ],
+      "top3Base": 0.8847790839075801,
+      "top3New": 0.8832590190514795,
+      "top3Change": -0.001520064856100567,
+      "top3ChangeCi95": [
+       -0.0027355447835299453,
+       -0.00026273015168881014
+      ],
+      "nllBase": 1.2841710617620685,
+      "nllNew": 1.2798879328024078,
+      "nllChange": -0.004283128959660765,
+      "nllChangeCi95": [
+       -0.00550914128631407,
+       -0.0029579047260589867
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 765,
+      "games": 211,
+      "top1Base": 0.7673202614379085,
+      "top1New": 0.7699346405228759,
+      "top1Change": 0.002614379084967311,
+      "top1ChangeCi95": [
+       -0.00447258264816718,
+       0.00978020756749363
+      ],
+      "top3Base": 0.9712418300653595,
+      "top3New": 0.9686274509803922,
+      "top3Change": -0.002614379084967311,
+      "top3ChangeCi95": [
+       -0.00653702270381837,
+       0.0
+      ],
+      "nllBase": 0.6557834262059516,
+      "nllNew": 0.654050351838729,
+      "nllChange": -0.0017330743672226978,
+      "nllChangeCi95": [
+       -0.003654506831449238,
+       0.00014361809929117547
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 1023,
+      "games": 277,
+      "top1Base": 0.5131964809384164,
+      "top1New": 0.5180840664711632,
+      "top1Change": 0.004887585532746819,
+      "top1ChangeCi95": [
+       -0.001930688994642483,
+       0.01206121332468795
+      ],
+      "top3Base": 0.8123167155425219,
+      "top3New": 0.8162267839687195,
+      "top3Change": 0.003910068426197566,
+      "top3ChangeCi95": [
+       -0.0010236202682225057,
+       0.009853927203065126
+      ],
+      "nllBase": 1.4997839527874173,
+      "nllNew": 1.4967089481714368,
+      "nllChange": -0.0030750046159804256,
+      "nllChangeCi95": [
+       -0.008656481780493885,
+       0.002845289205350786
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 1991,
+      "games": 278,
+      "top1Base": 0.03616273229532898,
+      "top1New": 0.03867403314917127,
+      "top1Change": 0.0025113008538422896,
+      "top1ChangeCi95": [
+       -0.0010126838907530138,
+       0.006220356541310795
+      ],
+      "top3Base": 0.43144148669010546,
+      "top3New": 0.4178804620793571,
+      "top3Change": -0.013561024610748373,
+      "top3ChangeCi95": [
+       -0.022179874414572035,
+       -0.005442447297944842
+      ],
+      "nllBase": 3.4955537386818536,
+      "nllNew": 3.523041252902366,
+      "nllChange": 0.02748751422051221,
+      "nllChangeCi95": [
+       0.01493497121978859,
+       0.0399264794570274
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 17745,
+      "games": 305,
+      "top1Base": 0.6056917441532826,
+      "top1New": 0.6063116370808679,
+      "top1Change": 0.0006198929275852416,
+      "top1ChangeCi95": [
+       -0.0008393621146684706,
+       0.0020856086376081395
+      ],
+      "top3Base": 0.935643843336151,
+      "top3New": 0.9354747816286277,
+      "top3Change": -0.00016906170752328809,
+      "top3ChangeCi95": [
+       -0.0012259222195202368,
+       0.0008893674187434907
+      ],
+      "nllBase": 1.036052554591187,
+      "nllNew": 1.028204739772314,
+      "nllChange": -0.007847814818872978,
+      "nllChangeCi95": [
+       -0.008904692863880636,
+       -0.00672701781658472
+      ]
+     }
+    },
+    "+local/far context": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 21524,
+      "games": 341,
+      "top1Base": 0.5543579260360528,
+      "top1New": 0.5577959487084185,
+      "top1Change": 0.0034380226723657037,
+      "top1ChangeCi95": [
+       0.0014925847150940356,
+       0.00522868126737065
+      ],
+      "top3Base": 0.8844081025831629,
+      "top3New": 0.8849656197732764,
+      "top3Change": 0.0005575171901134324,
+      "top3ChangeCi95": [
+       -0.000815137947695896,
+       0.0018763404071623084
+      ],
+      "nllBase": 1.2720848067127515,
+      "nllNew": 1.2564284905565377,
+      "nllChange": -0.015656316156213768,
+      "nllChangeCi95": [
+       -0.017767493544961585,
+       -0.013457589258111937
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 19736,
+      "games": 307,
+      "top1Base": 0.5482367247669234,
+      "top1New": 0.5518342115930279,
+      "top1Change": 0.003597486826104501,
+      "top1ChangeCi95": [
+       0.001688237207303518,
+       0.005752774644232733
+      ],
+      "top3Base": 0.8847790839075801,
+      "top3New": 0.8852857721929469,
+      "top3Change": 0.0005066882853668186,
+      "top3ChangeCi95": [
+       -0.0009980123302279515,
+       0.001959123036754277
+      ],
+      "nllBase": 1.2841710617620685,
+      "nllNew": 1.2671093953857793,
+      "nllChange": -0.017061666376289253,
+      "nllChangeCi95": [
+       -0.019417055471017214,
+       -0.014703791704764964
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 765,
+      "games": 211,
+      "top1Base": 0.7673202614379085,
+      "top1New": 0.7712418300653595,
+      "top1Change": 0.0039215686274509665,
+      "top1ChangeCi95": [
+       -0.002538476249748786,
+       0.010568731573744387
+      ],
+      "top3Base": 0.9712418300653595,
+      "top3New": 0.9699346405228758,
+      "top3Change": -0.0013071895424836555,
+      "top3ChangeCi95": [
+       -0.004161467975092706,
+       0.0
+      ],
+      "nllBase": 0.6557834262059516,
+      "nllNew": 0.650441831251785,
+      "nllChange": -0.00534159495416664,
+      "nllChangeCi95": [
+       -0.008084970215607494,
+       -0.0028561983221172538
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 1023,
+      "games": 277,
+      "top1Base": 0.5131964809384164,
+      "top1New": 0.5131964809384164,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.0069516864535317455,
+       0.0070575251095988945
+      ],
+      "top3Base": 0.8123167155425219,
+      "top3New": 0.8152492668621701,
+      "top3Change": 0.0029325513196482023,
+      "top3ChangeCi95": [
+       -0.0019436818640741454,
+       0.008273157560841378
+      ],
+      "nllBase": 1.4997839527874173,
+      "nllNew": 1.5035266886584155,
+      "nllChange": 0.0037427358709982705,
+      "nllChangeCi95": [
+       -0.0012821913129297867,
+       0.00910064583764392
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 1991,
+      "games": 278,
+      "top1Base": 0.03616273229532898,
+      "top1New": 0.05173279758915118,
+      "top1Change": 0.015570065293822204,
+      "top1ChangeCi95": [
+       0.009652645812577642,
+       0.022335716348040238
+      ],
+      "top3Base": 0.43144148669010546,
+      "top3New": 0.4274234053239578,
+      "top3Change": -0.004018081366147674,
+      "top3ChangeCi95": [
+       -0.013493590873397718,
+       0.005403149709175721
+      ],
+      "nllBase": 3.4955537386818536,
+      "nllNew": 3.423659353560438,
+      "nllChange": -0.07189438512141555,
+      "nllChangeCi95": [
+       -0.0949765693124073,
+       -0.04891234071841653
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 17745,
+      "games": 305,
+      "top1Base": 0.6056917441532826,
+      "top1New": 0.6079459002535925,
+      "top1Change": 0.0022541561003098787,
+      "top1ChangeCi95": [
+       0.00010775220789706745,
+       0.0043832135439376245
+      ],
+      "top3Base": 0.935643843336151,
+      "top3New": 0.9366582135812905,
+      "top3Change": 0.0010143702451395065,
+      "top3ChangeCi95": [
+       -0.00016807613866281717,
+       0.0022317628496242854
+      ],
+      "nllBase": 1.036052554591187,
+      "nllNew": 1.0251431532485156,
+      "nllChange": -0.010909401342671377,
+      "nllChangeCi95": [
+       -0.012618302129230444,
+       -0.009248874352773055
+      ]
+     }
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "trainGames": 2817,
+   "testGames": 705,
+   "trainScorableMoves": 174132,
+   "trainBothLocalAndFar": 158170,
+   "trainOptionalJumps": 16043,
+   "testScorableMoves": 42706,
+   "testBothLocalAndFar": 39021,
+   "testOptionalJumps": 4099,
+   "optionalJumpClusters": {
+    "moves": 4099,
+    "targetClusterTouchesPrev": 2911,
+    "targetClusterDisconnected": 1188,
+    "targetClusterTouchesPrevShare": 0.7101732129787753
+   },
+   "newFeatureWeights": {
+    "+prev context": {
+     "prev kind is flag": -0.23545427858520412,
+     "prev kind is chord": -0.8451397779928824,
+     "prev kind is unflag": 0.07010367616311851,
+     "prev move was a jump": 0.16031417089102334,
+     "first scored move after opening": -0.2851309810251231,
+     "prev opened 2-5 cells": -0.29836873218716115,
+     "prev opened 6+ cells": 0.16727466084322298,
+     "prev move opened a zero": -0.16061485095645583,
+     "log(prev gap seconds)": 0.07235158718721638,
+     "no prev gap": -0.28369007765499016,
+     "game progress": -0.11312751447991146
+    },
+    "+local/far context": {
+     "log(1+local candidates)": 0.24178804967602716,
+     "nearest local candidate is 2 cells away": -0.9874901046349467,
+     "local has chord": -0.6190721572535751,
+     "local has fresh move": -0.8528166016792806,
+     "local has no counting move": 0.6032665443039287,
+     "local has only flags": -0.34311161327477746,
+     "local has only non-completing flags": 0.32768254546448544,
+     "log(1+far candidates)": -0.07610917276873835,
+     "far has fresh move": 0.1982334030563049,
+     "far has chord": -0.003719220651492797,
+     "far has counting move": 0.0310996598388386
+    },
+    "+jump gate": {
+     "prev kind is flag": -0.03853337888505212,
+     "prev kind is chord": -0.3659738576291246,
+     "prev kind is unflag": 0.024240673909104934,
+     "prev move was a jump": 0.16941954461635014,
+     "first scored move after opening": -0.1660264919422622,
+     "prev opened 2-5 cells": -0.17950937425911315,
+     "prev opened 6+ cells": 0.3128370096894679,
+     "prev move opened a zero": 0.0835443240901968,
+     "log(prev gap seconds)": 0.028145437537660287,
+     "no prev gap": -0.16478799270737984,
+     "game progress": -0.03434917634694867,
+     "log(1+local candidates)": 0.2595677275442497,
+     "nearest local candidate is 2 cells away": -0.8116246149422586,
+     "local has chord": -0.5168419653858668,
+     "local has fresh move": -0.8227468274637023,
+     "local has no counting move": 0.6010147774258604,
+     "local has only flags": -0.33582993913241294,
+     "local has only non-completing flags": 0.33728805476863705,
+     "log(1+far candidates)": -0.07975058236616732,
+     "far has fresh move": 0.08493940639447228,
+     "far has chord": 0.020872604897742987,
+     "far has counting move": 0.059034948622782434
+    },
+    "contextBinaryStandardized": {
+     "intercept": -2.4974699766101454,
+     "prev kind is flag": -0.05011687313268731,
+     "prev kind is chord": -0.0856968302021501,
+     "prev kind is unflag": -0.10569208111362866,
+     "prev move was a jump": 0.09847344292528173,
+     "first scored move after opening": -0.03733315228034254,
+     "prev opened 2-5 cells": -0.062313127794281595,
+     "prev opened 6+ cells": 0.1416054555515375,
+     "prev move opened a zero": -0.03316677385539119,
+     "log(prev gap seconds)": -0.03286532947292498,
+     "no prev gap": -0.004811866472906121,
+     "game progress": -0.1079788506412664,
+     "log(1+local candidates)": -0.3114342739165993,
+     "nearest local candidate is 2 cells away": 0.09039623243966795,
+     "local has chord": -0.3790660778262307,
+     "local has fresh move": -0.2369693210679958,
+     "local has no counting move": 0.22135056059903677,
+     "local has only flags": -0.3189815949630084,
+     "local has only non-completing flags": 0.13871857921814315,
+     "log(1+far candidates)": 0.18134113306185617,
+     "far has fresh move": 0.09754192106531423,
+     "far has chord": 0.08907805857699394,
+     "far has counting move": 0.054782063441491204
+    }
+   },
+   "binary": {
+    "+jump gate": {
+     "estimable": true,
+     "moves": 39021,
+     "optionalJumps": 4099,
+     "games": 411,
+     "actualJumpRate": 0.10504600087132569,
+     "meanPredJumpRateBase": 0.10235662544639833,
+     "meanPredJumpRateNew": 0.10128226687556141,
+     "binaryNllBase": 0.28539240931682397,
+     "binaryNllNew": 0.2737234056729808,
+     "binaryNllChange": -0.011669003643843157,
+     "binaryNllChangeCi95": [
+      -0.013303625407456636,
+      -0.010118859788582414
+     ],
+     "brierBase": 0.08188981878157772,
+     "brierNew": 0.07883827527532589,
+     "brierChange": -0.003051543506251836,
+     "brierChangeCi95": [
+      -0.0035064863556681994,
+      -0.0026170148501658465
+     ],
+     "rocAucBase": 0.7759948742423763,
+     "rocAucNew": 0.8004541023001821,
+     "rocAucChange": 0.02445922805780576,
+     "rocAucChangeCi95": [
+      0.02025911680070451,
+      0.02873582256081186
+     ],
+     "prAucBase": 0.34122619991816805,
+     "prAucNew": 0.3850982782281507,
+     "prAucChange": 0.04387207830998263,
+     "prAucChangeCi95": [
+      0.03797481014126919,
+      0.0496475691671628
+     ]
+    },
+    "+prev context": {
+     "estimable": true,
+     "moves": 39021,
+     "optionalJumps": 4099,
+     "games": 411,
+     "actualJumpRate": 0.10504600087132569,
+     "meanPredJumpRateBase": 0.10235662544639833,
+     "meanPredJumpRateNew": 0.10244758484940186,
+     "binaryNllBase": 0.28539240931682397,
+     "binaryNllNew": 0.28264788240782446,
+     "binaryNllChange": -0.0027445269089995117,
+     "binaryNllChangeCi95": [
+      -0.003735092526318172,
+      -0.0017107998327375049
+     ],
+     "brierBase": 0.08188981878157772,
+     "brierNew": 0.08126874662109124,
+     "brierChange": -0.0006210721604864855,
+     "brierChangeCi95": [
+      -0.0009175133908934536,
+      -0.00030880934268649453
+     ],
+     "rocAucBase": 0.7759948742423763,
+     "rocAucNew": 0.7814505973434904,
+     "rocAucChange": 0.005455723101114085,
+     "rocAucChangeCi95": [
+      0.0028932437919781395,
+      0.007962229156789064
+     ],
+     "prAucBase": 0.34122619991816805,
+     "prAucNew": 0.35222746765114793,
+     "prAucChange": 0.01100126773297988,
+     "prAucChangeCi95": [
+      0.006423171315128455,
+      0.01510633904641832
+     ]
+    },
+    "+local/far context": {
+     "estimable": true,
+     "moves": 39021,
+     "optionalJumps": 4099,
+     "games": 411,
+     "actualJumpRate": 0.10504600087132569,
+     "meanPredJumpRateBase": 0.10235662544639833,
+     "meanPredJumpRateNew": 0.10086330956273393,
+     "binaryNllBase": 0.28539240931682397,
+     "binaryNllNew": 0.2745376351931434,
+     "binaryNllChange": -0.010854774123680577,
+     "binaryNllChangeCi95": [
+      -0.012384082139918777,
+      -0.009445447534447477
+     ],
+     "brierBase": 0.08188981878157772,
+     "brierNew": 0.07913098742994862,
+     "brierChange": -0.002758831351629104,
+     "brierChangeCi95": [
+      -0.003168947349766866,
+      -0.0023341914865210433
+     ],
+     "rocAucBase": 0.7759948742423763,
+     "rocAucNew": 0.7999221671845858,
+     "rocAucChange": 0.02392729294220941,
+     "rocAucChangeCi95": [
+      0.020061765130821925,
+      0.02802313168095053
+     ],
+     "prAucBase": 0.34122619991816805,
+     "prAucNew": 0.37999290995724894,
+     "prAucChange": 0.03876671003908089,
+     "prAucChangeCi95": [
+      0.03321714041836095,
+      0.04455533988593107
+     ]
+    },
+    "contextBinary": {
+     "estimable": true,
+     "moves": 39021,
+     "optionalJumps": 4099,
+     "games": 411,
+     "actualJumpRate": 0.10504600087132569,
+     "meanPredJumpRateBase": 0.10235662544639833,
+     "meanPredJumpRateNew": 0.10161592437370966,
+     "binaryNllBase": 0.28539240931682397,
+     "binaryNllNew": 0.30385776750951843,
+     "binaryNllChange": 0.01846535819269446,
+     "binaryNllChangeCi95": [
+      0.014882191142306309,
+      0.021926499126777053
+     ],
+     "brierBase": 0.08188981878157772,
+     "brierNew": 0.08680095812507195,
+     "brierChange": 0.004911139343494228,
+     "brierChangeCi95": [
+      0.004024387150045099,
+      0.005893935504585195
+     ],
+     "rocAucBase": 0.7759948742423763,
+     "rocAucNew": 0.7247325266293451,
+     "rocAucChange": -0.05126234761303128,
+     "rocAucChangeCi95": [
+      -0.06080452400901887,
+      -0.042306763839694374
+     ],
+     "prAucBase": 0.34122619991816805,
+     "prAucNew": 0.2542714869948423,
+     "prAucChange": -0.08695471292332574,
+     "prAucChangeCi95": [
+      -0.1012729210329584,
+      -0.07423706611545576
+     ]
+    }
+   },
+   "choice": {
+    "+jump gate": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 42706,
+      "games": 504,
+      "top1Base": 0.5672270875286844,
+      "top1New": 0.5678124853650541,
+      "top1Change": 0.0005853978363696832,
+      "top1ChangeCi95": [
+       -0.0008116640038486205,
+       0.0021857931008454406
+      ],
+      "top3Base": 0.8852620240715591,
+      "top3New": 0.8868777220999391,
+      "top3Change": 0.0016156980283800193,
+      "top3ChangeCi95": [
+       0.0005291584734951875,
+       0.0026798961504218245
+      ],
+      "nllBase": 1.228963738956741,
+      "nllNew": 1.2145030822985923,
+      "nllChange": -0.014460656658148663,
+      "nllChangeCi95": [
+       -0.016147629486518756,
+       -0.012859647586644098
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 39021,
+      "games": 411,
+      "top1Base": 0.5595448604597525,
+      "top1New": 0.5603393044770765,
+      "top1Change": 0.0007944440173239808,
+      "top1ChangeCi95": [
+       -0.0007526839704376216,
+       0.0023472245702681077
+      ],
+      "top3Base": 0.8822941493042208,
+      "top3New": 0.8840368006970606,
+      "top3Change": 0.0017426513928398002,
+      "top3ChangeCi95": [
+       0.0005843445618959604,
+       0.0029435616075644687
+      ],
+      "nllBase": 1.2517518331061273,
+      "nllNew": 1.2361760291014132,
+      "nllChange": -0.015575804004714033,
+      "nllChangeCi95": [
+       -0.01740380798891044,
+       -0.013810237530908225
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 1591,
+      "games": 406,
+      "top1Base": 0.7655562539283469,
+      "top1New": 0.7636706473915776,
+      "top1Change": -0.0018856065367692798,
+      "top1ChangeCi95": [
+       -0.006443610942876348,
+       0.0024679570096576707
+      ],
+      "top3Base": 0.9767441860465116,
+      "top3New": 0.9773727215587681,
+      "top3Change": 0.0006285355122565006,
+      "top3ChangeCi95": [
+       -0.0013048455964834056,
+       0.002638565967414683
+      ],
+      "nllBase": 0.6167015308333652,
+      "nllNew": 0.6083700634731181,
+      "nllChange": -0.008331467360247147,
+      "nllChangeCi95": [
+       -0.011034864780776197,
+       -0.00575468370336651
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 2094,
+      "games": 349,
+      "top1Base": 0.559694364851958,
+      "top1New": 0.558261700095511,
+      "top1Change": -0.0014326647564469885,
+      "top1ChangeCi95": [
+       -0.00736048488850097,
+       0.00435753631874875
+      ],
+      "top3Base": 0.8710601719197708,
+      "top3New": 0.8710601719197708,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.004761739340747135,
+       0.004782457970934902
+      ],
+      "nllBase": 1.26950574054274,
+      "nllNew": 1.2711685912567783,
+      "nllChange": 0.0016628507140383775,
+      "nllChangeCi95": [
+       -0.002469476680098694,
+       0.00612397845105683
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 4099,
+      "games": 342,
+      "top1Base": 0.04586484508416687,
+      "top1New": 0.06147840936813857,
+      "top1Change": 0.015613564283971704,
+      "top1ChangeCi95": [
+       0.010728365972990362,
+       0.020398398852989948
+      ],
+      "top3Base": 0.4186386923639912,
+      "top3New": 0.4227860453769212,
+      "top3Change": 0.004147353012930011,
+      "top3ChangeCi95": [
+       -0.0038707603397106494,
+       0.012780826181121299
+      ],
+      "nllBase": 3.3506420125151517,
+      "nllNew": 3.277379061676615,
+      "nllChange": -0.07326295083853651,
+      "nllChangeCi95": [
+       -0.08969129496020073,
+       -0.056117901443720065
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 34922,
+      "games": 409,
+      "top1Base": 0.6198384972223813,
+      "top1New": 0.6188935341618464,
+      "top1Change": -0.0009449630605348203,
+      "top1ChangeCi95": [
+       -0.0025560386631299763,
+       0.000686113129445456
+      ],
+      "top3Base": 0.9367161101884199,
+      "top3New": 0.9381765076456102,
+      "top3Change": 0.0014603974571902878,
+      "top3ChangeCi95": [
+       0.0004598581940201524,
+       0.0024559003017172337
+      ],
+      "nllBase": 1.005392780205446,
+      "nllNew": 0.9965880550298897,
+      "nllChange": -0.008804725175556416,
+      "nllChangeCi95": [
+       -0.010289536899319173,
+       -0.0072358740622970735
+      ]
+     }
+    },
+    "+prev context": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 42706,
+      "games": 504,
+      "top1Base": 0.5672270875286844,
+      "top1New": 0.5663372828174027,
+      "top1Change": -0.0008898047112817498,
+      "top1ChangeCi95": [
+       -0.0018933070831917956,
+       0.00014910000379386818
+      ],
+      "top3Base": 0.8852620240715591,
+      "top3New": 0.8859879173886573,
+      "top3Change": 0.0007258933170982695,
+      "top3ChangeCi95": [
+       -9.582301389908405e-05,
+       0.00162261508338839
+      ],
+      "nllBase": 1.228963738956741,
+      "nllNew": 1.2252023275525445,
+      "nllChange": -0.003761411404196391,
+      "nllChangeCi95": [
+       -0.004811316393510488,
+       -0.002763486340534979
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 39021,
+      "games": 411,
+      "top1Base": 0.5595448604597525,
+      "top1New": 0.5588529253478896,
+      "top1Change": -0.0006919351118629402,
+      "top1ChangeCi95": [
+       -0.001824641925992261,
+       0.00039570148849509646
+      ],
+      "top3Base": 0.8822941493042208,
+      "top3New": 0.8830629660951795,
+      "top3Change": 0.0007688167909587484,
+      "top3ChangeCi95": [
+       -0.00020740888960180747,
+       0.0016782590244236542
+      ],
+      "nllBase": 1.2517518331061273,
+      "nllNew": 1.2478205596893197,
+      "nllChange": -0.003931273416807546,
+      "nllChangeCi95": [
+       -0.005058267538099164,
+       -0.002745102424550025
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 1591,
+      "games": 406,
+      "top1Base": 0.7655562539283469,
+      "top1New": 0.7630421118793211,
+      "top1Change": -0.0025141420490257804,
+      "top1ChangeCi95": [
+       -0.006125213543637128,
+       0.0011806899084464803
+      ],
+      "top3Base": 0.9767441860465116,
+      "top3New": 0.9773727215587681,
+      "top3Change": 0.0006285355122565006,
+      "top3ChangeCi95": [
+       0.0,
+       0.0019802634592606646
+      ],
+      "nllBase": 0.6167015308333652,
+      "nllNew": 0.6119766246723807,
+      "nllChange": -0.004724906160984532,
+      "nllChangeCi95": [
+       -0.0062479596052411,
+       -0.003276361356595229
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 2094,
+      "games": 349,
+      "top1Base": 0.559694364851958,
+      "top1New": 0.5563514804202483,
+      "top1Change": -0.003342884431709714,
+      "top1ChangeCi95": [
+       -0.009419310812296192,
+       0.001936486199324721
+      ],
+      "top3Base": 0.8710601719197708,
+      "top3New": 0.8710601719197708,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.003597203245504407,
+       0.0036919104091742198
+      ],
+      "nllBase": 1.26950574054274,
+      "nllNew": 1.2696417053334617,
+      "nllChange": 0.00013596479072175427,
+      "nllChangeCi95": [
+       -0.0027455225972856964,
+       0.00280040026951191
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 4099,
+      "games": 342,
+      "top1Base": 0.04586484508416687,
+      "top1New": 0.04879238838741157,
+      "top1Change": 0.002927543303244698,
+      "top1ChangeCi95": [
+       -0.00025609838280470543,
+       0.006246864001405843
+      ],
+      "top3Base": 0.4186386923639912,
+      "top3New": 0.41449133935106125,
+      "top3Change": -0.004147353012929955,
+      "top3ChangeCi95": [
+       -0.01088721278900922,
+       0.002206164512077333
+      ],
+      "nllBase": 3.3506420125151517,
+      "nllNew": 3.3362228508469243,
+      "nllChange": -0.014419161668227432,
+      "nllChangeCi95": [
+       -0.029182389036292132,
+       -0.00032456093968761857
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 34922,
+      "games": 409,
+      "top1Base": 0.6198384972223813,
+      "top1New": 0.6187217226962946,
+      "top1Change": -0.0011167745260867168,
+      "top1ChangeCi95": [
+       -0.00230100057811307,
+       5.599659664914111e-05
+      ],
+      "top3Base": 0.9367161101884199,
+      "top3New": 0.9380619666685757,
+      "top3Change": 0.0013458564801557271,
+      "top3ChangeCi95": [
+       0.0006065864877594012,
+       0.002109212220146258
+      ],
+      "nllBase": 1.005392780205446,
+      "nllNew": 1.0026925317569269,
+      "nllChange": -0.002700248448519238,
+      "nllChangeCi95": [
+       -0.004215927814163647,
+       -0.000880979259249138
+      ]
+     }
+    },
+    "+local/far context": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 42706,
+      "games": 504,
+      "top1Base": 0.5672270875286844,
+      "top1New": 0.5676954057977802,
+      "top1Change": 0.0004683182690957688,
+      "top1ChangeCi95": [
+       -0.000929546211528478,
+       0.001846171473266034
+      ],
+      "top3Base": 0.8852620240715591,
+      "top3New": 0.8862923242635695,
+      "top3Change": 0.001030300192010447,
+      "top3ChangeCi95": [
+       2.3547584934734018e-05,
+       0.001989494023011675
+      ],
+      "nllBase": 1.228963738956741,
+      "nllNew": 1.21536393083909,
+      "nllChange": -0.013599808117650936,
+      "nllChangeCi95": [
+       -0.015038222683754262,
+       -0.012111882631763151
+      ]
+     },
+     "bothLocalAndFar": {
+      "estimable": true,
+      "moves": 39021,
+      "games": 411,
+      "top1Base": 0.5595448604597525,
+      "top1New": 0.5603649317034417,
+      "top1Change": 0.0008200712436892132,
+      "top1ChangeCi95": [
+       -0.0007072985256209212,
+       0.002349396270528017
+      ],
+      "top3Base": 0.8822941493042208,
+      "top3New": 0.8834473744906589,
+      "top3Change": 0.0011532251864381227,
+      "top3ChangeCi95": [
+       8.199513488693089e-05,
+       0.002259428496868316
+      ],
+      "nllBase": 1.2517518331061273,
+      "nllNew": 1.2370407527791685,
+      "nllChange": -0.014711080326958781,
+      "nllChangeCi95": [
+       -0.016308087143725756,
+       -0.013156976534932937
+      ]
+     },
+     "localOnly": {
+      "estimable": true,
+      "moves": 1591,
+      "games": 406,
+      "top1Base": 0.7655562539283469,
+      "top1New": 0.7636706473915776,
+      "top1Change": -0.0018856065367692798,
+      "top1ChangeCi95": [
+       -0.006329314466316921,
+       0.0024906988202340907
+      ],
+      "top3Base": 0.9767441860465116,
+      "top3New": 0.9773727215587681,
+      "top3Change": 0.0006285355122565006,
+      "top3ChangeCi95": [
+       0.0,
+       0.0019855058925072984
+      ],
+      "nllBase": 0.6167015308333652,
+      "nllNew": 0.6098871473602648,
+      "nllChange": -0.006814383473100372,
+      "nllChangeCi95": [
+       -0.009452649340927374,
+       -0.004408816205222036
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 2094,
+      "games": 349,
+      "top1Base": 0.559694364851958,
+      "top1New": 0.555396370582617,
+      "top1Change": -0.004297994269340966,
+      "top1ChangeCi95": [
+       -0.01019604980967673,
+       0.0018967461558015884
+      ],
+      "top3Base": 0.8710601719197708,
+      "top3New": 0.8701050620821394,
+      "top3Change": -0.0009551098376313627,
+      "top3ChangeCi95": [
+       -0.005199470800958989,
+       0.0030582210545541393
+      ],
+      "nllBase": 1.26950574054274,
+      "nllNew": 1.2714586269188468,
+      "nllChange": 0.0019528863761069104,
+      "nllChangeCi95": [
+       -0.0017283425544160132,
+       0.005685662846693698
+      ]
+     },
+     "optionalJumps": {
+      "estimable": true,
+      "moves": 4099,
+      "games": 342,
+      "top1Base": 0.04586484508416687,
+      "top1New": 0.06050256160039034,
+      "top1Change": 0.014637716516223469,
+      "top1ChangeCi95": [
+       0.010090950455399502,
+       0.019297401977997786
+      ],
+      "top3Base": 0.4186386923639912,
+      "top3New": 0.42449377897048063,
+      "top3Change": 0.005855086606489424,
+      "top3ChangeCi95": [
+       -0.0018318204952116517,
+       0.013489321309919311
+      ],
+      "nllBase": 3.3506420125151517,
+      "nllNew": 3.2831544269361914,
+      "nllChange": -0.06748758557896029,
+      "nllChangeCi95": [
+       -0.08193856516844249,
+       -0.05384990865946118
+      ]
+     },
+     "stayedLocal": {
+      "estimable": true,
+      "moves": 34922,
+      "games": 409,
+      "top1Base": 0.6198384972223813,
+      "top1New": 0.6190367103831396,
+      "top1Change": -0.0008017868392417027,
+      "top1ChangeCi95": [
+       -0.002346945425555278,
+       0.0007515814534715244
+      ],
+      "top3Base": 0.9367161101884199,
+      "top3New": 0.9373174503178512,
+      "top3Change": 0.0006013401294312493,
+      "top3ChangeCi95": [
+       -0.0002758877462778413,
+       0.0015203759077233004
+      ],
+      "nllBase": 1.005392780205446,
+      "nllNew": 0.9968763878983012,
+      "nllChange": -0.008516392307144849,
+      "nllChangeCi95": [
+       -0.009772381926176266,
+       -0.007171048767006958
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pooled": {
+  "optionalJumpClusters": {
+   "moves": 6423,
+   "targetClusterTouchesPrev": 4496,
+   "targetClusterDisconnected": 1927,
+   "targetClusterTouchesPrevShare": 0.6999844309512688
+  },
+  "binary": {
+   "+jump gate": {
+    "estimable": true,
+    "moves": 61633,
+    "optionalJumps": 6423,
+    "games": 900,
+    "actualJumpRate": 0.10421365177745688,
+    "meanPredJumpRateBase": 0.10300773204347367,
+    "meanPredJumpRateNew": 0.09997445065201385,
+    "binaryNllBase": 0.285224387393662,
+    "binaryNllNew": 0.2729824816912555,
+    "binaryNllChange": -0.01224190570240652,
+    "binaryNllChangeCi95": [
+     -0.01347333539517393,
+     -0.010930914323668389
+    ],
+    "brierBase": 0.08197080207567534,
+    "brierNew": 0.07887826866276469,
+    "brierChange": -0.0030925334129106447,
+    "brierChangeCi95": [
+     -0.0034578589061586167,
+     -0.0027090631140965714
+    ],
+    "rocAucBase": 0.7761736309043559,
+    "rocAucNew": 0.8032840851130933,
+    "rocAucChange": 0.027110454208737478,
+    "rocAucChangeCi95": [
+     0.023782174362662514,
+     0.03047110584538859
+    ],
+    "prAucBase": 0.3300600150658981,
+    "prAucNew": 0.37558632248418267,
+    "prAucChange": 0.04552630741828456,
+    "prAucChangeCi95": [
+     0.040779729334921404,
+     0.05030943255317933
+    ]
+   },
+   "+prev context": {
+    "estimable": true,
+    "moves": 61633,
+    "optionalJumps": 6423,
+    "games": 900,
+    "actualJumpRate": 0.10421365177745688,
+    "meanPredJumpRateBase": 0.10300773204347367,
+    "meanPredJumpRateNew": 0.10096314435550766,
+    "binaryNllBase": 0.285224387393662,
+    "binaryNllNew": 0.2826508701868884,
+    "binaryNllChange": -0.0025735172067736234,
+    "binaryNllChangeCi95": [
+     -0.0032594747474568716,
+     -0.0018179755764128089
+    ],
+    "brierBase": 0.08197080207567534,
+    "brierNew": 0.08132585876065827,
+    "brierChange": -0.000644943315017063,
+    "brierChangeCi95": [
+     -0.0008576881968904232,
+     -0.0004291152448470313
+    ],
+    "rocAucBase": 0.7761736309043559,
+    "rocAucNew": 0.78146519553397,
+    "rocAucChange": 0.0052915646296141094,
+    "rocAucChangeCi95": [
+     0.0035254401546297416,
+     0.00719150607160999
+    ],
+    "prAucBase": 0.3300600150658981,
+    "prAucNew": 0.34146895919597464,
+    "prAucChange": 0.011408944130076537,
+    "prAucChangeCi95": [
+     0.008399470020141821,
+     0.014275119772175502
+    ]
+   },
+   "+local/far context": {
+    "estimable": true,
+    "moves": 61633,
+    "optionalJumps": 6423,
+    "games": 900,
+    "actualJumpRate": 0.10421365177745688,
+    "meanPredJumpRateBase": 0.10300773204347367,
+    "meanPredJumpRateNew": 0.10029207250867553,
+    "binaryNllBase": 0.285224387393662,
+    "binaryNllNew": 0.27387731158205675,
+    "binaryNllChange": -0.011347075811605267,
+    "binaryNllChangeCi95": [
+     -0.012532598852499095,
+     -0.01011463028664066
+    ],
+    "brierBase": 0.08197080207567534,
+    "brierNew": 0.07922780951502663,
+    "brierChange": -0.0027429925606487077,
+    "brierChangeCi95": [
+     -0.003122711059650189,
+     -0.002382983405834515
+    ],
+    "rocAucBase": 0.7761736309043559,
+    "rocAucNew": 0.8027601940962088,
+    "rocAucChange": 0.02658656319185293,
+    "rocAucChangeCi95": [
+     0.0233282853619628,
+     0.02991176575392353
+    ],
+    "prAucBase": 0.3300600150658981,
+    "prAucNew": 0.36983518719126224,
+    "prAucChange": 0.03977517212536413,
+    "prAucChangeCi95": [
+     0.03494029235148033,
+     0.044549586828253114
+    ]
+   },
+   "contextBinary": {
+    "estimable": true,
+    "moves": 61633,
+    "optionalJumps": 6423,
+    "games": 900,
+    "actualJumpRate": 0.10421365177745688,
+    "meanPredJumpRateBase": 0.10300773204347367,
+    "meanPredJumpRateNew": 0.10038459171149562,
+    "binaryNllBase": 0.285224387393662,
+    "binaryNllNew": 0.2984567450555711,
+    "binaryNllChange": 0.013232357661909111,
+    "binaryNllChangeCi95": [
+     0.010515248722715176,
+     0.016026881135271828
+    ],
+    "brierBase": 0.08197080207567534,
+    "brierNew": 0.08526963580209235,
+    "brierChange": 0.003298833726417011,
+    "brierChangeCi95": [
+     0.0025270723840383202,
+     0.00402980167941611
+    ],
+    "rocAucBase": 0.7761736309043559,
+    "rocAucNew": 0.7367159129129284,
+    "rocAucChange": -0.0394577179914275,
+    "rocAucChangeCi95": [
+     -0.04683240113940856,
+     -0.03191202328695601
+    ],
+    "prAucBase": 0.3300600150658981,
+    "prAucNew": 0.27416732399957283,
+    "prAucChange": -0.05589269106632527,
+    "prAucChangeCi95": [
+     -0.06648583216935834,
+     -0.044318525323615514
+    ]
+   }
+  },
+  "choice": {
+   "+jump gate": {
+    "allMoves": {
+     "estimable": true,
+     "moves": 67666,
+     "games": 1034,
+     "top1Base": 0.5619365708036532,
+     "top1New": 0.5639907782342684,
+     "top1Change": 0.0020542074306151292,
+     "top1ChangeCi95": [
+      0.0009075541079420047,
+      0.003244904492390227
+     ],
+     "top3Base": 0.88432890964443,
+     "top3New": 0.8855703011852334,
+     "top3Change": 0.0012413915408033827,
+     "top3ChangeCi95": [
+      0.00040646005066560364,
+      0.0021206604344426437
+     ],
+     "nllBase": 1.245817582045911,
+     "nllNew": 1.230171847832349,
+     "nllChange": -0.01564573421356208,
+     "nllChangeCi95": [
+      -0.016927539976413677,
+      -0.014329828566352369
+     ]
+    },
+    "bothLocalAndFar": {
+     "estimable": true,
+     "moves": 61633,
+     "games": 900,
+     "top1Base": 0.5545730371716451,
+     "top1New": 0.5567958723411159,
+     "top1Change": 0.0022228351694708604,
+     "top1ChangeCi95": [
+      0.0010301531536905737,
+      0.0034712545973450046
+     ],
+     "top3Base": 0.8823033115376503,
+     "top3New": 0.8836337676244869,
+     "top3Change": 0.0013304560868365733,
+     "top3ChangeCi95": [
+      0.00038176894818333946,
+      0.0022369450793801047
+     ],
+     "nllBase": 1.2659088909750318,
+     "nllNew": 1.2489899633069335,
+     "nllChange": -0.016918927668098327,
+     "nllChangeCi95": [
+      -0.0183254816873092,
+      -0.015435239644272566
+     ]
+    },
+    "localOnly": {
+     "estimable": true,
+     "moves": 2687,
+     "games": 721,
+     "top1Base": 0.7580945292147376,
+     "top1New": 0.7592110160029772,
+     "top1Change": 0.0011164867882396123,
+     "top1ChangeCi95": [
+      -0.0028792287915056503,
+      0.005157247537874805
+     ],
+     "top3Base": 0.9728321548195012,
+     "top3New": 0.9728321548195012,
+     "top3Change": 0.0,
+     "top3ChangeCi95": [
+      -0.0014942099364960778,
+      0.0015089073153720706
+     ],
+     "nllBase": 0.6513367864185191,
+     "nllNew": 0.6436918609889433,
+     "nllChange": -0.007644925429575844,
+     "nllChangeCi95": [
+      -0.009788179809157678,
+      -0.005637962087892609
+     ]
+    },
+    "forcedJumps": {
+     "estimable": true,
+     "moves": 3346,
+     "games": 763,
+     "top1Base": 0.5400478182904961,
+     "top1New": 0.5397489539748954,
+     "top1Change": -0.0002988643156006665,
+     "top1ChangeCi95": [
+      -0.004816567874473551,
+      0.004349617649572473
+     ],
+     "top3Base": 0.8505678421996413,
+     "top3New": 0.8511655708308428,
+     "top3Change": 0.000597728631201444,
+     "top3ChangeCi95": [
+      -0.0030126195220944478,
+      0.00401883316979118
+     ],
+     "nllBase": 1.3531344543179642,
+     "nllNew": 1.3545157849522438,
+     "nllChange": 0.0013813306342795872,
+     "nllChangeCi95": [
+      -0.002343282598810231,
+      0.0050458800871473215
+     ]
+    },
+    "optionalJumps": {
+     "estimable": true,
+     "moves": 6423,
+     "games": 769,
+     "top1Base": 0.04359333644714308,
+     "top1New": 0.06289895687373502,
+     "top1Change": 0.019305620426591938,
+     "top1ChangeCi95": [
+      0.015336377300981896,
+      0.023028699530565296
+     ],
+     "top3Base": 0.4237895064611552,
+     "top3New": 0.4253464113342675,
+     "top3Change": 0.0015569048731122748,
+     "top3ChangeCi95": [
+      -0.004568697580640505,
+      0.008053638039885057
+     ],
+     "nllBase": 3.385549917504636,
+     "nllNew": 3.3155793507454527,
+     "nllChange": -0.06997056675918323,
+     "nllChangeCi95": [
+      -0.0828917939731689,
+      -0.05710128370597456
+     ]
+    },
+    "stayedLocal": {
+     "estimable": true,
+     "moves": 55210,
+     "games": 895,
+     "top1Base": 0.6140191994203948,
+     "top1New": 0.6142546640101431,
+     "top1Change": 0.00023546458974821327,
+     "top1ChangeCi95": [
+      -0.0010356153959538406,
+      0.001503428464751266
+     ],
+     "top3Base": 0.9356457163557327,
+     "top3New": 0.9369498279297229,
+     "top3Change": 0.001304111573990241,
+     "top3ChangeCi95": [
+      0.00044540094666715546,
+      0.002067671860465702
+     ],
+     "nllBase": 1.0193148987018994,
+     "nllNew": 1.0085678724625646,
+     "nllChange": -0.010747026239334767,
+     "nllChangeCi95": [
+      -0.011948168363119058,
+      -0.009540852295857967
+     ]
+    }
+   },
+   "+prev context": {
+    "allMoves": {
+     "estimable": true,
+     "moves": 67666,
+     "games": 1034,
+     "top1Base": 0.5619365708036532,
+     "top1New": 0.5620400200987202,
+     "top1Change": 0.00010344929506700407,
+     "top1ChangeCi95": [
+      -0.0007290380557918989,
+      0.0009537464742338461
+     ],
+     "top3Base": 0.88432890964443,
+     "top3New": 0.8842993527029823,
+     "top3Change": -2.9556941447683727e-05,
+     "top3ChangeCi95": [
+      -0.0006928187517672257,
+      0.0006502482163736177
+     ],
+     "nllBase": 1.245817582045911,
+     "nllNew": 1.241723749125795,
+     "nllChange": -0.004093832920115892,
+     "nllChangeCi95": [
+      -0.004861212312354837,
+      -0.003299628419397289
+     ]
+    },
+    "bothLocalAndFar": {
+     "estimable": true,
+     "moves": 61633,
+     "games": 900,
+     "top1Base": 0.5545730371716451,
+     "top1New": 0.5545892622458748,
+     "top1Change": 1.622507422971431e-05,
+     "top1ChangeCi95": [
+      -0.000847437822372846,
+      0.0008722223155638212
+     ],
+     "top3Base": 0.8823033115376503,
+     "top3New": 0.8822384112407314,
+     "top3Change": -6.490029691885724e-05,
+     "top3ChangeCi95": [
+      -0.0008209106946986109,
+      0.0006647679510997855
+     ],
+     "nllBase": 1.2659088909750318,
+     "nllNew": 1.2616648410037392,
+     "nllChange": -0.004244049971292574,
+     "nllChangeCi95": [
+      -0.0050874590135992015,
+      -0.0034200942751839714
+     ]
+    },
+    "localOnly": {
+     "estimable": true,
+     "moves": 2687,
+     "games": 721,
+     "top1Base": 0.7580945292147376,
+     "top1New": 0.7592110160029772,
+     "top1Change": 0.0011164867882396123,
+     "top1ChangeCi95": [
+      -0.002153955818404824,
+      0.004459391724740084
+     ],
+     "top3Base": 0.9728321548195012,
+     "top3New": 0.9724599925567547,
+     "top3Change": -0.00037216226274650044,
+     "top3ChangeCi95": [
+      -0.001788316975762521,
+      0.0007642704287726437
+     ],
+     "nllBase": 0.6513367864185191,
+     "nllNew": 0.647848046272021,
+     "nllChange": -0.003488740146498137,
+     "nllChangeCi95": [
+      -0.004596963855475891,
+      -0.0023531268144626563
+     ]
+    },
+    "forcedJumps": {
+     "estimable": true,
+     "moves": 3346,
+     "games": 763,
+     "top1Base": 0.5400478182904961,
+     "top1New": 0.5409444112372983,
+     "top1Change": 0.0008965929468022216,
+     "top1ChangeCi95": [
+      -0.003292674521970827,
+      0.005491195033776745
+     ],
+     "top3Base": 0.8505678421996413,
+     "top3New": 0.8514644351464435,
+     "top3Change": 0.0008965929468022216,
+     "top3ChangeCi95": [
+      -0.002110919549682503,
+      0.003991464443592366
+     ],
+     "nllBase": 1.3531344543179642,
+     "nllNew": 1.3513216863208797,
+     "nllChange": -0.001812767997084519,
+     "nllChangeCi95": [
+      -0.004455208574924018,
+      0.0008720489071838704
+     ]
+    },
+    "optionalJumps": {
+     "estimable": true,
+     "moves": 6423,
+     "games": 769,
+     "top1Base": 0.04359333644714308,
+     "top1New": 0.046707146193367584,
+     "top1Change": 0.003113809746224501,
+     "top1ChangeCi95": [
+      0.0004810136815280115,
+      0.00561667543971559
+     ],
+     "top3Base": 0.4237895064611552,
+     "top3New": 0.4163163630702164,
+     "top3Change": -0.007473143390938797,
+     "top3ChangeCi95": [
+      -0.012173235108425223,
+      -0.002775301968256028
+     ],
+     "nllBase": 3.385549917504636,
+     "nllNew": 3.38615954148283,
+     "nllChange": 0.0006096239781938628,
+     "nllChangeCi95": [
+      -0.010147650445703241,
+      0.01013969145065657
+     ]
+    },
+    "stayedLocal": {
+     "estimable": true,
+     "moves": 55210,
+     "games": 895,
+     "top1Base": 0.6140191994203948,
+     "top1New": 0.6136750588661475,
+     "top1Change": -0.000344140554247363,
+     "top1ChangeCi95": [
+      -0.0012082701344722185,
+      0.0005725381346936248
+     ],
+     "top3Base": 0.9356457163557327,
+     "top3New": 0.9364426734287267,
+     "top3Change": 0.0007969570729939868,
+     "top3ChangeCi95": [
+      0.00017430622188449027,
+      0.0014082376260554606
+     ],
+     "nllBase": 1.0193148987018994,
+     "nllNew": 1.014506183855085,
+     "nllChange": -0.004808714846814333,
+     "nllChangeCi95": [
+      -0.005911307799974582,
+      -0.0035816161340835742
+     ]
+    }
+   },
+   "+local/far context": {
+    "allMoves": {
+     "estimable": true,
+     "moves": 67666,
+     "games": 1034,
+     "top1Base": 0.5619365708036532,
+     "top1New": 0.563724765761239,
+     "top1Change": 0.0017881949575857536,
+     "top1ChangeCi95": [
+      0.0007169013563013434,
+      0.0029614929868937287
+     ],
+     "top3Base": 0.88432890964443,
+     "top3New": 0.8851565040049656,
+     "top3Change": 0.0008275943605355884,
+     "top3ChangeCi95": [
+      4.605671526989111e-05,
+      0.0015983810476840415
+     ],
+     "nllBase": 1.245817582045911,
+     "nllNew": 1.231205704709346,
+     "nllChange": -0.014611877336564882,
+     "nllChangeCi95": [
+      -0.015849687391135497,
+      -0.013436635101435163
+     ]
+    },
+    "bothLocalAndFar": {
+     "estimable": true,
+     "moves": 61633,
+     "games": 900,
+     "top1Base": 0.5545730371716451,
+     "top1New": 0.5566011714503594,
+     "top1Change": 0.0020281342787142886,
+     "top1ChangeCi95": [
+      0.0008267876552981869,
+      0.0032489527028985296
+     ],
+     "top3Base": 0.8823033115376503,
+     "top3New": 0.883228140768744,
+     "top3Change": 0.0009248292310937156,
+     "top3ChangeCi95": [
+      4.69708086985381e-05,
+      0.0018101655629696916
+     ],
+     "nllBase": 1.2659088909750318,
+     "nllNew": 1.2500419810658634,
+     "nllChange": -0.015866909909168392,
+     "nllChangeCi95": [
+      -0.017165061255381052,
+      -0.01454115978921684
+     ]
+    },
+    "localOnly": {
+     "estimable": true,
+     "moves": 2687,
+     "games": 721,
+     "top1Base": 0.7580945292147376,
+     "top1New": 0.7592110160029772,
+     "top1Change": 0.0011164867882396123,
+     "top1ChangeCi95": [
+      -0.002610384139659076,
+      0.004839062156681703
+     ],
+     "top3Base": 0.9728321548195012,
+     "top3New": 0.9728321548195012,
+     "top3Change": 0.0,
+     "top3ChangeCi95": [
+      -0.0011149624963470467,
+      0.0011103092359569043
+     ],
+     "nllBase": 0.6513367864185191,
+     "nllNew": 0.6447181864122249,
+     "nllChange": -0.006618600006294217,
+     "nllChangeCi95": [
+      -0.008469838257409911,
+      -0.004746270938008642
+     ]
+    },
+    "forcedJumps": {
+     "estimable": true,
+     "moves": 3346,
+     "games": 763,
+     "top1Base": 0.5400478182904961,
+     "top1New": 0.5379557680812911,
+     "top1Change": -0.0020920502092049986,
+     "top1ChangeCi95": [
+      -0.006447557247145442,
+      0.0025073669301208844
+     ],
+     "top3Base": 0.8505678421996413,
+     "top3New": 0.8502689778840407,
+     "top3Change": -0.0002988643156006665,
+     "top3ChangeCi95": [
+      -0.003381613236141667,
+      0.002874040071624343
+     ],
+     "nllBase": 1.3531344543179642,
+     "nllNew": 1.3552211682428565,
+     "nllChange": 0.002086713924892347,
+     "nllChangeCi95": [
+      -0.0008286653400013236,
+      0.00527794934932608
+     ]
+    },
+    "optionalJumps": {
+     "estimable": true,
+     "moves": 6423,
+     "games": 769,
+     "top1Base": 0.04359333644714308,
+     "top1New": 0.06180912346255644,
+     "top1Change": 0.018215787015413355,
+     "top1ChangeCi95": [
+      0.014323413365513406,
+      0.022171133066055042
+     ],
+     "top3Base": 0.4237895064611552,
+     "top3New": 0.4269033162073797,
+     "top3Change": 0.003113809746224494,
+     "top3ChangeCi95": [
+      -0.002798085984240091,
+      0.008647575857313995
+     ],
+     "nllBase": 3.385549917504636,
+     "nllNew": 3.3168166566403325,
+     "nllChange": -0.06873326086430342,
+     "nllChangeCi95": [
+      -0.08054080003349862,
+      -0.057654180317456685
+     ]
+    },
+    "stayedLocal": {
+     "estimable": true,
+     "moves": 55210,
+     "games": 895,
+     "top1Base": 0.6140191994203948,
+     "top1New": 0.6141641007063938,
+     "top1Change": 0.00014490128599897734,
+     "top1ChangeCi95": [
+      -0.0011184851116075897,
+      0.0014320361204525668
+     ],
+     "top3Base": 0.9356457163557327,
+     "top3New": 0.9363158848034776,
+     "top3Change": 0.0006701684477449232,
+     "top3ChangeCi95": [
+      -1.805342546209528e-05,
+      0.0013577514096407258
+     ],
+     "nllBase": 1.0193148987018994,
+     "nllNew": 1.0095983342407444,
+     "nllChange": -0.009716564461154986,
+     "nllChangeCi95": [
+      -0.010696447445245488,
+      -0.0087288277442857
+     ]
+    }
+   }
+  }
+ }
+}

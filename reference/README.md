@@ -110,6 +110,15 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   was available) are predicted 4.4% of the time, 5.0% with the features,
   against 54.0% for forced jumps. Harness:
   `analysis/mentation_eval/jump_area.py`.
+- `reference/optional-jumps-2026-12-14.md` — whether the player makes an
+  optional jump, from 22 facts about the previous move and the nearby and
+  far work, tied to jump candidates in the next-move model, as committed in
+  advance (exploratory: the held-out games were already used): log-loss
+  of the jump probability `-0.0122 [-0.0135, -0.0109]` nats per move,
+  ROC-AUC 0.776 to 0.803, on every size; optional-jump top-1 4.36% to
+  6.29% with no loss on moves that stayed local. The state of the nearby
+  work carries almost all of it. Harness:
+  `analysis/mentation_eval/optional_jumps.py`.
 - `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
   a reveal guess split into the move before and the move after, as
   committed in advance: the move before is predicted `22.9 [19.0, 30.2]`
