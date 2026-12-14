@@ -3,20 +3,22 @@ on traced Intermediate wins that ended at or after
 confirmation_count.SESSION_PACE_CUTOFF_MS, does adding the same-size session
 pace to time left's pace+form+board+remaining lower the MAE?
 
-- Candidate wins: traced Intermediate Standard wins with a recorded UTC
-  offset (so session_pace.pace_terms gives them a term) that ended at or
-  after the cutoff.
-- Endpoint: the first finish day D (drift.finish_play_day) by whose end
-  there are at least INTERMEDIATE_WINS_NEEDED candidate wins over at least
-  INTERMEDIATE_PLAY_DAYS_NEEDED finish days; T is the end of D in the UTC
-  offset of the last candidate win that finished on D. The confirming wins
-  are the candidate wins that ended before T.
+- Candidate wins: Intermediate Standard wins with a recorded UTC offset
+  (so session_pace.pace_terms gives them a term) that ended at or after the
+  cutoff and whose trace the extract's own inventory (extract.json) lists.
+- Endpoint: the first finish day D (drift.play_day_at, at the fixed
+  ENDPOINT_UTC_OFFSET_MIN) by whose end there are at least
+  INTERMEDIATE_WINS_NEEDED candidate wins over at least
+  INTERMEDIATE_PLAY_DAYS_NEEDED finish days; T is the end of D at that
+  offset, so no later win moves it. The confirming wins are the candidate
+  wins that ended before T.
 - Inputs end before T: sessions, pace terms, and recent form use only
   records that ended before T and play spans whose recorded end is before
   T, so nothing that finishes later changes them. The extract must be
   closed: taken after T, in one read transaction, nothing skipped as
-  pending. All this is checked before any pace term or checkpoint is
-  computed.
+  pending; solve-progress.jsonl and solve-boards.jsonl must hold exactly
+  the traced Intermediate Standard wins of its inventory. All this is
+  checked before any pace term or checkpoint is computed.
 - Training wins: the same kind of wins that ended before the earliest
   start of any confirming win.
 - Base: time_left's pace+form+board+remaining on log time left at
@@ -79,10 +81,26 @@ def endpoint(win_days: list[str], wins_needed: int, days_needed: int) -> str:
     return str(days[reached[0]])
 
 
-def end_time(candidates: list[dict], end_day: str) -> int:
-    """T: the end of ``end_day`` in the UTC offset of the last candidate win that finished on it."""
-    last = max((r for r in candidates if drift.finish_play_day(r) == end_day), key=lambda r: r["endedAt"])
-    return drift.play_day_end_ms(end_day, last["utcOffsetMin"])
+def finish_day(ended_ms: int) -> str:
+    return drift.play_day_at(ended_ms, cc.ENDPOINT_UTC_OFFSET_MIN)
+
+
+def end_time(end_day: str) -> int:
+    """T: the end of ``end_day`` at the fixed endpoint offset."""
+    return drift.play_day_end_ms(end_day, cc.ENDPOINT_UTC_OFFSET_MIN)
+
+
+def traced_wins(extract: dict) -> set[int]:
+    """Finish times of the extract's traced Intermediate Standard wins."""
+    return {ended for mode, ended, outcome in extract["traces"] if mode == KEY and outcome == "win"}
+
+
+def check_derived(name: str, rows: list[dict], traced: set[int]) -> None:
+    """Raises unless a derived file holds exactly the extract's traced Intermediate Standard wins."""
+    have = {row["endedAt"] for row in rows if row["key"] == KEY}
+    if have != traced:
+        raise ValueError(f"{name} holds {len(have - traced)} wins the extract does not trace and lacks "
+                         f"{len(traced - have)} it does: rebuild it from this extract")
 
 
 def before(history: dict, spans: list[dict], t_ms: int) -> tuple[dict, list[dict]]:
@@ -179,23 +197,27 @@ def main() -> None:
     frozen = check_frozen(SPEC.read_text())
     if args.out_json.exists():
         raise FileExistsError(f"{args.out_json} exists: the confirmation runs once")
+    extract = json.loads((args.data_dir / "extract.json").read_text())
     history = json.loads((args.data_dir / "history.json").read_text())
-    progress_all = [json.loads(line) for line in (args.data_dir / "solve-progress.jsonl").read_text().splitlines()]
 
-    # Only candidate wins' finish times and days are read before the endpoint is set and the extract checked.
-    traced = {g["endedAt"] for g in progress_all if g["key"] == KEY}
+    # Only candidate wins' finish times are read before the endpoint is set and the extract checked.
+    traced = traced_wins(extract)
     candidates = [r for r in history[KEY] if r["outcome"] == "win" and r["endedAt"] >= cc.SESSION_PACE_CUTOFF_MS
                   and r["endedAt"] in traced and "utcOffsetMin" in r]
-    end = endpoint([drift.finish_play_day(r) for r in candidates], cc.INTERMEDIATE_WINS_NEEDED,
+    end = endpoint([finish_day(r["endedAt"]) for r in candidates], cc.INTERMEDIATE_WINS_NEEDED,
                    cc.INTERMEDIATE_PLAY_DAYS_NEEDED)
-    t_ms = end_time(candidates, end)
-    check_closed(json.loads((args.data_dir / "extract.json").read_text()), t_ms)
+    t_ms = end_time(end)
+    check_closed(extract, t_ms)
+    progress_all = [json.loads(line) for line in (args.data_dir / "solve-progress.jsonl").read_text().splitlines()]
+    boards_all = [json.loads(line) for line in (args.data_dir / "solve-boards.jsonl").read_text().splitlines()]
+    check_derived("solve-progress.jsonl", progress_all, traced)
+    check_derived("solve-boards.jsonl", boards_all, traced)
     history, spans = before(history, json.loads((args.data_dir / "play-spans.json").read_text()), t_ms)
     sessions = drift.session_table(history, spans)
     day_of = drift.session_days(history, sessions)
 
     terms, _ = sp.pace_terms(history, sessions)
-    boards = {b["endedAt"]: b for b in map(json.loads, (args.data_dir / "solve-boards.jsonl").read_text().splitlines())}
+    boards = {b["endedAt"]: b for b in boards_all}
     kept = {r["endedAt"] for r in history[KEY] if r["outcome"] == "win"}
     progress = [g for g in progress_all if g["key"] == KEY and g["endedAt"] in kept and (KEY, g["endedAt"]) in terms]
     c = tl.key_checkpoints(progress, boards, [r for r in history[KEY] if r["outcome"] == "win"])

@@ -108,9 +108,9 @@ Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/state_drift/session_pace_confirm.py` `0cb9e2986a5db356a731782580ee9f6166a9fb7be264ea24feb2ebfe1c0b410b`
+- `analysis/state_drift/session_pace_confirm.py` `29bb803c5b06718d28af17c89f9a75746760bf93eff011ec370d43ffacf15271`
 - `analysis/state_drift/session_pace.py` `bb74bae5eab4aa559e21d06a12cd12f28a6366487abddf1efed9048a2f51abf8`
-- `analysis/state_drift/drift.py` `7eef06326d80353c35df0b1d13e5e2b5a38b134d8acc09a85916e6bed7a6658e`
+- `analysis/state_drift/drift.py` `74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509`
 - `analysis/solve_time/time_left.py` `51f55686128e9fe57f9bf3a98ac34e404f81b539d83ce14287f75f82dd38f417`
 - `analysis/solve_time/solve_time.py` `7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492`
-- `analysis/solve_time/confirmation_count.py` `30366d382fca81e18c6531086a3f80d61c1c89295b3c02664b4735330dfcb240`
+- `analysis/solve_time/confirmation_count.py` `282244e5cc792b8e62c0c91b9df960def418cd57301e98bc99ea0e5cee8df74c`

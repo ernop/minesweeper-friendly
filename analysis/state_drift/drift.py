@@ -121,10 +121,10 @@ def play_day(record: dict) -> str:
     return (local_start(record) - timedelta(hours=DAY_START_HOUR)).date().isoformat()
 
 
-def finish_play_day(record: dict) -> str:
-    """The local date of the game's finish, with the day turning at DAY_START_HOUR."""
-    end = datetime.fromtimestamp(record["endedAt"] / 1000, timezone(timedelta(minutes=record["utcOffsetMin"])))
-    return (end - timedelta(hours=DAY_START_HOUR)).date().isoformat()
+def play_day_at(ms: int, utc_offset_min: int) -> str:
+    """The play day containing UTC ms ``ms`` at a given offset, turning at DAY_START_HOUR."""
+    local = datetime.fromtimestamp(ms / 1000, timezone(timedelta(minutes=utc_offset_min)))
+    return (local - timedelta(hours=DAY_START_HOUR)).date().isoformat()
 
 
 def play_day_end_ms(day: str, utc_offset_min: int) -> int:

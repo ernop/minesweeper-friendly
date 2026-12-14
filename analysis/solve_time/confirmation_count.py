@@ -5,7 +5,7 @@
 - session pace (reference/live-session-pace-2026-12-14.md) scores traced
   Intermediate wins with a recorded UTC offset that ended at or after
   SESSION_PACE_CUTOFF_MS, once there are INTERMEDIATE_WINS_NEEDED over
-  INTERMEDIATE_PLAY_DAYS_NEEDED finish days (drift.finish_play_day). Before
+  INTERMEDIATE_PLAY_DAYS_NEEDED finish days (at ENDPOINT_UTC_OFFSET_MIN). Before
   then it prints only these counts.
 
 Reads the records store and only post-cutoff traces of the game's
@@ -40,6 +40,8 @@ SESSION_PACE_CUTOFF_MS = int(datetime(2026, 12, 14, 8, tzinfo=timezone.utc).time
 INTERMEDIATE = "16x16/40@standard"
 INTERMEDIATE_WINS_NEEDED = 165
 INTERMEDIATE_PLAY_DAYS_NEEDED = 12
+# Finish days and the end time use PST whatever offset a win recorded, so no later win can move them.
+ENDPOINT_UTC_OFFSET_MIN = -480
 
 
 def tally(records: Iterable[tuple[str, int, dict]], traces: Mapping[int, dict]) -> collections.Counter:
@@ -111,8 +113,7 @@ def main() -> None:
             if ended >= CUTOFF_MS:
                 later.append((mode, ended, x.to_json(x.decode_value(idb, data, file_ids))))
         counts = tally(later, traces)
-        record = {(m, e): r for m, e, r in later}
-        pace_days = [drift.finish_play_day(record[(INTERMEDIATE, e)]) for e in session_pace_wins(later, traces)]
+        pace_days = [drift.play_day_at(e, ENDPOINT_UTC_OFFSET_MIN) for e in session_pace_wins(later, traces)]
     finally:
         conn.close()
     wins = expert_wins(counts)

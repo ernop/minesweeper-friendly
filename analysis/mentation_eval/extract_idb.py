@@ -11,8 +11,10 @@ reads one format:
 - ``play-spans.json``: every board put into play, finished or abandoned, in
   start order (play-limits.js; recorded since 2026-10-12)
 - ``extract.json``: when the extract was taken (``extractedAtMs``, just
-  before the one read transaction that reads every store) and how many
-  records and traces were skipped as pending
+  before the one read transaction that reads every store), how many
+  records and traces were skipped as pending, and the inventory of the
+  traces written (``[mode, endedAt, outcome]``). It is removed before
+  anything is written and written last, so it certifies a completed extract.
 
 Records and traces still marked ``evaluationPending`` are skipped, as the
 exports skip them.
@@ -121,6 +123,7 @@ def main() -> None:
     if name != DB_NAME:
         raise ValueError(f"{idb_path} holds database {name!r}, not {DB_NAME!r}")
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    (args.out_dir / "extract.json").unlink(missing_ok=True)
     # One read transaction, so the stores agree with each other as of one moment.
     extracted_at_ms = time.time_ns() // 1_000_000
     conn.execute("BEGIN")
@@ -136,7 +139,7 @@ def main() -> None:
         history.setdefault(history_key, []).append(record)
     (args.out_dir / "history.json").write_text(json.dumps(history, separators=(",", ":")))
 
-    traces = 0
+    inventory = []
     with gzip.open(args.out_dir / "traces.jsonl.gz", "wt") as out:
         for _key, data, file_ids in store_rows(conn, TRACE_STORE):
             trace = to_json(decode_value(idb_path, data, file_ids))
@@ -144,15 +147,16 @@ def main() -> None:
                 pending["traces"] += 1
                 continue
             out.write(json.dumps(trace, separators=(",", ":")) + "\n")
-            traces += 1
+            inventory.append([trace["mode"], trace["endedAt"], trace["outcome"]])
     spans = sorted((to_json(decode_value(idb_path, data, file_ids)) for _key, data, file_ids
                     in store_rows(conn, PLAY_SPAN_STORE)), key=lambda span: span["startedAt"])
     conn.execute("COMMIT")
     (args.out_dir / "play-spans.json").write_text(json.dumps(spans, separators=(",", ":")))
     (args.out_dir / "extract.json").write_text(json.dumps(
-        {"extractedAtMs": extracted_at_ms, "oneReadTransaction": True, "skippedPending": pending}) + "\n")
+        {"extractedAtMs": extracted_at_ms, "oneReadTransaction": True, "skippedPending": pending,
+         "traces": inventory}) + "\n")
     print(json.dumps({"records": sum(len(v) for v in history.values()), "historyKeys": len(history),
-                      "traces": traces, "playSpans": len(spans), "skippedPending": pending}))
+                      "traces": len(inventory), "playSpans": len(spans), "skippedPending": pending}))
 
 
 if __name__ == "__main__":

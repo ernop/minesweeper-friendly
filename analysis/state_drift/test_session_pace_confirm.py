@@ -74,18 +74,34 @@ def ms(iso: str) -> int:
 
 
 def test_end_time_and_inputs_before() -> None:
-    # Finish days turn at 04:00 local; T is 04:00 local after the endpoint day,
-    # in the offset of the last win that finished on it.
-    wins = [{"endedAt": ms("2026-12-20T03:59:00-08:00"), "utcOffsetMin": -480},  # finish day 12-19
-            {"endedAt": ms("2026-12-20T22:00:00-08:00"), "utcOffsetMin": -480},  # finish day 12-20
-            {"endedAt": ms("2026-12-21T03:30:00-07:00"), "utcOffsetMin": -420}]  # 12-20, the last one
-    assert [spc.drift.finish_play_day(r) for r in wins] == ["2026-12-19", "2026-12-20", "2026-12-20"]
-    t = spc.end_time(wins, "2026-12-20")
-    assert t == ms("2026-12-21T04:00:00-07:00"), t
+    # Finish days turn at 04:00 PST whatever offset a win recorded, and T is
+    # 04:00 PST after the endpoint day, so a later win in another offset
+    # cannot move it.
+    assert spc.finish_day(ms("2026-12-20T03:59:00-08:00")) == "2026-12-19"
+    assert spc.finish_day(ms("2026-12-20T04:00:00-08:00")) == "2026-12-20"
+    assert spc.finish_day(ms("2026-12-21T04:30:00-07:00")) == "2026-12-20"  # 03:30 PST
+    t = spc.end_time("2026-12-20")
+    assert t == ms("2026-12-21T12:00:00+00:00"), t
     history = {"m": [{"endedAt": t - 1}, {"endedAt": t}]}
     spans = [{"endedAt": t - 1}, {"endedAt": t}, {"endedAt": None}]
     h, sp_ = spc.before(history, spans, t)
     assert h == {"m": [{"endedAt": t - 1}]} and sp_ == [{"endedAt": t - 1}], (h, sp_)
+
+
+def test_traced_wins_and_derived_files() -> None:
+    k = spc.KEY
+    extract = {"traces": [[k, 1, "win"], [k, 2, "loss"], [k, 3, "win"], ["9x9/10@standard", 4, "win"]]}
+    traced = spc.traced_wins(extract)
+    assert traced == {1, 3}, traced
+    spc.check_derived("f", [{"key": k, "endedAt": 1}, {"key": k, "endedAt": 3}, {"key": "9x9/10@standard", "endedAt": 4}], traced)
+    for rows, message in (([{"key": k, "endedAt": 1}], "lacks 1"),
+                          ([{"key": k, "endedAt": e} for e in (1, 3, 5)], "holds 1 wins the extract does not trace")):
+        try:
+            spc.check_derived("f", rows, traced)
+        except ValueError as e:
+            assert message in str(e), e
+        else:
+            raise AssertionError(f"expected ValueError: {message}")
 
 
 def test_session_days() -> None:
@@ -197,6 +213,7 @@ def main() -> None:
     test_is_confirmed()
     test_endpoint()
     test_end_time_and_inputs_before()
+    test_traced_wins_and_derived_files()
     test_session_days()
     test_publish()
     test_check_closed()

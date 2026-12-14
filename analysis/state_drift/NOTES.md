@@ -173,9 +173,11 @@ It reads the git-ignored data folder of
      The Intermediate same-size candidate's confirming test is frozen in
      [reference/live-session-pace-2026-12-14.md](../../reference/live-session-pace-2026-12-14.md)
      and implemented by `session_pace_confirm.py`. It raises until there are
-     165 candidate wins over 12 finish days, and unless the extract was taken
-     after the endpoint's end time T, in one read transaction, with nothing
-     pending (`extract.json`); count them with
+     165 candidate wins over 12 finish days (at UTC-8), and unless the
+     extract was taken after the endpoint's end time T, in one read
+     transaction, with nothing pending (`extract.json`, which also lists the
+     extract's traces), and `solve-progress.jsonl` and `solve-boards.jsonl`
+     were rebuilt from that extract; count them with
      `../solve_time/confirmation_count.py` (~1 s). Its one output holds the
      scored wins' finish times under `manifest`; commit only the rest:
      `python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d.pop("manifest"); print(json.dumps(d, indent=1))' data/session-pace-confirm.json`.
