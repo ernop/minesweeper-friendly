@@ -76,7 +76,9 @@ function patternFindsPressTimes(trace) {
 // its press-to-press gap, its candidates with their technique classes, and the
 // board the player saw before it (view: opened squares and flags).
 // Classes are needed only where an episode can read them (no counting reveal
-// on offer), so other positions skip the classifier.
+// on offer), so other positions skip the classifier; there proven also lists
+// every covered square the numbers prove, flags ignored (candidates leave out
+// flagged squares, and a wrong flag can sit on a safe one).
 function patternFindsRows(trace, board, deps) {
   const KIND = NextMove.KIND;
   const COUNTING = NextMove.LEVEL.counting;
@@ -99,7 +101,8 @@ function patternFindsRows(trace, board, deps) {
       const candTech = countingReveal ? null : b.cands.map((c) => (c[3] > COUNTING
         ? mindMapClassifyStep({ kind: c[1] === KIND.flag ? 'flag' : 'reveal', index: c[0] }, b.lightView, board, b.proof).techId
         : null));
-      return { gapMs, countingReveal, candTech, view: b.lightView };
+      const proven = countingReveal ? null : [...b.proof.facts.keys()].filter((c) => !b.lightView.revealed[c]);
+      return { gapMs, countingReveal, candTech, proven, view: b.lightView };
     },
   };
   return NextMove.gameRows(trace, board, deps, hooks);
@@ -199,9 +202,11 @@ function patternFindsGameEpisodes(trace, board, deps, lost) {
 // where a 1-1 or a 1-2 was the only pattern on offer and the player opened a
 // square nothing proved, or a mine. Each holds the board as it stood when the
 // pattern became the only way forward (mines, opened squares, the player's
-// flags), the squares the pattern proves safe and mined, start (the square of
-// the move just before, where the player's cursor was), and the move made
-// instead. mine: the game's mine layout (training-core.js trainingMineLayout).
+// flags); safe, every covered square the numbers prove safe there, flagged or
+// not (the pattern's squares, and any under a wrong flag); patternMines, the
+// unflagged mines the pattern proves; start (the square of the move just
+// before, where the player's cursor was); and the move made instead. mine:
+// the game's mine layout (training-core.js trainingMineLayout).
 function patternFindsMissedPositions(rows, episodes, mine, board, endedAt) {
   const KIND = NextMove.KIND;
   const COUNTING = NextMove.LEVEL.counting;
@@ -210,7 +215,7 @@ function patternFindsMissedPositions(rows, episodes, mine, board, endedAt) {
     for (let i = 0; i < flags.length; i++) if (flags[i]) out.push(i);
     return out;
   };
-  const proven = (cands, kind) => cands.filter((c) => c[1] === kind && c[3] > COUNTING).map((c) => c[0]).sort((a, b) => a - b);
+  const patternMines = (cands) => cands.filter((c) => c[1] === KIND.flag && c[3] > COUNTING).map((c) => c[0]).sort((a, b) => a - b);
   const positions = [];
   for (const episode of episodes) {
     if (episode.families.length !== 1 || !PATTERN_FINDS_DRILL_FAMILIES.includes(episode.families[0])) continue;
@@ -227,8 +232,8 @@ function patternFindsMissedPositions(rows, episodes, mine, board, endedAt) {
       mines: squares(mine),
       opened: squares(at.view.revealed),
       flags: squares(at.view.flagged),
-      safe: proven(at.cands, KIND.reveal),
-      patternMines: proven(at.cands, KIND.flag),
+      safe: at.proven.filter((c) => !mine[c]).sort((a, b) => a - b),
+      patternMines: patternMines(at.cands),
       start: at.prevIndex,
       missed: { square: move.index, kind: move.kind === KIND.chord ? 'chord' : 'reveal', result: episode.result,
         timeMs: episode.timeMs, lost: episode.lost },

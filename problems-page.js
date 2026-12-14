@@ -14,7 +14,7 @@ const GAME_DB_NAME = 'minesweeper-friendly';
 const GAME_RECORD_STORE = 'records';
 const GAME_TRACE_STORE = 'traces';
 // Replays the player's games for the missed-pattern drill's positions.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-missed-pattern';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-pattern-proof';
 // The start ring's dot in a missed-pattern position: the middle of the square.
 const MISSED_RING_AT = Object.freeze([0.5, 0.5]);
 const HISTORY_ROWS = 30;
@@ -626,6 +626,7 @@ async function importAttempts(fileInput) {
     renderProfile();
     renderPointingHome();
     renderDrillHome();
+    renderMissedHome();
     renderHistory();
   };
 }
@@ -991,6 +992,8 @@ function onBoardMouseDown(event) {
     return;
   }
   if (live === null || live.phase !== 'running') return;
+  // A press made before the board appeared (handled after it) answers nothing on it.
+  if (live.mode === 'missed-pattern' && event.timeStamp < live.startT) return;
   const cell = squareAt(gridPosition(event));
   if (event.button === 2) {
     if (live.leftDown) {
@@ -1389,6 +1392,11 @@ function renderDrillHome() {
 // An open or a chord keeps its left press time: time to find counts to the
 // press, as the Training page's press-to-press times do.
 function actOnMissedPattern(kind, cell, t, gesture) {
+  // A click handled after the deadline, before the timer ran, comes too late.
+  if (t >= live.startT + MISSED_PATTERN_TIMEOUT_MS) {
+    finishCurrent('timeout', t);
+    return;
+  }
   const verdict = judgeMissedPatternAction(live.board, live.problem, kind, cell);
   const effect = applyProblemAction(live.board, kind, cell);
   live.actions.push({ t: t - live.startT, kind, cell,
@@ -1402,6 +1410,14 @@ function actOnMissedPattern(kind, cell, t, gesture) {
 function finishMissedPatternAttempt(outcome, endT) {
   clearTimeout(live.timeoutTimer);
   live.phase = 'done';
+  // The drill ends at its deadline: a timer that runs late, or Esc or a blur
+  // handled after it, still records a timeout at the deadline. Esc still ends the set.
+  const endsSet = outcome === 'abandoned';
+  const deadline = live.startT + MISSED_PATTERN_TIMEOUT_MS;
+  if (outcome === 'timeout' || endT >= deadline) {
+    outcome = 'timeout';
+    endT = deadline;
+  }
   const attempt = {
     startedAt: Math.round(performance.timeOrigin + live.startT),
     protocol: MISSED_PATTERN_PROTOCOL,
@@ -1423,7 +1439,7 @@ function finishMissedPatternAttempt(outcome, endT) {
     drillAttempts.push(attempt);
     run.results.push(attempt);
     reportPlayStatistics('missed-pattern-drill', outcome, attempt.startT, endT);
-    if (outcome === 'abandoned') renderSummary();
+    if (endsSet) renderSummary();
     else renderMissedPatternResult(attempt);
   };
 }
@@ -1447,10 +1463,15 @@ function renderMissedPatternResult(attempt) {
     : missedMove.result === 'openedMine' ? ': the numbers prove it is a mine.'
       : ': nothing proved it safe' + (missedMove.lost ? ', and it was a mine.' : '.');
   const original = document.createElement('p');
+  const flaggedSafe = position.safe.filter((c) => position.flags.includes(c)).length;
+  // timeMs runs from the press of the move that left this board, through any
+  // flags placed meanwhile, to the press of the move outlined.
   original.textContent = 'In that game (' + new Date(position.endedAt).toLocaleDateString() + ') you '
     + (missedMove.kind === 'chord' ? 'chorded the number' : 'opened the square') + ' outlined in solid red'
-    + (missedMove.timeMs === null ? '' : ', ' + seconds(missedMove.timeMs) + ' after your previous press')
-    + what + ' The ' + position.family + ' proved the squares outlined in green safe.';
+    + (missedMove.timeMs === null ? '' : ', ' + seconds(missedMove.timeMs) + ' after the move that left the board as shown')
+    + what + (flaggedSafe === 0 ? ' The ' + position.family + ' proved the squares outlined in green safe.'
+      : ' The ' + position.family + ' proved the unflagged squares outlined in green safe; the numbers also prove the '
+        + (flaggedSafe === 1 ? 'square under your flag' : flaggedSafe + ' squares under your flags') + ' safe.');
   byId('problems-result-ladder').replaceChildren(original);
   byId('problems-answer-key').hidden = false;
   byId('problems-stop').hidden = false;

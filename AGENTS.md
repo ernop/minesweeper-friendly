@@ -33,7 +33,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
     `mind-map-worker.js`, `switch-cost-worker.js`, `pattern-worker.js` in
     parallel).
   - `problems.html` + `problems-page.js` (`style.css`, `problems.css`,
-    `board-icons.js`, `problems-core.js`, `problems-storage.js`,
+    `board-icons.js`, `guardian-angel.js`, `problems-core.js`, `problems-storage.js`,
     `problems-bank.json`; separate `minesweeper-problems` IndexedDB, does not
     load `storage.js`; reads the game database through `pattern-worker.js`).
   - `self-check.html` + `self-check-page.js` (`style.css`, `storage.js`,

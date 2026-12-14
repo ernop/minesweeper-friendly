@@ -5,13 +5,15 @@
 // them at their own size with no focus box, judges the first click that opens
 // anything (a proven square found, an unproven one guessed), saves each
 // attempt with its position, marks the answer and the game's move, sums the
-// drill, and shows the home figures.
+// drill, and shows the home figures; a position moved onto an Expert board
+// plays at that size; a backup import updates the home figures.
 //
 // Usage: node tests/missed-pattern-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.argv[2]);
-const { foundGame, missedGame } = require('./pattern-finds-fixture.js');
+const { foundGame, missedGame, widePosition } = require('./pattern-finds-fixture.js');
 
 const ORIGIN = 'http://127.0.0.1:8099/';
 const screenshots = process.argv[4];
@@ -19,7 +21,7 @@ const screenshots = process.argv[4];
 (async () => {
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
   try {
-    const context = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+    const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, acceptDownloads: true });
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -78,9 +80,9 @@ const screenshots = process.argv[4];
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     }));
-    const showPosition = async () => {
+    const showPosition = async (squares = 81) => {
       assert.equal(await page.evaluate(() => live.phase), 'waiting');
-      assert.equal(await page.locator('#board .cell').count(), 81, 'the board is the game\'s own size');
+      assert.equal(await page.locator('#board .cell').count(), squares, 'the board is the game\'s own size');
       assert.equal(await page.locator('#board .cell.revealed').count(), 0, 'covered until the cursor rests');
       assert.equal(await page.locator('#problems-focus-box').isVisible(), false, 'nothing marks where the pattern is');
       await moveTo(await page.evaluate(() => live.problem.start));
@@ -114,7 +116,7 @@ const screenshots = process.argv[4];
     assert.equal(await page.locator('#board .problems-original-miss').count(), 1, 'the game\'s move is outlined');
     assert.equal(await page.locator('#problems-key-missed-wrap').isVisible(), true);
     assert.match(await page.textContent('#problems-result-ladder'),
-      /^In that game \(.+\) you opened the square outlined in solid red, (0\.80|0\.95) s after your previous press: nothing proved it safe, and it was a mine\. The 1-1 proved the squares outlined in green safe\.$/);
+      /^In that game \(.+\) you opened the square outlined in solid red, (0\.80|0\.95) s after the move that left the board as shown: nothing proved it safe, and it was a mine\. The 1-1 proved the squares outlined in green safe\.$/);
     await shot('found');
 
     // Position 2: opening a square nothing proves is a guess.
@@ -138,14 +140,57 @@ const screenshots = process.argv[4];
     await page.waitForSelector('#problems-missed:not([hidden])');
     assert.match(await page.textContent('#missed-stats'), /^2 positions tried, 1 found \(50%\); median time to find \d+\.\d\d s, from 1 find\.$/);
 
+    // An Expert board: the first position moved into the corner of a 30x16
+    // board (tests/pattern-finds-fixture.js), in place of the loaded ones.
+    const wide = widePosition(await page.evaluate(() => missed.positions[0]));
+    await page.evaluate((position) => {
+      missed.positions = [position];
+      renderMissedHome();
+    }, wide);
+    await page.click('#missed-start');
+    await page.waitForSelector('#problems-play:not([hidden])');
+    assert.equal(await page.textContent('#problems-play-count'), 'Missed pattern 1 of 1');
+    await showPosition(480);
+    await click(wide.safe[1]);
+    await page.waitForSelector('#problems-result:not([hidden])');
+    assert.equal(await page.textContent('#problems-play-instruction'), 'Solved');
+    saved = await savedDrills();
+    assert.deepEqual([saved.length, saved[2].position.width, saved[2].outcome], [3, 30, 'solved']);
+    await shot('expert');
+    await page.click('#problems-next');
+    await page.waitForSelector('#problems-summary:not([hidden])');
+    await page.click('#problems-summary-done');
+    assert.match(await page.textContent('#missed-stats'), /^3 positions tried, 2 found \(67%\); median time to find \d+\.\d\d s, from 2 finds\.$/);
+
+    // Backup: export, empty the drill store, import; the home figures follow
+    // without a reload.
+    const downloaded = page.waitForEvent('download');
+    await page.click('#problems-export');
+    const file = await (await downloaded).path();
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).drillAttempts.length, 3);
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
+      tx.objectStore(DRILL_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onerror = () => reject(tx.error);
+    }));
+    await page.reload();
+    await page.waitForSelector('#missed-start:not([hidden])');
+    assert.equal(await page.textContent('#missed-stats'), 'Not tried yet.');
+    await page.setInputFiles('#problems-import', file);
+    await page.waitForSelector('#problems-backup-status:not([hidden])');
+    assert.match(await page.textContent('#problems-backup-status'), /and 3 drill attempts; 0 were already here\.$/);
+    assert.match(await page.textContent('#missed-stats'), /^3 positions tried, 2 found/);
+
     // The attempts survive a reload; a link to the card (as the Training page's) scrolls to it.
     await page.goto(ORIGIN + 'problems.html#problems-missed');
     await page.waitForSelector('#missed-start:not([hidden])');
     assert.ok(await page.evaluate(() => document.getElementById('problems-missed').getBoundingClientRect().top < innerHeight),
       'the linked card is in view');
-    assert.match(await page.textContent('#missed-stats'), /^2 positions tried, 1 found/);
+    assert.match(await page.textContent('#missed-stats'), /^3 positions tried, 2 found/);
     assert.deepEqual(errors, []);
-    console.log('missed-pattern drill: no games, positions from own games, own board size, found, guessed, saved, summary, home figures');
+    console.log('missed-pattern drill: no games, positions from own games, own board size, found, guessed, saved, summary, '
+      + 'home figures, Expert board, backup import');
   } finally {
     await browser.close();
   }

@@ -131,6 +131,21 @@ const foundRows = PatternFinds.rows(foundGame(1), board, deps);
 const foundPositions = PatternFinds.missedPositions(foundRows.rows, PatternFinds.episodes(foundRows.rows, board, 1, true), mineLayout, board, 1);
 assert.deepStrictEqual(foundPositions.map((x) => [x.id, x.start, x.safe, x.missed.square]), [['1-2', 57, [38, 49, 58, 67], 66]],
   'only the miss after the find: with 57 open, its number lets the 1-1 prove four squares');
+// A wrong flag on a square the 1-1 proves safe makes the 1 beside it look
+// satisfied: a chord is on offer, so no stuck position and no drill position.
+const { wrongFlagGame } = require(path.join(__dirname, 'pattern-finds-fixture.js'));
+const flaggedRows = PatternFinds.rows(wrongFlagGame(3), board, deps);
+assert.strictEqual(flaggedRows.status, 'replayed');
+assert(flaggedRows.rows[0].cands.some((c) => c[1] === NextMove.KIND.chord));
+assert.deepStrictEqual(PatternFinds.episodes(flaggedRows.rows, board, 3, true), []);
+// Where a wrong flag covers a proven-safe square and the position still
+// counts (a higher number beside it), the square stays in the answer key:
+// removing the flag and opening it is a find. The missed game's start row,
+// with a flag on 57 and 57 left out of the candidates as the replay does.
+const flaggedRow = { ...missedRows.rows[0], cands: missedRows.rows[0].cands.filter((c) => c[0] !== 57),
+  view: { ...missedRows.rows[0].view, flagged: missedRows.rows[0].view.flagged.map((f, i) => (i === 57 ? 1 : f)) } };
+const [flaggedPosition] = PatternFinds.missedPositions([flaggedRow], missedEpisodes, mineLayout, board, 2);
+assert.deepStrictEqual([flaggedPosition.flags, flaggedPosition.safe], [[57], [38, 57]]);
 // Only a 1-1 or a 1-2 alone, and only misses.
 const twoFamilies = [{ startRow: 0, endRow: 0, families: ['1-1', '1-2'], result: 'guessed', family: null, timeMs: 1, lost: false }];
 assert.deepStrictEqual(PatternFinds.missedPositions(missedRows.rows, twoFamilies, mineLayout, board, 2), []);

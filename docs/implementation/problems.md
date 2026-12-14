@@ -56,10 +56,20 @@ Spec: [docs/product/problems.md](../product/problems.md).
     with a position as `pattern-worker.js` builds it, or null: Standard size,
     id `endedAt-k`, the board's mine count, sorted square lists, safe squares
     covered and mine-free, proven mines mined, the game's move),
-    `missedPatternBoard`, `judgeMissedPatternAction` (`solved`, `mine`,
-    `guessed`, or null for a click that opens nothing),
-    `replayMissedPatternAttempt` (null unless the outcome is the first
-    decision and made by the last click), `validMissedPatternAttempt`,
+    `missedPatternBoard`, `missedPatternProven` (the covered squares
+    `GuardianAngel.proveLevels` proves from the position alone, flags
+    ignored; `safe` must equal its mine-free ones exactly, and every
+    `patternMines` square must be among them, unflagged; about 0.25 ms per
+    real position, 23 ms for all 95 on the 2026-12-12 history, so
+    `problems.html` loads `guardian-angel.js` before `problems-core.js`),
+    `judgeMissedPatternAction` (`solved`, `mine`, `guessed`, or null for a
+    click that opens nothing), `replayMissedPatternAttempt` (null unless the
+    outcome is the first decision and made by the last click),
+    `validMissedPatternAttempt` (also times: every press at or after time
+    zero and after the click before it ended, no release before its press,
+    a decided attempt ending at its deciding click, a timeout ending at
+    exactly `startT + MISSED_PATTERN_TIMEOUT_MS`, any other outcome before
+    it),
     `pickMissedPatternSet`, `missedPatternProfile`;
   - pointing test: `POINTING_PROTOCOL`, `POINTING_START`, `POINTING_MOVES`,
     `pointingTargets(width, height)`, `movementSplitAt(samples, startT,
@@ -128,11 +138,16 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `beginMissedDrill`, `showProblem` (`missedPatternBoard`, a board of the
     position's size via `buildBoard(width, height)`, ring at
     `MISSED_RING_AT`, no focus box), `startDrillPosition` (time zero,
-    `MISSED_PATTERN_TIMEOUT_MS`), `actOnMissedPattern` (judges with
+    `MISSED_PATTERN_TIMEOUT_MS`), `onBoardMouseDown` (in this mode drops a
+    press stamped before `live.startT`), `actOnMissedPattern` (a click at
+    or after the deadline ends the attempt instead; judges with
     `judgeMissedPatternAction` before applying; opens and chords keep
     `pressT`, the left press, from `live.leftDownT`),
-    `finishMissedPatternAttempt` (into `drillAttempts`),
-    `renderMissedPatternResult`, `renderMissedHome`; `renderSummary` has a
+    `finishMissedPatternAttempt` (into `drillAttempts`; any end at or after
+    the deadline is a timeout at the deadline, and `Esc` still ends the
+    set),
+    `renderMissedPatternResult`, `renderMissedHome` (also after a backup
+    import); `renderSummary` has a
     `missed-pattern` table. After the first home render the page scrolls to
     the card named by `location.hash` (Training-page links);
   - `boardShape` (set by `buildBoard`) sizes `measureGrid` and `squareAt`;
@@ -188,8 +203,13 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
 - `node tests/problems-core-test.js` also builds a missed-pattern position
   from `tests/pattern-finds-fixture.js` through `pattern-finds.js` and checks
   the deciding-click judge, attempt replay and validation (outcome equals the
-  first decision, made by the last click; opens need `pressT`), dispatch
-  with last-flag attempts, set picking, and the home profile.
+  first decision, made by the last click; opens need `pressT`; every timing
+  rule), a chord find after flags (on a later position of the same game,
+  since every chord in the first opens an unproven square too), a chord
+  guess, a wrong flag taken off a proven-safe square, an Expert-size copy
+  of the position (`widePosition`), forged answer keys and proven mines
+  rejected, dispatch with last-flag attempts, set picking, and the home
+  profile.
 - `node tests/problems-game-db-test.js`: the page's game-database names equal
   `storage.js`'s.
 - `node tests/missed-pattern-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
@@ -197,8 +217,10 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   two fixture Beginner games seeded through `storage.js`: two positions, the
   game's board size, no focus box, a flag deciding nothing, a find, a guess,
   saved records with positions and press times, the answer key and game
-  text, the summary, the home figures, and a `#problems-missed` link
-  scrolling to the card.
+  text, the summary, the home figures, the Expert-size copy played at
+  480 squares, a backup export, clear, and import updating the home
+  figures without a reload, and a `#problems-missed` link scrolling to the
+  card.
 - `node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
   on `http://127.0.0.1:8099/`: the ring, the preview and its cancel, the timed
   opening, solving, a mine, the 1.5 click, an interruption, Esc, saved records,

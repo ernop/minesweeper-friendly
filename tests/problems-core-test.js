@@ -13,7 +13,9 @@ const assert = require('node:assert/strict');
 
 const repo = path.join(__dirname, '..');
 vm.runInThisContext(fs.readFileSync(path.join(repo, 'problems-core.js'), 'utf8'));
+// problems.html loads guardian-angel.js before problems-core.js.
 const GuardianAngel = require(path.join(repo, 'guardian-angel.js'));
+globalThis.GuardianAngel = GuardianAngel;
 
 let checks = 0;
 function check(name, fn) {
@@ -342,9 +344,15 @@ function fixturePosition() {
   return PatternFinds.missedPositions(replayed.rows, episodes, Array.from({ length: 81 }, (_, i) => MINES.has(i)), board, 5)[0];
 }
 
-function missedAttempt(position, outcome, actions) {
+// endT as the page records it: at the deciding click, at the deadline for a
+// timeout, else 2.5 s after the board appeared.
+function missedAttempt(position, outcome, actions, endT) {
+  const startT = 1000.25;
+  const last = actions[actions.length - 1];
   return { startedAt: 1790000000000, protocol: MISSED_PATTERN_PROTOCOL, position, setStartedAt: 1789999990000, cellPx: 24,
-    timeOriginMs: 1789999000000, startT: 1000, endT: 2500, outcome, actions, samples: { t: [0], x: [1.5], y: [8.5] } };
+    timeOriginMs: 1789999000000, startT, outcome, actions, samples: { t: [-40, 0], x: [1.5, 1.5], y: [8.5, 8.5] },
+    endT: endT !== undefined ? endT : MISSED_PATTERN_DECIDED.includes(outcome) && last !== undefined ? startT + last.t
+      : outcome === 'timeout' ? startT + MISSED_PATTERN_TIMEOUT_MS : startT + 2500 };
 }
 
 check('missed-pattern drill: positions, the deciding click, attempts, set, profile', () => {
@@ -375,10 +383,82 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
   assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 900, kind: 'reveal', cell: 57 }])), false, 'an open needs its press time');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 70, kind: 'flag', cell: 66 }])), true);
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', found.actions)), false, 'a decided position cannot time out');
+
+  // Times: in order, inside the attempt, a decided one ending at its click,
+  // a timeout at the deadline exactly.
+  const reveal57 = { t: 900, pressT: 840, kind: 'reveal', cell: 57 };
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ ...reveal57, pressT: -10 }])), false, 'no press before the board');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ ...reveal57, pressT: 950 }])), false, 'a press before its release');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 860, kind: 'flag', cell: 66 }, reveal57])), false,
+    'an open pressed before the click before it ended');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'guessed', [{ t: 950, kind: 'flag', cell: 66 },
+    { t: 900, pressT: 960, kind: 'reveal', cell: unproven }])), false, 'clicks in order');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [reveal57], 1000.25 + 1000)), false, 'a find ends at its click');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 500)), false,
+    'no click after the end');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 700)), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [], 1000.25 + MISSED_PATTERN_TIMEOUT_MS)), false,
+    'open at the deadline is a timeout');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [], 1000.25 + 1500)), false, 'no early timeout');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 19999, kind: 'flag', cell: 66 }])), true);
+
+  // A chord after the player's own flags finds the pattern when everything it
+  // opens is proven safe, and guesses otherwise. Every chord here also opens
+  // an unproven square, so the found chord plays on a later position of the
+  // same game, reached by opening proven squares, where it does not.
+  const chordable = (where, whereBoard, wanted) => where.opened.find((n) => whereBoard.adjacent[n] > 0
+    && whereBoard.neighbors[n].some((c) => !whereBoard.revealed[c] && !whereBoard.mine[c])
+    && whereBoard.neighbors[n].every((c) => whereBoard.revealed[c] || whereBoard.mine[c] || where.safe.includes(c) === wanted));
+  const flagsThenChord = (whereBoard, n, from) => {
+    const mines = whereBoard.neighbors[n].filter((c) => whereBoard.mine[c]);
+    const actions = mines.map((c, i) => ({ t: from + 100 * i, kind: 'flag', cell: c }));
+    const t = from + 100 * mines.length + 200;
+    return [...actions, { t, pressT: t - 60, kind: 'chord', cell: n }];
+  };
+  assert.equal(chordable(position, board, true), undefined);
+  const later = { ...position, opened: [38, 45, 46, 47, 49, 50, 51, 54, 55, 56, 57, 58, 59, 60, 63, 64, 65, 67, 68, 69, 72, 73, 74],
+    safe: [36, 39, 41, 42, 43, 48, 75, 76, 77] };
+  assert.equal(missedPatternPositionProblem(later), null);
+  const laterBoard = missedPatternBoard(later);
+  const safeChord = chordable(later, laterBoard, true);
+  assert.ok(safeChord !== undefined, 'a number whose chord opens only proven squares');
+  const chordFind = missedAttempt(later, 'solved', flagsThenChord(laterBoard, safeChord, 100));
+  assert.equal(validDrillAttempt(chordFind), true);
+  assert.equal(replayMissedPatternAttempt(chordFind).outcome, 'solved');
+  const guessChord = chordable(position, board, false);
+  assert.ok(guessChord !== undefined, 'a number whose chord opens only unproven squares');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'guessed', flagsThenChord(board, guessChord, 100))), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', flagsThenChord(board, guessChord, 100))), false);
+
+  // A wrong flag on a proven-safe square: opening it is a find once the flag
+  // is off; the flagged square opens nothing.
+  const wrongFlag = { ...position, flags: [57] };
+  assert.equal(missedPatternPositionProblem(wrongFlag), null);
+  assert.equal(judgeMissedPatternAction(missedPatternBoard(wrongFlag), wrongFlag, 'reveal', 57), null);
+  const corrected = missedAttempt(wrongFlag, 'solved', [{ t: 300, kind: 'unflag', cell: 57 }, { t: 700, pressT: 640, kind: 'reveal', cell: 57 }]);
+  assert.equal(validDrillAttempt(corrected), true);
+  assert.deepEqual(replayMissedPatternAttempt(corrected), { outcome: 'solved', family: '1-1', decideMs: 640, clicks: 2 });
+
+  // An Expert board: the same corner, the square numbering of 30 columns.
+  const { widePosition } = require(path.join(__dirname, 'pattern-finds-fixture.js'));
+  const wide = widePosition(position);
+  assert.equal(missedPatternPositionProblem(wide), null, 'its numbers prove the same squares, moved');
+  const wideBoard = missedPatternBoard(wide);
+  assert.equal(wideBoard.mine.length, 480);
+  assert.equal(judgeMissedPatternAction(wideBoard, wide, 'reveal', wide.safe[0]), 'solved');
+  assert.equal(judgeMissedPatternAction(wideBoard, wide, 'reveal', wide.missed.square), 'mine');
+  assert.equal(validDrillAttempt(missedAttempt(wide, 'solved', [{ t: 900, pressT: 840, kind: 'reveal', cell: wide.safe[1] }])), true);
   assert.equal(validDrillAttempt({ ...found, position: { ...position, family: '1-2-1 edge' } }), false);
   assert.equal(validDrillAttempt(drillAttempt(bank.lastFlag[0], true)), true, 'last-flag attempts still pass');
 
-  assert.match(missedPatternPositionProblem({ ...position, safe: [38, 66] }), /invalid safe square/);
+  // The answer key is proved again from the position alone.
+  assert.match(missedPatternPositionProblem({ ...position, safe: [38, 66] }), /not exactly the ones its numbers prove/);
+  assert.match(missedPatternPositionProblem({ ...position, safe: [38] }), /not exactly the ones its numbers prove/);
+  assert.match(missedPatternPositionProblem({ ...position, safe: [38, unproven].sort((a, b) => a - b) }),
+    /not exactly the ones its numbers prove/);
+  assert.equal(validDrillAttempt(missedAttempt({ ...position, safe: [38, unproven].sort((a, b) => a - b) }, 'solved',
+    [{ t: 500, pressT: 450, kind: 'reveal', cell: unproven }])), false, 'a forged answer key cannot make a guess a find');
+  assert.match(missedPatternPositionProblem({ ...position, patternMines: [66] }), /mine its numbers do not prove/);
   assert.match(missedPatternPositionProblem({ ...position, mines: position.mines.slice(1) }), /mines/);
   assert.match(missedPatternPositionProblem({ ...position, width: 10 }), /not Standard/);
   assert.match(missedPatternPositionProblem({ ...position, id: '5-2' }), /its game and move/);

@@ -17,7 +17,7 @@
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
 importScripts('guardian-angel.js?v=20261210-coop-observe', 'rng.js', 'solver.js?v=20261123-guardian-angel',
   'training-core.js?v=20261125-mindmap-1', 'mind-map.js?v=20261127-mentation-nav',
-  'next-move.js?v=20261213-next-move-overlap', 'pattern-finds.js?v=20261214-missed-pattern');
+  'next-move.js?v=20261213-next-move-overlap', 'pattern-finds.js?v=20261214-pattern-proof');
 
 const patternDeps = {
   randomPlacement: Solver.randomPlacement,
@@ -34,7 +34,7 @@ const PATTERN_TRACE_BATCH = 5;
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-missed-pattern';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-pattern-proof';
 
 function requestResult(request) {
   return new Promise((resolve, reject) => {

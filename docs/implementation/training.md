@@ -166,8 +166,10 @@ The same worker serves the problems page's missed-pattern drill (job
 whose trace exists (`getAllKeys` on the trace store, read with the records),
 takes the latest `PatternFinds.LATEST_GAMES`, and the children return
 `PatternFinds.missedPositions` per game (the episode's `startRow` row's
-`view` and candidates, its `endRow` move, and the mine layout from
-`trainingMineLayout`). On the full 2026-12-12 history in headless Firefox:
+`view`, candidates, and `proven` (every covered square with a proven fact,
+flags ignored, kept on rows with no counting reveal; its mine-free squares
+are the answer key, so a square under a wrong flag stays in it), its
+`endRow` move, and the mine layout from `trainingMineLayout`). On the full 2026-12-12 history in headless Firefox:
 95 positions (88 with a 1-1, 7 with a 1-2) from the latest 1,000 traced
 games in 3.0 s, every one valid.
 

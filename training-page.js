@@ -192,7 +192,7 @@ function userdataReady() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261214-missed-pattern');
+  const patternWorker = new Worker('pattern-worker.js?v=20261214-pattern-proof');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

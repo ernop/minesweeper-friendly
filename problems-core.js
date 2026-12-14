@@ -505,7 +505,20 @@ const MISSED_PATTERN_OUTCOMES = Object.freeze([...MISSED_PATTERN_DECIDED, 'timeo
 // Standard boards: width, height, mines.
 const MISSED_PATTERN_BOARDS = Object.freeze([[9, 9, 10], [16, 16, 40], [30, 16, 99]]);
 
-// What is wrong with a position as pattern-worker.js builds it, or null.
+// The covered squares a position's numbers prove, flags ignored, by
+// guardian-angel.js from the position alone: a proven square is safe exactly
+// when it holds no mine.
+function missedPatternProven(position) {
+  const board = missedPatternBoard(position);
+  const view = { width: position.width, height: position.height, mines: position.mines.length,
+    revealed: board.revealed, adjacent: board.adjacent };
+  const { facts } = GuardianAngel.proveLevels(view, GuardianAngel.rawClues(view), undefined, new Map());
+  return [...facts.keys()].filter((c) => !board.revealed[c]);
+}
+
+// What is wrong with a position as pattern-worker.js builds it, or null. Its
+// answer key is proved again here, so a stored or imported position cannot
+// carry squares its numbers do not prove.
 function missedPatternPositionProblem(position) {
   if (position === null || typeof position !== 'object') return 'is not an object';
   const { width, height } = position;
@@ -522,9 +535,15 @@ function missedPatternPositionProblem(position) {
   }
   const mine = new Set(position.mines);
   const opened = new Set(position.opened);
+  const flags = new Set(position.flags);
   if (position.opened.some((c) => mine.has(c)) || position.flags.some((c) => opened.has(c))) return 'has an opened mine or a flag on an open square';
-  if (position.safe.length === 0 || position.safe.some((c) => mine.has(c) || opened.has(c))) return 'has an invalid safe square';
-  if (position.patternMines.some((c) => !mine.has(c) || opened.has(c))) return 'has an invalid proven mine';
+  const proven = missedPatternProven(position);
+  const provenSafe = proven.filter((c) => !mine.has(c)).sort((a, b) => a - b);
+  if (position.safe.length === 0 || position.safe.join() !== provenSafe.join()) {
+    return 'has safe squares that are not exactly the ones its numbers prove';
+  }
+  const provenSet = new Set(proven);
+  if (position.patternMines.some((c) => !mine.has(c) || !provenSet.has(c) || flags.has(c))) return 'has a mine its numbers do not prove';
   if (!Number.isInteger(position.start) || position.start < 0 || position.start >= count) return 'has no start square';
   const missed = position.missed;
   if (missed === null || typeof missed !== 'object' || !Number.isInteger(missed.square) || missed.square < 0 || missed.square >= count
@@ -570,7 +589,8 @@ function judgeMissedPatternAction(board, position, kind, cell) {
 
 // Replays an attempt's clicks: its outcome must be the first decision, made by
 // its last click. decideMs: that click's press (ms after the board appeared).
-// Null when the attempt is not one the drill could have recorded.
+// Null when the clicks are not ones the drill could have recorded (their
+// times are validMissedPatternAttempt's).
 function replayMissedPatternAttempt(attempt) {
   const board = missedPatternBoard(attempt.position);
   let decided = null;
@@ -589,6 +609,12 @@ function replayMissedPatternAttempt(attempt) {
   return { outcome: attempt.outcome, family: attempt.position.family, decideMs, clicks: attempt.actions.length };
 }
 
+// Times: startT and endT on the page's clock; an action's t, its pressT, and
+// the cursor samples in ms after the board appeared (samples start before it,
+// at the rest on the ring). The page takes no press made before the board
+// appeared, and a drill still open at MISSED_PATTERN_TIMEOUT_MS ends then as a
+// timeout, so every action falls inside the attempt, in order, and a decided
+// attempt ends at its deciding click.
 function validMissedPatternAttempt(attempt) {
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   if (!finite(attempt.startedAt) || attempt.protocol !== MISSED_PATTERN_PROTOCOL) return false;
@@ -596,11 +622,24 @@ function validMissedPatternAttempt(attempt) {
   if (!finite(attempt.setStartedAt) || !PROBLEM_CELL_SIZES.includes(attempt.cellPx)) return false;
   if (!finite(attempt.timeOriginMs) || !finite(attempt.startT) || !finite(attempt.endT) || attempt.endT < attempt.startT) return false;
   if (!MISSED_PATTERN_OUTCOMES.includes(attempt.outcome) || !Array.isArray(attempt.actions)) return false;
-  // pressT: the left press of an open or a chord (a flag's t is its press).
-  if (!attempt.actions.every((a) => finite(a.t) && PROBLEM_ACTION_KINDS.includes(a.kind) && Number.isInteger(a.cell)
-    && a.cell >= 0 && a.cell < attempt.position.width * attempt.position.height
-    && (a.gesture === undefined || a.gesture === true)
-    && ((a.kind === 'reveal' || a.kind === 'chord') ? finite(a.pressT) && a.pressT <= a.t : a.pressT === undefined))) return false;
+  // pressT: the left press of an open or a chord (a flag's t is its press);
+  // a press comes after the click before it ends.
+  let previousT = 0;
+  for (const a of attempt.actions) {
+    if (!(finite(a.t) && PROBLEM_ACTION_KINDS.includes(a.kind) && Number.isInteger(a.cell)
+      && a.cell >= 0 && a.cell < attempt.position.width * attempt.position.height
+      && (a.gesture === undefined || a.gesture === true))) return false;
+    const pressT = (a.kind === 'reveal' || a.kind === 'chord') ? a.pressT : a.t;
+    if ((a.kind === 'reveal' || a.kind === 'chord') ? !finite(a.pressT) : a.pressT !== undefined) return false;
+    if (!(previousT <= pressT && pressT <= a.t)) return false;
+    previousT = a.t;
+  }
+  const deadline = attempt.startT + MISSED_PATTERN_TIMEOUT_MS;
+  if (attempt.outcome === 'timeout' ? attempt.endT !== deadline : attempt.endT >= deadline) return false;
+  const elapsed = attempt.endT - attempt.startT;
+  const last = attempt.actions[attempt.actions.length - 1];
+  if (MISSED_PATTERN_DECIDED.includes(attempt.outcome)
+    ? last === undefined || last.t !== elapsed : last !== undefined && last.t > elapsed) return false;
   const s = attempt.samples;
   if (s === null || typeof s !== 'object' || !Array.isArray(s.t) || !Array.isArray(s.x) || !Array.isArray(s.y)) return false;
   if (s.t.length !== s.x.length || s.t.length !== s.y.length) return false;
