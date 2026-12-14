@@ -79,6 +79,17 @@ def test_stratified_contrast() -> None:
     assert math.isclose(r["contrast"], (2 * 2 + 1 * 5) / 3), r
     assert (r["events"], r["matchedEvents"], r["controls"]) == (4, 3, 3), r
 
+    # Events only in one stratum and controls only in another: the contrast
+    # is undefined on the data itself, so the call fails.
+    try:
+        me.stratified_contrast(np.array([1.0, 2, 3, 4]), np.array([1, 1, 0, 0], dtype=bool),
+                               np.array([0, 0, 1, 1], dtype=bool), np.array([0, 0, 1, 1]),
+                               np.full(4, DAY, dtype=object), np.random.default_rng(0), "no overlap")
+    except ValueError as e:
+        assert "no overlap" in str(e) and "1 of 1 samples" in str(e), e
+    else:
+        raise AssertionError("expected ValueError when no stratum holds both")
+
 
 def test_day_bootstrap() -> None:
     # Three days, each holding events and controls in two strata: every
