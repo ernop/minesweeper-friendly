@@ -1,0 +1,232 @@
+"""Tests for two_stage_confirm.py on hand-built inventories, rows, and synthetic fits.
+
+Usage: .venv/bin/python test_two_stage_confirm.py
+"""
+from __future__ import annotations
+
+import pathlib
+import tempfile
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+import numpy as np
+
+import evaluate as ev
+import jump_landing as jl
+import optional_jumps as oj
+import test_two_stage_jumps as tt
+import two_stage_confirm as c
+import two_stage_jumps as ts
+
+BEG, INT, EXP = "9x9/10@standard", "16x16/40@standard", "30x16/99@standard"
+
+
+def utc_ms(*args: int) -> int:
+    return int(datetime(*args, tzinfo=timezone.utc).timestamp() * 1000)
+
+
+def raises(fn, *args, match: str = "") -> None:
+    try:
+        fn(*args)
+    except (ValueError, FileExistsError) as error:
+        assert match in str(error), str(error)
+        return
+    raise AssertionError(f"{fn.__name__} did not raise")
+
+
+def test_constants_and_days() -> None:
+    assert c.CUTOFF_MS == utc_ms(2026, 12, 16, 8)
+    assert c.KEYS == (BEG, INT, EXP)
+    assert c.INTERVAL_LEVEL == 0.975
+    # The finish day turns at 04:00 PST, whatever offset a game recorded.
+    assert c.finish_day(utc_ms(2026, 12, 16, 11, 59)) == "2026-12-15"
+    assert c.finish_day(utc_ms(2026, 12, 16, 12, 0)) == "2026-12-16"
+    assert c.end_time("2026-12-16") == utc_ms(2026, 12, 17, 12)
+
+
+def test_endpoint() -> None:
+    days = ["2026-12-16"] * 150 + ["2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21"] + ["2026-12-22"] * 45
+    assert c.endpoint(days, 200, 7) == "2026-12-22"
+    assert c.endpoint(days + ["2026-12-23"] * 50, 200, 7) == "2026-12-22"
+    raises(c.endpoint, days[:-1], 200, 7, match="the frozen spec needs 200 over 7")
+    raises(c.endpoint, ["2026-12-16"] * 500, 200, 7, match="over 1 finish days")
+
+
+def test_candidates_from_inventory() -> None:
+    extract = {"traces": [[BEG, c.CUTOFF_MS - 1, "win"], [INT, c.CUTOFF_MS, "loss"], [EXP, c.CUTOFF_MS + 5, "win"],
+                          ["9x9/10@lucky", c.CUTOFF_MS + 9, "win"], [BEG, c.CUTOFF_MS + 2, "win"]]}
+    traced = c.traced_standard(extract)
+    assert traced == {(BEG, c.CUTOFF_MS - 1), (INT, c.CUTOFF_MS), (EXP, c.CUTOFF_MS + 5), (BEG, c.CUTOFF_MS + 2)}
+    assert c.candidates(traced) == [(INT, c.CUTOFF_MS), (BEG, c.CUTOFF_MS + 2), (EXP, c.CUTOFF_MS + 5)]
+
+
+def test_check_closed() -> None:
+    good = {"oneReadTransaction": True, "extractedAtMs": 1001, "skippedPending": {"records": 0, "traces": 0}}
+    c.check_closed(good, 1000)
+    raises(c.check_closed, good | {"oneReadTransaction": False}, 1000, match="one transaction")
+    raises(c.check_closed, good | {"extractedAtMs": 1000}, 1000, match="not after the endpoint's end")
+    raises(c.check_closed, good | {"skippedPending": {"records": 1, "traces": 0}}, 1000, match="as pending")
+
+
+def test_steps_games_and_rows() -> None:
+    traced = {(BEG, 10), (BEG, 20), (EXP, 30), (EXP, 40)}
+    listed = [{"key": BEG, "endedAt": 10, "status": "replayed", "rows": 2},
+              {"key": BEG, "endedAt": 20, "status": "replayed", "rows": 0},
+              {"key": EXP, "endedAt": 30, "status": "layout-mismatch", "rows": 0},
+              {"key": EXP, "endedAt": 40, "status": "replayed", "rows": 3}]
+    steps_games = {"stepsSha256": "abc", "games": listed}
+    games = c.check_steps_games(steps_games, traced)
+    assert set(games) == traced
+    raises(c.check_steps_games, steps_games, traced | {(INT, 50)}, match="lacks 1")
+    raises(c.check_steps_games, steps_games, traced - {(BEG, 10)}, match="1 games the extract does not trace")
+    raises(c.check_steps_games, {"stepsSha256": "abc", "games": listed + listed[:1]}, traced, match="twice")
+
+    rows = {BEG: SimpleNamespace(game=np.array([10, 10]), steps_sha256="abc"),
+            EXP: SimpleNamespace(game=np.array([40, 40, 40]), steps_sha256="abc")}
+    c.check_rows(rows, steps_games, games)
+    raises(c.check_rows, rows | {BEG: SimpleNamespace(game=np.array([10, 10]), steps_sha256="other")},
+           steps_games, games, match="not the file steps-games.json was written with")
+    raises(c.check_rows, rows | {EXP: SimpleNamespace(game=np.array([40, 40]), steps_sha256="abc")},
+           steps_games, games, match="row counts")
+    raises(c.check_rows, rows | {EXP: SimpleNamespace(game=np.array([30, 40, 40, 40]), steps_sha256="abc")},
+           steps_games, games, match="1 games")
+
+
+def test_masks() -> None:
+    # Beginner games end at 100, 200, 300 (started 50 earlier); Expert at 250, 400.
+    beg = SimpleNamespace(key=BEG, game=np.array([100, 100, 200, 300, 300]), start=np.array([50, 50, 150, 250, 250]))
+    exp = SimpleNamespace(key=EXP, game=np.array([250, 400, 400]), start=np.array([180, 350, 350]))
+    split = c.masks({BEG: beg, EXP: exp}, {(BEG, 300), (EXP, 400)})
+    # The earliest confirming start is 250: games that ended before it train, the confirming games score.
+    assert split[BEG][0].tolist() == [True, True, True, False, False]
+    assert split[BEG][1].tolist() == [False, False, False, True, True]
+    assert split[EXP][0].tolist() == [False, False, False]  # ended at 250, not before the earliest start
+    assert split[EXP][1].tolist() == [False, True, True]
+    raises(c.masks, {BEG: beg, EXP: exp}, {(BEG, 300), (EXP, 999)}, match="1 confirming games have no rows")
+
+
+def test_contrasts() -> None:
+    def part(games, base, full, hybrid):
+        return {"games": np.array(games),
+                **{n: {"nll": np.array(v, dtype=float), "top1": np.array([x < 1 for x in v])}
+                   for n, v in ((c.BASE, base), (c.FULL, full), (c.HYBRID, hybrid))}}
+    parts = {BEG: part([1, 1, 2], [1.4, 1.2, 1.6], [1.2, 1.1, 1.3], [1.1, 1.0, 1.2]),
+             EXP: part([3, 4, 4, 5], [1.5, 0.9, 1.1, 1.3], [1.3, 0.8, 1.0, 1.2], [1.2, 0.7, 0.9, 1.1])}
+    out = c.contrasts(parts, np.random.default_rng(7), 400, 0.975)
+    assert out["games"] == 5 and out["moves"] == 7
+    assert np.isclose(out["nll"][c.HYBRID], np.mean([1.1, 1.0, 1.2, 1.2, 0.7, 0.9, 1.1]))
+    vs_full = out["contrasts"]["hybrid minus +gate + landing"]
+    assert np.isclose(vs_full["nllChange"], -0.1) and vs_full["level"] == 0.975
+    # Every move is 0.1 better, so every resample is too.
+    assert np.allclose(vs_full["interval"], [-0.1, -0.1]) and vs_full["confirmed"]
+    vs_base = out["contrasts"]["hybrid minus base"]
+    assert vs_base["interval"][0] <= vs_base["nllChange"] <= vs_base["interval"][1] and vs_base["confirmed"]
+    # A contrast whose interval reaches 0 is not confirmed; the 97.5% interval is wider than the 95% one.
+    mixed = {BEG: part([1, 2, 3, 4], [1, 1, 1, 1], [1, 1, 1, 1], [0.5, 1.4, 0.8, 1.2])}
+    wide = c.contrasts(mixed, np.random.default_rng(3), 2000, 0.975)["contrasts"]["hybrid minus +gate + landing"]
+    narrow = c.contrasts(mixed, np.random.default_rng(3), 2000, 0.95)["contrasts"]["hybrid minus +gate + landing"]
+    assert not wide["confirmed"] and wide["interval"][0] <= narrow["interval"][0] and narrow["interval"][1] <= wide["interval"][1]
+    raises(c.contrasts, {}, np.random.default_rng(1), 10, 0.975, match="no scorable confirming move")
+
+
+def test_score_size_matches_the_exploratory_hybrid() -> None:
+    """On the exploratory test's synthetic games and split, the confirmation's
+    three models give the per-move log-loss of two_stage_jumps.py's base,
+    +gate + landing, and hybridFullGate exactly."""
+    rows, base_x, row_of = synthetic_rows()
+    original = ev.logit_features
+    try:
+        ev.logit_features = lambda _rows: (base_x, ["chord", "fresh", "level", "noise"], ["g"] * 4, row_of)
+        part, _, _ = ts.evaluate_size(rows)
+    finally:
+        ev.logit_features = original
+    test = ev.split_games(rows)
+    prev_ctx, local_far_ctx, has_local, has_far, is_jump_ctx = oj.build_context_features(rows)
+    gate_x = oj.build_jump_gate_matrix(np.hstack([prev_ctx, local_far_ctx]), row_of, is_jump_ctx)
+    lf = jl.build_jump_landing_features(rows)
+    mine = c.score_size(rows, base_x, gate_x, (lf["payoff_x"], lf["frontier_x"], lf["trajectory_x"]), row_of,
+                        lf["is_jump_cand"], has_local, has_far, ~test, test)
+    assert np.array_equal(mine["games"], part["games"])
+    for name, theirs in ((c.BASE, "base"), (c.FULL, "+gate + landing"), (c.HYBRID, "hybridFullGate")):
+        assert np.allclose(mine[name]["nll"], part["choice"][theirs]["nll"], rtol=0, atol=1e-12), name
+        assert np.array_equal(mine[name]["top1"], part["choice"][theirs]["top1"]), name
+
+
+def synthetic_rows():
+    """The 15 synthetic games of test_two_stage_jumps's end-to-end test."""
+    rev, flg, chd = ev.KINDS.index("reveal"), ev.KINDS.index("flag"), ev.KINDS.index("chord")
+    cell = tt.cell9
+    rng = np.random.default_rng(20261227)
+    records = []
+    for g in range(1, 16):
+        end_t, start_t = g * 1000, g * 1000 - 400
+        records.append({"game": end_t, "start": start_t, "k": 1, "prev": cell(1, 1), "index": cell(2, 1), "target": 0,
+                        "prev_opened": 3, "prev_opened_zeros": 1,
+                        "cands": [(cell(2, 1), chd, 0, 0, 3), (cell(1, 2), rev, 4, 1, 0)]})
+        records.append({"game": end_t, "start": start_t, "k": 2, "prev": cell(2, 1), "trail0": cell(1, 1),
+                        "index": cell(7, 1), "target": 0, "prev_opened": 1, "prev_opened_zeros": 0, "prev_gap": 240.0,
+                        "cands": [(cell(7, 1), chd, 0, 0, 4), (cell(8, 8), rev, 6, 1, 0)]})
+        records.append({"game": end_t, "start": start_t, "k": 3, "prev": cell(7, 1), "trail0": cell(2, 1),
+                        "index": cell(6, 1), "target": 0, "prev_opened": 2, "prev_opened_zeros": 0, "prev_gap": 180.0,
+                        "cands": [(cell(6, 1), chd, 0, 0, 2), (cell(7, 2), rev, 3, 0, 0), (cell(1, 7), rev, 5, 1, 0),
+                                  (cell(0, 8), rev, 8, 1, 0)]})
+        records.append({"game": end_t, "start": start_t, "k": 4, "prev": cell(6, 1), "trail0": cell(7, 1),
+                        "index": cell(1, 7), "target": 1, "prev_opened": 0, "prev_opened_zeros": 0, "prev_gap": 700.0,
+                        "prev_kind": 1,
+                        "cands": [(cell(5, 1), flg, 5, 1, 0), (cell(1, 7), chd, 0, 0, 4), (cell(0, 8), rev, 7, 1, 0)]})
+        m5_target = 2 if g % 2 == 0 else 0
+        m5_cands = [(cell(2, 7), rev, 1, 0, 0), (cell(1, 6), flg, 4, 0, 0), (cell(6, 7), chd, 0, 0, 3),
+                    (cell(8, 2), rev, 6, 1, 0)]
+        records.append({"game": end_t, "start": start_t, "k": 5, "prev": cell(1, 7), "trail0": cell(6, 1),
+                        "index": m5_cands[m5_target][0], "target": m5_target, "prev_opened": 1, "prev_opened_zeros": 0,
+                        "prev_gap": 420.0, "cands": m5_cands})
+    rows = tt.make_rows(BEG, records)
+    row_of = np.repeat(np.arange(len(records)), np.diff(rows.offsets))
+    base_x = np.column_stack([(rows.c_kind == chd).astype(np.float32), (rows.c_age == 0).astype(np.float32),
+                              (rows.c_level > 0).astype(np.float32),
+                              rng.normal(scale=0.1, size=len(rows.c_index)).astype(np.float32)])
+    return rows, base_x, row_of
+
+
+def test_count_candidate_days() -> None:
+    import two_stage_count as tc
+    cut = c.CUTOFF_MS
+    later = utc_ms(2026, 12, 17, 12, 30)
+
+    def trace(mode, ended, outcome, **extra):
+        return {"mode": mode, "endedAt": ended, "outcome": outcome, **extra}
+    records = [(BEG, cut, {"outcome": "win"}), (INT, later, {"outcome": "loss"}),
+               (EXP, cut - 1, {"outcome": "win"}),  # before the cutoff
+               (EXP, cut + 7, {"outcome": "win"}),  # no trace
+               (EXP, cut + 9, {"outcome": "win", "evaluationPending": True}),
+               (INT, cut + 11, {"outcome": "win"})]  # its trace is pending
+    traces = {cut: trace(BEG, cut, "win"), later: trace(INT, later, "loss"), cut - 1: trace(EXP, cut - 1, "win"),
+              cut + 9: trace(EXP, cut + 9, "win"), cut + 11: trace(INT, cut + 11, "win", evaluationPending=True)}
+    assert tc.candidate_days(records, traces) == ["2026-12-15", "2026-12-17"]
+
+
+def test_check_frozen() -> None:
+    real = c.SPEC
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            spec = pathlib.Path(tmp) / "spec.md"
+            c.SPEC = spec
+            lines = [f"- `{rel}` `{oj.file_sha256(c.REPO / rel)}`" for rel in c.PINNED]
+            assert c.check_frozen("\n".join(lines) + "\n") == {rel: oj.file_sha256(c.REPO / rel) for rel in c.PINNED}
+            raises(c.check_frozen, "\n".join(lines[1:]) + "\n", match="pins")
+            stale = lines[:-1] + [f"- `{c.PINNED[-1]}` `{'0' * 64}`"]
+            raises(c.check_frozen, "\n".join(stale) + "\n", match="pinned code differs")
+    finally:
+        c.SPEC = real
+
+
+def main() -> None:
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print(f"ok  {name}")
+    print("test_two_stage_confirm: all passed")
+
+
+if __name__ == "__main__":
+    main()

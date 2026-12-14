@@ -140,6 +140,8 @@ move played).
 
 ## Follow-up
 
-Open in [BACKLOG.md](../BACKLOG.md): a confirming test, on games finished
-after this run, of the hybrid design (the single model's jump probability
-with stays and jumps fit apart), with the design fixed first.
+The confirming test of the hybrid design (the single model's jump
+probability with stays and jumps fit apart), on games finished after this
+run, is frozen in
+[live-two-stage-2026-12-14.md](live-two-stage-2026-12-14.md) and waits for
+its games ([BACKLOG.md](../BACKLOG.md)).

@@ -65,6 +65,11 @@ features per move. Results and findings:
    - `mind-map.js` exports only its page API, so the builder loads its
      source with `vm.runInThisContext` to reach the pure classifier and
      interval dissection without editing a shipped file.
+   - `data/steps-games.json`: the SHA-256 of the steps bytes just written
+     and, for every Standard trace read, its key, `endedAt`, replay status,
+     and row count, so a reader can tell a game that was not replayed from
+     one with no move after the first reveal (`two_stage_confirm.py`
+     refuses rows that do not match it).
    Then `build-features.js` writes every candidate's 103 next-move features
    as `NextMove.positions` builds them (`data/next-move-features/`: sparse
    rows per board size, each position's game and move, each candidate's
@@ -145,6 +150,9 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_jump_landing.py   # <1 s
 .venv/bin/python two_stage_jumps.py data data/two-stage-jumps.json   # complete two-stage (nested) next-move model vs single-stage, held out
 .venv/bin/python test_two_stage_jumps.py   # <1 s
+.venv/bin/python two_stage_count.py <IDB_SQLITE>   # ~1 s; readiness counts for the frozen two-stage confirmation
+.venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~7 min, ~20 GB peak); W: worktree of the freeze commit (spec)
+.venv/bin/python test_two_stage_confirm.py   # ~1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -371,6 +379,27 @@ decomposition and tie handling, synthetic end-to-end identities, and transitive
 clean-code checks.
 Results: [reference/two-stage-jumps-2026-12-14.md](../../reference/two-stage-jumps-2026-12-14.md);
 snapshot `two-stage-jumps-2026-12-14.json` (the output without `manifest`).
+
+`two_stage_confirm.py` is the confirming test of the hybrid model
+(`hybridFullGate`) against `+gate + landing` and `base`, frozen in
+[reference/live-two-stage-2026-12-14.md](../../reference/live-two-stage-2026-12-14.md)
+before any confirming game was played. It sets the endpoint from the
+extract's trace inventory (200 traced Standard games ended at or after
+2026-12-16 08:00 UTC over 7 finish days at UTC-8), refuses an extract that
+is not closed or rows that do not match `steps-games.json`, fits the three
+models per size once on games that ended before the earliest confirming
+start, and tests two contrasts with 97.5% paired game-bootstrap intervals.
+It raises unless every file in the spec's "Frozen code" list matches its
+SHA-256, and publishes its one output with `optional_jumps.publish`.
+`two_stage_count.py` prints only the number of candidate games and their
+finish days, reading the IndexedDB read-only in place through
+`../solve_time/confirmation_count.py` (pinned by two other frozen specs,
+so this file does not change it). `test_two_stage_confirm.py` checks the
+endpoint, closed-extract, inventory, and row checks on hand-built inputs,
+the training/confirming split, the paired bootstrap, the frozen-code check,
+and that `score_size` gives `two_stage_jumps.py`'s per-move log-loss and
+top-1 for `base`, `+gate + landing`, and `hybridFullGate` exactly on its
+synthetic games.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

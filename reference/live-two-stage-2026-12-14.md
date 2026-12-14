@@ -1,0 +1,167 @@
+# Confirmation spec: the hybrid two-stage next-move model (frozen 2026-12-14)
+
+[two-stage-jumps-2026-12-14.md](two-stage-jumps-2026-12-14.md) found that
+a hybrid next-move model (the single `+gate + landing` model's probability
+that the player jumps, with stays and jumps each predicted by a model fit
+only on its own kind of move) lowered held-out log-loss by
+`-0.0139 [-0.0151, -0.0127]` nats per move against `+gate + landing`. Those
+held-out games had already been scored by earlier next-move studies, so
+the result is a hypothesis. This file fixes the confirming test on games
+played after it. It was committed before any confirming game existed;
+nothing below may change once one has been scored.
+
+## Games
+
+- **Candidate games:** traced Standard games on Beginner, Intermediate,
+  and Expert, won or lost, that ended at or after **2026-12-16 08:00 UTC**
+  (00:00 PST). "Traced" means the extract's own trace inventory
+  (`extract.json`) lists the game's trace.
+- **Finish day of a game:** the day, turning at 04:00, that contains its
+  finish, always at the fixed offset UTC-8 (PST), whatever offset the game
+  recorded.
+- **Endpoint:** the first finish day D by whose end there are at least
+  **200** candidate games over at least **7** finish days. T is 04:00
+  UTC-8 on the calendar day after D (12:00 UTC), so no later game can move
+  it.
+- **Confirming games:** the candidate games that ended before T and that
+  `build-steps.js` replayed into at least one move row. Candidates it could
+  not replay are reported by replay status, and replayed candidates with no
+  move after the first reveal are counted; neither is scored. Later games
+  are never used.
+- **Training games:** traced Standard games that ended before the earliest
+  start of any confirming game (all sizes alike), so no training game
+  overlaps a confirming one.
+- **Closed extract and matching rows:** the extract was taken after T,
+  read every store in one read transaction, and skipped nothing still
+  awaiting evaluation. `build-steps.js` writes `steps-games.json` beside
+  `steps.jsonl.gz`: the SHA-256 of those steps bytes and every Standard
+  trace's key, finish time, replay status, and row count. It must list
+  exactly the extract's traced Standard games, and the rows read must come
+  from those steps bytes and hold exactly its replayed games' rows, so
+  files built from another extract are refused.
+
+## Models
+
+The code is pinned by the SHA-256 of each file in the "Frozen code" list
+at the end: `analysis/mentation_eval/two_stage_confirm.py`, the Python it
+imports, and the extract, steps, and features code with the app files
+`build-steps.js` loads (the next-move features live in `next-move.js`).
+The script raises if any of them differs, so it runs from a worktree of
+the commit that froze this file.
+
+Per board size, each model is a conditional logit fitted once on the
+training games' scorable moves (moves whose square is among the
+candidates) and never refitted:
+
+- **`base`:** the 103 candidate features of `next-move.js`, the app's
+  next-move readout's model (`evaluate.logit_features`).
+- **`+gate + landing`:** `base` with the 22 jump-gate features
+  (`optional_jumps.py`) and the 31 landing features (`jump_landing.py`)
+  in one model.
+- **`hybrid`:** on positions offering both local candidates (fewer than 3
+  squares from the previous move) and jump candidates, `+gate + landing`'s
+  probability that the move is a jump; which local move from a model fit
+  only on training stays with at least 2 local candidates (`base`'s
+  features); which jump candidate from a model fit only on training jumps
+  with at least 2 jump candidates (`base` and the landing features).
+  Positions offering only one kind use that kind's model alone. This is
+  `two_stage_jumps.py`'s `hybridFullGate`; `test_two_stage_confirm.py`
+  checks per-move equality on synthetic games.
+
+A move's features use only its own game up to the move before, so fixing
+the models before scoring keeps every confirming move out of every fit.
+
+## Test
+
+- **Score:** the log-loss of the move played (nats per move) over every
+  scorable move of the confirming games, pooled over the three sizes.
+- **Two contrasts:** `hybrid` minus `+gate + landing` (does fitting stays
+  and jumps apart help beyond the best single model) and `hybrid` minus
+  `base` (does the hybrid beat the app's next-move model). Each gets a
+  two-sided 97.5% interval (Bonferroni over the two) from 2,000 paired
+  resamples of the confirming games, keyed by size and finish time, with
+  random seed 20261228; both contrasts use the same resamples. Games are
+  the resampling unit, as in the exploratory study: the models are fixed
+  before scoring and no feature crosses games.
+- **Confirmed** if a contrast's interval lies entirely below 0; each
+  contrast is decided on its own. Otherwise that gain is not confirmed.
+- **Also reported, descriptive only:** each model's pooled log-loss and
+  top-1 rate, the top-1 change of each contrast, and per size the training
+  games and moves and the confirming games, moves, log-loss, and top-1.
+- Only these two contrasts are tested; no other model, size, or scope is.
+- **Power:** confirming games whose every move is unscorable (guesses,
+  unflags, wrong flags) add no move; in the dry run below 213 of 290 had a
+  scorable move, so 200 candidate games give about 145 scored ones. The
+  hybrid's exploratory interval (half-width 0.0012 nats over 1,034 scored
+  held-out games) implies a per-game spread near 0.020; taking 0.023 to
+  allow for a different mix of board sizes, 145 games give a standard
+  error near 0.0019. A 97.5% interval then excludes 0 with 90% power when
+  the true change is at least 0.0067 nats per move in size, 48% of the
+  exploratory change. At the recent pace of about 13 traced Standard games
+  per day played, the endpoint is two to three weeks away.
+
+## Running it once
+
+- Until the endpoint is complete, the only facts read from games after the
+  cutoff are the number of traced Standard games and their finish days
+  (`analysis/mentation_eval/two_stage_count.py` prints nothing else about
+  them; it only says when to extract). The script checks the endpoint and
+  the closed extract before it reads any feature.
+- The pinned app files will change on `master` before the run, so the
+  scripts run from a detached worktree `W` of the commit that froze this
+  file (`git worktree add --detach W <commit>`), with the main checkout's
+  venv and its gitignored `data/` folder, from
+  `analysis/mentation_eval` of the main checkout:
+  `.venv/bin/python W/analysis/mentation_eval/extract_idb.py <IDB_SQLITE> data`,
+  `node W/analysis/mentation_eval/build-steps.js data`,
+  `node W/analysis/mentation_eval/build-features.js data`, then
+  `.venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json`.
+- The script writes one output file in the gitignored `data/` directory
+  and never overwrites it. The file holds the result, the repository
+  revision, and the finish times of the training and confirming games. It
+  is published atomically (written to a temporary file created exclusively
+  for that run, then linked to its final name, which fails if that exists),
+  so an interrupted run leaves no output and can be rerun, and two runs
+  cannot mix their output. The committed snapshot is that file without the
+  finish times; only aggregates are committed.
+
+## Checked before freezing
+
+- On the exploratory study's split and data, the script's model fitting
+  and scoring (`score_size`) give the same pooled log-loss as
+  `two_stage_jumps.py`'s run: `1.219281558691425` for `+gate + landing`
+  and `1.205351169636173` for the hybrid, over 1,034 games and 67,666
+  moves.
+- The whole script ran once on a fresh closed extract (2026-12-14, 7,293
+  traces, none pending; 6,814 Standard games, all replayed) with the
+  cutoff moved back to 2026-12-01 08:00 UTC and an endpoint of 100 games
+  over 3 finish days, so only games played before this freeze and already
+  used by earlier studies were scored. That run is a test of the code, not
+  a result: endpoint 2026-12-04, 290 candidate games, 213 with a scorable
+  move, about 7 minutes and 20 GB at peak.
+
+Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
+
+## Frozen code
+
+- `analysis/mentation_eval/two_stage_confirm.py` `f7924e7660a196511d0db01b4f7f031409365403d2b60615a590c0b546fe0836`
+- `analysis/mentation_eval/two_stage_jumps.py` `0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7`
+- `analysis/mentation_eval/jump_landing.py` `a0f60bf7bd6f83dec52e89cafe7b8907cf47485fbac73df2e9ebea52d058c4eb`
+- `analysis/mentation_eval/optional_jumps.py` `bd705ce0d5ae0ac44b00ca3204bcca42870667f9483360b6ad54ab18d2acdffd`
+- `analysis/mentation_eval/jump_area.py` `d0d31a8b559e05494029703653bf6955464ce1c5c07642236ac4db34db989f44`
+- `analysis/mentation_eval/loss_cue.py` `2b3ab094b6cc3a9e47c4d4e61aba197fbb58dec8af096de215dcc8fe5797cb7a`
+- `analysis/mentation_eval/state_terms.py` `973d2a7d3532ea45f1b0ac4b4e988a0586ccfc620da2619f104a9ec643c90d43`
+- `analysis/mentation_eval/patterns.py` `3a11f84bc08a06fa3a28224fa1b5f7fcf34b18de93f03f92b7ed629f83d04305`
+- `analysis/mentation_eval/evaluate.py` `13913309fd536dcc327a48bc880e38586ff4ffc357c5d46432ecf198e9129c94`
+- `analysis/mentation_eval/extract_idb.py` `ef5f6f6325d58ca8a25d70632ad67f5ab44db1c79fd6956c37f37ff98c3ecf46`
+- `analysis/mentation_eval/build-steps.js` `ec7a372546c6a411cf6c720dc689e58458769c900d6bf2e6ae290a77b8c52175`
+- `analysis/mentation_eval/build-features.js` `49900dcc3a8ee793a97daeefb63f049d494b1c7b3a8a5d6aa72ccbc47ed9e0ce`
+- `analysis/state_drift/drift.py` `74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509`
+- `analysis/solve_time/solve_time.py` `7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492`
+- `next-move.js` `179f1f3b61a7345639c15291d68a5e6a6f48404dc6b653b206fb1c2362997c5a`
+- `mind-map.js` `1b25a7576361de3afaf2f4054ee7a0a1f009d910f4840c6835571bdfbd99dfe7`
+- `training-core.js` `3dbb6463af173e1b2ddbd9bb6af554e70433e65c1e45173e0124042bd86157af`
+- `coach.js` `a5f6bec69bc2a2f6df39a4984471f961c1e4ce4c04a4d77c367c8f7f2be780df`
+- `guardian-angel.js` `dafd54d4cc05e20dd6cec024c6a4df4b2f6ec91ea839f6d31be42d0cdd830f0e`
+- `solver.js` `aacfc92fbe68681aff61de80820e60f7c22a2bff21fc14a9a2dcee6384a22206`
+- `rng.js` `a982e17264532a4492eaea5e3d4632b5ccbbf652e59b7e97a07574dd2bef9b2c`

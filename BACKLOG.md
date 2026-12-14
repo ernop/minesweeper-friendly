@@ -162,10 +162,13 @@ discovered bug or gap awaiting action.
   per move and raises top-1 by `+0.45` points over the best single model
   (exploratory; `reference/two-stage-jumps-2026-12-14.md`). The gain comes
   from fitting stays and jumps apart; the nested first stage shows no
-  detectable gain on whether the player jumps. Open: a
-  confirming test on games finished after 2026-12-14 of the hybrid design
-  (the single model's jump probability with stays and jumps fit apart),
-  with the design fixed first.
+  detectable gain on whether the player jumps. Waiting for data: the
+  confirming test of the hybrid design (the single model's jump probability
+  with stays and jumps fit apart) against `+gate + landing` and `base`,
+  frozen in `reference/live-two-stage-2026-12-14.md`: 200 traced Standard
+  games ended at or after 2026-12-16 08:00 UTC over 7 finish days, run once
+  with `analysis/mentation_eval/two_stage_confirm.py` (count with
+  `two_stage_count.py`).
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

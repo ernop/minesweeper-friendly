@@ -151,6 +151,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   the index changes the held-out squared error by `-8.8% [-25.1, +12.9]`
   (no gain established); in the secondary three-game comparison its error
   was higher (`+9.6% [+2.1, +20.1]`). Harness: `analysis/state_drift/replay_index.py`.
+- `reference/live-two-stage-2026-12-14.md` — the frozen confirming test
+  of the hybrid two-stage next-move model: on traced Standard games ending
+  at or after 2026-12-16 08:00 UTC (run once there are 200 over 7 finish
+  days), does the hybrid lower the log-loss of the move played against
+  `+gate + landing` and against `base`, each with a 97.5% paired
+  game-bootstrap interval entirely below 0?
+  Harness: `analysis/mentation_eval/two_stage_confirm.py`.
 - `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
   for the session-pace study's one candidate: on traced Intermediate wins
   ending at or after 2026-12-14 08:00 UTC (run once there are 165 over 12

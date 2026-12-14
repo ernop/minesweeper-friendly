@@ -19,7 +19,11 @@
 //
 // Usage: node build-steps.js DATA_DIR [--workers N]
 //   reads DATA_DIR/traces.jsonl.gz (extract_idb.py), writes DATA_DIR/steps.jsonl.gz
+//   and DATA_DIR/steps-games.json: the SHA-256 of those steps bytes and, for
+//   every Standard trace read, its key, endedAt, replay status, and row count,
+//   so a reader can tell a game that was not replayed from one with no move.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -196,6 +200,7 @@ async function main() {
   const sink = fs.createWriteStream(path.join(dataDir, 'steps.jsonl.gz'));
   out.pipe(sink);
   const status = {};
+  const games = [];
   let rowCount = 0;
   const queue = [];
   const lines = readline.createInterface({ input: fs.createReadStream(path.join(dataDir, 'traces.jsonl.gz')).pipe(zlib.createGunzip()) });
@@ -215,6 +220,7 @@ async function main() {
     };
     worker.on('message', (msg) => {
       status[msg.status] = (status[msg.status] || 0) + 1;
+      games.push({ key: msg.key, endedAt: msg.endedAt, status: msg.status, rows: msg.rows.length });
       for (const row of msg.rows) out.write(row + '\n');
       rowCount += msg.rows.length;
       feed();
@@ -225,6 +231,9 @@ async function main() {
   })));
   out.end();
   await new Promise((resolve, reject) => { sink.on('finish', resolve); sink.on('error', reject); });
+  games.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.endedAt - b.endedAt));
+  const stepsSha256 = crypto.createHash('sha256').update(fs.readFileSync(path.join(dataDir, 'steps.jsonl.gz'))).digest('hex');
+  fs.writeFileSync(path.join(dataDir, 'steps-games.json'), JSON.stringify({ stepsSha256, games }) + '\n');
   console.log(JSON.stringify({ games: queue.length, status, rows: rowCount }));
 }
 
@@ -243,6 +252,7 @@ if (isMainThread && require.main === module) {
     }
     const trace = JSON.parse(line);
     const result = buildGame(trace, BOARDS[trace.mode], deps);
-    parentPort.postMessage({ status: result.status, rows: result.rows.map((r) => JSON.stringify(r)) });
+    parentPort.postMessage({ key: trace.mode, endedAt: trace.endedAt, status: result.status,
+      rows: result.rows.map((r) => JSON.stringify(r)) });
   });
 }
