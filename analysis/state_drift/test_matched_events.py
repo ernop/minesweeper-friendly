@@ -1,0 +1,108 @@
+"""Tests for matched_events.py on hand-built moves.
+
+Usage (from analysis/mentation_eval): .venv/bin/python ../state_drift/test_matched_events.py
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+
+import internal_state as ist
+import matched_events as me
+
+DAY = "2026-12-01"
+
+
+def test_own_opened() -> None:
+    game = np.array([1, 1, 1, 2, 2])
+    prev_opened = np.array([-1, 3, 5, -1, 7])
+    got = ist.own_opened(game, prev_opened)
+    assert np.array_equal(got[[0, 1, 3]], [3, 5, 7]) and np.isnan(got[[2, 4]]).all(), got
+
+
+def synthetic_moves(rng: np.random.Generator) -> tuple[dict, dict, dict, dict]:
+    """One won and one lost game of 30 moves for the first size; one short
+    game (too short to score) for each other size."""
+    moves, outcome_of, day_of = {}, {}, {}
+    lengths = {ist.KEYS[0]: ((101, 30, "win"), (102, 30, "loss")), ist.KEYS[1]: ((201, 8, "win"),),
+               ist.KEYS[2]: ((301, 8, "win"),)}
+    for key, games in lengths.items():
+        n = sum(length for _, length, _ in games)
+        game = np.concatenate([np.full(length, g) for g, length, _ in games])
+        for g, _, outcome in games:
+            outcome_of[(key, g)] = outcome
+            day_of[(key, g)] = DAY
+        guess = (rng.random(n) < 0.2).astype(np.float64)
+        moves[key] = {"game": game, "has_day": np.ones(n, dtype=bool), "survived_guess": guess,
+                      "counting_reveal": (1 - guess) * (rng.random(n) < 0.6),
+                      "opened": rng.integers(1, 4, n).astype(np.float64), "progress": np.linspace(0, 0.99, n),
+                      "move_tempo": rng.normal(size=n), "top1": (rng.random(n) < 0.5).astype(np.float64),
+                      "surprise": rng.normal(size=n)}
+    return moves, outcome_of, day_of, lengths
+
+
+def test_change_table_matches_internal_state() -> None:
+    moves, outcome_of, day_of, _ = synthetic_moves(np.random.default_rng(3))
+    table = me.change_table(moves, outcome_of, day_of)
+    max_off = 5
+    # The won game scores moves 5..24, the lost game (final 5 dropped) 5..19.
+    assert len(table["guess"]) == (30 - 2 * max_off) + (25 - 2 * max_off), len(table["guess"])
+    m = moves[ist.KEYS[0]]
+    won = slice(0, 30)
+    for o, _ in me.OUTCOMES:
+        did = ist.event_did_for_segment(m["survived_guess"][won], m[o][won])
+        for label, _ in ist.EVENT_OFFSETS:
+            rows = slice(0, 30 - 2 * max_off)
+            d, ev = table[f"{o} {label}"][rows], table["guess"][rows]
+            ok = np.isfinite(d)
+            want = d[ok & ev].mean() - d[ok & ~ev].mean()
+            assert math.isclose(did[label], want, rel_tol=1e-12), (o, label, did[label], want)
+            one = me.stratified_contrast(d, ev, ~ev, np.zeros(len(d), dtype=int), table["day"][rows],
+                                         np.random.default_rng(0))
+            assert math.isclose(one["contrast"], want, rel_tol=1e-12), (o, label, one["contrast"], want)
+            assert math.isclose(one["ci95"][0], want, rel_tol=1e-12) and math.isclose(one["ci95"][1], want, rel_tol=1e-12)
+    assert np.array_equal(table["third"], np.minimum((m["progress"][np.r_[5:25, 35:50]] * 3).astype(int), 2))
+
+
+def test_stratified_contrast() -> None:
+    # Stratum 0: events 2 and 4 against control 1 (difference 2, 2 events);
+    # stratum 1: event 10 against controls 4 and 6 (difference 5, 1 event);
+    # stratum 2: an event with no control (unmatched); a nan change and a
+    # move that is neither are dropped.
+    d = np.array([2, 4, 1, 10, 4, 6, 7, np.nan, 99.0])
+    ev = np.array([1, 1, 0, 1, 0, 0, 1, 1, 0], dtype=bool)
+    ctrl = np.array([0, 0, 1, 0, 1, 1, 0, 0, 0], dtype=bool)
+    stratum = np.array([0, 0, 0, 1, 1, 1, 2, 0, 0])
+    r = me.stratified_contrast(d, ev, ctrl, stratum, np.full(9, DAY, dtype=object), np.random.default_rng(0))
+    assert math.isclose(r["contrast"], (2 * 2 + 1 * 5) / 3), r
+    assert (r["events"], r["matchedEvents"], r["controls"]) == (4, 3, 3), r
+
+
+def test_compare_controls() -> None:
+    # One guess that opened 1 square (change 5); counting reveals that opened
+    # 1 (change 1) and 9 (change 100); one other move (change 50).
+    n = 4
+    table = {"size": np.zeros(n, dtype=int), "day": np.full(n, DAY, dtype=object),
+             "guess": np.array([True, False, False, False]), "counting": np.array([False, True, True, False]),
+             "opened": np.array([1.0, 1, 9, 1]), "third": np.zeros(n, dtype=int)}
+    for o, _ in me.OUTCOMES:
+        for label, _ in ist.EVENT_OFFSETS:
+            table[f"{o} {label}"] = np.array([5.0, 1, 100, 50])
+    got = me.compare(table, np.random.default_rng(0))["top1"]["1"]
+    want = {me.CONTROLS[0]: 5 - 151 / 3, me.CONTROLS[1]: 5 - 50.5, me.CONTROLS[2]: 4.0, me.CONTROLS[3]: 4.0}
+    for name, value in want.items():
+        assert math.isclose(got[name]["contrast"], value), (name, got[name])
+        assert math.isclose(got[name]["scaled"], 100 * value), (name, got[name])
+
+
+def main() -> None:
+    test_own_opened()
+    test_change_table_matches_internal_state()
+    test_stratified_contrast()
+    test_compare_controls()
+    print("test_matched_events: ok")
+
+
+if __name__ == "__main__":
+    main()

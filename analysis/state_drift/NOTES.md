@@ -170,6 +170,25 @@ It reads the git-ignored data folder of
      against each other pool; 95% intervals resample held-out play days.
      `test_session_pace.py` checks the terms on a hand-built history.
      Results: [reference/session-pace-2026-12-13.md](../../reference/session-pace-2026-12-13.md).
+5. **Guesses against matched reveals** (`matched_events.py`): whether the
+   slower, less predictable next move after a survived guess (step 3's
+   after-event contrast) holds against counting reveals that opened as many
+   squares, so that the opened board cannot explain it.
+   - **Moves and changes:** step 3's: games with a play day, losses without
+     their final 5 moves, each move's mirrored change (after minus before)
+     at offsets 1, 2, and 3-5 in the cross-fitted move tempo, next-move
+     top-1, and surprise.
+   - **Contrast, fixed before it was run:** mean change at survived guesses
+     minus at control moves within strata, weighted by each stratum's
+     guesses, over strata holding both. Controls: all other moves (by board
+     size); counting reveals (by size); counting reveals by size and exact
+     squares opened (primary); and also by third of the game. 95% intervals
+     resample play days.
+   - **Primary test:** offset 1 against the primary control; the slowdown
+     holds if the move-tempo interval lies above 0, the top-1 drop if the
+     top-1 interval lies below 0.
+   `test_matched_events.py` checks the opened count, agreement with step 3
+   on one game, and the strata on hand-built moves.
 
 ## Run
 
@@ -182,6 +201,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_internal_state.py   # ~1 min
 .venv/bin/python ../state_drift/session_pace.py data data/session-pace.json   # ~25 s, 4.5 GB
 .venv/bin/python ../state_drift/test_session_pace.py
+.venv/bin/python ../state_drift/matched_events.py data data/matched-events.json   # step 3's per-move fits
+.venv/bin/python ../state_drift/test_matched_events.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of

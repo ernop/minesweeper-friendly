@@ -302,6 +302,14 @@ def timing_features_without_prev_gap(rows: ev.Rows) -> tuple[np.ndarray, np.ndar
     return tx_full, tx_full[:, keep]
 
 
+def own_opened(game: np.ndarray, prev_opened: np.ndarray) -> np.ndarray:
+    """Squares each move opened: Rows keep only the previous move's count, and
+    a game's rows are its consecutive moves, so it is the next row's
+    ``prev_opened``; nan at a game's last row."""
+    same_game_next = np.r_[game[1:] == game[:-1], False]
+    return np.where(same_game_next, np.r_[prev_opened[1:], 0], np.nan)
+
+
 def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
                             day_fold: dict[str, int]) -> tuple[dict[int, dict], dict[str, np.ndarray]]:
     """Cross-fitted per-move and per-game signals using whole play-day folds."""
@@ -404,6 +412,10 @@ def move_models_by_day_fold(rows: ev.Rows, day_of_game: dict[int, str],
         "noop": noop,
         "stall": stall,
         "survived_guess": unproven_guess,
+        # For matched_events.py.
+        "opened": own_opened(rows.game, rows.prev_opened),
+        "counting_reveal": ((rows.kind == ev.KINDS.index("reveal")) & (rows.tier == ev.TIERS.index("counting"))).astype(np.float64),
+        "progress": 1 - rows.rem_safe / dr.SAFE_SQUARES[rows.key],
     }
     return per_game, per_move
 
@@ -912,39 +924,47 @@ def prefix_games_to_rest(games: list[dict], rng: np.random.Generator) -> dict:
     }
 
 
+def mirrored_changes(values: np.ndarray, offs: tuple[int, ...], max_off: int) -> np.ndarray:
+    """Per move ``t`` with ``max_off`` moves on both sides: the mean of the
+    finite ``values[t + o]`` minus the mean of the finite ``values[t - o]``
+    over ``offs``; nan elsewhere and where either side has no finite value."""
+    n = len(values)
+    out = np.full(n, np.nan)
+    if n <= 2 * max_off:
+        return out
+    t = np.arange(max_off, n - max_off)[:, None]
+    offs_arr = np.array(offs)
+    post, pre = values[t + offs_arr], values[t - offs_arr]
+    post_n, pre_n = np.isfinite(post).sum(1), np.isfinite(pre).sum(1)
+    ok = (post_n > 0) & (pre_n > 0)
+    post_mean = np.where(np.isfinite(post), post, 0.0).sum(1)[ok] / post_n[ok]
+    pre_mean = np.where(np.isfinite(pre), pre, 0.0).sum(1)[ok] / pre_n[ok]
+    out[max_off + np.flatnonzero(ok)] = post_mean - pre_mean
+    return out
+
+
 def event_did_for_segment(event: np.ndarray, values: np.ndarray,
                           offsets: tuple[tuple[str, tuple[int, ...]], ...] = EVENT_OFFSETS) -> dict[str, float] | None:
     """Within-game difference-in-differences with mirrored windows.
 
     ``event`` is 1 at event moves, 0 at other moves, nan where the trace
-    cannot tell (excluded). For every move ``t`` with room for the largest
-    offset on both sides, the change is the mean of ``values[t + o]`` minus
-    the mean of ``values[t - o]`` over the label's offsets (finite values
-    only). Returns, per label, the mean change at event moves minus the mean
-    change at non-event moves, when the game has both; otherwise None. No
-    neighbor is conditioned on, so a stationary time-reversible series gives
-    zero in expectation even when events are selected on ``values[t]``.
+    cannot tell (excluded). Each move's change is ``mirrored_changes`` with
+    room for the largest offset. Returns, per label, the mean change at event
+    moves minus the mean change at non-event moves, when the game has both;
+    otherwise None. No neighbor is conditioned on, so a stationary
+    time-reversible series gives zero in expectation even when events are
+    selected on ``values[t]``.
     """
-    n = len(values)
     max_off = max(o for _, offs in offsets for o in offs)
-    if n <= 2 * max_off:
+    if len(values) <= 2 * max_off:
         return None
     out: dict[str, float] = {}
     for label, offs in offsets:
-        offs_arr = np.array(offs)
-        onset_diffs, ctrl_diffs = [], []
-        for t in range(max_off, n - max_off):
-            if not np.isfinite(event[t]):
-                continue
-            post = values[t + offs_arr]
-            pre = values[t - offs_arr]
-            post_fin, pre_fin = post[np.isfinite(post)], pre[np.isfinite(pre)]
-            if len(post_fin) == 0 or len(pre_fin) == 0:
-                continue
-            diff = float(np.mean(post_fin) - np.mean(pre_fin))
-            (onset_diffs if event[t] == 1.0 else ctrl_diffs).append(diff)
-        if onset_diffs and ctrl_diffs:
-            out[label] = float(np.mean(onset_diffs) - np.mean(ctrl_diffs))
+        d = mirrored_changes(values, offs, max_off)
+        ok = np.isfinite(event) & np.isfinite(d)
+        onset, ctrl = d[ok & (event == 1.0)], d[ok & (event != 1.0)]
+        if len(onset) and len(ctrl):
+            out[label] = float(np.mean(onset) - np.mean(ctrl))
     return out or None
 
 
