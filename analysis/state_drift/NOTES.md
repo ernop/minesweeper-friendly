@@ -210,6 +210,7 @@ It reads the git-ignored data folder of
      top-1 interval lies below 0.
    `test_proven_moves.py` checks the proven-move count and the strata on
    hand-built moves.
+   Results: [reference/proven-moves-2026-12-13.md](../../reference/proven-moves-2026-12-13.md).
 
 ## Run
 

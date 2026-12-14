@@ -109,8 +109,12 @@ discovered bug or gap awaiting action.
   Guesses against counting reveals that opened as many squares
   (`reference/matched-events-2026-12-13.md`): the next move stays slower and
   less predictable after reveal guesses, and over half the survived guesses
-  are unproven flags. Open: match reveal guesses and counting reveals also on
-  the proven moves the next position offers; and whether a
+  are unproven flags. Matched also on the proven moves the next position
+  offers (`reference/proven-moves-2026-12-13.md`), no slowdown is
+  established and top-1 stays about 22 points lower. Open: whether that drop
+  holds when the next position's candidates are also matched on how many
+  the guess itself proved (the model ranks by how long a move has been
+  proven and its distance from the last move); and whether a
   multi-feature replay index from a session's first games predicts the rest
   better than move tempo alone, which needs every per-move model refit
   without the held-out play days (nested cross-fitting).

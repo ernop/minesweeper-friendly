@@ -106,5 +106,6 @@ figure.
 
 ## Follow-up
 
-Open in [BACKLOG.md](../BACKLOG.md): match reveal guesses and counting
-reveals also on the proven moves the next position offers.
+Done in [proven-moves-2026-12-13.md](proven-moves-2026-12-13.md): with
+proven moves next also matched, no slowdown is established and the top-1
+drop holds.

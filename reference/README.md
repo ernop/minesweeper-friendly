@@ -80,6 +80,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   unproven flags, whose next move is about 30% slower; within this
   comparison, dropping them (not the matching) lowers the estimate from
   `20.9%`. Fewer proven moves after a guess is not yet excluded. Harness: `analysis/state_drift/matched_events.py`.
+- `reference/proven-moves-2026-12-13.md` — the same guesses against counting
+  reveals that also leave as many proven moves next, as committed in
+  advance: the position after a reveal guess offers far fewer (median 8
+  against 30), and with that matched no slowdown is established
+  (`-2.1% [-7.3, 6.2]`) while top-1 stays `-21.8 [-27.6, -15.7]` points
+  lower, which the model's ranking of newly proven moves may explain.
+  Harness: `analysis/state_drift/proven_moves.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

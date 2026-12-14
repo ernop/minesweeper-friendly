@@ -1,0 +1,616 @@
+{
+ "definitions": {
+  "offsets": {
+   "1": [
+    1
+   ],
+   "2": [
+    2
+   ],
+   "3-5": [
+    3,
+    4,
+    5
+   ]
+  },
+  "lossTailExclude": 5,
+  "bootstrap": 2000,
+  "seed": 20261217,
+  "primary": "same squares opened and proven moves next"
+ },
+ "scoredMoves": 297412,
+ "playDays": 64,
+ "provenMovesNext": {
+  "revealGuesses": {
+   "moves": 2572,
+   "noneShare": 0.0828149300155521,
+   "quantiles": {
+    "0.1": 1.0,
+    "0.25": 3.0,
+    "0.5": 8.0,
+    "0.75": 20.0,
+    "0.9": 30.0
+   }
+  },
+  "countingReveals": {
+   "moves": 23547,
+   "noneShare": 0.00012740476493820868,
+   "quantiles": {
+    "0.1": 13.0,
+    "0.25": 19.0,
+    "0.5": 30.0,
+    "0.75": 45.0,
+    "0.9": 63.0
+   }
+  }
+ },
+ "contrasts": {
+  "move_tempo": {
+   "unit": "% slower",
+   "1": {
+    "same squares opened": {
+     "contrast": 0.07938515106843706,
+     "ci95": [
+      0.04487811488426717,
+      0.11105103365474449
+     ],
+     "events": 2568,
+     "matchedEvents": 2565,
+     "controls": 22876,
+     "scaled": 8.262121449935611,
+     "scaledCi95": [
+      4.590037245152168,
+      11.74519330554633
+     ]
+    },
+    "same proven moves next": {
+     "contrast": -0.01821199525266222,
+     "ci95": [
+      -0.06805963469630674,
+      0.060259366688842075
+     ],
+     "events": 2568,
+     "matchedEvents": 2568,
+     "controls": 20828,
+     "scaled": -1.8047159049334294,
+     "scaledCi95": [
+      -6.57952391011788,
+      6.211198729306178
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": -0.021454434975237097,
+     "ci95": [
+      -0.07567081062239293,
+      0.06011019305817218
+     ],
+     "events": 2568,
+     "matchedEvents": 2481,
+     "controls": 19289,
+     "scaled": -2.1225925681954805,
+     "scaledCi95": [
+      -7.287864516739495,
+      6.195356000861962
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": -0.030841212729461224,
+     "ci95": [
+      -0.08233854243063028,
+      0.05910326221755507
+     ],
+     "events": 2568,
+     "matchedEvents": 2386,
+     "controls": 16168,
+     "scaled": -3.0370474321337992,
+     "scaledCi95": [
+      -7.9039878163837285,
+      6.088478439960854
+     ]
+    }
+   },
+   "2": {
+    "same squares opened": {
+     "contrast": 0.026371587961395025,
+     "ci95": [
+      -0.0003335284931037701,
+      0.05457097790070019
+     ],
+     "events": 2570,
+     "matchedEvents": 2567,
+     "controls": 22873,
+     "scaled": 2.672239528031306,
+     "scaledCi95": [
+      -0.033347287865903574,
+      5.60874326224996
+     ]
+    },
+    "same proven moves next": {
+     "contrast": 0.052738983643664535,
+     "ci95": [
+      -0.08919189280154548,
+      0.11681215831021663
+     ],
+     "events": 2570,
+     "matchedEvents": 2570,
+     "controls": 20925,
+     "scaled": 5.415445765115234,
+     "scaledCi95": [
+      -8.53299618631106,
+      12.39082930280999
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": 0.05688251068491036,
+     "ci95": [
+      -0.09565636097524477,
+      0.1181279254770156
+     ],
+     "events": 2570,
+     "matchedEvents": 2483,
+     "controls": 19377,
+     "scaled": 5.853143695583918,
+     "scaledCi95": [
+      -9.122374659739297,
+      12.538806796470992
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": 0.061662414590582935,
+     "ci95": [
+      -0.07471439473415001,
+      0.11938479435352198
+     ],
+     "events": 2570,
+     "matchedEvents": 2388,
+     "controls": 16284,
+     "scaled": 6.360322718411648,
+     "scaledCi95": [
+      -7.199150740460237,
+      12.680342247251941
+     ]
+    }
+   },
+   "3-5": {
+    "same squares opened": {
+     "contrast": -0.0037360623217163103,
+     "ci95": [
+      -0.019190484047324367,
+      0.015001131873092339
+     ],
+     "events": 2572,
+     "matchedEvents": 2569,
+     "controls": 22893,
+     "scaled": -0.3729091924195571,
+     "scaledCi95": [
+      -1.9007518973754856,
+      1.5114213595532666
+     ]
+    },
+    "same proven moves next": {
+     "contrast": -0.04884332449087727,
+     "ci95": [
+      -0.07254798373562453,
+      0.003075266612938094
+     ],
+     "events": 2572,
+     "matchedEvents": 2572,
+     "controls": 20947,
+     "scaled": -4.766967515091469,
+     "scaledCi95": [
+      -6.997888029793009,
+      0.3080000096305824
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": -0.04912154041784512,
+     "ci95": [
+      -0.07554778865418739,
+      0.005076237016608938
+     ],
+     "events": 2572,
+     "matchedEvents": 2485,
+     "controls": 19398,
+     "scaled": -4.793459176130321,
+     "scaledCi95": [
+      -7.276458185755541,
+      0.5089142936328228
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": -0.050106912623300505,
+     "ci95": [
+      -0.07062794673232464,
+      0.0028357758773138566
+     ],
+     "events": 2572,
+     "matchedEvents": 2390,
+     "controls": 16301,
+     "scaled": -4.887226849619064,
+     "scaledCi95": [
+      -6.819148995556079,
+      0.28398004931307064
+     ]
+    }
+   }
+  },
+  "top1": {
+   "unit": "pct points",
+   "1": {
+    "same squares opened": {
+     "contrast": -0.19185288341421206,
+     "ci95": [
+      -0.21294515813485793,
+      -0.16340415457587174
+     ],
+     "events": 1653,
+     "matchedEvents": 1651,
+     "controls": 21655,
+     "scaled": -19.185288341421206,
+     "scaledCi95": [
+      -21.29451581348579,
+      -16.340415457587174
+     ]
+    },
+    "same proven moves next": {
+     "contrast": -0.2278729347042187,
+     "ci95": [
+      -0.28381615398242377,
+      -0.17429312413228612
+     ],
+     "events": 1653,
+     "matchedEvents": 1642,
+     "controls": 19567,
+     "scaled": -22.787293470421872,
+     "scaledCi95": [
+      -28.381615398242378,
+      -17.42931241322861
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": -0.2184047736190198,
+     "ci95": [
+      -0.2755670892235827,
+      -0.1571907179905604
+     ],
+     "events": 1653,
+     "matchedEvents": 1589,
+     "controls": 18051,
+     "scaled": -21.840477361901982,
+     "scaledCi95": [
+      -27.55670892235827,
+      -15.719071799056039
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": -0.24368653620032663,
+     "ci95": [
+      -0.29285212581059994,
+      -0.17855285659972567
+     ],
+     "events": 1653,
+     "matchedEvents": 1550,
+     "controls": 14605,
+     "scaled": -24.368653620032664,
+     "scaledCi95": [
+      -29.285212581059994,
+      -17.855285659972566
+     ]
+    }
+   },
+   "2": {
+    "same squares opened": {
+     "contrast": -0.10396051931109276,
+     "ci95": [
+      -0.1334860313200027,
+      -0.060931759651866924
+     ],
+     "events": 1950,
+     "matchedEvents": 1948,
+     "controls": 21537,
+     "scaled": -10.396051931109277,
+     "scaledCi95": [
+      -13.34860313200027,
+      -6.093175965186692
+     ]
+    },
+    "same proven moves next": {
+     "contrast": -0.12917239642313816,
+     "ci95": [
+      -0.1921840480425014,
+      -0.05660037636298021
+     ],
+     "events": 1950,
+     "matchedEvents": 1940,
+     "controls": 18912,
+     "scaled": -12.917239642313817,
+     "scaledCi95": [
+      -19.218404804250138,
+      -5.660037636298021
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": -0.12784055368222785,
+     "ci95": [
+      -0.19127468288628385,
+      -0.06387140448859455
+     ],
+     "events": 1950,
+     "matchedEvents": 1876,
+     "controls": 17468,
+     "scaled": -12.784055368222786,
+     "scaledCi95": [
+      -19.127468288628386,
+      -6.387140448859455
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": -0.15428843191406688,
+     "ci95": [
+      -0.20763340108555983,
+      -0.0893818917006087
+     ],
+     "events": 1950,
+     "matchedEvents": 1793,
+     "controls": 14636,
+     "scaled": -15.428843191406688,
+     "scaledCi95": [
+      -20.763340108555983,
+      -8.93818917006087
+     ]
+    }
+   },
+   "3-5": {
+    "same squares opened": {
+     "contrast": -0.09264169535778478,
+     "ci95": [
+      -0.11456032571497557,
+      -0.07217315625795444
+     ],
+     "events": 2511,
+     "matchedEvents": 2508,
+     "controls": 22834,
+     "scaled": -9.264169535778478,
+     "scaledCi95": [
+      -11.456032571497557,
+      -7.217315625795444
+     ]
+    },
+    "same proven moves next": {
+     "contrast": -0.057338208854108084,
+     "ci95": [
+      -0.11478213917395884,
+      -0.01980668950004239
+     ],
+     "events": 2511,
+     "matchedEvents": 2511,
+     "controls": 20902,
+     "scaled": -5.733820885410808,
+     "scaledCi95": [
+      -11.478213917395884,
+      -1.980668950004239
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": -0.05377751556216851,
+     "ci95": [
+      -0.108801211759348,
+      -0.013670668870878368
+     ],
+     "events": 2511,
+     "matchedEvents": 2429,
+     "controls": 19103,
+     "scaled": -5.377751556216851,
+     "scaledCi95": [
+      -10.8801211759348,
+      -1.3670668870878369
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": -0.055286067141067034,
+     "ci95": [
+      -0.10395142731644456,
+      -0.017031760924902467
+     ],
+     "events": 2511,
+     "matchedEvents": 2335,
+     "controls": 16159,
+     "scaled": -5.5286067141067035,
+     "scaledCi95": [
+      -10.395142731644457,
+      -1.7031760924902466
+     ]
+    }
+   }
+  },
+  "surprise": {
+   "unit": "nats",
+   "1": {
+    "same squares opened": {
+     "contrast": 0.6131512531623264,
+     "ci95": [
+      0.5207466474805214,
+      0.6996986039142711
+     ],
+     "events": 1222,
+     "matchedEvents": 1221,
+     "controls": 21554,
+     "scaled": 0.6131512531623264,
+     "scaledCi95": [
+      0.5207466474805214,
+      0.6996986039142711
+     ]
+    },
+    "same proven moves next": {
+     "contrast": 0.566542123401729,
+     "ci95": [
+      0.4731783448604158,
+      0.6700264009322444
+     ],
+     "events": 1222,
+     "matchedEvents": 1220,
+     "controls": 19554,
+     "scaled": 0.566542123401729,
+     "scaledCi95": [
+      0.4731783448604158,
+      0.6700264009322444
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": 0.5637342408959035,
+     "ci95": [
+      0.44399179732550004,
+      0.6654785694373779
+     ],
+     "events": 1222,
+     "matchedEvents": 1185,
+     "controls": 18031,
+     "scaled": 0.5637342408959035,
+     "scaledCi95": [
+      0.44399179732550004,
+      0.6654785694373779
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": 0.5295527782647846,
+     "ci95": [
+      0.38879072176052587,
+      0.6389308808648895
+     ],
+     "events": 1222,
+     "matchedEvents": 1159,
+     "controls": 14456,
+     "scaled": 0.5295527782647846,
+     "scaledCi95": [
+      0.38879072176052587,
+      0.6389308808648895
+     ]
+    }
+   },
+   "2": {
+    "same squares opened": {
+     "contrast": 0.340679512166055,
+     "ci95": [
+      0.25271274011388817,
+      0.413642271468284
+     ],
+     "events": 1766,
+     "matchedEvents": 1764,
+     "controls": 21457,
+     "scaled": 0.340679512166055,
+     "scaledCi95": [
+      0.25271274011388817,
+      0.413642271468284
+     ]
+    },
+    "same proven moves next": {
+     "contrast": 0.29742983106441767,
+     "ci95": [
+      0.19225854176901924,
+      0.44072383908405255
+     ],
+     "events": 1766,
+     "matchedEvents": 1745,
+     "controls": 18879,
+     "scaled": 0.29742983106441767,
+     "scaledCi95": [
+      0.19225854176901924,
+      0.44072383908405255
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": 0.30306238601071656,
+     "ci95": [
+      0.19740267497103484,
+      0.4500859818305917
+     ],
+     "events": 1766,
+     "matchedEvents": 1694,
+     "controls": 17434,
+     "scaled": 0.30306238601071656,
+     "scaledCi95": [
+      0.19740267497103484,
+      0.4500859818305917
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": 0.34614178741557405,
+     "ci95": [
+      0.2309565228282803,
+      0.4635746147613925
+     ],
+     "events": 1766,
+     "matchedEvents": 1624,
+     "controls": 14591,
+     "scaled": 0.34614178741557405,
+     "scaledCi95": [
+      0.2309565228282803,
+      0.4635746147613925
+     ]
+    }
+   },
+   "3-5": {
+    "same squares opened": {
+     "contrast": 0.26502462103592006,
+     "ci95": [
+      0.22209232911244248,
+      0.31336404590754363
+     ],
+     "events": 2408,
+     "matchedEvents": 2406,
+     "controls": 22820,
+     "scaled": 0.26502462103592006,
+     "scaledCi95": [
+      0.22209232911244248,
+      0.31336404590754363
+     ]
+    },
+    "same proven moves next": {
+     "contrast": 0.2205308168708588,
+     "ci95": [
+      0.13899187289928105,
+      0.3295547267757161
+     ],
+     "events": 2408,
+     "matchedEvents": 2408,
+     "controls": 20891,
+     "scaled": 0.2205308168708588,
+     "scaledCi95": [
+      0.13899187289928105,
+      0.3295547267757161
+     ]
+    },
+    "same squares opened and proven moves next": {
+     "contrast": 0.21666238219170667,
+     "ci95": [
+      0.13144428901718694,
+      0.32412099936527394
+     ],
+     "events": 2408,
+     "matchedEvents": 2331,
+     "controls": 19091,
+     "scaled": 0.21666238219170667,
+     "scaledCi95": [
+      0.13144428901718694,
+      0.32412099936527394
+     ]
+    },
+    "same squares opened and proven moves next and game third": {
+     "contrast": 0.2122576306122211,
+     "ci95": [
+      0.11627580859586467,
+      0.30811157146773405
+     ],
+     "events": 2408,
+     "matchedEvents": 2240,
+     "controls": 16148,
+     "scaled": 0.2122576306122211,
+     "scaledCi95": [
+      0.11627580859586467,
+      0.30811157146773405
+     ]
+    }
+   }
+  }
+ }
+}
