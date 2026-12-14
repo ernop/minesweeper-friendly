@@ -259,13 +259,6 @@ discovered bug or gap awaiting action.
   against 19 s for 8), 2-trace batches (1.6 s more load), or reading the
   traces once in the parent and passing them to the children. Measure the
   worst wait for each before choosing.
-- **found** — **`tests/training-browser-check.js` hangs about one run in
-  15 at its last step:** after `page.route('**/index.html', ...)`, either
-  the Escape press never reaches `index.html` while the page still answers
-  `page.evaluate`, or the next `page.evaluate` never returns (Chromium
-  headless shell, 2026-12-14). Committed `0c99728` hangs there too, and one
-  hang on each of two trees served from different origins started in the
-  same minute. Find the cause before relying on the check.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:

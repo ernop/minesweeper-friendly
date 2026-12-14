@@ -147,6 +147,11 @@ function fixture() {
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
+    // Escape's return to the game lands on a stub. The route is set before the
+    // page starts its workers: set later, Playwright adds interception to each
+    // live worker, and one closing at that moment left page.route waiting
+    // forever (about one run in 15).
+    await page.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
@@ -256,7 +261,6 @@ function fixture() {
       return null;
     }), 'Patterns failed: test');
     assert.equal(await page.locator('#training-patterns[data-status="error"] button', { hasText: 'Reload the page' }).count(), 1);
-    await page.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
     await Promise.all([page.waitForURL('**/index.html'), page.keyboard.press('Escape')]);
     console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns');
   } finally {

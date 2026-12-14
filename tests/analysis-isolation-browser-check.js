@@ -9,6 +9,13 @@ const origin = 'http://127.0.0.1:8099/';
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
+    // Worker loads wait on `gate`, open for the first load. The route is set
+    // before the page starts its workers: set later, Playwright adds
+    // interception to each live worker, and one closing at that moment can
+    // leave page.route waiting forever.
+    let releaseWorkers;
+    let gate = Promise.resolve();
+    await page.route('**/analysis-worker.js?*', async (route) => { await gate; await route.continue(); });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     // Motion stats start closed for a new player; the section checked below
@@ -24,9 +31,7 @@ const origin = 'http://127.0.0.1:8099/';
         tx.onerror = () => reject(tx.error);
       });
     });
-    let releaseWorkers;
-    let gate = new Promise((resolve) => { releaseWorkers = resolve; });
-    await page.route('**/analysis-worker.js?*', async (route) => { await gate; await route.continue(); });
+    gate = new Promise((resolve) => { releaseWorkers = resolve; });
     await page.reload();
     await page.waitForFunction(() => preferenceUIReady);
     const initialBoard = await page.locator('#game-frame').boundingBox();

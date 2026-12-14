@@ -93,7 +93,15 @@ async function nodeExpected(games) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.stack || error.message));
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    // This check serves files only, so the game page's open-games probe gets a
+    // 404, which it shows as co-op unavailable, and Chromium also logs that
+    // response. Any other failed load still counts.
+    const coopProbe = ORIGIN + '/api/coop/info';
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      if (message.location().url === coopProbe && message.text().includes('status of 404')) return;
+      errors.push(message.text());
+    });
 
     // 1. Empty training.html: #training-switch-cost stays hidden.
     await page.goto(ORIGIN + '/training.html');
