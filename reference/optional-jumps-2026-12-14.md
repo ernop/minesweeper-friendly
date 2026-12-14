@@ -99,9 +99,9 @@ local. By size, optional-jump top-1 rises by `+7.81 [+5.31, +10.78]`
 [+1.07, +2.04]` (Expert). The model still does not rank first the
 square of 93.7% of optional jumps. The follow-up
 [jump-landing-2026-12-14.md](jump-landing-2026-12-14.md) splits those
-misses: in about half, the square was the model's first choice among the
-jump candidates and a nearby move ranked higher; in the other half,
-another jump candidate did.
+misses: in 2,801 of 6,019 the square was the model's first choice among
+the jump candidates and a nearby move scored at least as high; in 3,218
+another jump candidate scored at least as high.
 
 ## Where optional jumps land (descriptive)
 

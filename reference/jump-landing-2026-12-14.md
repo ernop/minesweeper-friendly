@@ -58,8 +58,8 @@ gain here is a candidate for a confirming test on later games.
 log-loss falls from `1.2490` to `1.2389` nats per move:
 `-0.0101 [-0.0111, -0.0090]`. By size: `-0.0092 [-0.0137, -0.0048]`
 (Beginner), `-0.0145 [-0.0166, -0.0123]` (Intermediate),
-`-0.0079 [-0.0092, -0.0066]` (Expert). Top-1 on these moves does not
-change (no gain established): `+0.06 [-0.05, +0.16]` points.
+`-0.0079 [-0.0092, -0.0066]` (Expert). No top-1 improvement on these
+moves was established: `+0.06 [-0.05, +0.16]` points.
 
 | Part of the log-loss | Change |
 | --- | --- |
@@ -112,14 +112,17 @@ second (`-0.90 [-1.43, -0.34]`).
 ## Why optional jumps are missed
 
 Of the 6,423 held-out optional jumps, the jump-gate model ranks the square
-played first in 404. Of the other 6,019, the square was its first choice
-among the jump candidates in 2,801 (a nearby move ranked higher), and
-another jump candidate ranked at or above it in 3,218. (Exact: a square
-ranked first overall is also first among the jump candidates, and the 59
-optional jumps with a single jump candidate count as first among them.)
-Missing *that* the player jumps and missing *where* each account for about
-half. This corrects the optional-jump report's reading that where the
-player goes stays mostly unpredicted.
+played first in 404. Of the other 6,019, the landing was right but the
+move was missed in 2,801: the square was the model's first choice among
+the jump candidates, and a nearby move scored at least as high. In 3,218
+the landing itself was wrong: another jump candidate scored at least as
+high, whatever the nearby moves scored. (Exact: a square ranked first
+overall is also first among the jump candidates, and the 59 optional
+jumps with a single jump candidate count as first among them; ties count
+against the model.) A right landing alone would fix at most the first
+group; the second may also need the jump itself predicted. This corrects
+the optional-jump report's reading that where the player goes stays
+mostly unpredicted.
 
 ## The next move itself
 
@@ -151,14 +154,14 @@ causes.
 
 - Landing facts lower held-out log-loss by `-0.0101 [-0.0111, -0.0090]`
   nats per move above the jump gate, two thirds of it in where the jump
-  lands; top-1 on those moves does not change. Exploratory: the held-out
-  games were already used.
+  lands; no top-1 improvement on those moves was established.
+  Exploratory: the held-out games were already used.
 - Given the jump, the landing square is ranked first about half the time;
   a model fit on jumps alone adds 2 to 3 points, and the landing facts
   about one more.
 - Forced jumps gain about 2 points of top-1 with the landing facts.
-- Optional-jump misses split about evenly between missing the jump and
-  missing its landing.
+- Of the optional jumps the model misses, the landing was right in 2,801
+  and wrong in 3,218.
 
 ## Follow-up
 

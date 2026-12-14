@@ -126,8 +126,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   gate, two thirds of it in where the jump lands. Given the jump, the
   landing square is ranked first about half the time; a model fit on jumps
   alone adds 2 to 3 points, the landing facts about one more; forced jumps
-  gain about 2 points of top-1. Optional-jump misses split about evenly
-  between missing the jump and missing its landing. Harness:
+  gain about 2 points of top-1. Of the optional jumps the model misses,
+  the landing was right in 2,801 and wrong in 3,218. Harness:
   `analysis/mentation_eval/jump_landing.py`.
 - `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
   a reveal guess split into the move before and the move after, as

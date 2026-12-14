@@ -146,8 +146,8 @@ discovered bug or gap awaiting action.
   gate (two thirds in where the jump lands), a model fit on jumps alone
   adds 2 to 3 points of landing top-1, and forced jumps gain about 2 points
   of top-1 (exploratory; `reference/jump-landing-2026-12-14.md`).
-  Optional-jump misses split about evenly between missing the jump and
-  missing its landing. Open: a confirming test on games finished after
+  Of the optional jumps the model misses, the landing was right in 2,801
+  and wrong in 3,218. Open: a confirming test on games finished after
   2026-12-14 of a two-stage next-move model (whether to jump, then where,
   with the landing model fit on jumps alone), with the design fixed first.
 - **creator** — **More board generators:** threshold blobs (edge-softness
