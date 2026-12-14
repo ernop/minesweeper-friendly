@@ -17,8 +17,13 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   its browser load does not require a solver unless actually placing boards.
   Every schema validator runs on either page. `settingsFrom` rejects malformed
   fields to defaults and clones object values; schema `migrate` handles older
-  forms. `saveSettings` normalizes the same flat object and writes only the
-  fields that differ from `settingsSaved`, each as its own userdata entry
+  forms. A field flagged `independentMembers` (its members are separate
+  choices) fills absent members from its default and keeps only members
+  its default names (`knownMembers`; a field with an empty default, trial
+  sections, keeps all). `saveSettings` normalizes the same flat object and
+  writes only the fields that differ from `settingsSaved`, each as its own
+  userdata entry, and of an `independentMembers` field only the differing
+  members, each as its own entry
   ([storage implementation](storage-and-history.md)); loading writes only
   to split the older single settings entry. `cellSize` defaults to 28 and permits 16–96 px through
   the schema's choices. `initCellSizeControl` builds Zoom from those choices;
@@ -31,9 +36,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `preferences-game.js`, loaded before the game runtime, owns control bindings,
   restoration guards, and scroll/focus capture. The schema also owns board
   presets, drafts, path/overlay choices, disclosure state, and player tags.
-  `loadSettings` splits the older single 'settings' entry and the former
-  `userdata.states` record into field entries (`settings.playerStates`)
-  using one atomic transaction (`moveLegacySettings`). `restorePreferredResult`
+  `loadSettings` splits the older single 'settings' entry, whole entries of
+  `independentMembers` fields, and the former `userdata.states` record into
+  field and member entries (`settings.playerStates`) using one atomic
+  transaction (`moveLegacySettings`). `restorePreferredResult`
   reads a saved finished-board snapshot and trace, rebuilding its metric
   series from stored sample times; those are game data, never preferences.
   The controls themselves are `settings.html` +

@@ -260,6 +260,16 @@ discovered bug or gap awaiting action.
   clean `d57b704` worktree (Chromium, 2026-12-14), so they predate the
   stored-writes change; neither is in CI. Find whether the check or the
   page is wrong, then fix the one that is.
+- **found** — **Two intermittent failures on this PC (2026-12-14):**
+  `tests/during-game-browser-check.js` failed 1 run in 5, waiting 30 s at
+  line 428 for the `fastclickGap` game data row while the `bvPerSecond`
+  row was shown (the result likely rendered before the game's completion
+  and was not refreshed); and the Firefox latency check's
+  `afterWinFreezeMs` (budget 57) measured 38–60 ms on both `66cf5ef` and
+  the audit 498 change, alternating runs, over budget about 1 run in 4 on
+  each. Find the during-game race; for the freeze, find whether the
+  machine got noisier or the win path slower before asking the creator
+  about the budget.
 - **found** — **The Training page's Patterns load still delays game saves
   by up to 0.8 s:** while its eight child workers read the full history
   (about 20 s after the page opens), a game tab's trace-store write waits
@@ -357,10 +367,10 @@ discovered bug or gap awaiting action.
 ## Pending Step-2 cleanups (delete once active browsers have loaded Step 1)
 
 - **Single settings entry:** once every active browser has loaded the
-  per-field settings save (2026-12-14) and opened the game or Settings
-  page once, delete `moveLegacySettings` and its `loadSettings` call, the
-  overlay onto `got.settings` in `readAllUserdata` (the field entries
-  become the whole settings object), the single-entry read in
+  per-field and per-member settings save (2026-12-14) and opened the game
+  or Settings page once, delete `moveLegacySettings` and its `loadSettings`
+  call, the base `got.settings` in `readAllUserdata` (the field and member
+  entries alone build the settings object), the single-entry read in
   `problems-page.js`, `'states'` from `USERDATA_KINDS`, the `carryStates`
   step in `loadSettings`, and their cases in `tests/stored-writes-test.js`
   and `tests/preferences-browser-check.js`.

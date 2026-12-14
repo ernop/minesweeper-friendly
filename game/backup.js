@@ -90,38 +90,43 @@ function importHistory(text) {
     return;
   }
   const transfer = cleanTransferredHistory(parsed);
-  const incoming = transfer.history;
-  const added = [];
+  const incoming = [];
   let dups = 0;
-  for (const [mode, list] of Object.entries(incoming)) {
-    if (!(mode in history)) history[mode] = [];
-    const seen = new Set(history[mode].map((r) => r.endedAt));
+  for (const [mode, list] of Object.entries(transfer.history)) {
+    const seen = new Set((history[mode] || []).map((r) => r.endedAt));
     for (const r of list) {
       if (seen.has(r.endedAt)) {
         dups += 1;
         continue;
       }
       seen.add(r.endedAt);
+      incoming.push([mode, r]);
+    }
+  }
+  backupStatus.textContent = 'importing ' + incoming.length + ' games...';
+  // History takes what storage holds once the import is stored: a game
+  // another tab saved meanwhile stays as that tab saved it.
+  addGameRecords(incoming, (added, kept) => {
+    for (const [mode, r] of [...added, ...kept]) {
+      if (!(mode in history)) history[mode] = [];
       history[mode].push(r);
-      added.push([mode, r]);
     }
     // Merged-in records restore the chronological-order invariant.
-    history[mode].sort((a, b) => a.endedAt - b.endedAt);
-  }
-  persistGameRecords(added);
-  requestArchiveSync();
-  const skipped = [];
-  if (transfer.skippedRecords > 0) skipped.push(transfer.skippedRecords + ' malformed games');
-  if (transfer.skippedLists > 0) skipped.push(transfer.skippedLists + ' malformed lists');
-  if (transfer.repairedFields > 0) {
-    skipped.push(transfer.repairedFields + ' invalid fields');
-  }
-  backupStatus.textContent = 'imported ' + added.length + ' new games, skipped ' + dups + ' duplicates'
-    + (skipped.length > 0 ? ', ' + skipped.join(', ') : '');
-  showBackupPanel(importPanel, importButton, false);
-  importText.value = '';
-  rememberPanel('importHistory', false);
-  rememberPreference('drafts', { ...settings.drafts, historyImport: '' });
+    for (const mode of new Set(incoming.map(([mode]) => mode))) history[mode].sort((a, b) => a.endedAt - b.endedAt);
+    requestArchiveSync();
+    const skipped = [];
+    if (transfer.skippedRecords > 0) skipped.push(transfer.skippedRecords + ' malformed games');
+    if (transfer.skippedLists > 0) skipped.push(transfer.skippedLists + ' malformed lists');
+    if (transfer.repairedFields > 0) {
+      skipped.push(transfer.repairedFields + ' invalid fields');
+    }
+    backupStatus.textContent = 'imported ' + added.length + ' new games, skipped ' + (dups + kept.length) + ' duplicates'
+      + (skipped.length > 0 ? ', ' + skipped.join(', ') : '');
+    showBackupPanel(importPanel, importButton, false);
+    importText.value = '';
+    rememberPanel('importHistory', false);
+    rememberPreference('drafts', { ...settings.drafts, historyImport: '' });
+  });
 }
 
 importButton.addEventListener('click', () => {

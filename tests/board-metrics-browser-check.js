@@ -153,7 +153,12 @@ const { chromium } = require(process.argv[2]);
       await new Promise((resolve, reject) => {
         tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
       });
-      persistGameRecords(history[key].slice(-3).map((record) => [key, record]));
+      // Their records are stored too: a backfill updates the stored record.
+      await new Promise((resolve, reject) => {
+        const put = db.transaction(RECORD_STORE, 'readwrite');
+        for (const record of history[key].slice(-3)) put.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
+        put.oncomplete = resolve; put.onabort = () => reject(put.error);
+      });
       settings.playMode = 'standard';
       await renderResult(base, history[key]);
       if (boardMetricCandidates(history[key].slice(-3), history[key])

@@ -74,7 +74,7 @@ for (const file of ['generators.js', 'game-data.js', 'during-game.js', 'board-ic
 }
 vm.runInContext("'use strict';\n"
   + source.slice(source.indexOf('let pendingResultOutcome = null;'), source.indexOf('\nfunction newGame('))
-  + ['reportResult', 'completeGameRecord', 'playStatisticsFields', 'shownMeasurement', 'difficultyNameOf',
+  + ['reportResult', 'completionOf', 'playStatisticsFields', 'shownMeasurement', 'difficultyNameOf',
     'generatorAppliesToMode'].map((name) => functionSource(source, name)).join(''), game);
 
 let frames = [];
@@ -115,13 +115,14 @@ Object.assign(game, {
   storedTraceOf: () => ({ events: [], evaluationPending: true }),
   // The record is saved pending at the game's end and again once judged.
   storeGame: (key, record) => log.push(record.evaluationPending ? 'saved' : 'judged'),
+  storeCompletedGame: (key, endedAt, complete) => log.push(complete({ evaluationPending: true }).evaluationPending ? 'saved' : 'judged'),
   addGameRecord: (key, record) => [record],
   applyCompletedEvaluations: () => {},
   reportableEvaluations: () => [],
   analysisTask: () => new Promise((resolve) => analyses.push(resolve)),
   analysisFailure: (error) => failures.push(error),
 });
-for (const name of ['renderImmediateGameEnd', 'renderPregenCharts', 'endTrial', 'saveTrialStep', 'saveTrialReviewDetails',
+for (const name of ['renderImmediateGameEnd', 'renderPregenCharts', 'endTrial', 'saveTrialStep',
   'renderMotionStats', 'updateSettings', 'showReplayStep', 'renderPathView', 'scheduleMetricsUpdate', 'renderResult',
   'showGuardianAngelSurvivals', 'renderTrialReview', 'requestArchiveSync']) {
   game[name] = () => {};

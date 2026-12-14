@@ -28,7 +28,7 @@ Spec: [docs/product/game-end-evaluation.md](../product/game-end-evaluation.md). 
     (`prependMistakes`). It stamps
     each judged decision's `oddsVersion` and `proofVersion` with the judging
     code's. The page applies the returned parts to its trace copy
-    (`applyCompletedEvaluations`) and `completeGameRecord` sets the record's
+    (`applyCompletedEvaluations`) and the change `completionOf` returns sets the record's
     `misclicks`, `guardianAngel`, ledger fields, and `actionEvaluations`
     (`reportableEvaluations`: every decision with a death or a mistake).
     Each position's proof resumes from the previous board's facts, and

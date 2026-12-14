@@ -4,11 +4,12 @@
 // writes in one transaction and reports what is stored only once
 // committed; a failed commit or a throwing change reaches storageFailure
 // through onabort and stores nothing; mentationFeedbackWith keeps stored
-// entries; a settings save puts field entries without reading, and reads
-// lay them over the older single entry; moveLegacySettings splits that
-// entry and the retired states entry, keeping field entries already saved;
-// updateGameRecords changes the stored record, and moveGameRecords keeps a
-// record already under the modern key. The two-tab behavior runs in a real
+// entries; a settings save puts field and member entries without reading,
+// and reads lay them over the older single entry; moveLegacySettings splits
+// that entry, whole entries of member fields, and the retired states entry,
+// keeping entries already saved; claimUserdata writes a move once and hands
+// a refused page what is stored; updateGameRecords changes the stored
+// record, and moveGameRecords keeps a record already under the modern key. The two-tab behavior runs in a real
 // browser in stored-writes-browser-check.js.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -23,7 +24,7 @@ const context = vm.createContext({
   navigator: {},
   localStorage: { getItem: () => null, removeItem: () => {} },
   storageFailure: (what) => { failures.push(what); throw new Error(what); },
-  // The one range storage.js asks for: every ['settings', field] key.
+  // The one range storage.js asks for: every ['settings', ...] key.
   IDBKeyRange: { bound: (lower) => ({ arrayKeysUnder: lower[0] }) },
   Error,
 });
@@ -41,6 +42,7 @@ function fakeDb(data, { failCommit = false } = {}) {
       const tx = { error: null, oncomplete: null, onabort: null, commit() {} };
       let pending = 0;
       let aborted = false;
+      let completed = false;
       const abort = (error) => {
         if (aborted) return;
         aborted = true;
@@ -49,7 +51,8 @@ function fakeDb(data, { failCommit = false } = {}) {
         setImmediate(() => { try { if (tx.onabort) tx.onabort(); } catch (thrown) { reported.push(thrown.message); } });
       };
       const settle = () => setImmediate(() => {
-        if (aborted || pending > 0) return;
+        if (aborted || completed || pending > 0) return;
+        completed = true;
         if (failCommit) { abort('QuotaExceededError: the quota was exceeded'); return; }
         for (const write of writes) write();
         if (tx.oncomplete) tx.oncomplete();
@@ -79,6 +82,18 @@ function fakeDb(data, { failCommit = false } = {}) {
         getAllKeys: (range) => request(() => inRange(range)),
         getAll: (range) => request(() => inRange(range).map((key) => structuredClone(data.get(keyOf(key))))),
         put: (value, key) => { writes.push(() => data.set(keyOf(key), structuredClone(value))); return request(() => key); },
+        add: (value, key) => {
+          if (!data.has(keyOf(key))) {
+            writes.push(() => data.set(keyOf(key), structuredClone(value)));
+            return request(() => key);
+          }
+          pending++;
+          setImmediate(() => {
+            pending--;
+            abort({ name: 'ConstraintError', toString: () => 'ConstraintError: the key already exists' });
+          });
+          return {};
+        },
         delete: (key) => { writes.push(() => data.delete(keyOf(key))); return request(() => undefined); },
       });
       return tx;
@@ -142,25 +157,34 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     '1:2': { endedAt: 1, stepIndex: 2, verdict: 'partly' }, '3:4': { endedAt: 3, stepIndex: 4, verdict: 'accurate' } } });
   assert.deepEqual(Object.keys(run('mentationFeedbackWith(undefined, [])')), ['version', 'entries']);
 
-  // A settings save puts each changed field as its own entry without reading first.
-  data = new Map([['settings', { cellSize: 32, boardOffsetX: 5 }]]);
+  // A settings save puts each changed field or member as its own entry without reading first.
+  data = new Map([['settings', { cellSize: 32, boardOffsetX: 5, panels: { states: true, dataFormat: true } }],
+    ['["settings","drafts","stateName"]', 'old']]);
   context.db = fakeDb(data);
   run('db = globalThis.db');
   gets = 0;
   await new Promise((resolve) => {
     context.resolve = resolve;
-    run("persistSettingsFields({ cellSize: 40, coopStatus: 'private' }, resolve)");
+    run(`persistSettingsEntries([[['cellSize'], 40], [['coopStatus'], 'private'], [['panels', 'states'], false],
+      [['drafts', 'stateName'], undefined]], resolve)`);
   });
   assert.equal(gets, 0, 'a settings save never waits on a read');
-  assert.deepEqual([data.get('["settings","cellSize"]'), data.get('["settings","coopStatus"]')], [40, 'private']);
-  assert.deepEqual(data.get('settings'), { cellSize: 32, boardOffsetX: 5 }, 'the older single entry is not rewritten');
+  assert.deepEqual([data.get('["settings","cellSize"]'), data.get('["settings","coopStatus"]'),
+    data.get('["settings","panels","states"]')], [40, 'private', false]);
+  assert.equal(data.has('["settings","drafts","stateName"]'), false, 'an undefined value deletes the entry');
+  assert.deepEqual(data.get('settings'), { cellSize: 32, boardOffsetX: 5, panels: { states: true, dataFormat: true } },
+    'the older single entry is not rewritten');
 
-  // Reading lays the field entries over the older single entry.
+  // Reading lays the field entries over the older single entry, and member entries over their field.
+  data.set('["settings","replayOverlays"]', { moves: false, mines: true });
+  data.set('["settings","replayOverlays","mines"]', false);
+  data.set('["settings","drafts","historyImport"]', '{');
   const got = await new Promise((resolve) => {
     context.resolve = resolve;
     run('readAllUserdata(resolve)');
   });
-  assert.deepEqual(JSON.parse(JSON.stringify(got.settings)), { cellSize: 40, boardOffsetX: 5, coopStatus: 'private' });
+  assert.deepEqual(JSON.parse(JSON.stringify(got.settings)), { cellSize: 40, boardOffsetX: 5, coopStatus: 'private',
+    panels: { states: false, dataFormat: true }, replayOverlays: { moves: false, mines: false }, drafts: { historyImport: '{' } });
   data = new Map([['settings', { cellSize: 32 }], ['trial', { nextIndex: 3 }]]);
   context.db = fakeDb(data);
   run('db = globalThis.db');
@@ -174,7 +198,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   const move = async (entries) => {
     data = new Map(entries);
     context.db = fakeDb(data);
-    run('db = globalThis.db; moveLegacySettings()');
+    run("db = globalThis.db; moveLegacySettings(new Set(['panels', 'drafts']))");
     await settle();
     return Object.fromEntries(data);
   };
@@ -188,9 +212,40 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     { '["settings","playerStates"]': ['rested'] });
   assert.deepEqual(await move([['["settings","playerStates"]', ['rested']], ['states', ['tired']]]),
     { '["settings","playerStates"]': ['rested'] });
+  // A field of independent members splits into member entries; a member
+  // entry already saved stays, and a whole entry of such a field (newer than
+  // the single entry) splits too and is deleted.
+  assert.deepEqual(await move([['settings', { panels: { states: true, dataFormat: true }, drafts: 'bad' }],
+    ['["settings","panels","states"]', false]]),
+  { '["settings","panels","states"]': false, '["settings","panels","dataFormat"]': true });
+  assert.deepEqual(await move([['settings', { panels: { states: true, dataFormat: true } }],
+    ['["settings","panels"]', { dataFormat: false }]]),
+  { '["settings","panels","dataFormat"]': false, '["settings","panels","states"]': true });
   // Another tab already moved them: nothing changes.
   assert.deepEqual(await move([['["settings","cellSize"]', 40], ['trial', { nextIndex: 3 }]]),
     { '["settings","cellSize"]': 40, trial: { nextIndex: 3 } });
+  // A claimed move writes once; a page claiming the same move again is
+  // refused, writes nothing, and gets what is stored.
+  data = new Map([['trial', { nextIndex: 0 }]]);
+  context.db = fakeDb(data);
+  const claim = (from, value) => new Promise((resolve) => {
+    context.args = { from, value, resolve };
+    run("db = globalThis.db; claimUserdata('trial', args.from, args.value, () => args.resolve(['stored']), (stored) => args.resolve(['taken', stored]))");
+  }).then((outcome) => JSON.parse(JSON.stringify(outcome)));
+  assert.deepEqual(await claim('s:0:null', { nextIndex: 1 }), ['stored']);
+  assert.deepEqual(data.get('["transition","trial","s:0:null"]'), true);
+  assert.deepEqual(await claim('s:0:null', { nextIndex: 9 }), ['taken', { nextIndex: 1 }]);
+  assert.deepEqual(data.get('trial'), { nextIndex: 1 }, 'a refused move writes nothing');
+  assert.deepEqual(await claim('s:1:null', { nextIndex: 2 }), ['stored']);
+  assert.deepEqual(failures, []);
+  // A failed commit is a loud failure, not a refusal.
+  context.db = fakeDb(data, { failCommit: true });
+  run("db = globalThis.db; claimUserdata('trial', 's:2:null', { nextIndex: 3 }, () => {}, () => { throw new Error('taken'); })");
+  await settle();
+  assert.deepEqual(failures.splice(0), ['trial save failed: QuotaExceededError: the quota was exceeded']);
+  reported.splice(-1);
+  assert.deepEqual(data.get('trial'), { nextIndex: 2 });
+
   // A record change applies to the stored record, so a measurement another tab added stays.
   data = new Map([['["9x9/10@standard",5]', { endedAt: 5, timeMs: 900, hzini: 12 }]]);
   context.db = fakeDb(data);
@@ -220,7 +275,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(failures, []);
   assert.deepEqual(reported, ['settings save failed: QuotaExceededError: the quota was exceeded',
     'settings save failed: AbortError: userdata trial written without being read']);
-  console.log('stored-writes: one-transaction updates, abort reporting, rating merges, read-free settings saves, the single settings entry split, and record updates and moves passed');
+  console.log('stored-writes: one-transaction updates, abort reporting, rating merges, read-free settings saves, the single settings entry split, claimed moves, and record updates and moves passed');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

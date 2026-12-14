@@ -216,10 +216,17 @@ const RENAMED_MEASUREMENT_IDS = Object.freeze({
   correctness: 'boardChangingClickShare', moveTime: 'timeBeforeMove', unusedMarkShare: 'unusedFlagShare',
   excessGameRisk: 'excessGameRiskRate', modeledLifeGap: 'modeledLifeGapRate',
 });
+// A choice stored under the new id is newer than one under the old id: a
+// selection is saved member by member, so both can be stored.
 function withCurrentMeasurementIds(selection) {
   if (!preferenceObject(selection)) return selection;
-  return Object.fromEntries(Object.entries(selection).map(([id, shown]) =>
-    [Object.hasOwn(RENAMED_MEASUREMENT_IDS, id) ? RENAMED_MEASUREMENT_IDS[id] : id, shown]));
+  const current = { ...selection };
+  for (const [old, id] of Object.entries(RENAMED_MEASUREMENT_IDS)) {
+    if (!Object.hasOwn(current, old)) continue;
+    if (!Object.hasOwn(current, id)) current[id] = current[old];
+    delete current[old];
+  }
+  return current;
 }
 
 // One selection replaced the separate lifetime and session selections
@@ -496,7 +503,7 @@ const SETTINGS_SCHEMA = [
     field: 'replayOverlays',
     default: REPLAY_OVERLAY_DEFAULTS,
     valid: preferenceBooleans(REPLAY_OVERLAY_DEFAULTS),
-    mergeDefaults: true,
+    independentMembers: true,
     group: 'after-game',
     label: 'replay overlays',
     describe: 'independent available-move, mine, probability, click, and movement overlays',
@@ -531,7 +538,7 @@ const SETTINGS_SCHEMA = [
     control: 'none',
   },
   {
-    field: 'scoreListColumns', default: SCORE_LIST_COLUMN_DEFAULTS, mergeDefaults: true,
+    field: 'scoreListColumns', default: SCORE_LIST_COLUMN_DEFAULTS, independentMembers: true,
     valid: preferenceBooleans(SCORE_LIST_COLUMN_DEFAULTS),
     group: 'after-game', label: 'full score list columns',
     describe: 'which columns the full score lists show after rank and time; chosen with columns in a list', control: 'none',
@@ -557,7 +564,7 @@ const SETTINGS_SCHEMA = [
     default: PANEL_OPEN_DEFAULTS,
     valid: preferenceBooleans(PANEL_OPEN_DEFAULTS),
     migrate: panelsFromStored,
-    mergeDefaults: true,
+    independentMembers: true,
     group: 'gameplay',
     label: 'open panels',
     describe: 'open or closed state of game panels',
@@ -565,6 +572,7 @@ const SETTINGS_SCHEMA = [
   },
   {
     field: 'trialSections',
+    independentMembers: true,
     default: {},
     valid: preferenceBooleanMap,
     group: 'after-game',
@@ -574,8 +582,9 @@ const SETTINGS_SCHEMA = [
   },
   {
     field: 'drafts',
+    independentMembers: true,
     default: { stateName: '', historyImport: '', preferencesImport: '' },
-    valid: (v) => preferenceObject(v) && ['stateName', 'historyImport', 'preferencesImport'].every((key) => typeof v[key] === 'string'),
+    valid: (v) => preferenceObject(v) && Object.values(v).every((draft) => typeof draft === 'string'),
     group: 'gameplay',
     label: 'draft text',
     describe: 'unsubmitted state name, history JSON, and preferences JSON',
@@ -661,19 +670,19 @@ const SETTINGS_SCHEMA = [
     label: 'show values in game data', describe: 'show each measurement’s value for this game beside its name in game data; chosen on the chart', control: 'none',
   },
   {
-    field: 'gameDataMetrics', default: GameData.defaults, mergeDefaults: true,
+    field: 'gameDataMetrics', default: GameData.defaults, independentMembers: true,
     valid: validGameDataMetrics, migrate: gameDataMetricsFromStored,
     group: 'after-game', label: 'game data measurements',
     describe: 'which of your performance measurements game data compares against the chosen pool', control: 'none',
   },
   {
-    field: 'gameDataBoardTraits', default: GAME_DATA_BOARD_TRAIT_DEFAULTS, mergeDefaults: true,
+    field: 'gameDataBoardTraits', default: GAME_DATA_BOARD_TRAIT_DEFAULTS, independentMembers: true,
     valid: preferenceBooleans(GAME_DATA_BOARD_TRAIT_DEFAULTS), migrate: gameDataBoardTraitsFromStored,
     group: 'after-game', label: 'game data board traits',
     describe: 'which of this board’s traits game data ranks against the chosen pool (all games when a board-match pool is picked); chosen with configure on the chart, apart from the This board tables', control: 'none',
   },
   {
-    field: 'duringGameRows', default: DuringGame.defaults, mergeDefaults: true,
+    field: 'duringGameRows', default: DuringGame.defaults, independentMembers: true,
     valid: preferenceBooleans(DuringGame.defaults), migrate: duringGameRowsFromStored,
     group: 'after-game', label: 'during-the-game rows',
     describe: 'which progress, moves available, pace, board, report category, and event rows the live perf charts show; chosen with configure on that section', control: 'none',
@@ -738,7 +747,7 @@ const SETTINGS_SCHEMA = [
     field: 'shownThings',
     default: SHOWN_THINGS_DEFAULTS,
     valid: validShownThings,
-    mergeDefaults: true,
+    independentMembers: true,
     group: 'after-game',
     label: 'shown things',
     describe: 'which result sections and tables appear on the game page; hidden via right-click or toggled in configure results',
@@ -879,24 +888,35 @@ const SETTINGS_SCHEMA = [
 // The RAM copy of the settings (userdata ['settings', field] entries).
 let settings = null;
 // The settings as this page last read or saved them. A save writes only the
-// fields that differ from these, each as its own entry (storage.js), so it
-// never undoes a field another tab (or an older copy of this page restored
-// from the back-forward cache) saved meanwhile. Two tabs that change the
-// same field keep the later change.
+// fields that differ from these, each as its own entry (storage.js), and
+// of a field whose members are independent choices only the members that
+// differ, so it never undoes a field or member another tab (or an older
+// copy of this page restored from the back-forward cache) saved meanwhile.
+// Two tabs that change the same one keep the later change.
 let settingsSaved = null;
 
 // Migration/defaulting is read-only: visiting either page never rewrites a
 // stored value (loadSettings only splits the older single settings entry
 // into field entries). Only known, valid fields reach RAM; object defaults and loaded
 // objects are copied so editing one page cannot mutate the schema or input.
+// A field whose members are independent choices (independentMembers) is
+// saved member by member and fills any member it lacks from its defaults.
+// It keeps only the members its defaults name, as settingsFrom keeps only
+// known fields: a stored member of a retired choice stays stored but never
+// reaches RAM. A field with no fixed members (trial sections) keeps all.
+function knownMembers(s, raw) {
+  if (!s.independentMembers || !preferenceObject(raw) || Object.keys(s.default).length === 0) return raw;
+  return Object.fromEntries(Object.entries(raw).filter(([member]) => Object.hasOwn(s.default, member)));
+}
+
 function settingsFrom(stored) {
   if (stored === null || typeof stored !== 'object' || Array.isArray(stored)) stored = {};
   const filled = {};
   for (const s of SETTINGS_SCHEMA) {
-    const raw = s.migrate ? s.migrate(stored)
-      : Object.hasOwn(stored, s.field) ? stored[s.field] : s.default;
+    const raw = knownMembers(s, s.migrate ? s.migrate(stored)
+      : Object.hasOwn(stored, s.field) ? stored[s.field] : s.default);
     const value = s.valid(raw) ? raw : s.default;
-    filled[s.field] = structuredClone(s.mergeDefaults ? { ...s.default, ...value } : value);
+    filled[s.field] = structuredClone(s.independentMembers ? { ...s.default, ...value } : value);
   }
   return filled;
 }
@@ -906,18 +926,26 @@ function saveSettings() {
   saveSettingsFields(settings);
 }
 
-// Writes the fields of values (a whole settings object) that differ from
-// settingsSaved; every other stored field stays as stored.
+// Writes the fields and members of values (a whole settings object) that
+// differ from settingsSaved; every other stored entry stays as stored. A
+// member values no longer holds is deleted.
 function saveSettingsFields(values) {
-  const changed = {};
-  for (const { field } of SETTINGS_SCHEMA) {
-    if (JSON.stringify(values[field]) !== JSON.stringify(settingsSaved[field])) {
-      changed[field] = structuredClone(values[field]);
+  const entries = [];
+  const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+  for (const s of SETTINGS_SCHEMA) {
+    const value = values[s.field];
+    const saved = settingsSaved[s.field];
+    if (!s.independentMembers) {
+      if (differs(value, saved)) entries.push([[s.field], structuredClone(value)]);
+      continue;
+    }
+    for (const member of new Set([...Object.keys(saved), ...Object.keys(value)])) {
+      if (differs(value[member], saved[member])) entries.push([[s.field, member], structuredClone(value[member])]);
     }
   }
-  if (Object.keys(changed).length === 0) return;
-  settingsSaved = { ...settingsSaved, ...structuredClone(changed) };
-  persistSettingsFields(changed, () => {});
+  if (entries.length === 0) return;
+  settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
+  persistSettingsEntries(entries, () => {});
 }
 
 // Invalid settings do not make game history unusable. Keep unknown fields on
@@ -956,7 +984,7 @@ function loadSettings(got) {
   const carryStates = got.states !== undefined && !(preferenceObject(stored) && Object.hasOwn(stored, 'playerStates'));
   settings = settingsFrom(carryStates ? { ...stored, playerStates: got.states } : stored);
   settingsSaved = structuredClone(settings);
-  moveLegacySettings();
+  moveLegacySettings(new Set(SETTINGS_SCHEMA.filter((s) => s.independentMembers).map((s) => s.field)));
 }
 
 function exportPreferences() {

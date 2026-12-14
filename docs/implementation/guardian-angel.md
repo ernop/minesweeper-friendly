@@ -98,7 +98,7 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   the batch certification `completeReveal` already cached for `Odds.scoreGuess`,
   rather than recertifying) and returns a
   {type, squareCount, mineCount, clearWays, totalWays} detail for every
-  qualifying entry, whether or not a redraw occurred. `completeGameRecord`
+  qualifying entry, whether or not a redraw occurred. `completionOf`
   stores their count as `guardianAngel`; `guardianAngelDetails` (reset in newGame)
   holds them for the end-game recap, whose
   `guardianAngelGuessName` names it "a 50/50", "a chain of 50/50s over N

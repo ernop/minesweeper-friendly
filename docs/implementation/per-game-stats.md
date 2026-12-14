@@ -107,7 +107,7 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md). Index: [AG
   contains a certain mine / flagged set contains a proven safe. Since
   2026-11-03 `completeGameEvaluations` counts, at game end, the judged
   decisions carrying a `MISCLICK_MISTAKES` tag (game/evaluation.js), and
-  `completeGameRecord` stores the count. Until then
+  `completionOf` stores the count. Until then
   `Solver.isVisibleMisclick` classified each action in the board
   mousedown/mouseup handlers before acting. Stored since 2026-08-23; older
   records omit it. A fatal misclick also carries its tag in

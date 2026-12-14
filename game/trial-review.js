@@ -169,11 +169,11 @@ function renderTrialReview(session) {
         + (bvs === undefined ? '' : '  ' + GameData.metrics.find((m) => m.id === 'bvPerSecond').format(bvs) + '/s')
         + '  ' + trialTransformLabel(attempt.transform);
       body.appendChild(line);
-      if (Array.isArray(attempt.actionEvaluations)
-          && attempt.actionEvaluations.length > 0) {
+      const actionEvaluations = trialAttemptRecord(session, attempt.endedAt)?.actionEvaluations;
+      if (Array.isArray(actionEvaluations) && actionEvaluations.length > 0) {
         const report = buildVerdictBlocks({
           outcome: attempt.outcome,
-          actionEvaluations: attempt.actionEvaluations,
+          actionEvaluations,
         });
         if (report) {
           const actionDetails = document.createElement('details');
@@ -272,6 +272,19 @@ function appendTrialAttemptCharts(box, attempts) {
   appendNamedBars(box, 'clicks', attempts.map((a) => a.boardChangingClicks), SPARK_SMALL);
   appendNamedBars(box, 'efficiency',
     attempts.map((a) => shownMeasurement(a, 'efficiency')), SPARK_SMALL);
+}
+
+// A trial attempt's saved game record, from the history lists of the
+// trial's board and mode (a generator suffix may follow); undefined until
+// the game's evaluation has added it.
+function trialAttemptRecord(session, endedAt) {
+  const key = modeKeyOf(session, playModeOfTrial(session));
+  for (const [historyKey, records] of Object.entries(history)) {
+    if (historyKey !== key && !historyKey.startsWith(key + '+')) continue;
+    const record = records.find((r) => r.endedAt === endedAt);
+    if (record !== undefined) return record;
+  }
+  return undefined;
 }
 
 function loadTracesByEndedAt(endedAts, done) {

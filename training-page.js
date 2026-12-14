@@ -42,7 +42,7 @@ function launchGameMode(playMode, difficulty = 'expert') {
     location.href = 'index.html';
     return;
   }
-  persistSettingsFields({ difficulty, playMode }, () => {
+  persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
     location.href = 'index.html';
   });
 }
@@ -132,7 +132,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261214-stored-writes');
+  const worker = new Worker('training-worker.js?v=20261214-claimed-writes');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

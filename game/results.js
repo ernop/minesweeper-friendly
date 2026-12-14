@@ -134,15 +134,13 @@ function reportResult(outcome, endedAt = Date.now()) {
       events: finishedTrace.events, wallMs: record.endedAt - finishedTrace.startedAt,
       initialPageState: finishedTrace.initialPageState },
   }).then((result) => {
-    Object.assign(record, result.measurements);
-    completeGameRecord(record, stored, result.evaluation);
-    storeGame(key, record, stored, requestArchiveSync);
+    const complete = completionOf(stored, result);
+    complete(record);
+    storeCompletedGame(key, record.endedAt, complete, stored, requestArchiveSync);
     const modeRecords = addGameRecord(key, record);
-    if (trialResult !== null) {
-      trialResult.actionEvaluations = record.actionEvaluations;
-      saveTrialReviewDetails(record.endedAt, record.actionEvaluations);
-      if (lastTrialReview === trialOf && trialPhase() === 'review') renderTrialReview(trialOf);
-    }
+    // The trial review reads the game's move evaluations from its record,
+    // which addGameRecord has just put in history.
+    if (trialResult !== null && lastTrialReview === trialOf && trialPhase() === 'review') renderTrialReview(trialOf);
     boardState.status = 'done';
     renderPregenCharts();
     if (trace !== finishedTrace || resultViewRevision !== resultRevision
@@ -168,17 +166,24 @@ function reportResult(outcome, endedAt = Date.now()) {
   }
 }
 
-// Puts the reports worker's judgment of a finished game
-// (completeGameEvaluations) on its record and on its stored trace's
-// decisions, which are then no longer pending.
-function completeGameRecord(record, stored, evaluation) {
+// Completes the stored trace with the worker's judgment and returns the
+// change that completes a record of the game with it and the measurements:
+// applied to the page's copy and, when saved (storeCompletedGame), to the
+// stored record, which another tab may have added to meanwhile.
+function completionOf(stored, result) {
+  const { evaluation, measurements } = result;
   applyCompletedEvaluations(stored.events, evaluation.completed);
-  record.misclicks = evaluation.misclicks;
-  record.guardianAngel = evaluation.guardianAngelDetails.length;
-  if (evaluation.ledger !== undefined) Object.assign(record, evaluation.ledger);
-  record.actionEvaluations = reportableEvaluations(stored.events);
-  delete record.evaluationPending;
   delete stored.evaluationPending;
+  const actionEvaluations = reportableEvaluations(stored.events);
+  return (record) => {
+    Object.assign(record, measurements);
+    record.misclicks = evaluation.misclicks;
+    record.guardianAngel = evaluation.guardianAngelDetails.length;
+    if (evaluation.ledger !== undefined) Object.assign(record, evaluation.ledger);
+    record.actionEvaluations = actionEvaluations;
+    delete record.evaluationPending;
+    return record;
+  };
 }
 
 // The finished game as fuseki-stats.js game fields, sent once from

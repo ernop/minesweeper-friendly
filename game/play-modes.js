@@ -526,39 +526,16 @@ function trialProgressOf(session) {
 }
 
 // Saves one trial step: the stored session moves from before (this tab's
-// progress before the step) to this tab's session. All tabs share one
-// stored session, and another tab (or this page restored from the
-// back-forward cache) may have played on, ended it, or started a new one
-// since this tab read it. Then nothing is written and this tab takes the
-// stored session, so progress never moves backward and no session is
-// replaced unseen. The step's new results are appended to the stored
-// ones, which keeps review details saved on earlier results.
+// progress before the step) to a copy of this tab's session as it is now.
+// All tabs share one stored session, and another tab (or this page restored
+// from the back-forward cache) may have played on, ended it, or started a
+// new one since this tab read it; each move out of a progress is claimed
+// once (claimUserdata), so then nothing is written and this tab takes the
+// stored session: progress never moves backward and no session is replaced
+// unseen.
 function saveTrialStep(before) {
-  const session = trialSession;
-  let behind = false;
-  updateUserdata('trial', (stored) => {
-    if (trialProgressOf(stored) !== before) {
-      behind = true;
-      return stored;
-    }
-    if (stored === undefined || stored.startedAt !== session.startedAt) return session;
-    return { ...stored, results: [...stored.results, ...session.results.slice(stored.results.length)],
-      nextIndex: session.nextIndex, endedAt: session.endedAt, endedHow: session.endedHow };
-  }, (stored) => {
-    if (behind) takeStoredTrial(stored === undefined ? null : stored);
-  });
-}
-
-// Adds a finished trial game's move evaluations to its stored result, if
-// the stored session still holds that game.
-function saveTrialReviewDetails(endedAt, actionEvaluations) {
-  updateUserdata('trial', (stored) => {
-    const at = stored === undefined ? -1 : stored.results.findIndex((result) => result.endedAt === endedAt);
-    if (at === -1) return stored;
-    const results = stored.results.slice();
-    results[at] = { ...results[at], actionEvaluations };
-    return { ...stored, results };
-  }, () => {});
+  claimUserdata('trial', before, structuredClone(trialSession), () => {},
+    (stored) => takeStoredTrial(stored === undefined ? null : stored));
 }
 
 // Set when this tab took the stored session because another tab had moved
@@ -570,8 +547,14 @@ function takeStoredTrial(stored) {
   trialPresentation = null;
   lastTrialReview = stored !== null && stored.endedHow !== null ? stored : null;
   trialTakenFromStorage = true;
-  // An untouched board belongs to the session this tab no longer follows.
-  if (gameState === 'ready') newGame();
+  // The board on screen came from the step this tab dropped, so its result
+  // could not join the trial: it is dealt again from the stored trial, even
+  // mid-game. A stored trial of another board or mode stays until this
+  // tab's next new game, which abandons it as switching does in one tab.
+  const sameTrialBoard = !trialIsActive() || (trialSession.width === config.width
+    && trialSession.height === config.height && trialSession.mines === config.mines
+    && trialSessionPlayMode() === settings.playMode);
+  if ((gameState === 'ready' || gameState === 'playing') && sameTrialBoard) newGame();
   renderTrialChrome();
 }
 

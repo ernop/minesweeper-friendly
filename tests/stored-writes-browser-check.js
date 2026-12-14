@@ -4,12 +4,14 @@
 // profile. Every write must apply to what is stored, so neither tab erases
 // what the other saved (audit 489):
 // - replay ratings: both tabs' entries are kept;
-// - settings: each tab writes only the fields it changed, and a save
+// - settings: each tab writes only the fields it changed, and of a field
+//   of separate choices (panels) only the members it changed; a save
 //   followed at once by a reload is kept;
 // - trial: a tab whose session copy is behind is refused, takes the stored
 //   session, and says so; a refused step never moves progress backward or
-//   replaces the session; review details saved by one tab survive the
-//   other tab's next step;
+//   replaces the session; two steps in a row in one tab are both kept
+//   without a notice, and a step followed at once by a reload is kept; the
+//   review reads move evaluations from the game records;
 // - play limits: two limits confirmed in two settings tabs are both kept,
 //   and the first tab hears of the second only once it is stored.
 //
@@ -76,6 +78,12 @@ async function openSettings(context, errors) {
     const stored = await readSettings(b);
     assert.deepEqual([stored.boardOffsetX, stored.coopStatus], [33, 'private'], 'both tabs\' fields are kept');
     assert.equal(await b.evaluate(() => settings.boardOffsetX), 0, 'the other tab keeps its own copy on screen');
+    // Panels are separate choices: each tab writes only the panel it changed.
+    await a.evaluate(() => rememberPanel('states', true));
+    await readSettings(a);
+    await b.evaluate(() => rememberPanel('dataFormat', true));
+    const panels = (await readSettings(b)).panels;
+    assert.deepEqual([panels.states, panels.dataFormat], [true, true], 'both tabs\' panels are kept');
     // A save is committed at once: reloading straight after it keeps it.
     await b.evaluate(() => { settings.boardOffsetY = 21; saveSettings(); });
     await b.reload();
@@ -116,14 +124,41 @@ async function openSettings(context, errors) {
       'progress never moves backward');
     assert.deepEqual(await b.evaluate(() => [trialSession.nextIndex, trialSession.results.map((r) => r.endedAt)]),
       [1, [100]]);
-    await b.evaluate(() => saveTrialReviewDetails(100, [{ step: 1 }]));
-    await readStored(b, 'trial');
-    await record(a, 300);
-    session = await readStored(a, 'trial');
-    assert.deepEqual(session.results.map((r) => r.endedAt), [100, 300]);
-    assert.deepEqual(session.results[0].actionEvaluations, [{ step: 1 }], 'the other tab\'s review details survive');
     await b.locator('#trial-notice button').click();
     assert.equal(await b.locator('#trial-notice').isVisible(), false, 'OK dismisses the notice');
+    // Two steps in a row (a last result, then the end): both are kept, and
+    // the tab's own first step never reads as another tab's.
+    await a.evaluate(() => {
+      let before = trialProgressOf(trialSession);
+      Trial.recordResult(trialSession, { identityIndex: 0, transform: 'id', endedAt: 300, outcome: 'win' });
+      saveTrialStep(before);
+      before = trialProgressOf(trialSession);
+      Trial.finishSession(trialSession, 'completed');
+      saveTrialStep(before);
+    });
+    session = await readStored(a, 'trial');
+    assert.deepEqual([session.results.map((r) => r.endedAt), session.endedHow], [[100, 300], 'completed']);
+    assert.equal(await a.locator('#trial-notice').isVisible(), false, 'no notice for the tab\'s own steps');
+    // The review reads each attempt's move evaluations from the game's
+    // record, under the trial's mode with or without a generator suffix.
+    assert.deepEqual(await a.evaluate(() => {
+      const key = modeKeyOf(trialSession, playModeOfTrial(trialSession));
+      history[key + '+fixture'] = [{ endedAt: 100, actionEvaluations: [{ step: 1 }] }];
+      history[boardKey() + '@other'] = [{ endedAt: 300, actionEvaluations: [{ step: 2 }] }];
+      const found = [100, 300].map((e) => trialAttemptRecord(trialSession, e)?.actionEvaluations);
+      delete history[key + '+fixture'];
+      delete history[boardKey() + '@other'];
+      return found;
+    }), [[{ step: 1 }], undefined]);
+    // A step needs no read first, so a reload straight after it keeps it.
+    await b.evaluate(() => new Promise((resolve) => {
+      const request = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get('trial');
+      request.onsuccess = () => { takeStoredTrial(request.result); resolve(); };
+    }));
+    const restarted = await startTrial(b);
+    await b.reload();
+    await b.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
+    assert.equal((await readStored(b, 'trial')).startedAt, restarted, 'a step followed at once by a reload is kept');
 
     // Play limits: two settings tabs confirm different limits.
     const c = await openSettings(context, errors);

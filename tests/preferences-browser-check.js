@@ -245,7 +245,7 @@ const { chromium } = require(process.argv[2]);
     const store = tx.objectStore('userdata');
     // A profile from before tags moved into settings: no preferences at all.
     store.delete('settings');
-    store.delete(settingsFieldKeys());
+    store.delete(settingsEntryKeys());
     store.put([{ name: 'legacy tag', active: true }], 'states');
     tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
   }));
@@ -257,26 +257,38 @@ const { chromium } = require(process.argv[2]);
   assert.equal(oldTags, undefined);
   console.log('Existing player tags consolidated into preferences');
   // A profile saved before per-field entries: the single entry splits at
-  // load, and a field saved as its own entry since then stays.
+  // load into field entries and, for panels, member entries; a field or
+  // member saved as its own entry since then stays, and a whole panels
+  // entry splits too.
   await page.evaluate(() => new Promise((resolve, reject) => {
     const tx = db.transaction('userdata', 'readwrite');
     const store = tx.objectStore('userdata');
-    store.delete(settingsFieldKeys());
-    store.put({ cellSize: 40, coopStatus: 'private' }, 'settings');
+    store.delete(settingsEntryKeys());
+    store.put({ cellSize: 40, coopStatus: 'private', panels: { states: true, dataFormat: true },
+      drafts: { stateName: 'old draft', historyImport: '', preferencesImport: '' } }, 'settings');
     store.put(48, ['settings', 'cellSize']);
+    store.put(false, ['settings', 'panels', 'dataFormat']);
+    store.put({ stateName: 'newer draft' }, ['settings', 'drafts']);
     tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
   }));
   await page.reload(); await page.waitForFunction(() => settings !== null);
-  assert.deepEqual(await page.evaluate(() => [settings.cellSize, settings.coopStatus]), [48, 'private']);
-  assert.deepEqual(await page.evaluate(() => new Promise((resolve) => {
+  assert.deepEqual(await page.evaluate(() => [settings.cellSize, settings.coopStatus, settings.panels.states,
+    settings.panels.dataFormat, settings.drafts.stateName]), [48, 'private', true, false, 'newer draft']);
+  const entries = await page.evaluate(() => new Promise((resolve) => {
     const tx = db.transaction('userdata');
     const store = tx.objectStore('userdata');
     const single = store.get('settings');
-    const cell = store.get(['settings', 'cellSize']);
-    const coop = store.get(['settings', 'coopStatus']);
-    tx.oncomplete = () => resolve([single.result, cell.result, coop.result]);
-  })), [undefined, 48, 'private']);
-  console.log('Single settings entry split into field entries');
+    const keys = store.getAllKeys(settingsEntryKeys());
+    const values = store.getAll(settingsEntryKeys());
+    tx.oncomplete = () => resolve([single.result, keys.result.map((key, i) => [key.slice(1).join('.'), values.result[i]])]);
+  }));
+  assert.equal(entries[0], undefined);
+  const stored = Object.fromEntries(entries[1]);
+  assert.deepEqual([stored.cellSize, stored.coopStatus, stored['panels.states'], stored['panels.dataFormat'],
+    stored['drafts.stateName'], stored['drafts.historyImport']], [48, 'private', true, false, 'newer draft', '']);
+  assert.equal(Object.hasOwn(stored, 'panels'), false, 'a field of independent members is stored member by member');
+  assert.equal(Object.hasOwn(stored, 'drafts'), false, 'a whole entry of such a field is split');
+  console.log('Single settings entry split into field and member entries');
   assert.deepEqual(errors, []);
 
  } finally {await browser.close()}

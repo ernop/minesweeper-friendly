@@ -20,8 +20,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   into it) and/or `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
   [self-check implementation](self-check.md)), because each of the two
   version-4 builds created only one of them. The open, upgrade,
-  `readAllUserdata`, `updateUserdataKinds`/`updateUserdata`, `readGameRecords`,
-  `persistGameRecords`, `updateGameRecords`, and `moveGameRecords` live in `storage.js`
+  `readAllUserdata`, `updateUserdataKinds`/`updateUserdata`, `claimUserdata`,
+  `readGameRecords`, `addGameRecords`, `updateGameRecords`, and
+  `moveGameRecords` live in `storage.js`
   (2026-08-23, shared with the settings page and, since 2026-09-26, the
   self-check page). Its open success also calls `navigator.storage.persist()`;
   a rejection is a `storageFailure`. `settings-page.js` reads
@@ -35,13 +36,21 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   entry per kind — 'trial', 'playLimits', 'playLimitPenalty',
   and 'mentationFeedback' (replay calibration ratings, read at startup by
   the game and Training pages)
-  (absent until the player first changes it) — and one entry per
-  preference, keyed ['settings', field] (`settingsFieldKeys()` is their
-  key range); `readAllUserdata` hands the field entries over as one
-  `settings` object, laid over the single 'settings' entry that older
-  saves used until `moveLegacySettings` (run by `loadSettings`) splits
-  it; retired 'states' and 'rankavgSort' keys remain readable for
-  existing data (`USERDATA_KINDS`);
+  (absent until the player first changes it) — one entry per
+  preference, keyed ['settings', field], and for a preference made of
+  independent choices (schema flag `independentMembers`: open panels,
+  shown columns and rows, drafts, trial sections) one entry per member,
+  keyed ['settings', field, member] (`settingsEntryKeys()` is the key
+  range of both); `readAllUserdata` hands them over as one `settings`
+  object, laid over the single 'settings' entry that older saves used
+  until `moveLegacySettings` (run by `loadSettings`) splits it, member
+  entries over their field (keys sort a field before its members). A
+  member entry of a retired choice stays stored; `settingsFrom` keeps
+  only members the field's defaults name (`knownMembers`), and a rename
+  migration lets a choice stored under the new id win
+  (`withCurrentMeasurementIds`). The keys ['transition', kind, from]
+  (`claimUserdata`) are never read, only added; retired 'states' and
+  'rankavgSort' keys remain readable for existing data (`USERDATA_KINDS`);
   `records` holds one game record per out-of-line key [history key,
   endedAt], so a key range reads one mode in play order; `traces` holds one entry per game. Userdata
   is RAM-first: the game page's `userdataReady` fills the active RAM objects
@@ -57,34 +66,44 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   (IndexedDB serializes readwrite transactions on a store across tabs),
   then hands the stored values to `onStored` once committed;
   `updateUserdata(kind, change, onStored)` is the one-kind form. Settings
-  saves put only the fields that differ from the page's `settingsSaved`
-  copy, each as its own entry, without reading first
-  (`saveSettingsFields` -> `persistSettingsFields`), so the transaction
-  commits at once and a save made just before navigating away (a draft
-  typed, then reload) is kept; feedback merges entries
-  (`mentationFeedbackWith`); trial steps apply only when the stored
-  session is still at the progress the tab last saw (`saveTrialStep`,
-  otherwise the tab takes the stored session and says so in
-  `#trial-notice`) and review details are added to the stored result
-  (`saveTrialReviewDetails`); play-limit and penalty changes check their
-  lock against the stored limits in the writing transaction and broadcast
-  only after it commits; the single 'settings' entry and the retired
-  'states' entry move into field entries in one transaction that also
-  reads the field entries, so a field another tab saved stays
-  (`moveLegacySettings`). A read-then-write save needs the page open for
-  its read (a few milliseconds): a page unloaded first aborts it. No code
-  navigates right after one, and the saves made just before leaving a page
-  (settings drafts, the scroll position on `pagehide`) are settings, which
-  never read first; a browser check that reloads right after a trial step
-  first waits on a read of the trial. The Problems page, which opens the game
+  saves put only the fields and members that differ from the page's
+  `settingsSaved` copy, each as its own entry (a member the page no longer
+  holds is deleted), without reading first (`saveSettingsFields` ->
+  `persistSettingsEntries`), so the transaction commits at once and a
+  save made just before navigating away (a draft typed, then reload) is
+  kept; feedback merges entries (`mentationFeedbackWith`); a trial step
+  is a claimed move (`saveTrialStep` -> `claimUserdata`): one transaction
+  adds the key ['transition', 'trial', progress before the step] and puts
+  a copy of the session, so the add fails with ConstraintError when a
+  page already moved the session on from that progress, nothing is
+  written, and the tab takes the stored session (`takeStoredTrial`, which
+  re-deals a board in play of the same trial board and mode) and says so
+  in `#trial-notice`. A progress string ('none' or startedAt:nextIndex:
+  endedHow) never repeats, because a stored trial is never deleted, so
+  claims are kept (a back-forward-cache page may hold any old progress);
+  a trial step adds about one small key. Play-limit and penalty changes
+  check their lock against the stored limits in the writing transaction
+  and broadcast only after it commits; the single 'settings' entry, whole
+  entries of member fields, and the retired 'states' entry move into
+  field and member entries in one transaction that reads the entries
+  first, so an entry another tab saved stays (`moveLegacySettings`). A
+  read-then-write save needs the page open for its read (a few
+  milliseconds): a page unloaded first aborts it. The saves made just
+  before leaving a page (settings drafts, the scroll position and the
+  pending result's trial step on `pagehide`) never read first. The Problems page, which opens the game
   database without `storage.js`, reads `['settings', 'cellSize']` and
   then the single entry. A saved game record changes the same way: a
   change (new measurements, normalization) is a function applied to the
   stored record inside the writing transaction (`updateGameRecords`,
   `updateGameRecord`), so a measurement another tab added to the same
-  record stays; only records new to the store are put whole
-  (`persistGameRecords`, `storeGame`), async fire-and-forget (IndexedDB
-  clones at put() time, so later RAM mutations cannot race).
+  record stays. A pending game's completion is such a change too
+  (`completionOf`, saved with its trace by `storeCompletedGame`). Only
+  records new to the store are put whole: a finished game (`storeGame`)
+  and an imported game where none is stored (`addGameRecords`, whose
+  callback puts the added and the already-stored records into RAM, so an
+  import never replaces a game another tab saved). Writes are async
+  fire-and-forget (IndexedDB clones at put() time, so later RAM mutations
+  cannot race).
   Every transaction reports failure from `onabort`, which fires for a
   failed request and a failed commit alike. The game page's `storageFailure` announces in #backup-status
   (and, while booting, as "Could not load your saved game." on
@@ -103,8 +122,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   normalization always did, and deletes the old value. Game records are
   written by `appendGameRecord`, the finished-game worker reply
   (`reportResult`), restored-trace measurements and board-metric backfill
-  (`updateGameRecord`), and import (`persistGameRecords`, added records
-  only). Load-time normalization returns the exact `rewrites` and
+  (`updateGameRecord`), a pending game's completion at load
+  (`storeCompletedGame`), and import (`addGameRecords`). Load-time normalization returns the exact `rewrites` and
   legacy-key `moves` it implies; `updateGameRecords` and `moveGameRecords`
   apply `normalizeGameRecord` again to what is stored when they write, and
   a move leaves a record already under the modern key in place (it is the
@@ -176,12 +195,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   neither is ever stored without the other (since 2026-11-03; until then
   `saveTrace` stored the trace alone after the record). `reportResult`
   calls it as soon as the record is built, with `evaluationPending` on
-  both, and again when the reports worker's `finished-game` reply has been
-  applied (`completeGameRecord` deletes the mark from both); only then does
-  the record join `history` (`addGameRecord`). `completePendingGames`
-  (game/main.js, run by `userdataReady` before `normalizeHistory`) judges
-  every record still marked, one at a time, from `readStoredTrace`, with
-  the same job, and stores it complete.
+  both. When the reports worker's `finished-game` reply arrives,
+  `completionOf` completes the trace (deleting its mark) and returns the
+  change that completes a record; it is applied to the page's record and,
+  by `storeCompletedGame`, to the stored record in the transaction that
+  puts the trace, so a measurement another tab added meanwhile stays. Only
+  then does the record join `history` (`addGameRecord`); a trial review
+  reads each attempt's `actionEvaluations` from that record
+  (`trialAttemptRecord`). `completePendingGames` (game/main.js, run by
+  `userdataReady` before `normalizeHistory`) judges every record still
+  marked, one at a time, from `readStoredTrace`, with the same job, and
+  stores it complete the same way.
   Saved boards and square lists (2026-10-26; product spec, Storage):
   `visiblePositionSnapshot`, `addAlternative`, and `setDecisionChoices` in
   game/evaluation.js write the strings, and the verdict section's

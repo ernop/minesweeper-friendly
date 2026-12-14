@@ -19,9 +19,11 @@
 // restored from the back-forward cache may have stored newer data since
 // this page read it. Likewise a change to a saved game record (new
 // measurements, normalization) is applied to the stored record
-// (updateGameRecords). Only records new to the store are put whole
-// (persistGameRecords); IndexedDB structured-clones a value at put() time,
-// so RAM mutations after the call cannot race it.
+// (updateGameRecords), and a game's completion likewise
+// (storeCompletedGame). Only records new to the store are put whole: a
+// finished game (storeGame) and an imported one where none is stored
+// (addGameRecords). IndexedDB structured-clones a value at put() time, so
+// RAM mutations after the call cannot race it.
 // Every transaction reports failure from onabort, which fires for a failed
 // request and for a failed commit alike.
 //
@@ -223,20 +225,24 @@ dbRequest.onblocked = () => reportStorageOpenFailure('database update blocked; c
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);
 
-// Each preference is its own userdata entry, keyed ['settings', field], so
-// a settings save puts only the changed fields and commits at once: it
-// never reads first (an edit just before navigating away is kept) and
-// never touches a field another tab saved. Preferences saved before
-// 2026-12-14 sit in the one 'settings' entry until moveLegacySettings
-// splits it; until then these entries override it field by field
+// Each preference is its own userdata entry, keyed ['settings', field],
+// and each member of a preference made of independent choices (open
+// panels, shown columns, drafts) is its own entry, keyed ['settings',
+// field, member]. A settings save puts only the changed entries and
+// commits at once: it never reads first (an edit just before navigating
+// away is kept) and never touches an entry another tab saved. Preferences
+// saved before 2026-12-14 sit in the one 'settings' entry until
+// moveLegacySettings splits it; until then these entries override it
 // (BACKLOG.md, "Single settings entry").
-function settingsFieldKeys() {
+function settingsEntryKeys() {
   return IDBKeyRange.bound(['settings'], ['settings', []], true, true);
 }
 
 // Reads every userdata kind and hands them over as one object, settings
-// with their field entries applied. An absent kind arrives as undefined —
-// a player who never stored it, not an error.
+// with their entries applied: keys sort a field's entry before its
+// members', so a member entry overrides that member of the field. An
+// absent kind arrives as undefined — a player who never stored it, not an
+// error.
 function readAllUserdata(onLoaded) {
   const tx = db.transaction(USERDATA_STORE);
   tx.onabort = () => storageFailure('userdata load failed: ' + tx.error);
@@ -246,23 +252,37 @@ function readAllUserdata(onLoaded) {
     const request = store.get(kind);
     request.onsuccess = () => { got[kind] = request.result; };
   }
-  const fieldKeys = store.getAllKeys(settingsFieldKeys());
-  const fieldValues = store.getAll(settingsFieldKeys());
+  const entryKeys = store.getAllKeys(settingsEntryKeys());
+  const entryValues = store.getAll(settingsEntryKeys());
   tx.oncomplete = () => {
-    if (fieldKeys.result.length > 0) {
-      got.settings = { ...got.settings, ...Object.fromEntries(fieldKeys.result.map(([, field], i) => [field, fieldValues.result[i]])) };
+    if (entryKeys.result.length > 0) {
+      const settings = { ...got.settings };
+      entryKeys.result.forEach(([, field, member], i) => {
+        const value = entryValues.result[i];
+        if (member === undefined) {
+          settings[field] = value;
+          return;
+        }
+        const base = settings[field];
+        settings[field] = { ...(base !== null && typeof base === 'object' && !Array.isArray(base) ? base : {}), [member]: value };
+      });
+      got.settings = settings;
     }
     onLoaded(got);
   };
 }
 
-// Puts each preference in fields ({ field: value }) as its own entry and
-// commits at once; onStored runs once they are stored.
-function persistSettingsFields(fields, onStored) {
+// Saves settings entries, each [path, value] with path [field] or [field,
+// member], and commits at once; an undefined value deletes the entry.
+// onStored runs once they are stored.
+function persistSettingsEntries(entries, onStored) {
   if (db === null) storageFailure('settings not saved: database is not open');
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
-  for (const [field, value] of Object.entries(fields)) store.put(value, ['settings', field]);
+  for (const [path, value] of entries) {
+    if (value === undefined) store.delete(['settings', ...path]);
+    else store.put(value, ['settings', ...path]);
+  }
   tx.oncomplete = () => onStored();
   tx.onabort = () => storageFailure('settings save failed: ' + tx.error);
   tx.commit();
@@ -287,15 +307,30 @@ function readGameRecords(onLoaded) {
   };
 }
 
-// Puts game records new to the store (imported games), each [history key,
-// record]. Fire-and-forget, and only these records are cloned.
-function persistGameRecords(entries) {
-  if (db === null) storageFailure('game record not saved: database is not open');
+// Adds imported game records ([history key, record]) in one transaction,
+// each only where no record is stored: another tab may have stored the same
+// game since this page read the history, with measurements the import
+// lacks. onStored gets the entries added and the stored records kept, both
+// as [history key, record].
+function addGameRecords(entries, onStored) {
+  if (db === null) storageFailure('games not imported: database is not open');
   const tx = db.transaction(RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
-  for (const [historyKey, record] of entries) store.put(record, [historyKey, record.endedAt]);
-  tx.onabort = () => storageFailure('game record save failed: ' + tx.error);
-  tx.commit();
+  const added = [];
+  const kept = [];
+  for (const [historyKey, record] of entries) {
+    const request = store.get([historyKey, record.endedAt]);
+    request.onsuccess = () => {
+      if (request.result !== undefined) {
+        kept.push([historyKey, request.result]);
+        return;
+      }
+      store.put(record, [historyKey, record.endedAt]);
+      added.push([historyKey, record]);
+    };
+  }
+  tx.oncomplete = () => onStored(added, kept);
+  tx.onabort = () => storageFailure('game import failed: ' + tx.error);
 }
 
 // Rewrites saved game records in one transaction from what is stored at
@@ -399,6 +434,31 @@ function updateUserdataKinds(kinds, change, onStored) {
   tx.onabort = () => storageFailure(kinds.join(', ') + ' save failed: ' + tx.error);
 }
 
+// Saves kind's new value as one move of a state that open tabs share: the
+// move out of `from` (a string naming the stored state this page last saw)
+// is claimed by adding the key ['transition', kind, from], which fails if
+// a page has already moved the state on from there; then nothing is written
+// and onTaken gets what is stored. No read comes first, so a save begun as
+// the page closes is not lost. Claims are kept: a page restored by the
+// back button may still hold any earlier state. No commit() call: Firefox
+// then commits the put even when the add fails
+// (tests/stored-writes-browser-check.js).
+function claimUserdata(kind, from, value, onStored, onTaken) {
+  if (db === null) storageFailure(kind + ' not saved: database is not open');
+  const tx = db.transaction(USERDATA_STORE, 'readwrite');
+  const store = tx.objectStore(USERDATA_STORE);
+  store.add(true, ['transition', kind, from]);
+  store.put(value, kind);
+  tx.oncomplete = () => onStored();
+  tx.onabort = () => {
+    if (tx.error === null || tx.error.name !== 'ConstraintError') storageFailure(kind + ' save failed: ' + tx.error);
+    const read = db.transaction(USERDATA_STORE);
+    const request = read.objectStore(USERDATA_STORE).get(kind);
+    read.oncomplete = () => onTaken(request.result);
+    read.onabort = () => storageFailure(kind + ' load failed: ' + read.error);
+  };
+}
+
 // updateUserdataKinds for one kind: change(stored) returns the value to
 // store, or the stored value itself to store nothing; onStored(value).
 function updateUserdata(kind, change, onStored) {
@@ -416,29 +476,47 @@ function mentationFeedbackWith(stored, entries) {
   return merged;
 }
 
-// Splits the single 'settings' entry into field entries and moves the
-// retired 'states' entry into the playerStates entry, in one transaction
-// that also reads the field entries: a field another tab already saved as
-// its own entry is newer, so it stays. Historical game tags stay on their
-// game records. Deleted with the overlay in readAllUserdata (BACKLOG.md,
+// Splits the single 'settings' entry into field entries, and each field in
+// memberFields (whose members are independent choices) into member
+// entries; also splits a whole entry of such a field, as saves before
+// member entries wrote it, and moves the retired 'states' entry into the
+// playerStates entry. One transaction reads every entry first: an entry
+// another tab already saved is newer, so it stays, and a whole field entry
+// is newer than the single entry. Historical game tags stay on their game
+// records. Deleted with the overlay in readAllUserdata (BACKLOG.md,
 // "Single settings entry").
-function moveLegacySettings() {
+function moveLegacySettings(memberFields) {
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const legacy = store.get('settings');
   const states = store.get('states');
-  const fieldKeys = store.getAllKeys(settingsFieldKeys());
-  fieldKeys.onsuccess = () => {
-    const saved = new Set(fieldKeys.result.map(([, field]) => field));
+  const entryKeys = store.getAllKeys(settingsEntryKeys());
+  const entryValues = store.getAll(settingsEntryKeys());
+  entryValues.onsuccess = () => {
+    const saved = new Set(entryKeys.result.map((key) => JSON.stringify(key.slice(1))));
+    const put = (path, value) => {
+      if (saved.has(JSON.stringify(path))) return;
+      store.put(value, ['settings', ...path]);
+      saved.add(JSON.stringify(path));
+    };
+    const split = (field, value) => {
+      if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
+      for (const [member, chosen] of Object.entries(value)) put([field, member], chosen);
+    };
+    entryKeys.result.forEach((key, i) => {
+      if (key.length !== 2 || !memberFields.has(key[1])) return;
+      split(key[1], entryValues.result[i]);
+      store.delete(key);
+    });
     if (legacy.result !== undefined) {
       for (const [field, value] of Object.entries(legacy.result)) {
-        if (!saved.has(field)) store.put(value, ['settings', field]);
-        saved.add(field);
+        if (memberFields.has(field)) split(field, value);
+        else put([field], value);
       }
       store.delete('settings');
     }
     if (states.result !== undefined) {
-      if (!saved.has('playerStates')) store.put(states.result, ['settings', 'playerStates']);
+      put(['playerStates'], states.result);
       store.delete('states');
     }
   };

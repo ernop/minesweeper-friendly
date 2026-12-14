@@ -72,9 +72,9 @@ function userdataReady() {
 
 // A game whose page closed before the reports worker had judged it is still
 // pending (reportResult saves it so): it is judged now, from its stored
-// trace, by the same job as at its end, before the history loads. The
-// trial result of the game gets its evaluations too.
-async function completePendingGames(storedHistory, trial) {
+// trace, by the same job as at its end, before the history loads (a trial
+// review reads the evaluations from the record).
+async function completePendingGames(storedHistory) {
   for (const [key, records] of Object.entries(storedHistory)) {
     for (const record of records) {
       if (record.evaluationPending !== true) continue;
@@ -91,14 +91,9 @@ async function completePendingGames(storedHistory, trial) {
           events: stored.events, wallMs: record.endedAt - stored.startedAt,
           initialPageState: stored.initialPageState },
       });
-      Object.assign(record, result.measurements);
-      completeGameRecord(record, stored, result.evaluation);
-      storeGame(key, record, stored, requestArchiveSync);
-      const trialResult = trial?.results.find((result) => result.endedAt === record.endedAt);
-      if (trialResult !== undefined) {
-        trialResult.actionEvaluations = record.actionEvaluations;
-        saveTrialReviewDetails(record.endedAt, record.actionEvaluations);
-      }
+      const complete = completionOf(stored, result);
+      complete(record);
+      storeCompletedGame(key, record.endedAt, complete, stored, requestArchiveSync);
     }
   }
 }

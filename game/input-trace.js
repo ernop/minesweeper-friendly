@@ -245,7 +245,7 @@ function stringFormatTraceEvents(stored) {
 // Stored trace: identity fields matching the game record, plus the sample
 // arrays as typed arrays (compact; IndexedDB stores them natively). Pending,
 // like its record, until the game's evaluation completes
-// (completeGameRecord).
+// (completionOf).
 function storedTraceOf(record, key) {
   return {
     endedAt: record.endedAt,
@@ -284,6 +284,23 @@ function storeGame(key, record, stored, onStored) {
   if (db === null) storageFailure('game not saved: database is not open');
   const tx = db.transaction([RECORD_STORE, TRACE_STORE], 'readwrite');
   tx.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
+  tx.objectStore(TRACE_STORE).put(stored);
+  tx.oncomplete = onStored;
+  tx.onabort = () => storageFailure('game save failed: ' + tx.error);
+}
+
+// Saves a pending game's completion and its completed trace in one
+// transaction: complete (completionOf) is applied to the stored record, not
+// this page's copy, because another tab may have added to it meanwhile.
+function storeCompletedGame(key, endedAt, complete, stored, onStored) {
+  if (db === null) storageFailure('game not saved: database is not open');
+  const tx = db.transaction([RECORD_STORE, TRACE_STORE], 'readwrite');
+  const records = tx.objectStore(RECORD_STORE);
+  const request = records.get([key, endedAt]);
+  request.onsuccess = () => {
+    if (request.result === undefined) throw new Error('game record ' + key + ' ' + endedAt + ' is not stored');
+    records.put(complete(request.result), [key, endedAt]);
+  };
   tx.objectStore(TRACE_STORE).put(stored);
   tx.oncomplete = onStored;
   tx.onabort = () => storageFailure('game save failed: ' + tx.error);
