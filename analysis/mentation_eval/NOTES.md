@@ -137,6 +137,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
 .venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
 .venv/bin/python test_prev_guess.py   # <1 s
+.venv/bin/python jump_area.py data data/jump-area.json   # frontier-cluster + board-scan jump-area features, held out
+.venv/bin/python test_jump_area.py   # <1 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -210,6 +212,27 @@ and mean candidates right before and right after a reveal guess.
 pooling. Results:
 [reference/prev-guess-2026-12-13.md](../../reference/prev-guess-2026-12-13.md);
 snapshot `prev-guess-2026-12-13.json`.
+
+`jump_area.py` is a held-out experiment testing whether frontier-cluster
+structure, whole-game cluster recency, and absolute board scan-order priors
+improve next-move prediction, especially on jumps (where
+[reference/mentation-eval-2026-12-10.md](../../reference/mentation-eval-2026-12-10.md)
+found 21.5% top-1 on Expert and distance misleading 81.5% of wrong jump picks).
+Candidates at each position are grouped into connected components under
+Chebyshev distance <= 2 (`JUMP_DIST - 1`), and whole-game cluster recency
+tracks the latest earlier move (`0..k-2`) within 2 cells of each cluster cell
+(strictly causal, reset per game). Models compared per board size on
+`evaluate.split_games`: `base`, `+frontier clusters` (15 columns),
+`+board scan order` (8 columns), and `+jump area` (both, 23 columns).
+Primary test, fixed before the run: pooled held-out top-1 change over all
+scorable moves (`+jump area` minus `base`), 95% paired game-bootstrap interval
+entirely above 0. Secondary: prefix-defined `forcedJumps` (min candidate
+distance >= 3), `forcedMultiCluster` (forced jumps with >= 2 candidate
+clusters), and `nonForcedLocal` (regression check), plus outcome-conditioned
+`allJumps` (`actual_dist >= 3`) and `jumpRegime` (`regime == "jump"`), exact
+top-1, cluster top-1 (ties across clusters count as misses), top-3, and NLL.
+`test_jump_area.py` checks clustering, causal recency, order invariance,
+loud failure on gaps, tie handling, and bootstrap clustering.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
