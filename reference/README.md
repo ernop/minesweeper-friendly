@@ -102,6 +102,14 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   the model predicts the move right before a guess in 87% of cases, right
   after it in 71%, and overall in 56%. Harness:
   `analysis/mentation_eval/prev_guess.py`.
+- `reference/jump-area-2026-12-14.md` — connected work areas, how long ago
+  each was worked, and board position added to the next-move model, as
+  committed in advance (exploratory: the held-out games were already
+  used): held-out top-1 `+0.16 [+0.05, +0.26]` points, mostly from board
+  position; no gain on forced jumps. Optional jumps (made while local work
+  was available) are predicted 4.4% of the time, 5.0% with the features,
+  against 54.0% for forced jumps. Harness:
+  `analysis/mentation_eval/jump_area.py`.
 - `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
   a reveal guess split into the move before and the move after, as
   committed in advance: the move before is predicted `22.9 [19.0, 30.2]`

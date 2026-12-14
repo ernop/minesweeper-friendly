@@ -1,0 +1,2635 @@
+{
+ "definitions": {
+  "clusterRadius": 2,
+  "jumpDist": 3,
+  "testFraction": 0.2,
+  "logitL2": 0.001,
+  "bootstrap": 2000,
+  "seed": 20261224,
+  "clusterFeatures": [
+   "same cluster as previous",
+   "log(1+cluster cells)",
+   "small pocket (<=2 cells)",
+   "cluster has chord",
+   "cluster has fresh move",
+   "cluster never visited earlier",
+   "log(1+moves since cluster visited)",
+   "nearest other cluster",
+   "most recently visited other cluster",
+   "largest other cluster",
+   "forced jump x log(1+cluster cells)",
+   "forced jump x most recently visited other cluster",
+   "forced jump x cluster never visited earlier",
+   "forced jump x cluster has chord",
+   "jump candidate x log(1+cluster cells)"
+  ],
+  "scanFeatures": [
+   "board x (-0.5 left to +0.5 right)",
+   "board y (-0.5 top to +0.5 bottom)",
+   "board x*y",
+   "distance from board center",
+   "jump candidate x board x",
+   "jump candidate x board y",
+   "forced jump x board x",
+   "forced jump x board y"
+  ],
+  "primaryComparison": "pooled allMoves top1Change (+jump area minus base), 95% game-bootstrap CI > 0; exploratory (reused held-out games)"
+ },
+ "inputs": {
+  "stepsSha256": "8a38f0e2b9dcbf4cefd9e6651731421da50eb387b5d419aea53f6551b13a27f4",
+  "revision": "7f4fef73bbd0f79cac491a3d3c2d468361da3cdb"
+ },
+ "bySize": {
+  "9x9/10@standard": {
+   "trainGames": 907,
+   "testGames": 227,
+   "trainScorableMoves": 13833,
+   "trainForcedJumps": 806,
+   "testScorableMoves": 3436,
+   "newFeatureWeights": {
+    "+frontier clusters": {
+     "same cluster as previous": -0.39997241458501614,
+     "log(1+cluster cells)": -0.029628283166670034,
+     "small pocket (<=2 cells)": -0.2186020777679202,
+     "cluster has chord": 0.12374825603812852,
+     "cluster has fresh move": 0.5260186472685962,
+     "cluster never visited earlier": 0.4110983560527441,
+     "log(1+moves since cluster visited)": 0.2411054220301677,
+     "nearest other cluster": -0.1680195129155108,
+     "most recently visited other cluster": -0.06704396031661644,
+     "largest other cluster": 0.2264145491792847,
+     "forced jump x log(1+cluster cells)": 0.23663729017021173,
+     "forced jump x most recently visited other cluster": -0.04237521143657034,
+     "forced jump x cluster never visited earlier": -0.013636186426775035,
+     "forced jump x cluster has chord": -0.018080873481881667,
+     "jump candidate x log(1+cluster cells)": -0.3139824520181628
+    },
+    "+board scan order": {
+     "board x (-0.5 left to +0.5 right)": -0.33177077399497307,
+     "board y (-0.5 top to +0.5 bottom)": -0.40581237747121457,
+     "board x*y": 0.17072756932448793,
+     "distance from board center": 0.024851727619508115,
+     "jump candidate x board x": 0.08126479598416807,
+     "jump candidate x board y": 0.21607637634094562,
+     "forced jump x board x": -0.20516475515223864,
+     "forced jump x board y": 0.20110501963168115
+    },
+    "+jump area": {
+     "same cluster as previous": -0.40597457422670635,
+     "log(1+cluster cells)": -0.02731722227415557,
+     "small pocket (<=2 cells)": -0.2204834680143977,
+     "cluster has chord": 0.12347957734119468,
+     "cluster has fresh move": 0.525246040344751,
+     "cluster never visited earlier": 0.410031850922443,
+     "log(1+moves since cluster visited)": 0.20964892096262483,
+     "nearest other cluster": -0.16164337212340843,
+     "most recently visited other cluster": -0.08178527607388004,
+     "largest other cluster": 0.22567177764458535,
+     "forced jump x log(1+cluster cells)": 0.2330682746523833,
+     "forced jump x most recently visited other cluster": -0.025220096180802332,
+     "forced jump x cluster never visited earlier": -0.02998230034668144,
+     "forced jump x cluster has chord": -0.011480682076213052,
+     "jump candidate x log(1+cluster cells)": -0.3103246465096351,
+     "board x (-0.5 left to +0.5 right)": -0.3210708889972823,
+     "board y (-0.5 top to +0.5 bottom)": -0.4055692567730329,
+     "board x*y": 0.18248969884494054,
+     "distance from board center": 0.04526310436554588,
+     "jump candidate x board x": 0.10572880925761785,
+     "jump candidate x board y": 0.23343831787235889,
+     "forced jump x board x": -0.204268890462786,
+     "forced jump x board y": 0.18572545199386567
+    }
+   },
+   "variants": {
+    "+jump area": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 3436,
+      "games": 189,
+      "top1Base": 0.5436554132712457,
+      "top1New": 0.5468568102444703,
+      "top1Change": 0.003201396973224635,
+      "top1ChangeCi95": [
+       -0.001162977805598269,
+       0.007647189362430004
+      ],
+      "clusterTop1Base": 0.9339348079161816,
+      "clusterTop1New": 0.9368451688009313,
+      "clusterTop1Change": 0.0029103608847497187,
+      "clusterTop1ChangeCi95": [
+       -0.0005817674863513093,
+       0.0066879182738833485
+      ],
+      "top3Base": 0.8722351571594877,
+      "top3New": 0.8731082654249127,
+      "top3Change": 0.0008731082654249711,
+      "top3ChangeCi95": [
+       -0.002763409129842302,
+       0.004677613499033596
+      ],
+      "nllBase": 1.290749037004299,
+      "nllNew": 1.2835001389375778,
+      "nllChange": -0.007248898066721354,
+      "nllChangeCi95": [
+       -0.010868807605384202,
+       -0.0036577320350998526
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 229,
+      "games": 137,
+      "top1Base": 0.48034934497816595,
+      "top1New": 0.462882096069869,
+      "top1Change": -0.01746724890829693,
+      "top1ChangeCi95": [
+       -0.041330922865013775,
+       0.0
+      ],
+      "clusterTop1Base": 0.851528384279476,
+      "clusterTop1New": 0.8384279475982532,
+      "clusterTop1Change": -0.013100436681222738,
+      "clusterTop1ChangeCi95": [
+       -0.0319634703196347,
+       0.00448480992202965
+      ],
+      "top3Base": 0.834061135371179,
+      "top3New": 0.8165938864628821,
+      "top3Change": -0.017467248908296873,
+      "top3ChangeCi95": [
+       -0.03571828955797565,
+       -0.004132231404958678
+      ],
+      "nllBase": 1.4627243657200089,
+      "nllNew": 1.4490933035949782,
+      "nllChange": -0.013631062125030624,
+      "nllChangeCi95": [
+       -0.02896981771020629,
+       0.001245776992969757
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 109,
+      "games": 80,
+      "top1Base": 0.44036697247706424,
+      "top1New": 0.43119266055045874,
+      "top1Change": -0.009174311926605505,
+      "top1ChangeCi95": [
+       -0.044642857142857144,
+       0.01924019607843132
+      ],
+      "clusterTop1Base": 0.6880733944954128,
+      "clusterTop1New": 0.6605504587155964,
+      "clusterTop1Change": -0.02752293577981646,
+      "clusterTop1ChangeCi95": [
+       -0.07019096413600372,
+       0.009176435609921837
+      ],
+      "top3Base": 0.7889908256880734,
+      "top3New": 0.7614678899082569,
+      "top3Change": -0.02752293577981657,
+      "top3ChangeCi95": [
+       -0.06086956521739131,
+       0.0
+      ],
+      "nllBase": 1.6583599520429002,
+      "nllNew": 1.623787094030783,
+      "nllChange": -0.03457285801211718,
+      "nllChangeCi95": [
+       -0.06631675650451992,
+       -0.00411814846344786
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 3207,
+      "games": 189,
+      "top1Base": 0.5481758652946679,
+      "top1New": 0.5528531337698784,
+      "top1Change": 0.00467726847521055,
+      "top1ChangeCi95": [
+       0.00029790341850153315,
+       0.009014672951657574
+      ],
+      "clusterTop1Base": 0.9398191456189585,
+      "clusterTop1New": 0.9438727782974743,
+      "clusterTop1Change": 0.004053632678515773,
+      "clusterTop1ChangeCi95": [
+       0.0003197268903260189,
+       0.007857388404903931
+      ],
+      "top3Base": 0.8749610227627066,
+      "top3New": 0.8771437480511382,
+      "top3Change": 0.002182725288431553,
+      "top3ChangeCi95": [
+       -0.001555551543229908,
+       0.006204265956631672
+      ],
+      "nllBase": 1.2784689153092887,
+      "nllNew": 1.271675743955805,
+      "nllChange": -0.0067931713534836735,
+      "nllChangeCi95": [
+       -0.010692884133808816,
+       -0.0032532404559844482
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 562,
+      "games": 174,
+      "top1Base": 0.2313167259786477,
+      "top1New": 0.2313167259786477,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.01336552466286071,
+       0.013672543878424653
+      ],
+      "clusterTop1Base": 0.708185053380783,
+      "clusterTop1New": 0.7277580071174378,
+      "clusterTop1Change": 0.019572953736654797,
+      "clusterTop1ChangeCi95": [
+       0.00528169014084507,
+       0.034611542342234326
+      ],
+      "top3Base": 0.6014234875444839,
+      "top3New": 0.5960854092526691,
+      "top3Change": -0.005338078291814874,
+      "top3ChangeCi95": [
+       -0.022530329289428077,
+       0.01140125654518533
+      ],
+      "nllBase": 2.466942876987504,
+      "nllNew": 2.447695689826044,
+      "nllChange": -0.019247187161460122,
+      "nllChangeCi95": [
+       -0.03870352712516155,
+       -2.1174456309881422e-05
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 388,
+      "games": 166,
+      "top1Base": 0.24742268041237114,
+      "top1New": 0.24484536082474226,
+      "top1Change": -0.0025773195876288846,
+      "top1ChangeCi95": [
+       -0.01795219638242894,
+       0.015000939849624055
+      ],
+      "clusterTop1Base": 0.729381443298969,
+      "clusterTop1New": 0.7474226804123711,
+      "clusterTop1Change": 0.01804123711340211,
+      "clusterTop1ChangeCi95": [
+       0.0,
+       0.036459283759124085
+      ],
+      "top3Base": 0.6314432989690721,
+      "top3New": 0.6237113402061856,
+      "top3Change": -0.0077319587628865705,
+      "top3ChangeCi95": [
+       -0.02906068079954665,
+       0.012376237623762377
+      ],
+      "nllBase": 2.3721150886210736,
+      "nllNew": 2.3580428436526755,
+      "nllChange": -0.014072244968398095,
+      "nllChangeCi95": [
+       -0.033147758905991836,
+       0.004784942700951593
+      ]
+     }
+    },
+    "+frontier clusters": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 3436,
+      "games": 189,
+      "top1Base": 0.5436554132712457,
+      "top1New": 0.5436554132712457,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.003606286831368994,
+       0.0037845981490006175
+      ],
+      "clusterTop1Base": 0.9339348079161816,
+      "clusterTop1New": 0.9365541327124564,
+      "clusterTop1Change": 0.0026193247962748023,
+      "clusterTop1ChangeCi95": [
+       -0.001190192975990895,
+       0.006338907468041943
+      ],
+      "top3Base": 0.8722351571594877,
+      "top3New": 0.8719441210710128,
+      "top3Change": -0.00029103608847491635,
+      "top3ChangeCi95": [
+       -0.00414605375140308,
+       0.003881929921888809
+      ],
+      "nllBase": 1.290749037004299,
+      "nllNew": 1.2851647250255307,
+      "nllChange": -0.005584311978768408,
+      "nllChangeCi95": [
+       -0.009064596611555087,
+       -0.0021439075584217698
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 229,
+      "games": 137,
+      "top1Base": 0.48034934497816595,
+      "top1New": 0.4672489082969432,
+      "top1Change": -0.013100436681222738,
+      "top1ChangeCi95": [
+       -0.03333333333333333,
+       0.0045050140638375905
+      ],
+      "clusterTop1Base": 0.851528384279476,
+      "clusterTop1New": 0.8471615720524017,
+      "clusterTop1Change": -0.004366812227074246,
+      "clusterTop1ChangeCi95": [
+       -0.02469907407407407,
+       0.013574660633484163
+      ],
+      "top3Base": 0.834061135371179,
+      "top3New": 0.8165938864628821,
+      "top3Change": -0.017467248908296873,
+      "top3ChangeCi95": [
+       -0.03620735965619125,
+       -0.00418366457461646
+      ],
+      "nllBase": 1.4627243657200089,
+      "nllNew": 1.4524397830444562,
+      "nllChange": -0.010284582675552656,
+      "nllChangeCi95": [
+       -0.024414687519321035,
+       0.004416147970852534
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 109,
+      "games": 80,
+      "top1Base": 0.44036697247706424,
+      "top1New": 0.43119266055045874,
+      "top1Change": -0.009174311926605505,
+      "top1ChangeCi95": [
+       -0.038844469826765655,
+       0.01905219780219778
+      ],
+      "clusterTop1Base": 0.6880733944954128,
+      "clusterTop1New": 0.6788990825688074,
+      "clusterTop1Change": -0.00917431192660545,
+      "clusterTop1ChangeCi95": [
+       -0.05051361068310221,
+       0.028846153846153848
+      ],
+      "top3Base": 0.7889908256880734,
+      "top3New": 0.7522935779816514,
+      "top3Change": -0.03669724770642202,
+      "top3ChangeCi95": [
+       -0.07476635514018691,
+       -0.008547008547008548
+      ],
+      "nllBase": 1.6583599520429002,
+      "nllNew": 1.6305011093659996,
+      "nllChange": -0.02785884267690064,
+      "nllChangeCi95": [
+       -0.058658246383724855,
+       -0.0002585709750801202
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 3207,
+      "games": 189,
+      "top1Base": 0.5481758652946679,
+      "top1New": 0.54911131898971,
+      "top1Change": 0.00093545369504211,
+      "top1ChangeCi95": [
+       -0.00302952294310962,
+       0.004987608956398772
+      ],
+      "clusterTop1Base": 0.9398191456189585,
+      "clusterTop1New": 0.9429373246024322,
+      "clusterTop1Change": 0.003118178983473663,
+      "clusterTop1ChangeCi95": [
+       -0.000645668273915239,
+       0.0067821175625388756
+      ],
+      "top3Base": 0.8749610227627066,
+      "top3New": 0.8758964764577487,
+      "top3Change": 0.00093545369504211,
+      "top3ChangeCi95": [
+       -0.0030356689296623,
+       0.005055532301451204
+      ],
+      "nllBase": 1.2784689153092887,
+      "nllNew": 1.2732202322639672,
+      "nllChange": -0.005248683045321556,
+      "nllChangeCi95": [
+       -0.008762773727768581,
+       -0.0017040266343580335
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 562,
+      "games": 174,
+      "top1Base": 0.2313167259786477,
+      "top1New": 0.23309608540925267,
+      "top1Change": 0.0017793594306049765,
+      "top1ChangeCi95": [
+       -0.010293820888258441,
+       0.015544713770909152
+      ],
+      "clusterTop1Base": 0.708185053380783,
+      "clusterTop1New": 0.7259786476868327,
+      "clusterTop1Change": 0.017793594306049765,
+      "clusterTop1ChangeCi95": [
+       0.001795251700417624,
+       0.03525259445249348
+      ],
+      "top3Base": 0.6014234875444839,
+      "top3New": 0.5960854092526691,
+      "top3Change": -0.005338078291814874,
+      "top3ChangeCi95": [
+       -0.022140378558811142,
+       0.011236482070957267
+      ],
+      "nllBase": 2.466942876987504,
+      "nllNew": 2.449161797601274,
+      "nllChange": -0.01778107938622986,
+      "nllChangeCi95": [
+       -0.03597181412865695,
+       0.0007610071597767043
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 388,
+      "games": 166,
+      "top1Base": 0.24742268041237114,
+      "top1New": 0.24742268041237114,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.017285020168683534,
+       0.01794987146529562
+      ],
+      "clusterTop1Base": 0.729381443298969,
+      "clusterTop1New": 0.7422680412371134,
+      "clusterTop1Change": 0.012886597938144395,
+      "clusterTop1ChangeCi95": [
+       -0.005235602094240838,
+       0.032521853414022854
+      ],
+      "top3Base": 0.6314432989690721,
+      "top3New": 0.6262886597938144,
+      "top3Change": -0.005154639175257714,
+      "top3ChangeCi95": [
+       -0.026883697027197975,
+       0.015348234766788815
+      ],
+      "nllBase": 2.3721150886210736,
+      "nllNew": 2.360967709011911,
+      "nllChange": -0.011147379609162567,
+      "nllChangeCi95": [
+       -0.028382420053347675,
+       0.007586619132351878
+      ]
+     }
+    },
+    "+board scan order": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 3436,
+      "games": 189,
+      "top1Base": 0.5436554132712457,
+      "top1New": 0.5471478463329453,
+      "top1Change": 0.0034924330616996624,
+      "top1ChangeCi95": [
+       0.0002949700542644343,
+       0.006698380870687596
+      ],
+      "clusterTop1Base": 0.9339348079161816,
+      "clusterTop1New": 0.9359720605355064,
+      "clusterTop1Change": 0.0020372526193248586,
+      "clusterTop1ChangeCi95": [
+       0.0008444999091019271,
+       0.003610334437538693
+      ],
+      "top3Base": 0.8722351571594877,
+      "top3New": 0.8713620488940629,
+      "top3Change": -0.0008731082654248601,
+      "top3ChangeCi95": [
+       -0.002931004555705101,
+       0.0011567631089300673
+      ],
+      "nllBase": 1.290749037004299,
+      "nllNew": 1.288837085299474,
+      "nllChange": -0.0019119517048251655,
+      "nllChangeCi95": [
+       -0.0030890701781455003,
+       -0.000661113313455814
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 229,
+      "games": 137,
+      "top1Base": 0.48034934497816595,
+      "top1New": 0.4759825327510917,
+      "top1Change": -0.004366812227074246,
+      "top1ChangeCi95": [
+       -0.013824884792626729,
+       0.0
+      ],
+      "clusterTop1Base": 0.851528384279476,
+      "clusterTop1New": 0.8558951965065502,
+      "clusterTop1Change": 0.004366812227074246,
+      "clusterTop1ChangeCi95": [
+       0.0,
+       0.013761467889908258
+      ],
+      "top3Base": 0.834061135371179,
+      "top3New": 0.8209606986899564,
+      "top3Change": -0.013100436681222627,
+      "top3ChangeCi95": [
+       -0.03448649052097328,
+       0.0045050140638375905
+      ],
+      "nllBase": 1.4627243657200089,
+      "nllNew": 1.458917665866258,
+      "nllChange": -0.003806699853750928,
+      "nllChangeCi95": [
+       -0.012649086608156765,
+       0.004956253261823475
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 109,
+      "games": 80,
+      "top1Base": 0.44036697247706424,
+      "top1New": 0.44036697247706424,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       0.0,
+       0.0
+      ],
+      "clusterTop1Base": 0.6880733944954128,
+      "clusterTop1New": 0.6972477064220184,
+      "clusterTop1Change": 0.00917431192660556,
+      "clusterTop1ChangeCi95": [
+       0.0,
+       0.028846153846153848
+      ],
+      "top3Base": 0.7889908256880734,
+      "top3New": 0.7798165137614679,
+      "top3Change": -0.00917431192660556,
+      "top3ChangeCi95": [
+       -0.044642857142857144,
+       0.019230769230769232
+      ],
+      "nllBase": 1.6583599520429002,
+      "nllNew": 1.6511537988724998,
+      "nllChange": -0.007206153170400409,
+      "nllChangeCi95": [
+       -0.024474220744922212,
+       0.010602534383718104
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 3207,
+      "games": 189,
+      "top1Base": 0.5481758652946679,
+      "top1New": 0.5522294979731837,
+      "top1Change": 0.004053632678515773,
+      "top1ChangeCi95": [
+       0.0009236169178194245,
+       0.007564468332125305
+      ],
+      "clusterTop1Base": 0.9398191456189585,
+      "clusterTop1New": 0.9416900530090427,
+      "clusterTop1Change": 0.00187090739008422,
+      "clusterTop1ChangeCi95": [
+       0.0006069297832514938,
+       0.0034647583114610666
+      ],
+      "top3Base": 0.8749610227627066,
+      "top3New": 0.8749610227627066,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.0015365703749231714,
+       0.0015499430722955877
+      ],
+      "nllBase": 1.2784689153092887,
+      "nllNew": 1.2766922605567879,
+      "nllChange": -0.0017766547525008836,
+      "nllChangeCi95": [
+       -0.002851912168507086,
+       -0.0006392647241624702
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 562,
+      "games": 174,
+      "top1Base": 0.2313167259786477,
+      "top1New": 0.23665480427046262,
+      "top1Change": 0.005338078291814929,
+      "top1ChangeCi95": [
+       -0.0018624589375013077,
+       0.013087198025039659
+      ],
+      "clusterTop1Base": 0.708185053380783,
+      "clusterTop1New": 0.7170818505338078,
+      "clusterTop1Change": 0.008896797153024827,
+      "clusterTop1ChangeCi95": [
+       0.0018281535648994515,
+       0.01733102253032929
+      ],
+      "top3Base": 0.6014234875444839,
+      "top3New": 0.5960854092526691,
+      "top3Change": -0.005338078291814874,
+      "top3ChangeCi95": [
+       -0.015653539722285455,
+       0.005291238992652419
+      ],
+      "nllBase": 2.466942876987504,
+      "nllNew": 2.4646581758894563,
+      "nllChange": -0.00228470109804757,
+      "nllChangeCi95": [
+       -0.007813588892937241,
+       0.002921375942211801
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 388,
+      "games": 166,
+      "top1Base": 0.24742268041237114,
+      "top1New": 0.25,
+      "top1Change": 0.002577319587628857,
+      "top1ChangeCi95": [
+       -0.005390835579514825,
+       0.011238342298755437
+      ],
+      "clusterTop1Base": 0.729381443298969,
+      "clusterTop1New": 0.7371134020618557,
+      "clusterTop1Change": 0.0077319587628866815,
+      "clusterTop1ChangeCi95": [
+       0.0,
+       0.01666866028708133
+      ],
+      "top3Base": 0.6314432989690721,
+      "top3New": 0.6288659793814433,
+      "top3Change": -0.002577319587628857,
+      "top3ChangeCi95": [
+       -0.013515349588719154,
+       0.008647303164398285
+      ],
+      "nllBase": 2.3721150886210736,
+      "nllNew": 2.3693349540272797,
+      "nllChange": -0.0027801345937938926,
+      "nllChangeCi95": [
+       -0.009582343429985662,
+       0.004087458993554642
+      ]
+     }
+    }
+   }
+  },
+  "16x16/40@standard": {
+   "trainGames": 1705,
+   "testGames": 427,
+   "trainScorableMoves": 81003,
+   "trainForcedJumps": 3817,
+   "testScorableMoves": 21524,
+   "newFeatureWeights": {
+    "+frontier clusters": {
+     "same cluster as previous": -0.25755470564603067,
+     "log(1+cluster cells)": -0.19633102181131382,
+     "small pocket (<=2 cells)": -0.4864669477584154,
+     "cluster has chord": -0.2149162468676667,
+     "cluster has fresh move": 0.495400625871378,
+     "cluster never visited earlier": 0.11387249879773588,
+     "log(1+moves since cluster visited)": 0.05470097348799692,
+     "nearest other cluster": -0.06828919630474277,
+     "most recently visited other cluster": 0.09003341122538569,
+     "largest other cluster": 0.08585863499661306,
+     "forced jump x log(1+cluster cells)": 0.16272795450832764,
+     "forced jump x most recently visited other cluster": -0.08473929925083952,
+     "forced jump x cluster never visited earlier": 0.17877785242470465,
+     "forced jump x cluster has chord": 0.035409742663988025,
+     "jump candidate x log(1+cluster cells)": -0.15307475837336876
+    },
+    "+board scan order": {
+     "board x (-0.5 left to +0.5 right)": -0.41247877579334435,
+     "board y (-0.5 top to +0.5 bottom)": -0.29778261156967684,
+     "board x*y": -0.1891412888377393,
+     "distance from board center": 0.8822282606679588,
+     "jump candidate x board x": 0.013004259879320874,
+     "jump candidate x board y": 0.15322018814367827,
+     "forced jump x board x": 0.12144821953038415,
+     "forced jump x board y": 0.189988835797205
+    },
+    "+jump area": {
+     "same cluster as previous": -0.25240024209679146,
+     "log(1+cluster cells)": -0.14404357348939067,
+     "small pocket (<=2 cells)": -0.44302108072098284,
+     "cluster has chord": -0.21398357366969362,
+     "cluster has fresh move": 0.4809235861062021,
+     "cluster never visited earlier": 0.11604454094665066,
+     "log(1+moves since cluster visited)": 0.05304483077166301,
+     "nearest other cluster": -0.05135470419060456,
+     "most recently visited other cluster": 0.08707547773380926,
+     "largest other cluster": 0.0877651392579373,
+     "forced jump x log(1+cluster cells)": 0.15893245116015386,
+     "forced jump x most recently visited other cluster": -0.08854087655601475,
+     "forced jump x cluster never visited earlier": 0.1636863524174204,
+     "forced jump x cluster has chord": 0.039191416901704516,
+     "jump candidate x log(1+cluster cells)": -0.14778817111398165,
+     "board x (-0.5 left to +0.5 right)": -0.3915817857671446,
+     "board y (-0.5 top to +0.5 bottom)": -0.3148921189278574,
+     "board x*y": -0.16114848801336873,
+     "distance from board center": 0.8164379866967176,
+     "jump candidate x board x": 0.03312264897912659,
+     "jump candidate x board y": 0.1730125095147268,
+     "forced jump x board x": 0.10322480055560519,
+     "forced jump x board y": 0.18173223875402428
+    }
+   },
+   "variants": {
+    "+jump area": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 21524,
+      "games": 341,
+      "top1Base": 0.5543579260360528,
+      "top1New": 0.5564021557331351,
+      "top1Change": 0.0020442296970822893,
+      "top1ChangeCi95": [
+       0.00018651188559328928,
+       0.003905409843558451
+      ],
+      "clusterTop1Base": 0.9457814532614756,
+      "clusterTop1New": 0.9467571083441739,
+      "clusterTop1Change": 0.0009756550826983679,
+      "clusterTop1ChangeCi95": [
+       -0.0002930765726552422,
+       0.002203916205878272
+      ],
+      "top3Base": 0.8844081025831629,
+      "top3New": 0.885244378368333,
+      "top3Change": 0.000836275785170093,
+      "top3ChangeCi95": [
+       -0.00040220267991185023,
+       0.0021098205875081863
+      ],
+      "nllBase": 1.2720848067127515,
+      "nllNew": 1.264793355445071,
+      "nllChange": -0.007291451267680493,
+      "nllChangeCi95": [
+       -0.008655919081925848,
+       -0.005871439788461711
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 1023,
+      "games": 277,
+      "top1Base": 0.5131964809384164,
+      "top1New": 0.5131964809384164,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.011122909245878932,
+       0.01103337623311702
+      ],
+      "clusterTop1Base": 0.8533724340175953,
+      "clusterTop1New": 0.855327468230694,
+      "clusterTop1Change": 0.0019550342130987275,
+      "clusterTop1ChangeCi95": [
+       -0.0073944504011463005,
+       0.011133603238866396
+      ],
+      "top3Base": 0.8123167155425219,
+      "top3New": 0.8172043010752689,
+      "top3Change": 0.00488758553274693,
+      "top3ChangeCi95": [
+       -0.004807923892100193,
+       0.014326989979564666
+      ],
+      "nllBase": 1.4997839527874173,
+      "nllNew": 1.4831851477744116,
+      "nllChange": -0.016598805013005702,
+      "nllChangeCi95": [
+       -0.024863108663385508,
+       -0.008946642599532368
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 717,
+      "games": 234,
+      "top1Base": 0.5076708507670851,
+      "top1New": 0.5062761506276151,
+      "top1Change": -0.001394700139469962,
+      "top1ChangeCi95": [
+       -0.01504942987928624,
+       0.012663200723327278
+      ],
+      "clusterTop1Base": 0.7907949790794979,
+      "clusterTop1New": 0.793584379358438,
+      "clusterTop1Change": 0.002789400278940035,
+      "clusterTop1ChangeCi95": [
+       -0.008683382621279809,
+       0.015692429182800078
+      ],
+      "top3Base": 0.800557880055788,
+      "top3New": 0.8047419804741981,
+      "top3Change": 0.004184100418410108,
+      "top3ChangeCi95": [
+       -0.006983729245888299,
+       0.015384615384615385
+      ],
+      "nllBase": 1.5951791425846231,
+      "nllNew": 1.5747573548556846,
+      "nllChange": -0.020421787728938545,
+      "nllChangeCi95": [
+       -0.031115758242946535,
+       -0.00998483307149942
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 20501,
+      "games": 340,
+      "top1Base": 0.5564118823472026,
+      "top1New": 0.5585581191161407,
+      "top1Change": 0.0021462367689381034,
+      "top1ChangeCi95": [
+       0.0002852068894276322,
+       0.003980799721690463
+      ],
+      "clusterTop1Base": 0.9503926637724989,
+      "clusterTop1New": 0.9513194478318131,
+      "clusterTop1Change": 0.000926784059314234,
+      "clusterTop1ChangeCi95": [
+       -0.0002752324378529284,
+       0.002147019873244391
+      ],
+      "top3Base": 0.8880054631481391,
+      "top3New": 0.8886395785571436,
+      "top3Change": 0.0006341154090044876,
+      "top3ChangeCi95": [
+       -0.0006478854968502629,
+       0.00195770358136747
+      ],
+      "nllBase": 1.2607226182129525,
+      "nllNew": 1.2538956039425628,
+      "nllChange": -0.006827014270389675,
+      "nllChangeCi95": [
+       -0.008189594903101479,
+       -0.005429023605595503
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 3014,
+      "games": 297,
+      "top1Base": 0.19807564698075647,
+      "top1New": 0.20404777704047777,
+      "top1Change": 0.005972130059721303,
+      "top1ChangeCi95": [
+       0.001298944756217202,
+       0.01106661139475288
+      ],
+      "clusterTop1Base": 0.7335766423357665,
+      "clusterTop1New": 0.7392169873921699,
+      "clusterTop1Change": 0.0056403450564034285,
+      "clusterTop1ChangeCi95": [
+       0.0003428887429190597,
+       0.011036118166950824
+      ],
+      "top3Base": 0.5607166556071665,
+      "top3New": 0.5593895155938952,
+      "top3Change": -0.0013271400132713884,
+      "top3ChangeCi95": [
+       -0.007866074477110973,
+       0.005214096478997265
+      ],
+      "nllBase": 2.8181574244914063,
+      "nllNew": 2.786386176601513,
+      "nllChange": -0.03177124788989305,
+      "nllChangeCi95": [
+       -0.04008184398931577,
+       -0.023808965850824895
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 1964,
+      "games": 290,
+      "top1Base": 0.21181262729124237,
+      "top1New": 0.21843177189409368,
+      "top1Change": 0.006619144602851318,
+      "top1ChangeCi95": [
+       0.0009816328784095977,
+       0.012340154407585686
+      ],
+      "clusterTop1Base": 0.7774949083503055,
+      "clusterTop1New": 0.7836048879837068,
+      "clusterTop1Change": 0.006109979633401208,
+      "clusterTop1ChangeCi95": [
+       0.0,
+       0.012606692448900484
+      ],
+      "top3Base": 0.5697556008146639,
+      "top3New": 0.5677189409368636,
+      "top3Change": -0.0020366598778003286,
+      "top3ChangeCi95": [
+       -0.009910802775024777,
+       0.0055953307604726076
+      ],
+      "nllBase": 2.744533278907762,
+      "nllNew": 2.7235687740944847,
+      "nllChange": -0.020964504813277163,
+      "nllChangeCi95": [
+       -0.03111488824982566,
+       -0.01116044072395273
+      ]
+     }
+    },
+    "+frontier clusters": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 21524,
+      "games": 341,
+      "top1Base": 0.5543579260360528,
+      "top1New": 0.5548689834603233,
+      "top1Change": 0.0005110574242704891,
+      "top1ChangeCi95": [
+       -0.000812948998575625,
+       0.0017596174895225436
+      ],
+      "clusterTop1Base": 0.9457814532614756,
+      "clusterTop1New": 0.9462925106857462,
+      "clusterTop1Change": 0.0005110574242706001,
+      "clusterTop1ChangeCi95": [
+       -0.0006463921562141736,
+       0.0017308040810216036
+      ],
+      "top3Base": 0.8844081025831629,
+      "top3New": 0.8837576658613641,
+      "top3Change": -0.0006504367217988749,
+      "top3ChangeCi95": [
+       -0.0015878300414183181,
+       0.00032334143026604566
+      ],
+      "nllBase": 1.2720848067127515,
+      "nllNew": 1.2676736290675203,
+      "nllChange": -0.004411177645231135,
+      "nllChangeCi95": [
+       -0.005669617043216267,
+       -0.003186139195989724
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 1023,
+      "games": 277,
+      "top1Base": 0.5131964809384164,
+      "top1New": 0.5112414467253177,
+      "top1Change": -0.0019550342130987275,
+      "top1ChangeCi95": [
+       -0.009747542371911513,
+       0.00576936958614052
+      ],
+      "clusterTop1Base": 0.8533724340175953,
+      "clusterTop1New": 0.852394916911046,
+      "clusterTop1Change": -0.0009775171065493637,
+      "clusterTop1ChangeCi95": [
+       -0.009073498922554525,
+       0.006756756756756757
+      ],
+      "top3Base": 0.8123167155425219,
+      "top3New": 0.8123167155425219,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.004643066873155115,
+       0.00488329120710784
+      ],
+      "nllBase": 1.4997839527874173,
+      "nllNew": 1.4947134877244326,
+      "nllChange": -0.005070465062984697,
+      "nllChangeCi95": [
+       -0.010790664077400588,
+       0.0006719600327788501
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 717,
+      "games": 234,
+      "top1Base": 0.5076708507670851,
+      "top1New": 0.5062761506276151,
+      "top1Change": -0.001394700139469962,
+      "top1ChangeCi95": [
+       -0.011731838744268457,
+       0.008945603576751098
+      ],
+      "clusterTop1Base": 0.7907949790794979,
+      "clusterTop1New": 0.7894002789400278,
+      "clusterTop1Change": -0.001394700139470073,
+      "clusterTop1ChangeCi95": [
+       -0.013143459017376949,
+       0.01010210803689064
+      ],
+      "top3Base": 0.800557880055788,
+      "top3New": 0.800557880055788,
+      "top3Change": 0.0,
+      "top3ChangeCi95": [
+       -0.0068406499451301095,
+       0.006906555608270455
+      ],
+      "nllBase": 1.5951791425846231,
+      "nllNew": 1.5851510612794186,
+      "nllChange": -0.010028081305204495,
+      "nllChangeCi95": [
+       -0.018365669437082267,
+       -0.0016376634108069862
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 20501,
+      "games": 340,
+      "top1Base": 0.5564118823472026,
+      "top1New": 0.557045997756207,
+      "top1Change": 0.0006341154090043766,
+      "top1ChangeCi95": [
+       -0.0005313201481064405,
+       0.0019006756215016257
+      ],
+      "clusterTop1Base": 0.9503926637724989,
+      "clusterTop1New": 0.9509780010731184,
+      "clusterTop1Change": 0.0005853373006194929,
+      "clusterTop1ChangeCi95": [
+       -0.0006463325205700829,
+       0.0017827987548941248
+      ],
+      "top3Base": 0.8880054631481391,
+      "top3New": 0.8873225696307497,
+      "top3Change": -0.0006828935173893713,
+      "top3ChangeCi95": [
+       -0.0016762853891846023,
+       0.00029749953970753117
+      ],
+      "nllBase": 1.2607226182129525,
+      "nllNew": 1.256344339013083,
+      "nllChange": -0.004378279199869439,
+      "nllChangeCi95": [
+       -0.005674034217295303,
+       -0.003089030085558892
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 3014,
+      "games": 297,
+      "top1Base": 0.19807564698075647,
+      "top1New": 0.20039814200398143,
+      "top1Change": 0.0023224950232249575,
+      "top1ChangeCi95": [
+       -0.0019234183344092964,
+       0.0065458521110825065
+      ],
+      "clusterTop1Base": 0.7335766423357665,
+      "clusterTop1New": 0.7372262773722628,
+      "clusterTop1Change": 0.0036496350364962904,
+      "clusterTop1ChangeCi95": [
+       -0.000998008354621152,
+       0.008594943706105532
+      ],
+      "top3Base": 0.5607166556071665,
+      "top3New": 0.5564034505640345,
+      "top3Change": -0.00431320504313204,
+      "top3ChangeCi95": [
+       -0.009548180833668875,
+       0.0012687846531786466
+      ],
+      "nllBase": 2.8181574244914063,
+      "nllNew": 2.795468212023688,
+      "nllChange": -0.022689212467718267,
+      "nllChangeCi95": [
+       -0.03033594032987169,
+       -0.01543270764432107
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 1964,
+      "games": 290,
+      "top1Base": 0.21181262729124237,
+      "top1New": 0.21079429735234215,
+      "top1Change": -0.0010183299389002198,
+      "top1ChangeCi95": [
+       -0.005500621546961326,
+       0.0035196672008864075
+      ],
+      "clusterTop1Base": 0.7774949083503055,
+      "clusterTop1New": 0.780040733197556,
+      "clusterTop1Change": 0.002545824847250411,
+      "clusterTop1ChangeCi95": [
+       -0.002680373310717959,
+       0.008070120413760862
+      ],
+      "top3Base": 0.5697556008146639,
+      "top3New": 0.5616089613034623,
+      "top3Change": -0.008146639511201648,
+      "top3ChangeCi95": [
+       -0.014316582692895471,
+       -0.001971390211392931
+      ],
+      "nllBase": 2.744533278907762,
+      "nllNew": 2.7323211945555914,
+      "nllChange": -0.012212084352170471,
+      "nllChangeCi95": [
+       -0.021194991607245025,
+       -0.003946345074999682
+      ]
+     }
+    },
+    "+board scan order": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 21524,
+      "games": 341,
+      "top1Base": 0.5543579260360528,
+      "top1New": 0.5565415350306634,
+      "top1Change": 0.002183608994610564,
+      "top1ChangeCi95": [
+       0.0005647529770910991,
+       0.0038267183538240467
+      ],
+      "clusterTop1Base": 0.9457814532614756,
+      "clusterTop1New": 0.9468035681100168,
+      "clusterTop1Change": 0.0010221148485412002,
+      "clusterTop1ChangeCi95": [
+       0.00036911436389617066,
+       0.0017342457662189604
+      ],
+      "top3Base": 0.8844081025831629,
+      "top3New": 0.8854302174317041,
+      "top3Change": 0.0010221148485412002,
+      "top3ChangeCi95": [
+       -9.238645896502661e-05,
+       0.002113337420664221
+      ],
+      "nllBase": 1.2720848067127515,
+      "nllNew": 1.2687136265019148,
+      "nllChange": -0.0033711802108367106,
+      "nllChangeCi95": [
+       -0.00413021898908219,
+       -0.002562585869163868
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 1023,
+      "games": 277,
+      "top1Base": 0.5131964809384164,
+      "top1New": 0.5171065493646139,
+      "top1Change": 0.003910068426197455,
+      "top1ChangeCi95": [
+       -0.00581466112633319,
+       0.01379646527711073
+      ],
+      "clusterTop1Base": 0.8533724340175953,
+      "clusterTop1New": 0.8572825024437928,
+      "clusterTop1Change": 0.003910068426197455,
+      "clusterTop1ChangeCi95": [
+       -0.001984275053304904,
+       0.009861932938856016
+      ],
+      "top3Base": 0.8123167155425219,
+      "top3New": 0.820136852394917,
+      "top3Change": 0.007820136852395021,
+      "top3ChangeCi95": [
+       0.0,
+       0.015312450976547173
+      ],
+      "nllBase": 1.4997839527874173,
+      "nllNew": 1.4869553450628616,
+      "nllChange": -0.01282860772455563,
+      "nllChangeCi95": [
+       -0.017779292464858498,
+       -0.00792215796798076
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 717,
+      "games": 234,
+      "top1Base": 0.5076708507670851,
+      "top1New": 0.5118549511854951,
+      "top1Change": 0.004184100418409997,
+      "top1ChangeCi95": [
+       -0.006766358880955048,
+       0.015344394950872064
+      ],
+      "clusterTop1Base": 0.7907949790794979,
+      "clusterTop1New": 0.796373779637378,
+      "clusterTop1Change": 0.00557880055788007,
+      "clusterTop1ChangeCi95": [
+       -0.0028210739671589566,
+       0.014245014245014245
+      ],
+      "top3Base": 0.800557880055788,
+      "top3New": 0.8075313807531381,
+      "top3Change": 0.0069735006973501434,
+      "top3ChangeCi95": [
+       -0.0014410263030767436,
+       0.01627244024632084
+      ],
+      "nllBase": 1.5951791425846231,
+      "nllNew": 1.5832823446148472,
+      "nllChange": -0.01189679796977594,
+      "nllChangeCi95": [
+       -0.018082076982038908,
+       -0.005851821385268607
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 20501,
+      "games": 340,
+      "top1Base": 0.5564118823472026,
+      "top1New": 0.5585093410077557,
+      "top1Change": 0.0020974586605531087,
+      "top1ChangeCi95": [
+       0.00045379802816035626,
+       0.0037312838309092864
+      ],
+      "clusterTop1Base": 0.9503926637724989,
+      "clusterTop1New": 0.9512706697234281,
+      "clusterTop1Change": 0.0008780059509292393,
+      "clusterTop1ChangeCi95": [
+       0.00024513031337581144,
+       0.0015448305865895303
+      ],
+      "top3Base": 0.8880054631481391,
+      "top3New": 0.8886883566655285,
+      "top3Change": 0.0006828935173893713,
+      "top3ChangeCi95": [
+       -0.00044745083189558064,
+       0.0018024229903966375
+      ],
+      "nllBase": 1.2607226182129525,
+      "nllNew": 1.2578233636811815,
+      "nllChange": -0.0028992545317709784,
+      "nllChangeCi95": [
+       -0.003692352155684775,
+       -0.0021149632662936135
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 3014,
+      "games": 297,
+      "top1Base": 0.19807564698075647,
+      "top1New": 0.20106171201061712,
+      "top1Change": 0.0029860650298606517,
+      "top1ChangeCi95": [
+       -0.0006639234889028329,
+       0.006754523600183033
+      ],
+      "clusterTop1Base": 0.7335766423357665,
+      "clusterTop1New": 0.7352355673523556,
+      "clusterTop1Change": 0.0016589250165891523,
+      "clusterTop1ChangeCi95": [
+       -0.0009919171737353555,
+       0.004346923186742606
+      ],
+      "top3Base": 0.5607166556071665,
+      "top3New": 0.5640345056403451,
+      "top3Change": 0.0033178500331785266,
+      "top3ChangeCi95": [
+       -0.001915862216233331,
+       0.008497765183571728
+      ],
+      "nllBase": 2.8181574244914063,
+      "nllNew": 2.8075981431287143,
+      "nllChange": -0.010559281362692019,
+      "nllChangeCi95": [
+       -0.014334564344212436,
+       -0.006954313179643573
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 1964,
+      "games": 290,
+      "top1Base": 0.21181262729124237,
+      "top1New": 0.21639511201629327,
+      "top1Change": 0.004582484725050906,
+      "top1ChangeCi95": [
+       0.0,
+       0.009216707902092619
+      ],
+      "clusterTop1Base": 0.7774949083503055,
+      "clusterTop1New": 0.7785132382892057,
+      "clusterTop1Change": 0.0010183299389001643,
+      "clusterTop1ChangeCi95": [
+       -0.0024405440122302895,
+       0.004578290592784172
+      ],
+      "top3Base": 0.5697556008146639,
+      "top3New": 0.5717922606924644,
+      "top3Change": 0.0020366598778004397,
+      "top3ChangeCi95": [
+       -0.004665690358343605,
+       0.008385744234800839
+      ],
+      "nllBase": 2.744533278907762,
+      "nllNew": 2.734863284608751,
+      "nllChange": -0.009669994299010831,
+      "nllChangeCi95": [
+       -0.01363703332716645,
+       -0.005580395748497175
+      ]
+     }
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "trainGames": 2817,
+   "testGames": 705,
+   "trainScorableMoves": 174132,
+   "trainForcedJumps": 8948,
+   "testScorableMoves": 42706,
+   "newFeatureWeights": {
+    "+frontier clusters": {
+     "same cluster as previous": -0.10254378847905618,
+     "log(1+cluster cells)": -0.25626206423137066,
+     "small pocket (<=2 cells)": -0.1371839616767499,
+     "cluster has chord": -0.342634069542404,
+     "cluster has fresh move": 0.5510730669629376,
+     "cluster never visited earlier": 0.10309262431971915,
+     "log(1+moves since cluster visited)": 0.03972231443513381,
+     "nearest other cluster": 0.12844289667045966,
+     "most recently visited other cluster": 0.0791844915569612,
+     "largest other cluster": 0.003785582878795953,
+     "forced jump x log(1+cluster cells)": 0.22681993767893346,
+     "forced jump x most recently visited other cluster": -0.03011950542647906,
+     "forced jump x cluster never visited earlier": 0.14182936803781357,
+     "forced jump x cluster has chord": -0.0624510058870506,
+     "jump candidate x log(1+cluster cells)": -0.17420577863851974
+    },
+    "+board scan order": {
+     "board x (-0.5 left to +0.5 right)": -0.35817203106411666,
+     "board y (-0.5 top to +0.5 bottom)": -0.44560351333232134,
+     "board x*y": -0.22482834360310533,
+     "distance from board center": 1.005958048530721,
+     "jump candidate x board x": 0.023571202567842366,
+     "jump candidate x board y": 0.08518996567973454,
+     "forced jump x board x": 0.12775199136444393,
+     "forced jump x board y": 0.15930022867976296
+    },
+    "+jump area": {
+     "same cluster as previous": -0.09909905322623169,
+     "log(1+cluster cells)": -0.21208538099261373,
+     "small pocket (<=2 cells)": -0.10439276655140832,
+     "cluster has chord": -0.34402426912732603,
+     "cluster has fresh move": 0.5367043406461439,
+     "cluster never visited earlier": 0.1024028683056079,
+     "log(1+moves since cluster visited)": 0.033082301594790905,
+     "nearest other cluster": 0.14433420168675035,
+     "most recently visited other cluster": 0.08119710810637501,
+     "largest other cluster": -0.0033478320525362876,
+     "forced jump x log(1+cluster cells)": 0.2291283690368323,
+     "forced jump x most recently visited other cluster": -0.03433479337613503,
+     "forced jump x cluster never visited earlier": 0.1356283472330408,
+     "forced jump x cluster has chord": -0.057257311500586654,
+     "jump candidate x log(1+cluster cells)": -0.16748021851338402,
+     "board x (-0.5 left to +0.5 right)": -0.32480600030215484,
+     "board y (-0.5 top to +0.5 bottom)": -0.4342187985428228,
+     "board x*y": -0.19539069194589356,
+     "distance from board center": 0.8999451610142546,
+     "jump candidate x board x": 0.04567165617242105,
+     "jump candidate x board y": 0.09682266822199981,
+     "forced jump x board x": 0.12416165759772507,
+     "forced jump x board y": 0.16106706892966222
+    }
+   },
+   "variants": {
+    "+jump area": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 42706,
+      "games": 504,
+      "top1Base": 0.5672270875286844,
+      "top1New": 0.5684212991148785,
+      "top1Change": 0.0011942115861940383,
+      "top1ChangeCi95": [
+       -0.00026867131372379965,
+       0.002654501529323512
+      ],
+      "clusterTop1Base": 0.943239825785604,
+      "clusterTop1New": 0.9441296304968857,
+      "clusterTop1Change": 0.0008898047112817498,
+      "clusterTop1ChangeCi95": [
+       -0.00013825055757983715,
+       0.0018316590164973614
+      ],
+      "top3Base": 0.8852620240715591,
+      "top3New": 0.886456235657753,
+      "top3Change": 0.0011942115861939273,
+      "top3ChangeCi95": [
+       0.0001656517216879725,
+       0.002135563339704749
+      ],
+      "nllBase": 1.228963738956741,
+      "nllNew": 1.2209316332085502,
+      "nllChange": -0.008032105748190688,
+      "nllChangeCi95": [
+       -0.009202399368296754,
+       -0.006823026437081062
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 2094,
+      "games": 349,
+      "top1Base": 0.559694364851958,
+      "top1New": 0.5577841451766953,
+      "top1Change": -0.0019102196752627254,
+      "top1ChangeCi95": [
+       -0.00943852575354687,
+       0.005303952921061245
+      ],
+      "clusterTop1Base": 0.8624641833810889,
+      "clusterTop1New": 0.8638968481375359,
+      "clusterTop1Change": 0.0014326647564469885,
+      "clusterTop1ChangeCi95": [
+       -0.004406927657451237,
+       0.007847386463499228
+      ],
+      "top3Base": 0.8710601719197708,
+      "top3New": 0.8739255014326648,
+      "top3Change": 0.002865329512893977,
+      "top3ChangeCi95": [
+       -0.001938007981151856,
+       0.007609087556988067
+      ],
+      "nllBase": 1.26950574054274,
+      "nllNew": 1.264787418373884,
+      "nllChange": -0.004718322168855815,
+      "nllChangeCi95": [
+       -0.0100073693564994,
+       0.0002415543342161802
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 1411,
+      "games": 273,
+      "top1Base": 0.5435861091424522,
+      "top1New": 0.5421686746987951,
+      "top1Change": -0.0014174344436570507,
+      "top1ChangeCi95": [
+       -0.011792194473053918,
+       0.00923840988794799
+      ],
+      "clusterTop1Base": 0.7958894401133948,
+      "clusterTop1New": 0.7980155917788803,
+      "clusterTop1Change": 0.002126151665485465,
+      "clusterTop1ChangeCi95": [
+       -0.007142984785050546,
+       0.011455718720521707
+      ],
+      "top3Base": 0.8589652728561304,
+      "top3New": 0.8646350106307583,
+      "top3Change": 0.00566973777462787,
+      "top3ChangeCi95": [
+       0.0,
+       0.011510012146499257
+      ],
+      "nllBase": 1.3656299668189265,
+      "nllNew": 1.358801911550442,
+      "nllChange": -0.006828055268484512,
+      "nllChangeCi95": [
+       -0.01434928535292378,
+       0.0005135749113638561
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 40612,
+      "games": 504,
+      "top1Base": 0.5676154831084409,
+      "top1New": 0.5689697626317345,
+      "top1Change": 0.001354279523293589,
+      "top1ChangeCi95": [
+       -9.372008539023712e-05,
+       0.0028622793404219694
+      ],
+      "clusterTop1Base": 0.9474047079680883,
+      "clusterTop1New": 0.9482665222101841,
+      "clusterTop1Change": 0.0008618142420958597,
+      "clusterTop1ChangeCi95": [
+       -0.00013238581109841733,
+       0.0018260026152014
+      ],
+      "top3Base": 0.8859942874027381,
+      "top3New": 0.8871023342854328,
+      "top3Change": 0.0011080468826947243,
+      "top3ChangeCi95": [
+       0.00017454864040313445,
+       0.002066278302008797
+      ],
+      "nllBase": 1.226873348153011,
+      "nllNew": 1.218670380028795,
+      "nllChange": -0.008202968124215948,
+      "nllChangeCi95": [
+       -0.009444045666111546,
+       -0.006934479309881564
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 6193,
+      "games": 380,
+      "top1Base": 0.2196027773292427,
+      "top1New": 0.22234781204585824,
+      "top1Change": 0.002745034716615552,
+      "top1ChangeCi95": [
+       -0.0008020235844022039,
+       0.006050545836861282
+      ],
+      "clusterTop1Base": 0.7406749555950266,
+      "clusterTop1New": 0.7458420797674794,
+      "clusterTop1Change": 0.005167124172452797,
+      "clusterTop1ChangeCi95": [
+       0.0019459285828164919,
+       0.008620097386364685
+      ],
+      "top3Base": 0.5716131115775877,
+      "top3New": 0.5750040368157597,
+      "top3Change": 0.0033909252381720822,
+      "top3ChangeCi95": [
+       -0.0010986916558818807,
+       0.00818130787937893
+      ],
+      "nllBase": 2.646960540932683,
+      "nllNew": 2.632485385585677,
+      "nllChange": -0.014475155347005941,
+      "nllChangeCi95": [
+       -0.022838058768883056,
+       -0.005847014930840477
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 4035,
+      "games": 373,
+      "top1Base": 0.22874845105328376,
+      "top1New": 0.23147459727385378,
+      "top1Change": 0.0027261462205700193,
+      "top1ChangeCi95": [
+       -0.0015836570516509162,
+       0.006991566944520949
+      ],
+      "clusterTop1Base": 0.7682775712515489,
+      "clusterTop1New": 0.7744733581164808,
+      "clusterTop1Change": 0.006195786864931829,
+      "clusterTop1ChangeCi95": [
+       0.0017881317775551317,
+       0.010581299234527424
+      ],
+      "top3Base": 0.5885997521685254,
+      "top3New": 0.5910780669144982,
+      "top3Change": 0.0024783147459727095,
+      "top3ChangeCi95": [
+       -0.00304628616439918,
+       0.008015533484061988
+      ],
+      "nllBase": 2.4989340845014745,
+      "nllNew": 2.4846984363804334,
+      "nllChange": -0.014235648121041056,
+      "nllChangeCi95": [
+       -0.022786783729894358,
+       -0.005171672715896588
+      ]
+     }
+    },
+    "+frontier clusters": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 42706,
+      "games": 504,
+      "top1Base": 0.5672270875286844,
+      "top1New": 0.5674144148363227,
+      "top1Change": 0.0001873273076382631,
+      "top1ChangeCi95": [
+       -0.0010131495330329317,
+       0.0013712616113765116
+      ],
+      "clusterTop1Base": 0.943239825785604,
+      "clusterTop1New": 0.9438954713623379,
+      "clusterTop1Change": 0.0006556455767339209,
+      "clusterTop1ChangeCi95": [
+       -0.00033262156530725187,
+       0.00159780134331389
+      ],
+      "top3Base": 0.8852620240715591,
+      "top3New": 0.885917669648293,
+      "top3Change": 0.0006556455767339209,
+      "top3ChangeCi95": [
+       -0.0002182264392822754,
+       0.0015481572121592143
+      ],
+      "nllBase": 1.228963738956741,
+      "nllNew": 1.224685871634142,
+      "nllChange": -0.004277867322598938,
+      "nllChangeCi95": [
+       -0.005255802770691158,
+       -0.0032371754262427626
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 2094,
+      "games": 349,
+      "top1Base": 0.559694364851958,
+      "top1New": 0.556829035339064,
+      "top1Change": -0.002865329512893977,
+      "top1ChangeCi95": [
+       -0.009574266773387486,
+       0.0035070964658584385
+      ],
+      "clusterTop1Base": 0.8624641833810889,
+      "clusterTop1New": 0.8634192932187201,
+      "clusterTop1Change": 0.0009551098376312517,
+      "clusterTop1ChangeCi95": [
+       -0.0034495689655172413,
+       0.005758573041034952
+      ],
+      "top3Base": 0.8710601719197708,
+      "top3New": 0.8705826170009551,
+      "top3Change": -0.00047755491881573686,
+      "top3ChangeCi95": [
+       -0.005326312332910125,
+       0.0043734975193084735
+      ],
+      "nllBase": 1.26950574054274,
+      "nllNew": 1.2710137808400286,
+      "nllChange": 0.001508040297288682,
+      "nllChangeCi95": [
+       -0.0030017980391354995,
+       0.005997327223118658
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 1411,
+      "games": 273,
+      "top1Base": 0.5435861091424522,
+      "top1New": 0.5421686746987951,
+      "top1Change": -0.0014174344436570507,
+      "top1ChangeCi95": [
+       -0.009643544892882933,
+       0.00717926772606217
+      ],
+      "clusterTop1Base": 0.7958894401133948,
+      "clusterTop1New": 0.7973068745570517,
+      "clusterTop1Change": 0.0014174344436569397,
+      "clusterTop1ChangeCi95": [
+       -0.005402898451724437,
+       0.008380769743079438
+      ],
+      "top3Base": 0.8589652728561304,
+      "top3New": 0.8603827072997874,
+      "top3Change": 0.0014174344436569397,
+      "top3ChangeCi95": [
+       -0.005120023111671394,
+       0.008554326749898445
+      ],
+      "nllBase": 1.3656299668189265,
+      "nllNew": 1.3660681692242054,
+      "nllChange": 0.0004382024052789202,
+      "nllChangeCi95": [
+       -0.0064121793309923,
+       0.007381325394239517
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 40612,
+      "games": 504,
+      "top1Base": 0.5676154831084409,
+      "top1New": 0.5679602088052792,
+      "top1Change": 0.00034472569683829946,
+      "top1ChangeCi95": [
+       -0.0009083932948974541,
+       0.0015283314322130698
+      ],
+      "clusterTop1Base": 0.9474047079680883,
+      "clusterTop1New": 0.9480449128336452,
+      "clusterTop1Change": 0.000640204865556937,
+      "clusterTop1ChangeCi95": [
+       -0.00030561754113959277,
+       0.001551380704945312
+      ],
+      "top3Base": 0.8859942874027381,
+      "top3New": 0.8867083620604748,
+      "top3Change": 0.0007140746577366519,
+      "top3ChangeCi95": [
+       -0.00015509657507190247,
+       0.0016281524867962395
+      ],
+      "nllBase": 1.226873348153011,
+      "nllNew": 1.2222971529825826,
+      "nllChange": -0.004576195170428399,
+      "nllChangeCi95": [
+       -0.005687639758317616,
+       -0.0035149429910014047
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 6193,
+      "games": 380,
+      "top1Base": 0.2196027773292427,
+      "top1New": 0.22202486678507993,
+      "top1Change": 0.0024220894558372452,
+      "top1ChangeCi95": [
+       -0.0006266720388086319,
+       0.005473343640398204
+      ],
+      "clusterTop1Base": 0.7406749555950266,
+      "clusterTop1New": 0.7456806071370903,
+      "clusterTop1Change": 0.005005651542063672,
+      "clusterTop1ChangeCi95": [
+       0.001843752951182335,
+       0.007965257892308267
+      ],
+      "top3Base": 0.5716131115775877,
+      "top3New": 0.5717745842079768,
+      "top3Change": 0.00016147263038912563,
+      "top3ChangeCi95": [
+       -0.004314876691346069,
+       0.004707809114122469
+      ],
+      "nllBase": 2.646960540932683,
+      "nllNew": 2.6431183297800027,
+      "nllChange": -0.0038422111526803526,
+      "nllChangeCi95": [
+       -0.01215953508859362,
+       0.0042347607942567
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 4035,
+      "games": 373,
+      "top1Base": 0.22874845105328376,
+      "top1New": 0.23073110285006196,
+      "top1Change": 0.001982651796778201,
+      "top1ChangeCi95": [
+       -0.0017121177015052657,
+       0.005805885234947626
+      ],
+      "clusterTop1Base": 0.7682775712515489,
+      "clusterTop1New": 0.7732342007434945,
+      "clusterTop1Change": 0.00495662949194553,
+      "clusterTop1ChangeCi95": [
+       0.001070485572915181,
+       0.008854315243113677
+      ],
+      "top3Base": 0.5885997521685254,
+      "top3New": 0.5871127633209418,
+      "top3Change": -0.0014869888475836923,
+      "top3ChangeCi95": [
+       -0.007154301704729151,
+       0.004302309289905716
+      ],
+      "nllBase": 2.4989340845014745,
+      "nllNew": 2.4963985752241524,
+      "nllChange": -0.0025355092773220456,
+      "nllChangeCi95": [
+       -0.010488157611025489,
+       0.005880866702748738
+      ]
+     }
+    },
+    "+board scan order": {
+     "allMoves": {
+      "estimable": true,
+      "moves": 42706,
+      "games": 504,
+      "top1Base": 0.5672270875286844,
+      "top1New": 0.5686554582494263,
+      "top1Change": 0.0014283707207418672,
+      "top1ChangeCi95": [
+       0.0002539267573978659,
+       0.0026011959368930464
+      ],
+      "clusterTop1Base": 0.943239825785604,
+      "clusterTop1New": 0.9438252236219735,
+      "clusterTop1Change": 0.0005853978363695722,
+      "clusterTop1ChangeCi95": [
+       7.0465621088825e-05,
+       0.0011251707944883902
+      ],
+      "top3Base": 0.8852620240715591,
+      "top3New": 0.8863859879173887,
+      "top3Change": 0.0011239638458295786,
+      "top3ChangeCi95": [
+       0.00034847048846436697,
+       0.001920535608789478
+      ],
+      "nllBase": 1.228963738956741,
+      "nllNew": 1.2244511008866543,
+      "nllChange": -0.0045126380700866164,
+      "nllChangeCi95": [
+       -0.005066806000685142,
+       -0.003957230901711898
+      ]
+     },
+     "forcedJumps": {
+      "estimable": true,
+      "moves": 2094,
+      "games": 349,
+      "top1Base": 0.559694364851958,
+      "top1New": 0.5544412607449857,
+      "top1Change": -0.005253104106972328,
+      "top1ChangeCi95": [
+       -0.010834253133765933,
+       0.00047965669812561864
+      ],
+      "clusterTop1Base": 0.8624641833810889,
+      "clusterTop1New": 0.8615090735434575,
+      "clusterTop1Change": -0.0009551098376313627,
+      "clusterTop1ChangeCi95": [
+       -0.004864766918440528,
+       0.0027416094681884176
+      ],
+      "top3Base": 0.8710601719197708,
+      "top3New": 0.8744030563514804,
+      "top3Change": 0.003342884431709603,
+      "top3ChangeCi95": [
+       -0.0004902443260768874,
+       0.00749626748474992
+      ],
+      "nllBase": 1.26950574054274,
+      "nllNew": 1.2629484286250778,
+      "nllChange": -0.0065573119176620676,
+      "nllChangeCi95": [
+       -0.009375342137900712,
+       -0.0038606061552886413
+      ]
+     },
+     "forcedMultiCluster": {
+      "estimable": true,
+      "moves": 1411,
+      "games": 273,
+      "top1Base": 0.5435861091424522,
+      "top1New": 0.5350815024805102,
+      "top1Change": -0.008504606661941971,
+      "top1ChangeCi95": [
+       -0.01630541006149377,
+       -0.0007046844660915903
+      ],
+      "clusterTop1Base": 0.7958894401133948,
+      "clusterTop1New": 0.7944720056697377,
+      "clusterTop1Change": -0.0014174344436570507,
+      "clusterTop1ChangeCi95": [
+       -0.007289747327502429,
+       0.00420234690070531
+      ],
+      "top3Base": 0.8589652728561304,
+      "top3New": 0.8646350106307583,
+      "top3Change": 0.00566973777462787,
+      "top3ChangeCi95": [
+       0.0,
+       0.011259965762339447
+      ],
+      "nllBase": 1.3656299668189265,
+      "nllNew": 1.3581294025077655,
+      "nllChange": -0.007500564311160973,
+      "nllChangeCi95": [
+       -0.011302695495325182,
+       -0.003978815678700406
+      ]
+     },
+     "nonForcedLocal": {
+      "estimable": true,
+      "moves": 40612,
+      "games": 504,
+      "top1Base": 0.5676154831084409,
+      "top1New": 0.5693883581207525,
+      "top1Change": 0.0017728750123116033,
+      "top1ChangeCi95": [
+       0.0005807694663603007,
+       0.0029863351222905285
+      ],
+      "clusterTop1Base": 0.9474047079680883,
+      "clusterTop1New": 0.9480695360977051,
+      "clusterTop1Change": 0.000664828129616768,
+      "clusterTop1ChangeCi95": [
+       0.00012747062131273384,
+       0.0011866459625772929
+      ],
+      "top3Base": 0.8859942874027381,
+      "top3New": 0.8870038412291933,
+      "top3Change": 0.0010095538264551784,
+      "top3ChangeCi95": [
+       0.00019117851687206592,
+       0.0018050138824289134
+      ],
+      "nllBase": 1.226873348153011,
+      "nllNew": 1.2224661357461968,
+      "nllChange": -0.004407212406814187,
+      "nllChangeCi95": [
+       -0.004967821444335343,
+       -0.0038397433325639526
+      ]
+     },
+     "allJumps": {
+      "estimable": true,
+      "moves": 6193,
+      "games": 380,
+      "top1Base": 0.2196027773292427,
+      "top1New": 0.2186339415469078,
+      "top1Change": -0.0009688357823348925,
+      "top1ChangeCi95": [
+       -0.0036967687769521827,
+       0.001643441901585716
+      ],
+      "clusterTop1Base": 0.7406749555950266,
+      "clusterTop1New": 0.7419667366381398,
+      "clusterTop1Change": 0.001291781043113227,
+      "clusterTop1ChangeCi95": [
+       -0.000876756006339867,
+       0.0035120402219106107
+      ],
+      "top3Base": 0.5716131115775877,
+      "top3New": 0.5758113999677055,
+      "top3Change": 0.004198288390117821,
+      "top3ChangeCi95": [
+       0.0008351940833740274,
+       0.0074439396211928915
+      ],
+      "nllBase": 2.646960540932683,
+      "nllNew": 2.6349375974187126,
+      "nllChange": -0.012022943513970485,
+      "nllChangeCi95": [
+       -0.0142365586395793,
+       -0.009688778450356757
+      ]
+     },
+     "jumpRegime": {
+      "estimable": true,
+      "moves": 4035,
+      "games": 373,
+      "top1Base": 0.22874845105328376,
+      "top1New": 0.22874845105328376,
+      "top1Change": 0.0,
+      "top1ChangeCi95": [
+       -0.0032950851946775468,
+       0.0033042728060456313
+      ],
+      "clusterTop1Base": 0.7682775712515489,
+      "clusterTop1New": 0.7695167286245354,
+      "clusterTop1Change": 0.0012391573729864103,
+      "clusterTop1ChangeCi95": [
+       -0.0015608842434979824,
+       0.003804733157882334
+      ],
+      "top3Base": 0.5885997521685254,
+      "top3New": 0.5923172242874845,
+      "top3Change": 0.0037174721189590088,
+      "top3ChangeCi95": [
+       -0.00025237575077723963,
+       0.0080104281329536
+      ],
+      "nllBase": 2.4989340845014745,
+      "nllNew": 2.4857414406513216,
+      "nllChange": -0.013192643850152841,
+      "nllChangeCi95": [
+       -0.015840705960117517,
+       -0.010385377569239074
+      ]
+     }
+    }
+   }
+  }
+ },
+ "pooled": {
+  "+jump area": {
+   "allMoves": {
+    "estimable": true,
+    "moves": 67666,
+    "games": 1034,
+    "top1Base": 0.5619365708036532,
+    "top1New": 0.5635030887003812,
+    "top1Change": 0.0015665178967280147,
+    "top1ChangeCi95": [
+     0.0004527369122421397,
+     0.0026273752905708668
+    ],
+    "clusterTop1Base": 0.9435757987763427,
+    "clusterTop1New": 0.9445955132562882,
+    "clusterTop1Change": 0.0010197144799455327,
+    "clusterTop1ChangeCi95": [
+     0.0002783418844564567,
+     0.001744740976675086
+    ],
+    "top3Base": 0.88432890964443,
+    "top3New": 0.8853929595365472,
+    "top3Change": 0.0010640498921171693,
+    "top3ChangeCi95": [
+     0.0003216122720956208,
+     0.0018102042936807574
+    ],
+    "nllBase": 1.245817582045911,
+    "nllNew": 1.2380608427835775,
+    "nllChange": -0.007756739262333445,
+    "nllChangeCi95": [
+     -0.008645197217272828,
+     -0.006846631374179649
+    ]
+   },
+   "forcedJumps": {
+    "estimable": true,
+    "moves": 3346,
+    "games": 763,
+    "top1Base": 0.5400478182904961,
+    "top1New": 0.5376569037656904,
+    "top1Change": -0.002390914524805665,
+    "top1ChangeCi95": [
+     -0.008150453909410871,
+     0.0035391985320619916
+    ],
+    "clusterTop1Base": 0.8589360430364614,
+    "clusterTop1New": 0.8595337716676629,
+    "clusterTop1Change": 0.000597728631201444,
+    "clusterTop1ChangeCi95": [
+     -0.00438857823837842,
+     0.0055072463768115944
+    ],
+    "top3Base": 0.8505678421996413,
+    "top3New": 0.8526598924088464,
+    "top3Change": 0.0020920502092051096,
+    "top3ChangeCi95": [
+     -0.002095639720671441,
+     0.006233469431292584
+    ],
+    "nllBase": 1.3531344543179638,
+    "nllNew": 1.3441738274869655,
+    "nllChange": -0.008960626830998297,
+    "nllChangeCi95": [
+     -0.013298170202325977,
+     -0.004985025753211831
+    ]
+   },
+   "forcedMultiCluster": {
+    "estimable": true,
+    "moves": 2237,
+    "games": 587,
+    "top1Base": 0.527045149754135,
+    "top1New": 0.5252570406794814,
+    "top1Change": -0.0017881090746535433,
+    "top1ChangeCi95": [
+     -0.009865470852017937,
+     0.00665314790486437
+    ],
+    "clusterTop1Base": 0.7890031291908807,
+    "clusterTop1New": 0.7898971837282074,
+    "clusterTop1Change": 0.0008940545373267161,
+    "clusterTop1ChangeCi95": [
+     -0.006212290254719442,
+     0.008501882027466446
+    ],
+    "top3Base": 0.8368350469378633,
+    "top3New": 0.8404112650871703,
+    "top3Change": 0.0035762181493070866,
+    "top3ChangeCi95": [
+     -0.001394068246981174,
+     0.008978221066149641
+    ],
+    "nllBase": 1.453468289310396,
+    "nllNew": 1.4409312981128988,
+    "nllChange": -0.012536991197497294,
+    "nllChangeCi95": [
+     -0.018757828256080245,
+     -0.006715433116460764
+    ]
+   },
+   "nonForcedLocal": {
+    "estimable": true,
+    "moves": 64320,
+    "games": 1033,
+    "top1Base": 0.563075248756219,
+    "top1New": 0.5648476368159204,
+    "top1Change": 0.0017723880597014796,
+    "top1ChangeCi95": [
+     0.0006387071323610392,
+     0.002911399570258051
+    ],
+    "clusterTop1Base": 0.9479788557213931,
+    "clusterTop1New": 0.9490205223880597,
+    "clusterTop1Change": 0.0010416666666666075,
+    "clusterTop1ChangeCi95": [
+     0.0003038104920380745,
+     0.001771304326480377
+    ],
+    "top3Base": 0.8860851990049752,
+    "top3New": 0.8870957711442786,
+    "top3Change": 0.001010572139303445,
+    "top3ChangeCi95": [
+     0.0002349637340242837,
+     0.0017160344624068686
+    ],
+    "nllBase": 1.2402348355499175,
+    "nllNew": 1.232540723896489,
+    "nllChange": -0.0076941116534285925,
+    "nllChangeCi95": [
+     -0.008631667375424028,
+     -0.006806075950610729
+    ]
+   },
+   "allJumps": {
+    "estimable": true,
+    "moves": 9769,
+    "games": 851,
+    "top1Base": 0.21363496775514382,
+    "top1New": 0.2172177295526666,
+    "top1Change": 0.0035827617975227877,
+    "top1ChangeCi95": [
+     0.0008336251883078142,
+     0.006271245514839488
+    ],
+    "clusterTop1Base": 0.7366158255706827,
+    "clusterTop1New": 0.7427577029378647,
+    "clusterTop1Change": 0.006141877367181969,
+    "clusterTop1ChangeCi95": [
+     0.003305520747887942,
+     0.009043119692541183
+    ],
+    "top3Base": 0.5699662196744805,
+    "top3New": 0.5713993243934896,
+    "top3Change": 0.0014331047190091484,
+    "top3ChangeCi95": [
+     -0.0020847287411999106,
+     0.005129274455201333
+    ],
+    "nllBase": 2.689423175788738,
+    "nllNew": 2.6693371795364205,
+    "nllChange": -0.02008599625231744,
+    "nllChangeCi95": [
+     -0.026254136819531697,
+     -0.013675356398629867
+    ]
+   },
+   "jumpRegime": {
+    "estimable": true,
+    "moves": 6387,
+    "games": 829,
+    "top1Base": 0.22467512134022233,
+    "top1New": 0.22827618600281824,
+    "top1Change": 0.0036010646625959097,
+    "top1ChangeCi95": [
+     0.00016107470497563563,
+     0.006929384847073705
+    ],
+    "clusterTop1Base": 0.7687490214498199,
+    "clusterTop1New": 0.7756380147173947,
+    "clusterTop1Change": 0.00688899326757475,
+    "clusterTop1ChangeCi95": [
+     0.0032040998987979486,
+     0.010420645210133335
+    ],
+    "top3Base": 0.5854078597150462,
+    "top3New": 0.5858775638014717,
+    "top3Change": 0.0004697040864255486,
+    "top3ChangeCi95": [
+     -0.003917805560262158,
+     0.004899790305404405
+    ],
+    "nllBase": 2.5667516901711713,
+    "nllNew": 2.550456847730367,
+    "nllChange": -0.01629484244080448,
+    "nllChangeCi95": [
+     -0.02238299973280808,
+     -0.009765276702028649
+    ]
+   }
+  },
+  "+frontier clusters": {
+   "allMoves": {
+    "estimable": true,
+    "moves": 67666,
+    "games": 1034,
+    "top1Base": 0.5619365708036532,
+    "top1New": 0.5622173617474063,
+    "top1Change": 0.0002807909437531064,
+    "top1ChangeCi95": [
+     -0.0006335458707474816,
+     0.0012191688624932932
+    ],
+    "clusterTop1Base": 0.9435757987763427,
+    "clusterTop1New": 0.9442851653710874,
+    "clusterTop1Change": 0.0007093665947447425,
+    "clusterTop1ChangeCi95": [
+     -4.4801588865346655e-05,
+     0.001441347269686906
+    ],
+    "top3Base": 0.88432890964443,
+    "top3New": 0.8845210297638401,
+    "top3Change": 0.00019212011941005525,
+    "top3ChangeCi95": [
+     -0.00045845286498138197,
+     0.000835428528385199
+    ],
+    "nllBase": 1.245817582045911,
+    "nllNew": 1.241430970077213,
+    "nllChange": -0.00438661196869794,
+    "nllChangeCi95": [
+     -0.005163970569298834,
+     -0.003592840110502981
+    ]
+   },
+   "forcedJumps": {
+    "estimable": true,
+    "moves": 3346,
+    "games": 763,
+    "top1Base": 0.5400478182904961,
+    "top1New": 0.5367603108188882,
+    "top1Change": -0.0032875074716078867,
+    "top1ChangeCi95": [
+     -0.008115602406304831,
+     0.001495797282447099
+    ],
+    "clusterTop1Base": 0.8589360430364614,
+    "clusterTop1New": 0.8589360430364614,
+    "clusterTop1Change": 0.0,
+    "clusterTop1ChangeCi95": [
+     -0.003989445674621771,
+     0.003946569520340012
+    ],
+    "top3Base": 0.8505678421996413,
+    "top3New": 0.8490735206216378,
+    "top3Change": -0.0014943215780035546,
+    "top3ChangeCi95": [
+     -0.005098220120708876,
+     0.0023223412256190945
+    ],
+    "nllBase": 1.3531344543179638,
+    "nllNew": 1.351824107991122,
+    "nllChange": -0.0013103463268417936,
+    "nllChangeCi95": [
+     -0.004729401611074395,
+     0.00213549600585894
+    ]
+   },
+   "forcedMultiCluster": {
+    "estimable": true,
+    "moves": 2237,
+    "games": 587,
+    "top1Base": 0.527045149754135,
+    "top1New": 0.5252570406794814,
+    "top1Change": -0.0017881090746535433,
+    "top1ChangeCi95": [
+     -0.008360106030973763,
+     0.0047669524044201385
+    ],
+    "clusterTop1Base": 0.7890031291908807,
+    "clusterTop1New": 0.7890031291908807,
+    "clusterTop1Change": 0.0,
+    "clusterTop1ChangeCi95": [
+     -0.0056695524286524395,
+     0.005983942073617417
+    ],
+    "top3Base": 0.8368350469378633,
+    "top3New": 0.8359409924005364,
+    "top3Change": -0.0008940545373268272,
+    "top3ChangeCi95": [
+     -0.00612423882004316,
+     0.004109918485934272
+    ],
+    "nllBase": 1.453468289310396,
+    "nllNew": 1.4491730525854227,
+    "nllChange": -0.004295236724973339,
+    "nllChangeCi95": [
+     -0.009301068819767088,
+     0.0006318378618919463
+    ]
+   },
+   "nonForcedLocal": {
+    "estimable": true,
+    "moves": 64320,
+    "games": 1033,
+    "top1Base": 0.563075248756219,
+    "top1New": 0.5635416666666667,
+    "top1Change": 0.0004664179104477695,
+    "top1ChangeCi95": [
+     -0.0003797089685217024,
+     0.001343131946939275
+    ],
+    "clusterTop1Base": 0.9479788557213931,
+    "clusterTop1New": 0.9487251243781094,
+    "clusterTop1Change": 0.0007462686567163423,
+    "clusterTop1ChangeCi95": [
+     4.4483309630541036e-05,
+     0.0015206699139606163
+    ],
+    "top3Base": 0.8860851990049752,
+    "top3New": 0.8863650497512437,
+    "top3Change": 0.00027985074626857287,
+    "top3ChangeCi95": [
+     -0.0003756813618844689,
+     0.0009489928447929157
+    ],
+    "nllBase": 1.2402348355499175,
+    "nllNew": 1.2356881927224252,
+    "nllChange": -0.0045466428274922865,
+    "nllChangeCi95": [
+     -0.005335295910870503,
+     -0.003752850554423433
+    ]
+   },
+   "allJumps": {
+    "estimable": true,
+    "moves": 9769,
+    "games": 851,
+    "top1Base": 0.21363496775514382,
+    "top1New": 0.21598935407923023,
+    "top1Change": 0.0023543863240864105,
+    "top1ChangeCi95": [
+     -0.00010920474999386155,
+     0.004798718013542789
+    ],
+    "clusterTop1Base": 0.7366158255706827,
+    "clusterTop1New": 0.7419387859555737,
+    "clusterTop1Change": 0.005322960384890996,
+    "clusterTop1ChangeCi95": [
+     0.0026424497165263134,
+     0.008014664713137429
+    ],
+    "top3Base": 0.5699662196744805,
+    "top3New": 0.568430750332685,
+    "top3Change": -0.0015354693417954923,
+    "top3ChangeCi95": [
+     -0.005205893622284733,
+     0.0019894317367520897
+    ],
+    "nllBase": 2.689423175788738,
+    "nllNew": 2.6789642683610264,
+    "nllChange": -0.010458907427711495,
+    "nllChangeCi95": [
+     -0.01645320640521847,
+     -0.004283752377635593
+    ]
+   },
+   "jumpRegime": {
+    "estimable": true,
+    "moves": 6387,
+    "games": 829,
+    "top1Base": 0.22467512134022233,
+    "top1New": 0.22561452951307343,
+    "top1Change": 0.0009394081728510972,
+    "top1ChangeCi95": [
+     -0.0019491279750749625,
+     0.003956809907049707
+    ],
+    "clusterTop1Base": 0.7687490214498199,
+    "clusterTop1New": 0.7734460623140754,
+    "clusterTop1Change": 0.004697040864255486,
+    "clusterTop1ChangeCi95": [
+     0.0015753069517369781,
+     0.007906527711340683
+    ],
+    "top3Base": 0.5854078597150462,
+    "top3New": 0.5816502270236418,
+    "top3Change": -0.003757632691404389,
+    "top3ChangeCi95": [
+     -0.008035729198297736,
+     0.00031546797264552813
+    ],
+    "nllBase": 2.5667516901711713,
+    "nllNew": 2.560717480543801,
+    "nllChange": -0.006034209627370224,
+    "nllChangeCi95": [
+     -0.012163052882962756,
+     0.00010254508579184599
+    ]
+   }
+  },
+  "+board scan order": {
+   "allMoves": {
+    "estimable": true,
+    "moves": 67666,
+    "games": 1034,
+    "top1Base": 0.5619365708036532,
+    "top1New": 0.5637099872905151,
+    "top1Change": 0.0017734164868619118,
+    "top1ChangeCi95": [
+     0.0008242683532709125,
+     0.0027429475932069193
+    ],
+    "clusterTop1Base": 0.9435757987763427,
+    "clusterTop1New": 0.9443738361954305,
+    "clusterTop1Change": 0.0007980374190877937,
+    "clusterTop1ChangeCi95": [
+     0.0004006581627072657,
+     0.0012288215839082787
+    ],
+    "top3Base": 0.88432890964443,
+    "top3New": 0.885319067182928,
+    "top3Change": 0.00099015753849796,
+    "top3ChangeCi95": [
+     0.0003856432135238901,
+     0.0016182984736745018
+    ],
+    "nllBase": 1.245817582045911,
+    "nllNew": 1.2418000921641836,
+    "nllChange": -0.004017489881727343,
+    "nllChangeCi95": [
+     -0.004477907594795457,
+     -0.003572897083346129
+    ]
+   },
+   "forcedJumps": {
+    "estimable": true,
+    "moves": 3346,
+    "games": 763,
+    "top1Base": 0.5400478182904961,
+    "top1New": 0.5376569037656904,
+    "top1Change": -0.002390914524805665,
+    "top1ChangeCi95": [
+     -0.007162684671510536,
+     0.0021407711593811832
+    ],
+    "clusterTop1Base": 0.8589360430364614,
+    "clusterTop1New": 0.8598326359832636,
+    "clusterTop1Change": 0.0008965929468022216,
+    "clusterTop1ChangeCi95": [
+     -0.0021420075676163337,
+     0.004057530078263789
+    ],
+    "top3Base": 0.8505678421996413,
+    "top3New": 0.85415421398685,
+    "top3Change": 0.0035863717872086642,
+    "top3ChangeCi95": [
+     0.0,
+     0.00720527301980649
+    ],
+    "nllBase": 1.3531344543179638,
+    "nllNew": 1.3448480194332317,
+    "nllChange": -0.008286434884732019,
+    "nllChangeCi95": [
+     -0.010691173318561113,
+     -0.005955382546175735
+    ]
+   },
+   "forcedMultiCluster": {
+    "estimable": true,
+    "moves": 2237,
+    "games": 587,
+    "top1Base": 0.527045149754135,
+    "top1New": 0.5230219043361645,
+    "top1Change": -0.0040232454179705,
+    "top1ChangeCi95": [
+     -0.010269877649956415,
+     0.001926481029700412
+    ],
+    "clusterTop1Base": 0.7890031291908807,
+    "clusterTop1New": 0.7903442109968708,
+    "clusterTop1Change": 0.0013410818059901297,
+    "clusterTop1ChangeCi95": [
+     -0.0029789140222206086,
+     0.005827048740434923
+    ],
+    "top3Base": 0.8368350469378633,
+    "top3New": 0.8421993741618239,
+    "top3Change": 0.00536432722396063,
+    "top3ChangeCi95": [
+     0.00045264760401031765,
+     0.010165802206183974
+    ],
+    "nllBase": 1.453468289310396,
+    "nllNew": 1.4445729960234266,
+    "nllChange": -0.008895293286969475,
+    "nllChangeCi95": [
+     -0.01201662078408025,
+     -0.005816804831704167
+    ]
+   },
+   "nonForcedLocal": {
+    "estimable": true,
+    "moves": 64320,
+    "games": 1033,
+    "top1Base": 0.563075248756219,
+    "top1New": 0.5650652985074627,
+    "top1Change": 0.0019900497512437276,
+    "top1ChangeCi95": [
+     0.0009804150607487473,
+     0.0029472136177332965
+    ],
+    "clusterTop1Base": 0.9479788557213931,
+    "clusterTop1New": 0.9487717661691543,
+    "clusterTop1Change": 0.000792910447761197,
+    "clusterTop1ChangeCi95": [
+     0.0003914303002470371,
+     0.0011947828876872027
+    ],
+    "top3Base": 0.8860851990049752,
+    "top3New": 0.8869402985074627,
+    "top3Change": 0.0008550995024875219,
+    "top3ChangeCi95": [
+     0.00022470420776791615,
+     0.001485501544754314
+    ],
+    "nllBase": 1.2402348355499175,
+    "nllNew": 1.2364394210721092,
+    "nllChange": -0.00379541447780829,
+    "nllChangeCi95": [
+     -0.004246698441703198,
+     -0.0033278488304661724
+    ]
+   },
+   "allJumps": {
+    "estimable": true,
+    "moves": 9769,
+    "games": 851,
+    "top1Base": 0.21363496775514382,
+    "top1New": 0.21424915549186202,
+    "top1Change": 0.0006141877367182025,
+    "top1ChangeCi95": [
+     -0.0013767908438794925,
+     0.0027425814635696935
+    ],
+    "clusterTop1Base": 0.7366158255706827,
+    "clusterTop1New": 0.7384583887808374,
+    "clusterTop1Change": 0.0018425632101546352,
+    "clusterTop1ChangeCi95": [
+     9.516837481698403e-05,
+     0.0035826107709232536
+    ],
+    "top3Base": 0.5699662196744805,
+    "top3New": 0.5733442522264306,
+    "top3Change": 0.0033780325519501275,
+    "top3ChangeCi95": [
+     0.0007585468623232992,
+     0.006128988459697505
+    ],
+    "nllBase": 2.689423175788738,
+    "nllNew": 2.6784120420773783,
+    "nllChange": -0.011011133711359644,
+    "nllChangeCi95": [
+     -0.012883489290044436,
+     -0.009158028038295638
+    ]
+   },
+   "jumpRegime": {
+    "estimable": true,
+    "moves": 6387,
+    "games": 829,
+    "top1Base": 0.22467512134022233,
+    "top1New": 0.2262408016283075,
+    "top1Change": 0.0015656802880851806,
+    "top1ChangeCi95": [
+     -0.0010508344616280364,
+     0.004101573635914238
+    ],
+    "clusterTop1Base": 0.7687490214498199,
+    "clusterTop1New": 0.7703147017379052,
+    "clusterTop1Change": 0.001565680288085236,
+    "clusterTop1ChangeCi95": [
+     -0.0004678455510834725,
+     0.0036711438227083433
+    ],
+    "top3Base": 0.5854078597150462,
+    "top3New": 0.5882260842335995,
+    "top3Change": 0.0028182245185532917,
+    "top3ChangeCi95": [
+     -0.0004621819621079238,
+     0.0063314004216398125
+    ],
+    "nllBase": 2.5667516901711713,
+    "nllNew": 2.5552748029062555,
+    "nllChange": -0.011476887264915803,
+    "nllChangeCi95": [
+     -0.013636259686321497,
+     -0.00930080638750496
+    ]
+   }
+  }
+ }
+}

@@ -240,6 +240,8 @@ the steps hash, code revision, and split game counts (boundaries under
 this folder, and is never overwritten.
 `test_jump_area.py` checks clustering, causal recency, order invariance,
 loud failure on gaps, tie handling, bootstrap clustering, and empty scopes.
+Results: [reference/jump-area-2026-12-14.md](../../reference/jump-area-2026-12-14.md);
+snapshot `jump-area-2026-12-14.json` (the output without `manifest`).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

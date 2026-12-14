@@ -125,6 +125,13 @@ discovered bug or gap awaiting action.
   tempo alone; with three first games (a secondary comparison) its held-out
   error was higher (`reference/replay-index-2026-12-13.md`). Open: a shrunken or fixed-weight
   index, and targets other than the rest of the session's move tempo.
+  Connected work areas and board position in the next-move model raise
+  held-out top-1 by `+0.16 [+0.05, +0.26]` points, mostly from board
+  position, on held-out games already used (exploratory); forced jumps gain
+  nothing, and optional jumps stay near 5%
+  (`reference/jump-area-2026-12-14.md`). Open: a confirming test of the
+  board-position prior on games finished after 2026-12-14, with the design
+  fixed first, and a model of when the player makes an optional jump.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new
