@@ -199,19 +199,24 @@ async function nodeExpected(games) {
       [fitOf(0.05, 0.01, 600), fitOf(0.15, 0.01, 150),
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +16.2% to +5.1%, so a '
         + 'switched press against a same-button press changed by \u22129.5% (95% interval \u221212.0% to \u22127.0%) \u2014 '
-        + 'switching costs less, beyond the 95% uncertainty interval. Extra time per switch went from +21 ms to +29 ms '
+        + 'the interval excludes zero: switching costs less. Extra time per switch went from +21 ms to +29 ms '
         + 'because it is the relative change applied to each window\'s median switched gap (150 ms earlier, 600 ms '
         + 'latest); the test compares the relative change.'],
       [fitOf(0.15, 0.01, 150), fitOf(0.05, 0.01, 600),
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +5.1% to +16.2%, so a '
         + 'switched press against a same-button press changed by +10.5% (95% interval +7.5% to +13.6%) \u2014 '
-        + 'switching costs more, beyond the 95% uncertainty interval. Extra time per switch went from +29 ms to +21 ms '
+        + 'the interval excludes zero: switching costs more. Extra time per switch went from +29 ms to +21 ms '
         + 'because it is the relative change applied to each window\'s median switched gap (600 ms earlier, 150 ms '
         + 'latest); the test compares the relative change.'],
       [fitOf(0.1, 0.05, 250), fitOf(0.08, 0.05, 250),
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +8.3% to +10.5%, so a '
         + 'switched press against a same-button press changed by +2.0% (95% interval \u221211.2% to +17.2%) \u2014 '
-        + 'within the 95% uncertainty interval, so no reliable change yet.'],
+        + 'the interval includes zero, so no reliable change yet.'],
+      // An interval end near zero keeps the decimals that show it is not zero.
+      [fitOf(0.128, 0.01, 250), fitOf(0.1, 0.01, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +10.5% to +13.7%, so a '
+        + 'switched press against a same-button press changed by +2.8% (95% interval +0.03% to +5.73%) \u2014 '
+        + 'the interval excludes zero: switching costs more.'],
     ];
     for (const [latest, earlier, expectedVerdict] of verdictCases) {
       const data = { totalFlaggedGames: 1000, totalStandardGames: 1000, maxCells: SwitchCost.MAX_CELLS,

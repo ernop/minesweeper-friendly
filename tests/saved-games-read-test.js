@@ -48,7 +48,7 @@ const helper = fs.readFileSync(path.join(repo, 'saved-games-read.js'), 'utf8');
 const { readRequests, readTraces, SAVED_TRACE_BATCH } = vm.runInNewContext(
   helper + '\n;({ readRequests, readTraces, SAVED_TRACE_BATCH })', {});
 
-function fakeDb(stores, { abort = false } = {}) {
+function fakeDb(stores, { abort = false, failKey } = {}) {
   const log = [];
   let open = 0;
   let count = 0;
@@ -65,21 +65,35 @@ function fakeDb(stores, { abort = false } = {}) {
         objectStore: (name) => ({
           get(key) {
             const request = { result: undefined, onsuccess: null };
-            requests.push([request, () => stores[name].get(key)]);
+            requests.push([request, key, () => stores[name].get(key)]);
             return request;
           },
         }),
       };
       setTimeout(() => {
-        for (const [request, value] of requests) {
+        // A failed request's error event aborts the transaction unless a
+        // handler cancels it, as IndexedDB does.
+        let failed = null;
+        for (const [request, key, value] of requests) {
+          if (key === failKey) {
+            request.error = 'DataError: the key could not be read';
+            const event = { target: request, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } };
+            log.push('error ' + id);
+            if (request.onerror) request.onerror(event);
+            if (!event.defaultPrevented) {
+              failed = request.error;
+              break;
+            }
+            continue;
+          }
           request.result = value();
           log.push('success ' + id);
           if (request.onsuccess) request.onsuccess({ target: request });
         }
         setTimeout(() => {
           open--;
-          if (abort) {
-            tx.error = 'AbortError: the transaction was aborted';
+          if (abort || failed !== null) {
+            tx.error = failed !== null ? failed : 'AbortError: the transaction was aborted';
             log.push('abort ' + id);
             tx.onabort();
           } else {
@@ -124,6 +138,9 @@ process.exitCode = 1;
   await assert.rejects(readRequests(fakeDb({ records }, { abort: true }), 'records', (tx) => [tx.objectStore('records').get(7)]),
     /^Error: reading saved games failed: AbortError: the transaction was aborted$/);
   await assert.rejects(readTraces(fakeDb({ traces }, { abort: true }), database, [1000]), /reading saved games failed/);
+  // A failed request is never cancelled, so it aborts its transaction and the read rejects.
+  await assert.rejects(readTraces(fakeDb({ traces }, { failKey: 1007 }), database, [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007]),
+    /^Error: reading saved games failed: DataError: the key could not be read$/);
   console.log('saved-games-read-test: ok');
   process.exitCode = 0;
 })().catch((error) => { console.error(error); process.exitCode = 1; });

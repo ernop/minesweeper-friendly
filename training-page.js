@@ -409,15 +409,21 @@ function trainingSwitchCostVerdict(data) {
   // switch; extra ms per switch also scales with each window's median
   // switched gap, so when the ms shown moved another way the note says why.
   const percent = (value) => trainingSignedNumber(value, 1) + '%';
+  // The interval's ends keep enough decimals that one that is not zero never
+  // reads as zero, so the signs shown always agree with the verdict.
+  const ends = [comparison.factorChangePercentLow, comparison.factorChangePercentHigh];
+  let endDigits = 1;
+  while (ends.some((end) => end !== 0 && Number(Math.abs(end).toFixed(endDigits)) === 0)) endDigits++;
+  const end = (value) => trainingSignedNumber(value, endDigits) + '%';
   const outcome = !comparison.changed
-    ? 'within the 95% uncertainty interval, so no reliable change yet.'
+    ? 'the interval includes zero, so no reliable change yet.'
     : comparison.direction === 'lower'
-      ? 'switching costs less, beyond the 95% uncertainty interval.'
-      : 'switching costs more, beyond the 95% uncertainty interval.';
+      ? 'the interval excludes zero: switching costs less.'
+      : 'the interval excludes zero: switching costs more.';
   const verdict = 'Change from earlier ' + earlier.games + ' to latest ' + latest.games + ' games: the relative change per '
     + 'switch went from ' + percent(earlier.percent) + ' to ' + percent(latest.percent) + ', so a switched press against a '
     + 'same-button press changed by ' + percent(comparison.factorChangePercent) + ' (95% interval '
-    + percent(comparison.factorChangePercentLow) + ' to ' + percent(comparison.factorChangePercentHigh) + ') \u2014 ' + outcome;
+    + end(ends[0]) + ' to ' + end(ends[1]) + ') \u2014 ' + outcome;
   const shownMsChange = Number(latest.msPerSwitch.toFixed(0)) - Number(earlier.msPerSwitch.toFixed(0));
   if (shownMsChange === 0 || Math.sign(shownMsChange) === Math.sign(comparison.deltaBeta)) return verdict;
   return verdict + ' Extra time per switch went from ' + trainingSignedMs(earlier.msPerSwitch) + ' to '
