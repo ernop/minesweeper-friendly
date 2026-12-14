@@ -293,15 +293,22 @@ discovered bug or gap awaiting action.
   close within about a frame of a game's last click, or loses at most 5 s
   of play time. Codex audit 511: keeping the known loss is Ernest's call.
 - **found** — **The Training page's Patterns load still delays game saves
-  by up to 0.8 s:** while its eight child workers read the full history
-  (about 20 s after the page opens), a game tab's trace-store write waits
-  a median 55 ms, 90th percentile 150–190 ms, worst 0.5–0.8 s (headless
-  Firefox, 2026-12-12 history, a write every 50 ms from a separate worker,
-  2026-12-14); the page's other three readers alone give a 2 ms median
-  and 0.2 s worst. Options: fewer children (4 children loaded in 25 s
-  against 19 s for 8), 2-trace batches (1.6 s more load), or reading the
-  traces once in the parent and passing them to the children. Measure the
-  worst wait for each before choosing.
+  by up to about 0.5 s:** while its eight child workers read the full
+  history (about 27 s after the page opens), a game tab's trace-store
+  write every 50 ms waits a median 30 ms, 99th percentile about 400 ms,
+  worst 0.44–0.55 s (headless Firefox, full history, 3 runs, 2026-12-15);
+  the page's other three readers alone give 1 ms, 70 ms, and 0.18 s. The
+  three options measured the same way (3 interleaved runs each, same
+  Patterns table): 2-trace batches halve the median (17 ms) and cut the
+  99th percentile to about 265 ms for 1.5 s more load, worst 0.45–0.56 s;
+  4 children give an 11 ms median, worst 0.41–0.81 s, for 10 s more load;
+  the parent reading every trace once and passing it on gives a 6 ms
+  median but a worst of 1.3–2.0 s and a 60 s load. None lowers the worst
+  wait. A save waits for the read transactions begun before it: under
+  eight readers a 5-trace read takes a median 61 ms and up to 0.67 s, and
+  every long save overlapped six to eight of them. Next: find why one read
+  transaction takes up to 0.67 s (the largest traces, or the reader's
+  event loop delaying its success events) before changing the readers.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:
