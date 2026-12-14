@@ -119,6 +119,16 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   6.29% with no loss on moves that stayed local. The state of the nearby
   work carries almost all of it. Harness:
   `analysis/mentation_eval/optional_jumps.py`.
+- `reference/jump-landing-2026-12-14.md` — where a jump lands: 31 facts
+  that differ between the jump candidates of one position, as committed in
+  advance (exploratory: the held-out games were already used): held-out
+  log-loss `-0.0101 [-0.0111, -0.0090]` nats per move above the jump
+  gate, two thirds of it in where the jump lands. Given the jump, the
+  landing square is ranked first about half the time; a model fit on jumps
+  alone adds 2 to 3 points, the landing facts about one more; forced jumps
+  gain about 2 points of top-1. Optional-jump misses split about evenly
+  between missing the jump and missing its landing. Harness:
+  `analysis/mentation_eval/jump_landing.py`.
 - `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
   a reveal guess split into the move before and the move after, as
   committed in advance: the move before is predicted `22.9 [19.0, 30.2]`

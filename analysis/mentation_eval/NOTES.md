@@ -329,6 +329,8 @@ finish-time boundaries under `manifest`, and publishes via
 sweep resets, candidate-order invariance, loud validation failures, exact NLL
 decomposition, within-jump tie handling and NaN isolation, jump-only fitting,
 empty-scope behavior, and transitive clean-code checks.
+Results: [reference/jump-landing-2026-12-14.md](../../reference/jump-landing-2026-12-14.md);
+snapshot `jump-landing-2026-12-14.json` (the output without `manifest`).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

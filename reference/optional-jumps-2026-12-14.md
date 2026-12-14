@@ -96,9 +96,12 @@ by the move played, so they describe rather than test.) Optional jumps
 predicted rise from 280 to 404, with no loss on the moves that stayed
 local. By size, optional-jump top-1 rises by `+7.81 [+5.31, +10.78]`
 (Beginner), `+1.71 [+1.02, +2.39]` (Intermediate), and `+1.56
-[+1.07, +2.04]` (Expert). Where the player goes stays mostly unpredicted:
-the model still does not rank first the square of 93.7% of optional
-jumps.
+[+1.07, +2.04]` (Expert). The model still does not rank first the
+square of 93.7% of optional jumps. The follow-up
+[jump-landing-2026-12-14.md](jump-landing-2026-12-14.md) splits those
+misses: in about half, the square was the model's first choice among the
+jump candidates and a nearby move ranked higher; in the other half,
+another jump candidate did.
 
 ## Where optional jumps land (descriptive)
 
@@ -137,13 +140,14 @@ complete no number. These describe the fit, not causes.
   `-0.0113 [-0.0125, -0.0101]`. This is exploratory: the held-out games
   were already used.
 - Next-move top-1 on optional jumps rises from 4.36% to 6.29%, with no
-  loss on moves that stayed local; where the player goes on a jump stays
-  mostly unpredicted.
+  loss on moves that stayed local. Once the jump is known, its square is
+  ranked first among the jump candidates about half the time
+  ([jump-landing-2026-12-14.md](jump-landing-2026-12-14.md)).
 - The weights fit the reading that the player leaves when the nearby work
   is hard or unrewarding; this test does not establish why.
 
 ## Follow-up
 
 Open in [BACKLOG.md](../BACKLOG.md): a confirming test of the jump gate on
-games finished after this run, with the design fixed first, and a model of
-where an optional jump lands.
+games finished after this run, with the design fixed first. Where an
+optional jump lands: [jump-landing-2026-12-14.md](jump-landing-2026-12-14.md).

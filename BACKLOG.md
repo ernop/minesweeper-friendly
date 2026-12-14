@@ -139,8 +139,17 @@ discovered bug or gap awaiting action.
   and far work alone `-0.0113`); optional-jump top-1 rises
   from 4.36% to 6.29% (`reference/optional-jumps-2026-12-14.md`). Open: a
   confirming test of this jump gate on games finished after 2026-12-14,
-  with the design fixed first, and a model of where an optional jump
-  lands.
+  with the design fixed first.
+  Once the jump is known, its square is ranked first among the jump
+  candidates about half the time; 31 landing facts lower held-out
+  log-loss by `-0.0101 [-0.0111, -0.0090]` nats per move above the jump
+  gate (two thirds in where the jump lands), a model fit on jumps alone
+  adds 2 to 3 points of landing top-1, and forced jumps gain about 2 points
+  of top-1 (exploratory; `reference/jump-landing-2026-12-14.md`).
+  Optional-jump misses split about evenly between missing the jump and
+  missing its landing. Open: a confirming test on games finished after
+  2026-12-14 of a two-stage next-move model (whether to jump, then where,
+  with the landing model fit on jumps alone), with the design fixed first.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new
