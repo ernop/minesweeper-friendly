@@ -480,11 +480,16 @@ function renderTrainingPatternsProgress(progress) {
   section.hidden = false;
 }
 
+// Shown in the section with a reload, then thrown so the error bar names it too.
 function renderTrainingPatternsError(message) {
   const section = document.getElementById('training-patterns');
   section.dataset.status = 'error';
-  document.getElementById('training-patterns-content').replaceChildren(trainingElement('p', 'training-error', message));
+  const reload = trainingElement('button', 'ui-button', 'Reload the page');
+  reload.type = 'button';
+  reload.addEventListener('click', () => location.reload());
+  document.getElementById('training-patterns-content').replaceChildren(trainingElement('p', 'training-error', message), reload);
   section.hidden = false;
+  throw new Error(message);
 }
 
 function trainingPatternRate(stats) {
@@ -499,13 +504,13 @@ function trainingPatternPoints(value) {
 function renderTrainingPatterns(data) {
   const section = document.getElementById('training-patterns');
   const content = document.getElementById('training-patterns-content');
-  const rows = data.rows.filter((r) => r.all.decided > 0);
-  if (rows.length === 0) {
+  if (data.records === 0) {
     section.dataset.status = 'empty';
     content.replaceChildren();
     section.hidden = true;
     return;
   }
+  const rows = data.rows.filter((r) => r.all.decided > 0);
   const lead = trainingElement('p', 'training-inline-def',
     'A pattern is the only way forward when no number can be counted out and no chord is ready, but a pattern proves '
     + 'a square safe. Found = you then played a square a pattern proves (opened it, flagged it, or chorded open only '
@@ -521,7 +526,7 @@ function renderTrainingPatterns(data) {
     { text: 'found (95% interval)', num: true },
     { text: 'missed', num: true },
     { text: 'games lost on a miss', num: true },
-    { text: 'median time to find', num: true },
+    { text: 'median time to find (of timed finds)', num: true },
     { text: 'found in ' + latestLabel, num: true },
     { text: 'change from earlier games (points, 95% interval)', num: true },
   ].forEach((col) => {
@@ -548,7 +553,8 @@ function renderTrainingPatterns(data) {
       number(trainingPatternRate(r.all)),
       number((r.all.decided - r.all.found).toLocaleString()),
       number(r.all.lostGames.toLocaleString()),
-      number(r.all.findTimeMs === null ? '–' : Math.round(r.all.findTimeMs.median) + ' ms'),
+      number(r.all.findTimeMs === null ? '–'
+        : Math.round(r.all.findTimeMs.median) + ' ms of ' + r.all.findTimeMs.n.toLocaleString()),
       number(latest),
       number(change));
   }
@@ -562,7 +568,11 @@ function renderTrainingPatterns(data) {
     + (data.latestFrom === null ? '' : '; the latest ' + data.latestGames.toLocaleString() + ' since '
       + trainingDate(data.latestFrom))
     + '.' + (notCounted.length === 0 ? '' : ' Not counted: ' + notCounted.join(', ') + '.'));
-  content.replaceChildren(lead, table, scope);
+  // With games saved but no position decided yet, the scope line still says
+  // which games were read and which were not.
+  content.replaceChildren(...(rows.length === 0
+    ? [trainingElement('p', '', 'No position yet where a pattern was the only way forward and you then opened a square.')]
+    : [lead, table]), scope);
   section.dataset.status = 'ready';
   section.hidden = false;
 }

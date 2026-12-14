@@ -177,8 +177,8 @@ function fixture() {
       await page.locator('#training-patterns').innerText());
     const patternRows = await page.locator('#training-patterns tbody tr').allInnerTexts();
     assert.deepEqual(patternRows.map((r) => r.split('\t').map((c) => c.trim()).slice(1)), [
-      ['Any pattern', '3', '33% (0\u201350%)', '2', '2', '450 ms', '33% of 3', 'needs 20 earlier and 20 latest'],
-      ['1-1', '3', '33% (0\u201350%)', '2', '2', '450 ms', '33% of 3', 'needs 20 earlier and 20 latest'],
+      ['Any pattern', '3', '33% (0\u201350%)', '2', '2', '450 ms of 1', '33% of 3', 'needs 20 earlier and 20 latest'],
+      ['1-1', '3', '33% (0\u201350%)', '2', '2', '450 ms of 1', '33% of 3', 'needs 20 earlier and 20 latest'],
     ], 'one find and two misses, both misses ending their games');
     assert.equal(await page.locator('#training-patterns tbody tr:nth-child(2) .training-mini-board').count(), 1, '1-1 shows its diagram');
     assert.match(await page.locator('#training-patterns').innerText(),
@@ -236,9 +236,28 @@ function fixture() {
     assert.deepEqual(nonBlack, [], 'neutral text is pure black');
 
     assert.deepEqual(errors, []);
+    // Every saved game excluded: the section stays and names what was not counted.
+    const excluded = await page.evaluate(() => {
+      renderTrainingPatterns({ records: 3, games: 0, latestGames: 0, latestFrom: null, minCompare: 20,
+        untraced: 3, notReplayed: {}, rows: [{ all: { decided: 0 } }] });
+      const section = document.getElementById('training-patterns');
+      return { hidden: section.hidden, text: section.innerText };
+    });
+    assert.equal(excluded.hidden, false);
+    assert.match(excluded.text, /No position yet where a pattern was the only way forward[\s\S]*From 0 traced Standard games on all three sizes\. Not counted: 3 without a saved trace\./);
+    // A failure shows in the section with a reload and is thrown for the error bar.
+    assert.equal(await page.evaluate(() => {
+      try {
+        renderTrainingPatternsError('Patterns failed: test');
+      } catch (error) {
+        return error.message;
+      }
+      return null;
+    }), 'Patterns failed: test');
+    assert.equal(await page.locator('#training-patterns[data-status="error"] button', { hasText: 'Reload the page' }).count(), 1);
     await page.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
     await Promise.all([page.waitForURL('**/index.html'), page.keyboard.press('Escape')]);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, stages, budget, weeks, states compared, black text, Esc returns');
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns');
   } finally {
     await browser.close();
   }

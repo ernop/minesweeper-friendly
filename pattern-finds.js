@@ -214,7 +214,9 @@ function patternFindsPoisson1(random) {
 }
 
 // Game-bootstrap draws of the find rate (Poisson weights per game, as
-// patterns.py game_bootstrap).
+// patterns.py game_bootstrap), in draw order: a change subtracts two
+// selections' draws pairwise, and sorting either first would pair them by
+// rank and shrink the change's interval.
 function patternFindsRateDraws(perGame, random) {
   const draws = new Float64Array(PATTERN_FINDS_BOOTSTRAP);
   for (let b = 0; b < PATTERN_FINDS_BOOTSTRAP; b++) {
@@ -227,7 +229,7 @@ function patternFindsRateDraws(perGame, random) {
     }
     draws[b] = found / Math.max(decided, 1e-12);
   }
-  return draws.sort();
+  return draws;
 }
 
 // Find rate, time to find, and games lost over the decided episodes of one
@@ -251,12 +253,13 @@ function patternFindsStats(entries, random) {
   const decided = entries.length;
   if (decided === 0) return { decided: 0, games: 0, found: 0, foundRate: null, foundRate95: null, findTimeMs: null, lostGames: 0, draws: null };
   const draws = patternFindsRateDraws([...byGame.values()], random);
+  const sorted = Float64Array.from(draws).sort();
   return {
     decided,
     games: byGame.size,
     found,
     foundRate: found / decided,
-    foundRate95: [patternFindsQuantile(draws, 0.025), patternFindsQuantile(draws, 0.975)],
+    foundRate95: [patternFindsQuantile(sorted, 0.025), patternFindsQuantile(sorted, 0.975)],
     findTimeMs: findTimes.length === 0 ? null : { n: findTimes.length, median: patternFindsMedian(findTimes) },
     lostGames,
     draws,

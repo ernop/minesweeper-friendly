@@ -16,7 +16,7 @@ Specification: [docs/product/training.md](../product/training.md).
 | `coach.js` | pure coaching engine (`Coach`): live detectors plus `summarizePractice`, `summarizeTransfer`, `summarizeStateSamples`, and `diagnoseRecommendation` |
 | `switch-cost-worker.js` | reads flagged standard records & traces from IndexedDB, filters short-range `flag`/`chord` pairs (`<= 2` cells), fits latest & earlier 500 windows |
 | `switch-cost.js` | pure switch-cost transition extractor, short-range filter, P1 OLS fit (`msPerSwitchLow`/`High`), and two-sample `compare` |
-| `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces in batches of 25 per read transaction and runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
+| `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces in batches of 5 per read transaction, waits for that transaction to complete, then runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
 | `pattern-finds.js` | pure `PatternFinds`: per-move rows through `NextMove.gameRows` hooks (press-to-press gap; `mindMapClassifyStep` classes only where no counting reveal is on offer), the stuck-episode state machine (`episodes`, port of `analysis/mentation_eval/patterns.py`), and `summary` (per family alone and any pattern: find rate with seeded Poisson game-bootstrap intervals, median find time, lost games; latest `LATEST_GAMES` vs earlier games with the change once each side has `MIN_COMPARE` decided episodes) |
 
 The game page links it from `#site-footer` (2026-10-20; from 2026-10-14
@@ -134,20 +134,31 @@ outside its own cell.
 ## Patterns you find
 
 `userdataReady` starts `pattern-worker.js` beside the other three workers
-with the same database descriptor. Short read transactions matter: one
-transaction over every trace would make a game tab's `storeGame` wait for
-the whole computation. The child workers exist for load time: in headless
+with the same database descriptor. Short read transactions matter: a game
+tab's `storeGame` waits for every read transaction already queued on the
+trace store, so each batch's transaction completes before its games are
+replayed (replaying inside it held saves for a median 612 ms) and batches
+are 5 traces (measured in headless Firefox on the full history with a save
+every 50 ms: median wait 45 ms, 90th percentile 208 ms; the page's other
+workers alone give one 3.7 s wait at page start). A connection closes and
+the worker stops with an error when a game tab upgrades the database
+(`versionchange`), so the upgrade never waits for the replay. The child workers exist for load time: in headless
 Firefox on the full 2026-12-12 history (6,788 traced games, 32-thread PC),
 one thread took 89 s (27 s of it reading and unpacking traces, which runs
 on the reading worker's own thread, so prefetching the next batch saved
 only 6 s), 4 threads 25 s, and 8 threads 19 s; the whole page reached
-`ready` in 21 s against 96 s with one worker, with a byte-identical table.
+`ready` in 21 s against 96 s with one worker, with a byte-identical table
+(24 s with 5-trace batches).
 The summary depends only on the merged games in finish order, so the
 child count never changes a number. `renderTrainingPatternsProgress`,
-`renderTrainingPatternsError`, and `renderTrainingPatterns` fill
+`renderTrainingPatternsError` (inline message and reload button, then
+throws for the error bar), and `renderTrainingPatterns` fill
 `#training-patterns` (`data-status` `loading`, `error`, `ready`, or
-`empty` with the section hidden). Lost games use the record's outcome, as
-`patterns.py` used the history's.
+`empty` with the section hidden when no judged Standard record exists).
+Lost games use the record's outcome, as `patterns.py` used the history's.
+`patternFindsRateDraws` keeps bootstrap draws in draw order, because a
+change subtracts the latest and earlier windows' draws pairwise; the
+intervals sort copies.
 
 `node analysis/mentation_eval/pattern-finds-check.js DATA_DIR SNAPSHOT_JSON`
 runs `PatternFinds` on an extract (`extract_idb.py`) and requires

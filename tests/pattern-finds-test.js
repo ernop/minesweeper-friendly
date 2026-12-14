@@ -147,6 +147,18 @@ assert.strictEqual(compared.earlier.decided, 55);
 assert(compared.change !== null);
 assert.strictEqual(compared.change.points, compared.latest.foundRate - compared.earlier.foundRate);
 assert(compared.change.points95[0] <= compared.change.points95[1]);
+// The change's interval comes from independent draws of the two windows: with
+// 1,000 single-episode games on each side, its width is about sqrt(2) times
+// either side's (subtracting rank-sorted draws would give nearly zero).
+const twoWindows = Array.from({ length: 2000 }, (_, i) => ({ endedAt: i,
+  episodes: [ep((i < 1000 ? i % 10 < 7 : i % 10 < 8) ? 'found' : 'guessed', ['1-1'])] }));
+const balanced = PatternFinds.summary(twoWindows).rows[1];
+const width = (interval) => interval[1] - interval[0];
+assert.strictEqual(balanced.earlier.decided, 1000);
+assert.strictEqual(balanced.latest.decided, 1000);
+assert(width(balanced.change.points95) > 1.2 * Math.max(width(balanced.latest.foundRate95), width(balanced.earlier.foundRate95)),
+  `change interval ${balanced.change.points95} narrower than independent draws allow`);
+assert(balanced.change.points95[0] < 0.1 && 0.1 < balanced.change.points95[1]);
 assert.throws(() => PatternFinds.summary([games[1], games[0]]), /sorted oldest first/);
 assert.deepStrictEqual(PatternFinds.summary([]).rows.map((r) => r.all.decided), Array(9).fill(0));
 

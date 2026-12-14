@@ -245,6 +245,16 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **Opening the Training page holds game saves for about 4 s:**
+  `mind-map-worker.js` (`readMindMapInput`) reads up to 360 traces in one
+  read transaction, and a game tab's `storeGame` waits for it. Measured
+  2026-12-14 in headless Firefox on a test profile holding the 2026-12-12
+  history (6,788 traced games), a trace-store write every 50 ms from page
+  load: one wait of 3.5–3.7 s at page start, gone (worst 204 ms) with the
+  mind-map worker stubbed out. Fix: read in batches of 5 per transaction,
+  waiting for each to complete before replaying (as `pattern-worker.js`
+  does). The worker's tag is also in `game/replay-view.js`, so the fix
+  bumps the shared `game/*.js` tag and follows the gameplay latency steps.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:

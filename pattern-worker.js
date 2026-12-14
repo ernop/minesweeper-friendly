@@ -22,8 +22,11 @@ const patternDeps = {
   rngVersion: GameRandom.VERSION,
 };
 
-// Traces read per transaction.
-const PATTERN_TRACE_BATCH = 25;
+// Traces read per transaction. A game tab's save waits for the read
+// transactions already queued, so batches stay small (Firefox, full history,
+// 8 children, a save every 50 ms: 25 traces gave saves a 120 ms median wait,
+// 5 traces 45 ms, 2 traces 30 ms for 1.6 s more load time).
+const PATTERN_TRACE_BATCH = 5;
 // Most child workers: past 8 the reads, which also scale, stop shrinking
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
@@ -46,8 +49,37 @@ function openSavedDatabase(database) {
       request.transaction.abort();
       reject(new Error('the saved-game database disappeared while this page was loading; reload the game'));
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      // A newer game tab upgrading the database waits for every open
+      // connection: close this one at once and stop with an error, rather
+      // than hold the game back until the replay ends.
+      db.onversionchange = () => {
+        db.close();
+        self.postMessage({ error: 'a game tab upgraded the saved-game database; reload this page' });
+        self.close();
+      };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
+  });
+}
+
+// One batch's traces from one read transaction, resolved once that
+// transaction has completed: replaying them inside it would keep a game tab's
+// save waiting for the replay.
+function readTraces(db, database, batch) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(database.traceStore);
+    const store = tx.objectStore(database.traceStore);
+    const traces = new Array(batch.length);
+    batch.forEach((record, i) => {
+      store.get(record.endedAt).onsuccess = (event) => {
+        traces[i] = event.target.result;
+      };
+    });
+    tx.oncomplete = () => resolve(traces);
+    tx.onabort = () => reject(new Error('reading saved traces failed: ' + tx.error));
   });
 }
 
@@ -59,8 +91,7 @@ async function replayShare(db, database, records) {
   let untraced = 0;
   for (let start = 0; start < records.length; start += PATTERN_TRACE_BATCH) {
     const batch = records.slice(start, start + PATTERN_TRACE_BATCH);
-    const traceStore = db.transaction(database.traceStore).objectStore(database.traceStore);
-    const traces = await Promise.all(batch.map((r) => requestResult(traceStore.get(r.endedAt))));
+    const traces = await readTraces(db, database, batch);
     batch.forEach((record, i) => {
       const trace = traces[i];
       if (trace === undefined) {
