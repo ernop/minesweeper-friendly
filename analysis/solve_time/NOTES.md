@@ -94,6 +94,16 @@ intervals and per-checkpoint 80% ranges. Results:
 [reference/live-time-left-2026-12-10.md](../../reference/live-time-left-2026-12-10.md);
 snapshot `time-left-2026-12-10.json`.
 
+That report's model awaits confirmation on Standard wins that ended at or
+after 2026-12-11 08:00 UTC, once 60 are Expert wins. `confirmation_count.py`
+tells how many there are, reading only the records store and trace keys of
+the game's IndexedDB read-only in place (about a second, writes nothing):
+
+```
+.venv/bin/python ../solve_time/confirmation_count.py <IDB_SQLITE>   # path: ../mentation_eval/NOTES.md step 1
+.venv/bin/python ../solve_time/test_confirmation_count.py
+```
+
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of the
 output (metrics, coefficients, and stall shares only).
 `tests/solve-time-boards-test.js` holds the board and progress builders' known answers.
