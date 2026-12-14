@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import pathlib
 import tempfile
+import threading
 from datetime import datetime, timezone
 
 import numpy as np
@@ -56,19 +57,35 @@ def test_is_confirmed() -> None:
 
 def test_endpoint() -> None:
     wins = ["2026-12-15"] * 3 + ["2026-12-16", "2026-12-18"] + ["2026-12-19"] * 4
-    later = ["2026-12-14", "2026-12-20"]
-    assert spc.endpoint(wins, later, 5, 3) == "2026-12-18"  # 5 wins over 3 days by its end
-    assert spc.endpoint(wins, later, 4, 2) == "2026-12-16"
-    assert spc.endpoint(wins, later, 2, 3) == "2026-12-18"  # wins reached first, days decide
-    for needed, days, other, message in ((10, 3, later, "9 candidate wins over 4 play days"),
-                                         (5, 5, later, "9 candidate wins over 4 play days"),
-                                         (9, 4, ["2026-12-19"], "is not complete")):
+    assert spc.endpoint(wins, 5, 3) == "2026-12-18"  # 5 wins over 3 days by its end
+    assert spc.endpoint(wins, 4, 2) == "2026-12-16"
+    assert spc.endpoint(wins, 2, 3) == "2026-12-18"  # wins reached first, days decide
+    for needed, days in ((10, 3), (5, 5)):
         try:
-            spc.endpoint(wins, other, needed, days)
+            spc.endpoint(wins, needed, days)
         except ValueError as e:
-            assert message in str(e), e
+            assert "9 candidate wins over 4 finish days" in str(e), e
         else:
             raise AssertionError(f"expected ValueError for {needed} wins over {days} days")
+
+
+def ms(iso: str) -> int:
+    return int(datetime.fromisoformat(iso).timestamp() * 1000)
+
+
+def test_end_time_and_inputs_before() -> None:
+    # Finish days turn at 04:00 local; T is 04:00 local after the endpoint day,
+    # in the offset of the last win that finished on it.
+    wins = [{"endedAt": ms("2026-12-20T03:59:00-08:00"), "utcOffsetMin": -480},  # finish day 12-19
+            {"endedAt": ms("2026-12-20T22:00:00-08:00"), "utcOffsetMin": -480},  # finish day 12-20
+            {"endedAt": ms("2026-12-21T03:30:00-07:00"), "utcOffsetMin": -420}]  # 12-20, the last one
+    assert [spc.drift.finish_play_day(r) for r in wins] == ["2026-12-19", "2026-12-20", "2026-12-20"]
+    t = spc.end_time(wins, "2026-12-20")
+    assert t == ms("2026-12-21T04:00:00-07:00"), t
+    history = {"m": [{"endedAt": t - 1}, {"endedAt": t}]}
+    spans = [{"endedAt": t - 1}, {"endedAt": t}, {"endedAt": None}]
+    h, sp_ = spc.before(history, spans, t)
+    assert h == {"m": [{"endedAt": t - 1}]} and sp_ == [{"endedAt": t - 1}], (h, sp_)
 
 
 def test_session_days() -> None:
@@ -104,20 +121,36 @@ def test_publish() -> None:
             pass
         else:
             raise AssertionError("expected FileNotFoundError for a missing directory")
-        assert sorted(p.name for p in pathlib.Path(d).iterdir()) == ["out.json"]
+        # Concurrent runs: exactly one publishes, whole, and no temporary file is left.
+        race = pathlib.Path(d) / "race.json"
+        texts = [str(i) * 200_000 for i in range(8)]
+        outcomes: list[str] = []
+
+        def run(text: str) -> None:
+            try:
+                spc.publish(race, text)
+                outcomes.append("published")
+            except FileExistsError:
+                outcomes.append("exists")
+        threads = [threading.Thread(target=run, args=(t,)) for t in texts]
+        for th in threads:
+            th.start()
+        for th in threads:
+            th.join()
+        assert sorted(outcomes) == ["exists"] * 7 + ["published"], outcomes
+        assert race.read_text() in texts
+        assert sorted(p.name for p in pathlib.Path(d).iterdir()) == ["out.json", "race.json"]
 
 
 def test_check_closed() -> None:
-    now = 10_000_000
-    closed = {"extractedAtMs": now, "skippedPending": {"records": 0, "traces": 0}}
-    spans = [{"endedAt": now - 5_000, "lastSeenAt": now - 5_000},  # finished
-             {"endedAt": None, "lastSeenAt": now - spc.PLAY_SPAN_LIVE_MS - 1}]  # page closed in play
-    spc.check_closed(closed, spans)
-    for extract, extra, message in (
-            (closed, [{"endedAt": None, "lastSeenAt": now - spc.PLAY_SPAN_LIVE_MS}], "1 boards were in play"),
-            ({"extractedAtMs": now, "skippedPending": {"records": 0, "traces": 1}}, [], "as pending")):
+    t = 10_000_000
+    closed = {"extractedAtMs": t + 1, "oneReadTransaction": True, "skippedPending": {"records": 0, "traces": 0}}
+    spc.check_closed(closed, t)
+    for extract, message in ((closed | {"extractedAtMs": t}, "not after the endpoint's end"),
+                             (closed | {"oneReadTransaction": False}, "not read in one transaction"),
+                             (closed | {"skippedPending": {"records": 1, "traces": 0}}, "as pending")):
         try:
-            spc.check_closed(extract, spans + extra)
+            spc.check_closed(extract, t)
         except ValueError as e:
             assert message in str(e), e
         else:
@@ -163,6 +196,7 @@ def main() -> None:
     test_split()
     test_is_confirmed()
     test_endpoint()
+    test_end_time_and_inputs_before()
     test_session_days()
     test_publish()
     test_check_closed()

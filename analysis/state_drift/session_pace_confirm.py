@@ -5,29 +5,32 @@ pace to time left's pace+form+board+remaining lower the MAE?
 
 - Candidate wins: traced Intermediate Standard wins with a recorded UTC
   offset (so session_pace.pace_terms gives them a term) that ended at or
-  after the cutoff. A win's play day is its session's first finished
-  game's.
-- Endpoint: the first play day D by whose end there are at least
-  INTERMEDIATE_WINS_NEEDED candidate wins over at least
-  INTERMEDIATE_PLAY_DAYS_NEEDED play days. It is complete only on a closed
-  extract: a Standard game from a later play day, nothing skipped as
-  pending, and no board in play when the extract was taken.
-  This is checked before any pace term or checkpoint is computed, and every
-  game from a play day after D is then dropped.
-- Confirming wins: the candidate wins up to D. Training wins: the same kind
-  of wins that ended before the earliest start of any confirming win.
+  after the cutoff.
+- Endpoint: the first finish day D (drift.finish_play_day) by whose end
+  there are at least INTERMEDIATE_WINS_NEEDED candidate wins over at least
+  INTERMEDIATE_PLAY_DAYS_NEEDED finish days; T is the end of D in the UTC
+  offset of the last candidate win that finished on D. The confirming wins
+  are the candidate wins that ended before T.
+- Inputs end before T: sessions, pace terms, and recent form use only
+  records that ended before T and play spans whose recorded end is before
+  T, so nothing that finishes later changes them. The extract must be
+  closed: taken after T, in one read transaction, nothing skipped as
+  pending. All this is checked before any pace term or checkpoint is
+  computed.
+- Training wins: the same kind of wins that ended before the earliest
+  start of any confirming win.
 - Base: time_left's pace+form+board+remaining on log time left at
   time_left.key_checkpoints, fitted once with time_left.fit_grouped on the
   training wins. With session pace: the base plus session_pace's "session,
   same size" term. Neither is refitted on confirming wins.
 - Score: MAE over every checkpoint of the confirming wins; the change is
-  with-session-pace minus base with a 95% interval from 2,000 play-day
-  resamples (session_pace.day_changes, seed 20261222). Confirmed only if the
-  interval's upper end is below 0.
+  with-session-pace minus base with a 95% interval from 2,000 resamples of
+  session play days (drift.session_days; session_pace.day_changes, seed
+  20261222). Confirmed only if the interval's upper end is below 0.
 - Once only: the code must match the SHA-256 list in the spec's "Frozen
-  code" section; the one output file (result, revision, and the scored wins' finish
-  times) is published atomically and never overwritten. The committed
-  snapshot is that file without its "manifest".
+  code" section; the one output file (result, revision, and the scored
+  wins' finish times under "manifest") is published atomically and never
+  overwritten. The committed snapshot is that file without "manifest".
 
 Usage (from analysis/mentation_eval):
   .venv/bin/python ../state_drift/session_pace_confirm.py data data/session-pace-confirm.json
@@ -42,6 +45,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timezone
 
 import numpy as np
@@ -61,24 +65,30 @@ PINNED = ("analysis/state_drift/session_pace_confirm.py", "analysis/state_drift/
 KEY = cc.INTERMEDIATE
 TERM = "session, same size"
 SEED = 20261222
-# play-limits.js PLAY_SPAN_LIVE_MS: an unfinished span seen this recently is in play.
-PLAY_SPAN_LIVE_MS = 70_000
 BASE, WITH = "base", "with session pace"
 
 
-def endpoint(win_days: list[str], standard_days: list[str], wins_needed: int, days_needed: int) -> str:
-    """The first play day by whose end ``win_days`` (one per candidate win)
-    hold ``wins_needed`` wins over ``days_needed`` days; raises unless one
-    exists and a later day is in ``standard_days``."""
+def endpoint(win_days: list[str], wins_needed: int, days_needed: int) -> str:
+    """The first finish day by whose end ``win_days`` (one per candidate win)
+    hold ``wins_needed`` wins over ``days_needed`` days; raises if none does."""
     days, counts = np.unique(np.array(win_days, dtype=object), return_counts=True)
     reached = np.flatnonzero((np.cumsum(counts) >= wins_needed) & (np.arange(1, len(days) + 1) >= days_needed))
     if len(reached) == 0:
-        raise ValueError(f"{len(win_days)} candidate wins over {len(days)} play days; "
+        raise ValueError(f"{len(win_days)} candidate wins over {len(days)} finish days; "
                          f"the frozen spec needs {wins_needed} over {days_needed}")
-    end = str(days[reached[0]])
-    if not any(d > end for d in standard_days):
-        raise ValueError(f"the endpoint play day {end} is not complete: the extract holds no Standard game from a later day")
-    return end
+    return str(days[reached[0]])
+
+
+def end_time(candidates: list[dict], end_day: str) -> int:
+    """T: the end of ``end_day`` in the UTC offset of the last candidate win that finished on it."""
+    last = max((r for r in candidates if drift.finish_play_day(r) == end_day), key=lambda r: r["endedAt"])
+    return drift.play_day_end_ms(end_day, last["utcOffsetMin"])
+
+
+def before(history: dict, spans: list[dict], t_ms: int) -> tuple[dict, list[dict]]:
+    """Records of games that ended before ``t_ms``, and play spans whose recorded end is before it."""
+    return ({mode: [r for r in recs if r["endedAt"] < t_ms] for mode, recs in history.items()},
+            [span for span in spans if span["endedAt"] is not None and span["endedAt"] < t_ms])
 
 
 def split(started: np.ndarray, ended: np.ndarray, cutoff_ms: int) -> tuple[np.ndarray, np.ndarray]:
@@ -136,26 +146,29 @@ def check_frozen(spec_text: str) -> dict[str, str]:
     return listed
 
 
-def check_closed(extract: dict, spans: list[dict]) -> None:
-    """Raises unless the extract skipped nothing as pending and no board was
-    in play when its play spans were read."""
+def check_closed(extract: dict, t_ms: int) -> None:
+    """Raises unless the extract was taken after ``t_ms`` in one read
+    transaction and skipped nothing as pending."""
+    if not extract["oneReadTransaction"]:
+        raise ValueError("the extract was not read in one transaction: extract again")
+    if extract["extractedAtMs"] <= t_ms:
+        raise ValueError(f"the extract was taken at {extract['extractedAtMs']}, not after the endpoint's end {t_ms}: "
+                         "extract again later")
     if any(extract["skippedPending"].values()):
         raise ValueError(f"the extract skipped {extract['skippedPending']} as pending: open the game page so they "
                          "finish evaluating, then extract again")
-    live = [span for span in spans
-            if span["endedAt"] is None and span["lastSeenAt"] >= extract["extractedAtMs"] - PLAY_SPAN_LIVE_MS]
-    if live:
-        raise ValueError(f"{len(live)} boards were in play when the extract was taken: finish or close them, then extract again")
 
 
 def publish(path: pathlib.Path, text: str) -> None:
-    """Write ``path`` whole or not at all; raises FileExistsError if it exists."""
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(text)
+    """Write ``path`` whole or not at all through a temporary file created
+    for this call alone; raises FileExistsError if ``path`` exists."""
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
     try:
+        with os.fdopen(fd, "w") as f:
+            f.write(text)
         os.link(tmp, path)
     finally:
-        tmp.unlink()
+        os.unlink(tmp)
 
 
 def main() -> None:
@@ -167,19 +180,19 @@ def main() -> None:
     if args.out_json.exists():
         raise FileExistsError(f"{args.out_json} exists: the confirmation runs once")
     history = json.loads((args.data_dir / "history.json").read_text())
-    spans = json.loads((args.data_dir / "play-spans.json").read_text())
+    progress_all = [json.loads(line) for line in (args.data_dir / "solve-progress.jsonl").read_text().splitlines()]
+
+    # Only candidate wins' finish times and days are read before the endpoint is set and the extract checked.
+    traced = {g["endedAt"] for g in progress_all if g["key"] == KEY}
+    candidates = [r for r in history[KEY] if r["outcome"] == "win" and r["endedAt"] >= cc.SESSION_PACE_CUTOFF_MS
+                  and r["endedAt"] in traced and "utcOffsetMin" in r]
+    end = endpoint([drift.finish_play_day(r) for r in candidates], cc.INTERMEDIATE_WINS_NEEDED,
+                   cc.INTERMEDIATE_PLAY_DAYS_NEEDED)
+    t_ms = end_time(candidates, end)
+    check_closed(json.loads((args.data_dir / "extract.json").read_text()), t_ms)
+    history, spans = before(history, json.loads((args.data_dir / "play-spans.json").read_text()), t_ms)
     sessions = drift.session_table(history, spans)
     day_of = drift.session_days(history, sessions)
-
-    # Only candidate wins' play days are read before the endpoint is complete.
-    progress_all = [json.loads(line) for line in (args.data_dir / "solve-progress.jsonl").read_text().splitlines()]
-    traced = {g["endedAt"] for g in progress_all if g["key"] == KEY}
-    candidates = [r["endedAt"] for r in history[KEY] if r["outcome"] == "win" and r["endedAt"] >= cc.SESSION_PACE_CUTOFF_MS
-                  and r["endedAt"] in traced and "utcOffsetMin" in r]
-    end = endpoint([day_of[(KEY, e)] for e in candidates], [d for (m, _), d in day_of.items() if m in st.KEYS],
-                   cc.INTERMEDIATE_WINS_NEEDED, cc.INTERMEDIATE_PLAY_DAYS_NEEDED)
-    check_closed(json.loads((args.data_dir / "extract.json").read_text()), spans)
-    history = {mode: [r for r in recs if day_of.get((mode, r["endedAt"]), end) <= end] for mode, recs in history.items()}
 
     terms, _ = sp.pace_terms(history, sessions)
     boards = {b["endedAt"]: b for b in map(json.loads, (args.data_dir / "solve-boards.jsonl").read_text().splitlines())}
@@ -189,13 +202,18 @@ def main() -> None:
     term = np.array([terms[(KEY, g["endedAt"])][sp.TERMS.index(TERM)] for g in c.games])
     day = np.array([day_of[(KEY, g["endedAt"])] for g in c.games])
     result = confirm(c, term, day, cc.SESSION_PACE_CUTOFF_MS, np.random.default_rng(SEED))
+    cohort = sum(r["endedAt"] < t_ms for r in candidates)
+    if result["confirmingWins"] != cohort or cohort < cc.INTERMEDIATE_WINS_NEEDED:
+        raise ValueError(f"{result['confirmingWins']} wins scored, but {cohort} candidate wins ended before T")
 
     manifest = {"training": result.pop("trainingEndedAt"), "confirming": result.pop("confirmingEndedAt")}
     revision = subprocess.run(["git", "-C", str(REPO), "rev-parse", "HEAD"], capture_output=True, text=True,
                               check=True).stdout.strip()
     report = {"spec": "reference/live-session-pace-2026-12-14.md", "frozenCode": frozen, "revision": revision,
-              "cutoff": datetime.fromtimestamp(cc.SESSION_PACE_CUTOFF_MS / 1000, timezone.utc).isoformat(), "winsNeeded": cc.INTERMEDIATE_WINS_NEEDED,
-              "playDaysNeeded": cc.INTERMEDIATE_PLAY_DAYS_NEEDED, "endpointPlayDay": end, "term": TERM,
+              "cutoff": datetime.fromtimestamp(cc.SESSION_PACE_CUTOFF_MS / 1000, timezone.utc).isoformat(),
+              "winsNeeded": cc.INTERMEDIATE_WINS_NEEDED,
+              "finishDaysNeeded": cc.INTERMEDIATE_PLAY_DAYS_NEEDED, "endpointFinishDay": end,
+              "endTime": datetime.fromtimestamp(t_ms / 1000, timezone.utc).isoformat(), "term": TERM,
               "timeLeftModel": sp.TIME_LEFT_MODEL, "bootstrap": sp.BOOTSTRAP, "seed": SEED} | result
     publish(args.out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
     ch = report["change"]

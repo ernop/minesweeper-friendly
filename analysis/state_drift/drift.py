@@ -50,7 +50,7 @@ import gzip
 import json
 import pathlib
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import numpy as np
 
@@ -119,6 +119,19 @@ def local_start(record: dict) -> datetime:
 def play_day(record: dict) -> str:
     """The local date of the game's start, with the day turning at DAY_START_HOUR."""
     return (local_start(record) - timedelta(hours=DAY_START_HOUR)).date().isoformat()
+
+
+def finish_play_day(record: dict) -> str:
+    """The local date of the game's finish, with the day turning at DAY_START_HOUR."""
+    end = datetime.fromtimestamp(record["endedAt"] / 1000, timezone(timedelta(minutes=record["utcOffsetMin"])))
+    return (end - timedelta(hours=DAY_START_HOUR)).date().isoformat()
+
+
+def play_day_end_ms(day: str, utc_offset_min: int) -> int:
+    """When play day ``day`` ends: DAY_START_HOUR local on the next calendar day, as UTC ms."""
+    d = date.fromisoformat(day) + timedelta(days=1)
+    tz = timezone(timedelta(minutes=utc_offset_min))
+    return int(datetime(d.year, d.month, d.day, DAY_START_HOUR, tzinfo=tz).timestamp() * 1000)
 
 
 def session_table(history: dict, spans: list[dict]) -> dict[tuple[str, int], dict]:
