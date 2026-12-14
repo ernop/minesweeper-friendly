@@ -73,7 +73,7 @@ log-loss falls from `1.2193` to `1.2054` nats per move:
 
 Half of the gain is in which local move the player makes when a jump was
 also on offer; the rest is in where jumps land. Whether the player jumps
-is predicted no better than by the single model.
+shows no detectable improvement over the single model in this run.
 
 ## Where the gain comes from
 
@@ -91,14 +91,15 @@ is predicted no better than by the single model.
   the single model's jump probability and swaps in the two second-stage
   models, matches the two-stage model: their difference is
   `+0.0000 [-0.0008, +0.0008]`.
-- **The nested gate adds nothing.** With the 22 facts, the first stage's
-  log-loss on whether to jump (61,633 positions, 10.4% jumps) equals the
-  single model's (`0.2705` against `0.2705`:
+- **The nested gate shows no detectable gain in this run.** With the 22
+  facts, the first stage's log-loss on whether to jump (61,633 positions,
+  10.4% jumps) matches the single model's (`0.2705` against `0.2705`:
   `+0.0000 [-0.0008, +0.0009]`); from the two score summaries alone it is
   worse (`0.2909`: `+0.0204 [+0.0186, +0.0222]`), which makes that model
   worse overall.
 - **The landing facts add a little on top:** `-0.0031` between two-stage
-  base and two-stage + landing.
+  base and two-stage + landing (a difference of two point estimates, with
+  no paired interval).
 
 ## The next move itself
 
@@ -118,10 +119,11 @@ loses a little top-1 on optional jumps (`7.29%` to `6.85%`:
 `-0.44 [-0.81, -0.05]`) while their log-loss still falls
 (`-0.0359 [-0.0545, -0.0169]`).
 
-On positions with only local candidates (2,687 moves), the model fit on
-stays alone neither gains nor loses against the single model (log-loss
-`+0.0025 [-0.0011, +0.0057]`). Its gain on stays comes where a jump was
-also on offer.
+On positions with only local candidates (2,687 moves), the change in
+log-loss from the model fit on stays alone is inconclusive
+(`+0.0025 [-0.0011, +0.0057]`). The observed gain on stays is on
+positions where a jump was also on offer (those stays are selected by the
+move played).
 
 ## What this does and does not show
 
@@ -132,8 +134,8 @@ also on offer.
   already used.
 - The gain comes from fitting the two kinds of move apart, half of it in
   which local move the player makes when a jump was also possible; the
-  nested first stage predicts whether the player jumps no better than the
-  single model, and worse without the 22 jump-gate facts.
+  nested first stage shows no detectable gain on whether the player jumps
+  in this run, and is worse without the 22 jump-gate facts.
 - Forced jumps gain `+3.53` points of top-1 over the base model.
 
 ## Follow-up

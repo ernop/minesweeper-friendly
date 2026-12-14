@@ -153,8 +153,8 @@ discovered bug or gap awaiting action.
   log-loss over all scorable moves by `-0.0139 [-0.0154, -0.0126]` nats
   per move and raises top-1 by `+0.45` points over the best single model
   (exploratory; `reference/two-stage-jumps-2026-12-14.md`). The gain comes
-  from fitting stays and jumps apart; the nested first stage predicts
-  whether the player jumps no better than the single model. Open: a
+  from fitting stays and jumps apart; the nested first stage shows no
+  detectable gain on whether the player jumps. Open: a
   confirming test on games finished after 2026-12-14 of the hybrid design
   (the single model's jump probability with stays and jumps fit apart),
   with the design fixed first.

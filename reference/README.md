@@ -135,8 +135,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   log-loss over all scorable moves by `-0.0139 [-0.0154, -0.0126]` nats
   per move (top-1 `+0.45` points) over the best single model, half of it
   in which local move the player makes when a jump was also possible; the
-  nested first stage predicts whether the player jumps no better than the
-  single model. Harness: `analysis/mentation_eval/two_stage_jumps.py`.
+  nested first stage shows no detectable gain on whether the player
+  jumps. Harness: `analysis/mentation_eval/two_stage_jumps.py`.
 - `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
   a reveal guess split into the move before and the move after, as
   committed in advance: the move before is predicted `22.9 [19.0, 30.2]`
