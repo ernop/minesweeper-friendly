@@ -12,11 +12,14 @@ two-stage next-move model lower the log-loss of the move played?
   are the candidate games that ended before T and that build-steps.js
   replayed; candidates it could not replay are counted by status.
 - Closed extract and matching rows: the extract was taken after T in one
-  read transaction and skipped nothing as pending; steps-games.json
-  (build-steps.js) lists exactly the extract's traced Standard games and
-  carries the SHA-256 of the steps bytes the rows come from, and the rows
-  hold exactly its replayed games with their row counts. All this is
-  checked before any feature is read.
+  read transaction and skipped nothing as pending; history.json and
+  traces.jsonl.gz are the files it wrote (extract.json's SHA-256s);
+  steps-games.json (build-steps.js) was built from those traces bytes by
+  the frozen code, lists exactly the extract's traced Standard games, and
+  carries the SHA-256 of the steps bytes the rows come from; the rows hold
+  exactly its replayed games with their row counts. All this is checked
+  before any feature is read; evaluate.logit_features then refuses
+  features not built from those steps bytes by the frozen feature code.
 - Training games: traced Standard games that ended before the earliest
   start of any confirming game (all sizes alike). Nothing from a game that
   ended at or after T is used.
@@ -29,12 +32,13 @@ two-stage next-move model lower the log-loss of the move played?
   model fitted only on jumps with at least two jump candidates (base and
   landing features), as two_stage_jumps.py's ``hybridFullGate``.
 - Score: log-loss of the move played (nats per move) over every scorable
-  move of the confirming games, pooled over sizes. Two contrasts, hybrid
+  move of the confirming games, pooled over sizes. Scored games are the
+  confirming games with at least one scorable move. Two contrasts, hybrid
   minus ``+gate + landing`` and hybrid minus ``base``, each with a
   two-sided 97.5% interval (Bonferroni over the two) from BOOTSTRAP paired
-  resamples of confirming games keyed by (size, endedAt), seed SEED, the
-  same resamples for both. A contrast is confirmed only if its interval
-  lies entirely below 0.
+  resamples of scored games keyed by (size, endedAt), seed SEED, the same
+  resamples for both. A contrast is confirmed only if its interval lies
+  entirely below 0.
 - Once only: the code must match the SHA-256 list in the spec's "Frozen
   code" section; the one output file (result, revision, and the scored and
   training games' finish times under "manifest") is published atomically
@@ -95,6 +99,9 @@ PINNED = (
     "rng.js",
 )
 KEYS = tuple(ts.KEYS)
+# The files build-steps.js records in steps-games.json as the code that built the rows.
+STEPS_CODE = ("analysis/mentation_eval/build-steps.js", "next-move.js", "guardian-angel.js", "training-core.js",
+              "coach.js", "mind-map.js", "solver.js", "rng.js")
 CUTOFF_MS = int(datetime(2026, 12, 16, 8, tzinfo=timezone.utc).timestamp() * 1000)
 GAMES_NEEDED = 200
 FINISH_DAYS_NEEDED = 7
@@ -162,6 +169,22 @@ def check_steps_games(steps_games: dict, traced: set[tuple[str, int]]) -> dict[t
         raise ValueError(f"steps-games.json lists {len(set(games) - traced)} games the extract does not trace and "
                          f"lacks {len(traced - set(games))} it does: rebuild it from this extract with build-steps.js")
     return games
+
+
+def check_bound(data_dir: pathlib.Path, extract: dict, steps_games: dict, frozen: dict[str, str]) -> None:
+    """Raises unless history.json and traces.jsonl.gz are the files this
+    extract wrote and steps-games.json was built from those traces bytes by
+    the frozen code."""
+    for name in ("history.json", "traces.jsonl.gz"):
+        if oj.file_sha256(data_dir / name) != extract["files"][name]:
+            raise ValueError(f"{name} is not the file the extract wrote: extract again")
+    if steps_games["tracesSha256"] != extract["files"]["traces.jsonl.gz"]:
+        raise ValueError("steps-games.json was built from other traces: rerun build-steps.js on this extract")
+    want = {rel: frozen[rel] for rel in STEPS_CODE}
+    if steps_games["code"] != want:
+        changed = sorted(set(want) ^ set(steps_games["code"]) | {r for r in want if steps_games["code"].get(r) != want[r]})
+        raise ValueError(f"the rows were built by code other than the frozen code ({changed}): "
+                         "rerun build-steps.js from the worktree")
 
 
 def check_rows(rows_by_key: dict[str, ev.Rows], steps_games: dict, games: dict[tuple[str, int], dict]) -> None:
@@ -238,7 +261,7 @@ def contrasts(parts: dict[str, dict], rng: np.random.Generator, bootstrap: int, 
     (the same resamples for every contrast)."""
     games = sorted({(key, int(g)) for key, part in parts.items() for g in part["games"]})
     if not games:
-        raise ValueError("no scorable confirming move")
+        raise ValueError("no scored game")
     index = {g: i for i, g in enumerate(games)}
     game_of = np.concatenate([[index[(key, int(g))] for g in part["games"]] for key, part in parts.items()])
     moves = np.bincount(game_of, minlength=len(games)).astype(np.float64)
@@ -246,7 +269,7 @@ def contrasts(parts: dict[str, dict], rng: np.random.Generator, bootstrap: int, 
     pooled = {name: {k: np.concatenate([part[name][k] for part in parts.values()]).astype(np.float64)
                      for k in ("nll", "top1")} for name in MODELS}
     tail = (1 - level) / 2
-    out = {"games": len(games), "moves": int(moves.sum()),
+    out = {"scoredGames": len(games), "moves": int(moves.sum()),
            "nll": {name: float(pooled[name]["nll"].mean()) for name in MODELS},
            "top1": {name: float(pooled[name]["top1"].mean()) for name in MODELS}, "contrasts": {}}
     for new, old in CONTRASTS:
@@ -292,6 +315,7 @@ def main() -> None:
     check_closed(extract, t_ms)
     steps_games = json.loads((args.data_dir / "steps-games.json").read_text())
     games = check_steps_games(steps_games, traced)
+    check_bound(args.data_dir, extract, steps_games, frozen)
     cohort = [g for g in cands if g[1] < t_ms]
     not_replayed: dict[str, int] = {}
     for g in cohort:
@@ -321,8 +345,8 @@ def main() -> None:
                                 row_of, lf["is_jump_cand"], has_local, has_far, train, test)
         per_size[key] = {"trainingGames": int(len(np.unique(rows.game[train]))),
                          "trainingScorableMoves": int((train & (rows.target >= 0)).sum()),
-                         "confirmingGames": int(len(np.unique(parts[key]["games"]))),
-                         "confirmingMoves": int(len(parts[key]["games"])),
+                         "scoredGames": int(len(np.unique(parts[key]["games"]))),
+                         "scoredMoves": int(len(parts[key]["games"])),
                          "nll": {name: float(parts[key][name]["nll"].mean()) for name in MODELS},
                          "top1": {name: float(parts[key][name]["top1"].mean()) for name in MODELS}}
     result = contrasts(parts, np.random.default_rng(SEED), BOOTSTRAP, INTERVAL_LEVEL)
@@ -337,13 +361,14 @@ def main() -> None:
               "gamesNeeded": GAMES_NEEDED, "finishDaysNeeded": FINISH_DAYS_NEEDED, "endpointFinishDay": end,
               "endTime": datetime.fromtimestamp(t_ms / 1000, timezone.utc).isoformat(),
               "candidateGamesBeforeT": len(cohort), "candidateFinishDays": len({finish_day(e) for _, e in cohort}),
-              "notReplayed": not_replayed, "replayedWithoutRows": no_rows,
+              "notReplayed": not_replayed, "replayedWithoutRows": no_rows, "confirmingGames": len(confirming),
               "bootstrap": BOOTSTRAP, "seed": SEED, "perSize": per_size} | result
     oj.publish(args.out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
     for name, c in report["contrasts"].items():
         print(f"{name}: {c['nllChange']:+.4f} nats/move [{c['interval'][0]:+.4f}, {c['interval'][1]:+.4f}] "
               f"({c['level']:.1%}); confirmed: {c['confirmed']}")
-    print(f"{report['games']} confirming games, {report['moves']} scorable moves, through {end}")
+    print(f"{report['confirmingGames']} confirming games, {report['scoredGames']} scored, {report['moves']} scorable "
+          f"moves, through {end}")
 
 
 if __name__ == "__main__":

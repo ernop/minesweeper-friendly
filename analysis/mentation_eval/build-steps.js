@@ -19,9 +19,11 @@
 //
 // Usage: node build-steps.js DATA_DIR [--workers N]
 //   reads DATA_DIR/traces.jsonl.gz (extract_idb.py), writes DATA_DIR/steps.jsonl.gz
-//   and DATA_DIR/steps-games.json: the SHA-256 of those steps bytes and, for
-//   every Standard trace read, its key, endedAt, replay status, and row count,
-//   so a reader can tell a game that was not replayed from one with no move.
+//   and DATA_DIR/steps-games.json: the SHA-256 of those steps bytes, of the
+//   traces bytes read, and of each code file that built the rows (STEPS_CODE)
+//   and, for every Standard trace read, its key, endedAt, replay status, and
+//   row count, so a reader can tell a game that was not replayed from one
+//   with no move and these rows from rows of another extract or other code.
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -33,6 +35,10 @@ const zlib = require('zlib');
 const { Worker, isMainThread, parentPort } = require('worker_threads');
 
 const REPO = path.join(__dirname, '..', '..');
+// Every file whose code decides the rows (coach.js is training-core.js's).
+const STEPS_CODE = Object.freeze(['analysis/mentation_eval/build-steps.js', 'next-move.js', 'guardian-angel.js',
+  'training-core.js', 'coach.js', 'mind-map.js', 'solver.js', 'rng.js']);
+const sha256File = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
 const NextMove = require(path.join(REPO, 'next-move.js'));
 const BOARDS = Object.freeze({
   '9x9/10@standard': { width: 9, height: 9, mines: 10 },
@@ -203,7 +209,11 @@ async function main() {
   const games = [];
   let rowCount = 0;
   const queue = [];
-  const lines = readline.createInterface({ input: fs.createReadStream(path.join(dataDir, 'traces.jsonl.gz')).pipe(zlib.createGunzip()) });
+  const tracesFile = fs.createReadStream(path.join(dataDir, 'traces.jsonl.gz'));
+  const tracesHash = crypto.createHash('sha256');
+  tracesFile.on('data', (chunk) => tracesHash.update(chunk));
+  const tracesRead = new Promise((resolve, reject) => { tracesFile.on('close', resolve); tracesFile.on('error', reject); });
+  const lines = readline.createInterface({ input: tracesFile.pipe(zlib.createGunzip()) });
   for await (const line of lines) {
     const mode = /"mode":"([^"]*)"/.exec(line)[1];
     if (Object.hasOwn(BOARDS, mode)) queue.push(line);
@@ -232,8 +242,11 @@ async function main() {
   out.end();
   await new Promise((resolve, reject) => { sink.on('finish', resolve); sink.on('error', reject); });
   games.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : a.endedAt - b.endedAt));
-  const stepsSha256 = crypto.createHash('sha256').update(fs.readFileSync(path.join(dataDir, 'steps.jsonl.gz'))).digest('hex');
-  fs.writeFileSync(path.join(dataDir, 'steps-games.json'), JSON.stringify({ stepsSha256, games }) + '\n');
+  await tracesRead;
+  const tracesSha256 = tracesHash.digest('hex');
+  const stepsSha256 = sha256File(path.join(dataDir, 'steps.jsonl.gz'));
+  const code = Object.fromEntries(STEPS_CODE.map((rel) => [rel, sha256File(path.join(REPO, rel))]));
+  fs.writeFileSync(path.join(dataDir, 'steps-games.json'), JSON.stringify({ stepsSha256, tracesSha256, code, games }) + '\n');
   console.log(JSON.stringify({ games: queue.length, status, rows: rowCount }));
 }
 

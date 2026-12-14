@@ -113,7 +113,7 @@ def test_contrasts() -> None:
     parts = {BEG: part([1, 1, 2], [1.4, 1.2, 1.6], [1.2, 1.1, 1.3], [1.1, 1.0, 1.2]),
              EXP: part([3, 4, 4, 5], [1.5, 0.9, 1.1, 1.3], [1.3, 0.8, 1.0, 1.2], [1.2, 0.7, 0.9, 1.1])}
     out = c.contrasts(parts, np.random.default_rng(7), 400, 0.975)
-    assert out["games"] == 5 and out["moves"] == 7
+    assert out["scoredGames"] == 5 and out["moves"] == 7
     assert np.isclose(out["nll"][c.HYBRID], np.mean([1.1, 1.0, 1.2, 1.2, 0.7, 0.9, 1.1]))
     vs_full = out["contrasts"]["hybrid minus +gate + landing"]
     assert np.isclose(vs_full["nllChange"], -0.1) and vs_full["level"] == 0.975
@@ -126,7 +126,7 @@ def test_contrasts() -> None:
     wide = c.contrasts(mixed, np.random.default_rng(3), 2000, 0.975)["contrasts"]["hybrid minus +gate + landing"]
     narrow = c.contrasts(mixed, np.random.default_rng(3), 2000, 0.95)["contrasts"]["hybrid minus +gate + landing"]
     assert not wide["confirmed"] and wide["interval"][0] <= narrow["interval"][0] and narrow["interval"][1] <= wide["interval"][1]
-    raises(c.contrasts, {}, np.random.default_rng(1), 10, 0.975, match="no scorable confirming move")
+    raises(c.contrasts, {}, np.random.default_rng(1), 10, 0.975, match="no scored game")
 
 
 def test_score_size_matches_the_exploratory_hybrid() -> None:
@@ -192,17 +192,35 @@ def test_count_candidate_days() -> None:
     import two_stage_count as tc
     cut = c.CUTOFF_MS
     later = utc_ms(2026, 12, 17, 12, 30)
+    traces = [{"mode": BEG, "endedAt": cut, "outcome": "win"},
+              {"mode": INT, "endedAt": later, "outcome": "loss"},
+              {"mode": EXP, "endedAt": cut - 1, "outcome": "win"},  # before the cutoff
+              {"mode": "9x9/10@lucky", "endedAt": cut + 3, "outcome": "win"},  # not Standard
+              {"mode": INT, "endedAt": cut + 11, "outcome": "win", "evaluationPending": True}]
+    assert tc.candidate_days(traces) == (["2026-12-15", "2026-12-17"], 1)
 
-    def trace(mode, ended, outcome, **extra):
-        return {"mode": mode, "endedAt": ended, "outcome": outcome, **extra}
-    records = [(BEG, cut, {"outcome": "win"}), (INT, later, {"outcome": "loss"}),
-               (EXP, cut - 1, {"outcome": "win"}),  # before the cutoff
-               (EXP, cut + 7, {"outcome": "win"}),  # no trace
-               (EXP, cut + 9, {"outcome": "win", "evaluationPending": True}),
-               (INT, cut + 11, {"outcome": "win"})]  # its trace is pending
-    traces = {cut: trace(BEG, cut, "win"), later: trace(INT, later, "loss"), cut - 1: trace(EXP, cut - 1, "win"),
-              cut + 9: trace(EXP, cut + 9, "win"), cut + 11: trace(INT, cut + 11, "win", evaluationPending=True)}
-    assert tc.candidate_days(records, traces) == ["2026-12-15", "2026-12-17"]
+
+def test_check_bound() -> None:
+    with tempfile.TemporaryDirectory() as tmp:
+        data = pathlib.Path(tmp)
+        (data / "history.json").write_text("{}")
+        (data / "traces.jsonl.gz").write_bytes(b"traces")
+        files = {name: oj.file_sha256(data / name) for name in ("history.json", "traces.jsonl.gz")}
+        frozen = {rel: f"{i:064x}" for i, rel in enumerate(c.PINNED)}
+        assert set(c.STEPS_CODE) <= set(c.PINNED)
+        extract = {"files": files}
+        steps_games = {"tracesSha256": files["traces.jsonl.gz"], "code": {rel: frozen[rel] for rel in c.STEPS_CODE}}
+        c.check_bound(data, extract, steps_games, frozen)
+        raises(c.check_bound, data, {"files": files | {"history.json": "0" * 64}}, steps_games, frozen,
+               match="history.json is not the file the extract wrote")
+        raises(c.check_bound, data, extract, steps_games | {"tracesSha256": "0" * 64}, frozen,
+               match="built from other traces")
+        stale = dict(steps_games["code"], **{"next-move.js": "0" * 64})
+        raises(c.check_bound, data, extract, steps_games | {"code": stale}, frozen, match="'next-move.js'")
+        short = {k: v for k, v in steps_games["code"].items() if k != "coach.js"}
+        raises(c.check_bound, data, extract, steps_games | {"code": short}, frozen, match="'coach.js'")
+        (data / "history.json").write_text('{"other": []}')
+        raises(c.check_bound, data, extract, steps_games, frozen, match="history.json is not the file")
 
 
 def test_check_frozen() -> None:

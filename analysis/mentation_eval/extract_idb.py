@@ -12,9 +12,11 @@ reads one format:
   start order (play-limits.js; recorded since 2026-10-12)
 - ``extract.json``: when the extract was taken (``extractedAtMs``, just
   before the one read transaction that reads every store), how many
-  records and traces were skipped as pending, and the inventory of the
-  traces written (``[mode, endedAt, outcome]``). It is removed before
-  anything is written and written last, so it certifies a completed extract.
+  records and traces were skipped as pending, the inventory of the traces
+  written (``[mode, endedAt, outcome]``), and the SHA-256 of each file
+  written (``files``), so a reader can tell these files from another
+  extract's. It is removed before anything is written and written last, so
+  it certifies a completed extract.
 
 Records and traces still marked ``evaluationPending`` are skipped, as the
 exports skip them.
@@ -31,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import hashlib
 import json
 import math
 import time
@@ -152,9 +155,11 @@ def main() -> None:
                     in store_rows(conn, PLAY_SPAN_STORE)), key=lambda span: span["startedAt"])
     conn.execute("COMMIT")
     (args.out_dir / "play-spans.json").write_text(json.dumps(spans, separators=(",", ":")))
+    files = {name: hashlib.sha256((args.out_dir / name).read_bytes()).hexdigest()
+             for name in ("history.json", "traces.jsonl.gz", "play-spans.json")}
     (args.out_dir / "extract.json").write_text(json.dumps(
         {"extractedAtMs": extracted_at_ms, "oneReadTransaction": True, "skippedPending": pending,
-         "traces": inventory}) + "\n")
+         "traces": inventory, "files": files}) + "\n")
     print(json.dumps({"records": sum(len(v) for v in history.values()), "historyKeys": len(history),
                       "traces": len(inventory), "playSpans": len(spans), "skippedPending": pending}))
 

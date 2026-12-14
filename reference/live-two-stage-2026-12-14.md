@@ -7,8 +7,11 @@ only on its own kind of move) lowered held-out log-loss by
 `-0.0139 [-0.0151, -0.0127]` nats per move against `+gate + landing`. Those
 held-out games had already been scored by earlier next-move studies, so
 the result is a hypothesis. This file fixes the confirming test on games
-played after it. It was committed before any confirming game existed;
-nothing below may change once one has been scored.
+played after it. It was committed before any confirming game existed
+(ecd727d) and amended once, still before the cutoff, for pre-run audit
+496: the files are bound to their extract and code, the readiness count
+reads the trace inventory, and the resampled games are named. Nothing
+below may change once a confirming game has been scored.
 
 ## Games
 
@@ -28,17 +31,28 @@ nothing below may change once one has been scored.
   not replay are reported by replay status, and replayed candidates with no
   move after the first reveal are counted; neither is scored. Later games
   are never used.
+- **Scored games:** the confirming games with at least one scorable move
+  (a move whose square is among the candidates). A confirming game whose
+  every move is a guess, unflag, or wrong flag adds no move; the output
+  reports both counts.
 - **Training games:** traced Standard games that ended before the earliest
   start of any confirming game (all sizes alike), so no training game
   overlaps a confirming one.
 - **Closed extract and matching rows:** the extract was taken after T,
   read every store in one read transaction, and skipped nothing still
-  awaiting evaluation. `build-steps.js` writes `steps-games.json` beside
-  `steps.jsonl.gz`: the SHA-256 of those steps bytes and every Standard
-  trace's key, finish time, replay status, and row count. It must list
-  exactly the extract's traced Standard games, and the rows read must come
-  from those steps bytes and hold exactly its replayed games' rows, so
-  files built from another extract are refused.
+  awaiting evaluation. `extract.json` holds the SHA-256 of each file the
+  extract wrote, and `history.json` (whose durations give each game's
+  start, and so the training boundary) and `traces.jsonl.gz` must match
+  them. `build-steps.js` writes `steps-games.json` beside
+  `steps.jsonl.gz`: the SHA-256 of those steps bytes, of the traces bytes
+  it read, and of each code file that built the rows, and every Standard
+  trace's key, finish time, replay status, and row count. The traces hash
+  must be the extract's, the code hashes must be the frozen ones below, it
+  must list exactly the extract's traced Standard games, and the rows read
+  must come from those steps bytes and hold exactly its replayed games'
+  rows. The features file must come from those steps bytes and the frozen
+  `next-move.js` and `build-features.js` (`evaluate.logit_features`). So
+  files from another extract, or built by other code, are refused.
 
 ## Models
 
@@ -79,7 +93,7 @@ the models before scoring keeps every confirming move out of every fit.
   and jumps apart help beyond the best single model) and `hybrid` minus
   `base` (does the hybrid beat the app's next-move model). Each gets a
   two-sided 97.5% interval (Bonferroni over the two) from 2,000 paired
-  resamples of the confirming games, keyed by size and finish time, with
+  resamples of the scored games, keyed by size and finish time, with
   random seed 20261228; both contrasts use the same resamples. Games are
   the resampling unit, as in the exploratory study: the models are fixed
   before scoring and no feature crosses games.
@@ -87,11 +101,10 @@ the models before scoring keeps every confirming move out of every fit.
   contrast is decided on its own. Otherwise that gain is not confirmed.
 - **Also reported, descriptive only:** each model's pooled log-loss and
   top-1 rate, the top-1 change of each contrast, and per size the training
-  games and moves and the confirming games, moves, log-loss, and top-1.
+  games and moves and the scored games, moves, log-loss, and top-1.
 - Only these two contrasts are tested; no other model, size, or scope is.
-- **Power:** confirming games whose every move is unscorable (guesses,
-  unflags, wrong flags) add no move; in the dry run below 213 of 290 had a
-  scorable move, so 200 candidate games give about 145 scored ones. The
+- **Power:** in the dry run below 213 of 290 candidate games were scored,
+  so 200 candidate games give about 145 scored ones. The
   hybrid's exploratory interval (half-width 0.0012 nats over 1,034 scored
   held-out games) implies a per-game spread near 0.020; taking 0.023 to
   allow for a different mix of board sizes, 145 games give a standard
@@ -104,8 +117,9 @@ the models before scoring keeps every confirming move out of every fit.
 
 - Until the endpoint is complete, the only facts read from games after the
   cutoff are the number of traced Standard games and their finish days
-  (`analysis/mentation_eval/two_stage_count.py` prints nothing else about
-  them; it only says when to extract). The script checks the endpoint and
+  (`analysis/mentation_eval/two_stage_count.py` counts the traces store as
+  the extract's inventory does and prints nothing else about them; it only
+  says when to extract). The script checks the endpoint and
   the closed extract before it reads any feature.
 - The pinned app files will change on `master` before the run, so the
   scripts run from a detached worktree `W` of the commit that froze this
@@ -139,12 +153,18 @@ the models before scoring keeps every confirming move out of every fit.
   used by earlier studies were scored. That run is a test of the code, not
   a result: endpoint 2026-12-04, 290 candidate games, 213 with a scorable
   move, about 7 minutes and 20 GB at peak.
+- After the audit 496 amendment, the amended script ran the same way on
+  another fresh extract (14,665 records, 7,293 traces, none pending): the
+  extract and steps checks passed with their SHA-256s, and the
+  confirming games, scored games, and both contrasts were unchanged
+  (hybrid minus `+gate + landing` -0.0129 nats/move [-0.0158, -0.0101];
+  hybrid minus base -0.0354 [-0.0403, -0.0305]).
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/mentation_eval/two_stage_confirm.py` `f7924e7660a196511d0db01b4f7f031409365403d2b60615a590c0b546fe0836`
+- `analysis/mentation_eval/two_stage_confirm.py` `185d732b4247a853afcd6082eb37fce1de9a43e1542b83d9545dfd31b56c6ceb`
 - `analysis/mentation_eval/two_stage_jumps.py` `0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7`
 - `analysis/mentation_eval/jump_landing.py` `a0f60bf7bd6f83dec52e89cafe7b8907cf47485fbac73df2e9ebea52d058c4eb`
 - `analysis/mentation_eval/optional_jumps.py` `bd705ce0d5ae0ac44b00ca3204bcca42870667f9483360b6ad54ab18d2acdffd`
@@ -153,8 +173,8 @@ Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 - `analysis/mentation_eval/state_terms.py` `973d2a7d3532ea45f1b0ac4b4e988a0586ccfc620da2619f104a9ec643c90d43`
 - `analysis/mentation_eval/patterns.py` `3a11f84bc08a06fa3a28224fa1b5f7fcf34b18de93f03f92b7ed629f83d04305`
 - `analysis/mentation_eval/evaluate.py` `13913309fd536dcc327a48bc880e38586ff4ffc357c5d46432ecf198e9129c94`
-- `analysis/mentation_eval/extract_idb.py` `ef5f6f6325d58ca8a25d70632ad67f5ab44db1c79fd6956c37f37ff98c3ecf46`
-- `analysis/mentation_eval/build-steps.js` `ec7a372546c6a411cf6c720dc689e58458769c900d6bf2e6ae290a77b8c52175`
+- `analysis/mentation_eval/extract_idb.py` `426b969570d91abc15925836033fad1e93ee1dd064baff8733907fcb885b09f2`
+- `analysis/mentation_eval/build-steps.js` `81cf50a5cb4be24709ccb49538444333074133f6f6221862ec3d5524fc9d6328`
 - `analysis/mentation_eval/build-features.js` `49900dcc3a8ee793a97daeefb63f049d494b1c7b3a8a5d6aa72ccbc47ed9e0ce`
 - `analysis/state_drift/drift.py` `74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509`
 - `analysis/solve_time/solve_time.py` `7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492`
