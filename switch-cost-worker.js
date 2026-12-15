@@ -9,9 +9,9 @@
 // database and sends its names and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
-importScripts('saved-games-read.js?v=20261215-archive-interrupted', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261215-limits-refresh', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
-  'switch-cost.js?v=20261215-archive-interrupted');
+  'switch-cost.js?v=20261215-limits-refresh');
 
 const switchCostDeps = {
   training: TrainingCore,

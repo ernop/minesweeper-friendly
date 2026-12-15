@@ -19,7 +19,7 @@ Let players set voluntary daily caps on their own play with deliberate friction 
 
 - **Tightening works anytime** (adding a limit, lowering a cap, setting an earlier stop time, or switching penalty to `closed at once`).
 - **Loosening is locked** (raising a cap, removing a limit, setting a later stop time, or switching penalty back to `no flags first`) whenever today's play exceeds `2 minutes` OR the target limit (or any limit, for penalty loosening) is already reached.
-- **Two confirmations:** every change opens a two-step dialog — step 1 shows scope, today's use, input, and loosening rule; step 2 (`Confirm again`) places its button on the opposite side from step 1's `Continue` (preventing accidental double-clicks) and re-checks the 2-minute lock at apply time across tabs, against the limits stored at that moment (another settings tab may have changed one); other open tabs hear of a change only once it is stored.
+- **Two confirmations:** every change opens a two-step dialog — step 1 shows scope, today's use, input, and loosening rule; step 2 (`Confirm again`) places its button on the opposite side from step 1's `Continue` (preventing accidental double-clicks) and re-checks the 2-minute lock at apply time across tabs, against the limits and the day's play stored at that moment (another settings tab may have changed a limit, and another tab may have played); other open tabs hear of a change only once it is stored.
 
 ## Reaching a limit and the no-flags-first penalty
 

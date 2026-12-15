@@ -159,18 +159,21 @@ assertEq('deferred record retains the actual game-end timestamp',
     addEventListener: (name, handler) => { handlers[name] = handler; } };
   const window = { addEventListener: (name, handler) => { handlers[name] = handler; } };
   const start = source.indexOf("document.addEventListener('visibilitychange'");
-  const endMarker = "window.addEventListener('pageshow', tracePageEvent);";
+  const endMarker = "window.addEventListener('pageshow',";
   const endAt = source.indexOf(endMarker, start);
   if (start < 0 || endAt < 0) throw new Error('page lifecycle handlers not found in game source');
+  let refreshed = 0;
   vm.runInNewContext(source.slice(start, endAt), { document, window, settings: null,
     tracePageEvent: () => {}, savePlaySpanProgress: () => {},
     flushPendingResult: () => { flushed++; }, cancelMetricsUpdate: () => {},
-    tracing: () => false, scheduleMetricsUpdate: () => {} });
+    tracing: () => false, scheduleMetricsUpdate: () => {},
+    playLimits: {}, refreshPlayLimits: () => { refreshed++; } });
   handlers.visibilitychange();
   assertEq('hiding the page flushes the pending record', flushed, 1);
   document.visibilityState = 'visible';
   handlers.visibilitychange();
   assertEq('showing the page does not finalize a game', flushed, 1);
+  assertEq('showing the page reads the daily limits again', refreshed, 1);
   handlers.pagehide();
   assertEq('unloading the page flushes the pending record', flushed, 2);
 }

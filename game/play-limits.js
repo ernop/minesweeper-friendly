@@ -24,6 +24,10 @@ let boardDealtClosed = false;
 // started with, as a board in play always finishes.
 let boardFlagsBlocked = false;
 let flagRefusedTimer = null;
+// Limit and penalty messages heard: a refresh read keeps what arrived while
+// it ran (refreshPlayLimits).
+let playLimitsHeard = 0;
+let playLimitPenaltyHeard = 0;
 const playLimitsChannel = new BroadcastChannel(PLAY_LIMITS_CHANNEL);
 const playLimitsUse = document.getElementById('play-limits-use');
 const playLimitClosedNotice = document.getElementById('play-limit-closed');
@@ -34,8 +38,38 @@ function loadPlayLimits(stored, storedPenalty, spans) {
   for (const span of spans) playSpans.set(span.startedAt, span);
   playLimitsChannel.addEventListener('message', ({ data }) => {
     if (data.span !== undefined) playSpans.set(data.span.startedAt, data.span);
-    if (data.limits !== undefined) playLimits = playLimitsFrom(data.limits);
-    if (data.penalty !== undefined) playLimitPenalty = playLimitPenaltyFrom(data.penalty);
+    if (data.limits !== undefined) {
+      playLimits = playLimitsFrom(data.limits);
+      playLimitsHeard++;
+    }
+    if (data.penalty !== undefined) {
+      playLimitPenalty = playLimitPenaltyFrom(data.penalty);
+      playLimitPenaltyHeard++;
+    }
+    renderPlayLimits();
+  });
+}
+
+// A page restored from the back-forward cache, or shown again after the
+// browser froze it, may have missed messages, so it reads the limits,
+// penalty, and spans again: from the day's start, or from the earliest span
+// it still holds as unfinished. A message heard while the read ran is at
+// least as new as the read, so it stays; a stored span replaces the one
+// held only when it is further on.
+function refreshPlayLimits() {
+  const limitsHeard = playLimitsHeard;
+  const penaltyHeard = playLimitPenaltyHeard;
+  let from = playDayStart(Date.now());
+  for (const span of playSpans.values()) if (span.endedAt === null && span.startedAt < from) from = span.startedAt;
+  readPlayLimitState(from, (stored, spans) => {
+    if (playLimitsHeard === limitsHeard) playLimits = playLimitsFrom(stored.playLimits);
+    if (playLimitPenaltyHeard === penaltyHeard) playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
+    for (const span of spans) {
+      const held = playSpans.get(span.startedAt);
+      if (held === undefined || span.lastSeenAt > held.lastSeenAt || (span.endedAt !== null && held.endedAt === null)) {
+        playSpans.set(span.startedAt, span);
+      }
+    }
     renderPlayLimits();
   });
 }
@@ -65,10 +99,11 @@ function showFlagRefused() {
   flagRefusedTimer = setTimeout(() => playLimitsUse.classList.remove('refused'), 1200);
 }
 
+// Other tabs hear of a span only once it is stored, as it was then.
 function savePlaySpan(span) {
   playSpans.set(span.startedAt, span);
-  persistPlaySpan(span);
-  playLimitsChannel.postMessage({ span });
+  const stored = { ...span };
+  persistPlaySpan(stored, () => playLimitsChannel.postMessage({ span: stored }));
 }
 
 function touchPlaySpan() {

@@ -10,7 +10,7 @@
 // only once their transaction has completed, so preparing files never holds
 // a game tab's save back.
 
-importScripts('saved-games-read.js?v=20261215-archive-interrupted', 'archive-format.js?v=20261215-archive-sizes',
+importScripts('saved-games-read.js?v=20261215-limits-refresh', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
 const ARCHIVE_PROGRESS_EVERY = 25;

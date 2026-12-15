@@ -31,7 +31,11 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   `readPlaySpansSince(fromMs)` reads one play day by key range (the
   settings page); `readAllPlaySpans` reads them all (the game page since
   2026-10-20, for the session results' abandoned boards);
-  `persistPlaySpan` puts one span. A span is
+  `persistPlaySpan` puts one span and calls back once it is stored;
+  `readPlayLimitState` reads the limits, penalty, and spans since a time in
+  one transaction; `updatePlayLimitKinds` applies a change to the limits or
+  penalty in one readwrite transaction over userdata and the spans, given
+  the spans stored since a time. A span is
   `{ startedAt, lastSeenAt, endedAt | null, width, height, mines, playMode,
   generator?, ending, safeRevealed? }` (`generator` and `ending` since
   2026-10-20; `safeRevealed` since 2026-11-25, updated on begin, heartbeat,
@@ -55,10 +59,18 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   `newGame` ('restarted'), and `endTrial` ('trial-ended');
   `tests/play-limits-test.js` checks those calls and that every ending
   passed is in `PLAY_SPAN_ENDINGS`. `savePlaySpanProgress` runs from the page-lifecycle handlers in
-  `controls.js` on hide and pagehide. Each save also posts the span on the
-  `BroadcastChannel` `PLAY_LIMITS_CHANNEL`, so every open game or settings
-  tab counts every tab's play live; the settings page posts `{ limits }` or
-  `{ penalty }` after a change. `playLimitBlocksStart()` (ready board and
+  `controls.js` on hide and pagehide. Each save, once stored, posts a copy
+  of the span as stored on the `BroadcastChannel` `PLAY_LIMITS_CHANNEL`, so
+  every open game or settings tab counts every tab's stored play live; the
+  settings page posts `{ limits }` or `{ penalty }` after a change. A game
+  tab shown again (`visibilitychange`) or restored from the back-forward
+  cache (`pageshow` with `persisted`) may have missed messages, so
+  `refreshPlayLimits` reads the limits, penalty, and spans again (from the
+  day's start, or the earliest span it holds unfinished); a limit or
+  penalty message heard during that read stays (counted by
+  `playLimitsHeard` and `playLimitPenaltyHeard`), and a stored span
+  replaces the one held only when further on (later `lastSeenAt`, or
+  ended). `playLimitBlocksStart()` (ready board and
   `playDayStage` 'closed') guards `revealCell`, `toggleFlag`, and the three
   board press handlers. The no-flags stage: `playSpanBegin` fixes
   `boardFlagsBlocked` from the day's stage before saving the board's span
@@ -86,15 +98,19 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   one CSS grid (rows `display: contents`) built by `renderPlayLimitTable`;
   `#play-limit-dialog` is a modal `<dialog>` drawn by
   `renderPlayLimitDialog` from `playLimitEdit` (`step` edit / confirm).
-  `proposePlayLimit` validates and checks `playLimitChangeRefusal`;
-  `applyPlayLimit` checks it again, persists, and broadcasts. Esc closes
+  `proposePlayLimit` validates and checks `playLimitChangeRefusal` against
+  the page's own copy of the day's use; `applyPlayLimit` checks it again
+  inside `updatePlayLimitKinds`, against the stored limits and the day's
+  stored spans (a board another tab stored without this page hearing of it
+  still counts), persists, and broadcasts. Esc closes
   only the dialog while it is open. The penalty line `#play-limit-penalty`
   (`renderPlayLimitPenaltyLine`, from `renderPlayLimitTable`) opens the same
   `<dialog>`, drawn by `renderPlayLimitPenaltyDialog` from
   `playLimitPenaltyEdit` (radio choices, then the confirm step);
-  `applyPlayLimitPenalty` rechecks `playLimitPenaltyChangeRefusal`.
+  `applyPlayLimitPenalty` rechecks `playLimitPenaltyChangeRefusal` the same
+  way.
 - Tests: `tests/play-limits-test.js` (rules, clock changes in
   America/Los_Angeles, and the game hooks by source);
   `tests/play-limits-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE
   [SCREENSHOT_DIR]` runs the whole flow on 8099 across a game tab and a
-  settings tab.
+  settings tab, including play and limits written with no message sent.

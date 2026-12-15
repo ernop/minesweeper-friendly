@@ -3,7 +3,9 @@
 // profile: setting a limit through both confirmations, a double click that
 // must not confirm, play spans shared live between a game tab and the
 // settings tab, the closed board, tightening while locked, the reached and
-// two-minute locks, and persistence across a reload.
+// two-minute locks, persistence across a reload, a lock found from stored
+// spans no message announced, and a game tab reading limits it missed when
+// shown again or restored.
 //
 // Usage: node tests/play-limits-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
@@ -227,6 +229,61 @@ const shots = process.argv[4];
       assert.match(await freshGame.locator('#play-limit-closed').innerText(), /stop time \d+:\d\d/);
     }
     await fresh.close();
+
+    // Missed messages. A board another tab stored without this settings page
+    // hearing of it still locks raising a limit: the second confirmation
+    // checks the stored spans. A game tab shown again, or restored from the
+    // back-forward cache, reads the limits it did not hear about.
+    const quiet = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+    const quietSettings = await quiet.newPage();
+    const quietGame = await quiet.newPage();
+    watch(quietSettings);
+    watch(quietGame);
+    await quietSettings.goto('http://127.0.0.1:8099/settings.html');
+    await quietSettings.waitForSelector('#play-limit-table [data-limit="games"]');
+    const quietDialog = quietSettings.locator('#play-limit-dialog');
+    await quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
+    await quietDialog.locator('input').fill('50');
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietDialog.waitFor({ state: 'hidden' });
+    await quietGame.goto('http://127.0.0.1:8099/');
+    await quietGame.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 0 of 50 games');
+    // Written straight to the stores, as if every message were lost.
+    const storeQuietly = (page, writes) => page.evaluate((writes) => new Promise((resolve, reject) => {
+      const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
+      if (writes.span !== undefined) {
+        const now = Date.now();
+        tx.objectStore(PLAY_SPAN_STORE).put({ startedAt: now - 200000, lastSeenAt: now - 50000, endedAt: now - 50000,
+          width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 5 });
+      }
+      for (const [kind, value] of Object.entries(writes.userdata ?? {})) tx.objectStore(USERDATA_STORE).put(value, kind);
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }), writes);
+    await storeQuietly(quietSettings, { span: true });
+    await quietSettings.bringToFront();
+    await quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
+    await quietDialog.locator('input').fill('60');
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    assert.match(await quietDialog.innerText(), /Confirm again/, 'this page has not heard of the board');
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietDialog.locator('text=Raising is locked: over 2m 00s played today').waitFor();
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 50);
+    await quietSettings.keyboard.press('Escape');
+
+    await quietGame.bringToFront();
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 0 of 50 games', 'nothing heard yet');
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 1 }, playLimitPenalty: 'closed' } });
+    await quietGame.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await quietGame.waitForSelector('#play-limit-closed:not([hidden])');
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'limit reached: 1 of 1 games');
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 50 } } });
+    await quietGame.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await quietGame.waitForSelector('#play-limit-closed', { state: 'hidden' });
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 1 of 50 games');
+    await quiet.close();
 
     assert.deepEqual(errors, []);
     console.log('play-limits browser check passed');

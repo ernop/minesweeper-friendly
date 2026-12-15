@@ -48,16 +48,21 @@ document.addEventListener('visibilitychange', (event) => {
     flushPendingResult();
     savePlaySpanProgress();
     cancelMetricsUpdate();
-  } else if (tracing()) {
-    scheduleMetricsUpdate({ elapsed: true });
+    return;
   }
+  // Before startup has loaded the limits there is nothing to refresh.
+  if (playLimits !== null) refreshPlayLimits();
+  if (tracing()) scheduleMetricsUpdate({ elapsed: true });
 });
 window.addEventListener('pagehide', (event) => {
   tracePageEvent(event);
   flushPendingResult();
   savePlaySpanProgress();
 });
-window.addEventListener('pageshow', tracePageEvent);
+window.addEventListener('pageshow', (event) => {
+  tracePageEvent(event);
+  if (event.persisted) refreshPlayLimits();
+});
 window.addEventListener('focus', tracePageEvent);
 window.addEventListener('blur', tracePageEvent);
 document.addEventListener('mousedown', traceRightButton, true);

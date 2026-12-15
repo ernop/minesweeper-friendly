@@ -400,12 +400,55 @@ function readAllPlaySpans(onLoaded) {
 }
 
 // Persists one play span; a later call for the same board replaces it.
-function persistPlaySpan(span) {
+// onStored runs once it is stored.
+function persistPlaySpan(span, onStored) {
   if (db === null) storageFailure('play time not saved: database is not open');
   const tx = db.transaction(PLAY_SPAN_STORE, 'readwrite');
   tx.objectStore(PLAY_SPAN_STORE).put(span);
+  tx.oncomplete = () => onStored();
   tx.onabort = () => storageFailure('play time save failed: ' + tx.error);
   tx.commit();
+}
+
+const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
+
+// The stored daily limits and penalty with the play spans that started at
+// or after spansFrom, read in one transaction.
+function readPlayLimitState(spansFrom, onLoaded) {
+  const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE]);
+  tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error);
+  const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => tx.objectStore(USERDATA_STORE).get(kind));
+  const spans = tx.objectStore(PLAY_SPAN_STORE).getAll(IDBKeyRange.lowerBound(spansFrom));
+  tx.oncomplete = () => onLoaded(
+    Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result])), spans.result);
+}
+
+// Applies change to the stored daily limits and penalty, given the play
+// spans stored since spansFrom, in one readwrite transaction over both
+// stores: a game tab's span write commits wholly before it or after it, so
+// a lock checked here counts every board stored when the change applies,
+// whatever broadcasts reached this page. change(stored, spans) gets
+// { playLimits, playLimitPenalty } and returns the kinds to write;
+// onStored gets what the store then holds.
+function updatePlayLimitKinds(spansFrom, change, onStored) {
+  if (db === null) storageFailure('daily limits not saved: database is not open');
+  const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
+  const store = tx.objectStore(USERDATA_STORE);
+  const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => store.get(kind));
+  const spans = tx.objectStore(PLAY_SPAN_STORE).getAll(IDBKeyRange.lowerBound(spansFrom));
+  let stored;
+  // Requests complete in order, so every read is done when the last one is.
+  spans.onsuccess = () => {
+    stored = Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result]));
+    for (const [kind, value] of Object.entries(change(stored, spans.result))) {
+      if (!PLAY_LIMIT_KINDS_STORED.includes(kind)) throw new Error('userdata ' + kind + ' written as a daily limit');
+      store.put(value, kind);
+      stored[kind] = value;
+    }
+    tx.commit();
+  };
+  tx.oncomplete = () => onStored(stored);
+  tx.onabort = () => storageFailure('daily limits save failed: ' + tx.error);
 }
 
 // Applies change to the stored values of some userdata kinds in one
