@@ -3,8 +3,8 @@
 Spec: [docs/product/self-check.md](../product/self-check.md).
 
 - `self-check.html` loads `style.css`, `storage.js`, `observation-context.js`,
-  `self-check-core.js`, and `self-check-page.js`, in that order. It does not
-  load the game's settings or game-data scripts.
+  `archive.js`, `self-check-core.js`, and `self-check-page.js`, in that order.
+  It does not load the game's settings or game-data scripts.
 - `self-check-core.js` (pure, no DOM): `SLEEPINESS_SCALE`,
   `ALERTNESS_PROTOCOL` (10 stimuli), `VIGILANCE_INTERRUPTIONS`,
   `drawVigilanceIsiMs`, `scoreVigilance`, `routineBaseline` (up to
@@ -37,7 +37,9 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
   - `importSelfChecks` merges by `startedAt` in one transaction: each
     check is read by key and stored only when absent, so a check another
     tab saved counts as already present instead of aborting the import
-    (no `tx.commit()`: the puts follow the reads). `userdataReady` reads
+    (no `tx.commit()`: the puts follow the reads). An unreadable import file
+    shows an inline message in `#self-check-transfer-status` so the player can
+    choose the file again. `userdataReady` reads
     the checks on the transaction's completion; every failure
     (`storageFailure`) shows a reload button.
   - Archive (`archive.js`): `userdataReady` calls

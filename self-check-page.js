@@ -510,7 +510,12 @@ document.getElementById('self-check-import').addEventListener('change', (event) 
   const input = event.target;
   const file = input.files[0];
   input.value = '';
-  if (file !== undefined) file.text().then(importSelfChecks);
+  if (file !== undefined) {
+    file.text().then(importSelfChecks, (error) => {
+      showTransferStatus('import failed: could not read ' + file.name + ' (' + error.message
+        + '); choose the file again');
+    });
+  }
 });
 
 // Merges by startedAt: a check already stored, or repeated within the file,

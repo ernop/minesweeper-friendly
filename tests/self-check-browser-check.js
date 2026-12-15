@@ -287,6 +287,20 @@ async function answerStimulus(page, at) {
     await page.locator('#self-check-start').waitFor();
     assert.equal(await page.locator('#self-check-history').isHidden(), true);
     const file = { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) };
+    // An unreadable import file reports inline instead of rejecting unhandled,
+    // and choosing the same file again succeeds.
+    await page.evaluate(() => {
+      const readText = File.prototype.text;
+      File.prototype.text = function () {
+        File.prototype.text = readText;
+        return Promise.reject(new DOMException('the file was moved', 'NotReadableError'));
+      };
+    });
+    await page.locator('#self-check-import').setInputFiles(file);
+    await page.locator('#self-check-transfer-status', {
+      hasText: 'import failed: could not read backup.json (the file was moved); choose the file again',
+    }).waitFor();
+    assert.deepEqual(await storedChecks(page), []);
     await page.locator('#self-check-import').setInputFiles(file);
     await page.locator('#self-check-transfer-status', { hasText: 'imported' }).waitFor();
     assert.deepEqual(await storedChecks(page), exported.selfChecks);
