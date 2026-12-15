@@ -213,7 +213,14 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `tracing()` (ready or playing). `traceEvent` logs 'ldown'/'lup'/'rdown'
   from the board handlers (document mouseup catches off-cell releases,
   index null) and returns the logged event, so a right press can be marked
-  `chordGesture` when a left press joins it; `traceDecision` logs every accepted action's exact pre-action
+  `chordGesture` when a left press joins it; `traceUnseenLeftRelease` logs
+  'left-release-unseen' (capture version 5) when `endUnseenLeftRelease` in
+  `game/controls.js`, a document capture listener on mousedown, mouseover,
+  mousemove, and mouseup, finds a held left press whose release no page
+  saw: the first event whose `buttons` show the left button up, or a new
+  left press. Readers that pair each 'ldown' with the next 'lup' already
+  drop such a press at the next 'ldown'; replay ends its press preview and
+  Hevelius its held-button interval there; `traceDecision` logs every accepted action's exact pre-action
   visible position, measured choices, evidence, and result;
   `recordLayout` logs board-geometry events (newGame,
   scroll, resize, zoom), and `recordLayoutIfMoved` (2026-08-23)
@@ -250,7 +257,7 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `positionOpenCount`, `squareList`, and `positionView` read them, on the
   page, in the workers, and in the offline tools alike. No reader decodes a
   board it does not show, so loading the history decodes none.
-  `TRACE_CAPTURE_VERSION` (4 since 2026-12-15, layout events' `cellSize`
+  `TRACE_CAPTURE_VERSION` (5 since 2026-12-15, 'left-release-unseen' events; 4 the same day, layout events' `cellSize`
   for `board-grid.js`; 3 since 2026-10-27, the merged observations; 2
   brought these strings) stamps new traces. Step 1 of the conversion is
   `stringFormatEvaluation` (returns the evaluation itself when it is already

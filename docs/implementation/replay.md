@@ -40,7 +40,8 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   The moment's own layer: `paintReplayPressed` swaps `hidden` for
   `pressed` in the painted classes (`replayPaintedClasses`) of the squares
   `replayPressedAt` returns, which mirrors `pressAt` in `game/controls.js`
-  from the last `ldown`/`lup`, later `rdown`s (a chord), and cursor samples
+  from the last `ldown`/`lup`/`left-release-unseen`, later `rdown`s (a
+  chord), and cursor samples
   mapped with `layoutCellAt`; a sample moves the press only once one maps
   away from where the press itself maps, since the layout mapping and the
   browser's hit test disagree by a sub-pixel on 0.26% of recorded clicks.

@@ -156,7 +156,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-grid-cell-size');
+  const worker = new Worker('training-worker.js?v=20261215-unseen-release');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -186,7 +186,7 @@ function userdataReady() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-grid-cell-size');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-unseen-release');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);

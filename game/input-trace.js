@@ -95,6 +95,21 @@ function traceRightButton(event) {
   });
 }
 
+// A left release the page never saw (made outside the window or while
+// another had focus): the first later mouse event showing the left button
+// up, or a new left press, ends the press at its own time
+// (endUnseenLeftRelease in game/controls.js). The press was held through
+// every event before it.
+function traceUnseenLeftRelease(event) {
+  if (!tracing()) return;
+  trace.events.push({
+    t: performance.now() - trace.t0,
+    kind: 'left-release-unseen',
+    ...traceEventSource(event),
+    buttons: event.buttons,
+  });
+}
+
 function liveMergedObservations() {
   return { sample: trace.mergedSample, x: trace.mergedX, y: trace.mergedY };
 }
@@ -232,8 +247,9 @@ function traceDecision(evaluation) {
 // lists as strings (positionNumbers in game/evaluation.js). Version 3
 // (2026-10-27) keeps the cursor observations a sample replaced (`merged*`)
 // in place of how many it replaced (`sampleMergeCount`). Version 4
-// (2026-12-15) records each layout's `cellSize`.
-const TRACE_CAPTURE_VERSION = 4;
+// (2026-12-15) records each layout's `cellSize`; version 5 (2026-12-15)
+// marks a left release the page never saw (`left-release-unseen`).
+const TRACE_CAPTURE_VERSION = 5;
 
 // Traces saved before capture version 2 keep their decisions' boards and
 // square lists as arrays. Temporary, with stringFormatEvaluation (BACKLOG.md,

@@ -748,7 +748,7 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
       else if (ev.kind === 'ldown') {
         openDown = ev.t;
         lastDown = ev.t;
-      } else if (ev.kind === 'lup' && openDown !== null) {
+      } else if ((ev.kind === 'lup' || ev.kind === 'left-release-unseen') && openDown !== null) {
         if (ev.t > windowLo) buttonIntervals.push([openDown, ev.t]);
         openDown = null;
       }

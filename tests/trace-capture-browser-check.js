@@ -90,7 +90,7 @@ const { chromium } = require(process.argv[2]);
         mergedOwners: Array.from(saved.mergedSample),
         events: saved.events, enriched, original };
     });
-    assert.equal(captured.version, 4);
+    assert.equal(captured.version, 5);
     const layouts = captured.events.filter((event) => event.kind === 'layout');
     const drawnCellSize = await page.evaluate(() => settings.cellSize);
     assert(layouts.length > 0 && layouts.every((event) => event.cellSize === drawnCellSize),

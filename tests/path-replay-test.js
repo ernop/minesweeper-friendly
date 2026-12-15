@@ -102,6 +102,14 @@ function check(name, condition) {
       2993, opened, [], [], []) === '[0,3,5,6,7,8]');
   check('a flagged square is never pressed',
     press([down(2990, 2), up(3000, 2)], 2991, opened, [], [], []) === '[]');
+  const unseen = { t: 2993, kind: 'left-release-unseen', buttons: 0 };
+  check('a left release no page saw ends the press where it was found',
+    press([down(2990, 4), unseen], 2992, covered, [], [], []) === '[4]'
+      && press([down(2990, 4), unseen], 2993, covered, [], [], []) === '[]'
+      && press([down(2990, 4), unseen], 2999, covered) === '[]');
+  check('a right press after an unseen left release presses nothing',
+    press([down(2990, 3), unseen, { t: 2995, kind: 'rdown', index: 4, buttons: 2, x: 0, y: 0 }],
+      2996, opened, [], [], []) === '[]');
   const edge = { t: 2990, kind: 'ldown', index: 4, buttons: 1, x: 102.5 + cellPx - 0.2, y: centerOf(4)[1] };
   check('a sample at the press point keeps the square the browser reported',
     press([edge, up(3000, 4)], 2995, covered, [2992], [edge.x], [edge.y]) === '[4]');

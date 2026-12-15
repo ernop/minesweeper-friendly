@@ -4,7 +4,11 @@
 // hold, left press on the number, release chords; a both-button chord that
 // starts with the right button counts no wasted click; a lone right press on
 // an open cell does; a both-button release over an unopened cell never reveals;
-// a plain left click on a satisfied number still chords.
+// a plain left click on a satisfied number still chords. A release no page
+// saw (sent through the DevTools protocol as a move with the button up and
+// no release, as when the button is let go outside the window) ends the
+// press at that move: the next right press flags, the next left click
+// reveals, and the trace marks the release.
 //
 // Usage: node tests/chord-buttons-browser-check.js /path/to/playwright-core /path/to/chromium
 const assert = require('node:assert/strict');
@@ -148,6 +152,74 @@ const ORIGIN = 'http://127.0.0.1:8099/';
       'left click on a satisfied number chords');
     assert.equal(after.chords, before.chords + 1);
 
+    // Releases no page saw. Raw protocol input leaves Playwright's own mouse
+    // state untouched, so page.mouse stays a clean mouse afterward.
+    const cdp = await page.context().newCDPSession(page);
+    const raw = async (type, index, button, buttons) => {
+      const p = await center(index);
+      await cdp.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button, buttons, clickCount: 1 });
+    };
+    const held = () => page.evaluate(() => ({ leftDown, chordGesture, pressed: pressedIndices.length,
+      unseen: trace.events.filter((event) => event.kind === 'left-release-unseen').length }));
+    const coveredSafe = () => page.evaluate(() => {
+      const safe = [];
+      for (let i = 0; i < cells.length; i++) if (!cells[i].revealed && !cells[i].flagged && !cells[i].mine) safe.push(i);
+      return safe;
+    });
+    // A chord started and let go outside the window: the next left click
+    // on a covered square opens it.
+    let plan = await nextPlan();
+    let unseenBefore = (await held()).unseen;
+    await raw('mousePressed', plan.number, 'left', 1);
+    await raw('mousePressed', plan.number, 'right', 3);
+    let state = await held();
+    assert.deepEqual([state.leftDown, state.chordGesture], [true, true], 'both buttons down chord');
+    let [open] = await coveredSafe();
+    await raw('mouseMoved', open, 'none', 0);
+    state = await held();
+    assert.deepEqual([state.leftDown, state.chordGesture, state.pressed, state.unseen - unseenBefore], [false, false, 0, 1],
+      'the move with no button held ends the chord, clears its preview, and marks the unseen release');
+    await moveTo(open);
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'left' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, open), true, 'the next left click reveals');
+
+    // A left press let go outside the window: the next right press flags.
+    plan = await nextPlan();
+    [open] = await coveredSafe();
+    await raw('mousePressed', open, 'left', 1);
+    await raw('mouseMoved', plan.mine, 'none', 0);
+    await moveTo(plan.mine);
+    await page.mouse.down({ button: 'right' });
+    assert.equal(await page.evaluate((i) => cells[i].flagged, plan.mine), true, 'the next right press flags');
+    await page.mouse.up({ button: 'right' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, open), false, 'the abandoned press opened nothing');
+
+    // A new left press while an earlier one is still held: the earlier
+    // release was missed, and the new press acts alone.
+    [open] = await coveredSafe();
+    unseenBefore = (await held()).unseen;
+    await raw('mousePressed', open, 'left', 1);
+    await raw('mousePressed', open, 'left', 1);
+    assert.equal((await held()).unseen - unseenBefore, 1, 'a second left press marks the missed release');
+    await raw('mouseReleased', open, 'left', 0);
+    assert.equal(await page.evaluate((i) => cells[i].revealed, open), true, 'the second press reveals on release');
+
+    // Left let go inside, right let go outside: the chord is over, so the
+    // next left click on a covered square opens it.
+    plan = await nextPlan();
+    await raw('mousePressed', plan.number, 'left', 1);
+    await raw('mousePressed', plan.number, 'right', 3);
+    await raw('mouseReleased', plan.number, 'left', 2);
+    [open] = await coveredSafe();
+    await raw('mouseMoved', open, 'none', 0);
+    await moveTo(open);
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.up({ button: 'left' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, open), true,
+      'a chord whose right release was missed does not swallow the next click');
+    await cdp.detach();
+
     // At large zoom and 120% number size, a revealed number's taller font box
     // must not steal a click near the bottom edge of the covered square above it.
     await page.evaluate(() => {
@@ -184,7 +256,8 @@ const ORIGIN = 'http://127.0.0.1:8099/';
 
     assert.deepEqual(errors, []);
     console.log('chording: right press flags; 1.5 click; both-button chord without waste; lone right press wasted; '
-      + 'gesture never reveals; left-click chord kept; large revealed number does not steal clicks above it');
+      + 'gesture never reveals; left-click chord kept; releases no page saw end the press; '
+      + 'large revealed number does not steal clicks above it');
   } finally {
     await browser.close();
   }

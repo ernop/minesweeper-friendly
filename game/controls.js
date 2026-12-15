@@ -85,6 +85,26 @@ function joinChordGesture() {
   }
 }
 
+// A release made outside the window, or while another window had focus,
+// reaches no page, and the press would stay held: a later right press would
+// chord instead of flag, and a left press begun off the board would act
+// where it is released. Every mouse event reports the buttons held, so the
+// first one showing the left button up, or a new left press, ends the press
+// there, before any handler (co-op's included) reads it.
+function endUnseenLeftRelease(event) {
+  if (!leftDown) return;
+  const newLeftPress = event.type === 'mousedown' && event.button === 0;
+  const leftRelease = event.type === 'mouseup' && event.button === 0;
+  if (!newLeftPress && (leftRelease || (event.buttons & 1) !== 0)) return;
+  traceUnseenLeftRelease(event);
+  leftDown = false;
+  chordGesture = chordGesture && (event.buttons & 2) !== 0;
+  clearPresses();
+}
+for (const type of ['mousedown', 'mouseover', 'mousemove', 'mouseup']) {
+  document.addEventListener(type, endUnseenLeftRelease, true);
+}
+
 function recordNoOp(index, reason) {
   noOpClicks++;
   recordActionEvaluation(captureNoOpAction(index, reason), 'continued');
@@ -171,9 +191,16 @@ boardElement.addEventListener('mousedown', (event) => {
   if (gameState === 'won' || gameState === 'lost') return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
+  const rightHeld = (event.buttons & 2) !== 0;
+  // With the right button up, a chord or right press still held here ended
+  // in a release the page never saw.
+  if (!rightHeld) {
+    settlePendingRightPress();
+    chordGesture = false;
+  }
   traceEvent('ldown', event, index);
   leftDown = true;
-  if ((event.buttons & 2) !== 0) joinChordGesture();
+  if (rightHeld) joinChordGesture();
   pressAt(index);
 });
 

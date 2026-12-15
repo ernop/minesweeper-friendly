@@ -3586,7 +3586,9 @@ function coopHandleMouseDown(event) {
   const index = cellIndexFromEvent(event);
   if (index === null) return;
   leftDown = true;
-  if ((event.buttons & 2) !== 0) chordGesture = true;
+  // With the right button up, a chord still held here ended in a release
+  // the page never saw (endUnseenLeftRelease in game/controls.js).
+  chordGesture = (event.buttons & 2) !== 0;
   pressAt(index);
 }
 

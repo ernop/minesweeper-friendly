@@ -215,4 +215,24 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertEq('t5 vertical up, left', side([100, 96, 100], [100, 50, 0]), 1);
 }
 
+// ---- Test 6: a left release no page saw ends the held-button interval ----
+{
+  // A press at t 0 whose release no page saw, found at t 100; the cursor
+  // then moves to a right press. The movement is not a drag: its execution
+  // time is the one measured with no press at all. Without the marker the
+  // press would hold through the movement.
+  const t = [100, 150, 200, 250, 300];
+  const x = [15, 37.5, 60, 82.5, 105];
+  const y = [105, 105, 105, 105, 105];
+  const click = { t: 300, kind: 'rdown', x: 105, y: 105, index: 30 };
+  const press = { t: 0, kind: 'ldown', x: 15, y: 105, index: 27, buttons: 1 };
+  const unseen = { t: 100, kind: 'left-release-unseen', buttons: 0 };
+  const clean = computeHevelius(t, x, y, [LAYOUT, click]);
+  const ended = computeHevelius(t, x, y, [LAYOUT, press, unseen, click]);
+  const held = computeHevelius(t, x, y, [LAYOUT, press, click]);
+  assertEq('t6 one movement', ended.movementCount, 1);
+  assertClose('t6 unseen release: execution time as with no press', ended.executionTimeMs, clean.executionTimeMs, 1e-9);
+  assertEq('t6 a press held through the movement shortens it', held.executionTimeMs < clean.executionTimeMs, true);
+}
+
 console.log(`PASS: ${checks} checks (hevelius-style + waste known answers)`);
