@@ -242,6 +242,8 @@ const { chromium } = require(process.argv[2]);
     assert.equal(await page.evaluate(() => window.traceReadsAfterAbort), 0, 'no read starts after the aborted one');
     assert.match(await page.locator('.board-metric-backfill-error').innerText(), /^Backfill failed: Could not read the saved board: /);
     assert.equal(await page.evaluate((key) => boardMetricBackfillProgress(key).failed, saved.key), 1);
+    assert.equal(await page.locator('.board-metric-backfill-error button', { hasText: 'Reload the page' }).isEnabled(), true,
+      'the failed win, which the backfill button no longer counts, is retried by a reload');
     // Jobs are session-local: clearing the failed one, as a reload does, lets
     // the backfill take that win again.
     await page.evaluate((key) => {
@@ -279,7 +281,7 @@ const { chromium } = require(process.argv[2]);
       boardMetricJobs.set(missing, { status: 'unavailable' });
       return { errorVisible, failedPanel, allMeasuredIsHidden };
     }, saved);
-    assert.deepEqual(exhausted, { errorVisible: 'Backfill failed: deliberate backfill failure',
+    assert.deepEqual(exhausted, { errorVisible: 'Backfill failed: deliberate backfill failure Reload the page',
       failedPanel: false, allMeasuredIsHidden: true });
 
     // The reported regression: exhausting a batch must stay exhausted over
@@ -457,7 +459,7 @@ const { chromium } = require(process.argv[2]);
       return { above100, noIdleStatus, lossHasEfficiency, errorText };
     });
     assert.deepEqual(edgeCases, { above100: 120, noIdleStatus: true, lossHasEfficiency: false,
-      errorText: 'Board measurement failed: deliberate fixture failure' });
+      errorText: 'Board measurement failed: deliberate fixture failure Reload the page' });
     assert.deepEqual(errors, []);
     console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read failures, stop/resume, persisted measurements, worker isolation, rounded cohorts and accessible tooltips passed.');
   } finally { await browser.close(); }

@@ -96,7 +96,12 @@ function trainingReloadButton() {
   return reload;
 }
 
+// A storage failure means the page must reload: a later error may replace
+// its message (keeping the reload button), but a later success may not.
+let trainingStorageFailed = false;
+
 function showTrainingStatus(text, isError) {
+  if (trainingStorageFailed && !isError) return;
   trainingStatus.textContent = text;
   trainingStatus.classList.toggle('training-error', isError);
   trainingStatus.hidden = false;
@@ -106,6 +111,7 @@ function showTrainingStatus(text, isError) {
 function storageFailure(what) {
   if (db === null) storageOpenFailure = what;
   showTrainingStatus(what, true);
+  trainingStorageFailed = true;
   throw new Error(what);
 }
 
@@ -194,7 +200,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-forced-close');
+  const worker = new Worker('training-worker.js?v=20261215-recovery-controls');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

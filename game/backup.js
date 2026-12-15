@@ -175,10 +175,12 @@ function clearShownArchiveError() {
 
 function renderArchiveChip() {
   const status = archiveState.status;
-  if (status === 'error') {
+  // A closed database's failure, with its reload button, keeps the backup
+  // line: the page must reload, and the chip still shows the archive.
+  if (status === 'error' && databaseClosedReason === null) {
     lastArchiveErrorText = archiveStatusText();
     backupStatus.textContent = lastArchiveErrorText;
-  } else if (status !== 'syncing') {
+  } else if (status !== 'syncing' && status !== 'error') {
     clearShownArchiveError();
   }
   archiveChip.hidden = status !== 'needs-permission' && status !== 'error';

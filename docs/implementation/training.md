@@ -68,7 +68,10 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    Training; a failed save instead keeps its message, which says to
    reload, since the summary's status would write over it
    (`tests/training-browser-check.js` holds the page's database open back
-   to click first).
+   to click first). Once `storageFailure` has shown a message
+   (`trainingStorageFailed`), `showTrainingStatus` lets a later error
+   replace it, keeping the reload button, but not a later success, so a
+   summary arriving after the database closed cannot hide the recovery.
 
 ## Replay (`trainingReplay`)
 

@@ -445,7 +445,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       `loadArchive(renderArchiveChip)` at the end of `init` (`game/backup.js`
       renders `#archive-chip` and clears the archive error text it placed in
       `#backup-status` once the archive leaves `error`/`syncing` without
-      disturbing other messages). `readCompleteGames` (archive-worker.js)
+      disturbing other messages; while `databaseClosedReason` is set, an
+      archive error leaves the backup line to the closed database's failure
+      and its reload button, and only the chip shows it). `readCompleteGames` (archive-worker.js)
       reads records and trace keys in one transaction and leaves out every
       game whose record is still `evaluationPending`, so an archived file,
       written once, always holds a judged game;

@@ -256,7 +256,8 @@ function fillBoardMetricStatus(box, record) {
   if (job?.status === 'error') {
     const error = document.createElement('div');
     error.setAttribute('role', 'alert');
-    error.textContent = 'Board measurement failed: ' + job.error;
+    // Jobs are session-local: a reload tries the board again.
+    error.replaceChildren('Board measurement failed: ' + job.error + ' ', gameReloadButton());
     box.appendChild(error);
   }
   const key = boardMetricHistoryKey(record);
@@ -325,7 +326,8 @@ function fillBoardMetricStatus(box, record) {
       error.setAttribute('role', 'alert');
       const messages = eligibleBoardWins(key).map((r) => boardMetricJobs.get(r))
         .filter((state) => state?.status === 'error').map((state) => state.error);
-      error.textContent = 'Backfill failed: ' + [...new Set(messages)].join('; ');
+      // A failed win leaves the backfill count; a reload tries it again.
+      error.replaceChildren('Backfill failed: ' + [...new Set(messages)].join('; ') + ' ', gameReloadButton());
       box.appendChild(error);
     }
   }

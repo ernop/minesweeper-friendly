@@ -502,8 +502,27 @@ function fixture() {
     assert.equal(failedErrors.length, 1);
     assert.match(failedErrors[0], openFailure);
     await failedContext.close();
+    // After another tab's upgrade closes the database, a summary that arrives
+    // later cannot replace the failure or hide its reload button; a later
+    // error may replace the message, keeping the button.
+    const closedPage = await context.newPage();
+    const closedErrors = [];
+    closedPage.on('pageerror', (error) => closedErrors.push(error.message));
+    await closedPage.goto(ORIGIN + 'training.html');
+    await closedPage.waitForFunction(() => latestTrainingSummary !== null);
+    await closedPage.evaluate(() => setTimeout(() => db.onversionchange()));
+    await closedPage.waitForFunction(() => databaseClosedReason !== null);
+    await closedPage.evaluate(() => renderTraining(latestTrainingSummary));
+    assert.equal(await closedPage.locator('#training-status').innerText(), 'database changed in another tab; reload this page');
+    assert.equal(await closedPage.locator('#training-status-reload').isVisible(), true, 'a later summary keeps the reload button');
+    await closedPage.evaluate(() => showTrainingStatus('Training summary failed: test', true));
+    assert.equal(await closedPage.locator('#training-status').innerText(), 'Training summary failed: test');
+    assert.equal(await closedPage.locator('#training-status-reload').isVisible(), true);
+    assert.deepEqual(closedErrors, ['database changed in another tab; reload this page']);
+    await closedPage.close();
+
     assert.deepEqual(errors, []);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails');
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails, and a late summary after the database closed');
   } finally {
     await browser.close();
   }

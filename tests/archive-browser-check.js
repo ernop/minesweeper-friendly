@@ -564,6 +564,8 @@ function storedGames(page) {
     assert.equal(await closedArchivePage.evaluate(() => archiveState.detail), 'database changed in another tab; reload this page');
     assert.equal(await closedArchivePage.evaluate(() => window.syncPostsAfterClose), 0,
       'a closed database never starts an archive worker sync');
+    assert.equal(await closedArchivePage.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1,
+      'retrying the archive leaves the reload button');
     assert.deepEqual(closedArchiveErrors, ['database changed in another tab; reload this page']);
     await closedArchivePage.close();
 
@@ -621,6 +623,8 @@ function storedGames(page) {
     assert.equal(await syncPage.evaluate(() => archiveState.status), 'error');
     assert.equal(await syncPage.evaluate(() => archiveState.detail),
       'Error: a game tab upgraded the saved-game database; reload this page');
+    assert.equal(await syncPage.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1,
+      'the sync failure leaves the backup line and its reload button');
     await syncPage.evaluate(() => runArchiveSync());
     assert.equal(await syncPage.evaluate(() => archiveState.detail), 'database changed in another tab; reload this page');
     assert.equal(await syncPage.evaluate(() => window.syncPostsAfterUpgrade), 0,
@@ -655,6 +659,9 @@ function storedGames(page) {
     await clearedPage.evaluate(() => runArchiveSync());
     assert.deepEqual(await clearedPage.evaluate(() => [archiveState.status, archiveState.detail, archiveState.running]),
       ['error', forcedReason, false]);
+    assert.equal(await clearedPage.locator('#backup-status').innerText(), 'archive not saved: ' + forcedReason + ' Reload the page',
+      'the archive failure leaves the backup line and its reload button');
+    assert.equal(await clearedPage.locator('#archive-chip').innerText(), 'archive failed');
     assert.deepEqual(clearedErrors, [forcedReason]);
     await clearContext.close();
 
