@@ -173,6 +173,10 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python two_stage_count.py <IDB_SQLITE>   # ~1 s; readiness counts for the frozen two-stage confirmation
 .venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~7 min, ~20 GB peak); W: worktree of the freeze commit (spec); checks the pinned bytes and runs from a private copy of them
 .venv/bin/python test_two_stage_confirm.py   # ~1 s
+node build-stall-cursor.js data     # stall-cursor.jsonl.gz; needs ../solve_time/build-stalls.js
+.venv/bin/python stall_next_move.py data data/stall-next-move.json   # next-move prediction 2 s and 3 s into a stall, held out
+.venv/bin/python test_stall_next_move.py   # <1 s
+node test-build-stall-cursor.js
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -481,6 +485,19 @@ the training/confirming split, the paired bootstrap, the frozen-code check,
 and that `score_size` gives `two_stage_jumps.py`'s per-move log-loss and
 top-1 for `base`, `+gate + landing`, and `hybridFullGate` exactly on its
 synthetic games.
+
+`stall_next_move.py` is a held-out experiment, its design fixed in its
+docstring before any run on the moves it scores. It asks whether a live
+predictor that has seen no press for 2 s (3 s secondary) after the
+previous move predicts the move better than the next-move model as of the
+previous move: first from the stall itself (candidate age, distance, and
+kind reweighted on stalled moves), then from the cursor during the stall
+(dwell around each candidate and the cursor's distance from it).
+`build-stall-cursor.js` writes what is known at each prediction time,
+from `build-stalls.js`'s rows (the same `NextMove.gameRows` rows and
+candidate order as `steps.jsonl.gz`, checked game by game on load). It
+follows [reference/stall-motion-2026-12-15.md](../../reference/stall-motion-2026-12-15.md)
+and is exploratory: its held-out games are `evaluate.py`'s.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
