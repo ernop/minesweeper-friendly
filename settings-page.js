@@ -630,6 +630,10 @@ if (navigator.storage && typeof navigator.storage.persisted === 'function') {
 
 function renderArchiveSettings() {
   document.getElementById('archive-status-text').textContent = archiveStatusText();
+  const choiceError = document.getElementById('archive-choice-error');
+  choiceError.hidden = archiveState.folderChoiceError === null;
+  choiceError.textContent = archiveState.folderChoiceError === null ? ''
+    : 'The folder was not changed: ' + archiveState.folderChoiceError + '. Choose a folder to try again.';
   const chosen = archiveState.folder !== null;
   document.getElementById('storage-persistence-text').textContent = storagePersisted === null ? ''
     : storagePersisted ? 'The browser keeps this site\u2019s saved data until you delete it.'

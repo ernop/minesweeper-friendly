@@ -52,6 +52,14 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    an aborted read or failed open sets `problemsDrillFailure`, shown above
    the skill drill table (whose drill cells then read `unread`), and is
    thrown for the error bar; the status line belongs to the summary.
+   `problemsDrillState` is `reading` until the read settles (drill cells and
+   the Last-flag count read `reading…`, never as none), then `read` or
+   `failed`; a versionless open waits silently behind another tab's
+   upgrade or deletion, so a read still running after
+   `PROBLEMS_DRILL_WAIT_MS` (10 s) turns `waiting`: above the table it says
+   another tab may be updating or deleting the counts and to close the
+   site's other tabs and reload, with a reload button, until the read
+   settles (`tests/training-browser-check.js` blocks an upgrade).
 6. A launch button clicked before `storage.js` has opened the database is
    kept in `pendingLaunch`; `userdataReady` then saves its mode and opens the
    game instead of drawing the page, so the game never opens without the

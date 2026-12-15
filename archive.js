@@ -14,6 +14,8 @@ const archiveState = {
   detail: '',         // progress, the last counts, or the error message
   worker: null,
   openNotice: null,   // the timer naming a database open that keeps the sync waiting
+  waitingForOpen: false,  // that notice is showing: the sync waits on a database another tab holds
+  folderChoiceError: null,  // the last folder choice's failure, apart from the sync's status
   running: false,
   syncAgain: false,
   suspended: false,
@@ -107,6 +109,7 @@ const ARCHIVE_DATABASE_WORDS = { games: 'your saved games', problems: 'the probl
 
 function stopArchiveWorker() {
   clearTimeout(archiveState.openNotice);
+  archiveState.waitingForOpen = false;
   archiveState.worker.terminate();
   archiveState.worker = null;
   archiveState.running = false;
@@ -163,6 +166,7 @@ function runArchiveSync() {
 function onArchiveWorkerMessage({ data }) {
   if (data.type === 'opening') {
     archiveState.openNotice = setTimeout(() => {
+      archiveState.waitingForOpen = true;
       setArchiveStatus('syncing', 'waiting for ' + ARCHIVE_DATABASE_WORDS[data.database] + ' to open, over '
         + ARCHIVE_OPEN_NOTICE_MS / 1000 + ' s so far; another tab of this site may be holding them, '
         + 'and closing the other tabs of this site lets the archive go on');
@@ -171,7 +175,10 @@ function onArchiveWorkerMessage({ data }) {
   }
   if (data.type === 'opened') {
     clearTimeout(archiveState.openNotice);
-    if (archiveState.detail !== '') setArchiveStatus('syncing', '');
+    if (archiveState.waitingForOpen) {
+      archiveState.waitingForOpen = false;
+      setArchiveStatus('syncing', '');
+    }
     return;
   }
   if (data.type === 'progress') {
@@ -180,6 +187,7 @@ function onArchiveWorkerMessage({ data }) {
   }
   // An open that fails reports its error without 'opened'.
   clearTimeout(archiveState.openNotice);
+  archiveState.waitingForOpen = false;
   archiveState.running = false;
   if (data.type === 'done') {
     setArchiveStatus('up-to-date', describeArchiveCounts(data.counts));
@@ -195,13 +203,20 @@ function onArchiveWorkerMessage({ data }) {
 }
 
 // Called from a click: the picker needs a user gesture. Cancelling the picker
-// leaves the archive as it was.
+// leaves the archive as it was. A picker that fails leaves the archive's
+// folder and sync as they were too, so its failure is kept apart
+// (folderChoiceError, shown where the folder is chosen) and no sync's
+// outcome replaces it; the next choice clears it.
 function chooseArchiveFolder() {
   requireOpenDatabase('archive not saved');
+  archiveState.folderChoiceError = null;
+  archiveState.render();
   window.showDirectoryPicker({ id: 'minesweeper-friendly-archive', mode: 'readwrite' }).then(
     useArchiveFolder,
     (error) => {
-      if (error.name !== 'AbortError') showArchiveError(error);
+      if (error.name === 'AbortError') return;
+      archiveState.folderChoiceError = error.name + ': ' + error.message;
+      archiveState.render();
     });
 }
 

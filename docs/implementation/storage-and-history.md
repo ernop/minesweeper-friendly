@@ -377,6 +377,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       waiting for another tab's archive lock keeps waiting for it first).
     - `chooseArchiveFolder` uses `showDirectoryPicker`, id
       `minesweeper-friendly-archive`; a cancelled picker changes nothing.
+      A picker that fails otherwise leaves the folder and any running sync
+      as they were, so its failure goes to `archiveState.folderChoiceError`
+      (shown by the settings page in `#archive-choice-error`), not the sync
+      status a sync's outcome would replace; each new choice clears it.
     - `useArchiveFolder(handle)` persists the handle first and, once stored,
       increments `folderGeneration`, terminates any running worker still
       syncing the previous folder, and starts syncing the new folder. Tests
@@ -409,7 +413,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       `error`). The worker posts `opening` (with `games` or `problems`)
       before each open and `opened` after it; an open still waiting after
       `ARCHIVE_OPEN_NOTICE_MS` (10 s) puts which data it waits for, and
-      closing the site's other tabs, in the syncing status;
+      closing the site's other tabs, in the syncing status and sets
+      `archiveState.waitingForOpen` until `opened`, the sync's end, or a
+      stopped worker;
     - reads every game record with its `[history key, endedAt]` key, the
       trace keys, and every self-check;
     - `readProblemItems`: opens `minesweeper-problems` without a version
@@ -446,11 +452,14 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - game page: the completion of a judged game's `storeGame` (at its end
       or by `completePendingGames`), `importHistory`, and
       `loadArchive(renderArchiveChip)` at the end of `init` (`game/backup.js`
-      renders `#archive-chip` and clears the archive error text it placed in
-      `#backup-status` once the archive leaves `error`/`syncing` without
-      disturbing other messages; while `databaseClosedReason` is set, an
-      archive error leaves the backup line to the closed database's failure
-      and its reload button, and only the chip shows it). `readCompleteGames` (archive-worker.js)
+      renders `#archive-chip` and puts an archive failure, or a sync's
+      `waitingForOpen` notice, in `#backup-status` (`shownArchiveLine`); a
+      waiting sync's chip reads `archive waiting` and scrolls that line into
+      view. It clears the line it placed, without disturbing other
+      messages, once the archive leaves `error` (a failure stays through a
+      retry's `syncing`) or stops waiting; while `databaseClosedReason` is
+      set, the backup line stays the closed database's failure and its
+      reload button, and only the chip shows the archive). `readCompleteGames` (archive-worker.js)
       reads records and trace keys in one transaction and leaves out every
       game whose record is still `evaluationPending`, so an archived file,
       written once, always holds a judged game;

@@ -4729,6 +4729,15 @@ body.vigilance-running #self-check-header {
   line-height: 1.45;
 }
 
+#archive-choice-error {
+  margin: 0 0 14px;
+  color: #8d3030;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+#archive-choice-error[hidden] { display: none; }
+
 #archive-actions {
   display: flex;
   flex-wrap: wrap;

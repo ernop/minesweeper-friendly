@@ -161,37 +161,44 @@ importFileInput.addEventListener('change', () => {
 
 //-------ARCHIVE CHIP (paused or failing archive folder, see archive.js)-------
 
-// Quiet while the archive keeps up; a paused or failing archive shows in the
-// top-right cluster, and a failure also shows its message in the backup line.
+// Quiet while the archive keeps up. A paused, failing or waiting archive
+// shows in the top-right cluster; a failure, and a sync waiting on saved data
+// another tab holds (which says what lets it go on), also show their message
+// in the backup line.
 const archiveChip = document.getElementById('archive-chip');
-let lastArchiveErrorText = '';
+// The archive message this renderer placed in the backup line, and whether
+// it is a failure, which stays through a retry's sync until it succeeds.
+let shownArchiveLine = { text: '', failure: false };
 
-function clearShownArchiveError() {
-  if (lastArchiveErrorText !== '' && backupStatus.textContent === lastArchiveErrorText) {
+function showArchiveLine(failure) {
+  shownArchiveLine = { text: archiveStatusText(), failure };
+  backupStatus.textContent = shownArchiveLine.text;
+}
+
+function clearShownArchiveLine() {
+  if (shownArchiveLine.text !== '' && backupStatus.textContent === shownArchiveLine.text) {
     backupStatus.textContent = '';
   }
-  lastArchiveErrorText = '';
+  shownArchiveLine = { text: '', failure: false };
 }
 
 function renderArchiveChip() {
   const status = archiveState.status;
+  const waiting = status === 'syncing' && archiveState.waitingForOpen;
   // A closed database's failure, with its reload button, keeps the backup
   // line: the page must reload, and the chip still shows the archive.
-  if (status === 'error' && databaseClosedReason === null) {
-    lastArchiveErrorText = archiveStatusText();
-    backupStatus.textContent = lastArchiveErrorText;
-  } else if (status !== 'syncing' && status !== 'error') {
-    clearShownArchiveError();
-  }
-  archiveChip.hidden = status !== 'needs-permission' && status !== 'error';
+  if (databaseClosedReason === null && (status === 'error' || waiting)) showArchiveLine(status === 'error');
+  else if (status !== 'error' && !(status === 'syncing' && shownArchiveLine.failure)) clearShownArchiveLine();
+  archiveChip.hidden = status !== 'needs-permission' && status !== 'error' && !waiting;
   if (archiveChip.hidden) return;
-  archiveChip.textContent = status === 'error' ? 'archive failed' : 'archive paused';
-  archiveChip.title = archiveStatusText()
-    + (status === 'error' ? ' Click to try again.' : ' Click to allow writing.');
+  archiveChip.textContent = status === 'error' ? 'archive failed' : waiting ? 'archive waiting' : 'archive paused';
+  archiveChip.title = archiveStatusText() + (status === 'error' ? ' Click to try again.'
+    : waiting ? ' Click to see this below the board.' : ' Click to allow writing.');
 }
 
 archiveChip.addEventListener('click', () => {
   if (archiveState.status === 'needs-permission') resumeArchive();
+  else if (archiveState.status === 'syncing') backupStatus.scrollIntoView({ block: 'center' });
   else runArchiveSync();
 });
 

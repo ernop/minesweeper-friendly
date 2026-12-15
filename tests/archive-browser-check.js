@@ -230,12 +230,27 @@ function storedGames(page) {
     await page.evaluate(() => runArchiveSync());
     await page.waitForFunction(() => archiveState.detail !== '', null, { timeout: noticeMs + 5000 });
     assert.ok(Date.now() - waitStarted >= noticeMs, 'the notice comes after the notice time');
-    assert.equal(await page.evaluate(() => archiveStatusText()), 'Writing to "archive": waiting for the problems page\u2019s '
+    const waitingText = 'Writing to "archive": waiting for the problems page\u2019s '
       + 'saved attempts to open, over ' + noticeMs / 1000 + ' s so far; another tab of this site may be holding them, '
-      + 'and closing the other tabs of this site lets the archive go on.');
+      + 'and closing the other tabs of this site lets the archive go on.';
+    assert.equal(await page.evaluate(() => archiveStatusText()), waitingText);
+    // The game page shows the wait: its instructions in the backup line, and
+    // a chip that brings that line into view without starting another sync.
+    assert.equal(await page.locator('#backup-status').innerText(), waitingText);
+    const waitingChip = page.locator('#archive-chip');
+    assert.equal(await waitingChip.innerText(), 'archive waiting');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await waitingChip.click();
+    assert.equal(await page.evaluate(() => {
+      const box = document.getElementById('backup-status').getBoundingClientRect();
+      return window.scrollY > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
+    }), true, 'the chip brings the instructions into view');
+    assert.deepEqual(await page.evaluate(() => [archiveState.running, archiveState.syncAgain]), [true, false]);
     assert.deepEqual((await page.evaluate(() => navigator.locks.query())).held, [], 'a waiting sync holds no lock');
     await holder.evaluate(() => window.heldConnection.close());
     await waitForStatus(page, 'up-to-date', '(0 newly archived)');
+    assert.equal(await page.locator('#backup-status').innerText(), '', 'the instructions go once the sync goes on');
+    assert.equal(await waitingChip.isHidden(), true);
     await holder.close();
     await upgrader.close();
     await page.evaluate(() => new Promise((resolve, reject) => {
@@ -533,6 +548,79 @@ function storedGames(page) {
     assert.equal(await errorQueuePage.locator('#backup-status').innerText(), exportStatusText,
       'recovery preserves unrelated backup status messages');
     await errorQueuePage.close();
+
+    // A sync that loses write permission while a follow-up is queued pauses
+    // the archive and drops the follow-up; saves then wait for the player,
+    // and allowing writing recovers. A test folder never loses permission,
+    // so a stand-in takes the worker's place and its reply is delivered
+    // until the player allows writing.
+    const permissionPage = await context.newPage();
+    await permissionPage.goto(ORIGIN + '/');
+    await waitForGame(permissionPage);
+    await waitForStatus(permissionPage, 'up-to-date', '(0 newly archived)');
+    await permissionPage.evaluate(() => {
+      archiveState.worker.terminate();
+      window.syncPosts = 0;
+      archiveState.worker = { terminate() {}, postMessage(message) { if (message.type === 'sync') window.syncPosts++; } };
+      runArchiveSync();
+      requestArchiveSync();
+    });
+    assert.deepEqual(await permissionPage.evaluate(() => [archiveState.running, archiveState.syncAgain, window.syncPosts]),
+      [true, true, 1]);
+    await permissionPage.evaluate(() => onArchiveWorkerMessage({ data: { type: 'error', name: 'NotAllowedError',
+      message: 'write permission was withdrawn' } }));
+    assert.deepEqual(await permissionPage.evaluate(() => [archiveState.status, archiveState.running, archiveState.syncAgain]),
+      ['needs-permission', false, false], 'losing permission drops the queued follow-up');
+    const permissionChip = permissionPage.locator('#archive-chip');
+    assert.equal(await permissionChip.innerText(), 'archive paused');
+    await permissionPage.evaluate(() => requestArchiveSync());
+    assert.equal(await permissionPage.evaluate(() => window.syncPosts), 1, 'saves wait for the player to allow writing');
+    await permissionPage.evaluate(() => {
+      archiveState.worker = null;
+      FileSystemHandle.prototype.requestPermission = async () => 'granted';
+    });
+    await permissionChip.click();
+    await waitForStatus(permissionPage, 'up-to-date', '(0 newly archived)');
+    assert.equal(await permissionChip.isHidden(), true);
+    await permissionPage.close();
+
+    // A folder choice that fails while the current folder's sync is held
+    // keeps its failure on the settings page after that sync succeeds: the
+    // picker's failure is kept apart from the sync's status. The browser's
+    // picker is replaced by one that answers with the error set next.
+    const choicePage = await context.newPage();
+    await choicePage.addInitScript(() => {
+      window.showDirectoryPicker = () => Promise.reject(window.nextPickerError);
+    });
+    await choicePage.goto(ORIGIN + '/settings.html');
+    await waitForStatus(choicePage, 'up-to-date', '(0 newly archived)');
+    await choicePage.evaluate(() => {
+      window.archiveLockHeld = false;
+      navigator.locks.request('minesweeper-friendly-archive-sync', () => new Promise((resolve) => {
+        window.releaseArchiveLock = resolve;
+        window.archiveLockHeld = true;
+      }));
+    });
+    await choicePage.waitForFunction(() => window.archiveLockHeld === true);
+    await choicePage.evaluate(() => {
+      window.nextPickerError = new DOMException('the folder cannot be used', 'NotAllowedError');
+      runArchiveSync();
+    });
+    await choicePage.waitForFunction(async () => archiveState.running === true
+      && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
+    await choicePage.locator('#archive-choose').click();
+    const choiceError = 'The folder was not changed: NotAllowedError: the folder cannot be used. Choose a folder to try again.';
+    await choicePage.locator('#archive-choice-error', { hasText: choiceError }).waitFor();
+    await choicePage.evaluate(() => window.releaseArchiveLock());
+    await waitForStatus(choicePage, 'up-to-date', '(0 newly archived)');
+    assert.equal(await choicePage.locator('#archive-choice-error').innerText(), choiceError,
+      'the current folder\u2019s sync finishing keeps the failed choice in view');
+    assert.match(await choicePage.locator('#archive-status-text').innerText(), /^Up to date in /);
+    // The next choice clears it, even one cancelled: the archive is as it was.
+    await choicePage.evaluate(() => { window.nextPickerError = new DOMException('cancelled', 'AbortError'); });
+    await choicePage.locator('#archive-choose').click();
+    await choicePage.locator('#archive-choice-error').waitFor({ state: 'hidden' });
+    await choicePage.close();
 
     // Once another tab upgrades the database and closes this page's connection,
     // retrying or resuming the archive stops immediately with that reason

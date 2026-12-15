@@ -29,6 +29,13 @@ let latestTrainingSummary = null;
 let mentationFeedbackState = { version: 1, entries: {} };
 let playerGameCellSize = 28;
 let problemsDrillSummary = { attempts: 0, lastFlagSolved: 0, pointingRuns: 0, skillDrills: {} };
+// The drill counts read as 'reading' until loadProblemsDrillProgress
+// settles, then 'read' or 'failed' (problemsDrillFailure). Their open waits
+// behind another tab's upgrade or deletion of the problems database (a
+// versionless open is never reported blocked), so a read still running
+// after PROBLEMS_DRILL_WAIT_MS is 'waiting' and says what can hold it up.
+const PROBLEMS_DRILL_WAIT_MS = 10000;
+let problemsDrillState = 'reading';
 let problemsDrillFailure = null;
 
 document.addEventListener('keydown', (event) => {
@@ -241,16 +248,23 @@ function loadTraining() {
     }
     // A failure shows beside the counts (the status line is the summary's)
     // and is thrown for the error bar.
+    const showDrillState = (state) => {
+      problemsDrillState = state;
+      if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+    };
+    const drillWait = setTimeout(() => showDrillState('waiting'), PROBLEMS_DRILL_WAIT_MS);
     loadProblemsDrillProgress().then(() => {
-      if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+      clearTimeout(drillWait);
+      showDrillState('read');
     }, (error) => {
+      clearTimeout(drillWait);
       problemsDrillFailure = 'Problems drill counts failed: ' + error.message + '; reload this page to try again.';
-      if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+      showDrillState('failed');
       throw new Error(problemsDrillFailure);
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-recovery-controls');
+  const worker = new Worker('training-worker.js?v=20261215-visible-waits');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -1274,12 +1288,19 @@ function renderTrainingSkillDrillMatrix(data) {
   nodes.push(trainingElement('p', 'training-inline-def',
     'Every skill identified by your trace mind-map has a monitored, scored practice mode or sub-board drill below. Practicing in Coach modes tracks transfer into Standard Expert automatically; practicing in sub-board drills on the problems page records your reaction time, follow-up tempo, cursor path ratio, and accuracy across rounds.'));
 
-  if (problemsDrillFailure !== null) {
+  if (problemsDrillState === 'failed') {
     nodes.push(trainingElement('p', 'training-error', problemsDrillFailure), trainingReloadButton());
+  } else if (problemsDrillState === 'waiting') {
+    nodes.push(trainingElement('p', 'training-error', 'The problems page\u2019s drill counts have not been read after '
+      + PROBLEMS_DRILL_WAIT_MS / 1000 + ' s: another tab of this site may be updating or deleting them. '
+      + 'Close the other tabs of this site, then reload this page.'), trainingReloadButton());
   }
+  // Drill counts not read yet, or unreadable, are never shown as none.
+  const drillsUnread = problemsDrillState === 'failed' ? 'unread'
+    : problemsDrillState === 'read' ? null : 'reading\u2026';
   const sd = problemsDrillSummary.skillDrills || {};
   const fmtDrill = (id) => {
-    if (problemsDrillFailure !== null) return 'unread';
+    if (drillsUnread !== null) return drillsUnread;
     const rec = sd[id];
     if (!rec || !rec.attempts) return 'not tried yet';
     const pct = Math.round(100 * (rec.solved || 0) / rec.attempts);
@@ -1308,7 +1329,7 @@ function renderTrainingSkillDrillMatrix(data) {
         ? (data.noops.total / data.counts.Expert).toFixed(1) + ' no-ops/win'
         : '\u2013',
       target: '<5 no-ops/win',
-      monitored: coachGamesOf('coach-no-waste') + ' Coach games \u00b7 ' + (problemsDrillFailure !== null ? 'Last-flag unread'
+      monitored: coachGamesOf('coach-no-waste') + ' Coach games \u00b7 ' + (drillsUnread !== null ? 'Last-flag ' + drillsUnread
         : problemsDrillSummary.lastFlagSolved + ' Last-flag solved'),
       action: { label: 'Last-flag & No-waste', href: 'problems.html#problems-drill' },
     },

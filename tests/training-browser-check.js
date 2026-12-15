@@ -544,6 +544,43 @@ function fixture() {
     assert.deepEqual(closedErrors, ['database changed in another tab; reload this page']);
     await closedPage.close();
 
+    // The drill counts' open waits behind another tab's upgrade of the
+    // problems database: they read as reading, never as none, and a read
+    // still waiting after 10 s says what can hold it up. One page holds the
+    // database open without closing for upgrades; its upgrade request (which
+    // aborts once it runs, so the version stays) waits for that connection.
+    const holderPage = await context.newPage();
+    await holderPage.goto(ORIGIN + 'README.md');
+    await holderPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-problems');
+      request.onsuccess = () => {
+        window.heldProblems = request.result;
+        const upgrade = indexedDB.open('minesweeper-problems', request.result.version + 1);
+        upgrade.onupgradeneeded = (event) => event.target.transaction.abort();
+        upgrade.onblocked = () => resolve();
+        upgrade.onerror = (event) => event.preventDefault();
+      };
+      request.onerror = () => reject(request.error);
+    }));
+    const waitingPage = await context.newPage();
+    const waitingErrors = [];
+    waitingPage.on('pageerror', (error) => waitingErrors.push(error.message));
+    await waitingPage.goto(ORIGIN + 'training.html');
+    const waitingMindMap = waitingPage.locator('#training-mind-map');
+    await waitingPage.waitForFunction(() => /Last-flag reading\u2026/.test(document.getElementById('training-mind-map').innerText));
+    assert.doesNotMatch(await waitingMindMap.innerText(), /not tried yet|Last-flag solved/, 'unread counts are never shown as none');
+    const drillWaiting = 'The problems page\u2019s drill counts have not been read after 10 s: another tab of this site may be '
+      + 'updating or deleting them. Close the other tabs of this site, then reload this page.';
+    await waitingMindMap.locator('.training-error', { hasText: drillWaiting }).waitFor({ timeout: 15000 });
+    assert.equal(await waitingMindMap.locator('button', { hasText: 'Reload the page' }).isVisible(), true);
+    await holderPage.evaluate(() => window.heldProblems.close());
+    await waitingPage.waitForFunction(() => /1 Last-flag solved/.test(document.getElementById('training-mind-map').innerText));
+    assert.match(await waitingMindMap.innerText(), /3\/4 \(75%\)/);
+    assert.equal(await waitingMindMap.locator('.training-error').count(), 0, 'the notice goes once the counts are read');
+    assert.deepEqual(waitingErrors, []);
+    await holderPage.close();
+    await waitingPage.close();
+
     // An import still in flight when the database closes finishes after a
     // later import was refused: its success withdraws only failures of
     // imports started before it, so the later refusal stays. Import A's
