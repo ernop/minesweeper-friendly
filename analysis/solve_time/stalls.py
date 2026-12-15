@@ -178,7 +178,7 @@ def row_features(rows: list[list], key: str) -> np.ndarray:
 
 
 def stall_rows(rows: list[list], gaps: list[list], cut_ms: int) -> np.ndarray:
-    """Per move row, whether its interval holds a stall's ending press."""
+    """Per move row, whether a stall is assigned to it (its interval holds the stall's largest part)."""
     held = {g[G_ROW_K] for g in gaps if g[G_END] - g[G_START] > cut_ms and g[G_ROW_K] >= 1}
     return np.array([r[R_K] in held for r in rows], dtype=bool)
 

@@ -51,6 +51,10 @@ function trace(events, samples, initial = { hasFocus: true, visibilityState: 'vi
   const movedLayouts = mindMapLayoutsOf(moved, board); // eslint-disable-line no-undef
   assert.strictEqual(bs.offBoardMs(moved, movedLayouts, board, none, 0, 500), 250);
   assert.strictEqual(bs.offBoardMs(moved, movedLayouts, board, [[200, 260]], 0, 500), 240);
+  // Time before the first layout has no geometry: it throws, never borrows a later one.
+  const late = trace([layout(100, 0)], [[0, at(1, 1)]]);
+  assert.throws(() => bs.offBoardMs(late, mindMapLayoutsOf(late, board), board, none, 0, 200), // eslint-disable-line no-undef
+    /no layout at t=0/);
 }
 
 // Gap assignment: the move interval holding the largest part of the gap.

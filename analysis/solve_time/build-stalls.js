@@ -95,8 +95,9 @@ function offBoardMs(trace, layouts, board, periods, a, b) {
     if (e <= s) continue;
     const cuts = [s, ...layouts.map((l) => l.t).filter((t) => t > s && t < e), e];
     for (let j = 0; j + 1 < cuts.length; j++) {
+      // mindMapLayoutAt answers the first layout even before it was recorded.
+      if (layouts.length === 0 || layouts[0].t > cuts[j]) throw new Error(`trace ${trace.endedAt}: no layout at t=${cuts[j]}`);
       const layout = mindMapLayoutAt(layouts, cuts[j]);
-      if (layout === null) throw new Error(`trace ${trace.endedAt}: no layout at t=${cuts[j]}`);
       const [cx, cy] = mindMapToCell(layout, trace.sampleX[i], trace.sampleY[i]);
       if (cx < 0 || cy < 0 || cx >= board.width || cy >= board.height) {
         total += (cuts[j + 1] - cuts[j]) - overlapMs(periods, cuts[j], cuts[j + 1]);
