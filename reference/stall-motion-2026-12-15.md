@@ -90,8 +90,8 @@ position. Established.**
     (10.5%).
   - Expert's falls from 0.0200 to 0.0187 (6.5%).
 
-**P3: after a stall, the move played is more often left-behind work.
-Established.**
+**P3: after a stall, a counting move played is more often left-behind
+work. Established.**
 - This counts moves in easy positions whose played move was a counting
   candidate.
 - Left-behind share after an easy stall minus with no stall:
@@ -203,6 +203,9 @@ reproduce its counts and value.
   - Counting only moves with a young candidate on offer, the left-behind
     share is still higher after a stall. It is 55.5% of 164 moves against
     25.9%: `+29.6 [+22.4, +36.3]`.
+  - This cut requires one young candidate but does not match how many
+    old and young candidates were on offer, or how far away they were.
+    So it does not isolate a preference for older work.
   - The difference is `+21.3 [+10.5, +27.8]` within area switches and
     `+16.4 [+7.8, +28.4]` within local moves.
   - Per size it is `+38.2 [+20.3, +58.1]` on Intermediate and
@@ -237,18 +240,31 @@ reproduce its counts and value.
     3-cell threshold splits them about evenly.
   - Sweeps were more common before area switches in every variant, but
     the fixed test did not establish it.
-- **Stalls come when fresh work runs out.** A stall is rare while the
-  previous move has just proven a counting move. It is 13 to 33 times
-  as likely once the freshest counting move is 4 or more moves old.
+- **Stalls are more likely when no counting move is fresh.** A stall is
+  rare while the previous move has just proven a counting move. It is 13
+  to 33 times as likely once the freshest counting move is 4 or more
+  moves old.
   - Candidate age adds an established but small gain to the position
-    model's prediction of which moves stall.
-- **The move after a stall reaches back to older work.** This holds
-  within each category, and with a young candidate on offer.
-  - About half the time the move after a stall is not a counting move,
-    though one is on offer.
-  - Together these fit a stall as a search for the next piece of work
-    once the area just worked on has nothing fresh left. The search does
-    not always find the easiest move.
+    model's prediction of which moves stall. That is a predictive
+    association, not a measured mental process.
+  - Age counts moves, not seconds, so a stall does not itself age the
+    candidates.
+- **When the move after a stall is a counting move, it is more often
+  left-behind work.** This holds within each category, and with a young
+  candidate on offer.
+  - That covers about half of the moves after a stall; the other half
+    are not counting moves, though one is on offer.
+- **One reading, not tested here:** a stall is a search for the next
+  piece of work once the area just worked on has nothing fresh left, and
+  the search does not always find the easiest move. Other explanations
+  fit the same associations:
+  - A stall belongs to the move that follows it. Older candidates
+    tend to lie farther away, and the travel to them lengthens that
+    move's interval, so travel time alone pushes such moves toward the
+    3 s cut.
+  - The category mix and the candidates on offer differ between moves
+    with and without a stall, and the breakdowns control them only in
+    part.
   - The cursor data does not show what the player looked at. The
     left-behind and with-young-candidate breakdowns were chosen after
     the run.
