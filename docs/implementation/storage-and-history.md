@@ -452,14 +452,14 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - game page: the completion of a judged game's `storeGame` (at its end
       or by `completePendingGames`), `importHistory`, and
       `loadArchive(renderArchiveChip)` at the end of `init` (`game/backup.js`
-      renders `#archive-chip` and puts an archive failure, or a sync's
-      `waitingForOpen` notice, in `#backup-status` (`shownArchiveLine`); a
-      waiting sync's chip reads `archive waiting` and scrolls that line into
-      view. It clears the line it placed, without disturbing other
-      messages, once the archive leaves `error` (a failure stays through a
-      retry's `syncing`) or stops waiting; while `databaseClosedReason` is
-      set, the backup line stays the closed database's failure and its
-      reload button, and only the chip shows the archive). `readCompleteGames` (archive-worker.js)
+      renders `#archive-chip` and `#archive-status`, the archive's own line
+      beside `#backup-status`, which nothing else writes: the last failure
+      (`archiveFailureText`, kept through a retry's `syncing`, waits
+      included, until another status) followed by a sync's
+      `waitingForOpen` notice; a waiting sync's chip reads `archive
+      waiting` and scrolls that line into view. Storage failures, with
+      their reload button, and export or import messages stay in
+      `#backup-status`). `readCompleteGames` (archive-worker.js)
       reads records and trace keys in one transaction and leaves out every
       game whose record is still `evaluationPending`, so an archived file,
       written once, always holds a judged game;

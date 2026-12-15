@@ -234,23 +234,42 @@ function storedGames(page) {
       + 'saved attempts to open, over ' + noticeMs / 1000 + ' s so far; another tab of this site may be holding them, '
       + 'and closing the other tabs of this site lets the archive go on.';
     assert.equal(await page.evaluate(() => archiveStatusText()), waitingText);
-    // The game page shows the wait: its instructions in the backup line, and
-    // a chip that brings that line into view without starting another sync.
-    assert.equal(await page.locator('#backup-status').innerText(), waitingText);
+    // The game page shows the wait: its instructions on the archive line,
+    // which an export's message beside it leaves alone, and a chip that
+    // brings that line into view without starting another sync.
+    const archiveLine = page.locator('#archive-status');
+    assert.equal(await archiveLine.innerText(), waitingText);
+    await page.locator('#export-btn').click();
+    await page.waitForFunction(() => document.getElementById('backup-status').textContent !== '');
+    assert.equal(await archiveLine.innerText(), waitingText, 'an export leaves the instructions in view');
     const waitingChip = page.locator('#archive-chip');
     assert.equal(await waitingChip.innerText(), 'archive waiting');
     await page.evaluate(() => window.scrollTo(0, 0));
     await waitingChip.click();
     assert.equal(await page.evaluate(() => {
-      const box = document.getElementById('backup-status').getBoundingClientRect();
+      const box = document.getElementById('archive-status').getBoundingClientRect();
       return window.scrollY > 0 && box.top >= 0 && box.bottom <= window.innerHeight;
     }), true, 'the chip brings the instructions into view');
     assert.deepEqual(await page.evaluate(() => [archiveState.running, archiveState.syncAgain]), [true, false]);
     assert.deepEqual((await page.evaluate(() => navigator.locks.query())).held, [], 'a waiting sync holds no lock');
+    // Once the data opens the instructions go, while the sync goes on (held
+    // here at the archive lock it takes to write).
+    await page.evaluate(() => {
+      window.archiveLockHeld = false;
+      navigator.locks.request('minesweeper-friendly-archive-sync', () => new Promise((resolve) => {
+        window.releaseArchiveLock = resolve;
+        window.archiveLockHeld = true;
+      }));
+    });
+    await page.waitForFunction(() => window.archiveLockHeld === true);
     await holder.evaluate(() => window.heldConnection.close());
-    await waitForStatus(page, 'up-to-date', '(0 newly archived)');
-    assert.equal(await page.locator('#backup-status').innerText(), '', 'the instructions go once the sync goes on');
+    await page.waitForFunction(async () => archiveState.waitingForOpen === false && archiveState.running === true
+      && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
+    assert.equal(await archiveLine.isHidden(), true, 'the instructions go once the data opens');
     assert.equal(await waitingChip.isHidden(), true);
+    await page.evaluate(() => window.releaseArchiveLock());
+    await waitForStatus(page, 'up-to-date', '(0 newly archived)');
+    assert.equal(await archiveLine.isHidden(), true);
     await holder.close();
     await upgrader.close();
     await page.evaluate(() => new Promise((resolve, reject) => {
@@ -267,7 +286,7 @@ function storedGames(page) {
     });
     await page.waitForFunction(() => archiveState.status === 'error');
     assert.equal(await page.locator('#archive-chip').innerText(), 'archive failed');
-    assert.match(await page.locator('#backup-status').innerText(), /^Archive failed: /);
+    assert.match(await page.locator('#archive-status').innerText(), /^Archive failed: /);
 
     // Self-check page: a new folder catches up on existing data; the timed
     // test suspends archive work, and the saved check is archived after it.
@@ -511,7 +530,7 @@ function storedGames(page) {
       'a failing sync does not immediately rerun the queued follow-up');
     assert.equal(await errorQueuePage.locator('#archive-chip').isVisible(), true);
     assert.equal(await errorQueuePage.locator('#archive-chip').innerText(), 'archive failed');
-    assert.match(await errorQueuePage.locator('#backup-status').innerText(), /^Archive failed: /);
+    assert.match(await errorQueuePage.locator('#archive-status').innerText(), /^Archive failed: /);
 
     // An automatic save trigger while failed does not hide the error either.
     await errorQueuePage.evaluate(() => requestArchiveSync());
@@ -522,31 +541,67 @@ function storedGames(page) {
     assert.equal(await errorQueuePage.evaluate(() => window.syncPostsAfterQueue), 0,
       'automatic save triggers wait for explicit recovery after a failure');
 
-    // Explicit click on the failed chip retries; choosing a healthy folder
-    // recovers and clears the archive error line from backup status.
+    // Explicit click on the failed chip retries; the failure stays on the
+    // archive line through the retry, a wait for another tab's data
+    // included, until a sync succeeds. Here the retry waits on the problems
+    // page's database, as above, then is held at the archive lock.
+    const failedLine = errorQueuePage.locator('#archive-status');
+    const failureText = await failedLine.innerText();
+    const retryHolder = await context.newPage();
+    await retryHolder.goto(ORIGIN + '/README.md');
+    // The upgrade aborts once it runs, so the database keeps its version.
+    const problemsExisted = await retryHolder.evaluate(async () =>
+      (await indexedDB.databases()).some((database) => database.name === 'minesweeper-problems'));
+    await retryHolder.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-problems');
+      request.onsuccess = () => {
+        window.heldConnection = request.result;
+        const upgrade = indexedDB.open('minesweeper-problems', request.result.version + 1);
+        upgrade.onupgradeneeded = (event) => event.target.transaction.abort();
+        upgrade.onblocked = () => resolve();
+        upgrade.onerror = (event) => event.preventDefault();
+      };
+      request.onerror = () => reject(request.error);
+    }));
     await errorQueuePage.locator('#archive-chip').click();
+    await errorQueuePage.waitForFunction(() => archiveState.waitingForOpen, null, { timeout: 15000 });
+    assert.equal(await failedLine.innerText(), failureText + ' ' + await errorQueuePage.evaluate(() => archiveStatusText()),
+      'a retry that waits shows the wait beside the failure');
+    await errorQueuePage.evaluate(() => {
+      window.archiveLockHeld = false;
+      navigator.locks.request('minesweeper-friendly-archive-sync', () => new Promise((resolve) => {
+        window.releaseArchiveLock = resolve;
+        window.archiveLockHeld = true;
+      }));
+    });
+    await errorQueuePage.waitForFunction(() => window.archiveLockHeld === true);
+    await retryHolder.evaluate(() => window.heldConnection.close());
+    await errorQueuePage.waitForFunction(() => archiveState.waitingForOpen === false && archiveState.status === 'syncing');
+    assert.equal(await failedLine.innerText(), failureText, 'the failure stays while the retry goes on');
+    await errorQueuePage.evaluate(() => window.releaseArchiveLock());
     await errorQueuePage.waitForFunction(() => window.syncPostsAfterQueue === 1
       && archiveState.running === false && archiveState.status === 'error');
+    await retryHolder.close();
+    if (!problemsExisted) {
+      await errorQueuePage.evaluate(() => new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase('minesweeper-problems');
+        request.onsuccess = resolve;
+        request.onerror = () => reject(request.error);
+        request.onblocked = () => reject(new Error('a problems connection is still open'));
+      }));
+    }
+    // Choosing a healthy folder recovers and clears the archive line; a
+    // message an export put beside it stays.
+    await errorQueuePage.locator('#export-btn').click();
+    await errorQueuePage.waitForFunction(() => document.getElementById('backup-status').textContent !== '');
+    const exportStatusText = await errorQueuePage.locator('#backup-status').innerText();
+    assert.match(await failedLine.innerText(), /^Archive failed: /, 'an export leaves the failure in view');
     await useFolder(errorQueuePage, 'archive-recovered');
     await waitForStatus(errorQueuePage, 'up-to-date', '(8 newly archived)');
     assert.equal(await errorQueuePage.locator('#archive-chip').isHidden(), true);
-    assert.equal(await errorQueuePage.locator('#backup-status').innerText(), '',
-      'recovery clears the archive failure from backup status');
-
-    // Recovery never clears an unrelated message placed in backup status while failed.
-    await errorQueuePage.evaluate(async () => {
-      await (await navigator.storage.getDirectory()).removeEntry('archive-recovered', { recursive: true });
-      runArchiveSync();
-    });
-    await errorQueuePage.waitForFunction(() => archiveState.status === 'error' && archiveState.running === false);
-    assert.match(await errorQueuePage.locator('#backup-status').innerText(), /^Archive failed: /);
-    await errorQueuePage.locator('#export-btn').click();
-    await errorQueuePage.waitForFunction(() => !document.getElementById('backup-status').textContent.startsWith('Archive failed: '));
-    const exportStatusText = await errorQueuePage.locator('#backup-status').innerText();
-    await useFolder(errorQueuePage, 'archive-recovered-2');
-    await waitForStatus(errorQueuePage, 'up-to-date', '(8 newly archived)');
+    assert.equal(await failedLine.isHidden(), true, 'recovery clears the archive failure');
     assert.equal(await errorQueuePage.locator('#backup-status').innerText(), exportStatusText,
-      'recovery preserves unrelated backup status messages');
+      'recovery leaves unrelated backup status messages');
     await errorQueuePage.close();
 
     // A sync that loses write permission while a follow-up is queued pauses

@@ -22,7 +22,7 @@
 <script defer src="board-grid.js?v=20261215-closed-reads"></script>
 <script defer src="zini.js?v=20261020-no-left-panel"></script>
 <script defer src="board-metrics.js?v=20261020-no-left-panel"></script>
-<script defer src="board-metrics-ui.js?v=20261215-visible-waits"></script>
+<script defer src="board-metrics-ui.js?v=20261215-archive-line"></script>
 <script defer src="endgame.js"></script>
 <script defer src="solver.js?v=20261123-guardian-angel"></script>
 <script defer src="generators.js?v=20261209-lan-coop"></script>
@@ -34,37 +34,37 @@
 <script defer src="board-icons.js?v=20261105-glyph-sizes"></script>
 <script defer src="settings-core.js?v=20261215-audit-540"></script>
 <script defer src="play-limits.js?v=20261215-audit-549"></script>
-<script defer src="analysis-client.js?v=20261215-visible-waits"></script>
+<script defer src="analysis-client.js?v=20261215-archive-line"></script>
 <script defer src="preferences-game.js?v=20261215-closed-db-recovery"></script>
 <script defer src="fuseki-stats.js?v=20261011-play-statistics"></script>
-<script defer src="game/core.js?v=20261215-visible-waits"></script>
-<script defer src="game/layout.js?v=20261215-visible-waits"></script>
-<script defer src="game/play.js?v=20261215-visible-waits"></script>
-<script defer src="game/play-modes.js?v=20261215-visible-waits"></script>
-<script defer src="game/coach.js?v=20261215-visible-waits"></script>
-<script defer src="game/coop.js?v=20261215-visible-waits"></script>
-<script defer src="game/play-limits.js?v=20261215-visible-waits"></script>
-<script defer src="game/evaluation.js?v=20261215-visible-waits"></script>
-<script defer src="game/results.js?v=20261215-visible-waits"></script>
-<script defer src="game/history.js?v=20261215-visible-waits"></script>
-<script defer src="game/rankings.js?v=20261215-visible-waits"></script>
-<script defer src="game/charts.js?v=20261215-visible-waits"></script>
-<script defer src="game/trial-review.js?v=20261215-visible-waits"></script>
-<script defer src="game/game-data-chart.js?v=20261215-visible-waits"></script>
-<script defer src="game/during-game-chart.js?v=20261215-visible-waits"></script>
-<script defer src="game/result-ranks.js?v=20261215-visible-waits"></script>
-<script defer src="game/score-list.js?v=20261215-visible-waits"></script>
-<script defer src="game/input-trace.js?v=20261215-visible-waits"></script>
-<script defer src="game/replay-model.js?v=20261215-visible-waits"></script>
-<script defer src="game/replay-view.js?v=20261215-visible-waits"></script>
-<script defer src="game/music.js?v=20261215-visible-waits"></script>
-<script defer src="game/trace-metrics.js?v=20261215-visible-waits"></script>
-<script defer src="game/metric-definitions.js?v=20261215-visible-waits"></script>
-<script defer src="game/motion-stats.js?v=20261215-visible-waits"></script>
-<script defer src="game/player-states.js?v=20261215-visible-waits"></script>
-<script defer src="game/controls.js?v=20261215-visible-waits"></script>
-<script defer src="game/backup.js?v=20261215-visible-waits"></script>
-<script defer src="game/main.js?v=20261215-visible-waits"></script>
+<script defer src="game/core.js?v=20261215-archive-line"></script>
+<script defer src="game/layout.js?v=20261215-archive-line"></script>
+<script defer src="game/play.js?v=20261215-archive-line"></script>
+<script defer src="game/play-modes.js?v=20261215-archive-line"></script>
+<script defer src="game/coach.js?v=20261215-archive-line"></script>
+<script defer src="game/coop.js?v=20261215-archive-line"></script>
+<script defer src="game/play-limits.js?v=20261215-archive-line"></script>
+<script defer src="game/evaluation.js?v=20261215-archive-line"></script>
+<script defer src="game/results.js?v=20261215-archive-line"></script>
+<script defer src="game/history.js?v=20261215-archive-line"></script>
+<script defer src="game/rankings.js?v=20261215-archive-line"></script>
+<script defer src="game/charts.js?v=20261215-archive-line"></script>
+<script defer src="game/trial-review.js?v=20261215-archive-line"></script>
+<script defer src="game/game-data-chart.js?v=20261215-archive-line"></script>
+<script defer src="game/during-game-chart.js?v=20261215-archive-line"></script>
+<script defer src="game/result-ranks.js?v=20261215-archive-line"></script>
+<script defer src="game/score-list.js?v=20261215-archive-line"></script>
+<script defer src="game/input-trace.js?v=20261215-archive-line"></script>
+<script defer src="game/replay-model.js?v=20261215-archive-line"></script>
+<script defer src="game/replay-view.js?v=20261215-archive-line"></script>
+<script defer src="game/music.js?v=20261215-archive-line"></script>
+<script defer src="game/trace-metrics.js?v=20261215-archive-line"></script>
+<script defer src="game/metric-definitions.js?v=20261215-archive-line"></script>
+<script defer src="game/motion-stats.js?v=20261215-archive-line"></script>
+<script defer src="game/player-states.js?v=20261215-archive-line"></script>
+<script defer src="game/controls.js?v=20261215-archive-line"></script>
+<script defer src="game/backup.js?v=20261215-archive-line"></script>
+<script defer src="game/main.js?v=20261215-archive-line"></script>
 </head>
 <body aria-busy="true">
 <div id="page-layout">
@@ -274,6 +274,7 @@
     <button type="button" id="import-btn" class="ui-button" aria-expanded="false" aria-controls="import-panel">import history</button>
     <button type="button" id="format-btn" class="ui-button" aria-expanded="false" aria-controls="format-panel">data format</button>
     <span id="backup-status"></span>
+    <span id="archive-status" role="status" hidden></span>
     <div id="import-panel" hidden>
       <textarea id="import-text" rows="3" placeholder="paste exported JSON here"></textarea>
       <button type="button" id="import-apply" class="ui-button">apply</button>
