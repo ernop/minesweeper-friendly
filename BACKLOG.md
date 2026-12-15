@@ -252,18 +252,14 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
-- **found** — **Two intermittent failures on this PC (2026-12-14):**
-  `tests/during-game-browser-check.js` failed 1 run in 5, waiting 30 s at
-  line 428 for the `fastclickGap` game data row while the `bvPerSecond`
-  row was shown (the result likely rendered before the game's completion
-  and was not refreshed); and the Firefox latency check's
-  `afterWinFreezeMs` (budget 57) measured 38–60 ms on both `66cf5ef` and
-  the audit 498 change, alternating runs, over budget about 1 run in 4 on
-  each. On 2026-12-15 six alternating pairs against `681b38d` gave HEAD
-  39–66 ms and the replay-slider change 38–48 ms (HEAD over budget once),
-  so the code under test is not what moves it. Find the during-game race;
-  for the freeze, find whether the machine got noisier or the win path
-  slower before asking the creator about the budget.
+- **found** — **The after-win freeze measurement is noisy on this PC:**
+  the Firefox latency check's `afterWinFreezeMs` (budget 57) measured
+  38–60 ms on both `66cf5ef` and the audit 498 change, alternating runs,
+  over budget about 1 run in 4 on each (2026-12-14). On 2026-12-15 six
+  alternating pairs against `681b38d` gave HEAD 39–66 ms and the
+  replay-slider change 38–48 ms (HEAD over budget once), so the code under
+  test is not what moves it. Find whether the machine got noisier or the
+  win path slower before asking the creator about the budget.
 - **found (awaiting decision)** — **Writes made while a page is discarded
   are aborted:** when a tab is closed, reloaded, or left without the
   back-forward cache, the browser closes its IndexedDB connections by

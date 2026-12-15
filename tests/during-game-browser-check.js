@@ -22,6 +22,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 const origin = 'http://127.0.0.1:8099/';
+// One board for the scripted game, so every run plays the same game: random
+// boards sometimes left no open square that would not chord, or no planned
+// pair to measure a fastclick gap from.
+const SEED = '5b1e9c3a7d2f40e8b6a1c9d3e7f2a4b8';
 const repo = path.join(__dirname, '..');
 const shotDir = process.argv[4] || null;
 (async () => {
@@ -49,6 +53,9 @@ const shotDir = process.argv[4] || null;
         mousePathPx: 6000, flagsPlaced: 10, flagsRemoved: 0,
         unusedCorrectFlags: 0, guesses: 0, actionEvaluations: [] }];
     });
+    await page.evaluate((seed) => { GameRandom.createSeed = () => seed; }, SEED);
+    await page.locator('#face-button').click();
+    await page.waitForFunction((seed) => gameSeed === seed && gameState === 'ready', SEED, { timeout: 5000 });
 
     const centers = await page.evaluate(() => [...document.querySelectorAll('#board .cell')].map((el) => {
       const r = el.getBoundingClientRect();
@@ -73,8 +80,10 @@ const shotDir = process.argv[4] || null;
     await press(mines[0], 'right');
     await press(mines[1], 'right');
     await press(mines[2], 'right');
-    // Boards are random: an open number whose flags are all placed would chord.
-    await press(await page.evaluate(() => cells.findIndex((c, i) => c.revealed && chordTargets(i) === null)));
+    // An open number whose flags are all placed would chord.
+    const quiet = await page.evaluate(() => cells.findIndex((c, i) => c.revealed && chordTargets(i) === null));
+    assert.notEqual(quiet, -1, 'the board has an open square that does not chord');
+    await press(quiet);
     await page.waitForTimeout(1300);
     for (let guard = 0; guard < 81; guard++) {
       now = await board();
@@ -300,16 +309,31 @@ const shotDir = process.argv[4] || null;
       const lines = [...svg.querySelectorAll('path.end-line')];
       const along = (line, parts) => Array.from({ length: parts + 1 },
         (_, i) => line.getPointAtLength(line.getTotalLength() * i / parts));
-      // Boards and timings vary, so lines can cross anywhere: take the point
-      // of a long line farthest from every other line.
+      // Timings vary, so lines can cross anywhere: take the point of a long
+      // line farthest from every other line. Each line's buckets are flat
+      // runs joined by risers, and on a riser the card reads the bucket in
+      // force then, so the point lies on a flat run, 4 px from its ends;
+      // there the line's height is the card's value, and another line's
+      // value is a point of its path straight above or below.
+      const flat = (line, at) => {
+        const point = line.getPointAtLength(at);
+        return [at - 4, at + 4].every((other) => {
+          const near = line.getPointAtLength(other);
+          return Math.abs(near.y - point.y) < 0.01 && Math.abs(Math.abs(near.x - point.x) - 4) < 0.01;
+        });
+      };
       let best = null;
       for (const line of lines.filter((candidate) => candidate.getTotalLength() > 40)) {
-        const others = lines.filter((other) => other !== line).flatMap((other) => along(other, 200));
-        for (const point of along(line, 20).slice(2, -2)) {
+        const others = lines.filter((other) => other !== line).flatMap((other) => along(other, 400));
+        const length = line.getTotalLength();
+        for (let i = 4; i <= 76; i++) {
+          if (!flat(line, length * i / 80)) continue;
+          const point = line.getPointAtLength(length * i / 80);
           const clearance = Math.min(...others.map((other) => Math.hypot(other.x - point.x, other.y - point.y)));
           if (best === null || clearance > best.clearance) best = { line, point, clearance };
         }
       }
+      if (best === null || best.clearance < 8) throw new Error('no flat run clear of the other lines: ' + JSON.stringify(best && best.clearance));
       const box = svg.getBoundingClientRect();
       return { x: box.left + best.point.x, y: box.top + best.point.y, color: best.line.getAttribute('stroke') };
     });
@@ -448,8 +472,8 @@ const shotDir = process.argv[4] || null;
       return [record.fastclickGapVersion, record.fastclickGapMs, GameData.FASTCLICK_GAP_VERSION];
     });
     assert.equal(savedFastclick[0], savedFastclick[2], 'the record names the definition it was measured under');
-    assert.equal(await legendValue('fastclickGap'), savedFastclick[1] === undefined ? 'not measured' : savedFastclick[1] + 'ms',
-      'the planned pairs the record\u2019s median reads');
+    assert.equal(typeof savedFastclick[1], 'number', 'the scripted game has planned pairs');
+    assert.equal(await legendValue('fastclickGap'), savedFastclick[1] + 'ms', 'the planned pairs the record\u2019s median reads');
     const spotlit = () => page.evaluate(() => ({
       parts: [...document.querySelectorAll('.during-game svg.series-focus')].map((svg) => svg.closest('[data-chart]').dataset.chart),
       colors: [...new Set([...document.querySelectorAll('.during-game .hot')].map((node) => (node.getAttribute('stroke') !== null
