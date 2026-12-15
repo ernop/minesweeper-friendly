@@ -578,9 +578,14 @@ function storedGames(page) {
     await retryHolder.evaluate(() => window.heldConnection.close());
     await errorQueuePage.waitForFunction(() => archiveState.waitingForOpen === false && archiveState.status === 'syncing');
     assert.equal(await failedLine.innerText(), failureText, 'the failure stays while the retry goes on');
+    // The retry's own failure, a different one (its worker stops), replaces
+    // the old one.
+    await errorQueuePage.evaluate(() => archiveState.worker.onerror({ preventDefault() {}, message: 'the retry stopped' }));
+    assert.deepEqual(await errorQueuePage.evaluate(() => [archiveState.status, archiveState.running, window.syncPostsAfterQueue]),
+      ['error', false, 1]);
+    assert.equal(await failedLine.innerText(), 'Archive failed: archive worker: the retry stopped');
+    assert.equal(await failedLine.isVisible(), true);
     await errorQueuePage.evaluate(() => window.releaseArchiveLock());
-    await errorQueuePage.waitForFunction(() => window.syncPostsAfterQueue === 1
-      && archiveState.running === false && archiveState.status === 'error');
     await retryHolder.close();
     if (!problemsExisted) {
       await errorQueuePage.evaluate(() => new Promise((resolve, reject) => {
@@ -595,7 +600,8 @@ function storedGames(page) {
     await errorQueuePage.locator('#export-btn').click();
     await errorQueuePage.waitForFunction(() => document.getElementById('backup-status').textContent !== '');
     const exportStatusText = await errorQueuePage.locator('#backup-status').innerText();
-    assert.match(await failedLine.innerText(), /^Archive failed: /, 'an export leaves the failure in view');
+    assert.equal(await failedLine.innerText(), 'Archive failed: archive worker: the retry stopped',
+      'an export leaves the failure in view');
     await useFolder(errorQueuePage, 'archive-recovered');
     await waitForStatus(errorQueuePage, 'up-to-date', '(8 newly archived)');
     assert.equal(await errorQueuePage.locator('#archive-chip').isHidden(), true);
