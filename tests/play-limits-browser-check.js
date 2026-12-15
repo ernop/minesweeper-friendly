@@ -485,6 +485,36 @@ const shots = process.argv[4];
     await holdSaveThenOpen('Change', openGames);
     assert.equal(await quietSettings.locator('#settings-status').innerText(),
       'The choice for when a limit is reached was not changed. That is the current choice.');
+    // Closed and the other editor opened in one task, before the close
+    // event: a late proposal or save reply leaves the new dialog alone, and
+    // the close event, when it comes, leaves the new edit in place.
+    const reopenBeforeCloseEvent = (release) => quietSettings.evaluate((release) => {
+      window.closeFired = new Promise((resolve) => playLimitDialog.addEventListener('close', resolve, { once: true }));
+      playLimitDialog.close();
+      [...document.querySelectorAll('#play-limit-penalty button')].find((button) => button.textContent === 'Change').click();
+      const shown = playLimitDialog.innerHTML;
+      window[release]();
+      return playLimitDialog.open && playLimitDialog.innerHTML === shown;
+    }, release);
+    await quietSettings.evaluate(() => {
+      window.heldRead = null;
+      window.holdNextRead = true;
+    });
+    await proposeGames(9);
+    await quietSettings.waitForFunction(() => window.heldRead !== null);
+    assert.equal(await reopenBeforeCloseEvent('heldRead'), true, 'a late proposal reply draws nothing in the new dialog');
+    await quietSettings.evaluate(() => window.closeFired);
+    assert.equal(await quietSettings.evaluate(() => playLimitPenaltyEdit !== null), true, 'the late close event keeps the new edit');
+    await quietSettings.keyboard.press('Escape');
+    await proposeGames(9);
+    await dialogShows(/Confirm again[\s\S]*9 games per day/);
+    await quietSettings.evaluate(() => { window.heldSave = null; });
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietSettings.waitForFunction(() => window.heldSave !== null);
+    assert.equal(await reopenBeforeCloseEvent('heldSave'), true, 'a late save reply draws nothing in the new dialog');
+    await quietSettings.evaluate(() => window.closeFired);
+    assert.equal(await quietSettings.evaluate(() => [playLimits.games, playLimitPenaltyEdit !== null].join()), '9,true');
+    await quietSettings.keyboard.press('Escape');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

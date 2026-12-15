@@ -91,8 +91,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) refreshPlayLimits(() => {});
 });
-// A proposal waiting on its read applies only to the dialog it came from.
+// A reply waiting on storage applies only to the dialog it came from. The
+// close event comes after the dialog has closed, so a dialog opened again
+// in between shows a newer edit, which it leaves in place.
 playLimitDialog.addEventListener('close', () => {
+  if (playLimitDialog.open) return;
   playLimitEdit = null;
   playLimitPenaltyEdit = null;
 });
@@ -171,8 +174,11 @@ function renderPlayLimitTable() {
   playLimitChangeTimer = setTimeout(renderPlayLimitTable, nextPlayLimitChange(playLimits, now) - now);
 }
 
+// One edit at a time: opening either editor ends the other's edit, even
+// before the close event of the dialog that showed it.
 function openPlayLimitDialog(kind) {
   const current = playLimits[kind.id];
+  playLimitPenaltyEdit = null;
   playLimitEdit = { kind, step: 'edit', value: current, error: null };
   renderPlayLimitDialog();
   playLimitDialog.showModal();
@@ -432,6 +438,7 @@ function renderPlayLimitPenaltyLine(use, now) {
 }
 
 function openPlayLimitPenaltyDialog() {
+  playLimitEdit = null;
   playLimitPenaltyEdit = { step: 'edit', value: playLimitPenalty, error: null };
   renderPlayLimitPenaltyDialog();
   playLimitDialog.showModal();

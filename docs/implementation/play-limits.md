@@ -115,8 +115,9 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   `renderPlayLimitDialog` from `playLimitEdit` (`step` edit / confirm).
   `proposePlayLimit` validates, reads the store (`refreshPlayLimits`), and
   checks `playLimitChangeRefusal` against what it read (a reply for a
-  dialog since closed or reopened is dropped: closing clears
-  `playLimitEdit` and `playLimitPenaltyEdit`); `applyPlayLimit` checks it again
+  dialog since closed or reopened is dropped: opening either editor clears
+  the other's edit, and the close event clears both unless the dialog was
+  opened again before it fired); `applyPlayLimit` checks it again
   inside `updatePlayLimitKinds`, against the stored limits and the day's
   stored spans (a board another tab stored without this page hearing of it
   still counts), persists, and broadcasts. Its outcome goes to the dialog
