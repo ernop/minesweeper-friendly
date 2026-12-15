@@ -13,7 +13,7 @@
 
 let playLimits = null;          // userdata 'playLimits', filled by userdataReady
 let playLimitPenalty = null;    // userdata 'playLimitPenalty', a penalty id
-const playSpans = new Map();    // startedAt -> span: every saved span, kept current from every tab
+const playSpans = new Map();    // id -> span: every saved span, kept current from every tab
 let currentPlaySpan = null;     // this tab's board in play, or null
 let playSpanHeartbeat = null;
 let playLimitChangeTimer = null;
@@ -35,13 +35,13 @@ const playLimitClosedNotice = document.getElementById('play-limit-closed');
 function loadPlayLimits(stored, storedPenalty, spans) {
   playLimits = playLimitsFrom(stored);
   playLimitPenalty = playLimitPenaltyFrom(storedPenalty);
-  for (const span of spans) playSpans.set(span.startedAt, span);
+  for (const span of spans) playSpans.set(span.id, span);
   // Another tab announces a stored span with the span, and a stored limit
   // or penalty change with a notice that sends this page back to the store,
   // so a late message cannot undo a newer change.
   playLimitsChannel.addEventListener('message', ({ data }) => {
     if (data.span !== undefined) {
-      if (playSpanFurtherOn(playSpans.get(data.span.startedAt), data.span)) playSpans.set(data.span.startedAt, data.span);
+      if (playSpanFurtherOn(playSpans.get(data.span.id), data.span)) playSpans.set(data.span.id, data.span);
       renderPlayLimits();
     }
     if (data.limitsStored === true) refreshPlayLimits();
@@ -67,7 +67,7 @@ function refreshPlayLimits() {
     playLimitReadApplied = read;
     playLimits = playLimitsFrom(stored.playLimits);
     playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
-    for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.startedAt), span)) playSpans.set(span.startedAt, span);
+    for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
     renderPlayLimits();
   });
 }
@@ -99,7 +99,7 @@ function showFlagRefused() {
 
 // Other tabs hear of a span only once it is stored, as it was then.
 function savePlaySpan(span) {
-  playSpans.set(span.startedAt, span);
+  playSpans.set(span.id, span);
   const stored = { ...span };
   persistPlaySpan(stored, () => playLimitsChannel.postMessage({ span: stored }));
 }
@@ -116,7 +116,7 @@ function playSpanBegin() {
   boardFlagsBlocked = playDayStageNow() === 'no-flags';
   const now = Date.now();
   currentPlaySpan = {
-    startedAt: now, lastSeenAt: now, endedAt: null,
+    id: newPlaySpanId(), startedAt: now, lastSeenAt: now, endedAt: null,
     width: config.width, height: config.height, mines: config.mines, playMode: settings.playMode,
     ...(gameGenerator.id === BoardGenerators.DEFAULT_ID ? {}
       : { generator: { id: gameGenerator.id, params: { ...gameGenerator.params } } }),

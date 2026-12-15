@@ -43,8 +43,17 @@ const RECORD_STORE = 'records';
 const SELF_CHECK_STORE = 'selfChecks';
 // One entry per board put into play, finished or not (see play-limits.js).
 // Each tab writes only its own boards' entries, so two open game tabs add
-// up their play instead of overwriting each other's.
+// up their play instead of overwriting each other's. Keyed by a random id,
+// as two tabs can start boards in the same millisecond; the start time is
+// an index.
 const PLAY_SPAN_STORE = 'playSpans';
+const PLAY_SPAN_START_INDEX = 'startedAt';
+
+// A new play span's key. getRandomValues works on the LAN origin, which is
+// not a secure context (randomUUID needs one).
+function newPlaySpanId() {
+  return Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => n.toString(16).padStart(8, '0')).join('');
+}
 
 let db = null;
 
@@ -103,7 +112,7 @@ function renameRecordFields(record) {
   return changed;
 }
 
-const dbRequest = indexedDB.open(DB_NAME, 8);
+const dbRequest = indexedDB.open(DB_NAME, 9);
 dbRequest.onupgradeneeded = (event) => {
   const upgraded = event.target.result;
   if (event.oldVersion < 1) upgraded.createObjectStore(TRACE_STORE, { keyPath: 'endedAt' });
@@ -175,6 +184,19 @@ dbRequest.onupgradeneeded = (event) => {
       const session = trial.result;
       if (session === undefined) return;
       if (session.results.map(renameRecordFields).some(Boolean)) userdata.put(session, 'trial');
+    };
+  }
+  if (event.oldVersion < 9) {
+    // Spans were keyed by startedAt, so a second board started in the same
+    // millisecond (tabs dealing boards that reopened at the play day's start
+    // off one timer) replaced the first's span. The spans move to a store
+    // keyed by id inside this upgrade, so none is lost or seen twice.
+    const spans = event.target.transaction.objectStore(PLAY_SPAN_STORE).getAll();
+    spans.onsuccess = () => {
+      upgraded.deleteObjectStore(PLAY_SPAN_STORE);
+      const store = upgraded.createObjectStore(PLAY_SPAN_STORE, { keyPath: 'id' });
+      store.createIndex(PLAY_SPAN_START_INDEX, 'startedAt');
+      for (const span of spans.result) store.add({ id: newPlaySpanId(), ...span });
     };
   }
 };
@@ -387,7 +409,7 @@ function moveGameRecords(moves) {
 function readAllPlaySpans(onLoaded) {
   const tx = db.transaction(PLAY_SPAN_STORE);
   tx.onabort = () => storageFailure('play spans load failed: ' + tx.error);
-  const spans = tx.objectStore(PLAY_SPAN_STORE).getAll();
+  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll();
   tx.oncomplete = () => onLoaded(spans.result);
 }
 
@@ -410,7 +432,7 @@ function readPlayLimitState(spansFrom, onLoaded) {
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE]);
   tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error);
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => tx.objectStore(USERDATA_STORE).get(kind));
-  const spans = tx.objectStore(PLAY_SPAN_STORE).getAll(IDBKeyRange.lowerBound(spansFrom));
+  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(IDBKeyRange.lowerBound(spansFrom));
   tx.oncomplete = () => onLoaded(
     Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result])), spans.result);
 }
@@ -427,7 +449,7 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => store.get(kind));
-  const spans = tx.objectStore(PLAY_SPAN_STORE).getAll(IDBKeyRange.lowerBound(spansFrom));
+  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(IDBKeyRange.lowerBound(spansFrom));
   let stored;
   // Requests complete in order, so every read is done when the last one is.
   spans.onsuccess = () => {

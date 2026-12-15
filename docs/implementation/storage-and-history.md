@@ -3,7 +3,15 @@
 Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). Index: [AGENTS.md](../../AGENTS.md).
 
 - Storage ([Storage](../product/storage-and-history.md)): one IndexedDB database
-  (`minesweeper-friendly`, version 8), five stores. The version-8 upgrade
+  (`minesweeper-friendly`, version 9), five stores. The version-9 upgrade
+  moves the play spans, inside the upgrade transaction, to a `playSpans`
+  store recreated with keyPath `id` (`newPlaySpanId`: 128 random bits as
+  hex from `crypto.getRandomValues`, which the LAN origin has; it is not a
+  secure context, so `randomUUID` is unavailable) and the
+  `PLAY_SPAN_START_INDEX` index on `startedAt`, which every span read
+  goes through; the store keeps its name, so readers that take every value
+  of `playSpans` (`analysis/mentation_eval/extract_idb.py`, pinned copies
+  included) see the same spans with one more field. The version-8 upgrade
   renames record fields in place (`renameRecordFields` over the records
   store's cursor and the userdata `trial` session's attempts — both the
   2026-10-27 measurement renames and the 2026-11-23 Guardian Angel renames,
@@ -12,7 +20,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   [measurement catalog implementation](measurement-catalog.md),
   "Divergences resolved 2026-10-27", and
   [Guardian Angel implementation](guardian-angel.md)). The version-6 upgrade
-  creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt`; read with
+  creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt` until version
+  9; read with
   `readAllPlaySpans` on the game page and `readPlayLimitState` on both
   pages, written with `persistPlaySpan`;
   [play limits implementation](play-limits.md)). The version-5 upgrade

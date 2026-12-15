@@ -252,13 +252,6 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
-- **found** — **Boards started in the same millisecond share one play span
-  (Codex audit 507):** the span store's key is `startedAt` (`Date.now()`),
-  so a second tab's board started in that millisecond replaces the first's
-  span. Reachable when several tabs deal boards that were closed at 4:00 off
-  the same timer, in modes that start their own board. A fix that keeps
-  start times exact needs a unique per-span key, which means a schema
-  upgrade that moves the stored spans.
 - **found (awaiting decision)** — **The after-win freeze budget sits inside
   its own noise:** `afterWinFreezeMs` (Firefox, budget 57) is the longest
   gap between runs of a 10 ms timer in the 2 s after the winning click, from
@@ -417,6 +410,12 @@ discovered bug or gap awaiting action.
   `justiceSaves` stay accepted unless rewritten in a one-time upgrade).
 - **Legacy panels strip:** delete retired `panels.gameDetails`, `replay`, and
   `reviewOptions` strips in `panelsFromStored` (`settings-core.js`).
+- **Play span key (DB v9, 2026-12-15):** once no active browser's
+  database is below version 9, create `playSpans` keyed by `id` with its
+  `startedAt` index in the version-6 step and delete the version-9 move
+  (until then a database at version 6 to 8 needs the move), and drop the
+  `version-6` to `version-8` span cases in
+  `tests/self-check-browser-check.js` that only the move needs.
 - **Board strings (array -> string evaluations):** delete
   `stringFormatEvaluation` and array branches once active browsers load Step 1
   (decide whether `stringFormatTraceEvents` stays for pre-v2 traces or traces

@@ -24,8 +24,10 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   'no-flags', 'closed'), `playDayStage` (the strictest set limit),
   `playLimitPenaltyLoosens`, and `playLimitPenaltyLoosenLock` (any reached
   limit counts as 'reached').
-- Storage: database version 6 adds the `playSpans` store (`PLAY_SPAN_STORE`,
-  keyPath `startedAt`); userdata gains the `playLimits` kind, and on
+- Storage: database version 6 adds the `playSpans` store (`PLAY_SPAN_STORE`),
+  keyed by `id` since version 9 with an index on `startedAt` (before, keyed
+  by `startedAt`, two boards started in one millisecond kept one span);
+  both pages hold spans in a `Map` by `id`; userdata gains the `playLimits` kind, and on
   2026-10-14 `playLimitPenalty` (no database version change: userdata kinds
   are keys in one store).
   `readAllPlaySpans` reads them all (the game page since 2026-10-20, for
@@ -35,8 +37,9 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   one transaction; `updatePlayLimitKinds` applies a change to the limits or
   penalty in one readwrite transaction over userdata and the spans, given
   the spans stored since a time. A span is
-  `{ startedAt, lastSeenAt, endedAt | null, width, height, mines, playMode,
-  generator?, ending, safeRevealed? }` (`generator` and `ending` since
+  `{ id, startedAt, lastSeenAt, endedAt | null, width, height, mines,
+  playMode, generator?, ending, safeRevealed? }` (`id` since version 9,
+  from `newPlaySpanId` in `playSpanBegin`; `generator` and `ending` since
   2026-10-20; `safeRevealed` since 2026-11-25, updated on begin, heartbeat,
   pagehide, and end — never on gameplay clicks; `generator` only when not the
   default, as on a record; `ending` null in play, else one of

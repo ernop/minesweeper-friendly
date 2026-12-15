@@ -35,7 +35,7 @@ function userdataReady() {
 // moment it applies.
 let playLimits = null;
 let playLimitPenalty = null;
-const playSpans = new Map();
+const playSpans = new Map();  // id -> span
 const playLimitsChannel = new BroadcastChannel(PLAY_LIMITS_CHANNEL);
 const playLimitTable = document.getElementById('play-limit-table');
 const playLimitPenaltyLine = document.getElementById('play-limit-penalty');
@@ -55,7 +55,7 @@ let playLimitReadApplied = 0;
 function startPlayLimits() {
   playLimitsChannel.addEventListener('message', ({ data }) => {
     if (data.span !== undefined) {
-      if (playSpanFurtherOn(playSpans.get(data.span.startedAt), data.span)) playSpans.set(data.span.startedAt, data.span);
+      if (playSpanFurtherOn(playSpans.get(data.span.id), data.span)) playSpans.set(data.span.id, data.span);
       // Spans heard before the first read completes wait for it to draw.
       if (playLimits !== null) renderPlayLimitTable();
     }
@@ -76,7 +76,7 @@ function refreshPlayLimits(then) {
       playLimitReadApplied = read;
       playLimits = playLimitsFrom(stored.playLimits);
       playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
-      for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.startedAt), span)) playSpans.set(span.startedAt, span);
+      for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
       renderPlayLimitTable();
     }
     then();

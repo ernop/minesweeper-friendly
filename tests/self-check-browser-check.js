@@ -1,7 +1,9 @@
 'use strict';
 // Self-check page in a real browser: the version-5 upgrade from version 3 and
 // from both version-4 builds keeps history and self-checks, the version-8
-// upgrade renames saved record fields from each and from versions 6 and 7, check-in answers,
+// upgrade renames saved record fields from each and from versions 6 and 7,
+// the version-9 upgrade moves play spans to a store keyed by id (two boards
+// started in one millisecond included) from versions 6, 7, and 8, check-in answers,
 // frame-timed stimuli with event-timed responses, early presses, a stop, one
 // complete 10-counter test, storage, history, and backup round trip.
 //
@@ -54,6 +56,14 @@ const SEEDED_TRIAL = { playMode: 'trial', endedHow: 'done',
 const RENAMED_TRIAL = { playMode: 'trial', endedHow: 'done',
   results: [{ identityIndex: 0, endedAt: 2, outcome: 'loss', boardChangingClicks: 4, noOpClicks: 0,
     guardianAngel: 0, guardianAngelEnabled: false }] };
+// Two boards started in the same millisecond can only be stored as one
+// span before version 9, so the seeded spans differ in start time.
+const SEEDED_SPANS = [
+  { startedAt: 1000, lastSeenAt: 61000, endedAt: 61000, width: 9, height: 9, mines: 10, playMode: 'standard',
+    ending: 'finished', safeRevealed: 71 },
+  { startedAt: 2000, lastSeenAt: 7000, endedAt: null, width: 30, height: 16, mines: 99, playMode: 'standard',
+    generator: { id: 'no-guess', params: {} }, ending: null, safeRevealed: 12 },
+];
 const SEEDED_CHECK = {
   startedAt: 5, endedAt: 6, timeZone: 'UTC', utcOffsetMin: 0, occasion: 'routine',
   sleepiness: { scale: 'kss-9-v1', rating: 3 },
@@ -65,33 +75,41 @@ const SEEDED_CHECK = {
 
 async function seedDatabase(page, layout) {
   await page.goto(ORIGIN + '/__seed.html');
-  await page.evaluate(({ layout, record, check, trial }) => new Promise((resolve, reject) => {
-    const version = { 'version-3': 3, 'local-version-4': 4, 'public-version-4': 4, 'version-6': 6, 'version-7': 7 }[layout];
+  await page.evaluate(({ layout, record, check, trial, spans, renamedRecord, renamedTrial }) => new Promise((resolve, reject) => {
+    const version = { 'version-3': 3, 'local-version-4': 4, 'public-version-4': 4, 'version-6': 6, 'version-7': 7,
+      'version-8': 8 }[layout];
+    const since6 = ['version-6', 'version-7', 'version-8'].includes(layout);
     const request = indexedDB.open('minesweeper-friendly', version);
     request.onupgradeneeded = () => {
       const db = request.result;
       const traces = db.createObjectStore('traces', { keyPath: 'endedAt' });
       traces.createIndex('boardsByModeAndSize', ['mode', 'finalBoard.cells.length']);
       const userdata = db.createObjectStore('userdata');
-      userdata.put(trial, 'trial');
-      if (layout === 'public-version-4' || layout === 'version-6' || layout === 'version-7') {
-        db.createObjectStore('records').put(record, ['9x9/10@standard', record.endedAt]);
+      userdata.put(layout === 'version-8' ? renamedTrial : trial, 'trial');
+      if (layout === 'public-version-4' || since6) {
+        db.createObjectStore('records').put(layout === 'version-8' ? renamedRecord : record, ['9x9/10@standard', record.endedAt]);
       } else {
         userdata.put({ '9x9/10@standard': [record] }, 'history');
       }
-      if (layout === 'local-version-4' || layout === 'version-6' || layout === 'version-7') {
+      if (layout === 'local-version-4' || since6) {
         db.createObjectStore('selfChecks', { keyPath: 'startedAt' }).put(check);
       }
-      if (layout === 'version-6' || layout === 'version-7') db.createObjectStore('playSpans', { keyPath: 'startedAt' });
+      if (since6) {
+        const playSpans = db.createObjectStore('playSpans', { keyPath: 'startedAt' });
+        for (const span of spans) playSpans.put(span);
+      }
     };
     request.onsuccess = () => { request.result.close(); resolve(); };
     request.onerror = () => reject(request.error);
-  }), { layout, record: SEEDED_RECORD, check: SEEDED_CHECK, trial: SEEDED_TRIAL });
+  }), { layout, record: SEEDED_RECORD, check: SEEDED_CHECK, trial: SEEDED_TRIAL, spans: SEEDED_SPANS,
+    renamedRecord: RENAMED_RECORD, renamedTrial: RENAMED_TRIAL });
 }
 
 function databaseState(page) {
   return page.evaluate(() => new Promise((resolve, reject) => {
-    const tx = db.transaction(['userdata', 'records', 'selfChecks']);
+    const tx = db.transaction(['userdata', 'records', 'selfChecks', 'playSpans']);
+    const spanStore = tx.objectStore('playSpans');
+    const spans = spanStore.index('startedAt').getAll();
     const history = tx.objectStore('userdata').get('history');
     const trial = tx.objectStore('userdata').get('trial');
     const recordKeys = tx.objectStore('records').getAllKeys();
@@ -99,7 +117,8 @@ function databaseState(page) {
     const checks = tx.objectStore('selfChecks').getAll();
     tx.oncomplete = () => resolve({ version: db.version, stores: [...db.objectStoreNames].sort(),
       userdataHistory: history.result, trial: trial.result, recordKeys: recordKeys.result,
-      records: records.result, checks: checks.result });
+      records: records.result, checks: checks.result, spans: spans.result,
+      spanStore: { keyPath: spanStore.keyPath, indexes: [...spanStore.indexNames] } });
     tx.onerror = () => reject(tx.error);
   }));
 }
@@ -159,16 +178,22 @@ async function answerStimulus(page, at) {
 
     // Every earlier database ends with the same five stores: history in
     // records under the current field names, the trial session's attempts
-    // renamed too, self-checks kept, nothing lost or duplicated.
-    for (const layout of ['version-3', 'local-version-4', 'public-version-4', 'version-6', 'version-7']) {
+    // renamed too, self-checks kept, play spans keyed by id with each one's
+    // fields as they were, nothing lost or duplicated.
+    for (const layout of ['version-3', 'local-version-4', 'public-version-4', 'version-6', 'version-7', 'version-8']) {
       const state = await upgradedFrom(browser, layout);
-      assert.equal(state.version, 8, layout);
+      assert.equal(state.version, 9, layout);
+      assert.deepEqual(state.spanStore, { keyPath: 'id', indexes: ['startedAt'] }, layout);
+      const since6 = ['version-6', 'version-7', 'version-8'].includes(layout);
+      assert.deepEqual(state.spans.map(({ id, ...span }) => span), since6 ? SEEDED_SPANS : [], layout);
+      assert.equal(state.spans.every(({ id }) => /^[0-9a-f]{32}$/.test(id)), true, layout);
+      assert.equal(new Set(state.spans.map(({ id }) => id)).size, state.spans.length, layout);
       assert.deepEqual(state.stores, ['playSpans', 'records', 'selfChecks', 'traces', 'userdata'], layout);
       assert.equal(state.userdataHistory, undefined, layout + ': history left userdata');
       assert.deepEqual(state.recordKeys, [['9x9/10@standard', 1]], layout);
       assert.deepEqual(state.records, [RENAMED_RECORD], layout);
       assert.deepEqual(state.trial, RENAMED_TRIAL, layout);
-      assert.deepEqual(state.checks, ['local-version-4', 'version-6', 'version-7'].includes(layout) ? [SEEDED_CHECK] : [], layout);
+      assert.deepEqual(state.checks, layout === 'local-version-4' || since6 ? [SEEDED_CHECK] : [], layout);
     }
 
     await page.goto(ORIGIN + '/self-check.html');

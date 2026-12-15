@@ -400,12 +400,12 @@ const { chromium } = require(process.argv[2]);
       history = savedHistory;
       // Abandoned boards: a Beginner opening restart in the hour, a Beginner
       // board whose page closed in play 3 hours ago, and an Expert restart.
-      const spanOf = (minutesAgo, board, ending, safeRevealed) => ({ startedAt: now - minutesAgo * 60000,
+      const spanOf = (minutesAgo, board, ending, safeRevealed) => ({ id: newPlaySpanId(), startedAt: now - minutesAgo * 60000,
         lastSeenAt: now - minutesAgo * 60000 + 5000, endedAt: ending === null ? null : now - minutesAgo * 60000 + 5000,
         width: board[0], height: board[1], mines: board[2], playMode: 'standard', ending,
         ...(safeRevealed === undefined ? {} : { safeRevealed }) });
       for (const span of [spanOf(180, [9, 9, 10], null), spanOf(29, [9, 9, 10], 'restarted', 3),
-        spanOf(25, [30, 16, 99], 'restarted')]) playSpans.set(span.startedAt, span);
+        spanOf(25, [30, 16, 99], 'restarted')]) playSpans.set(span.id, span);
       resultRanks.replaceChildren(buildSessionSummary(current, now));
       const abandoned = read();
       playSpans.clear();

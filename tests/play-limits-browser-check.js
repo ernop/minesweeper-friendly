@@ -6,8 +6,8 @@
 // two-minute locks, persistence across a reload, and missed and late
 // messages: a lock found from stored spans no message announced, a
 // proposal reading limits this page missed, a late copy of an ended board,
-// a game tab reading limits when shown again, restored, or told, and two
-// reads answered out of order.
+// a game tab reading limits when shown again, restored, or told, two
+// reads answered out of order, and two boards started in one millisecond.
 //
 // Usage: node tests/play-limits-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
@@ -164,7 +164,7 @@ const shots = process.argv[4];
     // More than two minutes of play locks raising any limit, reached or not.
     await gamePage.evaluate(() => {
       const now = Date.now();
-      savePlaySpan({ startedAt: now - 200000, lastSeenAt: now - 50000, endedAt: now - 50000,
+      savePlaySpan({ id: newPlaySpanId(), startedAt: now - 200000, lastSeenAt: now - 50000, endedAt: now - 50000,
         width: 30, height: 16, mines: 99, playMode: 'standard' });
     });
     await settingsPage.waitForFunction(() => document.querySelector(
@@ -262,13 +262,16 @@ const shots = process.argv[4];
     await quietGame.goto('http://127.0.0.1:8099/');
     await quietGame.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 0 of 50 games');
-    // A finished board of 150 s, or stored limits and penalty; a span can be
-    // announced as a game tab announces it. Resolves with the span.
+    // A finished board of 150 s, a second board started in the same
+    // millisecond as another (its twin), or stored limits and penalty; a
+    // span can be announced as a game tab announces it. Resolves with the
+    // span.
     const storeQuietly = (page, writes) => page.evaluate((writes) => new Promise((resolve, reject) => {
       const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
       const now = Date.now();
-      const span = writes.span ? { startedAt: now - 200000, lastSeenAt: now - 50000, endedAt: now - 50000,
-        width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 5 } : null;
+      const span = writes.span ? { id: newPlaySpanId(), startedAt: now - 200000, lastSeenAt: now - 50000,
+        endedAt: now - 50000, width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 5 }
+        : writes.twinOf !== undefined ? { ...writes.twinOf, id: newPlaySpanId() } : null;
       if (span !== null) tx.objectStore(PLAY_SPAN_STORE).put(span);
       for (const [kind, value] of Object.entries(writes.userdata ?? {})) tx.objectStore(USERDATA_STORE).put(value, kind);
       tx.oncomplete = () => {
@@ -308,16 +311,20 @@ const shots = process.argv[4];
     // A late copy of the board from before it ended never undoes the end,
     // on either page.
     await quietGame.bringToFront();
-    await quietGame.waitForFunction((startedAt) => playSpans.get(startedAt)?.endedAt !== null
-      && document.getElementById('play-limits-use').textContent === 'today: 1 of 60 games', quietSpan.startedAt);
-    // A second board's span, sent after the late copy and so heard after
-    // it, shows when the late copy has been heard; it counts as a game
-    // from then on.
+    await quietGame.waitForFunction((id) => playSpans.get(id)?.endedAt !== null
+      && document.getElementById('play-limits-use').textContent === 'today: 1 of 60 games', quietSpan.id);
+    // A board another tab started in the same millisecond is a second span,
+    // not a replacement. Announced after the late copy, it shows when the
+    // late copy has been heard.
+    const twin = await storeQuietly(quietGame, { twinOf: quietSpan });
+    assert.equal(await quietGame.evaluate((startedAt) => new Promise((resolve) => readAllPlaySpans((spans) =>
+      resolve(spans.filter((span) => span.startedAt === startedAt).length))), quietSpan.startedAt), 2,
+    'both boards started in one millisecond are stored');
     await post(quietSettings, { span: { ...quietSpan, lastSeenAt: quietSpan.startedAt + 1000, endedAt: null, ending: null } });
-    await post(quietSettings, { span: { ...quietSpan, startedAt: quietSpan.startedAt + 1 } });
+    await post(quietSettings, { span: twin });
     for (const page of [quietGame, quietSettings]) {
-      await page.waitForFunction((startedAt) => playSpans.has(startedAt + 1), quietSpan.startedAt);
-      assert.equal(await page.evaluate((startedAt) => playSpans.get(startedAt).endedAt !== null, quietSpan.startedAt), true,
+      await page.waitForFunction((id) => playSpans.has(id), twin.id);
+      assert.equal(await page.evaluate((id) => playSpans.get(id).endedAt !== null, quietSpan.id), true,
         'a late unfinished copy leaves the board ended');
     }
 

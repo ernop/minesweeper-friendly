@@ -33,6 +33,7 @@ All persistent game-page data lives in one IndexedDB database (`minesweeper-frie
 | `2026-10-27` | DB v7, Capture v3, Archive v2 | Renamed `clicks` → `boardChangingClicks`, `wastedClicks` → `noOpClicks`, `movesRanOut` → `movesMovedOn`; traces store merged co-timestamped cursor observations (`mergedSample/X/Y/SourceT/Trusted`) and float32 cursor coords. |
 | `2026-11-03` | Pending save | Finished record + trace save atomically marked `evaluationPending`, then re-save complete after worker judgment; pending games stay excluded from UI, archive, training, and exports until complete. |
 | `2026-11-23` | DB v8, Archive v3 | Renamed `justice*` → `guardianAngel*` (`justice`, `justiceEnabled`, `justiceVersion`, `justiceProtected`). |
+| `2026-12-15` | DB v9 | Play spans carry their own random `id` as key. Before it, a span was keyed by its start time, so of two boards started in the same millisecond (in two tabs) only one was kept. |
 
 ## Raw input traces
 
