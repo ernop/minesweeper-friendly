@@ -501,7 +501,9 @@ is computed over fewer than 10 held-out play days.
 from `build-stalls.js`'s rows (the same `NextMove.gameRows` rows and
 candidate order as `steps.jsonl.gz`, checked game by game on load). It
 follows [reference/stall-motion-2026-12-15.md](../../reference/stall-motion-2026-12-15.md)
-and is exploratory: its held-out games are `evaluate.py`'s.
+and is exploratory: its held-out games are `evaluate.py`'s. Results:
+[reference/stall-next-move-2026-12-15.md](../../reference/stall-next-move-2026-12-15.md);
+snapshot `stall-next-move-2026-12-15.json` (aggregates and weights).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

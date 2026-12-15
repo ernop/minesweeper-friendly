@@ -184,11 +184,16 @@ discovered bug or gap awaiting action.
   785); candidate age adds a small held-out gain in predicting which moves
   stall, and a counting move after a stall goes to left-behind work far
   more often (81.1% vs 34.3%), exploratory associations
-  (`reference/stall-motion-2026-12-15.md`). Open: a live next-move
-  prediction 3 s into an interval with no press yet, using the stall
-  itself and the cursor's dwell inside the interval (the model's dwell
-  features stop at the previous move), against the next-move model as of
-  the previous move, with the design fixed first.
+  (`reference/stall-motion-2026-12-15.md`). On moves with no press for
+  2 s, the next-move model as of the previous move predicts worse than a
+  uniform guess; a model refit on stalled moves raises held-out top-1
+  from 14.7% to 31.7% (not established on 13 held-out play days, but
+  particular to stalls), and the cursor during the stall raises it to
+  48.3% (established), all within 1.5 s of the press
+  (`reference/stall-next-move-2026-12-15.md`, exploratory). Open: a
+  confirming test of switching to a stall-fit model after 2 s without a
+  press, on games played after its freeze, with enough held-out play
+  days for an interval.
 - **mapped** — **Hand slips in the replay's mentation panel**
   (`reference/hand-slips-2026-12-14.md`):
   - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975

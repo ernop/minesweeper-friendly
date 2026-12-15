@@ -1,0 +1,630 @@
+{
+ "definitions": {
+  "predictMs": [
+   2000,
+   3000
+  ],
+  "primaryMs": 2000,
+  "awayMs": 1000,
+  "stallFeatures": [
+   "deducible for 1-1 moves",
+   "deducible for 2-3 moves",
+   "deducible for 4-9 moves",
+   "deducible for 10-10000 moves",
+   "1-1 cells from the previous move",
+   "2-2 cells from the previous move",
+   "3-4 cells from the previous move",
+   "5-7 cells from the previous move",
+   "8-10000 cells from the previous move",
+   "counting move",
+   "flag",
+   "chord"
+  ],
+  "cursorFeatures": [
+   "log(1+cursor seconds around it before the last second)",
+   "log(1+cursor seconds around it in the last second)",
+   "cursor 1-1 cells from it now",
+   "cursor 2-2 cells from it now",
+   "cursor 3-4 cells from it now",
+   "cursor 5-7 cells from it now",
+   "cursor 8-10000 cells from it now"
+  ],
+  "bootstrap": 2000,
+  "seed": 20261218,
+  "controlSeed": 20261219,
+  "primaryLevel": 0.975,
+  "minDays": 10
+ },
+ "leftOut": {
+  "16x16/40@standard": {
+   "no page state": {
+    "games": 2,
+    "moves": 141,
+    "heldOutGames": 0
+   },
+   "2000": {
+    "not scorable": 87,
+    "unfocused 1 s or more": 2,
+    "off board 1 s or more": 0
+   },
+   "3000": {
+    "not scorable": 51,
+    "unfocused 1 s or more": 2,
+    "off board 1 s or more": 1
+   }
+  },
+  "30x16/99@standard": {
+   "no page state": {
+    "games": 9,
+    "moves": 470,
+    "heldOutGames": 0
+   },
+   "2000": {
+    "not scorable": 493,
+    "unfocused 1 s or more": 4,
+    "off board 1 s or more": 7
+   },
+   "3000": {
+    "not scorable": 248,
+    "unfocused 1 s or more": 8,
+    "off board 1 s or more": 2
+   }
+  }
+ },
+ "byCut": {
+  "2000": {
+   "weights": {
+    "16x16/40@standard": {
+     "M2": {
+      "next-move score": 0.7606239381997135,
+      "deducible for 1-1 moves": -1.3508009586237375,
+      "deducible for 2-3 moves": -1.3136806268326096,
+      "deducible for 4-9 moves": -1.0238396061777686,
+      "deducible for 10-10000 moves": -0.7423089213754434,
+      "1-1 cells from the previous move": -1.4314801990054145,
+      "2-2 cells from the previous move": -1.0622978750089118,
+      "3-4 cells from the previous move": 0.08907162107305434,
+      "5-7 cells from the previous move": 1.0036379826743917,
+      "8-10000 cells from the previous move": 1.401068470266859,
+      "counting move": 0.011657566784942229,
+      "flag": -3.467139322784122,
+      "chord": -1.3469352179780871,
+      "log(1+cursor seconds around it before the last second)": -0.23781814758149825,
+      "log(1+cursor seconds around it in the last second)": 1.1197177747093165,
+      "cursor 1-1 cells from it now": -0.9648183396094516,
+      "cursor 2-2 cells from it now": -1.415867498753029,
+      "cursor 3-4 cells from it now": -2.1757530884581615,
+      "cursor 5-7 cells from it now": -3.5281766436404296,
+      "cursor 8-10000 cells from it now": -3.520923666881346
+     }
+    },
+    "30x16/99@standard": {
+     "M2": {
+      "next-move score": 0.5820786554078171,
+      "deducible for 1-1 moves": -0.6750639072040394,
+      "deducible for 2-3 moves": -0.5262089442316956,
+      "deducible for 4-9 moves": -0.891188295930964,
+      "deducible for 10-10000 moves": -1.0700959671568022,
+      "1-1 cells from the previous move": -1.1191875207625592,
+      "2-2 cells from the previous move": -0.8497274787889899,
+      "3-4 cells from the previous move": -0.2909706233871067,
+      "5-7 cells from the previous move": 1.12912305610016,
+      "8-10000 cells from the previous move": 1.5561427486209576,
+      "counting move": -0.2657090848113279,
+      "flag": -1.4826249321492964,
+      "chord": 0.5531035548006172,
+      "log(1+cursor seconds around it before the last second)": -0.965093694103114,
+      "log(1+cursor seconds around it in the last second)": 0.6606224564277093,
+      "cursor 1-1 cells from it now": -0.3986873839891064,
+      "cursor 2-2 cells from it now": -1.094523970494804,
+      "cursor 3-4 cells from it now": -1.6056755928668964,
+      "cursor 5-7 cells from it now": -2.8814300153670334,
+      "cursor 8-10000 cells from it now": -3.3752905240847713
+     }
+    }
+   },
+   "byKey": {
+    "16x16/40@standard": {
+     "moves": 30,
+     "trainMoves": 359,
+     "logLoss": {
+      "M0": 2.6294348592388337,
+      "M1": 1.7053847852650523,
+      "M2": 1.302721362966703,
+      "M0 before refit": 3.0684794709338337,
+      "uniform": 3.2527350893754345
+     },
+     "top1": {
+      "M0": 23.333333333333332,
+      "M1": 40.0,
+      "M2": 46.666666666666664
+     },
+     "Q1": {
+      "value": -0.9240500739737815,
+      "moves": 30,
+      "days": 6
+     },
+     "Q2": {
+      "value": -0.40266342229834945,
+      "moves": 30,
+      "days": 6
+     },
+     "Q1 control": {
+      "M1 refit on moves without a stall - M0": {
+       "value": 0.3551096676185568,
+       "moves": 30,
+       "days": 6
+      },
+      "M1 - M1 refit on moves without a stall": {
+       "value": -1.2791597415923381,
+       "moves": 30,
+       "days": 6
+      }
+     }
+    },
+    "30x16/99@standard": {
+     "moves": 229,
+     "trainMoves": 714,
+     "logLoss": {
+      "M0": 2.9753481491644007,
+      "M1": 2.308758809910324,
+      "M2": 1.8830416141218353,
+      "M0 before refit": 3.651194931197323,
+      "uniform": 3.5135000673891508
+     },
+     "top1": {
+      "M0": 13.537117903930133,
+      "M1": 30.567685589519648,
+      "M2": 48.47161572052402
+     },
+     "Q1": {
+      "value": -0.666589339254077,
+      "ci": [
+       -0.9534477485036038,
+       0.26559487162946455
+      ],
+      "level": 0.95,
+      "moves": 229,
+      "days": 11
+     },
+     "Q2": {
+      "value": -0.4257171957884885,
+      "ci": [
+       -0.683413692836343,
+       -0.31905895952985147
+      ],
+      "level": 0.95,
+      "moves": 229,
+      "days": 11
+     },
+     "Q1 control": {
+      "M1 refit on moves without a stall - M0": {
+       "value": 1.1079193176925493,
+       "ci": [
+        0.8416505545528493,
+        1.222947721986226
+       ],
+       "level": 0.95,
+       "moves": 229,
+       "days": 11
+      },
+      "M1 - M1 refit on moves without a stall": {
+       "value": -1.7745086569466262,
+       "ci": [
+        -2.1437394665264575,
+        -0.7682195198631028
+       ],
+       "level": 0.95,
+       "moves": 229,
+       "days": 11
+      }
+     }
+    }
+   },
+   "pooled": {
+    "moves": 259,
+    "logLoss": {
+     "M0": 2.935280972725146,
+     "M1": 2.238869926746779,
+     "M2": 1.8158230522119745,
+     "M0 before refit": 3.583698931939004,
+     "uniform": 3.483295629781385
+    },
+    "top1": {
+     "M0": 14.671814671814673,
+     "M1": 31.66023166023166,
+     "M2": 48.26254826254826
+    },
+    "Q1": {
+     "value": -0.6964110459783671,
+     "ci": [
+      -0.9712463960018803,
+      0.12403231272643374
+     ],
+     "level": 0.975,
+     "moves": 259,
+     "days": 13
+    },
+    "Q2": {
+     "value": -0.4230468745348045,
+     "ci": [
+      -0.6933469927104081,
+      -0.3281757532310874
+     ],
+     "level": 0.975,
+     "moves": 259,
+     "days": 13
+    },
+    "top1Change": {
+     "M1 - M0": {
+      "value": 16.98841698841699,
+      "ci": [
+       -3.2976190476190457,
+       25.075119684595887
+      ],
+      "level": 0.95,
+      "moves": 259,
+      "days": 13
+     },
+     "M2 - M1": {
+      "value": 16.602316602316602,
+      "ci": [
+       7.646560319042873,
+       22.16638029782359
+      ],
+      "level": 0.95,
+      "moves": 259,
+      "days": 13
+     }
+    },
+    "Q1 control": {
+     "M1 refit on moves without a stall - M0": {
+      "value": 1.0207212887264496,
+      "ci": [
+       0.6764000984395331,
+       1.153713503502629
+      ],
+      "level": 0.95,
+      "moves": 259,
+      "days": 13
+     },
+     "M1 - M1 refit on moves without a stall": {
+      "value": -1.7171323347048164,
+      "ci": [
+       -2.0878875028469124,
+       -0.7940868839847269
+      ],
+      "level": 0.95,
+      "moves": 259,
+      "days": 13
+     }
+    }
+   },
+   "byHorizon": [
+    {
+     "horizonMs": [
+      0.0,
+      500.0
+     ],
+     "moves": 104,
+     "top1": {
+      "M0": 20.192307692307693,
+      "M1": 35.57692307692308,
+      "M2": 62.5
+     },
+     "logLoss": {
+      "M0": 2.611377822471958,
+      "M1": 2.0637342927042934,
+      "M2": 1.4034545701084216
+     },
+     "Q2": {
+      "value": -0.6602797225958716,
+      "ci": [
+       -0.8170052992558947,
+       -0.5486129854406605
+      ],
+      "level": 0.95,
+      "moves": 104,
+      "days": 11
+     }
+    },
+    {
+     "horizonMs": [
+      500.0,
+      1500.0
+     ],
+     "moves": 85,
+     "top1": {
+      "M0": 12.941176470588237,
+      "M1": 30.58823529411765,
+      "M2": 49.411764705882355
+     },
+     "logLoss": {
+      "M0": 3.037914203923117,
+      "M1": 2.327778570237952,
+      "M2": 1.8278193308328536
+     },
+     "Q2": {
+      "value": -0.49995923940509823,
+      "ci": [
+       -0.7697625320218657,
+       -0.359171277194057
+      ],
+      "level": 0.95,
+      "moves": 85,
+      "days": 11
+     }
+    },
+    {
+     "horizonMs": [
+      1500.0,
+      null
+     ],
+     "moves": 70,
+     "top1": {
+      "M0": 8.571428571428571,
+      "M1": 27.142857142857142,
+      "M2": 25.71428571428571
+     },
+     "logLoss": {
+      "M0": 3.2918824437894894,
+      "M1": 2.3911109445134753,
+      "M2": 2.4139178872976137
+     },
+     "Q2": {
+      "value": 0.022806942784137956,
+      "moves": 70,
+      "days": 5
+     }
+    }
+   ]
+  },
+  "3000": {
+   "weights": {
+    "16x16/40@standard": {
+     "M2": {
+      "next-move score": 0.44949583645949465,
+      "deducible for 1-1 moves": -0.9287226420397784,
+      "deducible for 2-3 moves": -0.7506025972529762,
+      "deducible for 4-9 moves": -0.7047572787938083,
+      "deducible for 10-10000 moves": -0.862629110026001,
+      "1-1 cells from the previous move": -0.6009361268277885,
+      "2-2 cells from the previous move": -0.30468875929944733,
+      "3-4 cells from the previous move": 0.010393847633207798,
+      "5-7 cells from the previous move": 0.1691800034734135,
+      "8-10000 cells from the previous move": 0.7260510350206105,
+      "counting move": -0.027202946896423125,
+      "flag": -5.351164401448809,
+      "chord": -0.8026779400941221,
+      "log(1+cursor seconds around it before the last second)": -0.1937057032930378,
+      "log(1+cursor seconds around it in the last second)": 1.7082417571704964,
+      "cursor 1-1 cells from it now": -1.1380061949127216,
+      "cursor 2-2 cells from it now": -1.6969293827692753,
+      "cursor 3-4 cells from it now": -2.193770725052127,
+      "cursor 5-7 cells from it now": -3.024681971317983,
+      "cursor 8-10000 cells from it now": -3.61665407204405
+     }
+    },
+    "30x16/99@standard": {
+     "M2": {
+      "next-move score": 0.5357178265397412,
+      "deducible for 1-1 moves": -0.6811855376840468,
+      "deducible for 2-3 moves": -0.5006273564040625,
+      "deducible for 4-9 moves": -0.8161492963519368,
+      "deducible for 10-10000 moves": -1.2272614435313292,
+      "1-1 cells from the previous move": -1.2292122766523692,
+      "2-2 cells from the previous move": -0.9525137653502761,
+      "3-4 cells from the previous move": -0.5503495026928308,
+      "5-7 cells from the previous move": 0.8231270659705991,
+      "8-10000 cells from the previous move": 1.1204106419867659,
+      "counting move": -0.4007728477023173,
+      "flag": -2.1173207327534436,
+      "chord": 0.14260722540874982,
+      "log(1+cursor seconds around it before the last second)": -0.9056089813507332,
+      "log(1+cursor seconds around it in the last second)": 1.0690282419251362,
+      "cursor 1-1 cells from it now": -0.3230857596332757,
+      "cursor 2-2 cells from it now": -0.7637288723191663,
+      "cursor 3-4 cells from it now": -1.0576270988938439,
+      "cursor 5-7 cells from it now": -2.238208559564418,
+      "cursor 8-10000 cells from it now": -2.6199164036966534
+     }
+    }
+   },
+   "byKey": {
+    "16x16/40@standard": {
+     "moves": 9,
+     "trainMoves": 134,
+     "logLoss": {
+      "M0": 2.5958423728142073,
+      "M1": 1.8611263908810958,
+      "M2": 1.888525634198619,
+      "M0 before refit": 2.8597662445833603,
+      "uniform": 3.5910703786121037
+     },
+     "top1": {
+      "M0": 22.22222222222222,
+      "M1": 44.44444444444444,
+      "M2": 44.44444444444444
+     },
+     "Q1": {
+      "value": -0.7347159819331116,
+      "moves": 9,
+      "days": 3
+     },
+     "Q2": {
+      "value": 0.027399243317523365,
+      "moves": 9,
+      "days": 3
+     },
+     "Q1 control": {
+      "M1 refit on moves without a stall - M0": {
+       "value": 0.5366092965203153,
+       "moves": 9,
+       "days": 3
+      },
+      "M1 - M1 refit on moves without a stall": {
+       "value": -1.2713252784534268,
+       "moves": 9,
+       "days": 3
+      }
+     }
+    },
+    "30x16/99@standard": {
+     "moves": 91,
+     "trainMoves": 300,
+     "logLoss": {
+      "M0": 3.370763345206463,
+      "M1": 2.3377903288186426,
+      "M2": 1.8573874150413094,
+      "M0 before refit": 4.4206949196070005,
+      "uniform": 3.74671113579947
+     },
+     "top1": {
+      "M0": 5.4945054945054945,
+      "M1": 28.57142857142857,
+      "M2": 43.956043956043956
+     },
+     "Q1": {
+      "value": -1.03297301638782,
+      "moves": 91,
+      "days": 7
+     },
+     "Q2": {
+      "value": -0.4804029137773334,
+      "moves": 91,
+      "days": 7
+     },
+     "Q1 control": {
+      "M1 refit on moves without a stall - M0": {
+       "value": 1.21751970704872,
+       "moves": 91,
+       "days": 7
+      },
+      "M1 - M1 refit on moves without a stall": {
+       "value": -2.25049272343654,
+       "moves": 91,
+       "days": 7
+      }
+     }
+    }
+   },
+   "pooled": {
+    "moves": 100,
+    "logLoss": {
+     "M0": 3.30102045769116,
+     "M1": 2.294890574404264,
+     "M2": 1.860189854765467,
+     "M0 before refit": 4.280211338854873,
+     "uniform": 3.7327034676526067
+    },
+    "top1": {
+     "M0": 7.000000000000001,
+     "M1": 30.0,
+     "M2": 44.0
+    },
+    "Q1": {
+     "value": -1.0061298832868961,
+     "moves": 100,
+     "days": 7
+    },
+    "Q2": {
+     "value": -0.4347007196387963,
+     "moves": 100,
+     "days": 7
+    },
+    "top1Change": {
+     "M1 - M0": {
+      "value": 23.0,
+      "moves": 100,
+      "days": 7
+     },
+     "M2 - M1": {
+      "value": 14.0,
+      "moves": 100,
+      "days": 7
+     }
+    },
+    "Q1 control": {
+     "M1 refit on moves without a stall - M0": {
+      "value": 1.1562377701011635,
+      "moves": 100,
+      "days": 7
+     },
+     "M1 - M1 refit on moves without a stall": {
+      "value": -2.16236765338806,
+      "moves": 100,
+      "days": 7
+     }
+    }
+   },
+   "byHorizon": [
+    {
+     "horizonMs": [
+      0.0,
+      500.0
+     ],
+     "moves": 30,
+     "top1": {
+      "M0": 3.3333333333333335,
+      "M1": 20.0,
+      "M2": 53.333333333333336
+     },
+     "logLoss": {
+      "M0": 3.320468434871798,
+      "M1": 2.445001677819047,
+      "M2": 1.5414403483313173
+     },
+     "Q2": {
+      "value": -0.9035613294877293,
+      "moves": 30,
+      "days": 5
+     }
+    },
+    {
+     "horizonMs": [
+      500.0,
+      1500.0
+     ],
+     "moves": 24,
+     "top1": {
+      "M0": 12.5,
+      "M1": 29.166666666666668,
+      "M2": 45.83333333333333
+     },
+     "logLoss": {
+      "M0": 3.120880776494984,
+      "M1": 2.4432658227032893,
+      "M2": 2.0263008043599258
+     },
+     "Q2": {
+      "value": -0.4169650183433635,
+      "moves": 24,
+      "days": 5
+     }
+    },
+    {
+     "horizonMs": [
+      1500.0,
+      null
+     ],
+     "moves": 46,
+     "top1": {
+      "M0": 6.521739130434782,
+      "M1": 36.95652173913043,
+      "M2": 36.95652173913043
+     },
+     "logLoss": {
+      "M0": 3.382322914936574,
+      "M1": 2.1195788556733914,
+      "M2": 1.9814033852601953
+     },
+     "Q2": {
+      "value": -0.13817547041319603,
+      "moves": 46,
+      "days": 3
+     }
+    }
+   ]
+  }
+ }
+}
