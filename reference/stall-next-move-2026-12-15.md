@@ -26,8 +26,10 @@ played.
     612 asked for one more test, added in `b6b6ed4`.
   - The first launch stopped at the join check before any model was
     scored. Games recorded without a page state are skipped by the cursor
-    builder but present in the next-move rows. The design now leaves them
-    out (`ff389cd`), and the run was made once on that commit.
+    builder but present in the next-move rows. Since `ff389cd` their
+    moves are left out of the stalled-move models and the control; the
+    base next-move fit, on all training rows, still includes them. The run
+    was made once on that commit.
 - **Exploratory:** the held-out games are `evaluate.py`'s, the latest fifth
   of each size's games in the 2026-12-11 extract, already scored by the
   earlier next-move studies.
@@ -105,8 +107,9 @@ scored on the same held-out stalled moves.
 - Against M0 it raises log-loss by `+1.021 [+0.676, +1.154]` nats per
   move.
 - M1 beats it by `-1.717 [-2.088, -0.794]`.
-- The weighting that fits moves without a stall is the wrong guide for
-  stalled ones.
+- The control matches the number of moves, not their play days or the
+  candidates on offer, so those differences may account for part of the
+  gap.
 
 **M2's weights** relative to each set's reference: the nearest band, age
 0, a reveal, and the cursor over the square.
@@ -151,22 +154,26 @@ Grouped by the time from the prediction to the press (95%):
 
 ## What this means
 
-- **The next-move model does not describe stalled moves.** As of the
-  previous move it predicts them worse than a uniform guess, and even
-  refit (M0) its top-1 is 14.7%. It is fit on all moves, most of which
-  follow quickly and nearby.
-- **A model refit on stalled moves does much better** (top-1 31.7%), and
-  the control shows the gain is particular to stalled moves.
-  - M2's weights favor squares far from the previous move and disfavor
-    flags, in line with the stall-motion study's left-behind finding.
-  - The fixed test did not establish it. Its interval reaches +0.124
-    over 13 held-out play days.
-- **The cursor during the stall adds an established gain, but only near
-  the press.**
+- **The next-move model is miscalibrated on stalled moves.** Unchanged,
+  it scores worse than a uniform guess on them. With one refit weight
+  (M0) it beats a uniform guess, but its top-1 is 14.7%. It is fit on all
+  moves, most of which follow quickly and nearby.
+- **A model refit on stalled moves does much better in this sample**
+  (top-1 31.7%), but the fixed test did not establish it. Its interval
+  reaches +0.124 over 13 held-out play days.
+  - It also beat a refit on an equal number of moves without a stall.
+    That control is not matched on play days or candidates, so it does
+    not show the gain is particular to stalls.
+  - M2's adjustments to the base score raise squares far from the
+    previous move and lower flags. They are adjustments, not the
+    player's overall preferences.
+- **The cursor during the stall adds an established gain.** In this
+  sample the gain falls on moves pressed soon after the prediction.
   - With under 1.5 s to go, top-1 rises to 49.4% to 62.5%.
-  - With 1.5 s or more to go, it adds nothing measurable.
-  - So the cursor here shows where the hand is going, not an earlier
-    read of what the player intends.
+  - With 1.5 s or more to go, M2 was not better than M1, on 70 moves
+    over 5 play days with no interval.
+  - Time to the press cannot separate reading intent from seeing the
+    aim, so this does not show which the cursor gain reflects.
 - **For a live next-move readout:** after 2 s without a press, switching
   to a model fit on stalled moves is the promising change.
   - Confirming it needs a frozen test on games played after the freeze,

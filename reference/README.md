@@ -253,14 +253,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `stall_motion_posthoc.py`.
 - `reference/stall-next-move-2026-12-15.md` — exploratory: predicting the
   move 2 s into an interval with no press, on 259 held-out stalled moves
-  over 13 play days. As of the previous move the next-move model predicts
-  them worse than a uniform guess (3.584 against 3.483 nats per move).
-  Refitting on stalled moves lowers log-loss by `-0.696 [-0.971, +0.124]`
-  (top-1 14.7% to 31.7%; not established, but a control refit on moves
-  without a stall is far worse). The cursor during the stall adds an
-  established `-0.423 [-0.693, -0.328]` (top-1 to 48.3%), all of it within
-  1.5 s of the press. Harness: `analysis/mentation_eval/build-stall-cursor.js`,
-  `stall_next_move.py`.
+  over 13 play days. Unchanged, the next-move model scores worse on them
+  than a uniform guess (3.584 against 3.483 nats per move). Refitting on
+  stalled moves lowers log-loss by `-0.696 [-0.971, +0.124]` (top-1 14.7%
+  to 31.7%; not established). The cursor during the stall adds an
+  established `-0.423 [-0.693, -0.328]` (top-1 to 48.3%), with the gain on
+  moves pressed within 1.5 s of the prediction. Harness:
+  `analysis/mentation_eval/build-stall-cursor.js`, `stall_next_move.py`.
 - `reference/mentation-eval-2026-12-10.md` — second held-out next-move
   measurement on the same split: jumps (3+ cells) are two-thirds optional and
   mostly return to recent work, so return-to-work, relative-distance,

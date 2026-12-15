@@ -187,9 +187,11 @@ discovered bug or gap awaiting action.
   (`reference/stall-motion-2026-12-15.md`). On moves with no press for
   2 s, the next-move model as of the previous move predicts worse than a
   uniform guess; a model refit on stalled moves raises held-out top-1
-  from 14.7% to 31.7% (not established on 13 held-out play days, but
-  particular to stalls), and the cursor during the stall raises it to
-  48.3% (established), all within 1.5 s of the press
+  from 14.7% to 31.7% (not established on 13 held-out play days; it
+  beats a refit on an equal number of moves without a stall, not
+  matched on days or candidates), and the cursor during the stall
+  raises it to 48.3% (established), with the gain on moves pressed
+  within 1.5 s of the prediction
   (`reference/stall-next-move-2026-12-15.md`, exploratory). Open: a
   confirming test of switching to a stall-fit model after 2 s without a
   press, on games played after its freeze, with enough held-out play

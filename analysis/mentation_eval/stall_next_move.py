@@ -20,7 +20,8 @@ latest fifth of each size's games), already scored there.
   next-move evaluation scores only such moves; a live predictor would also
   face the others. Games recorded without a page state cannot show whether
   the page was focused, so build-stalls.js skips them; their moves are left
-  out of every model here (stalled or control) and counted.
+  out of the stalled-move models and the control, and counted (the base
+  next-move fit, on all training rows, still includes them).
 - **Prediction time:** prev + T; T = 2 s primary, 3 s secondary (the
   3 s held-out set is about a third the size).
 - **What each model knows** (build-stall-cursor.js gives the cursor):
