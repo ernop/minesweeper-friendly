@@ -322,6 +322,29 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found (awaiting decision)** — **A cursor sample in a press's own
+  millisecond:** 25.7% of presses in the 7,267 stored games (5,900 games)
+  share their millisecond with a cursor sample, and traces before capture
+  version 6 (every stored game) cannot tell which was received first.
+  Pause before press (`computeTraceMetrics`, and `pause_and_click` in
+  `analysis/biometrics/extract_features.py`), the movement segments and
+  verification time (`traceSegments`, `heveliusMovement`), the Fitts
+  movement start (`computeFittsMetrics`) and the moving-press share
+  (`computeClickCadence`) count such a sample as before the press. Taking
+  the other side changes pause before press in 5,900 stored games, the
+  movement stats in 5,858 (verification time in 5,813, execution time and
+  normalized jerk in about 4,200), Fitts throughput in 5,627 and the
+  moving-press share in 102. Wander, feints and queued clicks instead use
+  the recorded order and are hidden on old games where it matters. Options:
+  keep the millisecond rule for these stats in every game (one definition
+  across history; recorded order unused by them); recorded order where
+  present, hidden on old games where it matters (hides about 80% of their
+  history); or recorded order for new games only (a break in the
+  definition at the format change). Recommended: keep the millisecond rule,
+  then measure on counted games how often the recorded order disagrees
+  before revisiting. Events among themselves are ordered by their place in
+  the trace in every version (movement windows take the events through
+  their own click).
 - **found (awaiting decision)** — **The after-win freeze budget sits inside
   its own noise:** `afterWinFreezeMs` (Firefox, budget 57) is the longest
   gap between runs of a 10 ms timer in the 2 s after the winning click, from
