@@ -95,8 +95,15 @@ Spec: [docs/product/problems.md](../product/problems.md).
     that database already exists on the origin (syncing `cellPx` whenever the
     game's `cellSize` changes, and exposing live resizing during play via
     `#problems-play-cell-size` and `applyLiveCellSize`), and fetches
-    `problems-bank.json` together; any failure shows in the status line and
-    throws;
+    `problems-bank.json` together; any failure (including a game database
+    that exists but fails to open or read) shows in the status line with a
+    reload button and throws. Writes report through `onabort` (commit-time
+    failures included). `importAttempts` merges by `startedAt` inside one
+    readwrite transaction (each item read by key, stored only when absent),
+    so items another tab saved count as already here; `recordSkillDrillStat`
+    applies one attempt to the stored `skillDrills` value in one
+    transaction, keeping another tab's drills, and updates the page's copy
+    once committed;
   - phases per problem: `waiting` → `preview` (cursor in the start square;
     `previewT` is that mousemove's `timeStamp`) → `running` → `done`.
     `openStartSquare` opens the square in the first animation frame at or after

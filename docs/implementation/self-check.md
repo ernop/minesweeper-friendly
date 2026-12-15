@@ -34,12 +34,19 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
     render only after the transaction completes, which also sends the
     status and duration as play statistics
     ([hosting](hosting.md#play-statistics-2026-10-11)).
-  - `importSelfChecks` merges by `startedAt` in one transaction.
+  - `importSelfChecks` merges by `startedAt` in one transaction: each
+    check is read by key and stored only when absent, so a check another
+    tab saved counts as already present instead of aborting the import
+    (no `tx.commit()`: the puts follow the reads). `userdataReady` reads
+    the checks on the transaction's completion; every failure
+    (`storageFailure`) shows a reload button.
   - Archive (`archive.js`): `userdataReady` calls
     `loadArchive(renderSelfCheckArchive)`. `startVigilance` calls
     `suspendArchiveSync()`. The saved check's transaction completion calls
     `requestArchiveSync()` and then `releaseArchiveSync()`, so exactly one
-    sync runs. An import also requests a sync.
+    sync runs; a check that fails validation, or a save that aborts, also
+    calls `releaseArchiveSync()` before failing. An import also requests a
+    sync.
 - `storage.js`: database version 4 creates `SELF_CHECK_STORE` (`selfChecks`,
   keyPath `startedAt`). Every page's `storage.js` cache tag moved together,
   because a stale copy would request version 3 and fail against version 4.

@@ -321,9 +321,80 @@ const screenshots = process.argv[4];
       /^Imported 5 new attempts, 1 pointing runs, and 1 drill attempts; 0 were already here\.$/);
     assert.equal((await savedAttempts()).length, 5);
 
+    // Multi-tab import: another tab stores one of the exported attempts while
+    // this tab holds an empty store in RAM. Importing the full export adds the
+    // remaining items instead of aborting on ConstraintError, and keeps both.
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction([ATTEMPT_STORE, POINTING_STORE, DRILL_STORE], 'readwrite');
+      tx.objectStore(ATTEMPT_STORE).clear();
+      tx.objectStore(POINTING_STORE).clear();
+      tx.objectStore(DRILL_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }));
+    await page.reload();
+    await page.waitForSelector('#problems-history:not([hidden])');
+    await page.evaluate((firstAttempt) => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction(ATTEMPT_STORE, 'readwrite');
+      tx.objectStore(ATTEMPT_STORE).put(firstAttempt);
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }), exported.attempts[0]);
+    await page.setInputFiles('#problems-import', file);
+    await page.waitForSelector('#problems-backup-status:not([hidden])');
+    assert.match(await page.textContent('#problems-backup-status'),
+      /^Imported 4 new attempts, 1 pointing runs, and 1 drill attempts; 1 were already here\.$/);
+    assert.equal((await savedAttempts()).length, 5);
+
+    // Multi-tab skill drill stats: another tab writes a different drill's
+    // progress directly to storage after this tab loaded; recording a stat on
+    // this tab preserves both drills in IndexedDB.
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction(PREFERENCE_STORE, 'readwrite');
+      tx.objectStore(PREFERENCE_STORE).put(
+        { 'eyes-ahead': { attempts: 2, solved: 2, firstTimes: [310, 330], medianMs: 320, lastPlayedAt: 1000 } },
+        'skillDrills',
+      );
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }));
+    await page.evaluate(() => recordSkillDrillStat('anti-drift', true, 420, 2000));
+    await page.waitForFunction(() => Boolean(skillDrillStats['anti-drift'] && skillDrillStats['eyes-ahead']));
+    const mergedSkills = await page.evaluate(() => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction(PREFERENCE_STORE);
+      const req = tx.objectStore(PREFERENCE_STORE).get('skillDrills');
+      tx.oncomplete = () => resolve(req.result);
+      tx.onabort = () => reject(tx.error);
+    }));
+    assert.equal(mergedSkills['eyes-ahead'].attempts, 2, 'other tab drill stats kept');
+    assert.equal(mergedSkills['anti-drift'].attempts, 1, 'this tab drill stat added');
+
+    // The game's database exists but fails to open: the square size cannot
+    // be read, so the page stops with the reason and a reload button rather
+    // than using its own size.
+    const openErrors = [];
+    const failedOpenPage = await context.newPage();
+    failedOpenPage.on('pageerror', (error) => openErrors.push(error.message));
+    await failedOpenPage.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, ...rest) {
+        if (name !== 'minesweeper-friendly') return open.call(this, name, ...rest);
+        const req = { error: new DOMException('the disk is unreadable', 'UnknownError') };
+        queueMicrotask(() => req.onerror(new Event('error')));
+        return req;
+      };
+    });
+    await failedOpenPage.goto(ORIGIN + 'problems.html');
+    await failedOpenPage.locator('#problems-status button', { hasText: 'Reload the page' }).waitFor();
+    assert.match(await failedOpenPage.locator('#problems-status').innerText(),
+      /the game database failed to open: UnknownError: the disk is unreadable/);
+    assert.equal(openErrors.length, 1);
+    await failedOpenPage.close();
+
     assert.deepEqual(errors, []);
     console.log('problems page: ring, preview and cancel, timed opening, solve, mine, 1.5 click, interruption, Esc, '
-      + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup');
+      + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
+      + 'multi-tab import/skill-drills, game database open failure');
   } finally {
     await browser.close();
   }

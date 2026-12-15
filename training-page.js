@@ -20,6 +20,8 @@ const TRAINING_INPUT_LABELS = {
 };
 
 const trainingStatus = document.getElementById('training-status');
+const trainingStatusReload = document.getElementById('training-status-reload');
+trainingStatusReload.addEventListener('click', () => location.reload());
 
 let activeDatabaseInfo = null;
 let latestMindMapData = null;
@@ -87,10 +89,18 @@ for (const btn of document.querySelectorAll('[data-launch-mode]')) {
   });
 }
 
+function trainingReloadButton() {
+  const reload = trainingElement('button', 'ui-button', 'Reload the page');
+  reload.type = 'button';
+  reload.addEventListener('click', () => location.reload());
+  return reload;
+}
+
 function showTrainingStatus(text, isError) {
   trainingStatus.textContent = text;
   trainingStatus.classList.toggle('training-error', isError);
   trainingStatus.hidden = false;
+  trainingStatusReload.hidden = !isError;
 }
 
 function storageFailure(what) {
@@ -181,6 +191,7 @@ function loadTraining() {
     }
   };
   worker.onerror = (event) => {
+    worker.terminate();
     showTrainingStatus('Training worker failed: ' + event.message, true);
   };
   worker.postMessage({ database });
@@ -196,6 +207,7 @@ function loadTraining() {
     }
   };
   mindMapWorker.onerror = (event) => {
+    mindMapWorker.terminate();
     renderTrainingMindMapError('Mind-map worker failed: ' + event.message);
   };
   mindMapWorker.postMessage({ database });
@@ -207,6 +219,7 @@ function loadTraining() {
     else renderTrainingSwitchCost(data.switchCost);
   };
   switchWorker.onerror = (event) => {
+    switchWorker.terminate();
     renderTrainingSwitchCostError('Button switch cost worker failed: ' + event.message);
   };
   switchWorker.postMessage({ database });
@@ -222,6 +235,7 @@ function loadTraining() {
     else renderTrainingPatterns(data.patternFinds);
   };
   patternWorker.onerror = (event) => {
+    patternWorker.terminate();
     renderTrainingPatternsError('Patterns worker failed: ' + event.message);
   };
   patternWorker.postMessage({ database, job: 'summary' });
@@ -442,7 +456,7 @@ function renderTrainingSwitchCostError(message) {
   const section = document.getElementById('training-switch-cost');
   const content = document.getElementById('training-switch-cost-content');
   section.dataset.status = 'error';
-  content.replaceChildren(trainingElement('p', 'training-error', message));
+  content.replaceChildren(trainingElement('p', 'training-error', message), trainingReloadButton());
   section.hidden = false;
 }
 
@@ -564,10 +578,8 @@ function renderTrainingPatternsProgress(progress) {
 function renderTrainingPatternsError(message) {
   const section = document.getElementById('training-patterns');
   section.dataset.status = 'error';
-  const reload = trainingElement('button', 'ui-button', 'Reload the page');
-  reload.type = 'button';
-  reload.addEventListener('click', () => location.reload());
-  document.getElementById('training-patterns-content').replaceChildren(trainingElement('p', 'training-error', message), reload);
+  document.getElementById('training-patterns-content').replaceChildren(
+    trainingElement('p', 'training-error', message), trainingReloadButton());
   section.hidden = false;
   throw new Error(message);
 }
@@ -967,7 +979,7 @@ function renderTrainingMindMapError(message) {
     const section = document.getElementById(secId);
     const content = document.getElementById(contentId);
     section.dataset.status = 'error';
-    content.replaceChildren(trainingElement('p', 'training-error', message));
+    content.replaceChildren(trainingElement('p', 'training-error', message), trainingReloadButton());
     section.hidden = false;
   }
 }
@@ -1192,7 +1204,9 @@ function renderTrainingSkillDrillMatrix(data) {
   nodes.push(trainingElement('p', 'training-inline-def',
     'Every skill identified by your trace mind-map has a monitored, scored practice mode or sub-board drill below. Practicing in Coach modes tracks transfer into Standard Expert automatically; practicing in sub-board drills on the problems page records your reaction time, follow-up tempo, cursor path ratio, and accuracy across rounds.'));
 
-  if (problemsDrillFailure !== null) nodes.push(trainingElement('p', 'training-error', problemsDrillFailure));
+  if (problemsDrillFailure !== null) {
+    nodes.push(trainingElement('p', 'training-error', problemsDrillFailure), trainingReloadButton());
+  }
   const sd = problemsDrillSummary.skillDrills || {};
   const fmtDrill = (id) => {
     if (problemsDrillFailure !== null) return 'unread';

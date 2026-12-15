@@ -31,8 +31,12 @@ let pendingCheck = null;  // the check being taken: identity, context, answers
 let vigilanceRun = null;  // the running test's live state
 
 function storageFailure(what) {
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.textContent = 'Reload the page';
+  reload.addEventListener('click', () => location.reload());
   selfCheckStatus.hidden = false;
-  selfCheckStatus.textContent = what;
+  selfCheckStatus.replaceChildren(what + ' ', reload);
   throw new Error(what);
 }
 
@@ -47,9 +51,10 @@ function showSelfCheckView(view) {
 }
 
 function userdataReady() {
-  const request = db.transaction(SELF_CHECK_STORE).objectStore(SELF_CHECK_STORE).getAll();
-  request.onerror = () => storageFailure('self-checks failed to load: ' + request.error);
-  request.onsuccess = () => {
+  const tx = db.transaction(SELF_CHECK_STORE);
+  const request = tx.objectStore(SELF_CHECK_STORE).getAll();
+  tx.onabort = () => storageFailure('self-checks failed to load: ' + tx.error);
+  tx.oncomplete = () => {
     const malformed = request.result.find((check) => !validSelfCheck(check));
     if (malformed !== undefined) {
       storageFailure('stored self-check ' + malformed.startedAt + ' is malformed');
@@ -305,11 +310,15 @@ function finishVigilance(status, endT) {
   };
   pendingCheck = null;
   if (!validSelfCheck(check)) {
+    releaseArchiveSync();
     storageFailure('self-check ' + check.startedAt + ' failed validation before saving');
   }
   const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
   tx.objectStore(SELF_CHECK_STORE).add(check);
-  tx.onerror = () => storageFailure('self-check not saved: ' + tx.error);
+  tx.onabort = () => {
+    releaseArchiveSync();
+    storageFailure('self-check not saved: ' + tx.error);
+  };
   tx.oncomplete = () => {
     selfChecks.push(check);
     // Play statistics (docs/product/hosting.md) carry only the test's status
@@ -514,19 +523,34 @@ function importSelfChecks(text) {
     showTransferStatus('import failed: ' + error.message);
     return;
   }
-  const seen = new Set(selfChecks.map((check) => check.startedAt));
-  const added = [];
-  for (const check of read.selfChecks) {
-    if (seen.has(check.startedAt)) continue;
-    seen.add(check.startedAt);
-    added.push(check);
-  }
+  // Dedupe within the file first, then check stored keys inside the
+  // transaction so a check saved in another tab never aborts the import.
+  const fileSeen = new Set();
+  const incoming = read.selfChecks.filter((check) => !fileSeen.has(check.startedAt) && fileSeen.add(check.startedAt));
   const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
   const store = tx.objectStore(SELF_CHECK_STORE);
-  for (const check of added) store.add(check);
-  tx.onerror = () => storageFailure('self-check import failed: ' + tx.error);
+  const added = [];
+  const kept = [];
+  for (const check of incoming) {
+    const req = store.get(check.startedAt);
+    req.onsuccess = () => {
+      if (req.result !== undefined) {
+        kept.push(req.result);
+        return;
+      }
+      store.put(check);
+      added.push(check);
+    };
+  }
+  tx.onabort = () => storageFailure('self-check import failed: ' + tx.error);
   tx.oncomplete = () => {
-    selfChecks.push(...added);
+    const known = new Set(selfChecks.map((check) => check.startedAt));
+    for (const check of [...added, ...kept]) {
+      if (!known.has(check.startedAt)) {
+        known.add(check.startedAt);
+        selfChecks.push(check);
+      }
+    }
     selfChecks.sort((a, b) => a.startedAt - b.startedAt);
     renderSelfCheckHistory();
     showSelfCheckView(selfCheckView);
@@ -535,5 +559,4 @@ function importSelfChecks(text) {
       + (read.selfChecks.length - added.length) + ' already present'
       + (read.rejectedCount > 0 ? '; ' + read.rejectedCount + ' invalid checks rejected' : ''));
   };
-  tx.commit();
 }

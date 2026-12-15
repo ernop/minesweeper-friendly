@@ -64,9 +64,17 @@ let pointing = null;
 
 const byId = (id) => document.getElementById(id);
 
+function reloadButton() {
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.textContent = 'Reload the page';
+  reload.addEventListener('click', () => location.reload());
+  return reload;
+}
+
 function showFailure(message) {
   const status = byId('problems-status');
-  status.textContent = message;
+  status.replaceChildren(message + ' ', reloadButton());
   status.classList.add('problems-error');
   status.hidden = false;
   throw new Error(message);
@@ -127,7 +135,7 @@ async function loadBank() {
 // when that database already exists on this origin, without creating or
 // upgrading it when absent.
 function readGameCellSize() {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let existed = true;
     const req = indexedDB.open(GAME_DB_NAME);
     req.onupgradeneeded = (event) => {
@@ -136,9 +144,13 @@ function readGameCellSize() {
         event.target.transaction.abort();
       }
     };
-    req.onerror = () => resolve(null);
+    req.onerror = () => {
+      if (existed) reject(new Error('the game database failed to open: ' + req.error));
+      else resolve(null);
+    };
     req.onsuccess = () => {
       const gameDb = req.result;
+      gameDb.onversionchange = () => gameDb.close();
       if (!existed || !gameDb.objectStoreNames.contains('userdata')) {
         gameDb.close();
         resolve(null);
@@ -157,7 +169,7 @@ function readGameCellSize() {
       };
       tx.onabort = () => {
         gameDb.close();
-        resolve(null);
+        reject(new Error('the game square size failed to load: ' + tx.error));
       };
     };
   });
@@ -194,6 +206,8 @@ async function startProblemsPage() {
       const syncTx = db.transaction(PREFERENCE_STORE, 'readwrite');
       syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'cellPx');
       syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'gameCellPxSeen');
+      syncTx.onabort = () => showFailure('square size not saved: ' + syncTx.error);
+      syncTx.commit();
     } else if (size !== undefined) {
       cellPx = size;
     } else if (gameCellPx !== null) {
@@ -235,6 +249,7 @@ function readGameDatabase() {
     };
     request.onsuccess = () => {
       const gameDb = request.result;
+      gameDb.onversionchange = () => gameDb.close();
       const database = { name: GAME_DB_NAME, version: gameDb.version, recordStore: GAME_RECORD_STORE, traceStore: GAME_TRACE_STORE };
       gameDb.close();
       resolve(database);
@@ -279,6 +294,7 @@ async function loadMissedPositions() {
   };
   worker.onerror = (event) => {
     event.preventDefault();
+    worker.terminate();
     missedFailed('Your missed patterns could not be read: ' + event.message);
   };
   worker.postMessage({ database, job: 'missed' });
@@ -297,11 +313,7 @@ function renderMissedHome() {
     status.replaceChildren('No games saved on this site yet: the positions come from your own Standard games.');
   } else if (missed.status === 'error') {
     status.classList.add('problems-error');
-    const reload = document.createElement('button');
-    reload.type = 'button';
-    reload.textContent = 'Reload the page';
-    reload.addEventListener('click', () => location.reload());
-    status.replaceChildren(missed.message + ' ', reload);
+    status.replaceChildren(missed.message + ' ', reloadButton());
   } else {
     const count = (family) => missed.positions.filter((position) => position.family === family).length;
     const skipped = Object.entries(missed.notReplayed).map(([why, n]) => n.toLocaleString() + ' could not be replayed (' + why + ')');
@@ -415,7 +427,8 @@ function saveCellSize(size) {
   const store = tx.objectStore(PREFERENCE_STORE);
   store.put(size, 'cellPx');
   if (gameCellPx !== null) store.put(gameCellPx, 'gameCellPxSeen');
-  tx.onerror = () => showFailure('square size not saved: ' + tx.error);
+  tx.onabort = () => showFailure('square size not saved: ' + tx.error);
+  tx.commit();
 }
 
 function seconds(ms) {
@@ -611,26 +624,55 @@ async function importAttempts(fileInput) {
     status.hidden = false;
     return;
   }
-  const unseen = (list, incoming) => {
-    const known = new Set(list.map((item) => item.startedAt));
+  // Dedupe within the file first (first entry wins per startedAt), then check
+  // against the stored databases inside the transaction so concurrent tabs
+  // never collide on add() or lose existing records.
+  const uniqueIncoming = (incoming) => {
+    const known = new Set();
     return incoming.filter((item) => !known.has(item.startedAt) && known.add(item.startedAt));
   };
-  const fresh = unseen(attempts, read.valid);
-  const freshRuns = unseen(pointingRuns, read.validRuns);
-  const freshDrills = unseen(drillAttempts, read.validDrills);
+  const incomingAttempts = uniqueIncoming(read.valid);
+  const incomingRuns = uniqueIncoming(read.validRuns);
+  const incomingDrills = uniqueIncoming(read.validDrills);
   const tx = problemDb.transaction([ATTEMPT_STORE, POINTING_STORE, DRILL_STORE], 'readwrite');
-  for (const attempt of fresh) tx.objectStore(ATTEMPT_STORE).add(attempt);
-  for (const saved of freshRuns) tx.objectStore(POINTING_STORE).add(saved);
-  for (const saved of freshDrills) tx.objectStore(DRILL_STORE).add(saved);
-  tx.onerror = () => showFailure('import not saved: ' + tx.error);
+  const added = { attempts: [], runs: [], drills: [] };
+  const kept = { attempts: [], runs: [], drills: [] };
+  const mergeStore = (storeName, items, addedList, keptList) => {
+    const store = tx.objectStore(storeName);
+    for (const item of items) {
+      const req = store.get(item.startedAt);
+      req.onsuccess = () => {
+        if (req.result !== undefined) {
+          keptList.push(req.result);
+          return;
+        }
+        store.put(item);
+        addedList.push(item);
+      };
+    }
+  };
+  mergeStore(ATTEMPT_STORE, incomingAttempts, added.attempts, kept.attempts);
+  mergeStore(POINTING_STORE, incomingRuns, added.runs, kept.runs);
+  mergeStore(DRILL_STORE, incomingDrills, added.drills, kept.drills);
+  tx.onabort = () => showFailure('import not saved: ' + tx.error);
   tx.oncomplete = () => {
-    attempts.push(...fresh);
-    pointingRuns.push(...freshRuns);
-    drillAttempts.push(...freshDrills);
-    const already = read.valid.length - fresh.length + read.validRuns.length - freshRuns.length
-      + read.validDrills.length - freshDrills.length;
-    status.textContent = 'Imported ' + fresh.length + ' new attempts, ' + freshRuns.length + ' pointing runs, and '
-      + freshDrills.length + ' drill attempts; ' + already + ' were already here'
+    const syncRam = (list, items) => {
+      const known = new Set(list.map((item) => item.startedAt));
+      for (const item of items) {
+        if (!known.has(item.startedAt)) {
+          known.add(item.startedAt);
+          list.push(item);
+        }
+      }
+      list.sort((a, b) => a.startedAt - b.startedAt);
+    };
+    syncRam(attempts, [...added.attempts, ...kept.attempts]);
+    syncRam(pointingRuns, [...added.runs, ...kept.runs]);
+    syncRam(drillAttempts, [...added.drills, ...kept.drills]);
+    const already = read.valid.length - added.attempts.length + read.validRuns.length - added.runs.length
+      + read.validDrills.length - added.drills.length;
+    status.textContent = 'Imported ' + added.attempts.length + ' new attempts, ' + added.runs.length + ' pointing runs, and '
+      + added.drills.length + ' drill attempts; ' + already + ' were already here'
       + (read.rejected > 0 ? '; ' + read.rejected + ' invalid items were rejected.' : '.');
     status.hidden = false;
     renderProfile();
@@ -1064,7 +1106,7 @@ function finishAttempt(outcome, endT) {
   if (!validProblemAttempt(attempt)) showFailure('attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
   const tx = problemDb.transaction(ATTEMPT_STORE, 'readwrite');
   tx.objectStore(ATTEMPT_STORE).add(attempt);
-  tx.onerror = () => showFailure('attempt not saved: ' + tx.error);
+  tx.onabort = () => showFailure('attempt not saved: ' + tx.error);
   tx.oncomplete = () => {
     attempts.push(attempt);
     run.results.push(attempt);
@@ -1072,6 +1114,7 @@ function finishAttempt(outcome, endT) {
     if (outcome === 'abandoned') renderSummary();
     else renderResult(attempt);
   };
+  tx.commit();
 }
 
 function valueBlock(number, label) {
@@ -1204,10 +1247,41 @@ function renderSummary() {
 
 //-------CLUTTERED SUB-BOARD & MENTATION SKILL DRILLS-------
 
-function saveSkillDrillStats() {
+let skillDrillWriteSeq = 0;
+
+function recordSkillDrillStat(id, passedRule, firstMs, playedAt) {
+  // Apply the single attempt to the stored value in one readwrite transaction
+  // so another open tab's skill drills are never overwritten, and update RAM
+  // only once committed.
+  const seq = ++skillDrillWriteSeq;
   const tx = problemDb.transaction(PREFERENCE_STORE, 'readwrite');
-  tx.objectStore(PREFERENCE_STORE).put(skillDrillStats, 'skillDrills');
-  tx.onerror = () => showFailure('skill drill progress not saved: ' + tx.error);
+  const store = tx.objectStore(PREFERENCE_STORE);
+  const req = store.get('skillDrills');
+  let storedNext = null;
+  req.onsuccess = () => {
+    const base = req.result;
+    const next = base && typeof base === 'object' ? { ...base } : {};
+    const prev = next[id] && typeof next[id] === 'object'
+      ? { ...next[id], firstTimes: Array.isArray(next[id].firstTimes) ? [...next[id].firstTimes] : [] }
+      : { attempts: 0, solved: 0, firstTimes: [] };
+    prev.attempts = (prev.attempts || 0) + 1;
+    if (passedRule) {
+      prev.solved = (prev.solved || 0) + 1;
+      if (firstMs !== null) prev.firstTimes = [...prev.firstTimes.slice(-39), firstMs];
+    }
+    prev.medianMs = problemMedian(prev.firstTimes);
+    prev.lastPlayedAt = playedAt;
+    next[id] = prev;
+    storedNext = next;
+    store.put(next, 'skillDrills');
+  };
+  tx.oncomplete = () => {
+    if (seq === skillDrillWriteSeq) {
+      skillDrillStats = storedNext;
+      if (!byId('problems-start').hidden) renderSkillDrillsHome();
+    }
+  };
+  tx.onabort = () => showFailure('skill drill progress not saved: ' + tx.error);
 }
 
 function finishSkillDrillAttempt(outcome, endT) {
@@ -1226,19 +1300,7 @@ function finishSkillDrillAttempt(outcome, endT) {
   };
   const summary = summarizeSkillDrillAttempt(bank, live.problem, attempt);
   if (outcome !== 'abandoned' && outcome !== 'interrupted') {
-    const id = live.problem.drillId;
-    const prev = skillDrillStats[id] || { attempts: 0, solved: 0, firstTimes: [] };
-    prev.attempts = (prev.attempts || 0) + 1;
-    if (summary.passedRule) {
-      prev.solved = (prev.solved || 0) + 1;
-      if (summary.firstMs !== null) {
-        prev.firstTimes = [...(prev.firstTimes || []).slice(-39), summary.firstMs];
-      }
-    }
-    prev.medianMs = problemMedian(prev.firstTimes || []);
-    prev.lastPlayedAt = Date.now();
-    skillDrillStats[id] = prev;
-    saveSkillDrillStats();
+    recordSkillDrillStat(live.problem.drillId, summary.passedRule, summary.firstMs, Date.now());
   }
   run.results.push({ attempt, summary });
   reportPlayStatistics('skill-drill-' + live.problem.drillId, outcome, attempt.startT, endT);
@@ -1340,7 +1402,7 @@ function finishDrillAttempt(outcome, endT) {
   if (!validDrillAttempt(attempt)) showFailure('drill attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
   const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
   tx.objectStore(DRILL_STORE).add(attempt);
-  tx.onerror = () => showFailure('drill attempt not saved: ' + tx.error);
+  tx.onabort = () => showFailure('drill attempt not saved: ' + tx.error);
   tx.oncomplete = () => {
     drillAttempts.push(attempt);
     run.results.push(attempt);
@@ -1348,6 +1410,7 @@ function finishDrillAttempt(outcome, endT) {
     if (outcome === 'abandoned') renderSummary();
     else renderDrillResult(attempt);
   };
+  tx.commit();
 }
 
 function renderDrillResult(attempt) {
@@ -1445,7 +1508,7 @@ function finishMissedPatternAttempt(outcome, endT) {
   if (!validDrillAttempt(attempt)) showFailure('missed-pattern attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
   const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
   tx.objectStore(DRILL_STORE).add(attempt);
-  tx.onerror = () => showFailure('missed-pattern attempt not saved: ' + tx.error);
+  tx.onabort = () => showFailure('missed-pattern attempt not saved: ' + tx.error);
   tx.oncomplete = () => {
     drillAttempts.push(attempt);
     run.results.push(attempt);
@@ -1453,6 +1516,7 @@ function finishMissedPatternAttempt(outcome, endT) {
     if (endsSet) renderSummary();
     else renderMissedPatternResult(attempt);
   };
+  tx.commit();
 }
 
 function renderMissedPatternResult(attempt) {
@@ -1586,13 +1650,14 @@ function finishPointing(outcome, endT) {
   }
   const tx = problemDb.transaction(POINTING_STORE, 'readwrite');
   tx.objectStore(POINTING_STORE).add(record);
-  tx.onerror = () => showFailure('pointing run not saved: ' + tx.error);
+  tx.onabort = () => showFailure('pointing run not saved: ' + tx.error);
   tx.oncomplete = () => {
     pointingRuns.push(record);
     reportPlayStatistics('pointing-test', outcome, record.startT, endT);
     if (outcome === 'complete') renderPointingResult(record);
     else renderHome();
   };
+  tx.commit();
 }
 
 // Ladders for travel by move length: the skill levels' in-game travel and

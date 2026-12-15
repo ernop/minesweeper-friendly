@@ -4,7 +4,7 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 
 ## Storage model
 
-All persistent game-page data lives in one IndexedDB database (`minesweeper-friendly`, version `8`) with five stores:
+All persistent game-page data lives in one IndexedDB database (`minesweeper-friendly`, version `9`) with five stores:
 
 - **`userdata`:** single entries by kind — personal preferences (`settings`), trial sessions, daily play limits, and archive folder handle (`archive`).
 - **`records`:** one entry per finished game (win or loss), keyed by `endedAt`. Finishing a game writes only its own record (never rewriting full history, so write cost stays constant and open tabs never overwrite each other's finished games).

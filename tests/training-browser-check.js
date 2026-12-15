@@ -217,6 +217,7 @@ function fixture() {
       /From 8 traced Standard games on all three sizes; the latest 8 since 2026-09-21\. Not counted: 3 without a saved trace\./);
 
     assert.match(await page.locator('#training-status').innerText(), /Computed from 9 saved Expert games/);
+    assert.equal(await page.locator('#training-status-reload').isHidden(), true, 'reload button hidden on normal load');
     await page.waitForFunction(() => /1 Last-flag solved/.test(document.getElementById('training-mind-map').innerText));
     assert.match(await page.locator('#training-mind-map').innerText(), /3\/4 \(75%\)/, 'skill drill totals from the problems page');
 
@@ -314,6 +315,8 @@ function fixture() {
     await page.reload();
     const drillFailure = 'Problems drill counts failed: the disk is unreadable; reload this page to try again.';
     await page.locator('#training-mind-map .training-error', { hasText: drillFailure }).waitFor();
+    assert.equal(await page.locator('#training-mind-map button', { hasText: 'Reload the page' }).count(), 1,
+      'reload button shown beside drill count failure');
     assert.match(await page.locator('#training-mind-map').innerText(), /Last-flag unread/);
     assert.doesNotMatch(await page.locator('#training-mind-map').innerText(), /3\/4 \(75%\)/);
     assert.deepEqual(errors.splice(0), [drillFailure]);
@@ -452,6 +455,7 @@ function fixture() {
     });
     await failPage.waitForFunction(() => /^settings save failed: .*reload this page$/
       .test(document.getElementById('training-status').textContent));
+    assert.equal(await failPage.locator('#training-status-reload').isVisible(), true, 'reload button shown on save failure');
     assert.deepEqual(errors.splice(0).map((message) => /settings save failed/.test(message)), [true]);
     assert.equal(await failPage.evaluate(() => trainingLoaded), false, 'Training does not load over the message');
     assert.equal(gameOpens, 0, 'a failed save opens nothing');
@@ -479,6 +483,7 @@ function fixture() {
     await failedPage.waitForFunction(() => /database failed to open/.test(document.getElementById('training-status').textContent));
     await failedPage.locator('[data-launch-mode="standard"]').click();
     assert.match(await failedPage.locator('#training-status').innerText(), openFailure);
+    assert.equal(await failedPage.locator('#training-status-reload').isVisible(), true, 'reload button shown on open failure');
     assert.equal(new URL(failedPage.url()).pathname, '/training.html');
     assert.equal(failedErrors.length, 1);
     assert.match(failedErrors[0], openFailure);

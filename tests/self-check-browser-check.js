@@ -294,9 +294,66 @@ async function answerStimulus(page, at) {
     await page.locator('#self-check-transfer-status', { hasText: 'imported 0 new' }).waitFor();
     assert.equal(await page.locator('#self-check-history').isVisible(), true);
 
+    // Multi-tab import: another tab stores one of the checks while this tab
+    // holds an empty list in RAM. Importing the backup adds only the missing
+    // check instead of aborting on ConstraintError.
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
+      tx.objectStore(SELF_CHECK_STORE).clear();
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }));
+    await page.reload();
+    await page.locator('#self-check-start').waitFor();
+    await page.evaluate((firstCheck) => new Promise((resolve, reject) => {
+      const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
+      tx.objectStore(SELF_CHECK_STORE).put(firstCheck);
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }), exported.selfChecks[0]);
+    await page.locator('#self-check-import').setInputFiles(file);
+    await page.locator('#self-check-transfer-status', { hasText: 'imported 1 new; 1 already present' }).waitFor();
+    assert.deepEqual(await storedChecks(page), exported.selfChecks);
+
+    // Commit-time abort on finishVigilance reports via tx.onabort with a Reload
+    // button and releases archive sync instead of leaving it suspended.
+    const abortErrors = [];
+    const abortContext = await browser.newContext();
+    await serveWorkingTree(abortContext);
+    const abortPage = await abortContext.newPage();
+    abortPage.on('pageerror', (error) => abortErrors.push(error.message));
+    await abortPage.goto(ORIGIN + '/self-check.html');
+    await abortPage.locator('#self-check-start').waitFor();
+    await startCheck(abortPage, 'routine', 3);
+    await abortPage.locator('#self-check-checkin-continue').click();
+    await beginTest(abortPage);
+    await abortPage.evaluate(() => {
+      window.releasedAfterAbort = false;
+      const origRelease = releaseArchiveSync;
+      releaseArchiveSync = () => {
+        window.releasedAfterAbort = true;
+        return origRelease();
+      };
+      const origTx = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = origTx.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = origTx;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+      window.dispatchEvent(new FocusEvent('blur'));
+    });
+    await abortPage.locator('#self-check-status button', { hasText: 'Reload the page' }).waitFor();
+    assert.match(await abortPage.locator('#self-check-status').innerText(), /self-check not saved:/);
+    assert.equal(await abortPage.evaluate(() => window.releasedAfterAbort), true, 'archive sync released on abort');
+    assert.equal(abortErrors.length, 1);
+    await abortContext.close();
+
     assert.deepEqual(errors, []);
     console.log('self-check browser check: upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
-      + 'history, and backup passed');
+      + 'history, backup, multi-tab import, and abort recovery passed');
   } finally {
     await browser.close();
   }
