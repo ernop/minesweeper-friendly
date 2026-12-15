@@ -58,6 +58,20 @@ function check(name, condition) {
 }
 
 {
+  // A record saved before its game was judged comes without its trace and
+  // could never be judged: refused, and counted apart from malformed ones.
+  const transfer = cleanTransferredHistory({
+    '9x9/10@standard': [
+      { endedAt: 3, outcome: 'win', evaluationPending: true },
+      { endedAt: 4, outcome: 'win' },
+    ],
+  });
+  check('unjudged record refused', transfer.gameCount === 1
+    && transfer.history['9x9/10@standard'].every((record) => record.evaluationPending === undefined));
+  check('unjudged record counted apart', transfer.unjudgedRecords === 1 && transfer.skippedRecords === 0);
+}
+
+{
   const transfer = cleanTransferredHistory({
     '9x9/10@standard': [
       { endedAt: 2, outcome: 'loss', note: 42, actionEvaluations: 'broken' },

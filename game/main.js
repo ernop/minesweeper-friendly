@@ -83,6 +83,10 @@ async function completePendingGames(storedHistory) {
     for (const record of records) {
       if (record.evaluationPending !== true) continue;
       const stored = await readStoredTrace(record.endedAt);
+      if (stored === undefined) {
+        throw new Error('the ' + key + ' game that ended ' + new Date(record.endedAt).toISOString()
+          + ' is waiting to be judged, but its saved trace is missing');
+      }
       const { width, height } = boardOfKey(key);
       const result = await analysisTask('reports', 'finished-game', {
         width, height, mines: stored.finalBoard.cells.map((cell) => cell.mine),
@@ -92,7 +96,7 @@ async function completePendingGames(storedHistory) {
         gameId: record.endedAt, timeMs: record.timeMs, outcome: record.outcome,
         guardianAngelEnabled: record.guardianAngelEnabled, guessLedger: guessLedgerAppliesTo(record.playMode),
         trace: { t: stored.sampleT, x: stored.sampleX, y: stored.sampleY, merged: storedMergedObservations(stored),
-          events: stored.events, wallMs: record.endedAt - stored.startedAt,
+          events: stringFormatTraceEvents(stored), wallMs: record.endedAt - stored.startedAt,
           initialPageState: stored.initialPageState },
       });
       const complete = completionOf(stored, result);

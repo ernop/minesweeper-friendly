@@ -55,7 +55,7 @@ Every finished game (win or loss) saves its complete input stream as ground trut
 
 - **Retention:** every finished game is kept permanently, grouped by mode key; nothing is pruned.
 - **Backup controls:** shared bordered buttons in `#backup` under the board — `export history`, `export traces` (file download only, too large for clipboard), `import history` (paste or file open), and `data format` (inline reference card generated directly from importer validation definitions, ending with a summary of hosted [play statistics](hosting.md#play-statistics)).
-- **Clean transfer:** history exports contain only mode-keyed game lists (no preferences), validated through the importer schema before emission. Imports dedupe by `endedAt` against what is stored when they apply, ignore legacy embedded settings, recover valid siblings while stripping invalid optional fields or irreparable records, and report every cleanup in the status line.
+- **Clean transfer:** history exports contain only mode-keyed game lists (no preferences), validated through the importer schema before emission. Imports dedupe by `endedAt` against what is stored when they apply, ignore legacy embedded settings, recover valid siblings while stripping invalid optional fields or irreparable records, refuse records saved before their game was judged (an import brings no replays to judge them from), and report every cleanup in the status line.
 
 ## Archive folder
 

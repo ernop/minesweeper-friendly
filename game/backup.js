@@ -23,6 +23,7 @@ document.getElementById('export-btn').addEventListener('click', () => {
   const json = JSON.stringify(games.history);
   const cleanup = [];
   if (games.skippedRecords > 0) cleanup.push('omitted ' + games.skippedRecords + ' malformed games');
+  if (games.unjudgedRecords > 0) cleanup.push('omitted ' + games.unjudgedRecords + ' games not yet judged');
   if (games.skippedLists > 0) cleanup.push('omitted ' + games.skippedLists + ' malformed lists');
   if (games.repairedFields > 0) {
     cleanup.push('discarded ' + games.repairedFields
@@ -121,6 +122,9 @@ function importHistory(text) {
     requestArchiveSync();
     const skipped = [];
     if (transfer.skippedRecords > 0) skipped.push(transfer.skippedRecords + ' malformed games');
+    if (transfer.unjudgedRecords > 0) {
+      skipped.push(transfer.unjudgedRecords + ' games saved before they were judged (no replay came with them)');
+    }
     if (transfer.skippedLists > 0) skipped.push(transfer.skippedLists + ' malformed lists');
     if (transfer.repairedFields > 0) {
       skipped.push(transfer.repairedFields + ' invalid fields');

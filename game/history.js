@@ -342,24 +342,30 @@ function normalizeHistory(raw) {
 // can be dropped without changing the primary game result; an invalid
 // required field makes the record unusable. Normalization then upgrades any
 // legacy action evidence that was absent or had to be discarded.
+//
+// A record saved before its game was judged (evaluationPending,
+// game/results.js) is judged from its stored trace at startup
+// (completePendingGames); a transfer carries no traces, so such a record
+// could never be judged and would stop every startup. It is refused.
 function cleanTransferredGameRecord(source) {
   if (source === null || typeof source !== 'object' || Array.isArray(source)) {
-    return { record: null, repairedFields: 0 };
+    return { record: null, repairedFields: 0, unjudged: false };
   }
+  if (source.evaluationPending === true) return { record: null, repairedFields: 0, unjudged: true };
   const cleaned = { ...source };
   renameRecordFields(cleaned);
   let repairedFields = 0;
   for (const field of GAME_RECORD_SCHEMA) {
     if (field.valid(cleaned[field.field])) continue;
-    if (!field.valid(undefined)) return { record: null, repairedFields: 0 };
+    if (!field.valid(undefined)) return { record: null, repairedFields: 0, unjudged: false };
     delete cleaned[field.field];
     repairedFields++;
   }
   const normalized = normalizeGameRecord(cleaned).record;
   if (GAME_RECORD_SCHEMA.some((field) => !field.valid(normalized[field.field]))) {
-    return { record: null, repairedFields: 0 };
+    return { record: null, repairedFields: 0, unjudged: false };
   }
-  return { record: normalized, repairedFields };
+  return { record: normalized, repairedFields, unjudged: false };
 }
 
 // Used in both directions so an export never contains a record this build
@@ -368,6 +374,7 @@ function cleanTransferredHistory(raw) {
   const cleaned = {};
   let gameCount = 0;
   let skippedRecords = 0;
+  let unjudgedRecords = 0;
   let skippedLists = 0;
   let repairedFields = 0;
   for (const [mode, list] of Object.entries(raw)) {
@@ -380,6 +387,10 @@ function cleanTransferredHistory(raw) {
     if (!cleaned[key]) cleaned[key] = [];
     for (const source of list) {
       const result = cleanTransferredGameRecord(source);
+      if (result.unjudged) {
+        unjudgedRecords++;
+        continue;
+      }
       if (result.record === null) {
         skippedRecords++;
         continue;
@@ -389,7 +400,7 @@ function cleanTransferredHistory(raw) {
       repairedFields += result.repairedFields;
     }
   }
-  return { history: cleaned, gameCount, skippedRecords, skippedLists, repairedFields };
+  return { history: cleaned, gameCount, skippedRecords, unjudgedRecords, skippedLists, repairedFields };
 }
 
 //-------PLAY HISTORY: TRANSFER CLEANING END-------

@@ -249,7 +249,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   (`trialAttemptRecord`). `completePendingGames` (game/main.js, run by
   `userdataReady` before `normalizeHistory`) judges every record still
   marked, one at a time, from `readStoredTrace`, with the same job, and
-  stores it complete the same way.
+  stores it complete the same way. It sends the trace's events through
+  `stringFormatTraceEvents`, so a game left pending under a build from
+  before capture version 2 is judged from string boards, and stops startup
+  naming the game when a marked record's trace is missing.
+  `cleanTransferredGameRecord` refuses a record still marked (counted as
+  `unjudgedRecords`, reported apart from malformed ones): a transfer
+  carries no traces, so an imported pending record could never be judged
+  and would stop every startup (`tests/history-transfer-test.js`;
+  `tests/action-evaluation-migration-test.js` runs `completePendingGames`).
   Saved boards and square lists (2026-10-26; product spec, Storage):
   `visiblePositionSnapshot`, `addAlternative`, and `setDecisionChoices` in
   game/evaluation.js write the strings, and the verdict section's

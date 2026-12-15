@@ -18,6 +18,7 @@ runSection('//-------ACTION EVALUATION: HISTORY NORMALIZATION (pure)',
   '//-------ACTION EVALUATION: HISTORY NORMALIZATION END');
 
 let checks = 0;
+const pendingChecks = [];
 function check(name, condition) {
   checks++;
   if (!condition) throw new Error(name);
@@ -187,4 +188,49 @@ const base = {
     restoreCall !== null && /\bevents:\s*trace\.events\b/.test(restoreCall[0]));
 }
 
-console.log(`action-evaluation-migration: all ${checks} checks passed`);
+{
+  // A game left waiting to be judged under a build from before capture
+  // version 2, opened again only now, is judged at startup from its stored
+  // trace: the worker gets its decisions with string boards, as a restored
+  // old game's are. A pending game whose trace is missing stops startup
+  // naming the game, never a bare property error.
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'game', file), 'utf8');
+  const completeSource = read('main.js').match(/async function completePendingGames\([\s\S]*?\n}\n/)[0];
+  const convertSource = read('input-trace.js').match(/function stringFormatTraceEvents\([\s\S]*?\n}\n/)[0];
+  const evaluation = {
+    version: ACTION_EVALUATION_VERSION, action: 'reveal', actionNumber: 1, atMs: 0, result: 'continued',
+    selected: [5], mistakes: [], evidence: {}, alternatives: [], choices: [],
+    position: { width: 4, height: 2, mines: 2, revealed: [[0, 1], [1, 2], [3, 0]], flagged: [2] },
+  };
+  const traces = new Map([[7, { captureVersion: 1, startedAt: 0, sampleT: [], sampleX: [], sampleY: [],
+    initialPageState: {}, finalBoard: { cells: Array.from({ length: 8 }, (_, i) => ({ mine: i < 2 })) },
+    events: [{ t: 1, kind: 'decision', evaluation }] }]]);
+  const sent = [];
+  const stored = [];
+  const context = vm.createContext({
+    stringFormatEvaluation,
+    readStoredTrace: async (endedAt) => traces.get(endedAt),
+    boardOfKey: () => ({ width: 4, height: 2 }),
+    analysisTask: async (lane, kind, payload) => { sent.push(payload); return {}; },
+    guessLedgerAppliesTo: () => false,
+    storedMergedObservations: () => ({ sample: [], x: [], y: [] }),
+    completionOf: () => (record) => record,
+    storeCompletedGame: (key, endedAt) => stored.push(endedAt),
+    requestArchiveSync: () => {},
+  });
+  vm.runInContext(convertSource + completeSource, context);
+  const pending = (endedAt) => ({ '4x2/2@standard': [{ endedAt, outcome: 'win', timeMs: 1, evaluationPending: true }] });
+  pendingChecks.push(context.completePendingGames(pending(7)).then(() => {
+    check('a pre-version-2 pending game is judged and stored', sent.length === 1 && stored.join() === '7');
+    check('its decisions reach the worker with string boards',
+      sent[0].trace.events[0].evaluation.position.cells === '12F0....');
+    check('its stored trace is not rewritten in memory', Array.isArray(evaluation.position.revealed));
+  }));
+  pendingChecks.push(context.completePendingGames(pending(8)).then(
+    () => check('a pending game without its trace stops startup', false),
+    (error) => check('a pending game without its trace is named',
+      /the 4x2\/2@standard game that ended 1970-01-01T00:00:00\.008Z is waiting to be judged, but its saved trace is missing/
+        .test(error.message))));
+}
+
+Promise.all(pendingChecks).then(() => console.log(`action-evaluation-migration: all ${checks} checks passed`));
