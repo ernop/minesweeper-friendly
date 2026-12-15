@@ -68,11 +68,13 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   operation on the stored value, never the page's RAM copy written over
   it, because another open tab or a page restored from the back-forward
   cache may have stored newer data since the page read it:
-  `updateUserdataKinds(kinds, change, onStored)` reads the kinds, applies
-  `change(stored)`, and writes its result in one readwrite transaction
-  (IndexedDB serializes readwrite transactions on a store across tabs),
-  then hands the stored values to `onStored` once committed;
-  `updateUserdata(kind, change, onStored)` is the one-kind form. Settings
+  `updateUserdataKinds(kinds, change, onStored, onFailed)` reads the
+  kinds, applies `change(stored)`, and writes its result in one readwrite
+  transaction (IndexedDB serializes readwrite transactions on a store
+  across tabs), then hands the stored values to `onStored` once committed;
+  `onFailed`, when given, gets a failure's message before `storageFailure`
+  shows it; `updateUserdata(kind, change, onStored, onFailed)` is the
+  one-kind form. Settings
   saves put only the fields and members that differ from the page's
   `settingsSaved` copy, each as its own entry (a member the page no longer
   holds is deleted), without reading first (`saveSettingsFields` ->

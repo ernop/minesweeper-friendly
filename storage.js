@@ -508,9 +508,16 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
 // still holds when it writes another. change(stored) gets { kind: stored
 // value } (undefined when absent) and returns { kind: value } for the kinds
 // to write; it must not read this page's RAM copies of them. onStored gets
-// { kind: value } of what the store now holds, once committed.
-function updateUserdataKinds(kinds, change, onStored) {
-  requireOpenDatabase(kinds.join(', ') + ' not saved');
+// { kind: value } of what the store now holds, once committed. onFailed,
+// when given, receives a failure's message before it is reported, so the
+// page can withdraw the message once a later save succeeds.
+function updateUserdataKinds(kinds, change, onStored, onFailed) {
+  const fail = (failure) => {
+    if (onFailed !== undefined) onFailed(failure);
+    storageFailure(failure);
+  };
+  const closed = closedDatabaseFailure(kinds.join(', ') + ' not saved');
+  if (closed !== null) fail(closed);
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const requests = kinds.map((kind) => store.get(kind));
@@ -528,7 +535,7 @@ function updateUserdataKinds(kinds, change, onStored) {
     tx.commit();
   };
   tx.oncomplete = () => onStored(stored);
-  tx.onabort = () => storageFailure(kinds.join(', ') + ' save failed: ' + tx.error);
+  tx.onabort = () => fail(kinds.join(', ') + ' save failed: ' + tx.error);
 }
 
 // Saves kind's new value as one move of a state that open tabs share: the
@@ -620,11 +627,11 @@ function sendClaim(kind, chain) {
 
 // updateUserdataKinds for one kind: change(stored) returns the value to
 // store, or the stored value itself to store nothing; onStored(value).
-function updateUserdata(kind, change, onStored) {
+function updateUserdata(kind, change, onStored, onFailed) {
   updateUserdataKinds([kind], (stored) => {
     const value = change(stored[kind]);
     return value === stored[kind] ? {} : { [kind]: value };
-  }, (stored) => onStored(stored[kind]));
+  }, (stored) => onStored(stored[kind]), onFailed);
 }
 
 // The mentationFeedback value with entries added or replaced by their

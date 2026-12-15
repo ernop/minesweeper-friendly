@@ -245,6 +245,29 @@ function fixture() {
     await importFeedback([{ endedAt: 'x', stepIndex: 2, verdict: 'wrong' }]);
     await page.locator('#training-inspector', { hasText: 'Import failed: 1 entries lack a numeric endedAt or stepIndex' }).waitFor();
     assert.match(await page.locator('#training-inspector').innerText(), /Reviewed 1 move across 1 game/);
+    // An import whose save aborts holds the status line with its reload
+    // button; the import that then saves withdraws it.
+    const summaryStatus = await page.locator('#training-status').innerText();
+    await page.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = transaction;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+    });
+    await importFeedback([{ endedAt: 6, stepIndex: 1, verdict: 'wrong' }]);
+    await page.waitForFunction(() => /^mentationFeedback save failed: /.test(document.getElementById('training-status').textContent));
+    assert.equal(await page.locator('#training-status-reload').isVisible(), true, 'a failed import save offers reload');
+    assert.deepEqual(errors.splice(0).map((message) => /^mentationFeedback save failed: /.test(message)), [true]);
+    await importFeedback([{ endedAt: 6, stepIndex: 1, verdict: 'wrong' }]);
+    await page.locator('#training-inspector', { hasText: 'Imported 1 feedback entries.' }).waitFor();
+    assert.equal(await page.locator('#training-status').innerText(), summaryStatus, 'the import that saved withdraws its failure');
+    assert.equal(await page.locator('#training-status-reload').isHidden(), true);
+    assert.match(await page.locator('#training-inspector').innerText(), /Reviewed 2 moves across 2 games/);
     assert.ok(await page.locator('#training-traits .training-val-pair').count() >= 2, 'ranked traits render aligned value/unit cells');
     assert.ok(await page.locator('#training-mind-map .training-mini-board').count() >= 2, 'technique diagrams render inline mini-boards');
     assert.equal(await page.locator('#training-mind-map .training-filter-btn').count(), 4, 'all-sizes / Exp / Int / Beg filter buttons');
@@ -547,16 +570,39 @@ function fixture() {
     });
     const failedSave = /^settings save failed: .*reload this page$/;
     await heldPage.waitForFunction(() => /^settings save failed: /.test(document.getElementById('training-status').textContent));
-    await heldPage.evaluate((text) => showTrainingStatus(text, false), emptyStatus);
+    const laterSummary = 'Computed from 1 saved Expert games at 12:00. Reload after playing to update.';
+    await heldPage.evaluate((text) => showTrainingStatus(text, false), laterSummary);
     assert.match(await heldPage.locator('#training-status').innerText(), failedSave);
     assert.equal(await heldPage.locator('#training-status-reload').isVisible(), true,
       'a later summary keeps the failed save and its reload button');
-    await Promise.all([heldPage.waitForRequest('**/index.html'),
+    const launchFromPage = () => Promise.all([heldPage.waitForRequest('**/index.html'),
       heldPage.evaluate(() => document.querySelector('[data-launch-mode="standard"]').click())]);
-    assert.equal(await heldPage.locator('#training-status').innerText(), emptyStatus, 'the launch that saved withdraws the failed save');
+    await launchFromPage();
+    assert.equal(await heldPage.locator('#training-status').innerText(), laterSummary,
+      'the launch that saved withdraws the failed save, showing the summary that arrived meanwhile');
     assert.equal(await heldPage.locator('#training-status-reload').isHidden(), true);
-    assert.equal(heldErrors.length, 1);
-    assert.match(heldErrors[0], failedSave);
+    // A launch that saves withdraws only its own failures: an unrelated
+    // error held before it stays.
+    await heldPage.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      showTrainingStatus('Training worker failed: test', true);
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = transaction;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+      document.querySelector('[data-launch-mode="standard"]').click();
+    });
+    await heldPage.waitForFunction(() => /^settings save failed: /.test(document.getElementById('training-status').textContent));
+    await launchFromPage();
+    assert.equal(await heldPage.locator('#training-status').innerText(), 'Training worker failed: test');
+    assert.equal(await heldPage.locator('#training-status-reload').isVisible(), true);
+    assert.equal(heldErrors.length, 2);
+    for (const message of heldErrors) assert.match(message, failedSave);
     await heldContext.close();
 
     // A blocked open that then succeeds is not a lasting failure: its

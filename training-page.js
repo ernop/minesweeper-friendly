@@ -53,9 +53,7 @@ let launching = false;
 // clicked before storage opened goes ahead in place of that, so the page
 // loads Training when it comes back (a failed save leaves it unloaded too).
 let trainingLoaded = false;
-// The launches' failed saves, withdrawn from the status line once a launch
-// saves.
-let launchSaveFailures = [];
+
 // Restored from the back-forward cache after its launch opened the game,
 // the page launches again.
 window.addEventListener('pageshow', (event) => {
@@ -81,13 +79,11 @@ function launchGameMode(playMode, difficulty = 'expert') {
   }
   launching = true;
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
-    const saved = launchSaveFailures;
-    launchSaveFailures = [];
-    releaseTrainingStatusErrors((held) => saved.includes(held.text));
+    launchModeSaves.saved();
     location.href = 'index.html';
   }, (failure) => {
     launching = false;
-    launchSaveFailures.push(failure);
+    launchModeSaves.failed(failure);
   });
 }
 
@@ -132,6 +128,22 @@ function releaseTrainingStatusErrors(released) {
   heldStatusErrors = heldStatusErrors.filter((held) => !released(held));
   renderTrainingStatus();
 }
+
+// One kind of save that can be tried again: its failures (the messages
+// storage.js passes to onFailed) are withdrawn once a save of it succeeds.
+function retriedSave() {
+  let failures = [];
+  return {
+    failed: (failure) => failures.push(failure),
+    saved: () => {
+      const withdrawn = failures;
+      failures = [];
+      releaseTrainingStatusErrors((held) => withdrawn.includes(held.text));
+    },
+  };
+}
+const launchModeSaves = retriedSave();
+const feedbackImportSaves = retriedSave();
 
 function storageFailure(what) {
   if (db === null) storageOpenFailure = what;
@@ -1727,9 +1739,10 @@ function renderInspectorScoreboard(container, status = '') {
         || typeof item.stepIndex !== 'number').length;
       if (malformed > 0) throw new Error(malformed + ' entries lack a numeric endedAt or stepIndex');
       updateUserdata('mentationFeedback', (stored) => mentationFeedbackWith(stored, incoming), (stored) => {
+        feedbackImportSaves.saved();
         mentationFeedbackState = stored;
         renderInspectorScoreboard(container, 'Imported ' + incoming.length + ' feedback entries.');
-      });
+      }, feedbackImportSaves.failed);
     } catch (err) {
       actionStatus.textContent = 'Import failed: ' + err.message;
     }
