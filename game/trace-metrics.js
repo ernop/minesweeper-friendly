@@ -816,7 +816,7 @@ const FEINT_DWELL_MS = 300;      // a feint: dwell this long, then leave clickle
 // cannot tell apart.
 const WANDER_ROUNDOFF_ULPS_PER_STEP = 8;
 
-function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events, dwellOutcomes) {
+function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events, dwellWalk) {
   const n = sampleT.length;
 
   // Pauses over the whole game (>= 250 ms between consecutive samples):
@@ -1026,13 +1026,12 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events, dwellOut
 
   // Feints: the cursor enters a board cell, stays over it for >= 300 ms
   // (entry to exit, exit observed), and no click happens during the
-  // stay — approached, did nothing, left (clicklessDwellOutcomes). The survey
+  // stay — approached, did nothing, left (clicklessDwellWalk). The survey
   // draft said "hidden cell"; the trace does not carry cell reveal state, so
   // this counts dwells over any board cell (the deviation is documented in
   // the survey file). A trace whose allowed orders disagree on the count has
   // none.
-  const feintCounts = new Set(dwellOutcomes.map((dwells) => dwells.length));
-  const feintCount = feintCounts.size === 1 ? [...feintCounts][0] : undefined;
+  const feintCount = dwellWalk.feintCountLo === dwellWalk.feintCountHi ? dwellWalk.feintCountLo : undefined;
 
   return {
     pauseCount: pauseCount,
@@ -1122,44 +1121,45 @@ function computeClickCadence(sampleT, events) {
 const QUEUE_LEAD_MS = 500; // dwell must end this long before the click
 
 // Completed clickless cell dwells (the cursor entered a cell, stayed
-// >= FEINT_DWELL_MS, and left without a click), in trace order
-// {cell, enterT, exitT}: every distinct list the trace allows. Cells come
-// from samples through the layout in force, so the walk places each layout
-// and click event among the samples: by its cursorObservationsBefore (capture
-// version 6 for clicks, 7 for every event), or, without one, by receipt time,
-// where an event received at a sample's own instant may come before or after
-// it (keeping the events' own order). Every allowed order is walked; orders
-// that reach the same state with the same dwells merge, so a single list
-// means the order did not matter.
-function clicklessDwellOutcomes(sampleT, sampleX, sampleY, merged, events) {
+// >= FEINT_DWELL_MS, and left without a click), the walk feints and queued
+// clicks share. Cells come from samples through the layout in force, so the
+// walk places events among the samples: by cursorObservationsBefore (capture
+// version 6 for button events, 7 for every event), or, without one, by
+// receipt time, where an event received at a sample's own instant may come
+// before or after it (keeping the events' own order). Counted events that
+// neither set the layout nor click (a left press, a page-state change) still
+// fix where the uncounted events before them fall; a decision is left out,
+// as it takes its input's time and count after later events were logged.
+// Every allowed order is walked, merging orders that reach the same state,
+// so the work stays linear in the samples. Returns the fewest and most
+// feints any order gives, and each cell over which some order completes a
+// dwell at a sample {cell, exitT, certain}, certain when every order
+// completes one over that cell there (the stay may have begun at different
+// samples in different orders; queued clicks need only the cell and exit).
+function clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events) {
   const n = sampleT.length;
-  const walked = events.filter((ev) => ev.kind === 'layout' || ev.kind === 'lup' || ev.kind === 'rdown');
-  // Dwell lists, interned so equal lists share an id: id 0 is the empty list.
-  const lists = [{ parent: -1, dwell: null }];
-  const listIds = new Map();
-  const extended = (id, dwell) => {
-    const key = id + '|' + dwell.cell + '|' + dwell.enterT + '|' + dwell.exitT;
-    let next = listIds.get(key);
-    if (next === undefined) {
-      next = lists.length;
-      lists.push({ parent: id, dwell });
-      listIds.set(key, next);
-    }
-    return next;
-  };
+  const walked = events.filter((ev) => ev.kind === 'layout' || ev.kind === 'lup' || ev.kind === 'rdown'
+    || (ev.kind !== 'decision' && ev.cursorObservationsBefore !== undefined));
   // A walk state: the layout in force (an index into walked, -1 before any),
   // the cell of the current stay, when it began, whether a click fell in it,
-  // and the dwells so far.
-  const apply = (state, e) => (walked[e].kind === 'layout'
-    ? { ...state, layout: e } : (state.clicked ? state : { ...state, clicked: true }));
+  // and the fewest and most feints the orders reaching it have completed.
+  const apply = (state, e) => {
+    const kind = walked[e].kind;
+    if (kind === 'layout') return { ...state, layout: e };
+    if ((kind === 'lup' || kind === 'rdown') && !state.clicked) return { ...state, clicked: true };
+    return state;
+  };
+  // The state after sample i, and the dwell it completes (or null).
   const atSample = (state, i) => {
     const layout = state.layout < 0 ? null : walked[state.layout];
     const cell = layout !== null && layout.width > 0 && layout.height > 0
       ? layoutCellAt(layout, sampleX[i], sampleY[i]) : null;
-    if (cell === state.cell) return state;
-    const list = state.cell !== null && !state.clicked && sampleT[i] - state.enterT >= FEINT_DWELL_MS
-      ? extended(state.list, { cell: state.cell, enterT: state.enterT, exitT: sampleT[i] }) : state.list;
-    return { layout: state.layout, cell, enterT: sampleT[i], clicked: false, list };
+    if (cell === state.cell) return { state, dwell: null };
+    const dwell = state.cell !== null && !state.clicked && sampleT[i] - state.enterT >= FEINT_DWELL_MS
+      ? { cell: state.cell, exitT: sampleT[i] } : null;
+    const add = dwell === null ? 0 : 1;
+    return { state: { layout: state.layout, cell, enterT: sampleT[i], clicked: false,
+      lo: state.lo + add, hi: state.hi + add }, dwell };
   };
   let lastCount = 0;
   // -1: the event comes before sample i, whose final observation is the
@@ -1175,7 +1175,8 @@ function clicklessDwellOutcomes(sampleT, sampleX, sampleY, merged, events) {
     }
     return before ? -1 : 1;
   };
-  let states = [{ layout: -1, cell: null, enterT: 0, clicked: false, list: 0 }];
+  const dwells = [];
+  let states = [{ layout: -1, cell: null, enterT: 0, clicked: false, lo: 0, hi: 0 }];
   let ei = 0;
   let mk = 0;
   for (let i = 0; i < n; i++) {
@@ -1195,73 +1196,97 @@ function clicklessDwellOutcomes(sampleT, sampleX, sampleY, merged, events) {
     if (states.length === 1 && forced === end) {
       let state = states[0];
       for (let e = ei; e < end; e++) state = apply(state, e);
-      states[0] = atSample(state, i);
+      const reached = atSample(state, i);
+      states[0] = reached.state;
+      if (reached.dwell !== null) dwells.push({ ...reached.dwell, certain: true });
       ei = end;
       continue;
     }
     const next = new Map();
+    const completed = new Map();
+    let paths = 0;
     for (const state of states) {
       let before = state;
       for (let e = ei; e < forced; e++) before = apply(before, e);
       for (let split = forced; split <= end; split++) {
         let reached = before;
         for (let e = forced; e < split; e++) reached = apply(reached, e);
-        reached = atSample(reached, i);
+        const step = atSample(reached, i);
+        reached = step.state;
         for (let e = split; e < end; e++) reached = apply(reached, e);
-        const key = reached.layout + '|' + reached.cell + '|' + reached.enterT + '|' + reached.clicked + '|' + reached.list;
-        if (!next.has(key)) next.set(key, reached);
+        paths++;
+        if (step.dwell !== null) {
+          const seen = completed.get(step.dwell.cell);
+          if (seen === undefined) completed.set(step.dwell.cell, { dwell: step.dwell, paths: 1 });
+          else seen.paths++;
+        }
+        const key = reached.layout + '|' + reached.cell + '|' + reached.enterT + '|' + reached.clicked;
+        const prior = next.get(key);
+        if (prior === undefined) next.set(key, reached);
+        else next.set(key, { ...prior, lo: Math.min(prior.lo, reached.lo), hi: Math.max(prior.hi, reached.hi) });
       }
+    }
+    for (const { dwell, paths: completing } of completed.values()) {
+      dwells.push({ ...dwell, certain: completing === paths });
     }
     states = [...next.values()];
     ei = end;
   }
-  return [...new Set(states.map((state) => state.list))].map((id) => {
-    const dwells = [];
-    for (let k = id; k > 0; k = lists[k].parent) dwells.push(lists[k].dwell);
-    return dwells.reverse();
-  });
+  let feintCountLo = Infinity;
+  let feintCountHi = -Infinity;
+  for (const state of states) {
+    feintCountLo = Math.min(feintCountLo, state.lo);
+    feintCountHi = Math.max(feintCountHi, state.hi);
+  }
+  return { feintCountLo, feintCountHi, dwells };
 }
 
-// The queue measures for one list of dwells. Board actions with a target
-// cell are the left release and the right press (the events that carry the
-// cell the action landed on).
-function queueMetricsOf(dwells, events) {
+// The waits a press can have: the press.t - exitT of the most recent dwell
+// over the clicked cell that ended at least QUEUE_LEAD_MS before it (so the
+// final approach's own hover never counts as its queue), or none. Read from
+// the latest such dwell back to the first certain one, so this holds every
+// wait some order gives (and possibly some no order gives).
+function possibleQueueWaits(dwells, press) {
+  const waits = new Set();
+  for (let d = dwells.length - 1; d >= 0; d--) {
+    const dwell = dwells[d];
+    if (dwell.cell !== press.index || dwell.exitT > press.t - QUEUE_LEAD_MS) continue;
+    waits.add(press.t - dwell.exitT);
+    if (dwell.certain) return { waits: [...waits], none: false };
+  }
+  return { waits: [...waits], none: true };
+}
+
+// Each queue measure, when it is the same however each board action's wait
+// falls among its possible waits (one value per press in a trace whose order
+// is known); otherwise left out. Board actions with a target cell are the
+// left release and the right press (the events that carry the cell the
+// action landed on). A trace whose presses' waits vary together could agree
+// on a measure this leaves out: deciding that exactly would mean listing
+// every combination of the orders.
+function computeQueueMetrics(dwellWalk, events) {
   const presses = events.filter((ev) =>
     (ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null
     && ev.index !== undefined);
-  const waits = [];
-  for (const press of presses) {
-    // The most recent prior dwell over the clicked cell that ended at
-    // least QUEUE_LEAD_MS before the click (so the final approach's own
-    // hover never counts as its queue).
-    let wait;
-    for (const dwell of dwells) {
-      if (dwell.cell !== press.index) continue;
-      if (dwell.exitT > press.t - QUEUE_LEAD_MS) break;
-      wait = press.t - dwell.exitT;
-    }
-    if (wait !== undefined) waits.push(wait);
-  }
-  const m = { queuedClickCount: waits.length };
-  if (presses.length > 0) m.queuedClickShare = waits.length / presses.length;
-  if (waits.length > 0) {
-    const sorted = [...waits].sort((a, b) => a - b);
-    const mid = Math.floor(sorted.length / 2);
-    m.queueWaitMedianMs = sorted.length % 2 === 1
-      ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-    m.queueWaitMaxMs = sorted[sorted.length - 1];
-  }
-  return m;
-}
-
-// Each queue measure the trace's allowed orders agree on; one they disagree
-// on (or that some leave undefined) is left out.
-function computeQueueMetrics(dwellOutcomes, events) {
-  const outcomes = dwellOutcomes.map((dwells) => queueMetricsOf(dwells, events));
+  const possible = presses.map((press) => possibleQueueWaits(dwellWalk.dwells, press));
+  const queuedSomewhere = possible.filter((press) => press.waits.length > 0);
+  const queuedEverywhere = possible.filter((press) => !press.none);
   const m = {};
-  for (const key of ['queuedClickCount', 'queuedClickShare', 'queueWaitMedianMs', 'queueWaitMaxMs']) {
-    const value = outcomes[0][key];
-    if (value !== undefined && outcomes.every((outcome) => outcome[key] === value)) m[key] = value;
+  // Median and maximum only grow with each wait, so the shortest and the
+  // longest waits bound them.
+  if (queuedEverywhere.length === queuedSomewhere.length) {
+    m.queuedClickCount = queuedEverywhere.length;
+    if (presses.length > 0) m.queuedClickShare = queuedEverywhere.length / presses.length;
+    if (queuedEverywhere.length > 0) {
+      const median = medianOf(queuedEverywhere.map((press) => Math.min(...press.waits)));
+      if (median === medianOf(queuedEverywhere.map((press) => Math.max(...press.waits)))) m.queueWaitMedianMs = median;
+    }
+  }
+  // The maximum exists in every order once a press is queued in every order;
+  // a press queued in some orders only can raise it.
+  if (queuedEverywhere.length > 0) {
+    const max = Math.max(...queuedEverywhere.map((press) => Math.min(...press.waits)));
+    if (max === Math.max(...queuedSomewhere.map((press) => Math.max(...press.waits)))) m.queueWaitMaxMs = max;
   }
   return m;
 }
@@ -1450,14 +1475,14 @@ function computeSpatialBias(events) {
 // segments, so its values change only when a click lands — the live
 // schedule exploits that (createTraceMetricComputer caches it between clicks).
 function computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, wallDurationMs, segments) {
-  const dwellOutcomes = clicklessDwellOutcomes(sampleT, sampleX, sampleY, merged, events);
+  const dwellWalk = clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events);
   return {
     wallDurationMs: wallDurationMs,
     bio: computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDurationMs),
     hev: segments === undefined ? computeHevelius(sampleT, sampleX, sampleY, events) : segments.hev,
-    waste: computeWasteMetrics(sampleT, sampleX, sampleY, merged, events, dwellOutcomes),
+    waste: computeWasteMetrics(sampleT, sampleX, sampleY, merged, events, dwellWalk),
     cad: computeClickCadence(sampleT, events),
-    queue: computeQueueMetrics(dwellOutcomes, events),
+    queue: computeQueueMetrics(dwellWalk, events),
     rec: computeRecoveryMetrics(events),
     fitts: computeFittsMetrics(sampleT, sampleX, sampleY, events),
   };

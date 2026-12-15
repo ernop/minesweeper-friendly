@@ -7,7 +7,7 @@
 
 importScripts('saved-games-read.js?v=20261215-audit-549', 'guardian-angel.js?v=20261210-coop-observe',
   'coach.js?v=20261125-coach-m1', 'solver.js?v=20261123-guardian-angel', 'rng.js',
-  'game/evaluation.js?v=20261215-dwell-order', 'game-data.js?v=20261125-rank-r1',
+  'game/evaluation.js?v=20261215-dwell-walk', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261125-mindmap-1');
 
 // A game whose evaluation is pending (the game page saves it before judging

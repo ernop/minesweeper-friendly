@@ -28,8 +28,8 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     time, over every interleaving of a click's instant, with no wander when
     those give different lengths), so warmup/tail travel stays out and ratio
     stays `>= 1`,
-    8 px/90° turnarounds, 300 ms feints (the length of each list
-    `clicklessDwellOutcomes` returns, reported when all agree)
+    8 px/90° turnarounds, 300 ms feints (from `clicklessDwellWalk`,
+    reported when its fewest and most agree)
     via the layout events' cell mapping: `BoardGrid.cellGrid`
     (`board-grid.js`) finds the grid inside the board's bevel, because
     layout events measure the border box: from the recorded `cellSize`
@@ -43,18 +43,33 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     spread), fastest gap, peak presses in a rolling 1 s window, share of
     gaps under 250 ms, share of presses with a cursor sample within
     100 ms before the press;
-  - `clicklessDwellOutcomes` — the clickless dwells feints and queued
-    clicks share, walked once per computation by `computeAllTraceMetrics`.
-    Layout and click events are placed among the samples by their
-    `cursorObservationsBefore` (clicks from capture version 6, every event
-    from 7); one without a count, received at a sample's own instant, may
-    fall on either side of it in its events' order. Every allowed order is
-    walked, states that agree (layout, cell, stay start, clicked, dwells so
-    far, the dwell lists interned) merge, and the distinct dwell lists are
-    returned. A count that decreases or disagrees with receipt times throws;
-  - `computeQueueMetrics(dwellOutcomes, events)` (each measure
-    `queueMetricsOf` gives every list alike, else left out),
-    `computeRecoveryMetrics` (excludes right-censored
+  - `clicklessDwellWalk` — the clickless dwells feints and queued clicks
+    share, walked once per computation by `computeAllTraceMetrics`. Events
+    are placed among the samples by their `cursorObservationsBefore`
+    (button events from capture version 6, every event from 7): layouts set
+    the cell mapping, `lup`/`rdown` click, and other counted events (a left
+    press, a page-state change) only fix where uncounted events before them
+    fall; decisions are left out (they take their input's time and count
+    after later events were logged). An uncounted event received at a
+    sample's own instant may fall on either side of it, in its events'
+    order. Every allowed order is walked; states (layout, cell, stay start,
+    clicked) merge, carrying the fewest and most feints, so the work stays
+    linear in the samples. Returns those two counts and, per sample, each
+    cell over which some order completes a dwell (`{cell, exitT, certain}`,
+    `certain` when every path through the sample completes one over that
+    cell, whatever sample its stay began at). A
+    count that decreases or disagrees with receipt times throws;
+  - `computeQueueMetrics(dwellWalk, events)` — each press's possible waits
+    (`possibleQueueWaits`: from the latest qualifying dwell back to the
+    first certain one, plus none if none is certain); count, share and
+    median when no press is queued in some orders only (median when the
+    shortest and longest waits give the same value), maximum when a press
+    is queued in every order and the certain presses' shortest waits reach
+    the longest wait of any press. Exact when every press's wait is
+    fixed; when presses' waits vary together it can leave out a measure
+    every order agrees on (deciding that would list every combination),
+    never report one they disagree on;
+  - `computeRecoveryMetrics` (excludes right-censored
     runs still above `1.5×` median when the game ends from
     `recoveryActionsMedian` while still counting them in `measuredMistakes` and
     `postMistakeGapRatio`), `computeFittsMetrics`,
@@ -156,9 +171,12 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     waits) and `computeRecoveryMetrics` (median-gap baseline,
     post-mistake gap ratio, recovery-action counts);
   - `tests/dwell-order-test.js` — feints and queued clicks on 4,000 small
-    random traces (layouts and clicks at a sample's instant, merged
-    observations, no counts, click counts, or every event's), each checked
-    against every order its times and counts allow;
+    random traces (layouts, presses and clicks at a sample's instant,
+    merged observations, page-state events; no counts, button counts, or
+    every event's), each checked against every order its times and counts
+    allow (feints exactly; a queue measure never wrong, and the ones left
+    out though the orders agree are counted); a counted press fixing a
+    layout's side; forty ties walked in linear time;
   - `tests/metrics-fitts-spatial-test.js` — known-answer traces for
     `computeFittsMetrics` (ID, MT, throughput, the 8px minimum) and
     `computeSpatialBias` (Theil–Sen distance fit, per-region residual

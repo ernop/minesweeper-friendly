@@ -12,7 +12,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261215-dwell-order');
+  return new Worker('analysis-worker.js?v=20261215-dwell-walk');
 }
 
 async function analysisTask(lane, kind, payload) {

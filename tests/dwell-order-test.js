@@ -1,11 +1,14 @@
 'use strict';
 // Feints and queued clicks against every order a trace allows: small random
-// traces with layouts and clicks received at the same instant as cursor
-// samples, merged observations, and the three kinds of event counts a stored
-// trace can hold (none before capture version 6, clicks only in 6, every event
-// from 7). Each order the receipt times and counts allow is walked plainly;
-// a measure must equal the value every order gives, or be absent when the
-// orders disagree.
+// traces with layouts, presses, and clicks received at the same instant as
+// cursor samples, merged observations, and the three kinds of event counts a
+// stored trace can hold (none before capture version 6, button events in 6,
+// every event from 7). Each order the receipt times and counts allow is
+// walked plainly. Feints must equal the count every order gives, or be absent
+// when the orders disagree. A queue measure must never differ from the value
+// every order gives, and must be absent when the orders disagree; it may be
+// left out when the orders agree only through waits that vary together
+// (computeQueueMetrics), which the summary line counts.
 //
 // Usage: node tests/dwell-order-test.js
 
@@ -23,8 +26,9 @@ vm.runInThisContext(source.slice(startIdx, endIdx));
 
 // The dwell walk feints and queued clicks share, run as computeAllTraceMetrics does.
 const waste = (t, x, y, merged, events) => computeWasteMetrics(t, x, y, merged, events,
-  clicklessDwellOutcomes(t, x, y, merged, events));
-const queue = (t, x, y, merged, events) => computeQueueMetrics(clicklessDwellOutcomes(t, x, y, merged, events), events);
+  clicklessDwellWalk(t, x, y, merged, events));
+const queue = (t, x, y, merged, events) => computeQueueMetrics(clicklessDwellWalk(t, x, y, merged, events), events);
+
 const QUEUE_KEYS = ['queuedClickCount', 'queuedClickShare', 'queueWaitMedianMs', 'queueWaitMaxMs'];
 // Two layouts 10 px apart: a sample maps to different cells under each.
 const layoutAt = (t, shifted) => ({ t, kind: 'layout', left: shifted ? 8.75 : -1.25, top: -1.25,
@@ -53,8 +57,27 @@ function dwellsOf(order) {
   return dwells;
 }
 
+// The queue measures of one dwell list, from their definition: each board
+// action's wait since the most recent dwell over its cell that ended at least
+// QUEUE_LEAD_MS before it.
+function queueOf(dwells, events) {
+  const presses = events.filter((ev) => (ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null);
+  const waits = [];
+  for (const press of presses) {
+    const before = dwells.filter((d) => d.cell === press.index && d.exitT <= press.t - QUEUE_LEAD_MS);
+    if (before.length > 0) waits.push(press.t - before[before.length - 1].exitT);
+  }
+  const m = { queuedClickCount: waits.length };
+  if (presses.length > 0) m.queuedClickShare = waits.length / presses.length;
+  if (waits.length > 0) {
+    m.queueWaitMedianMs = medianOf(waits);
+    m.queueWaitMaxMs = Math.max(...waits);
+  }
+  return m;
+}
+
 let checks = 0;
-const tally = { agreeing: 0, disagreeing: 0, queueDisagreeing: 0 };
+const tally = { feintsAgreeing: 0, feintsDisagreeing: 0, queueDisagreeing: 0, queueLeftOutAgreeing: 0, queueAgreeing: 0 };
 for (let trial = 0; trial < 4000; trial++) {
   const sampleT = TIMES.filter(() => random() < 0.6);
   const sampleX = [], sampleY = [];
@@ -71,16 +94,19 @@ for (let trial = 0; trial < 4000; trial++) {
   });
   const events = [layoutAt(TIMES[pick(3)], false)];
   if (random() < 0.5) events.push(layoutAt(TIMES[pick(TIMES.length)], true));
-  for (let c = pick(4); c > 0; c--) {
+  for (let c = pick(6); c > 0; c--) {
     const cellX = pick(3);
-    events.push({ t: TIMES[pick(TIMES.length)], kind: random() < 0.7 ? 'lup' : 'rdown', x: 5 + 10 * cellX, y: 5, index: cellX });
+    const t = TIMES[pick(TIMES.length)];
+    if (random() < 0.4) events.push({ t, kind: 'ldown', x: 5 + 10 * cellX, y: 5, index: cellX });
+    else events.push({ t, kind: random() < 0.7 ? 'lup' : 'rdown', x: 5 + 10 * cellX, y: 5, index: cellX });
   }
+  if (random() < 0.3) events.push({ t: TIMES[pick(TIMES.length)], kind: 'page-state' });
   events.sort((a, b) => a.t - b.t);
 
-  // A true order consistent with receipt times sets the counts: none, clicks
-  // only, or every event.
+  // A true order consistent with receipt times sets the counts: none, button
+  // events only, or every event.
   const mode = pick(3);
-  const counted = (ev) => mode === 2 || (mode === 1 && ev.kind !== 'layout');
+  const counted = (ev) => mode === 2 || (mode === 1 && ['ldown', 'lup', 'rdown'].includes(ev.kind));
   {
     let o = 0;
     for (const ev of events) {
@@ -120,19 +146,25 @@ for (let trial = 0; trial < 4000; trial++) {
   const wantFeints = feints.size === 1 ? [...feints][0] : undefined;
   checks++;
   if (feintCount !== wantFeints) throw new Error(label + ': feints ' + feintCount + ', want ' + wantFeints);
-  if (feints.size === 1) tally.agreeing++; else tally.disagreeing++;
+  if (feints.size === 1) tally.feintsAgreeing++; else tally.feintsDisagreeing++;
 
   const measured = queue(sampleT, sampleX, sampleY, merged, events);
-  const perOrder = outcomes.map((dwells) => queueMetricsOf(dwells, events));
+  const perOrder = outcomes.map((dwells) => queueOf(dwells, events));
   for (const key of QUEUE_KEYS) {
     const values = new Set(perOrder.map((m) => m[key]));
-    const want = values.size === 1 ? [...values][0] : undefined;
     checks++;
-    if (measured[key] !== want) throw new Error(label + ': ' + key + ' ' + measured[key] + ', want ' + want);
-    if (values.size > 1) tally.queueDisagreeing++;
+    if (values.size > 1) {
+      tally.queueDisagreeing++;
+      if (measured[key] !== undefined) throw new Error(label + ': ' + key + ' ' + measured[key] + ' though the orders disagree');
+    } else if (measured[key] === undefined) {
+      if ([...values][0] !== undefined) tally.queueLeftOutAgreeing++;
+    } else {
+      tally.queueAgreeing++;
+      if (measured[key] !== [...values][0]) throw new Error(label + ': ' + key + ' ' + measured[key] + ', want ' + [...values][0]);
+    }
   }
 }
-if (tally.agreeing < 500 || tally.disagreeing < 100 || tally.queueDisagreeing < 20) {
+if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDisagreeing < 20) {
   throw new Error('the random traces do not exercise both outcomes: ' + JSON.stringify(tally));
 }
 
@@ -144,22 +176,65 @@ if (tally.agreeing < 500 || tally.disagreeing < 100 || tally.queueDisagreeing < 
   const layout = { ...layoutAt(0, false), cursorObservationsBefore: 0 };
   const sampleT = [0, 400, 800], sampleX = [5, 15, 25], sampleY = [5, 5, 5];
   const click = (before) => ({ t: 400, kind: 'lup', x: 15, y: 5, index: 1, cursorObservationsBefore: before });
-  const after = queue(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, click(2)]);
-  const dwellsAfter = clicklessDwellOutcomes(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, click(2)]);
-  const dwellsBefore = clicklessDwellOutcomes(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, click(1)]);
+  const dwellsOfWalk = (events) => JSON.stringify(clicklessDwellWalk(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, events).dwells);
   checks += 3;
-  if (JSON.stringify(dwellsAfter) !== JSON.stringify([[{ cell: 0, enterT: 0, exitT: 400 }]])) throw new Error('counted after: ' + JSON.stringify(dwellsAfter));
-  if (JSON.stringify(dwellsBefore) !== JSON.stringify([[{ cell: 1, enterT: 400, exitT: 800 }]])) throw new Error('counted before: ' + JSON.stringify(dwellsBefore));
-  if (after.queuedClickCount !== 0) throw new Error('counted after: queued ' + after.queuedClickCount);
-  // Without the count, both stays are possible dwells, one per order: one
-  // feint either way, but which cell it was over is unknown.
+  if (dwellsOfWalk([layout, click(2)]) !== JSON.stringify([{ cell: 0, exitT: 400, certain: true }])) {
+    throw new Error('counted after: ' + dwellsOfWalk([layout, click(2)]));
+  }
+  if (dwellsOfWalk([layout, click(1)]) !== JSON.stringify([{ cell: 1, exitT: 800, certain: true }])) {
+    throw new Error('counted before: ' + dwellsOfWalk([layout, click(1)]));
+  }
+  if (queue(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, click(2)]).queuedClickCount !== 0) {
+    throw new Error('counted after: no press on cell 0');
+  }
+  // Without the count, either stay may be the dwell: one feint either way,
+  // and each dwell only possible.
   const uncounted = { t: 400, kind: 'lup', x: 15, y: 5, index: 1 };
+  const walk = clicklessDwellWalk(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, uncounted]);
   checks += 2;
   if (waste(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, uncounted]).feintCount !== 1) {
     throw new Error('uncounted: the feint count is one in both orders');
   }
-  if (clicklessDwellOutcomes(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [layout, uncounted]).length !== 2) {
-    throw new Error('uncounted: two dwell lists');
+  if (walk.dwells.length !== 2 || walk.dwells.some((dwell) => dwell.certain)) {
+    throw new Error('uncounted: two possible dwells, ' + JSON.stringify(walk.dwells));
+  }
+}
+
+// A counted left press fixes the side of an uncounted layout logged before
+// it at the same instant (audit 636): the press counts the sample at t 400
+// after it, so the layout that moves the board 10 px came before that
+// sample, which then maps to cell 0 and continues the stay; without the
+// press's count the layout could follow the sample and break the stay.
+{
+  const first = { ...layoutAt(0, false), cursorObservationsBefore: 0 };
+  const shifted = layoutAt(400, true);
+  const press = { t: 400, kind: 'ldown', x: 15, y: 5, index: 0, cursorObservationsBefore: 1 };
+  const sampleT = [0, 400, 800, 1200], sampleX = [5, 15, 15, 35], sampleY = [5, 5, 5, 5];
+  const walk = clicklessDwellWalk(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, [first, shifted, press]);
+  checks++;
+  if (JSON.stringify(walk.dwells) !== JSON.stringify([{ cell: 0, exitT: 1200, certain: true }])) {
+    throw new Error('a counted press orders the layout before it: ' + JSON.stringify(walk.dwells));
+  }
+}
+
+// Forty uncounted ties, each choosing which of two neighboring 400 ms stays
+// is clickless: the walk stays linear (two states at a time) and the feint
+// count, one per tie, agrees.
+{
+  const sampleT = [], sampleX = [], events = [{ ...layoutAt(0, false), cursorObservationsBefore: 0 }];
+  for (let k = 0; k <= 80; k++) {
+    sampleT.push(400 * k);
+    sampleX.push(k % 2 === 0 ? 5 : 15);
+    if (k % 2 === 1) events.push({ t: 400 * k, kind: 'rdown', x: 15, y: 5, index: 1 });
+  }
+  const started = Date.now();
+  const walk = clicklessDwellWalk(sampleT, sampleX, sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, events);
+  checks += 2;
+  if (walk.feintCountLo !== 40 || walk.feintCountHi !== 40) {
+    throw new Error('forty ties: feints ' + walk.feintCountLo + '-' + walk.feintCountHi + ', want 40');
+  }
+  if (Date.now() - started > 1000 || walk.dwells.length > 2 * sampleT.length) {
+    throw new Error('forty ties: the walk grew with the number of orders');
   }
 }
 
@@ -169,7 +244,7 @@ if (tally.agreeing < 500 || tally.disagreeing < 100 || tally.queueDisagreeing < 
   checks++;
   let thrown = null;
   try {
-    clicklessDwellOutcomes([0, 400], [5, 15], [5, 5], NO_MERGED_OBSERVATIONS,
+    clicklessDwellWalk([0, 400], [5, 15], [5, 5], NO_MERGED_OBSERVATIONS,
       [layout, { t: 100, kind: 'lup', x: 5, y: 5, index: 0, cursorObservationsBefore: 2 }]);
   } catch (error) { thrown = error; }
   if (thrown === null || !/disagrees with receipt times/.test(thrown.message)) {
@@ -177,5 +252,7 @@ if (tally.agreeing < 500 || tally.disagreeing < 100 || tally.queueDisagreeing < 
   }
 }
 
-console.log('dwell order: ' + checks + ' checks over every allowed order (' + tally.agreeing + ' traces agreeing, '
-  + tally.disagreeing + ' disagreeing on feints, ' + tally.queueDisagreeing + ' queue measures disagreeing)');
+console.log('dwell order: ' + checks + ' checks over every allowed order (feints: ' + tally.feintsAgreeing
+  + ' traces agreeing, ' + tally.feintsDisagreeing + ' disagreeing; queue measures: ' + tally.queueAgreeing
+  + ' reported, ' + tally.queueDisagreeing + ' disagreeing, ' + tally.queueLeftOutAgreeing
+  + ' left out though the orders agree)');

@@ -26,8 +26,8 @@ vm.runInThisContext(source.slice(startIdx, endIdx));
 let checks = 0;
 // The dwell walk feints and queued clicks share, run as computeAllTraceMetrics does.
 const waste = (t, x, y, merged, events) => computeWasteMetrics(t, x, y, merged, events,
-  clicklessDwellOutcomes(t, x, y, merged, events));
-const queue = (t, x, y, merged, events) => computeQueueMetrics(clicklessDwellOutcomes(t, x, y, merged, events), events);
+  clicklessDwellWalk(t, x, y, merged, events));
+const queue = (t, x, y, merged, events) => computeQueueMetrics(clicklessDwellWalk(t, x, y, merged, events), events);
 function assertClose(name, actual, want, tol) {
   checks++;
   if (actual === undefined || Math.abs(actual - want) > tol) {
