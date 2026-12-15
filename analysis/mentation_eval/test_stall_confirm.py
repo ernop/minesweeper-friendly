@@ -4,8 +4,11 @@ Usage (from analysis/mentation_eval): .venv/bin/python test_stall_confirm.py
 """
 from __future__ import annotations
 
+import contextlib
 import gzip
 import hashlib
+import io
+import json
 import pathlib
 import re
 import subprocess
@@ -233,6 +236,188 @@ def test_run_from_snapshot() -> None:
         assert run.returncode != 0 and "pinned code differs" in run.stderr, run.stderr
 
 
+def test_main_bookkeeping_and_printing() -> None:
+    """End-to-end check of main()'s per-size bookkeeping, JSON report, and
+    stdout printing when neither size, only one size, or no training set has
+    stalled moves (leaving stall_confirm.py's pinned bytes untouched)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_path = pathlib.Path(tmp)
+        data_dir, root = tmp_path / "data", tmp_path / "root"
+        data_dir.mkdir()
+        (root / "analysis" / "mentation_eval").mkdir(parents=True)
+        raw_traces = gzip.compress(b'{"mode":"synthetic"}\n')
+        (data_dir / "traces.jsonl.gz").write_bytes(raw_traces)
+        traces_sha = hashlib.sha256(raw_traces).hexdigest()
+        history_sha = "1" * 64
+        steps_sha = "2" * 64
+        frozen = {rel: f"{i + 1:064x}" for i, rel in enumerate(sc.PINNED)}
+        feature_sources = {rel: frozen[rel] for rel in sc.ev.FEATURE_SOURCES}
+
+        # Stand-in cursor builder copied into the snapshot root: copies the
+        # active test case's cursor file after verifying traces.jsonl.gz landed.
+        (root / sc.STALL_CURSOR_CODE).write_text(
+            "const fs = require('fs'); const p = require('path');\n"
+            "const work = process.argv[2];\n"
+            "if (!fs.existsSync(p.join(work, 'traces.jsonl.gz'))) process.exit(2);\n"
+            f"fs.copyFileSync({json.dumps(str(tmp_path / 'cursor-fixture.jsonl.gz'))}, "
+            "p.join(work, 'stall-cursor.jsonl.gz'));\n")
+
+        train_ends = [sc.CUTOFF_MS - 100_000 * (6 - i) for i in range(6)]
+        conf_days = [utc_ms(2026, 12, 18 + d, 13, 0) for d in range(sc.MIN_SCORED_DAYS)]
+        extra_mismatch = (INT, utc_ms(2026, 12, 18, 14, 0))
+        extra_empty = (EXP, utc_ms(2026, 12, 18, 15, 0))
+        endpoint_day = "2026-12-27"
+        extract = {
+            "oneReadTransaction": True,
+            "extractedAtMs": tsc.end_time(endpoint_day) + 60_000,
+            "skippedPending": {"records": 0, "traces": 0},
+            "files": {"history.json": history_sha, "traces.jsonl.gz": traces_sha},
+            "code": {tsc.EXTRACT_CODE: frozen[tsc.EXTRACT_CODE]},
+            "traces": [
+                *([k, e, "win"] for k in sc.KEYS for e in train_ends),
+                *([k, e, "win"] for k in sc.KEYS for e in conf_days),
+                [extra_mismatch[0], extra_mismatch[1], "loss"],
+                [extra_empty[0], extra_empty[1], "win"],
+            ],
+        }
+        (data_dir / "extract.json").write_text(json.dumps(extract))
+
+        steps_games = {
+            "stepsSha256": steps_sha,
+            "tracesSha256": traces_sha,
+            "code": {rel: frozen[rel] for rel in tsc.STEPS_CODE},
+            "games": [
+                *({"key": k, "endedAt": e, "status": "replayed", "rows": 2} for k in sc.KEYS for e in train_ends),
+                *({"key": k, "endedAt": e, "status": "replayed", "rows": 2} for k in sc.KEYS for e in conf_days),
+                {"key": extra_mismatch[0], "endedAt": extra_mismatch[1], "status": "layout-mismatch", "rows": 0},
+                {"key": extra_empty[0], "endedAt": extra_empty[1], "status": "replayed", "rows": 0},
+            ],
+        }
+        (data_dir / "steps-games.json").write_text(json.dumps(steps_games))
+
+        rows_by_key = {}
+        features_by_key = {}
+        for k_idx, key in enumerate(sc.KEYS):
+            all_ends = [*train_ends, *conf_days]
+            cands, targets, games, starts, ks, prevs, ages = [], [], [], [], [], [], []
+            for g_idx, end_ms in enumerate(all_ends):
+                for move_i in range(2):
+                    cands.append([1 + move_i * 2, 2 + move_i * 2])
+                    targets.append((g_idx + move_i + k_idx) % 2)
+                    games.append(end_ms)
+                    starts.append(end_ms - 5_000)
+                    ks.append(move_i + 1)
+                    prevs.append(0)
+                    ages.append([move_i, 4 + move_i])
+            rows = tsn.fake_rows(cands, targets, games, ks, prevs, ages)
+            rows.key = key
+            rows.start = np.array(starts, dtype=np.int64)
+            rows.steps_sha256 = steps_sha
+            rows.history_sha256 = history_sha
+            rows.feature_sources = feature_sources
+            rows_by_key[key] = rows
+            row_of = np.repeat(np.arange(len(cands)), 2)
+            # Distinct per-candidate feature values so L-BFGS-B converges cleanly.
+            cand_pos = np.arange(len(cands) * 2) % 2
+            x = np.column_stack([
+                (cand_pos == np.repeat(rows.target, 2)).astype(np.float32) * 0.4,
+                ((np.arange(len(cands) * 2) % 3) - 1).astype(np.float32) * 0.2,
+            ])
+            features_by_key[key] = (x, ["f0", "f1"], ["g", "g"], row_of)
+
+        def write_cursor(train_stalled: set[str], conf_stalled: set[str]) -> None:
+            lines = []
+            for k_idx, key in enumerate(sc.KEYS):
+                for g_idx, end_ms in enumerate(train_ends):
+                    quiet = []
+                    if key in train_stalled:
+                        for move_i in range(2):
+                            tgt = (g_idx + move_i + k_idx) % 2
+                            dwell = [[0.8, 0.2], [0.1, 0.0]] if tgt == 0 else [[0.1, 0.0], [0.8, 0.2]]
+                            quiet.append([move_i + 1, 2500 + 400 * move_i, [1 + move_i * 2, 2 + move_i * 2],
+                                          [[2000, 0, 0, 0.5, 0.5, dwell]]])
+                    lines.append({"key": key, "endedAt": end_ms, "status": "replayed", "rows": 2, "quiet": quiet})
+                for g_idx, end_ms in enumerate(conf_days):
+                    quiet = []
+                    if key in conf_stalled:
+                        horizons = (2800, 4200, 7500)
+                        for move_i in range(2):
+                            tgt = (g_idx + move_i + k_idx) % 2
+                            dwell = [[0.9, 0.3], [0.1, 0.0]] if tgt == 0 else [[0.1, 0.0], [0.9, 0.3]]
+                            gap = horizons[(g_idx + move_i) % len(horizons)]
+                            quiet.append([move_i + 1, gap, [1 + move_i * 2, 2 + move_i * 2],
+                                          [[2000, 0, 0, 0.5, 0.5, dwell]]])
+                    lines.append({"key": key, "endedAt": end_ms, "status": "replayed", "rows": 2, "quiet": quiet})
+            lines.append({"key": extra_mismatch[0], "endedAt": extra_mismatch[1], "status": "layout-mismatch",
+                          "rows": 0, "quiet": []})
+            lines.append({"key": extra_empty[0], "endedAt": extra_empty[1], "status": "replayed",
+                          "rows": 0, "quiet": []})
+            with gzip.open(tmp_path / "cursor-fixture.jsonl.gz", "wt") as f:
+                f.write("".join(json.dumps(line) + "\n" for line in lines))
+
+        orig = (sc.GAMES_NEEDED, sc.FINISH_DAYS_NEEDED, sc.ev.load, sc.ev.logit_features)
+        try:
+            sc.GAMES_NEEDED = len(conf_days) * len(sc.KEYS) + 2
+            sc.FINISH_DAYS_NEEDED = sc.MIN_SCORED_DAYS
+            sc.ev.load = lambda _dir: rows_by_key
+            sc.ev.logit_features = lambda rows: features_by_key[rows.key]
+
+            # 1) Neither size has any confirming stalled move: inconclusive, no crash.
+            write_cursor(set(sc.KEYS), set())
+            out_none = tmp_path / "out-none.json"
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                sc.main(data_dir, out_none, frozen, "rev-none", root)
+            rep_none = json.loads(out_none.read_text())
+            assert rep_none["confirmingGames"] == 20 and rep_none["notReplayed"] == {"layout-mismatch": 1}
+            assert rep_none["replayedWithoutRows"] == 1 and rep_none["moves"] == 0 and rep_none["days"] == 0
+            assert rep_none["nll"] == {} and rep_none["top1"] == {}
+            for key in sc.KEYS:
+                assert rep_none["perSize"][key] == {
+                    "trainingGames": 6, "trainingStalledMoves": 12,
+                    "confirmingGames": 10, "scoredGames": 0, "scoredMoves": 0, "days": 0,
+                }
+            assert all(c == {"moves": 0, "days": 0, "decision": sc.INCONCLUSIVE}
+                       for c in rep_none["contrasts"].values())
+            lines_none = buf.getvalue().strip().splitlines()
+            assert lines_none == [
+                "M2 - M0: no stalled move (no interval); inconclusive",
+                "M2 - M1: no stalled move (no interval); inconclusive",
+                f"20 confirming games, 0 stalled moves over 0 finish days, through {endpoint_day}",
+            ], lines_none
+
+            # 2) Only Intermediate has confirming stalled moves; Expert stays empty.
+            write_cursor(set(sc.KEYS), {INT})
+            out_one = tmp_path / "out-one.json"
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                sc.main(data_dir, out_one, frozen, "rev-one", root)
+            rep_one = json.loads(out_one.read_text())
+            assert rep_one["perSize"][EXP] == {
+                "trainingGames": 6, "trainingStalledMoves": 12,
+                "confirmingGames": 10, "scoredGames": 0, "scoredMoves": 0, "days": 0,
+            }
+            assert rep_one["perSize"][INT]["scoredGames"] == 10 and rep_one["perSize"][INT]["scoredMoves"] == 20
+            assert rep_one["perSize"][INT]["days"] == sc.MIN_SCORED_DAYS
+            assert "nll" in rep_one["perSize"][INT] and "weightsM2" in rep_one["perSize"][INT]
+            assert rep_one["moves"] == 20 and rep_one["days"] == sc.MIN_SCORED_DAYS
+            assert np.isclose(rep_one["nll"]["M2"], rep_one["perSize"][INT]["nll"]["M2"])
+            assert len(rep_one["manifest"]["confirming"]) == 20 and len(rep_one["manifest"]["training"]) == 12
+            lines_one = buf.getvalue().strip().splitlines()
+            assert len(lines_one) == 3
+            assert lines_one[0].startswith("M2 - M0: ") and " nats/move [" in lines_one[0] and "(97.5%); " in lines_one[0]
+            assert lines_one[1].startswith("M2 - M1: ") and " nats/move [" in lines_one[1] and "(97.5%); " in lines_one[1]
+            assert lines_one[2] == f"20 confirming games, 20 stalled moves over {sc.MIN_SCORED_DAYS} finish days, through {endpoint_day}"
+
+            # 3) Missing training stalled moves in Expert raises before publishing output.
+            write_cursor({INT}, {INT})
+            out_fail = tmp_path / "out-fail.json"
+            raises(sc.main, data_dir, out_fail, frozen, "rev-fail", root, match=f"{EXP}: no training stalled move")
+            assert not out_fail.exists()
+        finally:
+            sc.GAMES_NEEDED, sc.FINISH_DAYS_NEEDED, sc.ev.load, sc.ev.logit_features = orig
+
+
 def main() -> None:
     test_constants()
     test_candidates()
@@ -243,6 +428,7 @@ def main() -> None:
     test_build_cursor()
     test_check_frozen()
     test_run_from_snapshot()
+    test_main_bookkeeping_and_printing()
     print("test_stall_confirm: ok")
 
 
