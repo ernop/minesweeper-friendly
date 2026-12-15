@@ -189,7 +189,7 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   rest of the session's move surprise, detour share, and no-op share
   better than each one's own first-game value, with the mean change over
   the three having a 95% play-day interval entirely below 0? Power from
-  the exploratory sessions: 92% at the exploratory gain, 27% at half of
+  the exploratory sessions: 89% at the exploratory gain, 21% at half of
   it. Harness: `analysis/state_drift/index_confirm.py`; sample size:
   `index_power.py`.
 - `reference/live-two-stage-2026-12-14.md` — the frozen confirming test

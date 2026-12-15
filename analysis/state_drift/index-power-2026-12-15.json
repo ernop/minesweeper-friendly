@@ -29,6 +29,7 @@
   "powerBootstrap": 1000,
   "seed": 20261230,
   "interval": "95%, play-day resamples",
+  "minimumDays": 30,
   "source": "index_targets.py held-out sessions, n=1"
  },
  "heldOutSessions": 134,
@@ -110,70 +111,70 @@
    "power": {
     "1.0": {
      "40": {
-      "power": 0.295,
-      "meanDays": 17.4875
+      "power": 0.46,
+      "meanDays": 30.0
      },
      "60": {
-      "power": 0.3875,
-      "meanDays": 25.7925
+      "power": 0.475,
+      "meanDays": 30.2175
      },
      "80": {
-      "power": 0.5075,
-      "meanDays": 34.3725
+      "power": 0.56,
+      "meanDays": 34.94
      },
      "100": {
-      "power": 0.5625,
-      "meanDays": 42.7575
+      "power": 0.5975,
+      "meanDays": 42.76
      },
      "120": {
-      "power": 0.7125,
-      "meanDays": 51.23
+      "power": 0.715,
+      "meanDays": 51.36
      },
      "160": {
-      "power": 0.8775,
-      "meanDays": 68.875
+      "power": 0.8825,
+      "meanDays": 68.97
      },
      "200": {
-      "power": 0.93,
-      "meanDays": 85.58
+      "power": 0.9025,
+      "meanDays": 85.77
      },
      "250": {
-      "power": 0.9725,
-      "meanDays": 107.2025
+      "power": 0.9875,
+      "meanDays": 106.79
      }
     },
     "0.5": {
      "40": {
-      "power": 0.0625,
-      "meanDays": 17.3125
+      "power": 0.07,
+      "meanDays": 30.0
      },
      "60": {
-      "power": 0.0775,
-      "meanDays": 25.8125
+      "power": 0.09,
+      "meanDays": 30.175
      },
      "80": {
-      "power": 0.08,
-      "meanDays": 34.5225
+      "power": 0.11,
+      "meanDays": 34.5625
      },
      "100": {
-      "power": 0.1375,
-      "meanDays": 43.0025
+      "power": 0.1275,
+      "meanDays": 43.0825
      },
      "120": {
-      "power": 0.1625,
-      "meanDays": 51.4
+      "power": 0.1675,
+      "meanDays": 50.86
      },
      "160": {
-      "power": 0.1725,
-      "meanDays": 68.1525
+      "power": 0.215,
+      "meanDays": 68.775
      },
      "200": {
-      "power": 0.2775,
-      "meanDays": 84.9325
+      "power": 0.2825,
+      "meanDays": 85.435
      },
      "250": {
-      "power": 0.315,
-      "meanDays": 106.905
+      "power": 0.3775,
+      "meanDays": 107.0
      }
     }
    }
@@ -181,31 +182,31 @@
   "100.0": {
    "meanChange": -15.563160293091409,
    "ci95": [
-    -20.590974511419667,
-    -8.464688649177617
+    -20.757792573974605,
+    -8.452514676496014
    ],
    "byTarget": {
     "move surprise": {
      "change": -12.861608143737296,
      "interval": [
-      -21.49342687498866,
-      -3.491154699080663
+      -21.448408268609814,
+      -3.474806104101273
      ],
      "level": 0.95
     },
     "detour share": {
      "change": -18.57255094023735,
      "interval": [
-      -25.31886923274972,
-      -7.065504056649208
+      -25.149547005271682,
+      -6.6013222196551675
      ],
      "level": 0.95
     },
     "no-op share": {
      "change": -15.255321795299583,
      "interval": [
-      -26.06066673614187,
-      -2.290912464433635
+      -25.213835667408024,
+      -1.7038997993759077
      ],
      "level": 0.95
     }
@@ -213,70 +214,70 @@
    "power": {
     "1.0": {
      "40": {
-      "power": 0.4975,
-      "meanDays": 17.735
+      "power": 0.74,
+      "meanDays": 30.0
      },
      "60": {
-      "power": 0.6775,
-      "meanDays": 26.1025
+      "power": 0.7175,
+      "meanDays": 30.225
      },
      "80": {
-      "power": 0.815,
-      "meanDays": 34.275
+      "power": 0.7925,
+      "meanDays": 34.495
      },
      "100": {
-      "power": 0.915,
-      "meanDays": 43.06
+      "power": 0.89,
+      "meanDays": 43.0925
      },
      "120": {
-      "power": 0.94,
-      "meanDays": 51.875
+      "power": 0.9425,
+      "meanDays": 51.5725
      },
      "160": {
-      "power": 0.99,
-      "meanDays": 68.5725
+      "power": 0.975,
+      "meanDays": 68.6925
      },
      "200": {
-      "power": 0.9975,
-      "meanDays": 85.0275
+      "power": 0.99,
+      "meanDays": 85.905
      },
      "250": {
       "power": 1.0,
-      "meanDays": 107.285
+      "meanDays": 106.49
      }
     },
     "0.5": {
      "40": {
-      "power": 0.105,
-      "meanDays": 17.2975
+      "power": 0.155,
+      "meanDays": 30.0
      },
      "60": {
-      "power": 0.125,
-      "meanDays": 26.1325
+      "power": 0.175,
+      "meanDays": 30.22
      },
      "80": {
-      "power": 0.175,
-      "meanDays": 34.2775
+      "power": 0.2,
+      "meanDays": 34.23
      },
      "100": {
-      "power": 0.2675,
-      "meanDays": 43.2675
+      "power": 0.2075,
+      "meanDays": 43.18
      },
      "120": {
-      "power": 0.3125,
-      "meanDays": 51.52
+      "power": 0.3,
+      "meanDays": 51.565
      },
      "160": {
-      "power": 0.4175,
-      "meanDays": 68.075
+      "power": 0.42,
+      "meanDays": 68.7575
      },
      "200": {
-      "power": 0.475,
-      "meanDays": 85.455
+      "power": 0.4175,
+      "meanDays": 85.5275
      },
      "250": {
-      "power": 0.57,
-      "meanDays": 106.7675
+      "power": 0.5625,
+      "meanDays": 106.125
      }
     }
    }

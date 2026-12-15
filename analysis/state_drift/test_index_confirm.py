@@ -5,6 +5,7 @@ Usage (from analysis/mentation_eval): .venv/bin/python ../state_drift/test_index
 from __future__ import annotations
 
 import hashlib
+import json
 import pathlib
 import subprocess
 import sys
@@ -96,6 +97,23 @@ def test_eligible_set_needs_an_offset_and_clicks() -> None:
     records = {(KEY, 10): record(0), (KEY, 20): no_offset, (KEY, 30): record(0) | {"boardChangingClicks": 0,
                                                                                  "noOpClicks": 0}}
     assert ic.eligible_set({KEY: rows}, records) == {(KEY, 10)}
+
+
+def test_incomplete_extract_is_refused_before_anything_is_counted() -> None:
+    """main refuses a pending or split extract before it reads any other file."""
+    base = {"oneReadTransaction": True, "skippedPending": {"records": 0, "traces": 0}, "extractedAtMs": 0}
+    for extract, message in ((base | {"skippedPending": {"records": 2, "traces": 0}}, "as pending"),
+                             (base | {"oneReadTransaction": False}, "one transaction")):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = pathlib.Path(tmp)
+            (d / "extract.json").write_text(json.dumps(extract))
+            try:
+                ic.main(d, d / "out.json", {}, "rev")
+                raise AssertionError("an incomplete extract must be refused")
+            except ValueError as e:
+                assert message in str(e), e
+            assert sorted(p.name for p in d.iterdir()) == ["extract.json"]
+    ic.check_complete(base)
 
 
 def test_inputs_before() -> None:

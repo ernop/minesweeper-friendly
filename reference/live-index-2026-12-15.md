@@ -8,8 +8,13 @@ surprise, detour share, and no-op share by 13% to 24% at ridge penalties
 before any penalty was named, and every game had been used by earlier
 studies, so the result is a hypothesis. This file fixes the confirming
 test on sessions played after it. It was committed before any confirming
-game existed. Nothing below may change once a confirming session has been
-scored; amendments before the cutoff are recorded here.
+game existed (8277fd0). It was amended once, still before the cutoff,
+after pre-run Codex audit 600:
+- an incomplete extract is refused before anything is counted;
+- eligibility reads the record's click counts directly;
+- the power simulation applies the whole endpoint rule.
+
+Nothing below may change once a confirming session has been scored.
 
 ## Sessions
 
@@ -21,7 +26,8 @@ scored; amendments before the cutoff are recorded here.
     proven candidates;
   - with a move-tempo value: a press gap from 35 ms to 15 s;
   - with a pointer annotation, for the detour.
-  It also needs at least one click, for the no-op share.
+  It also needs at least one click, for the no-op share; this reads the
+  record's click counts, not its signals.
   Eligibility is counted from the replayed moves before any model is
   fitted. The script raises if the signals computed later disagree with
   the count.
@@ -55,7 +61,10 @@ scored; amendments before the cutoff are recorded here.
   - the steps and feature files were built from it by the frozen code and
     hold exactly its traced Standard games.
   In addition, the history and play-span bytes read here must be the files
-  the extract wrote. All of this is checked before eligibility is counted.
+  the extract wrote. All of this is checked before eligibility is counted,
+  except that the extract was taken after T, which needs T. An extract
+  that was not read in one transaction, or that skipped records still
+  pending, is refused first, so it never reports a count.
 - **Play day of a confirming session, for resampling:** the play day
   (turning at 04:00, at the game's recorded offset) of its first game. A
   session that runs past 04:00 stays whole and is not split.
@@ -115,7 +124,7 @@ refitted.
 **Why penalty 100.**
 - Both 30 and 100 were seen before this one was named. Both had pointwise
   intervals below 0 on all three targets.
-- At 100, the mean over the three targets was `-15.6% [-20.6, -8.5]`,
+- At 100, the mean over the three targets was `-15.6% [-20.8, -8.5]`,
   against `-21.4% [-30.6, -6.4]` at 30, on the exploratory held-out
   sessions (`analysis/state_drift/index_power.py`).
 - Its interval is tighter, and its simulated power (below) is higher at
@@ -147,29 +156,31 @@ The simulation is `analysis/state_drift/index_power.py`, on the
 exploratory study's 134 held-out sessions over 57 play days (snapshot
 `analysis/state_drift/index-power-2026-12-15.json`).
 - Each simulated confirmation draws whole play days with replacement until
-  it holds the target number of sessions.
+  it holds the target number of sessions over at least 30 days. This is
+  the endpoint's rule, with a drawn play day standing for a finish day.
 - It then applies this test (1,000 resamples within each of 400
-  simulations).
+  simulations). With 400 simulations, each power figure has a standard error
+  of 1 to 3 points.
 - **Power** is the share of simulations whose interval lies below 0.
 
 | Sessions | Exploratory gain | Half the gain |
 | --- | --- | --- |
-| 60 | 68% | 12% |
-| 80 | 81% | 17% |
-| 100 | 92% | 27% |
-| 120 | 94% | 31% |
-| 160 | 99% | 42% |
+| 60 | 72% | 18% |
+| 80 | 79% | 20% |
+| 100 | 89% | 21% |
+| 120 | 94% | 30% |
+| 160 | 98% | 42% |
 
 Reading the table:
 - **Half the gain** removes half of each target's mean gain while keeping
   the session-to-session spread. The exploratory gain was picked after
   seeing the ridge path, so it is optimistic.
-- **The choice of 100 sessions** gives 92% power at the exploratory gain,
-  but only 27% at half of it. A result that is not confirmed would not
+- **The choice of 100 sessions** gives 89% power at the exploratory gain,
+  but only 21% at half of it. A result that is not confirmed would not
   rule out a gain that size.
 - **Days:** 100 sessions took 43 play days on average in the
   simulations. The 30-finish-day minimum keeps the play-day resampling
-  from resting on a few days.
+  from resting on a few days, and it binds for the smaller sample sizes.
 - **Pace:** over the 8 weeks before the 2026-12-11 extract, there were
   between 5 and 23 qualifying sessions a week, 11 on average. At that
   pace, 100 sessions take about 9 weeks. At the last two weeks' pace (6
@@ -222,7 +233,8 @@ then stops.
   100 exactly, and raises otherwise. It goes through
   `replay_index.fold_signals`, so factoring that function out of
   `nested_signals` left the exploratory signals unchanged.
-- **Whole-script run.** The script ran on a fresh closed extract
+- **Whole-script run.** The script as frozen in 8277fd0 ran on a fresh
+  closed extract
   (2026-12-15: 7,509 traces, none pending; 7,030 Standard games
   replayed).
   - The cutoff was moved back to 2026-11-15 08:00 UTC and the endpoint
@@ -233,6 +245,9 @@ then stops.
     training sessions.
   - The counted eligibility matched the computed signals.
   - It took about 2.5 minutes and 10 GB at peak.
+- **Incomplete extract.** An extract with records pending, or one not read
+  in one transaction, is refused before any other file is read
+  (`test_index_confirm.py`).
 - **Unreached endpoint.** With an endpoint it could not reach, the same
   run stopped after 23 seconds and wrote no file. It reported only the
   counts: 41 confirming sessions over 20 finish days by the end of
@@ -240,12 +255,16 @@ then stops.
 - **Launcher.** Run as a script on that extract, with the real cutoff,
   the launcher checked the pins, ran from its byte snapshot, and stopped
   at the endpoint check: no day after the cutoff had ended.
+- **The audit 600 amendment.** Its two script changes are covered by
+  `test_index_confirm.py`: the refusal of an incomplete extract, and the
+  eligibility rule. The later check that the computed signals agree with
+  the counted eligibility still guards the click rule at run time.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/state_drift/index_confirm.py` `99b18786fbb47adeb7d42734b3a1d641433dd5ad5a9af07ded632a32017bb3c4`
+- `analysis/state_drift/index_confirm.py` `69b27984134d1841cd1b28d03059f2788f52ff0114d0bcac79a89cae0b601fca`
 - `analysis/state_drift/index_targets.py` `03e46550d44c2fd53dd44c1c97af704ad2cd16055be4d6fe682ca1195af86b9c`
 - `analysis/state_drift/replay_index.py` `7696e6b8f3aea636e4bfa8b63aa3197355b66030ca5dce66e8d1694f7ffcff58`
 - `analysis/state_drift/internal_state.py` `ef077b462639b8bb8735ea8af331ca554558d9210b41713d4274c23df3d7328a`

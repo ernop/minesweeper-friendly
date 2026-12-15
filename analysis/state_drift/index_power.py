@@ -15,8 +15,9 @@ targets of ridge's sum of squared errors minus own's, as % of own's.
   penalties 30 and 100.
 - Power: for each number of sessions N in SESSION_COUNTS, SIMULATIONS
   simulated confirmations, each drawing the held-out play days with
-  replacement, whole days at a time, until it holds at least N sessions,
-  then taking the confirmation's 95% interval from POWER_BOOTSTRAP
+  replacement, whole days at a time, until it holds at least N sessions
+  over at least index_confirm.FINISH_DAYS_NEEDED days (the endpoint's
+  rule, with a drawn day standing for a finish day), then taking the confirmation's 95% interval from POWER_BOOTSTRAP
   resamples of its drawn days. Power is the share of simulations whose interval lies
   entirely below 0. The exploratory gain was picked after seeing the
   ridge path, so it is optimistic: power is also given for half the
@@ -71,12 +72,13 @@ def upper_bound(own_days: np.ndarray, new_days: np.ndarray, rng: np.random.Gener
 def power(own_days: np.ndarray, new_days: np.ndarray, sessions_per_day: np.ndarray, n_sessions: int,
           rng: np.random.Generator) -> dict:
     """Share of simulated confirmations of at least ``n_sessions`` sessions
-    whose 95% interval lies below 0, and the mean number of days drawn."""
+    over at least FINISH_DAYS_NEEDED days whose 95% interval lies below 0,
+    and the mean number of days drawn."""
     hits, n_days = 0, []
     for _ in range(SIMULATIONS):
         picks = []
         total = 0
-        while total < n_sessions:
+        while total < n_sessions or len(picks) < ic.FINISH_DAYS_NEEDED:
             d = int(rng.integers(0, len(own_days)))
             picks.append(d)
             total += int(sessions_per_day[d])
@@ -159,7 +161,7 @@ def main() -> None:
     report = {"definitions": {"targets": list(TARGETS), "penalties": list(PENALTIES), "prefixGames": 1,
                               "sessionCounts": list(SESSION_COUNTS), "effectScales": list(EFFECT_SCALES),
                               "simulations": SIMULATIONS, "bootstrap": BOOTSTRAP, "powerBootstrap": POWER_BOOTSTRAP, "seed": SEED,
-                              "interval": "95%, play-day resamples", "source": "index_targets.py held-out sessions, n=1"},
+                              "interval": "95%, play-day resamples", "minimumDays": ic.FINISH_DAYS_NEEDED, "source": "index_targets.py held-out sessions, n=1"},
               "heldOutSessions": int(len(h["days"])), "heldOutPlayDays": int(len(uniq)),
               "trainSessionsByOuterFold": h["trainSessions"],
               "weeklyQualifyingSessions": weekly_sessions(games, signals), "byPenalty": {}}

@@ -23,7 +23,10 @@ measure's own first-game value?
   Until then the script reports only those two counts and stops.
 - Closed extract and matching rows: two_stage_confirm.py's checks,
   unchanged, plus the history and play-span bytes read here must be the
-  files the extract wrote. All are checked before eligibility is counted.
+  files the extract wrote. All are checked before eligibility is counted,
+  except that the extract was taken after T, which needs T: an extract
+  not read in one transaction or with records still pending is refused
+  first, so it never reports a count.
 - Training sessions and games: S0 is the earliest start of any confirming
   session. Training games are the traced Standard games with a recorded
   UTC offset whose session started before S0; sessions never overlap, so
@@ -214,14 +217,25 @@ def eligible_games(game: np.ndarray, target: np.ndarray, n_cands: np.ndarray, ga
 
 def eligible_set(rows_by_key: dict[str, ev.Rows], records: dict[tuple[str, int], dict]) -> set[tuple[str, int]]:
     """(key, endedAt) of every eligible game: rows enough for the three model
-    signals, a record with a recorded UTC offset, and some clicks (no-op share)."""
+    signals, a record with a recorded UTC offset, and some clicks (so a
+    no-op share). Reads the record's click counts, not its signals."""
     out = set()
     for key, rows in rows_by_key.items():
         for g in eligible_games(rows.game, rows.target, np.diff(rows.offsets), rows.gap, rows.detour_ms):
             r = records[(key, g)]
-            if "utcOffsetMin" in r and "no-op share" in ist.record_signals(r):
+            if "utcOffsetMin" in r and r["boardChangingClicks"] + r["noOpClicks"] > 0:
                 out.add((key, g))
     return out
+
+
+def check_complete(extract: dict) -> None:
+    """Raises unless the extract was read in one transaction and skipped
+    nothing as pending (two_stage_confirm.check_closed's checks that need no T)."""
+    if not extract["oneReadTransaction"]:
+        raise ValueError("the extract was not read in one transaction: extract again")
+    if any(extract["skippedPending"].values()):
+        raise ValueError(f"the extract skipped {extract['skippedPending']} as pending: open the game page so they "
+                         "finish evaluating, then extract again")
 
 
 def confirming_sessions(history: dict, spans: list[dict], eligible: set[tuple[str, int]], t_ms: int
@@ -325,6 +339,7 @@ def main(data_dir: pathlib.Path, out_json: pathlib.Path, frozen: dict[str, str],
     if out_json.exists():
         raise FileExistsError(f"{out_json} exists: the confirmation runs once")
     extract = json.loads((data_dir / "extract.json").read_text())
+    check_complete(extract)
     raw = {name: (data_dir / name).read_bytes() for name in ("history.json", "play-spans.json")}
     for name, b in raw.items():
         if hashlib.sha256(b).hexdigest() != extract["files"][name]:
