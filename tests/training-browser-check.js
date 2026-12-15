@@ -3,8 +3,8 @@
 // isolated profile: the empty state, then a seeded synthetic Expert history
 // whose summary the worker computes straight from IndexedDB, rendered with
 // no page errors and with black neutral text; the problems page's drill
-// counts, a feedback import's status, and a launch clicked before saved
-// data has opened.
+// counts and a failed read of them, a feedback import's status, and a
+// launch clicked while saved data opens, stays waiting, or has failed.
 //
 // Usage: node tests/training-browser-check.js /path/to/playwright-core /path/to/chromium [states-screenshot.png]
 const assert = require('node:assert/strict');
@@ -299,6 +299,23 @@ function fixture() {
       return null;
     }), 'Patterns failed: test');
     assert.equal(await page.locator('#training-patterns[data-status="error"] button', { hasText: 'Reload the page' }).count(), 1);
+    // A failed read of the problems page's drills shows beside the counts,
+    // which read as unread rather than zero, and is thrown for the error bar.
+    await page.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, ...rest) {
+        if (name !== 'minesweeper-problems') return open.call(this, name, ...rest);
+        const request = { error: new DOMException('the disk is unreadable', 'UnknownError') };
+        setTimeout(() => request.onerror(), 0);
+        return request;
+      };
+    });
+    await page.reload();
+    const drillFailure = 'Problems drill counts failed: the disk is unreadable; reload this page to try again.';
+    await page.locator('#training-mind-map .training-error', { hasText: drillFailure }).waitFor();
+    assert.match(await page.locator('#training-mind-map').innerText(), /Last-flag unread/);
+    assert.doesNotMatch(await page.locator('#training-mind-map').innerText(), /3\/4 \(75%\)/);
+    assert.deepEqual(errors.splice(0), [drillFailure]);
     await Promise.all([page.waitForURL('**/index.html'), page.keyboard.press('Escape')]);
 
     // A launch clicked before saved data has opened waits for it, saves the
@@ -326,6 +343,11 @@ function fixture() {
     await launchPage.locator('[data-launch-mode="coach-no-waste"]').click();
     assert.match(await launchPage.locator('#training-status').innerText(), /Opening saved data before starting the game/);
     assert.equal(new URL(launchPage.url()).pathname, '/training.html', 'the game waits for the mode to be saved');
+    // Still waiting after the deadline, the status says what can hold it up;
+    // the launch still goes ahead once the data opens.
+    await launchPage.locator('#training-status', { hasText: 'Saved data has not opened after 10 s, so the game has not started: '
+      + 'another tab of this site may be holding it. Close the other tabs of this site, then reload this page.' })
+      .waitFor({ timeout: 15000 });
     await Promise.all([launchPage.waitForURL('**/index.html'), launchPage.evaluate(() => window.releaseGameDatabase())]);
     await launchPage.goto(ORIGIN + 'training.html');
     await launchPage.evaluate(() => window.releaseGameDatabase());
@@ -334,8 +356,33 @@ function fixture() {
       resolve([got.settings.playMode, got.settings.difficulty]);
     }))), ['coach-no-waste', 'expert']);
     await launchContext.close();
+
+    // Saved data that failed to open keeps its message when a launch is
+    // clicked, and nothing opens: the database exists at a newer version
+    // than this page opens.
+    const failedContext = await browser.newContext();
+    const failedPage = await failedContext.newPage();
+    await failedPage.goto(ORIGIN + 'README.md');
+    await failedPage.evaluate(() => new Promise((resolve) => {
+      const request = indexedDB.open('minesweeper-friendly', 99);
+      request.onsuccess = () => {
+        request.result.close();
+        resolve();
+      };
+    }));
+    const failedErrors = [];
+    failedPage.on('pageerror', (error) => failedErrors.push(error.message));
+    await failedPage.goto(ORIGIN + 'training.html');
+    const openFailure = /^database failed to open: VersionError: .*; reload this page$/;
+    await failedPage.waitForFunction(() => /database failed to open/.test(document.getElementById('training-status').textContent));
+    await failedPage.locator('[data-launch-mode="standard"]').click();
+    assert.match(await failedPage.locator('#training-status').innerText(), openFailure);
+    assert.equal(new URL(failedPage.url()).pathname, '/training.html');
+    assert.equal(failedErrors.length, 1);
+    assert.match(failedErrors[0], openFailure);
+    await failedContext.close();
     assert.deepEqual(errors, []);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts, feedback import status, launch before saved data opens');
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails');
   } finally {
     await browser.close();
   }

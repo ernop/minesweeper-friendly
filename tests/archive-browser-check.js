@@ -4,7 +4,7 @@
 // record and trace, write-once on reload, a file emptied by an interrupted
 // write written again, files another tab archived found rather than
 // rewritten through a cached listing, the paused-permission chip and resume,
-// a stalled database open stopped at its deadline, a visible failure when
+// a stalled database open waited out without the lock, a visible failure when
 // the folder disappears, suspension during a self-check test and the write
 // after it, and the settings page status.
 //
@@ -203,10 +203,11 @@ function storedGames(page) {
     assert.equal(await chip.isHidden(), true);
     await pausedPage.close();
 
-    // A database open that never settles stops the sync at the deadline with
-    // a visible failure and releases the archive lock: here the problems
-    // page's database, whose upgrade by one tab waits on a connection another
-    // tab never closes. Once that connection closes, trying again catches up.
+    // A database open queued behind a blocked upgrade keeps the sync waiting
+    // without holding the archive lock, says so after the notice time, and
+    // goes on by itself once the open settles: here the problems page's
+    // database, whose upgrade by one tab waits on a connection another tab
+    // never closes.
     const holder = await context.newPage();
     await holder.goto(ORIGIN + '/README.md');
     await holder.evaluate(() => new Promise((resolve) => {
@@ -223,17 +224,16 @@ function storedGames(page) {
       request.onblocked = () => resolve();
       request.onsuccess = () => request.result.close();
     }));
-    const deadlineMs = await page.evaluate(() => ARCHIVE_OPEN_DEADLINE_MS);
-    const stallStarted = Date.now();
+    const noticeMs = await page.evaluate(() => ARCHIVE_OPEN_NOTICE_MS);
+    const waitStarted = Date.now();
     await page.evaluate(() => runArchiveSync());
-    await page.waitForFunction(() => archiveState.status === 'error', null, { timeout: deadlineMs + 5000 });
-    assert.ok(Date.now() - stallStarted >= deadlineMs, 'the sync waited out the deadline');
-    assert.equal(await page.locator('#archive-chip').innerText(), 'archive failed');
-    assert.equal(await page.locator('#backup-status').innerText(), 'Archive failed: the problems page\u2019s saved attempts did not open within '
-      + deadlineMs / 1000 + ' s, because another tab of this site is holding them. Close the other tabs of this site, then try again.');
-    assert.deepEqual((await page.evaluate(() => navigator.locks.query())).held, [], 'the archive lock is released');
+    await page.waitForFunction(() => archiveState.detail !== '', null, { timeout: noticeMs + 5000 });
+    assert.ok(Date.now() - waitStarted >= noticeMs, 'the notice comes after the notice time');
+    assert.equal(await page.evaluate(() => archiveStatusText()), 'Writing to "archive": waiting for the problems page\u2019s '
+      + 'saved attempts to open, over ' + noticeMs / 1000 + ' s so far; another tab of this site may be holding them, '
+      + 'and closing the other tabs of this site lets the archive go on.');
+    assert.deepEqual((await page.evaluate(() => navigator.locks.query())).held, [], 'a waiting sync holds no lock');
     await holder.evaluate(() => window.heldConnection.close());
-    await page.locator('#archive-chip').click();
     await waitForStatus(page, 'up-to-date', '(0 newly archived)');
     await holder.close();
     await upgrader.close();
@@ -332,7 +332,7 @@ function storedGames(page) {
 
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
-      + 'paused and resumed, stalled open stopped at its deadline, visible failure, self-check suspension, settings status, and problems-page items passed');
+      + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, and problems-page items passed');
   } finally {
     await browser.close();
   }

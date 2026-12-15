@@ -46,11 +46,17 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
 5. `loadProblemsDrillProgress` reads the problems page's drill counts once
    `indexedDB.databases()` lists that page's database (store names from
    `problems-storage.js`), in one transaction that resolves on completion;
-   an aborted read or failed open shows in `#training-status` with a reload.
+   an aborted read or failed open sets `problemsDrillFailure`, shown above
+   the skill drill table (whose drill cells then read `unread`), and is
+   thrown for the error bar; the status line belongs to the summary.
 6. A launch button clicked before `storage.js` has opened the database is
    kept in `pendingLaunch`; `userdataReady` then saves its mode and opens the
    game instead of drawing the page, so the game never opens without the
-   chosen mode.
+   chosen mode. An open reported as failed or blocked (`storageOpenFailure`,
+   set by `storageFailure` while `db` is null) keeps its message in view; a
+   blocked open can still finish, and the launch then goes ahead. A launch
+   still waiting after `TRAINING_LAUNCH_WAIT_MS` (10 s) says that another
+   tab may hold the data and to close the site's other tabs and reload.
 
 ## Replay (`trainingReplay`)
 

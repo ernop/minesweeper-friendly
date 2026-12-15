@@ -34,7 +34,7 @@ let syncNumber = 0;
 
 self.onmessage = ({ data }) => {
   if (data.type !== 'sync') throw new Error('archive worker: unknown message ' + data.type);
-  navigator.locks.request('minesweeper-friendly-archive-sync', () => syncArchive(data)).then(
+  syncArchive(data).then(
     (counts) => postMessage({ type: 'done', counts }),
     (error) => {
       listings.clear();
@@ -49,10 +49,6 @@ function requestResult(request) {
   });
 }
 
-// Each database open is bracketed by 'opening' and 'opened' messages: an
-// open can wait without end on another tab (archive.js stops the worker at
-// ARCHIVE_OPEN_DEADLINE_MS).
-//
 // The problems page's database exists once that page has been opened, at
 // whatever version it has; a later upgrade from that page closes this
 // connection, after which a read fails.
@@ -164,80 +160,97 @@ async function readmeCurrent(handle) {
   return (await file.text()) === ARCHIVE_README_TEXT;
 }
 
+// The databases are opened and read before the archive lock is taken, and
+// the lock covers only folder work. An open queued behind another tab's
+// upgrade or deletion waits for as long as some tab keeps a connection that
+// ignores versionchange; a sync waiting so holds no other tab's sync back,
+// and it goes on once the open settles. Each open is bracketed by 'opening'
+// and 'opened', so the page can say what the sync is waiting for.
 async function syncArchive({ handle, database }) {
+  postMessage({ type: 'opening', database: 'games' });
+  const db = await openSavedDatabase(database);
+  postMessage({ type: 'opened' });
+  try {
+    const items = await readItems(db, database);
+    return await navigator.locks.request('minesweeper-friendly-archive-sync', () => writeMissing(handle, items));
+  } finally {
+    db.close();
+  }
+}
+
+// Every item to archive, each writing its own document when asked; a trace
+// is read only then, from the still open database.
+async function readItems(db, database) {
+  // Record keys are [history key, endedAt], so the key names each record's mode.
+  const { records, traceKeys } = await readCompleteGames(db, database);
+  const [selfChecks] = await readRequests(db, database.selfCheckStore,
+    (tx) => [tx.objectStore(database.selfCheckStore).getAll()]);
+
+  const items = [];
+  for (const [mode, record] of records) {
+    items.push({ kind: 'records', path: archiveRecordPath(mode, record),
+      document: async () => archiveRecordDocument(mode, record) });
+  }
+  for (const endedAt of traceKeys) {
+    items.push({ kind: 'traces', path: archiveTracePath(endedAt),
+      document: async () => archiveTraceDocument((await readTraces(db, database, [endedAt]))[0]) });
+  }
+  for (const selfCheck of selfChecks) {
+    items.push({ kind: 'selfChecks', path: archiveSelfCheckPath(selfCheck.startedAt),
+      document: async () => archiveSelfCheckDocument(selfCheck) });
+  }
+  for (const [kind, list] of Object.entries(await readProblemItems())) {
+    for (const item of list) {
+      items.push({ kind, path: archiveProblemItemPath(kind, item.startedAt),
+        document: async () => archiveProblemItemDocument(kind, item) });
+    }
+  }
+  return items;
+}
+
+async function writeMissing(handle, items) {
   syncNumber++;
   if (listedFolder === null || !(await handle.isSameEntry(listedFolder))) {
     listings.clear();
     listedFolder = handle;
   }
-  postMessage({ type: 'opening', database: 'games' });
-  const db = await openSavedDatabase(database);
-  postMessage({ type: 'opened' });
-  try {
-    // Record keys are [history key, endedAt], so the key names each record's mode.
-    const { records, traceKeys } = await readCompleteGames(db, database);
-    const [selfChecks] = await readRequests(db, database.selfCheckStore,
-      (tx) => [tx.objectStore(database.selfCheckStore).getAll()]);
 
-    const items = [];
-    for (const [mode, record] of records) {
-      items.push({ kind: 'records', path: archiveRecordPath(mode, record),
-        document: async () => archiveRecordDocument(mode, record) });
-    }
-    for (const endedAt of traceKeys) {
-      items.push({ kind: 'traces', path: archiveTracePath(endedAt),
-        document: async () => archiveTraceDocument((await readTraces(db, database, [endedAt]))[0]) });
-    }
-    for (const selfCheck of selfChecks) {
-      items.push({ kind: 'selfChecks', path: archiveSelfCheckPath(selfCheck.startedAt),
-        document: async () => archiveSelfCheckDocument(selfCheck) });
-    }
-    for (const [kind, list] of Object.entries(await readProblemItems())) {
-      for (const item of list) {
-        items.push({ kind, path: archiveProblemItemPath(kind, item.startedAt),
-          document: async () => archiveProblemItemDocument(kind, item) });
-      }
-    }
-
-    // A path claimed twice would overwrite one item with another.
-    const claimed = new Set();
-    for (const item of items) {
-      const key = item.path.join('/');
-      if (claimed.has(key)) throw new Error('archive: two items map to ' + key);
-      claimed.add(key);
-    }
-
-    const counts = {
-      records: { written: 0, present: 0 },
-      traces: { written: 0, present: 0 },
-      selfChecks: { written: 0, present: 0 },
-      problemAttempts: { written: 0, present: 0 },
-      pointingRuns: { written: 0, present: 0 },
-      drillAttempts: { written: 0, present: 0 },
-    };
-    const missing = [];
-    for (const item of items) {
-      const listing = await listingFor(handle, item.path.slice(0, -1).join('/'));
-      if (await archived(listing, item.path.at(-1))) counts[item.kind].present++;
-      else missing.push({ item, listing });
-    }
-    for (let i = 0; i < missing.length; i++) {
-      const { item, listing } = missing[i];
-      const name = item.path.at(-1);
-      await writeFile(listing.directory, name, await gzipJson(await item.document()));
-      listing.complete.add(name);
-      counts[item.kind].written++;
-      if ((i + 1) % ARCHIVE_PROGRESS_EVERY === 0) {
-        postMessage({ type: 'progress', written: i + 1, total: missing.length });
-      }
-    }
-    // The one file that changes: a README that no longer describes the
-    // layout would mislead its reader, so a new layout rewrites it.
-    if (!(await readmeCurrent(handle))) {
-      await writeFile(handle, ARCHIVE_README_NAME, new Blob([ARCHIVE_README_TEXT]));
-    }
-    return counts;
-  } finally {
-    db.close();
+  // A path claimed twice would overwrite one item with another.
+  const claimed = new Set();
+  for (const item of items) {
+    const key = item.path.join('/');
+    if (claimed.has(key)) throw new Error('archive: two items map to ' + key);
+    claimed.add(key);
   }
+
+  const counts = {
+    records: { written: 0, present: 0 },
+    traces: { written: 0, present: 0 },
+    selfChecks: { written: 0, present: 0 },
+    problemAttempts: { written: 0, present: 0 },
+    pointingRuns: { written: 0, present: 0 },
+    drillAttempts: { written: 0, present: 0 },
+  };
+  const missing = [];
+  for (const item of items) {
+    const listing = await listingFor(handle, item.path.slice(0, -1).join('/'));
+    if (await archived(listing, item.path.at(-1))) counts[item.kind].present++;
+    else missing.push({ item, listing });
+  }
+  for (let i = 0; i < missing.length; i++) {
+    const { item, listing } = missing[i];
+    const name = item.path.at(-1);
+    await writeFile(listing.directory, name, await gzipJson(await item.document()));
+    listing.complete.add(name);
+    counts[item.kind].written++;
+    if ((i + 1) % ARCHIVE_PROGRESS_EVERY === 0) {
+      postMessage({ type: 'progress', written: i + 1, total: missing.length });
+    }
+  }
+  // The one file that changes: a README that no longer describes the
+  // layout would mislead its reader, so a new layout rewrites it.
+  if (!(await readmeCurrent(handle))) {
+    await writeFile(handle, ARCHIVE_README_NAME, new Blob([ARCHIVE_README_TEXT]));
+  }
+  return counts;
 }

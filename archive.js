@@ -13,7 +13,7 @@ const archiveState = {
   status: 'loading',  // loading | not-chosen | needs-permission | syncing | up-to-date | error
   detail: '',         // progress, the last counts, or the error message
   worker: null,
-  openDeadline: null,  // the timer stopping a worker whose database open stalls
+  openNotice: null,   // the timer naming a database open that keeps the sync waiting
   running: false,
   syncAgain: false,
   suspended: false,
@@ -89,17 +89,15 @@ function loadArchive(render) {
   };
 }
 
-// An open queued behind another tab's upgrade or deletion never settles while
-// some tab keeps a connection open that ignores versionchange, and the worker
-// holds the archive lock meanwhile, so every tab's sync would wait. An open
-// takes milliseconds, and the saved games' open, made at this page's
-// version, can only fail once such an upgrade runs; an open that outlasts
-// this stops the worker, which releases the lock and drops the open.
-const ARCHIVE_OPEN_DEADLINE_MS = 10000;
+// An open queued behind another tab's upgrade or deletion waits for as long
+// as some tab keeps a connection that ignores versionchange. The worker holds
+// no lock while it waits (archive-worker.js) and goes on once the open
+// settles; an open still waiting after this says so in the status.
+const ARCHIVE_OPEN_NOTICE_MS = 10000;
 const ARCHIVE_DATABASE_WORDS = { games: 'your saved games', problems: 'the problems page\u2019s saved attempts' };
 
 function stopArchiveWorker() {
-  clearTimeout(archiveState.openDeadline);
+  clearTimeout(archiveState.openNotice);
   archiveState.worker.terminate();
   archiveState.worker = null;
   archiveState.running = false;
@@ -127,7 +125,7 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261215-archive-deadline');
+    archiveState.worker = new Worker('archive-worker.js?v=20261215-audit-539');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();
@@ -145,17 +143,16 @@ function runArchiveSync() {
 
 function onArchiveWorkerMessage({ data }) {
   if (data.type === 'opening') {
-    archiveState.openDeadline = setTimeout(() => {
-      stopArchiveWorker();
-      archiveState.syncAgain = false;
-      setArchiveStatus('error', ARCHIVE_DATABASE_WORDS[data.database] + ' did not open within '
-        + ARCHIVE_OPEN_DEADLINE_MS / 1000 + ' s, because another tab of this site is holding them. '
-        + 'Close the other tabs of this site, then try again.');
-    }, ARCHIVE_OPEN_DEADLINE_MS);
+    archiveState.openNotice = setTimeout(() => {
+      setArchiveStatus('syncing', 'waiting for ' + ARCHIVE_DATABASE_WORDS[data.database] + ' to open, over '
+        + ARCHIVE_OPEN_NOTICE_MS / 1000 + ' s so far; another tab of this site may be holding them, '
+        + 'and closing the other tabs of this site lets the archive go on');
+    }, ARCHIVE_OPEN_NOTICE_MS);
     return;
   }
   if (data.type === 'opened') {
-    clearTimeout(archiveState.openDeadline);
+    clearTimeout(archiveState.openNotice);
+    if (archiveState.detail !== '') setArchiveStatus('syncing', '');
     return;
   }
   if (data.type === 'progress') {
@@ -163,7 +160,7 @@ function onArchiveWorkerMessage({ data }) {
     return;
   }
   // An open that fails reports its error without 'opened'.
-  clearTimeout(archiveState.openDeadline);
+  clearTimeout(archiveState.openNotice);
   archiveState.running = false;
   if (data.type === 'done') setArchiveStatus('up-to-date', describeArchiveCounts(data.counts));
   else if (data.name === 'NotAllowedError') setArchiveStatus('needs-permission', '');

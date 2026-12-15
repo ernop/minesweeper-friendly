@@ -894,6 +894,10 @@ let settings = null;
 // copy of this page restored from the back-forward cache) saved meanwhile.
 // Two tabs that change the same one keep the later change.
 let settingsSaved = null;
+// The paths ([field] or [field, member]) a failed save carried, as JSON:
+// the store may still hold their older values, so the next save writes them
+// whatever settingsSaved says.
+const settingsUnsaved = new Set();
 
 // Migration/defaulting is read-only: visiting either page never rewrites a
 // stored value (loadSettings only splits the older single settings entry
@@ -927,28 +931,38 @@ function saveSettings() {
 }
 
 // Writes the fields and members of values (a whole settings object) that
-// differ from settingsSaved; every other stored entry stays as stored. A
-// member values no longer holds is deleted. settingsSaved moves only once
-// the write commits, so after a failed save the next save writes the failed
-// changes again; saves commit in call order, so the last one leaves it
-// equal to what is stored.
+// differ from settingsSaved, the values of the last save sent (saves commit
+// in the order sent, so a later one never undoes an earlier one), together
+// with any path a failed save carried; every other stored entry stays as
+// stored. A member values no longer holds is deleted.
 function saveSettingsFields(values) {
   const entries = [];
   const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+  const unsaved = (path) => settingsUnsaved.has(JSON.stringify(path));
   for (const s of SETTINGS_SCHEMA) {
     const value = values[s.field];
     const saved = settingsSaved[s.field];
     if (!s.independentMembers) {
-      if (differs(value, saved)) entries.push([[s.field], structuredClone(value)]);
+      if (differs(value, saved) || unsaved([s.field])) entries.push([[s.field], structuredClone(value)]);
       continue;
     }
-    for (const member of new Set([...Object.keys(saved), ...Object.keys(value)])) {
-      if (differs(value[member], saved[member])) entries.push([[s.field, member], structuredClone(value[member])]);
+    const members = new Set([...Object.keys(saved), ...Object.keys(value)]);
+    for (const key of settingsUnsaved) {
+      const [field, member] = JSON.parse(key);
+      if (field === s.field && member !== undefined) members.add(member);
+    }
+    for (const member of members) {
+      if (differs(value[member], saved[member]) || unsaved([s.field, member])) {
+        entries.push([[s.field, member], structuredClone(value[member])]);
+      }
     }
   }
   if (entries.length === 0) return;
-  const written = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
-  persistSettingsEntries(entries, () => { settingsSaved = written; });
+  for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
+  settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
+  persistSettingsEntries(entries, () => {}, () => {
+    for (const [path] of entries) settingsUnsaved.add(JSON.stringify(path));
+  });
 }
 
 // Invalid settings do not make game history unusable. Keep unknown fields on

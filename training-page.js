@@ -27,6 +27,7 @@ let latestTrainingSummary = null;
 let mentationFeedbackState = { version: 1, entries: {} };
 let playerGameCellSize = 28;
 let problemsDrillSummary = { attempts: 0, lastFlagSolved: 0, pointingRuns: 0, skillDrills: {} };
+let problemsDrillFailure = null;
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
@@ -35,18 +36,32 @@ document.addEventListener('keydown', (event) => {
 });
 
 // A launch clicked before saved data has opened waits for it, so the
-// requested mode is saved before the game page opens.
+// requested mode is saved before the game page opens. An open reported as
+// failed or blocked keeps its message in view (a blocked open can still
+// finish, and then the launch goes ahead); an open still waiting after
+// TRAINING_LAUNCH_WAIT_MS says what can hold it up.
+const TRAINING_LAUNCH_WAIT_MS = 10000;
 let pendingLaunch = null;
+let launchWaitTimer = null;
+let storageOpenFailure = null;
 
 function launchGameMode(playMode, difficulty = 'expert') {
   if (db === null) {
     pendingLaunch = [playMode, difficulty];
+    if (storageOpenFailure !== null) return;
     showTrainingStatus('Opening saved data before starting the game\u2026', false);
+    clearTimeout(launchWaitTimer);
+    launchWaitTimer = setTimeout(() => {
+      if (storageOpenFailure !== null) return;
+      showTrainingStatus('Saved data has not opened after ' + TRAINING_LAUNCH_WAIT_MS / 1000
+        + ' s, so the game has not started: another tab of this site may be holding it. '
+        + 'Close the other tabs of this site, then reload this page.', true);
+    }, TRAINING_LAUNCH_WAIT_MS);
     return;
   }
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
     location.href = 'index.html';
-  });
+  }, () => {});
 }
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {
@@ -62,6 +77,7 @@ function showTrainingStatus(text, isError) {
 }
 
 function storageFailure(what) {
+  if (db === null) storageOpenFailure = what;
   showTrainingStatus(what, true);
   throw new Error(what);
 }
@@ -106,6 +122,7 @@ async function loadProblemsDrillProgress() {
 
 function userdataReady() {
   if (pendingLaunch !== null) {
+    clearTimeout(launchWaitTimer);
     launchGameMode(...pendingLaunch);
     return;
   }
@@ -118,10 +135,14 @@ function userdataReady() {
     if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
       playerGameCellSize = s.cellSize;
     }
+    // A failure shows beside the counts (the status line is the summary's)
+    // and is thrown for the error bar.
     loadProblemsDrillProgress().then(() => {
       if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
     }, (error) => {
-      showTrainingStatus('Problems drill counts failed: ' + error.message + '; reload this page to try again.', true);
+      problemsDrillFailure = 'Problems drill counts failed: ' + error.message + '; reload this page to try again.';
+      if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+      throw new Error(problemsDrillFailure);
     });
   });
 
@@ -1147,8 +1168,10 @@ function renderTrainingSkillDrillMatrix(data) {
   nodes.push(trainingElement('p', 'training-inline-def',
     'Every skill identified by your trace mind-map has a monitored, scored practice mode or sub-board drill below. Practicing in Coach modes tracks transfer into Standard Expert automatically; practicing in sub-board drills on the problems page records your reaction time, follow-up tempo, cursor path ratio, and accuracy across rounds.'));
 
+  if (problemsDrillFailure !== null) nodes.push(trainingElement('p', 'training-error', problemsDrillFailure));
   const sd = problemsDrillSummary.skillDrills || {};
   const fmtDrill = (id) => {
+    if (problemsDrillFailure !== null) return 'unread';
     const rec = sd[id];
     if (!rec || !rec.attempts) return 'not tried yet';
     const pct = Math.round(100 * (rec.solved || 0) / rec.attempts);
@@ -1177,7 +1200,8 @@ function renderTrainingSkillDrillMatrix(data) {
         ? (data.noops.total / data.counts.Expert).toFixed(1) + ' no-ops/win'
         : '\u2013',
       target: '<5 no-ops/win',
-      monitored: coachGamesOf('coach-no-waste') + ' Coach games \u00b7 ' + problemsDrillSummary.lastFlagSolved + ' Last-flag solved',
+      monitored: coachGamesOf('coach-no-waste') + ' Coach games \u00b7 ' + (problemsDrillFailure !== null ? 'Last-flag unread'
+        : problemsDrillSummary.lastFlagSolved + ' Last-flag solved'),
       action: { label: 'Last-flag & No-waste', href: 'problems.html#problems-drill' },
     },
     {

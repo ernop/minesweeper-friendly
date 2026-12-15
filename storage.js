@@ -220,7 +220,7 @@ dbRequest.onsuccess = (event) => {
   }
   maybeAnnounceReady();
 };
-dbRequest.onerror = () => reportStorageOpenFailure('database failed to open: ' + dbRequest.error);
+dbRequest.onerror = () => reportStorageOpenFailure('database failed to open: ' + dbRequest.error + '; reload this page');
 dbRequest.onblocked = () => reportStorageOpenFailure('database update blocked; close other game/settings tabs and reload this page');
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);
@@ -274,8 +274,9 @@ function readAllUserdata(onLoaded) {
 
 // Saves settings entries, each [path, value] with path [field] or [field,
 // member], and commits at once; an undefined value deletes the entry.
-// onStored runs once they are stored.
-function persistSettingsEntries(entries, onStored) {
+// onStored runs once they are stored; onFailed runs before a failure is
+// reported, so the page can keep what did not reach the store.
+function persistSettingsEntries(entries, onStored, onFailed) {
   if (db === null) storageFailure('settings not saved: database is not open');
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
@@ -284,7 +285,10 @@ function persistSettingsEntries(entries, onStored) {
     else store.put(value, ['settings', ...path]);
   }
   tx.oncomplete = () => onStored();
-  tx.onabort = () => storageFailure('settings save failed: ' + tx.error + '; change a setting to save again, or reload this page');
+  tx.onabort = () => {
+    onFailed();
+    storageFailure('settings save failed: ' + tx.error + '; change a setting to save again, or reload this page');
+  };
   tx.commit();
 }
 

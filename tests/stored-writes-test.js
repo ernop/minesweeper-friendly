@@ -205,8 +205,9 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   gets = 0;
   await new Promise((resolve) => {
     context.resolve = resolve;
+    context.saveFailed = () => assert.fail('the save commits');
     run(`persistSettingsEntries([[['cellSize'], 40], [['coopStatus'], 'private'], [['panels', 'states'], false],
-      [['drafts', 'stateName'], undefined]], resolve)`);
+      [['drafts', 'stateName'], undefined]], resolve, saveFailed)`);
   });
   assert.equal(gets, 0, 'a settings save never waits on a read');
   assert.deepEqual([data.get('["settings","cellSize"]'), data.get('["settings","coopStatus"]'),

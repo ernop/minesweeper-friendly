@@ -333,27 +333,28 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - Rejections and worker errors become status `error`, with the browser
       error's name and message.
   - `archive-worker.js`:
-    - takes `navigator.locks` lock `minesweeper-friendly-archive-sync`;
+    - opens and reads the databases first, then takes `navigator.locks`
+      lock `minesweeper-friendly-archive-sync` for the folder work alone
+      (`readItems`, then `writeMissing`);
     - opens the game database at the version the page sends with
       `openSavedDatabase` and reads it through `readRequests` and
       `readTraces` (`saved-games-read.js`: results only once the
       transaction has completed, a rejection on abort or `versionchange`),
       so filtering, conversion, and serialization never hold a game tab's
-      save back. An open waits only behind an upgrade that some open
-      connection blocks; every connection the app opens closes on
-      `versionchange` before anything else can run (`storage.js`,
-      `saved-games-read.js`, `openProblemDb` in `problems-page.js`, the
-      worker's and the Training page's problems reads), so the upgrade
-      proceeds, the waiting open fails at the old version, and the sync
-      reports `error` and releases the lock. A connection that ignores
-      `versionchange` (a stale or unresponsive tab) keeps such an open
-      waiting without end, so the worker posts `opening` (with `games` or
-      `problems`) before each open, `indexedDB.databases()` included, and
-      `opened` after it; `archive.js` stops the worker
-      (`stopArchiveWorker`, which releases the lock and drops the pending
-      open with any connection it would make) when an open outlasts
-      `ARCHIVE_OPEN_DEADLINE_MS` (10 s), and shows which data did not open
-      with the close-other-tabs recovery;
+      save back. An open queued behind another tab's upgrade or deletion
+      waits until every other connection has closed; every connection the
+      app opens closes on `versionchange` before anything else can run
+      (`storage.js`, `saved-games-read.js`, `openProblemDb` in
+      `problems-page.js`, the worker's and the Training page's problems
+      reads), but a stale or unresponsive tab can keep one open. Such a
+      wait holds no lock, so other tabs' syncs go on, and this sync goes on
+      once the open settles (the game database's open, at the page's
+      version, then fails with the new version and the sync reports
+      `error`). The worker posts `opening` (with `games` or `problems`)
+      before each open, `indexedDB.databases()` included, and `opened`
+      after it; an open still waiting after `ARCHIVE_OPEN_NOTICE_MS` (10 s)
+      puts which data it waits for, and closing the site's other tabs, in
+      the syncing status;
     - reads every game record with its `[history key, endedAt]` key, the
       trace keys, and every self-check;
     - `readProblemItems`: when `indexedDB.databases()` lists the problems
@@ -369,8 +370,7 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - writes the missing items through `CompressionStream('gzip')` and
       `createWritable`, whose swap file leaves a cut-off write's file empty,
       never partial. Every cut-off write ends the worker (a closed tab,
-      `suspendArchiveSync`, a worker error, an open past its deadline,
-      which comes before any write) or fails its sync, so the next
+      `suspendArchiveSync`, a worker error) or fails its sync, so the next
       listing reads sizes afresh and the empty file is written again; an
       empty file another browser profile left is found by any browser
       holding that item. Reading sizes costs about 0.5 s per 13,680 files

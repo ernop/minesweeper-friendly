@@ -8,29 +8,46 @@ const vm = require('node:vm');
 // Match the settings page: no game globals, solver, DOM, or CommonJS loader.
 const saved = new Map();
 let entryWrites = 0;
-let failNextSave = false;
+// While held, saves wait in send order for releaseSaves(outcomes), as
+// IndexedDB commits them; an outcome of false aborts that save.
+let heldSaves = null;
+function commitSettingsEntries(entries) {
+  const settings = { ...saved.get('settings') };
+  for (const [[field, member], value] of structuredClone(entries)) {
+    entryWrites += 1;
+    if (member === undefined) settings[field] = value;
+    else {
+      settings[field] = { ...settings[field] };
+      if (value === undefined) delete settings[field][member];
+      else settings[field][member] = value;
+    }
+  }
+  saved.set('settings', settings);
+}
+function releaseSaves(outcomes) {
+  assert.equal(heldSaves.length, outcomes.length, 'saves sent');
+  const saves = heldSaves;
+  heldSaves = null;
+  saves.forEach(({ entries, onStored, onFailed }, i) => {
+    if (outcomes[i]) {
+      commitSettingsEntries(entries);
+      onStored();
+    } else {
+      onFailed();
+    }
+  });
+}
 const context = vm.createContext({
   structuredClone,
   // storage.js's persistSettingsEntries, committed at once; saved.get('settings')
   // is what readAllUserdata would hand over, entries laid over it.
   moveLegacySettings: () => {},
-  // A failed commit stores nothing and never calls onStored.
-  persistSettingsEntries: (entries, onStored) => {
-    if (failNextSave) {
-      failNextSave = false;
+  persistSettingsEntries: (entries, onStored, onFailed) => {
+    if (heldSaves !== null) {
+      heldSaves.push({ entries: structuredClone(entries), onStored, onFailed });
       return;
     }
-    const settings = { ...saved.get('settings') };
-    for (const [[field, member], value] of structuredClone(entries)) {
-      entryWrites += 1;
-      if (member === undefined) settings[field] = value;
-      else {
-        settings[field] = { ...settings[field] };
-        if (value === undefined) delete settings[field][member];
-        else settings[field][member] = value;
-      }
-    }
-    saved.set('settings', settings);
+    commitSettingsEntries(entries);
     onStored();
   },
 });
@@ -339,12 +356,34 @@ const writesBefore = entryWrites;
 run('saveSettings()');
 assert.equal(entryWrites, writesBefore, 'an unchanged save writes nothing');
 // A change whose save failed is written again by the next save, even one
-// that changes nothing else.
-failNextSave = true;
-run('settings.boardOffsetX = 44; saveSettings()');
+// that changes nothing else; so is a member's change.
+heldSaves = [];
+run('settings.boardOffsetX = 44; settings.panels.importHistory = !settings.panels.importHistory; saveSettings()');
+releaseSaves([false]);
 assert.equal(saved.get('settings').boardOffsetX, 33, 'the failed save stored nothing');
+assert.notEqual(saved.get('settings').panels.importHistory, plain(run('settings')).panels.importHistory);
 run('saveSettings()');
-assert.equal(saved.get('settings').boardOffsetX, 44, 'the next save writes the failed change');
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').panels.importHistory],
+  [44, plain(run('settings')).panels.importHistory], 'the next save writes the failed changes');
+// Overlapping saves: a change undone while its save is in flight is
+// written back, and the store ends as the page shows.
+heldSaves = [];
+run('settings.boardOffsetX = 55; saveSettings(); settings.boardOffsetX = 44; settings.coopStatus = "private"; saveSettings()');
+releaseSaves([true, true]);
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [44, 'private'],
+  'the second save undoes the first');
+// The first of two overlapping saves fails: its change is written by the
+// next save, while the second save's change is already stored.
+heldSaves = [];
+run('settings.boardOffsetX = 66; saveSettings(); settings.coopStatus = "open"; saveSettings()');
+releaseSaves([false, true]);
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [44, 'open']);
+run('saveSettings()');
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [66, 'open'],
+  'the failed change is written by the next save');
+const writesAfterRetry = entryWrites;
+run('saveSettings()');
+assert.equal(entryWrites, writesAfterRetry, 'once written, nothing is written again');
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`importPreferences('{"difficulty":"not-a-preset"}')`), /invalid preference/);
