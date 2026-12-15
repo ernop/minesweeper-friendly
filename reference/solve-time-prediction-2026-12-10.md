@@ -144,6 +144,6 @@ separately rather than one expected total.
   guess positions against where in the game each stall happened. That would
   need a per-move join with the mentation rows. Done in
   [stalls-2026-12-15.md](stalls-2026-12-15.md) (exploratory): the position
-  predicts which moves hold a stall, but the board does not predict an
-  Expert win's stall time, and most stalls come while a counting move is on
-  offer.
+  predicts which moves hold a stall, a board model did not establish a
+  better prediction of an Expert win's stall time, and most stalls come
+  while a counting move is on offer.
