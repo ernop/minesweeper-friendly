@@ -13,8 +13,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   "Divergences resolved 2026-10-27", and
   [Guardian Angel implementation](guardian-angel.md)). The version-6 upgrade
   creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt`; read with
-  `readPlaySpansSince` on the settings page and `readAllPlaySpans` on the
-  game page, written with `persistPlaySpan`;
+  `readAllPlaySpans` on the game page and `readPlayLimitState` on both
+  pages, written with `persistPlaySpan`;
   [play limits implementation](play-limits.md)). The version-5 upgrade
   checks `objectStoreNames` and creates `records` (moving userdata `history`
   into it) and/or `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,

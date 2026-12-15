@@ -149,6 +149,16 @@ function playSpanLive(span, nowMs) {
   return nowMs - span.lastSeenAt <= PLAY_SPAN_LIVE_MS;
 }
 
+// Whether span, read from storage or heard from another tab, is further on
+// than held, this page's copy of the same board (undefined when it has
+// none): an ended span is final, and otherwise the later heartbeat wins.
+// Messages and reads can arrive out of order.
+function playSpanFurtherOn(held, span) {
+  if (held === undefined) return true;
+  if (held.endedAt !== null) return false;
+  return span.endedAt !== null || span.lastSeenAt > held.lastSeenAt;
+}
+
 function playSpanPlayedMs(span, nowMs) {
   if (span.endedAt !== null) return span.endedAt - span.startedAt;
   return (playSpanLive(span, nowMs) ? nowMs : span.lastSeenAt) - span.startedAt;

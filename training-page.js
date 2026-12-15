@@ -47,6 +47,11 @@ let storageOpenFailure = null;
 // Set while a launch is saving its mode: the game page opens next, so a
 // second click starts nothing; a failed save allows another try.
 let launching = false;
+// Restored from the back-forward cache after its launch opened the game,
+// the page launches again.
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) launching = false;
+});
 
 function launchGameMode(playMode, difficulty = 'expert') {
   if (launching) return;
@@ -151,7 +156,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-limits-refresh');
+  const worker = new Worker('training-worker.js?v=20261215-audit-541');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -166,7 +171,7 @@ function userdataReady() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261215-limits-refresh');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261215-audit-541');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
@@ -181,7 +186,7 @@ function userdataReady() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-limits-refresh');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-audit-541');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -192,7 +197,7 @@ function userdataReady() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261215-limits-refresh');
+  const patternWorker = new Worker('pattern-worker.js?v=20261215-audit-541');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

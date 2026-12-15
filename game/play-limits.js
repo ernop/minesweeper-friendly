@@ -24,10 +24,10 @@ let boardDealtClosed = false;
 // started with, as a board in play always finishes.
 let boardFlagsBlocked = false;
 let flagRefusedTimer = null;
-// Limit and penalty messages heard: a refresh read keeps what arrived while
-// it ran (refreshPlayLimits).
-let playLimitsHeard = 0;
-let playLimitPenaltyHeard = 0;
+// Reads of the stored limits, penalty, and spans, numbered as created
+// (refreshPlayLimits).
+let playLimitReadsSent = 0;
+let playLimitReadApplied = 0;
 const playLimitsChannel = new BroadcastChannel(PLAY_LIMITS_CHANNEL);
 const playLimitsUse = document.getElementById('play-limits-use');
 const playLimitClosedNotice = document.getElementById('play-limit-closed');
@@ -36,40 +36,38 @@ function loadPlayLimits(stored, storedPenalty, spans) {
   playLimits = playLimitsFrom(stored);
   playLimitPenalty = playLimitPenaltyFrom(storedPenalty);
   for (const span of spans) playSpans.set(span.startedAt, span);
+  // Another tab announces a stored span with the span, and a stored limit
+  // or penalty change with a notice that sends this page back to the store,
+  // so a late message cannot undo a newer change.
   playLimitsChannel.addEventListener('message', ({ data }) => {
-    if (data.span !== undefined) playSpans.set(data.span.startedAt, data.span);
-    if (data.limits !== undefined) {
-      playLimits = playLimitsFrom(data.limits);
-      playLimitsHeard++;
+    if (data.span !== undefined) {
+      if (playSpanFurtherOn(playSpans.get(data.span.startedAt), data.span)) playSpans.set(data.span.startedAt, data.span);
+      renderPlayLimits();
     }
-    if (data.penalty !== undefined) {
-      playLimitPenalty = playLimitPenaltyFrom(data.penalty);
-      playLimitPenaltyHeard++;
-    }
-    renderPlayLimits();
+    if (data.limitsStored === true) refreshPlayLimits();
   });
+  // A change stored and announced after the startup reads began, but before
+  // this page listened, is in this read.
+  refreshPlayLimits();
 }
 
-// A page restored from the back-forward cache, or shown again after the
-// browser froze it, may have missed messages, so it reads the limits,
-// penalty, and spans again: from the day's start, or from the earliest span
-// it still holds as unfinished. A message heard while the read ran is at
-// least as new as the read, so it stays; a stored span replaces the one
-// held only when it is further on.
+// Reads the limits, penalty, and spans again: from the day's start, or from
+// the earliest span this page holds as unfinished. Run on a notice, and when
+// the page is shown again or restored from the back-forward cache, since it
+// may have missed messages. A read sees every write committed before it was
+// created, so a later read sees at least what an earlier one did, and an
+// earlier read completing after a later one was applied is dropped. A
+// stored span replaces the one held only when it is further on.
 function refreshPlayLimits() {
-  const limitsHeard = playLimitsHeard;
-  const penaltyHeard = playLimitPenaltyHeard;
+  const read = ++playLimitReadsSent;
   let from = playDayStart(Date.now());
   for (const span of playSpans.values()) if (span.endedAt === null && span.startedAt < from) from = span.startedAt;
   readPlayLimitState(from, (stored, spans) => {
-    if (playLimitsHeard === limitsHeard) playLimits = playLimitsFrom(stored.playLimits);
-    if (playLimitPenaltyHeard === penaltyHeard) playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
-    for (const span of spans) {
-      const held = playSpans.get(span.startedAt);
-      if (held === undefined || span.lastSeenAt > held.lastSeenAt || (span.endedAt !== null && held.endedAt === null)) {
-        playSpans.set(span.startedAt, span);
-      }
-    }
+    if (read < playLimitReadApplied) return;
+    playLimitReadApplied = read;
+    playLimits = playLimitsFrom(stored.playLimits);
+    playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
+    for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.startedAt), span)) playSpans.set(span.startedAt, span);
     renderPlayLimits();
   });
 }

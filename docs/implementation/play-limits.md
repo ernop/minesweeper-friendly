@@ -28,9 +28,8 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   keyPath `startedAt`); userdata gains the `playLimits` kind, and on
   2026-10-14 `playLimitPenalty` (no database version change: userdata kinds
   are keys in one store).
-  `readPlaySpansSince(fromMs)` reads one play day by key range (the
-  settings page); `readAllPlaySpans` reads them all (the game page since
-  2026-10-20, for the session results' abandoned boards);
+  `readAllPlaySpans` reads them all (the game page since 2026-10-20, for
+  the session results' abandoned boards);
   `persistPlaySpan` puts one span and calls back once it is stored;
   `readPlayLimitState` reads the limits, penalty, and spans since a time in
   one transaction; `updatePlayLimitKinds` applies a change to the limits or
@@ -61,16 +60,20 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   passed is in `PLAY_SPAN_ENDINGS`. `savePlaySpanProgress` runs from the page-lifecycle handlers in
   `controls.js` on hide and pagehide. Each save, once stored, posts a copy
   of the span as stored on the `BroadcastChannel` `PLAY_LIMITS_CHANNEL`, so
-  every open game or settings tab counts every tab's stored play live; the
-  settings page posts `{ limits }` or `{ penalty }` after a change. A game
-  tab shown again (`visibilitychange`) or restored from the back-forward
-  cache (`pageshow` with `persisted`) may have missed messages, so
-  `refreshPlayLimits` reads the limits, penalty, and spans again (from the
-  day's start, or the earliest span it holds unfinished); a limit or
-  penalty message heard during that read stays (counted by
-  `playLimitsHeard` and `playLimitPenaltyHeard`), and a stored span
-  replaces the one held only when further on (later `lastSeenAt`, or
-  ended). `playLimitBlocksStart()` (ready board and
+  every open game or settings tab counts every tab's stored play live; a
+  heard or read span replaces the one held only when `playSpanFurtherOn`
+  (pure, `play-limits.js`: an ended span is final, otherwise the later
+  `lastSeenAt` wins), since messages and reads arrive out of order. After
+  storing a limit or penalty change the settings page posts only
+  `{ limitsStored: true }`, and every page that hears it reads the store
+  (`refreshPlayLimits` on each page), so a late message cannot undo a
+  newer change. Each page also refreshes once it listens (a change made
+  while its startup read ran is in that read or heard after), when shown
+  again (`visibilitychange`), and when restored from the back-forward
+  cache (`pageshow` with `persisted`). Reads are numbered as created; a
+  read sees every write committed before it was created, so a read that
+  completes after a later-created one was applied is dropped. The game
+  page reads spans from the day's start or its earliest unfinished span. `playLimitBlocksStart()` (ready board and
   `playDayStage` 'closed') guards `revealCell`, `toggleFlag`, and the three
   board press handlers. The no-flags stage: `playSpanBegin` fixes
   `boardFlagsBlocked` from the day's stage before saving the board's span
@@ -98,8 +101,10 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   one CSS grid (rows `display: contents`) built by `renderPlayLimitTable`;
   `#play-limit-dialog` is a modal `<dialog>` drawn by
   `renderPlayLimitDialog` from `playLimitEdit` (`step` edit / confirm).
-  `proposePlayLimit` validates and checks `playLimitChangeRefusal` against
-  the page's own copy of the day's use; `applyPlayLimit` checks it again
+  `proposePlayLimit` validates, reads the store (`refreshPlayLimits`), and
+  checks `playLimitChangeRefusal` against what it read (a reply for a
+  dialog since closed or reopened is dropped: closing clears
+  `playLimitEdit` and `playLimitPenaltyEdit`); `applyPlayLimit` checks it again
   inside `updatePlayLimitKinds`, against the stored limits and the day's
   stored spans (a board another tab stored without this page hearing of it
   still counts), persists, and broadcasts. Esc closes
@@ -107,8 +112,8 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   (`renderPlayLimitPenaltyLine`, from `renderPlayLimitTable`) opens the same
   `<dialog>`, drawn by `renderPlayLimitPenaltyDialog` from
   `playLimitPenaltyEdit` (radio choices, then the confirm step);
-  `applyPlayLimitPenalty` rechecks `playLimitPenaltyChangeRefusal` the same
-  way.
+  `proposePlayLimitPenalty` and `applyPlayLimitPenalty` check
+  `playLimitPenaltyChangeRefusal` the same way.
 - Tests: `tests/play-limits-test.js` (rules, clock changes in
   America/Los_Angeles, and the game hooks by source);
   `tests/play-limits-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE

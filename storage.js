@@ -381,14 +381,6 @@ function moveGameRecords(moves) {
   tx.onabort = () => storageFailure('game record move failed: ' + tx.error);
 }
 
-// Reads the play spans that started at or after fromMs (one play day's).
-function readPlaySpansSince(fromMs, onLoaded) {
-  const tx = db.transaction(PLAY_SPAN_STORE);
-  tx.onabort = () => storageFailure('play time load failed: ' + tx.error);
-  const spans = tx.objectStore(PLAY_SPAN_STORE).getAll(IDBKeyRange.lowerBound(fromMs));
-  tx.oncomplete = () => onLoaded(spans.result);
-}
-
 // Reads every play span: the game page counts abandoned boards over the
 // session and lifetime as well as today's use. A span is a few numbers, so
 // all of them stay in RAM as the scalar records do.

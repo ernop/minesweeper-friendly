@@ -58,7 +58,8 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    still waiting after `TRAINING_LAUNCH_WAIT_MS` (10 s) says that another
    tab may hold the data and to close the site's other tabs and reload.
    While a launch saves its mode (`launching`), another click starts
-   nothing; a failed save allows another try.
+   nothing; a failed save, or the page's return from the back-forward
+   cache (`pageshow` with `persisted`), allows another try.
 
 ## Replay (`trainingReplay`)
 

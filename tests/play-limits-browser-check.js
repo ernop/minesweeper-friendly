@@ -3,9 +3,11 @@
 // profile: setting a limit through both confirmations, a double click that
 // must not confirm, play spans shared live between a game tab and the
 // settings tab, the closed board, tightening while locked, the reached and
-// two-minute locks, persistence across a reload, a lock found from stored
-// spans no message announced, and a game tab reading limits it missed when
-// shown again or restored.
+// two-minute locks, persistence across a reload, and missed and late
+// messages: a lock found from stored spans no message announced, a
+// proposal reading limits this page missed, a late copy of an ended board,
+// a game tab reading limits when shown again, restored, or told, and two
+// reads answered out of order.
 //
 // Usage: node tests/play-limits-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
@@ -20,6 +22,15 @@ const shots = process.argv[4];
     const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
     const errors = [];
     const watch = (page) => page.on('pageerror', (error) => errors.push(error.message));
+    // Waits until locator's text matches re: a proposal reads the store
+    // before its dialog answers.
+    const shows = (locator, re) => locator.evaluate((element, [source, flags]) => new Promise((resolve) => {
+      const check = () => {
+        if (new RegExp(source, flags).test(element.innerText)) resolve();
+        else setTimeout(check, 20);
+      };
+      check();
+    }), [re.source, re.flags]);
     const shot = async (page, name, locator) => {
       if (shots === undefined) return;
       await (locator === undefined ? page : page.locator(locator))
@@ -43,9 +54,9 @@ const shots = process.argv[4];
     await dialog.locator('input').fill('2');
     await shot(settingsPage, 'dialog-step-1', '#play-limit-dialog');
     await dialog.getByRole('button', { name: 'Continue' }).dblclick();
+    await shows(dialog, /Confirm again[\s\S]*2 games per day/);
     assert.equal(await dialog.evaluate((d) => d.open), true, 'a double click must not confirm');
     assert.equal(await rowText('games'), 'games|0|none|Set', 'a double click must not confirm');
-    assert.match(await dialog.innerText(), /Confirm again[\s\S]*2 games per day/);
     await shot(settingsPage, 'dialog-step-2', '#play-limit-dialog');
     await dialog.getByRole('button', { name: 'Set limit' }).click();
     // The dialog closes once the change is stored.
@@ -137,13 +148,13 @@ const shots = process.argv[4];
     await row('games').getByRole('button', { name: 'Change' }).click();
     assert.match(await dialog.innerText(), /Today it can only be lowered: reached, so locked until 4:00/);
     await dialog.getByRole('button', { name: 'Remove limit' }).click();
-    assert.match(await dialog.innerText(), /Removing is locked: reached, so locked until 4:00/);
+    await shows(dialog, /Removing is locked: reached, so locked until 4:00/);
     await dialog.locator('input').fill('5');
     await dialog.getByRole('button', { name: 'Continue' }).click();
-    assert.match(await dialog.innerText(), /Raising is locked/);
+    await shows(dialog, /Raising is locked/);
     await dialog.locator('input').fill('1');
     await dialog.getByRole('button', { name: 'Continue' }).click();
-    assert.match(await dialog.innerText(), /1 games per day[\s\S]*Already reached today/);
+    await shows(dialog, /1 games per day[\s\S]*Already reached today/);
     await dialog.getByRole('button', { name: 'Set limit' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(await rowText('games'), 'games|3|1|closed locked until 4:00 Change');
@@ -165,7 +176,7 @@ const shots = process.argv[4];
     await dialog.waitFor({ state: 'hidden' });
     await row('playMinutes').getByRole('button', { name: 'Change' }).click();
     await dialog.getByRole('button', { name: 'Remove limit' }).click();
-    assert.match(await dialog.innerText(), /Removing is locked: over 2m 00s played today/);
+    await shows(dialog, /Removing is locked: over 2m 00s played today/);
     await settingsPage.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     assert.equal(settingsPage.url(), 'http://127.0.0.1:8099/settings.html', 'Esc closes only the dialog');
@@ -178,8 +189,8 @@ const shots = process.argv[4];
     await dialog.getByLabel(/closed at once/).check();
     await shot(settingsPage, 'penalty-dialog', '#play-limit-dialog');
     await dialog.getByRole('button', { name: 'Continue' }).dblclick();
+    await shows(dialog, /Confirm again[\s\S]*When a limit is reached: closed at once/);
     assert.equal(await dialog.evaluate((d) => d.open), true, 'a double click must not confirm the penalty');
-    assert.match(await dialog.innerText(), /Confirm again[\s\S]*When a limit is reached: closed at once/);
     await dialog.getByRole('button', { name: 'Change' }).click();
     await dialog.waitFor({ state: 'hidden' });
     assert.equal((await penaltyLine.innerText()).replace(/\s+/g, ' '),
@@ -187,7 +198,7 @@ const shots = process.argv[4];
     await penaltyLine.getByRole('button', { name: 'Change' }).click();
     await dialog.getByLabel(/no flags first/).check();
     await dialog.getByRole('button', { name: 'Continue' }).click();
-    assert.match(await dialog.innerText(), /Going back to no flags first is locked: over 2m 00s played today/);
+    await shows(dialog, /Going back to no flags first is locked: over 2m 00s played today/);
     await settingsPage.keyboard.press('Escape');
 
     await gamePage.bringToFront();
@@ -230,10 +241,8 @@ const shots = process.argv[4];
     }
     await fresh.close();
 
-    // Missed messages. A board another tab stored without this settings page
-    // hearing of it still locks raising a limit: the second confirmation
-    // checks the stored spans. A game tab shown again, or restored from the
-    // back-forward cache, reads the limits it did not hear about.
+    // Missed and late messages. Each step writes straight to the stores, so
+    // no page hears of it unless the step says so.
     const quiet = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
     const quietSettings = await quiet.newPage();
     const quietGame = await quiet.newPage();
@@ -242,47 +251,111 @@ const shots = process.argv[4];
     await quietSettings.goto('http://127.0.0.1:8099/settings.html');
     await quietSettings.waitForSelector('#play-limit-table [data-limit="games"]');
     const quietDialog = quietSettings.locator('#play-limit-dialog');
-    await quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
-    await quietDialog.locator('input').fill('50');
-    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    const proposeGames = async (value) => {
+      await quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
+      await quietDialog.locator('input').fill(String(value));
+      await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    };
+    await proposeGames(50);
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
     await quietDialog.waitFor({ state: 'hidden' });
     await quietGame.goto('http://127.0.0.1:8099/');
     await quietGame.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 0 of 50 games');
-    // Written straight to the stores, as if every message were lost.
+    // A finished board of 150 s, or stored limits and penalty; a span can be
+    // announced as a game tab announces it. Resolves with the span.
     const storeQuietly = (page, writes) => page.evaluate((writes) => new Promise((resolve, reject) => {
       const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
-      if (writes.span !== undefined) {
-        const now = Date.now();
-        tx.objectStore(PLAY_SPAN_STORE).put({ startedAt: now - 200000, lastSeenAt: now - 50000, endedAt: now - 50000,
-          width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 5 });
-      }
+      const now = Date.now();
+      const span = writes.span ? { startedAt: now - 200000, lastSeenAt: now - 50000, endedAt: now - 50000,
+        width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 5 } : null;
+      if (span !== null) tx.objectStore(PLAY_SPAN_STORE).put(span);
       for (const [kind, value] of Object.entries(writes.userdata ?? {})) tx.objectStore(USERDATA_STORE).put(value, kind);
-      tx.oncomplete = resolve;
+      tx.oncomplete = () => {
+        if (writes.announce) new BroadcastChannel(PLAY_LIMITS_CHANNEL).postMessage({ span });
+        resolve(span);
+      };
       tx.onabort = () => reject(tx.error);
     }), writes);
-    await storeQuietly(quietSettings, { span: true });
+    const post = (page, message) => page.evaluate((message) => new BroadcastChannel(PLAY_LIMITS_CHANNEL).postMessage(message), message);
+    const dialogShows = (re) => quietSettings.waitForFunction(([source, flags]) =>
+      new RegExp(source, flags).test(document.getElementById('play-limit-dialog').innerText), [re.source, re.flags]);
+
+    // A board stored between the two confirmations, unheard, still locks the
+    // raise: the second confirmation checks the stored spans.
     await quietSettings.bringToFront();
-    await quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
-    await quietDialog.locator('input').fill('60');
-    await quietDialog.getByRole('button', { name: 'Continue' }).click();
-    assert.match(await quietDialog.innerText(), /Confirm again/, 'this page has not heard of the board');
+    await proposeGames(60);
+    await dialogShows(/Confirm again/);
+    const quietSpan = await storeQuietly(quietGame, { span: true });
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
-    await quietDialog.locator('text=Raising is locked: over 2m 00s played today').waitFor();
+    await dialogShows(/Raising is locked: over 2m 00s played today/);
     assert.equal(await quietSettings.evaluate(() => playLimits.games), 50);
     await quietSettings.keyboard.press('Escape');
 
+    // The first confirmation reads the store too: with the board now heard
+    // of, a limit another tab raised to 100 unheard makes 60 a lowering,
+    // not a locked raise from 50.
+    await post(quietGame, { span: quietSpan });
+    await quietSettings.waitForFunction(() => document.querySelector(
+      '#play-limit-table [data-limit="games"] .play-limit-used').textContent === '1');
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 100 } } });
+    await proposeGames(60);
+    await dialogShows(/Confirm again[\s\S]*60 games per day/);
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietDialog.waitFor({ state: 'hidden' });
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 60);
+
+    // A late copy of the board from before it ended never undoes the end,
+    // on either page.
     await quietGame.bringToFront();
-    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 0 of 50 games', 'nothing heard yet');
-    await storeQuietly(quietGame, { userdata: { playLimits: { games: 1 }, playLimitPenalty: 'closed' } });
+    await quietGame.waitForFunction((startedAt) => playSpans.get(startedAt)?.endedAt !== null
+      && document.getElementById('play-limits-use').textContent === 'today: 1 of 60 games', quietSpan.startedAt);
+    // A second board's span, sent after the late copy and so heard after
+    // it, shows when the late copy has been heard; it counts as a game
+    // from then on.
+    await post(quietSettings, { span: { ...quietSpan, lastSeenAt: quietSpan.startedAt + 1000, endedAt: null, ending: null } });
+    await post(quietSettings, { span: { ...quietSpan, startedAt: quietSpan.startedAt + 1 } });
+    for (const page of [quietGame, quietSettings]) {
+      await page.waitForFunction((startedAt) => playSpans.has(startedAt + 1), quietSpan.startedAt);
+      assert.equal(await page.evaluate((startedAt) => playSpans.get(startedAt).endedAt !== null, quietSpan.startedAt), true,
+        'a late unfinished copy leaves the board ended');
+    }
+
+    // A game tab shown again, restored from the back-forward cache, or told
+    // that limits were stored reads them. Playwright turns real back-forward
+    // restores off in both browsers, so the restore is the pageshow event a
+    // restore fires.
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 2 }, playLimitPenalty: 'closed' } });
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 2 of 60 games', 'nothing heard yet');
     await quietGame.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await quietGame.waitForSelector('#play-limit-closed:not([hidden])');
-    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'limit reached: 1 of 1 games');
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'limit reached: 2 of 2 games');
     await storeQuietly(quietGame, { userdata: { playLimits: { games: 50 } } });
     await quietGame.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
     await quietGame.waitForSelector('#play-limit-closed', { state: 'hidden' });
-    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 1 of 50 games');
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 2 of 50 games');
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 2 } } });
+    await post(quietSettings, { limitsStored: true });
+    await quietGame.waitForSelector('#play-limit-closed:not([hidden])');
+
+    // Two reads answered out of order: the earlier one, older, is dropped.
+    await quietGame.evaluate(() => {
+      const read = readPlayLimitState;
+      window.heldRead = null;
+      readPlayLimitState = (from, onLoaded) => read(from, (stored, spans) => {
+        if (window.heldRead === null) window.heldRead = () => onLoaded(stored, spans);
+        else onLoaded(stored, spans);
+      });
+    });
+    await quietGame.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await quietGame.waitForFunction(() => window.heldRead !== null);
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 50 } } });
+    await quietGame.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await quietGame.waitForSelector('#play-limit-closed', { state: 'hidden' });
+    await quietGame.evaluate(() => window.heldRead());
+    assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 2 of 50 games',
+      'the earlier read, answered last, is dropped');
+    assert.equal(await quietGame.locator('#play-limit-closed').isVisible(), false);
     await quiet.close();
 
     assert.deepEqual(errors, []);

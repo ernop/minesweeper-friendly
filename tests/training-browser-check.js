@@ -3,8 +3,9 @@
 // isolated profile: the empty state, then a seeded synthetic Expert history
 // whose summary the worker computes straight from IndexedDB, rendered with
 // no page errors and with black neutral text; the problems page's drill
-// counts and a failed read of them, a feedback import's status, and a
-// launch clicked while saved data opens, stays waiting, or has failed.
+// counts and a failed read of them, a feedback import's status, a launch
+// clicked while saved data opens, stays waiting, or has failed, and a
+// second launch click and a launch again after a back-forward restore.
 //
 // Usage: node tests/training-browser-check.js /path/to/playwright-core /path/to/chromium [states-screenshot.png]
 const assert = require('node:assert/strict');
@@ -356,6 +357,42 @@ function fixture() {
       resolve([got.settings.playMode, got.settings.difficulty]);
     }))), ['coach-no-waste', 'expert']);
     await launchContext.close();
+
+    // A launch saves its mode, then opens the game; a second click while it
+    // does starts nothing. Restored from the back-forward cache after the
+    // game opened, the page launches again. A 204 reply to the game page
+    // keeps this page in place; each launch is counted where it saves.
+    // Clicks come from the page, as Playwright's own wait for that
+    // navigation to finish would never end.
+    // Playwright turns real back-forward restores off in both browsers, so
+    // the restore is the pageshow event a restore fires.
+    const againContext = await browser.newContext();
+    await againContext.route('**/index.html', (route) => route.fulfill({ status: 204 }));
+    const againPage = await againContext.newPage();
+    againPage.on('pageerror', (error) => errors.push(error.message));
+    await againPage.goto(ORIGIN + 'training.html');
+    await againPage.waitForFunction(() => db !== null);
+    await againPage.evaluate(() => {
+      window.launchSaves = 0;
+      const save = persistSettingsEntries;
+      persistSettingsEntries = (...args) => {
+        window.launchSaves++;
+        return save(...args);
+      };
+    });
+    const launchSaves = () => againPage.evaluate(() => window.launchSaves);
+    const launch = (times) => againPage.evaluate((times) => {
+      for (let i = 0; i < times; i++) document.querySelector('[data-launch-mode="standard"]').click();
+    }, times);
+    await Promise.all([againPage.waitForRequest('**/index.html'), launch(2)]);
+    assert.equal(await launchSaves(), 1, 'a second click while launching starts nothing');
+    await launch(1);
+    assert.equal(await launchSaves(), 1, 'a page that opened the game starts nothing more until it comes back');
+    await againPage.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await Promise.all([againPage.waitForRequest('**/index.html'), launch(1)]);
+    assert.equal(await launchSaves(), 2, 'restored from the back-forward cache, the page launches again');
+    assert.equal(new URL(againPage.url()).pathname, '/training.html');
+    await againContext.close();
 
     // Saved data that failed to open keeps its message when a launch is
     // clicked, and nothing opens: the database exists at a newer version

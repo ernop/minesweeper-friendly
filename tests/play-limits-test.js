@@ -19,7 +19,7 @@ vm.runInContext(settingsCore.slice(settingsCore.indexOf('const DIFFICULTIES'),
   settingsCore.indexOf('const PATH_VIEW_IDS')), context);
 vm.runInContext(fs.readFileSync(path.join(repo, 'play-limits.js'), 'utf8')
   + '\nthis.L = { PLAY_LIMIT_LOOSEN_MAX_PLAYED_MS, PLAY_SPAN_LIVE_MS, playDayStart, nextPlayDayStart,'
-  + ' playSpanPlayedMs, playSpanAbandonedAt, playSpanAbandonedKind, playDayUse, playLimitKind, playLimitReached, reachedPlayLimits,'
+  + ' playSpanFurtherOn, playSpanPlayedMs, playSpanAbandonedAt, playSpanAbandonedKind, playDayUse, playLimitKind, playLimitReached, reachedPlayLimits,'
   + ' nextPlayLimitChange, playLimitLoosens, playLimitLoosenLock, playLimitsFrom,'
   + ' DEFAULT_PLAY_LIMIT_PENALTY, playLimitPenaltyFrom, playLimitNoFlagsAmount, playLimitClosingUse,'
   + ' playLimitStage, playDayStage, playLimitPenaltyLoosens, playLimitPenaltyLoosenLock,'
@@ -221,6 +221,21 @@ check('modes that deal an opened board skip the deal while closed',
     && /!boardDealtClosed && pregenActive\(\)/.test(body('newGame')), true);
 check('a hidden or closing tab saves its board\u2019s progress',
   (js.match(/savePlaySpanProgress\(\);/g) || []).length, 2);
+{
+  // Messages and reads arrive out of order: an ended span is final, and
+  // otherwise only a later heartbeat replaces the held copy.
+  const live = { startedAt: 1000, lastSeenAt: 6000, endedAt: null };
+  const later = { startedAt: 1000, lastSeenAt: 11000, endedAt: null };
+  const ended = { startedAt: 1000, lastSeenAt: 8000, endedAt: 8000 };
+  check('a span not held is taken', L.playSpanFurtherOn(undefined, live), true);
+  check('a later heartbeat replaces an earlier one', L.playSpanFurtherOn(live, later), true);
+  check('an earlier heartbeat does not replace a later one', L.playSpanFurtherOn(later, live), false);
+  check('the same heartbeat is not taken again', L.playSpanFurtherOn(live, { ...live }), false);
+  check('an ended span replaces a live one, even with an earlier last heartbeat',
+    L.playSpanFurtherOn(later, ended), true);
+  check('a live copy never undoes an end', L.playSpanFurtherOn(ended, later), false);
+  check('an ended span is final', L.playSpanFurtherOn(ended, { ...ended, lastSeenAt: 9000, endedAt: 9000 }), false);
+}
 check('limits are not a preference, so a preferences import cannot lift one',
   /field: 'playLimits'/.test(settingsCore) || /playMinutes/.test(settingsCore), false);
 
