@@ -7,8 +7,12 @@ the next-move model as of the previous move (M0). It also found that the
 cursor adds to a refit without it (M1). Those held-out games had already
 been scored by earlier next-move studies, so the results are hypotheses.
 This file fixes the confirming test on games played after it. It was
-committed before any confirming game existed. Nothing below may change
-once a confirming game has been scored.
+committed before any confirming game existed (b19b18e) and amended twice,
+still before the cutoff: for pre-freeze audit 619 (99a4684: the
+inconclusive rule, power simulated on the endpoint rule, the eligibility
+wording) and for re-audit 620 (69e9541: a size with no stalled move).
+Re-audit 621 found nothing at P2 or above. Nothing below may change once
+a confirming game has been scored.
 
 ## Games
 
