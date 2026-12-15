@@ -160,6 +160,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
 .venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
 .venv/bin/python test_prev_guess.py   # <1 s
+.venv/bin/python landing_cue.py data data/landing-cue.json   # previous click's landing toward each candidate as a next-move cue, held out
+.venv/bin/python test_landing_cue.py   # <1 s
 .venv/bin/python jump_area.py data data/jump-area.json   # frontier-cluster + board-scan jump-area features, held out
 .venv/bin/python test_jump_area.py   # <1 s
 .venv/bin/python optional_jumps.py data data/optional-jumps.json   # at-(k-1) optional-jump gate and binary jump model, held out
@@ -257,6 +259,14 @@ per approach recovers zero), and that estimates outside [0, 1] are
 flagged with their interval kept as estimated. Results:
 [reference/hand-slips-2026-12-14.md](../../reference/hand-slips-2026-12-14.md);
 snapshot `hand-slips-2026-12-14.json`.
+
+`landing_cue.py` is a held-out experiment, its design fixed in its docstring
+before any result was read. It asks whether the previous click's landing
+point (`actionXY`, measured from the center of that move's own square),
+as it lies toward each candidate beside that square, lets the next-move
+model predict held-out moves better. `test_landing_cue.py` checks the
+columns on hand-built rows (including a landing past its square's edge)
+and the row-order checks.
 
 `loss_cue.py` is another held-out experiment. It asks whether the player's
 recent think-time residual and no-op clicks predict a loss within the next
