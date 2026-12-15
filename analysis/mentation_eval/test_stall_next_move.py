@@ -62,8 +62,16 @@ def test_load_cursor_and_eligible() -> None:
                 f.write("".join(json.dumps(x) + "\n" for x in ls))
             return sn.load_cursor(pathlib.Path(tmp), rows)
 
-    cursor = run(lines)
+    cursor, skipped = run(lines)
     assert sorted(cursor) == [0, 1, 2, 3] and cursor[1][0] == 4000 and set(cursor[1][1]) == {2000, 3000}
+    assert skipped.tolist() == []
+    # A game build-stalls skipped for lacking a page state is left out and named; any other status raises.
+    no_state = json.loads(json.dumps(lines))
+    no_state[1] = {"key": INT, "endedAt": 20, "status": sn.NO_PAGE_STATE, "rows": 0, "quiet": []}
+    cursor2, skipped2 = run(no_state)
+    assert sorted(cursor2) == [0, 1, 2] and skipped2.tolist() == [20]
+    no_state[1]["status"] = "no replay"
+    raises(lambda: run(no_state), "stall-cursor has 0 rows (no replay)")
     sel, left = sn.eligible(rows, cursor, 2000)
     # Row 1 has one candidate and row 2 no candidate played; row 3 was unfocused 1.2 s.
     assert sel.tolist() == [0] and left == {"not scorable": 2, "unfocused 1 s or more": 1, "off board 1 s or more": 0}

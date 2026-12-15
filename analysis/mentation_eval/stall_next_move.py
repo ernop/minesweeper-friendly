@@ -18,7 +18,9 @@ latest fifth of each size's games), already scored there.
   (1 s) of [prev, prev + T). All of this is known at prev + T except that
   the played move is a candidate, which is known only afterwards. Every
   next-move evaluation scores only such moves; a live predictor would also
-  face the others.
+  face the others. Games recorded without a page state cannot show whether
+  the page was focused, so build-stalls.js skips them; their moves are left
+  out of every model here (stalled or control) and counted.
 - **Prediction time:** prev + T; T = 2 s primary, 3 s secondary (the
   3 s held-out set is about a third the size).
 - **What each model knows** (build-stall-cursor.js gives the cursor):
@@ -102,6 +104,7 @@ FLAG, CHORD = ev.KINDS.index("flag"), ev.KINDS.index("chord")
 HORIZON_BANDS_MS = ((0.0, 500.0), (500.0, 1500.0), (1500.0, np.inf))
 MODELS = ("M0", "M1", "M2")
 MIN_DAYS = 10
+NO_PAGE_STATE = "no initialPageState"  # build-stalls.js NO_PAGE_STATE
 CONTROL_SEED = 20261219
 SCORE_CHUNK = 500_000
 BOOTSTRAP = sl.BOOTSTRAP
@@ -126,9 +129,10 @@ def band_onehot(values: np.ndarray, bands: tuple[tuple[int, int], ...]) -> np.nd
     return (idx[:, None] == np.arange(1, len(bands))[None, :]).astype(np.float64)
 
 
-def load_cursor(data_dir: pathlib.Path, rows: ev.Rows) -> dict[int, list]:
+def load_cursor(data_dir: pathlib.Path, rows: ev.Rows) -> tuple[dict[int, list], np.ndarray]:
     """build-stall-cursor.js's quiet entries for ``rows``, keyed by row
-    position; raises unless every game's line matches its rows."""
+    position, and the games it skipped for lacking a page state; raises
+    unless every other game's line matches its rows."""
     by_game: dict[int, dict] = {}
     with gzip.open(data_dir / "stall-cursor.jsonl.gz", "rt") as f:
         for line in f:
@@ -137,9 +141,12 @@ def load_cursor(data_dir: pathlib.Path, rows: ev.Rows) -> dict[int, list]:
                 by_game[int(g["endedAt"])] = g
     pos = {(int(gm), int(k)): i for i, (gm, k) in enumerate(zip(rows.game, rows.k))}
     games, counts = np.unique(rows.game, return_counts=True)
-    out = {}
+    out, no_page_state = {}, []
     for gm, n in zip(games, counts):
         g = by_game.pop(int(gm))
+        if g["status"] == NO_PAGE_STATE and g["rows"] == 0 and not g["quiet"]:
+            no_page_state.append(int(gm))
+            continue
         if g["status"] != "replayed" or g["rows"] != n:
             raise ValueError(f"{rows.key} {int(gm)}: stall-cursor has {g['rows']} rows ({g['status']}), steps {n}")
         for k, quiet_ms, cands, cuts in g["quiet"]:
@@ -149,7 +156,7 @@ def load_cursor(data_dir: pathlib.Path, rows: ev.Rows) -> dict[int, list]:
             out[i] = [quiet_ms, {c[0]: c[1:] for c in cuts}]
     if any(g["status"] == "replayed" and g["rows"] > 0 for g in by_game.values()):
         raise ValueError(f"{rows.key}: stall-cursor has replayed games with rows that steps lacks")
-    return out
+    return out, np.array(no_page_state, dtype=np.int64)
 
 
 def eligible(rows: ev.Rows, cursor: dict[int, list], t_ms: int) -> tuple[np.ndarray, dict[str, int]]:
@@ -325,12 +332,14 @@ def prepare(data_dir: pathlib.Path, history: dict) -> tuple[dict, dict]:
         # Chunked so the float32 matrix is never copied whole to float64.
         base = np.concatenate([x[a:a + SCORE_CHUNK].astype(np.float64) @ w for a in range(0, len(x), SCORE_CHUNK)])
         del x
-        cursor = load_cursor(data_dir, rows)
+        cursor, no_page_state = load_cursor(data_dir, rows)
         entry = {"rows": rows, "cursor": cursor, "train": {}, "test": {}, "control": {}, "day": {}}
-        left_out[key] = {}
+        skipped = np.isin(rows.game, no_page_state)
+        left_out[key] = {"no page state": {"games": int(len(no_page_state)), "moves": int(skipped.sum()),
+                                           "heldOutGames": int(len(np.unique(rows.game[skipped & test])))}}
         # Q1's control: scorable training moves whose next press came within the shortest cut.
         scorable = (rows.target >= 0) & (np.diff(rows.offsets) >= 2)
-        unstalled = np.flatnonzero(scorable & ~test & ~np.isin(np.arange(len(rows.k)), list(cursor)))
+        unstalled = np.flatnonzero(scorable & ~test & ~skipped & ~np.isin(np.arange(len(rows.k)), list(cursor)))
         control_rng = np.random.default_rng([CONTROL_SEED, KEYS.index(key)])
         for t_ms in PREDICT_MS:
             sel, left = eligible(rows, cursor, t_ms)
