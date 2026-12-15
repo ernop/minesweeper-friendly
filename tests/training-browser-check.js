@@ -521,8 +521,45 @@ function fixture() {
     assert.deepEqual(closedErrors, ['database changed in another tab; reload this page']);
     await closedPage.close();
 
+    // A blocked open that then succeeds is not a lasting failure: its
+    // message gives way to the page's own status. The page's open reports
+    // blocked first, then the real open runs.
+    const blockedContext = await browser.newContext();
+    await blockedContext.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, version) {
+        IDBFactory.prototype.open = open;
+        const factory = this;
+        const held = {};
+        // Each on its own task, as the browser fires them: the page's
+        // handler throws its failure.
+        window.blockThenOpen = () => {
+          setTimeout(() => held.onblocked(new Event('blocked')));
+          setTimeout(() => {
+            const real = open.call(factory, name, version);
+            Object.defineProperty(held, 'result', { get: () => real.result });
+            Object.defineProperty(held, 'error', { get: () => real.error });
+            for (const type of ['upgradeneeded', 'success', 'error', 'blocked']) {
+              real.addEventListener(type, (event) => held['on' + type]?.(event));
+            }
+          });
+        };
+        return held;
+      };
+    });
+    const blockedPage = await blockedContext.newPage();
+    const blockedErrors = [];
+    blockedPage.on('pageerror', (error) => blockedErrors.push(error.message));
+    await blockedPage.goto(ORIGIN + 'training.html');
+    await blockedPage.waitForFunction(() => typeof window.blockThenOpen === 'function' && typeof showTrainingStatus === 'function');
+    await blockedPage.evaluate(() => blockThenOpen());
+    await blockedPage.waitForFunction(() => /No saved Expert games/.test(document.getElementById('training-status').textContent));
+    assert.equal(await blockedPage.locator('#training-status-reload').isHidden(), true, 'the recovered page offers no reload');
+    assert.deepEqual(blockedErrors, ['database update blocked; close other game/settings tabs and reload this page']);
+    await blockedContext.close();
+
     assert.deepEqual(errors, []);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails, and a late summary after the database closed');
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails, a late summary after the database closed, and a blocked open that recovers');
   } finally {
     await browser.close();
   }

@@ -96,12 +96,12 @@ function trainingReloadButton() {
   return reload;
 }
 
-// A storage failure means the page must reload: a later error may replace
-// its message (keeping the reload button), but a later success may not.
-let trainingStorageFailed = false;
-
+// After the database closed (storage.js) the page must reload: a later error
+// may replace that message, keeping the reload button, but a later success
+// may not. Other storage failures can recover (a blocked open that then
+// succeeds), so a later status replaces theirs.
 function showTrainingStatus(text, isError) {
-  if (trainingStorageFailed && !isError) return;
+  if (databaseClosedReason !== null && !isError) return;
   trainingStatus.textContent = text;
   trainingStatus.classList.toggle('training-error', isError);
   trainingStatus.hidden = false;
@@ -111,7 +111,6 @@ function showTrainingStatus(text, isError) {
 function storageFailure(what) {
   if (db === null) storageOpenFailure = what;
   showTrainingStatus(what, true);
-  trainingStorageFailed = true;
   throw new Error(what);
 }
 

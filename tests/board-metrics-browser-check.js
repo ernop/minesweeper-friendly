@@ -217,13 +217,34 @@ const { chromium } = require(process.argv[2]);
     assert.equal(await page.locator('.board-metric-backfill-status').innerText(), '');
     assert.equal(await page.evaluate((key) => boardMetricBackfillProgress(key).measured, saved.key), 1);
     // A saved board whose read aborts stops the backfill with the failure
-    // shown, starting no further read (after a forced close one would throw).
-    // A measured win counts as unmeasured meanwhile, so another is waiting.
-    await page.evaluate((key) => {
-      window.heldMetrics = history[key].at(-3).boardMetrics;
-      history[key].at(-3).boardMetrics = undefined;
-      refreshBoardMetricStatus();
+    // shown, starting no further read (after a forced close one would throw),
+    // and its reload button lets the backfill take that win again. A measured
+    // win loses one stored measurement, so two wins wait.
+    await page.evaluate((key) => new Promise((resolve, reject) => {
+      const record = history[key].at(-3);
+      const tx = db.transaction(RECORD_STORE, 'readwrite');
+      const store = tx.objectStore(RECORD_STORE);
+      const get = store.get([key, record.endedAt]);
+      get.onsuccess = () => {
+        const { zeroOpenedZeroOneCells, ...kept } = get.result.boardMetrics;
+        store.put({ ...get.result, boardMetrics: kept }, [key, record.endedAt]);
+      };
+      tx.oncomplete = resolve;
+      tx.onabort = () => reject(tx.error);
+    }), saved.key);
+    const showSavedResult = async () => {
+      await page.waitForFunction(() => preferenceUIReady);
+      await page.evaluate(async ({ key, endedAt }) => {
+        settings.playMode = 'standard';
+        await renderResult(history[key].find((r) => r.endedAt === endedAt), history[key]);
+      }, saved);
+      await page.waitForFunction((key) => boardMetricSources.get(key)?.status === 'ready', saved.key);
+    };
+    await page.reload();
+    await showSavedResult();
+    await page.evaluate(() => {
       window.traceReadsAfterAbort = 0;
+      window.traceReadAborted = false;
       const original = db.transaction;
       db.transaction = function (stores, ...rest) {
         if (stores === TRACE_STORE && window.traceReadAborted) window.traceReadsAfterAbort++;
@@ -234,32 +255,30 @@ const { chromium } = require(process.argv[2]);
         }
         return tx;
       };
-      window.restoreTransaction = () => { db.transaction = original; };
-    }, saved.key);
+    });
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (2)');
     await page.locator('.board-metric-backfill').click();
     await page.waitForFunction((key) => !boardMetricBackfills.has(key), saved.key);
     assert.equal(await page.evaluate(() => window.traceReadsAfterAbort), 0, 'no read starts after the aborted one');
     assert.match(await page.locator('.board-metric-backfill-error').innerText(), /^Backfill failed: Could not read the saved board: /);
     assert.equal(await page.evaluate((key) => boardMetricBackfillProgress(key).failed, saved.key), 1);
-    assert.equal(await page.locator('.board-metric-backfill-error button', { hasText: 'Reload the page' }).isEnabled(), true,
-      'the failed win, which the backfill button no longer counts, is retried by a reload');
-    // Jobs are session-local: clearing the failed one, as a reload does, lets
-    // the backfill take that win again.
-    await page.evaluate((key) => {
-      window.restoreTransaction();
-      history[key].at(-3).boardMetrics = window.heldMetrics;
-      for (const record of history[key]) if (boardMetricJobs.get(record)?.status === 'error') boardMetricJobs.delete(record);
-      refreshBoardMetricStatus();
-    }, saved.key);
-    assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)');
+    assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)',
+      'the failed win leaves the backfill count');
+    const reloadFailed = page.locator('.board-metric-backfill-error button', { hasText: 'Reload the page' });
+    assert.equal(await reloadFailed.isVisible(), true);
+    await Promise.all([page.waitForEvent('load'), reloadFailed.click()]);
+    await showSavedResult();
+    assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (2)',
+      'after the reload the failed win waits again');
     await page.locator('.board-metric-backfill').click();
     await page.waitForFunction((key) => !boardMetricBackfills.has(key), saved.key);
     assert.equal(await page.evaluate((key) => history[key].slice(-3)
       .filter((r) => BoardMetrics.hasFractions(r.boardMetrics)).length, saved.key), 2);
     assert.equal(await page.evaluate((key) => boardMetricJobs.has(history[key].at(-2)), saved.key), false,
       'unavailable boards never enter the calculation queue');
-    assert.equal(await page.evaluate((key) => boardMetricJobs.has(history[key].at(-3)), saved.key), false);
+    assert.deepEqual(await page.evaluate((key) => [history[key].at(-3), history[key].at(-1)]
+      .map((record) => boardMetricJobs.get(record)?.status), saved.key), ['done', 'done'],
+    'both waiting wins, the one whose read failed included, are measured after the reload');
     assert.deepEqual(await page.evaluate((key) => boardMetricBackfillProgress(key), saved.key),
       { total: 3, measured: 2, unavailable: 1, failed: 0, active: 0, checked: 3, remaining: 0 });
     assert.equal(await page.locator('.board-metric-backfill-panel').count(), 0,
