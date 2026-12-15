@@ -340,9 +340,29 @@ discovered bug or gap awaiting action.
   median but a worst of 1.3–2.0 s and a 60 s load. None lowers the worst
   wait. A save waits for the read transactions begun before it: under
   eight readers a 5-trace read takes a median 61 ms and up to 0.67 s, and
-  every long save overlapped six to eight of them. Next: find why one read
-  transaction takes up to 0.67 s (the largest traces, or the reader's
-  event loop delaying its success events) before changing the readers.
+  every long save overlapped six to eight of them.
+  **Why a read takes that long (2026-12-15, two logged loads, 2,498 trace
+  reads each):** it waits in line. The slow reads (up to 1.3 s) got their
+  first result only near their end. In that window the database served
+  200–300 other requests (40–60 MB) from the page's other 11 readers.
+  Duration correlates 0.93–0.95 with those others' bytes and 0.29–0.33
+  with the read's own bytes. Reading `request.result` took 0–6 ms, and the
+  gap from last result to completion was small, so neither payload size
+  nor a busy worker explains it. The database served about 74 MB/s and
+  stayed busy for almost the whole load, and it does not serve reads in
+  order: one waited while about 50 later reads finished.
+  **Measured fix candidate:** at most 2 Patterns reads in flight across
+  the children (each asks the parent for a slot; 2 interleaved loads each)
+  gave saves a median of 13–15 ms (against 35–37), a 99th percentile of
+  197–211 ms (443–580), and a worst of 330–429 ms (709–751), for about
+  0.5 s more load (30.9–32.5 s against 30.4–31.9 s). The rest of the wait
+  comes from the switch-cost worker's 1,067 single-trace reads, which the
+  cap did not cover. Every reader goes through `readRequests` in
+  `saved-games-read.js` and game tabs do not, so a slot limit there (two
+  Web Locks slots shared by every reader in the origin) would cover them
+  all and leave saves uncapped. Build it once the in-progress edits to
+  `saved-games-read.js` and `pattern-worker.js` (audit 521) are
+  committed; measure the same way.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:
