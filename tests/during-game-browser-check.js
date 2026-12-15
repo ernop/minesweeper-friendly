@@ -23,8 +23,7 @@ const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 const origin = 'http://127.0.0.1:8099/';
 // One board for the scripted game, so every run plays the same game: random
-// boards sometimes left no open square that would not chord, or no planned
-// pair to measure a fastclick gap from.
+// boards sometimes left no open square that would not chord.
 const SEED = '5b1e9c3a7d2f40e8b6a1c9d3e7f2a4b8';
 const repo = path.join(__dirname, '..');
 const shotDir = process.argv[4] || null;
@@ -85,6 +84,23 @@ const shotDir = process.argv[4] || null;
     assert.notEqual(quiet, -1, 'the board has an open square that does not chord');
     await press(quiet);
     await page.waitForTimeout(1300);
+    // A flag on a proven mine and at once a reveal of a touching proven-safe
+    // square: a planned pair however slowly the script runs, since the
+    // cursor-rest rule applies only after a click that opened squares (under
+    // load the board-order clicks below can all rest and pair with nothing).
+    const pair = await page.evaluate(() => {
+      const view = playerView();
+      const facts = GuardianAngel.proveFacts(view, GuardianAngel.rawClues(view), GuardianAngel.DEDUCTION_LEVELS[0].proof);
+      for (const [mine, fact] of facts) {
+        if (fact !== 1 || cells[mine].flagged) continue;
+        const safe = neighbors(mine).find((cell) => !cells[cell].revealed && facts.get(cell) === 2);
+        if (safe !== undefined) return [mine, safe];
+      }
+      return null;
+    });
+    assert.notEqual(pair, null, 'the board has a proven mine beside a proven-safe square');
+    await press(pair[0], 'right');
+    await press(pair[1]);
     for (let guard = 0; guard < 81; guard++) {
       now = await board();
       if (now.state !== 'playing') break;
@@ -472,7 +488,7 @@ const shotDir = process.argv[4] || null;
       return [record.fastclickGapVersion, record.fastclickGapMs, GameData.FASTCLICK_GAP_VERSION];
     });
     assert.equal(savedFastclick[0], savedFastclick[2], 'the record names the definition it was measured under');
-    assert.equal(typeof savedFastclick[1], 'number', 'the scripted game has planned pairs');
+    assert.equal(typeof savedFastclick[1], 'number', 'the scripted game has its planned pair');
     assert.equal(await legendValue('fastclickGap'), savedFastclick[1] + 'ms', 'the planned pairs the record\u2019s median reads');
     const spotlit = () => page.evaluate(() => ({
       parts: [...document.querySelectorAll('.during-game svg.series-focus')].map((svg) => svg.closest('[data-chart]').dataset.chart),
@@ -624,6 +640,13 @@ const shotDir = process.argv[4] || null;
     await drawn();
     assert.equal(Number(await legendValue('guessEvents')) + Number(await legendValue('misclickEvents')), 1,
       'the click on a mine is a guess or a misclick');
+    // Its second click is on a mine, never proven safe, so it has no planned
+    // pair: the completed record holds the definition and no gap, and the
+    // legend says so.
+    assert.deepEqual(await page.evaluate(() => [renderedResult.record.outcome, renderedResult.record.fastclickGapVersion,
+      'fastclickGapMs' in renderedResult.record, 'evaluationPending' in renderedResult.record]),
+    ['loss', savedFastclick[2], false, false], 'a game with no planned pair has no fastclick gap');
+    assert.equal(await legendValue('fastclickGap'), 'not measured');
     assert.deepEqual(await page.evaluate(() => [...resultStats.children]
       .map((el) => (el.matches('.stat-section.during-game') ? 'during-game' : el.id || el.className))),
     ['during-game'], 'a loss: live perf charts alone in the details column');
