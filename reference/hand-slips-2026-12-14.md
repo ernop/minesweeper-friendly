@@ -102,9 +102,10 @@ Shares of slips among the identified clicks with a candidate:
 | All error clicks | 0.35 [0.32, 0.38] | 0.42 [0.38, 0.45] | 0.44 [0.42, 0.47] |
 
 The calibrated and same-clicks columns cover only the clicks that can be
-calibrated: 790 guesses, 2,336 and 364 flags (3,490 in all). The other
-identified clicks ended the game (1,183) or sit in thin cells (562), and
-those figures say nothing about them.
+calibrated: 790 guesses, 2,336 and 364 flags (3,490 of the 4,987
+identified clicks). The other identified clicks ended the game (935: 576
+opened mines and 359 guesses) or sit in thin cells (562), and those
+figures say nothing about them.
 
 Counting the clicks with no candidate as the decisions they are, slips
 are 0.31 [0.28, 0.33] of all identified error clicks (raw). Among the

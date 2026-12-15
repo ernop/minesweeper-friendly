@@ -190,10 +190,15 @@ def check_estimators() -> None:
     assert checked["slipShare"] == hs.estimate(tilted, mixed, reference, draws)["slipShare"], checked
     assert checked["difference95"][0] <= checked["difference"] <= checked["difference95"][1], checked
     assert not (checked["difference95"][0] < 0 < checked["difference95"][1]), checked
-    # A cell with too few placebo clicks leaves its clicks uncalibrated.
-    thin = synthetic(rng, 2 * hs.MIN_PLACEBO - 2, {RIGHT: 0.0}, 0.0)
-    got = hs.estimate(errors[:1000], thin, reference, draws)
-    assert got["identified"] == 0 and got["uncalibrated"] > 0 and "slipShare" not in got, got
+    # A cell needs MIN_PLACEBO placebo clicks: one fewer leaves its clicks
+    # uncalibrated.
+    aimed = [c for c in synthetic(rng, 400, {RIGHT: 0.2}, 0.0) if c["next_neighbor"]]
+    enough = [c for c in synthetic(rng, 2 * hs.MIN_PLACEBO, {RIGHT: 0.0}, 0.0) if c["next_neighbor"]]
+    assert len(enough) == hs.MIN_PLACEBO
+    got = hs.estimate(aimed, enough, reference, draws)
+    assert got["identified"] == len(aimed) and got["uncalibrated"] == 0, got
+    got = hs.estimate(aimed, enough[1:], reference, draws)
+    assert got["identified"] == 0 and got["uncalibrated"] == len(aimed) and "slipShare" not in got, got
     # Too few identified clicks for a share.
     few = [c for c in plain if c["directions"] == RIGHT][:hs.MIN_IDENTIFIED - 1]
     assert "slipShare" not in hs.estimate(few, None, reference, draws)
