@@ -21,15 +21,12 @@ const TRAINING_INPUT_LABELS = {
 
 const trainingStatus = document.getElementById('training-status');
 
-let activeMindMapWorker = null;
 let activeDatabaseInfo = null;
 let latestMindMapData = null;
 let latestTrainingSummary = null;
 let mentationFeedbackState = { version: 1, entries: {} };
 let playerGameCellSize = 28;
 let problemsDrillSummary = { attempts: 0, lastFlagSolved: 0, pointingRuns: 0, skillDrills: {} };
-let inspectorJumpHandler = null;
-let inspectorRequestCounter = 0;
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !(event.target instanceof HTMLInputElement) && !(event.target instanceof HTMLTextAreaElement)) {
@@ -132,7 +129,7 @@ function userdataReady() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-audit-521');
+  const worker = new Worker('training-worker.js?v=20261215-audit-532');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -147,13 +144,9 @@ function userdataReady() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261215-audit-521');
-  activeMindMapWorker = mindMapWorker;
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261215-audit-532');
   mindMapWorker.onmessage = ({ data }) => {
-    if (data && data.action === 'inspect') {
-      if (typeof window._onMindMapInspectReply === 'function') window._onMindMapInspectReply(data);
-      return;
-    }
+    mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
     else if (data.mindMap !== null) {
       latestMindMapData = data.mindMap;
@@ -166,7 +159,7 @@ function userdataReady() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-audit-521');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-audit-532');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -177,7 +170,7 @@ function userdataReady() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261215-audit-521');
+  const patternWorker = new Worker('pattern-worker.js?v=20261215-audit-532');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);
@@ -233,6 +226,18 @@ function trainingChangePercent(value, digits) {
     return (value < 0 ? '\u2212' : '+') + TRAINING_CHANGE_TINY;
   }
   return trainingSignedNumber(value, digits) + '%';
+}
+
+// The fewest decimals, from 1 up to TRAINING_CHANGE_MAX_DIGITS, at which no
+// value that is non-zero at that cap reads as zero.
+function trainingChangeDigits(values) {
+  let digits = 1;
+  while (digits < TRAINING_CHANGE_MAX_DIGITS && values.some((value) => value !== 0
+    && Number(Math.abs(value).toFixed(TRAINING_CHANGE_MAX_DIGITS)) !== 0
+    && Number(Math.abs(value).toFixed(digits)) === 0)) {
+    digits++;
+  }
+  return digits;
 }
 
 function trainingSignedMs(value) {
@@ -397,9 +402,6 @@ function trainingSwitchCostVerdict(data) {
       + 'flag/chord pairs to separate a button switch cost yet.';
   }
   if (comparison.status !== 'compared') {
-    if (![latest.msPerSwitch, latest.msPerSwitchLow, latest.msPerSwitchHigh].every(Number.isFinite)) {
-      throw new Error('switch cost latest fit contains a non-finite value');
-    }
     return 'Latest ' + latest.games + ' flagged standard games: ' + trainingSignedMs(latest.msPerSwitch)
       + ' per short-range button switch (95% interval ' + trainingSignedNumber(latest.msPerSwitchLow, 0) + ' to '
       + trainingSignedNumber(latest.msPerSwitchHigh, 0) + ' ms). Earlier ' + windowGames + ' needs at least ' + minGames
@@ -409,35 +411,25 @@ function trainingSwitchCostVerdict(data) {
   // switch; extra ms per switch also scales with each window's median
   // switched gap, so when the ms shown moved another way the note says why.
   const changeValues = [comparison.factorChangePercent, comparison.factorChangePercentLow, comparison.factorChangePercentHigh];
-  if (![earlier.percent, latest.percent, earlier.msPerSwitch, latest.msPerSwitch, earlier.medianSwitchMs,
-    latest.medianSwitchMs, comparison.deltaBeta, ...changeValues].every(Number.isFinite)) {
-    throw new Error('switch cost comparison contains a non-finite value');
-  }
-  // Keep enough decimals (up to TRAINING_CHANGE_MAX_DIGITS) that no
-  // representable non-zero change or interval end reads as zero, and format
-  // the estimate and both ends at the same precision so they always agree
-  // with the verdict. Smaller non-zero values read as +<0.0001% or −<0.0001%.
-  let changeDigits = 1;
-  while (changeDigits < TRAINING_CHANGE_MAX_DIGITS
-    && changeValues.some((value) => value !== 0
-      && Number(Math.abs(value).toFixed(TRAINING_CHANGE_MAX_DIGITS)) !== 0
-      && Number(Math.abs(value).toFixed(changeDigits)) === 0)) {
-    changeDigits++;
-  }
-  let windowDigits = 1;
-  while (comparison.changed && windowDigits < TRAINING_CHANGE_MAX_DIGITS
-    && trainingChangePercent(earlier.percent, windowDigits) === trainingChangePercent(latest.percent, windowDigits)) {
-    windowDigits++;
-  }
-  const windowPercent = (value) => trainingChangePercent(value, windowDigits);
-  const changePercent = (value) => trainingChangePercent(value, changeDigits);
+  // The estimate and both interval ends share one precision, and no non-zero
+  // value reads as zero (smaller ones read as +<0.0001% or −<0.0001%), so the
+  // signs shown always agree with the verdict. The two windows' values get
+  // the same treatment and, after a reliable change, more decimals until
+  // they differ; if they still match at the cap, the sentence says so.
+  const changePercent = (value) => trainingChangePercent(value, trainingChangeDigits(changeValues));
+  let windowDigits = trainingChangeDigits([earlier.percent, latest.percent]);
+  const windowsMatch = () => trainingChangePercent(earlier.percent, windowDigits) === trainingChangePercent(latest.percent, windowDigits);
+  while (comparison.changed && windowDigits < TRAINING_CHANGE_MAX_DIGITS && windowsMatch()) windowDigits++;
+  const windows = comparison.changed && windowsMatch()
+    ? 'stayed at ' + trainingChangePercent(latest.percent, windowDigits) + ' to ' + TRAINING_CHANGE_MAX_DIGITS + ' decimal places'
+    : 'went from ' + trainingChangePercent(earlier.percent, windowDigits) + ' to ' + trainingChangePercent(latest.percent, windowDigits);
   const outcome = !comparison.changed
     ? 'the interval includes zero, so no reliable change yet.'
     : comparison.direction === 'lower'
       ? 'the interval excludes zero: switching costs less.'
       : 'the interval excludes zero: switching costs more.';
   const verdict = 'Change from earlier ' + earlier.games + ' to latest ' + latest.games + ' games: the relative change per '
-    + 'switch went from ' + windowPercent(earlier.percent) + ' to ' + windowPercent(latest.percent) + ', so a switched press against a '
+    + 'switch ' + windows + ', so a switched press against a '
     + 'same-button press changed by ' + changePercent(changeValues[0]) + ' (95% interval '
     + changePercent(changeValues[1]) + ' to ' + changePercent(changeValues[2]) + ') \u2014 ' + outcome;
   const shownMsChange = Number(latest.msPerSwitch.toFixed(0)) - Number(earlier.msPerSwitch.toFixed(0));

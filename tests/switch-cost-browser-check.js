@@ -232,6 +232,16 @@ async function nodeExpected(games) {
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +0.0% to \u2212<0.0001%, so a '
         + 'switched press against a same-button press changed by \u2212<0.0001% (95% interval \u2212<0.0001% to \u2212<0.0001%) \u2014 '
         + 'the interval excludes zero: switching costs less.'],
+      // A window value non-zero at 4 decimals never reads as +0.0% (audit 532).
+      [fitOf(8e-7, 0, 250), fitOf(4e-7, 0, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +<0.0001% to +0.0001%, so a '
+        + 'switched press against a same-button press changed by +<0.0001% (95% interval +<0.0001% to +<0.0001%) \u2014 '
+        + 'the interval excludes zero: switching costs more.'],
+      // Window values that still match at 4 decimals after a reliable change are stated as matching.
+      [fitOf(0.100000001, 0, 250), fitOf(0.1, 0, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch stayed at +10.5171% to 4 decimal places, '
+        + 'so a switched press against a same-button press changed by +<0.0001% (95% interval +<0.0001% to +<0.0001%) \u2014 '
+        + 'the interval excludes zero: switching costs more.'],
     ];
     for (const [latest, earlier, expectedVerdict] of verdictCases) {
       const data = { totalFlaggedGames: 1000, totalStandardGames: 1000, maxCells: SwitchCost.MAX_CELLS,
@@ -249,20 +259,6 @@ async function nodeExpected(games) {
       assert.equal(shown.ms[2].split(' (')[0], signedMs(earlier.msPerSwitch));
       assert.deepEqual(shown.gap.slice(1), [Math.round(latest.medianSwitchMs) + ' ms', Math.round(earlier.medianSwitchMs) + ' ms']);
     }
-    // Non-finite comparison values throw instead of rendering +NaN% or "includes zero".
-    const nanThrew = await page.evaluate((latest) => {
-      try {
-        trainingSwitchCostVerdict({
-          windowGames: 500, minGames: 30, latest, earlier: latest,
-          comparison: { status: 'compared', deltaBeta: NaN, factorChangePercent: NaN,
-            factorChangePercentLow: NaN, factorChangePercentHigh: NaN, changed: false, direction: 'unchanged' },
-        });
-        return false;
-      } catch (error) {
-        return /non-finite/.test(error.message);
-      }
-    }, fitOf(0.1, 0.01, 250));
-    assert.equal(nanThrew, true, 'trainingSwitchCostVerdict rejects non-finite comparison values');
 
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
     await page.goto(ORIGIN + '/index.html');

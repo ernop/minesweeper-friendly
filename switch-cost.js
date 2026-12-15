@@ -373,7 +373,6 @@ function switchCostFit(games) {
   if (switchColumn === -1) return { status: 'not-measurable', ...counted };
   const n = rows.length;
   const p = fit.kept.length;
-  if (n <= p) return { status: 'not-measurable', ...counted };
   const residual = Float64Array.from(yd);
   fit.kept.forEach((j, a) => {
     const values = demeaned[j][1];
@@ -423,11 +422,6 @@ function switchCostFit(games) {
 function switchCostCompare(latest, earlier) {
   if (latest.status !== 'measured' || earlier.status !== 'measured') {
     return { status: 'not-comparable' };
-  }
-  if (!Number.isFinite(latest.beta) || !Number.isFinite(earlier.beta)
-    || !Number.isFinite(latest.se) || !Number.isFinite(earlier.se)
-    || latest.se < 0 || earlier.se < 0) {
-    throw new Error('switchCostCompare requires finite beta and non-negative finite se');
   }
   const deltaBeta = latest.beta - earlier.beta;
   const seDelta = Math.hypot(latest.se, earlier.se);

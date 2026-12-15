@@ -9,10 +9,10 @@
 // On the game page it also computes the replay's next-move readout
 // (next-move.js): action 'next-move'.
 
-importScripts('saved-games-read.js?v=20261215-audit-521', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261215-audit-532', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
-  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap');
+  'mind-map.js?v=20261215-audit-532', 'next-move.js?v=20261213-next-move-overlap');
 
 const mindMapDeps = {
   randomPlacement: Solver.randomPlacement,
@@ -61,15 +61,6 @@ async function readMindMapInput(database) {
     const traces = await readTraces(db, database, picks.map((p) => p.record.endedAt));
     const lossTraces = await readTraces(db, database, lossPicks.map((p) => p.record.endedAt));
     return { picks, traces, lossPicks, lossTraces, expertRecords };
-  } finally {
-    db.close();
-  }
-}
-
-async function readSingleTrace(database, endedAt) {
-  const db = await openSavedDatabase(database);
-  try {
-    return (await readTraces(db, database, [endedAt]))[0];
   } finally {
     db.close();
   }
@@ -161,25 +152,6 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ action: 'next-move', requestId, endedAt, ...(await nextMoveReadoutOf(database, endedAt)) });
     } catch (error) {
       self.postMessage({ action: 'next-move', requestId, endedAt, error: error.message, stack: error.stack });
-    }
-    return;
-  }
-  if (data && data.action === 'inspect') {
-    const { database, record, spec, requestId } = data;
-    try {
-      const trace = await readSingleTrace(database, record.endedAt);
-      if (trace === undefined) {
-        self.postMessage({ action: 'inspect', requestId, error: 'No saved trace found for this game.' });
-        return;
-      }
-      const inspection = MindMap.inspectGame(record, trace, spec, mindMapDeps);
-      if (inspection === null) {
-        self.postMessage({ action: 'inspect', requestId, error: 'Saved trace could not be replayed on this board.' });
-        return;
-      }
-      self.postMessage({ action: 'inspect', requestId, inspection });
-    } catch (error) {
-      self.postMessage({ action: 'inspect', requestId, error: error.message });
     }
     return;
   }

@@ -219,22 +219,6 @@ assert.strictEqual(weeks.length, 2);
 assert(Math.abs(weeks[0].top3BvPerS - 2.2) < 1e-9, 'top-3 average of [2.4, 2.2, 2.0, 1.5] must be 2.2');
 assert.strictEqual(weeks[1].top3BvPerS, null, 'week with 2 wins must report null top3BvPerS');
 
-// 4. Verify MindMap.inspectGame reconstructs full board, cursor trajectory, and claims
-const inspection = MindMap.inspectGame(syn.record, syn.trace, syn.spec, deps);
-assert(inspection !== null, 'inspectGame must replay synthetic win');
-assert.strictEqual(inspection.modelVersion, 'mentation-v1');
-assert.strictEqual(inspection.steps.length, 9);
-assert(inspection.steps.some((st) => st.claims.some((c) => c.claimType === 'endgame-flag')), 'inspectGame must emit endgame-flag claim');
-assert(inspection.steps.some((st) => st.claims.some((c) => c.claimType === 'noop-habit')), 'inspectGame must emit noop-habit claim');
-assert(inspection.steps.some((st) => st.claims.some((c) => c.claimType === 'noop-physical')), 'inspectGame must emit noop-physical claim');
-assert(inspection.steps.some((st) => st.cursor && st.cursor.points.length >= 2), 'inspectGame must attach bevel-calibrated cursor trajectory points');
-assert(inspection.steps.every((st) => st.deduction && typeof st.deduction.statusLabel === 'string' && typeof st.deduction.howKnown === 'string'),
-  'every step must carry a deduction explanation (what was known, how it was known, or why it was a guess)');
-assert(inspection.steps.some((st) => st.deduction.category === 'known-safe' && st.deduction.witnessClues.length >= 1),
-  'known-safe steps must identify the witness clue numbers that proved them');
-assert(inspection.steps.some((st) => st.deduction.category === 'known-mine' && st.deduction.witnessClues.length >= 1),
-  'known-mine steps must identify the witness clue numbers that proved them');
-
 // analysis/state_drift/build-style.js reads chunks and detours per win with
 // the pointer scan on at every board size (pointerMs stays 0 without it).
 const Style = require('../analysis/state_drift/build-style.js');
@@ -242,4 +226,4 @@ assert.deepStrictEqual(Style.styleOf(syn.record, syn.trace, syn.spec, deps), {
   endedAt: 1764000000000, moves: 6, chunkCount: 4, chunkMoves: 6, detourMoves: 0, detourMs: 0, pointerMs: 2700,
 });
 
-console.log('mind-map-test: all checks passed (' + MindMap.TECHNIQUES.length + ' visual techniques, synthetic replay, endgame audit, ranked traits, weekly top-3, inspectGame)');
+console.log('mind-map-test: all checks passed (' + MindMap.TECHNIQUES.length + ' visual techniques, synthetic replay, endgame audit, ranked traits, weekly top-3)');

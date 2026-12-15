@@ -16,9 +16,9 @@
 // and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
-importScripts('saved-games-read.js?v=20261215-audit-521', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261215-audit-532', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
-  'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap',
+  'mind-map.js?v=20261215-audit-532', 'next-move.js?v=20261213-next-move-overlap',
   'pattern-finds.js?v=20261214-pattern-proof');
 
 const patternDeps = {
@@ -31,7 +31,7 @@ const patternDeps = {
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261215-audit-521';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261215-audit-532';
 
 // One traced game's drill positions (PatternFinds.missedPositions), or the
 // replay's status when it did not replay.

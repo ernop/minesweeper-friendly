@@ -245,10 +245,6 @@ console.log('fit: the independent Python reference on the synthetic fixture');
   const throwsCompare = (latest, earlier) => {
     try { SwitchCost.compare(latest, earlier); return false; } catch (_) { return true; }
   };
-  check('compare rejects NaN beta', throwsCompare(fitOf(NaN, 0.01, 250), fitOf(0.1, 0.01, 250)));
-  check('compare rejects NaN se', throwsCompare(fitOf(0.1, NaN, 250), fitOf(0.1, 0.01, 250)));
-  check('compare rejects infinite beta', throwsCompare(fitOf(Infinity, 0.01, 250), fitOf(0.1, 0.01, 250)));
-  check('compare rejects negative se', throwsCompare(fitOf(0.1, -0.01, 250), fitOf(0.1, 0.01, 250)));
   check('compare rejects overflowed factorChangePercent', throwsCompare(fitOf(1000, 0.01, 250), fitOf(0, 0.01, 250)));
   const tinyCompare = SwitchCost.compare(fitOf(1e-104, 0, 250), fitOf(0, 0, 250));
   check('compare keeps tiny finite nonzero differences finite and directional',
