@@ -345,7 +345,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       `saved-games-read.js`, `openProblemDb` in `problems-page.js`, the
       worker's and the Training page's problems reads), so the upgrade
       proceeds, the waiting open fails at the old version, and the sync
-      reports `error` and releases the lock. No timeout stands in for this;
+      reports `error` and releases the lock. A connection that ignores
+      `versionchange` (a stale or unresponsive tab) keeps such an open
+      waiting without end, so the worker posts `opening` (with `games` or
+      `problems`) before each open, `indexedDB.databases()` included, and
+      `opened` after it; `archive.js` stops the worker
+      (`stopArchiveWorker`, which releases the lock and drops the pending
+      open with any connection it would make) when an open outlasts
+      `ARCHIVE_OPEN_DEADLINE_MS` (10 s), and shows which data did not open
+      with the close-other-tabs recovery;
     - reads every game record with its `[history key, endedAt]` key, the
       trace keys, and every self-check;
     - `readProblemItems`: when `indexedDB.databases()` lists the problems
@@ -361,7 +369,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - writes the missing items through `CompressionStream('gzip')` and
       `createWritable`, whose swap file leaves a cut-off write's file empty,
       never partial. Every cut-off write ends the worker (a closed tab,
-      `suspendArchiveSync`, a worker error) or fails its sync, so the next
+      `suspendArchiveSync`, a worker error, an open past its deadline,
+      which comes before any write) or fails its sync, so the next
       listing reads sizes afresh and the empty file is written again; an
       empty file another browser profile left is found by any browser
       holding that item. Reading sizes costs about 0.5 s per 13,680 files

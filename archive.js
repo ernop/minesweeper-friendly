@@ -13,6 +13,7 @@ const archiveState = {
   status: 'loading',  // loading | not-chosen | needs-permission | syncing | up-to-date | error
   detail: '',         // progress, the last counts, or the error message
   worker: null,
+  openDeadline: null,  // the timer stopping a worker whose database open stalls
   running: false,
   syncAgain: false,
   suspended: false,
@@ -88,6 +89,22 @@ function loadArchive(render) {
   };
 }
 
+// An open queued behind another tab's upgrade or deletion never settles while
+// some tab keeps a connection open that ignores versionchange, and the worker
+// holds the archive lock meanwhile, so every tab's sync would wait. An open
+// takes milliseconds, and the saved games' open, made at this page's
+// version, can only fail once such an upgrade runs; an open that outlasts
+// this stops the worker, which releases the lock and drops the open.
+const ARCHIVE_OPEN_DEADLINE_MS = 10000;
+const ARCHIVE_DATABASE_WORDS = { games: 'your saved games', problems: 'the problems page\u2019s saved attempts' };
+
+function stopArchiveWorker() {
+  clearTimeout(archiveState.openDeadline);
+  archiveState.worker.terminate();
+  archiveState.worker = null;
+  archiveState.running = false;
+}
+
 function showArchiveError(error) {
   setArchiveStatus('error', error.name + ': ' + error.message);
 }
@@ -110,13 +127,11 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261215-archive-sizes');
+    archiveState.worker = new Worker('archive-worker.js?v=20261215-archive-deadline');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();
-      archiveState.worker.terminate();
-      archiveState.worker = null;
-      archiveState.running = false;
+      stopArchiveWorker();
       setArchiveStatus('error', 'archive worker: ' + event.message);
     };
   }
@@ -129,10 +144,26 @@ function runArchiveSync() {
 }
 
 function onArchiveWorkerMessage({ data }) {
+  if (data.type === 'opening') {
+    archiveState.openDeadline = setTimeout(() => {
+      stopArchiveWorker();
+      archiveState.syncAgain = false;
+      setArchiveStatus('error', ARCHIVE_DATABASE_WORDS[data.database] + ' did not open within '
+        + ARCHIVE_OPEN_DEADLINE_MS / 1000 + ' s, because another tab of this site is holding them. '
+        + 'Close the other tabs of this site, then try again.');
+    }, ARCHIVE_OPEN_DEADLINE_MS);
+    return;
+  }
+  if (data.type === 'opened') {
+    clearTimeout(archiveState.openDeadline);
+    return;
+  }
   if (data.type === 'progress') {
     setArchiveStatus('syncing', data.written + ' of ' + data.total + ' new files written');
     return;
   }
+  // An open that fails reports its error without 'opened'.
+  clearTimeout(archiveState.openDeadline);
   archiveState.running = false;
   if (data.type === 'done') setArchiveStatus('up-to-date', describeArchiveCounts(data.counts));
   else if (data.name === 'NotAllowedError') setArchiveStatus('needs-permission', '');
@@ -162,15 +193,12 @@ function useArchiveFolder(handle) {
 }
 
 // While a frozen timed test runs, no archive work may share the machine: a
-// running sync stops (a file it was writing is left empty, and the restarted
-// sync finds the marker it left and writes that file again) and restarts on
-// release, listing the folder afresh.
+// running sync stops and restarts on release in a new worker, whose fresh
+// listing finds a file the stopped one left empty and writes it again.
 function suspendArchiveSync() {
   archiveState.suspended = true;
   if (!archiveState.running) return;
-  archiveState.worker.terminate();
-  archiveState.worker = null;
-  archiveState.running = false;
+  stopArchiveWorker();
   archiveState.syncAgain = true;
 }
 

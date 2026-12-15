@@ -49,6 +49,10 @@ function requestResult(request) {
   });
 }
 
+// Each database open is bracketed by 'opening' and 'opened' messages: an
+// open can wait without end on another tab (archive.js stops the worker at
+// ARCHIVE_OPEN_DEADLINE_MS).
+//
 // The problems page's database exists once that page has been opened, at
 // whatever version it has; a later upgrade from that page closes this
 // connection, after which a read fails.
@@ -136,8 +140,11 @@ async function archived(listing, name) {
 // store the page's database does not have yet holds nothing to archive.
 async function readProblemItems() {
   const items = { problemAttempts: [], pointingRuns: [], drillAttempts: [] };
-  if (!(await indexedDB.databases()).some((known) => known.name === PROBLEM_DB_NAME)) return items;
-  const db = await openProblemsDatabase();
+  postMessage({ type: 'opening', database: 'problems' });
+  const listed = (await indexedDB.databases()).some((known) => known.name === PROBLEM_DB_NAME);
+  const db = listed ? await openProblemsDatabase() : null;
+  postMessage({ type: 'opened' });
+  if (db === null) return items;
   try {
     const stores = Object.entries({ problemAttempts: ATTEMPT_STORE, pointingRuns: POINTING_STORE, drillAttempts: DRILL_STORE })
       .filter(([, store]) => db.objectStoreNames.contains(store));
@@ -163,7 +170,9 @@ async function syncArchive({ handle, database }) {
     listings.clear();
     listedFolder = handle;
   }
+  postMessage({ type: 'opening', database: 'games' });
   const db = await openSavedDatabase(database);
+  postMessage({ type: 'opened' });
   try {
     // Record keys are [history key, endedAt], so the key names each record's mode.
     const { records, traceKeys } = await readCompleteGames(db, database);

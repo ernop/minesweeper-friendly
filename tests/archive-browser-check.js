@@ -1,12 +1,12 @@
 'use strict';
 // Archive folder in a real browser: a game pending its judgment left out,
 // automatic writes once it is judged, file contents equal to the stored
-// record and trace, write-once on
-// reload, a file emptied by an interrupted write written again, files another tab archived found rather than rewritten through a
-// cached listing, the paused-permission chip and resume, a visible failure
-// when the folder
-// disappears, suspension during a self-check test and the write after it,
-// and the settings page status.
+// record and trace, write-once on reload, a file emptied by an interrupted
+// write written again, files another tab archived found rather than
+// rewritten through a cached listing, the paused-permission chip and resume,
+// a stalled database open stopped at its deadline, a visible failure when
+// the folder disappears, suspension during a self-check test and the write
+// after it, and the settings page status.
 //
 // A headless browser cannot show a folder picker, so the archive folder is a
 // directory of the origin-private file system: the same handle interface the
@@ -203,6 +203,47 @@ function storedGames(page) {
     assert.equal(await chip.isHidden(), true);
     await pausedPage.close();
 
+    // A database open that never settles stops the sync at the deadline with
+    // a visible failure and releases the archive lock: here the problems
+    // page's database, whose upgrade by one tab waits on a connection another
+    // tab never closes. Once that connection closes, trying again catches up.
+    const holder = await context.newPage();
+    await holder.goto(ORIGIN + '/README.md');
+    await holder.evaluate(() => new Promise((resolve) => {
+      const request = indexedDB.open('minesweeper-problems', 1);
+      request.onsuccess = () => {
+        window.heldConnection = request.result;
+        resolve();
+      };
+    }));
+    const upgrader = await context.newPage();
+    await upgrader.goto(ORIGIN + '/README.md');
+    await upgrader.evaluate(() => new Promise((resolve) => {
+      const request = indexedDB.open('minesweeper-problems', 2);
+      request.onblocked = () => resolve();
+      request.onsuccess = () => request.result.close();
+    }));
+    const deadlineMs = await page.evaluate(() => ARCHIVE_OPEN_DEADLINE_MS);
+    const stallStarted = Date.now();
+    await page.evaluate(() => runArchiveSync());
+    await page.waitForFunction(() => archiveState.status === 'error', null, { timeout: deadlineMs + 5000 });
+    assert.ok(Date.now() - stallStarted >= deadlineMs, 'the sync waited out the deadline');
+    assert.equal(await page.locator('#archive-chip').innerText(), 'archive failed');
+    assert.equal(await page.locator('#backup-status').innerText(), 'Archive failed: the problems page\u2019s saved attempts did not open within '
+      + deadlineMs / 1000 + ' s, because another tab of this site is holding them. Close the other tabs of this site, then try again.');
+    assert.deepEqual((await page.evaluate(() => navigator.locks.query())).held, [], 'the archive lock is released');
+    await holder.evaluate(() => window.heldConnection.close());
+    await page.locator('#archive-chip').click();
+    await waitForStatus(page, 'up-to-date', '(0 newly archived)');
+    await holder.close();
+    await upgrader.close();
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.deleteDatabase('minesweeper-problems');
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error('a problems connection is still open'));
+    }));
+
     // A folder that disappeared is a visible failure, never a quiet stop.
     await page.evaluate(async () => {
       await (await navigator.storage.getDirectory()).removeEntry('archive', { recursive: true });
@@ -291,7 +332,7 @@ function storedGames(page) {
 
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
-      + 'paused and resumed, visible failure, self-check suspension, settings status, and problems-page items passed');
+      + 'paused and resumed, stalled open stopped at its deadline, visible failure, self-check suspension, settings status, and problems-page items passed');
   } finally {
     await browser.close();
   }
