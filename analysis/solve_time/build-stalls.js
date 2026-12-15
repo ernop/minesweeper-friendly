@@ -7,21 +7,23 @@
 // DATA_DIR/stall-moves.jsonl.gz, one line per game:
 //   - rows: per effective move after the first reveal,
 //     [k, prevT, t, kind, target, index, prevIndex, prevKind, remSafe,
-//      prevOpenedZeros, unfocusedMs, offBoardMs, cands], where (prevT, t] is
-//     the interval from the previous move taking effect to this one, cands is
-//     a flat [index, level, ...] list of the proven candidates on offer
+//      prevOpened, unfocusedMs, offBoardMs, cands], where (prevT, t] is
+//     the interval from the previous move taking effect to this one,
+//     prevOpened the squares the previous move opened, cands a flat
+//     [index, level, ...] list of the proven candidates on offer
 //     (next-move.js levels: 0 counting .. 3 mine total; chords are counting),
 //     and unfocusedMs / offBoardMs are measured over that interval.
 //   - gaps: every press-to-press gap (ldown or rdown to the next, as
 //     build-boards.js's longPressGapsMs) of at least LONG_GAP_FLOOR_MS, as
-//     [start, end, rowK, unfocusedMs, offBoardMs]: rowK is the move whose
-//     interval holds the gap's ending press (its position was on the board),
-//     0 when the press came before the first move's interval, -1 after the
-//     last move's.
+//     [start, end, rowK, unfocusedMs, offBoardMs, preGameMs]: rowK is the
+//     move whose interval holds the largest part of the gap (the position on
+//     the board for most of it), 0 when the largest part came before the
+//     first reveal took effect (when the game clock starts), -1 after the
+//     last move; preGameMs is the part before the clock started.
 // Unfocused time: the page not focused or not visible, from the trace's
 // initialPageState and page-state events. Off-board time: while focused, the
-// last cursor sample lies outside the playing grid (mind-map.js layout
-// mapping). A trace without initialPageState (capture version 0) is written
+// last cursor sample lies outside the playing grid, mapped through the
+// layout in force at each moment (mind-map.js layout mapping). A trace without initialPageState (capture version 0) is written
 // with status 'no initialPageState' and no rows, so the analysis counts it
 // as left out; a gap or interval before the first cursor sample or layout
 // throws.
@@ -73,7 +75,8 @@ function overlapMs(periods, a, b) {
   return total;
 }
 
-// Focused time in (a, b] while the last cursor sample lies off the grid.
+// Focused time in (a, b] while the last cursor sample, mapped through the
+// layout in force at that moment, lies off the grid.
 function offBoardMs(trace, layouts, board, periods, a, b) {
   const ts = trace.sampleT;
   let lo = 0;
@@ -90,12 +93,34 @@ function offBoardMs(trace, layouts, board, periods, a, b) {
     const s = Math.max(ts[i], a);
     const e = Math.min(i + 1 < ts.length ? ts[i + 1] : Infinity, b);
     if (e <= s) continue;
-    const layout = mindMapLayoutAt(layouts, ts[i]);
-    if (layout === null) throw new Error(`trace ${trace.endedAt}: no layout at t=${ts[i]}`);
-    const [cx, cy] = mindMapToCell(layout, trace.sampleX[i], trace.sampleY[i]);
-    if (cx < 0 || cy < 0 || cx >= board.width || cy >= board.height) total += (e - s) - overlapMs(periods, s, e);
+    const cuts = [s, ...layouts.map((l) => l.t).filter((t) => t > s && t < e), e];
+    for (let j = 0; j + 1 < cuts.length; j++) {
+      const layout = mindMapLayoutAt(layouts, cuts[j]);
+      if (layout === null) throw new Error(`trace ${trace.endedAt}: no layout at t=${cuts[j]}`);
+      const [cx, cy] = mindMapToCell(layout, trace.sampleX[i], trace.sampleY[i]);
+      if (cx < 0 || cy < 0 || cx >= board.width || cy >= board.height) {
+        total += (cuts[j + 1] - cuts[j]) - overlapMs(periods, cuts[j], cuts[j + 1]);
+      }
+    }
   }
   return total;
+}
+
+// The move a gap belongs to: the row whose interval (prevT, t] holds the
+// largest part of [start, end] (0 when the part before clockStart, when the
+// first reveal took effect, is largest; -1 when the part after the last
+// move is), and the part before clockStart.
+function assignGap(rows, clockStart, start, end) {
+  const preGameMs = Math.max(0, Math.min(end, clockStart) - start);
+  let best = 0;
+  let bestMs = preGameMs;
+  for (const r of rows) {
+    const ms = Math.max(0, Math.min(end, r[2]) - Math.max(start, r[1]));
+    if (ms > bestMs) [best, bestMs] = [r[0], ms];
+  }
+  const lastT = rows.length === 0 ? clockStart : rows[rows.length - 1][2];
+  if (end - Math.max(start, lastT) > bestMs) best = -1;
+  return [best, preGameMs];
 }
 
 const NO_PAGE_STATE = 'no initialPageState';
@@ -104,26 +129,26 @@ function buildGame(trace, board, deps) {
   if (trace.initialPageState === undefined) return { status: NO_PAGE_STATE, rows: [], gaps: [] };
   const periods = unfocusedPeriods(trace);
   const layouts = mindMapLayoutsOf(trace, board);
+  let clockStart = null;
   const hooks = {
     before: () => ({}),
-    start: () => {},
-    row: (s, prev) => ({ t: s.t, prevT: prev.t, prevOpenedZeros: prev.openedZeros }),
+    start: (s) => { clockStart = s.t; },
+    row: (s, prev) => ({ t: s.t, prevT: prev.t, prevOpened: prev.opened }),
   };
   const result = NextMove.gameRows(trace, board, deps, hooks);
   if (result.status !== 'replayed') return { status: result.status, rows: [], gaps: [] };
+  if (clockStart === null) throw new Error(`trace ${trace.endedAt}: replayed without a first reveal`);
   const rows = result.rows.map((r) => [r.k, r.prevT, r.t, r.kind, r.target, r.index, r.prevIndex, r.prevKind, r.remSafe,
-    r.prevOpenedZeros, overlapMs(periods, r.prevT, r.t), offBoardMs(trace, layouts, board, periods, r.prevT, r.t),
+    r.prevOpened, overlapMs(periods, r.prevT, r.t), offBoardMs(trace, layouts, board, periods, r.prevT, r.t),
     r.cands.flatMap((c) => [c[0], c[3]])]);
   const presses = trace.events.filter((e) => e.kind === 'ldown' || e.kind === 'rdown').map((e) => e.t);
   const gaps = [];
   for (let i = 1; i < presses.length; i++) {
     const [start, end] = [presses[i - 1], presses[i]];
     if (end - start < LONG_GAP_FLOOR_MS) continue;
-    let rowK;
-    if (rows.length === 0 || end <= rows[0][1]) rowK = 0;
-    else if (end > rows[rows.length - 1][2]) rowK = -1;
-    else rowK = rows.find((r) => r[1] < end && end <= r[2])[0];
-    gaps.push([start, end, rowK, overlapMs(periods, start, end), offBoardMs(trace, layouts, board, periods, start, end)]);
+    const [rowK, preGameMs] = assignGap(rows, clockStart, start, end);
+    gaps.push([start, end, rowK, overlapMs(periods, start, end), offBoardMs(trace, layouts, board, periods, start, end),
+      preGameMs]);
   }
   return { status: result.status, rows, gaps };
 }
@@ -181,5 +206,6 @@ if (require.main === module && process.argv.includes(CHILD_FLAG)) {
     process.exit(1);
   });
 } else {
-  module.exports = { MODES, NO_PAGE_STATE, loadModules: steps.loadModules, unfocusedPeriods, overlapMs, offBoardMs, buildGame, gameLine };
+  module.exports = { MODES, NO_PAGE_STATE, loadModules: steps.loadModules, unfocusedPeriods, overlapMs, offBoardMs, assignGap,
+    buildGame, gameLine };
 }

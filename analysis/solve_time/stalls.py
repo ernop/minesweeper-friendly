@@ -15,11 +15,15 @@ by reason.
 
 - **Stall:** a press-to-press gap (any ldown or rdown to the next, as
   solve_time.py) longer than CUT_MS: 3 s primary, 2 s and 5 s secondary.
-  A game's stall time is the sum of its stalls.
+  A game's stall time is the sum of its stalls' parts after the clock
+  started (when the first reveal took effect), so it never holds time
+  before the game; solve_time.py's stall time counts whole gaps.
 - **A stall's position:** the effective move whose interval (from the
-  previous move taking effect to this one) holds the stall's ending press;
-  the position on the board during the stall. Stalls ending before the
-  first move's interval or after the last move's are counted, unassigned.
+  previous move taking effect to this one) holds the largest part of the
+  stall: the position on the board for most of it. A move held down for
+  seconds before its release belongs to the move it decided, not to the
+  position it opened. Stalls whose largest part came before the clock
+  started or after the last move are counted, unassigned.
 - **A move row's position features,** all known when the position appears:
   the proven candidates on offer (next-move.js: every proven-safe covered
   square, proven mine not flagged, and ready chord, each with its proof
@@ -74,9 +78,10 @@ on log flow time, plus the training wins' mean stall time) against
 solve_time's board ridge on log solve time, as % change in held-out squared
 error of log solve time.
 
-Reproduction check: every win's stall time from build-stalls.js's gaps
+Reproduction check: every win's whole-gap stall time from build-stalls.js
 equals solve_time's (solve-boards.jsonl longPressGapsMs over 3 s); the
-script raises otherwise.
+script raises otherwise. Reported too: the wins whose stalls began before
+the clock started, and that time.
 
 Usage (from analysis/mentation_eval):
   node ../solve_time/build-stalls.js data
@@ -122,7 +127,7 @@ POSITION_FEATURES = BASE_FEATURES + ("no proven move", "whole-board proof only",
 # build-stalls.js row and gap columns.
 R_K, R_PREV_T, R_T, R_KIND, R_TARGET, R_INDEX, R_PREV_INDEX, R_PREV_KIND, R_REM_SAFE, R_PREV_OPENED, \
     R_UNFOCUSED, R_OFF_BOARD, R_CANDS = range(13)
-G_START, G_END, G_ROW_K, G_UNFOCUSED, G_OFF_BOARD = range(5)
+G_START, G_END, G_ROW_K, G_UNFOCUSED, G_OFF_BOARD, G_PRE_GAME = range(6)
 
 
 def king_distance(a: int, b: int, width: int) -> int:
@@ -179,6 +184,12 @@ def stall_rows(rows: list[list], gaps: list[list], cut_ms: int) -> np.ndarray:
 
 
 def stall_ms(gaps: list[list], cut_ms: int) -> float:
+    """The game's stall time: its stalls' parts after the clock started."""
+    return float(sum(g[G_END] - g[G_START] - g[G_PRE_GAME] for g in gaps if g[G_END] - g[G_START] > cut_ms))
+
+
+def whole_stall_ms(gaps: list[list], cut_ms: int) -> float:
+    """solve_time.py's stall time: whole gaps, including any time before the clock started."""
     return float(sum(g[G_END] - g[G_START] for g in gaps if g[G_END] - g[G_START] > cut_ms))
 
 
@@ -249,7 +260,7 @@ def attribution(games: list[dict], cut_ms: int, rng: np.random.Generator) -> dic
     move rows, and the unassigned stalls."""
     s_cat, s_ms, s_day, s_counting_played = [], [], [], []
     r_cat, r_stall, r_day = [], [], []
-    unassigned = {"before first move": [0, 0.0], "after last move": [0, 0.0]}
+    unassigned = {"mostly before the clock started": [0, 0.0], "mostly after the last move": [0, 0.0]}
     for g in games:
         width = DIMS[g["key"]][0]
         by_k = {r[R_K]: r for r in g["rows"]}
@@ -263,7 +274,7 @@ def attribution(games: list[dict], cut_ms: int, rng: np.random.Generator) -> dic
             if ms <= cut_ms:
                 continue
             if gap[G_ROW_K] < 1:
-                u = unassigned["before first move" if gap[G_ROW_K] == 0 else "after last move"]
+                u = unassigned["mostly before the clock started" if gap[G_ROW_K] == 0 else "mostly after the last move"]
                 u[0] += 1
                 u[1] += ms
                 continue
@@ -324,9 +335,9 @@ def occurrence(games: list[dict], keys: tuple[str, ...], cut_ms: int, rng: np.ra
 
 
 def check_stall_match(boards: list[dict], joined: list[dict]) -> None:
-    """Raise unless each win's stall time from build-stalls.js's gaps equals solve_time's."""
+    """Raise unless each win's whole-gap stall time from build-stalls.js equals solve_time's."""
     for b, g in zip(boards, joined, strict=True):
-        if stall_ms(g["gaps"], PRIMARY_CUT_MS) != sum(v for v in b["longPressGapsMs"] if v > PRIMARY_CUT_MS):
+        if whole_stall_ms(g["gaps"], PRIMARY_CUT_MS) != sum(v for v in b["longPressGapsMs"] if v > PRIMARY_CUT_MS):
             raise ValueError(f"{b['key']} win {b['endedAt']}: stall time differs from solve-boards.jsonl")
 
 
@@ -375,6 +386,8 @@ def two_part(joined: list[dict], x: np.ndarray, solve: np.ndarray, rng: np.rando
     stalls = np.array([stall_ms(g["gaps"], PRIMARY_CUT_MS) for g in joined])
     folds = st.split_sets(len(joined))["rollingOrigin"]
     test = np.concatenate([te for _, te in folds])
+    if not np.all(solve > stalls):
+        raise ValueError("a win's stall time is not below its solve time")
     direct = ridge_predictions(x, np.log(solve), folds)
     flow = ridge_predictions(x, np.log(solve - stalls), folds)
     mean_stall = np.concatenate([np.full(len(te), stalls[tr].mean()) for tr, te in folds])
@@ -404,7 +417,13 @@ def main() -> None:
                         "seed": SEED, "primaryLevel": PRIMARY_LEVEL, "secondaryLevel": SECONDARY_LEVEL},
         "games": {key: {"games": sum(g["key"] == key for g in games),
                         "wins": sum(g["key"] == key and g["outcome"] == "win" for g in games),
-                        "winsWithBoards": len(designs[key][0])} for key in KEYS},
+                        "winsWithBoards": len(designs[key][0]),
+                        "winsWithStallTimeBeforeTheClock": sum(
+                            whole_stall_ms(g["gaps"], PRIMARY_CUT_MS) > stall_ms(g["gaps"], PRIMARY_CUT_MS)
+                            for g in designs[key][0]),
+                        "stallSecondsBeforeTheClock": sum(
+                            whole_stall_ms(g["gaps"], PRIMARY_CUT_MS) - stall_ms(g["gaps"], PRIMARY_CUT_MS)
+                            for g in designs[key][0]) / 1000} for key in KEYS},
         "leftOut": left_out,
         "primary": {
             "P1 position predicts stall occurrence": occurrence(games, KEYS, PRIMARY_CUT_MS, rng, PRIMARY_LEVEL),

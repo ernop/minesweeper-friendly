@@ -45,9 +45,30 @@ function trace(events, samples, initial = { hasFocus: true, visibilityState: 'vi
   assert.strictEqual(bs.offBoardMs(tr, layouts, board, none, 700, 900), 0);
   assert.throws(() => bs.offBoardMs(trace([layout(0, 0)], [[50, at(1, 1)]]), layouts, board, none, 10, 60),
     /no cursor sample at or before t=10/);
-  // The board moved right by 3 squares at t=250: the same point is now off it.
+  // The board moved right by 3 squares at t=250 with no new sample: the
+  // still cursor is off it from that moment.
   const moved = trace([layout(0, 0), layout(250, 3 * CELL)], [[0, at(1, 1)], [300, at(1, 1)]]);
-  assert.strictEqual(bs.offBoardMs(moved, mindMapLayoutsOf(moved, board), board, none, 0, 500), 200); // eslint-disable-line no-undef
+  const movedLayouts = mindMapLayoutsOf(moved, board); // eslint-disable-line no-undef
+  assert.strictEqual(bs.offBoardMs(moved, movedLayouts, board, none, 0, 500), 250);
+  assert.strictEqual(bs.offBoardMs(moved, movedLayouts, board, [[200, 260]], 0, 500), 240);
+}
+
+// Gap assignment: the move interval holding the largest part of the gap.
+// The clock starts when the first reveal takes effect (1000; its press was
+// at 900). Move 1, a reveal, pressed 4900, took effect 5000; move 2, a flag,
+// 5300; move 3, a chord pressed 8000 and held until 12000; move 4, a reveal
+// after a no-op press at 13000, pressed 19900, took effect 20000.
+{
+  const rows = [[1, 1000, 5000], [2, 5000, 5300], [3, 5300, 12000], [4, 12000, 20000]];
+  const assign = (start, end) => bs.assignGap(rows, 1000, start, end);
+  assert.deepStrictEqual(assign(900, 4900), [1, 100], 'from the first click: mostly move 1, 100 ms before the clock');
+  assert.deepStrictEqual(assign(4900, 5300), [2, 0], 'a reveal\'s release then a flag: the flag\'s position');
+  assert.deepStrictEqual(assign(5300, 8000), [3, 0], 'the flag\'s press to the chord\'s press');
+  assert.deepStrictEqual(assign(8000, 13000), [3, 0], 'held on the chord 4 s, then 1 s on the next position');
+  assert.deepStrictEqual(assign(13000, 19900), [4, 0], 'a no-op press to the move\'s press');
+  assert.deepStrictEqual(assign(0, 900), [0, 900], 'a press before the first click: before the clock');
+  assert.deepStrictEqual(assign(19900, 30000), [-1, 0], 'mostly after the last move');
+  assert.deepStrictEqual(bs.assignGap([], 1000, 500, 4000), [-1, 500], 'no move after the first reveal');
 }
 
 // A capture-version-0 trace (no initialPageState) is marked, not replayed.

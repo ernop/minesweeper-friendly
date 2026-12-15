@@ -80,10 +80,13 @@ fixed before the run, is the docstring of `stalls.py`.
    traced Intermediate and Expert Standard game, won or lost, through
    `NextMove.gameRows` with its own hooks (no pinned file is edited) and
    writes `stall-moves.jsonl.gz`: per move, its interval, the move, the
-   proven candidates on offer with their proof levels, and the interval's
-   unfocused and off-board time; per press-to-press gap of at least 1 s,
-   the move whose interval holds its ending press and the gap's unfocused
-   and off-board time. Child processes, not worker threads, because
+   proven candidates on offer with their proof levels, the squares the
+   previous move opened, and the interval's unfocused and off-board time;
+   per press-to-press gap of at least 1 s, the move whose interval holds
+   the largest part of it (a button held for seconds belongs to the move it
+   decided), its part before the clock started (when the first reveal took
+   effect), and its unfocused and off-board time. Off-board time follows
+   every layout change, not only cursor samples. Child processes, not worker threads, because
    `build-steps.js`, whose module loader it reuses, runs as a worker when
    required from one.
 2. **Analysis** (`stalls.py`):
@@ -96,7 +99,9 @@ fixed before the run, is the docstring of `stalls.py`.
      (held-out squared error of log(1 + stall seconds));
    - secondary: other cuts and sizes, and a two-part solve-time
      prediction.
-   Every win's stall time must equal `solve_time.py`'s.
+   A game's stall time counts only time after the clock started; every
+   win's whole-gap stall time must equal `solve_time.py`'s, which counts
+   whole gaps.
 
 ## Run
 

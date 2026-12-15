@@ -56,10 +56,11 @@ def test_row_features_and_stalls() -> None:
     assert np.allclose(x[0], [0, 100 / safe, 1, 0, 0, 0, 0, 0, 0, math.log1p(9)])
     assert np.allclose(x[1], [math.log(2), 100 / safe, 0, 0, 0, math.log1p(1), math.log1p(2), math.log1p(1), 1, 0])
     assert np.allclose(x[2], [math.log(3), 100 / safe, 0, 1, 0, 0, math.log1p(1), 0, 0, 0])
-    gaps = [[400, 4500, 2, 0, 0], [4500, 6500, 3, 0, 0], [6500, 6900, 3, 0, 0], [0, 3500, 0, 0, 0]]
+    gaps = [[400, 4500, 2, 0, 0, 0], [4500, 6500, 3, 0, 0, 0], [6500, 6900, 3, 0, 0, 0], [-3000, 500, 0, 0, 0, 3400]]
     assert list(sl.stall_rows(rows, gaps, 3000)) == [False, True, False]
     assert list(sl.stall_rows(rows, gaps, 1500)) == [False, True, True]
-    assert sl.stall_ms(gaps, 3000) == 4100 + 3500
+    assert sl.stall_ms(gaps, 3000) == 4100 + 100, "time before the clock is not stall time"
+    assert sl.whole_stall_ms(gaps, 3000) == 4100 + 3500
 
 
 def test_fit_logistic() -> None:
@@ -113,7 +114,7 @@ def synthetic_games(rng: np.random.Generator, n_per_key: int = 60) -> list[dict]
                                 target=-1 if forced else 0, prev_t=t, t=t + dt, rem_safe=200 - k,
                                 prev_opened=int(rng.integers(0, 5))))
                 if forced:
-                    gaps.append([t + 50, t + dt - 50, k, 0.0, 0.0])
+                    gaps.append([t + 50, t + dt - 50, k, 0.0, 0.0, 0.0])
                 t += dt
             ended += 100_000
             games.append({"key": key, "endedAt": ended, "started": ended - 50_000, "outcome": "win",
@@ -131,8 +132,8 @@ def test_occurrence_and_attribution() -> None:
     assert a["byCategory"]["no proven move"]["stallRate"]["value"] == 1.0
     assert a["byCategory"]["local, counting on offer"]["stalls"] == 0
     assert a["countingOnOfferStalls"] == 0 and a["countingOnOfferPlayedCounting"] is None
-    assert a["unassigned"] == {"before first move": {"stalls": 0, "seconds": 0.0},
-                               "after last move": {"stalls": 0, "seconds": 0.0}}
+    assert a["unassigned"] == {"mostly before the clock started": {"stalls": 0, "seconds": 0.0},
+                               "mostly after the last move": {"stalls": 0, "seconds": 0.0}}
 
 
 def test_attribution_by_hand() -> None:
@@ -140,14 +141,16 @@ def test_attribution_by_hand() -> None:
             row(2, 40, 1, [2, 0], target=-1, prev_t=5000, t=10000),            # area switch, guess played
             row(3, 41, 40, [41, 1], target=0, prev_t=10000, t=11000),          # overlap only, no stall
             row(4, 42, 41, [], target=-1, prev_t=11000, t=20000, unfocused=4000)]  # interrupted interval
-    gaps = [[100, 4900, 1, 0, 0], [5100, 9900, 2, 0, 0], [11100, 19900, 4, 4000, 0], [19900, 24000, -1, 0, 0]]
+    gaps = [[100, 4900, 1, 0, 0, 0], [5100, 9900, 2, 0, 0, 0], [11100, 19900, 4, 4000, 0, 0],
+            [19900, 24000, -1, 0, 0, 0], [-5000, 300, 0, 0, 0, 5000]]
     a = sl.attribution([{"key": INT, "day": "d1", "rows": rows, "gaps": gaps}], 3000, np.random.default_rng(11))
     by = a["byCategory"]
     assert a["stalls"] == 3 and math.isclose(a["stallSeconds"], 4.8 + 4.8 + 8.8)
     assert [by[c]["stalls"] for c in ("local, counting on offer", "area switch", "interrupted")] == [1, 1, 1]
     assert math.isclose(by["interrupted"]["shareOfStallTime"]["value"], 8.8 / 18.4)
     assert by["overlap proof only"]["moveRows"] == 1 and by["overlap proof only"]["stallRate"]["value"] == 0.0
-    assert a["unassigned"]["after last move"] == {"stalls": 1, "seconds": 4.1}
+    assert a["unassigned"] == {"mostly before the clock started": {"stalls": 1, "seconds": 5.3},
+                               "mostly after the last move": {"stalls": 1, "seconds": 4.1}}
     assert a["countingOnOfferStalls"] == 2 and a["countingOnOfferPlayedCounting"]["value"] == 0.5
 
 
@@ -158,7 +161,7 @@ def test_game_stall_and_two_part() -> None:
     joined, solve = [], []
     for i in range(n):
         s = float(np.expm1(max(0.0, 1.5 + 1.2 * x[i, 0] + 0.3 * rng.normal())) * 1000)
-        gaps = [[0.0, s, 1, 0.0, 0.0]] if s > 3000 else []
+        gaps = [[0.0, s, 1, 0.0, 0.0, 0.0]] if s > 3000 else []
         joined.append({"endedAt": 1000 * (i + 1), "started": 1000 * i + 10, "day": f"d{i // 4:03d}", "gaps": gaps})
         solve.append(60_000 + sl.stall_ms(gaps, 3000) + 5000 * rng.random())
     got = sl.game_stall(joined, x, 3000, np.random.default_rng(8), sl.PRIMARY_LEVEL)
@@ -168,7 +171,8 @@ def test_game_stall_and_two_part() -> None:
 
 
 def test_stall_match_and_load() -> None:
-    gaps = [[0.0, 3500.5, 1, 0, 0], [4000.0, 5000.0, 2, 0, 0]]
+    gaps = [[0.0, 3500.5, 1, 0, 0, 500.0], [4000.0, 5000.0, 2, 0, 0, 0]]
+    assert sl.stall_ms(gaps, 3000) == 3000.5
     sl.check_stall_match([{"key": EXP, "endedAt": 5, "longPressGapsMs": [3500.5, 1000.0]}], [{"gaps": gaps}])
     try:
         sl.check_stall_match([{"key": EXP, "endedAt": 5, "longPressGapsMs": [3600.0]}], [{"gaps": gaps}])
