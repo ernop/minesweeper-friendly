@@ -126,7 +126,7 @@ const shots = process.argv[4];
       && history[modeKey()] !== undefined && history[modeKey()].at(-1).flagsBlocked === true);
     // Each saved span says how its board left play, which the session
     // results count abandoned boards by.
-    assert.deepEqual(await gamePage.evaluate(() => new Promise((resolve) => readAllPlaySpans((spans) =>
+    assert.deepEqual(await gamePage.evaluate(() => new Promise((resolve) => readPlayLimitState(null, (stored, spans) =>
       resolve(spans.map((span) => span.ending))))), [...expectedEndings, 'finished'],
     'restarted boards and the lost one are saved with how they left play');
     await gamePage.locator('#face-button').click();
@@ -318,7 +318,7 @@ const shots = process.argv[4];
     // not a replacement. Announced after the late copy, it shows when the
     // late copy has been heard.
     const twin = await storeQuietly(quietGame, { twinOf: quietSpan });
-    assert.equal(await quietGame.evaluate((startedAt) => new Promise((resolve) => readAllPlaySpans((spans) =>
+    assert.equal(await quietGame.evaluate((startedAt) => new Promise((resolve) => readPlayLimitState(null, (stored, spans) =>
       resolve(spans.filter((span) => span.startedAt === startedAt).length))), quietSpan.startedAt), 2,
     'both boards started in one millisecond are stored');
     await post(quietSettings, { span: { ...quietSpan, lastSeenAt: quietSpan.startedAt + 1000, endedAt: null, ending: null } });
@@ -406,62 +406,73 @@ const shots = process.argv[4];
     await quietSettings.keyboard.press('Escape');
     await quiet.close();
 
-    // Limits another tab stores while the game page starts, before it
-    // listens, close the day before the first board is dealt: 3BV countdown
-    // opens its own board when dealt, so it must not start one. The page's
-    // startup read of play spans is held until the change is stored.
-    const startup = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
-    await startup.addInitScript(() => {
-      if (location.pathname !== '/') return;
-      const transaction = IDBDatabase.prototype.transaction;
-      let held = false;
-      window.releaseStartupSpans = null;
-      IDBDatabase.prototype.transaction = function (stores, mode) {
-        const tx = transaction.call(this, stores, mode);
-        if (!held && stores === 'playSpans' && mode === undefined) {
-          held = true;
-          let onComplete = null;
-          Object.defineProperty(tx, 'oncomplete', { get: () => onComplete, set: (handler) => { onComplete = handler; } });
-          tx.addEventListener('complete', (event) => {
-            window.releaseStartupSpans = () => onComplete.call(tx, event);
-          });
-        }
-        return tx;
-      };
-    });
-    const startupOther = await startup.newPage();
-    const startupGame = await startup.newPage();
-    watch(startupOther);
-    watch(startupGame);
-    await startupOther.goto('http://127.0.0.1:8099/settings.html');
-    await startupOther.waitForSelector('#play-limit-table [data-limit="games"]');
-    await startupOther.evaluate(() => new Promise((resolve, reject) => {
-      const tx = db.transaction([PLAY_SPAN_STORE], 'readwrite');
-      const now = Date.now();
-      tx.objectStore(PLAY_SPAN_STORE).put({ id: newPlaySpanId(), startedAt: now - 60000, lastSeenAt: now - 30000,
-        endedAt: now - 30000, width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 71 });
-      tx.oncomplete = () => persistSettingsEntries([[['playMode'], 'pregen-10-3bv-desc']], resolve, reject);
-      tx.onabort = () => reject(tx.error);
-    }));
-    await startupGame.goto('http://127.0.0.1:8099/');
-    await startupGame.waitForFunction(() => window.releaseStartupSpans !== null);
-    await startupOther.evaluate(() => new Promise((resolve, reject) => {
-      const tx = db.transaction([USERDATA_STORE], 'readwrite');
-      tx.objectStore(USERDATA_STORE).put({ games: 1 }, 'playLimits');
-      tx.objectStore(USERDATA_STORE).put('closed', 'playLimitPenalty');
-      tx.oncomplete = () => {
-        new BroadcastChannel(PLAY_LIMITS_CHANNEL).postMessage({ limitsStored: true });
-        resolve();
-      };
-      tx.onabort = () => reject(tx.error);
-    }));
-    await startupGame.evaluate(() => window.releaseStartupSpans());
-    await startupGame.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
-    assert.deepEqual(await startupGame.evaluate(() => [settings.playMode, gameState, currentPlaySpan]),
-      ['pregen-10-3bv-desc', 'ready', null], 'no board starts on limits tightened during startup');
-    assert.equal(await startupGame.locator('#play-limit-closed').isVisible(), true);
-    assert.equal(await startupGame.locator('#play-limits-use').innerText(), 'limit reached: 1 of 1 games');
-    await startup.close();
+    // Limits another tab stores while the game page starts close the day
+    // before the first board is dealt: 3BV countdown opens its own board
+    // when dealt, so it must not start one. The game page's first readonly
+    // transaction over holdStores is held while the other tab stores the
+    // change. Held at the game-records read, after the userdata read, the
+    // change is never announced (a tab that stored but has not posted, or a
+    // notice not yet delivered), so only a read taken after it refuses the
+    // board. Held at the startup read of the limits themselves, the change
+    // postdates that read and the notice is received before it loads.
+    async function startupCase(holdStores, announce) {
+      const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+      await context.addInitScript((hold) => {
+        if (location.pathname !== '/') return;
+        const transaction = IDBDatabase.prototype.transaction;
+        let held = false;
+        window.releaseStartupRead = null;
+        IDBDatabase.prototype.transaction = function (stores, mode) {
+          const tx = transaction.call(this, stores, mode);
+          if (!held && mode === undefined && [stores].flat().join() === hold) {
+            held = true;
+            let onComplete = null;
+            Object.defineProperty(tx, 'oncomplete', { get: () => onComplete, set: (handler) => { onComplete = handler; } });
+            tx.addEventListener('complete', (event) => {
+              window.releaseStartupRead = () => onComplete.call(tx, event);
+            });
+          }
+          return tx;
+        };
+      }, holdStores.join());
+      const other = await context.newPage();
+      const game = await context.newPage();
+      watch(other);
+      watch(game);
+      await other.goto('http://127.0.0.1:8099/settings.html');
+      await other.waitForSelector('#play-limit-table [data-limit="games"]');
+      await other.evaluate(() => new Promise((resolve, reject) => {
+        const tx = db.transaction([PLAY_SPAN_STORE], 'readwrite');
+        const now = Date.now();
+        tx.objectStore(PLAY_SPAN_STORE).put({ id: newPlaySpanId(), startedAt: now - 60000, lastSeenAt: now - 30000,
+          endedAt: now - 30000, width: 9, height: 9, mines: 10, playMode: 'standard', ending: 'finished', safeRevealed: 71 });
+        tx.oncomplete = () => persistSettingsEntries([[['playMode'], 'pregen-10-3bv-desc']], resolve, reject);
+        tx.onabort = () => reject(tx.error);
+      }));
+      await game.goto('http://127.0.0.1:8099/');
+      await game.waitForFunction(() => window.releaseStartupRead !== null);
+      await other.evaluate((post) => new Promise((resolve, reject) => {
+        const tx = db.transaction([USERDATA_STORE], 'readwrite');
+        tx.objectStore(USERDATA_STORE).put({ games: 1 }, 'playLimits');
+        tx.objectStore(USERDATA_STORE).put('closed', 'playLimitPenalty');
+        tx.oncomplete = () => {
+          if (post) new BroadcastChannel(PLAY_LIMITS_CHANNEL).postMessage({ limitsStored: true });
+          resolve();
+        };
+        tx.onabort = () => reject(tx.error);
+      }), announce);
+      if (announce) await game.waitForFunction(() => playLimitsStoredDuringStartup);
+      assert.equal(await game.evaluate(() => playLimits), null, 'the held read is before the limits load');
+      await game.evaluate(() => window.releaseStartupRead());
+      await game.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
+      assert.deepEqual(await game.evaluate(() => [settings.playMode, gameState, currentPlaySpan]),
+        ['pregen-10-3bv-desc', 'ready', null], 'no board starts on limits stored during startup: ' + holdStores);
+      assert.equal(await game.locator('#play-limit-closed').isVisible(), true);
+      assert.equal(await game.locator('#play-limits-use').innerText(), 'limit reached: 1 of 1 games');
+      await context.close();
+    }
+    await startupCase(['records'], false);
+    await startupCase(['userdata', 'playSpans'], true);
 
     assert.deepEqual(errors, []);
     console.log('play-limits browser check passed');

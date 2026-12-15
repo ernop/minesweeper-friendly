@@ -29,7 +29,7 @@ let flagRefusedTimer = null;
 let playLimitReadsSent = 0;
 let playLimitReadApplied = 0;
 // Set when a stored limit or penalty change is announced before the
-// startup reads have loaded: those reads may predate it.
+// startup read has loaded: that read may predate it.
 let playLimitsStoredDuringStartup = false;
 const playLimitsChannel = new BroadcastChannel(PLAY_LIMITS_CHANNEL);
 const playLimitsUse = document.getElementById('play-limits-use');
@@ -37,8 +37,8 @@ const playLimitClosedNotice = document.getElementById('play-limit-closed');
 
 // Another tab announces a stored span with the span, and a stored limit or
 // penalty change with a notice that sends this page back to the store, so a
-// late message cannot undo a newer change. Listening starts before the
-// startup reads (main.js), so every change is in them or heard.
+// late message cannot undo a newer change. Listening starts before startup
+// reads anything (main.js), so every change is in the startup read or heard.
 function listenPlayLimits() {
   playLimitsChannel.addEventListener('message', ({ data }) => {
     if (data.span !== undefined) {
@@ -53,13 +53,13 @@ function listenPlayLimits() {
   });
 }
 
-// Takes the startup reads; resolves once the limits are current. A change
-// announced while those reads ran may postdate them, so the store is read
-// again, and the first board waits for it (main.js): a mode that opens its
-// own board never starts one on limits since tightened.
-function loadPlayLimits(stored, storedPenalty, spans) {
-  playLimits = playLimitsFrom(stored);
-  playLimitPenalty = playLimitPenaltyFrom(storedPenalty);
+// Takes the startup read of the limits, penalty, and every span, made just
+// before the first board is dealt (main.js); resolves once the limits are
+// current. A change announced during startup may postdate that read, so the
+// store is read again first and the first board waits for it.
+function loadPlayLimits(stored, spans) {
+  playLimits = playLimitsFrom(stored.playLimits);
+  playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
   for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
   return new Promise((resolve) => {
     if (playLimitsStoredDuringStartup) refreshPlayLimits(resolve);

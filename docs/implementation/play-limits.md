@@ -30,11 +30,10 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   both pages hold spans in a `Map` by `id`; userdata gains the `playLimits` kind, and on
   2026-10-14 `playLimitPenalty` (no database version change: userdata kinds
   are keys in one store).
-  `readAllPlaySpans` reads them all (the game page since 2026-10-20, for
-  the session results' abandoned boards);
   `persistPlaySpan` puts one span and calls back once it is stored;
-  `readPlayLimitState` reads the limits, penalty, and spans since a time in
-  one transaction; `updatePlayLimitKinds` applies a change to the limits or
+  `readPlayLimitState` reads the limits, penalty, and spans since a time
+  (every span when the time is `null`, as the game page's startup reads
+  them for the session results' abandoned boards) in one transaction; `updatePlayLimitKinds` applies a change to the limits or
   penalty in one readwrite transaction over userdata and the spans, given
   the spans stored since a time. A span is
   `{ id, startedAt, lastSeenAt, endedAt | null, width, height, mines,
@@ -73,11 +72,14 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   newer change. Each page starts listening before its startup read
   (`listenPlayLimits` first in the game page's `userdataReady`;
   `startPlayLimits` on the settings page), so every change is in that read
-  or heard. The settings page then reads; the game page reads again only
-  when a notice came during its startup reads
-  (`playLimitsStoredDuringStartup`), and `userdataReady` waits for
-  `loadPlayLimits` before `init` deals the first board, so 3BV countdown
-  never opens a board on limits tightened during startup. Each page also
+  or heard. The game page's `userdataReady` reads the limits last, after
+  `completePendingGames` (which can wait on the reports worker), with only
+  microtasks between that read and `init` dealing the first board, so 3BV
+  countdown never opens a board on limits stored before it, whether or not
+  the notice has arrived (a broadcast's delivery is not ordered with
+  storage reads). A notice heard before that read loads
+  (`playLimitsStoredDuringStartup`) may postdate it, so `loadPlayLimits`
+  reads again and the first board waits for that read too. Each page also
   refreshes when shown
   again (`visibilitychange`), and when restored from the back-forward
   cache (`pageshow` with `persisted`). Reads are numbered as created; a

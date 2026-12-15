@@ -571,7 +571,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
   }
   if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
   if (nextMoveWorker === null) {
-    nextMoveWorker = new Worker('mind-map-worker.js?v=20261215-audit-545');
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261215-audit-549');
     nextMoveWorker.onmessage = ({ data }) => {
       if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
       nextMoveShown.reply = data;

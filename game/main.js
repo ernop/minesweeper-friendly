@@ -52,7 +52,7 @@ function showStartupFailure(text) {
 // of which read RAM.
 function userdataReady() {
   listenPlayLimits();
-  readAllUserdata((got) => readGameRecords((storedHistory) => readAllPlaySpans((spans) => {
+  readAllUserdata((got) => readGameRecords((storedHistory) => {
     completePendingGames(storedHistory, got.trial).then(() => {
       const loaded = normalizeHistory(storedHistory);
       history = loaded.history;
@@ -63,12 +63,15 @@ function userdataReady() {
       }
       // An absent kind is a player who never stored it, not an error.
       loadSettings(got);
-      const limitsRead = loadPlayLimits(got.playLimits, got.playLimitPenalty, spans);
       trialSession = got.trial === undefined ? null : got.trial;
       loadReplayFeedback(got.mentationFeedback);
-      return limitsRead.then(() => init());
-    }).catch(startupFailure);
-  })));
+      // The daily limits are read last, with nothing but microtasks between
+      // this read and init dealing the first board, so a mode that opens
+      // its own board (3BV countdown) never starts one on limits another
+      // tab stored before this read, announced or not.
+      return new Promise((resolve) => readPlayLimitState(null, (stored, spans) => resolve({ stored, spans })));
+    }).then(({ stored, spans }) => loadPlayLimits(stored, spans)).then(() => init()).catch(startupFailure);
+  }));
 }
 
 // A game whose page closed before the reports worker had judged it is still

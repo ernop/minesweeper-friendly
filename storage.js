@@ -406,13 +406,6 @@ function moveGameRecords(moves) {
 // Reads every play span: the game page counts abandoned boards over the
 // session and lifetime as well as today's use. A span is a few numbers, so
 // all of them stay in RAM as the scalar records do.
-function readAllPlaySpans(onLoaded) {
-  const tx = db.transaction(PLAY_SPAN_STORE);
-  tx.onabort = () => storageFailure('play spans load failed: ' + tx.error);
-  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll();
-  tx.oncomplete = () => onLoaded(spans.result);
-}
-
 // Persists one play span; a later call for the same board replaces it.
 // onStored runs once it is stored.
 function persistPlaySpan(span, onStored) {
@@ -427,12 +420,13 @@ function persistPlaySpan(span, onStored) {
 const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
 
 // The stored daily limits and penalty with the play spans that started at
-// or after spansFrom, read in one transaction.
+// or after spansFrom (every span when it is null), read in one transaction.
 function readPlayLimitState(spansFrom, onLoaded) {
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE]);
   tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error);
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => tx.objectStore(USERDATA_STORE).get(kind));
-  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(IDBKeyRange.lowerBound(spansFrom));
+  const range = spansFrom === null ? null : IDBKeyRange.lowerBound(spansFrom);
+  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(range);
   tx.oncomplete = () => onLoaded(
     Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result])), spans.result);
 }
