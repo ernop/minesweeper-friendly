@@ -44,8 +44,12 @@ const TRAINING_LAUNCH_WAIT_MS = 10000;
 let pendingLaunch = null;
 let launchWaitTimer = null;
 let storageOpenFailure = null;
+// Set while a launch is saving its mode: the game page opens next, so a
+// second click starts nothing; a failed save allows another try.
+let launching = false;
 
 function launchGameMode(playMode, difficulty = 'expert') {
+  if (launching) return;
   if (db === null) {
     pendingLaunch = [playMode, difficulty];
     if (storageOpenFailure !== null) return;
@@ -59,9 +63,10 @@ function launchGameMode(playMode, difficulty = 'expert') {
     }, TRAINING_LAUNCH_WAIT_MS);
     return;
   }
+  launching = true;
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
     location.href = 'index.html';
-  }, () => {});
+  }, () => { launching = false; });
 }
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {

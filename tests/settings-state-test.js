@@ -384,6 +384,17 @@ assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coop
 const writesAfterRetry = entryWrites;
 run('saveSettings()');
 assert.equal(entryWrites, writesAfterRetry, 'once written, nothing is written again');
+// A failed save followed by a stored save of the same path: the later
+// save's value stands, so another tab's still later value of it survives
+// this page's next save of something else.
+heldSaves = [];
+run('settings.boardOffsetX = 77; saveSettings(); settings.boardOffsetX = 78; saveSettings()');
+releaseSaves([false, true]);
+assert.equal(saved.get('settings').boardOffsetX, 78);
+saved.set('settings', { ...saved.get('settings'), boardOffsetX: 2 });
+run('settings.coopStatus = "private"; saveSettings()');
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [2, 'private'],
+  'a path a later save stored is not written again');
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`importPreferences('{"difficulty":"not-a-preset"}')`), /invalid preference/);

@@ -896,7 +896,9 @@ let settings = null;
 let settingsSaved = null;
 // The paths ([field] or [field, member]) a failed save carried, as JSON:
 // the store may still hold their older values, so the next save writes them
-// whatever settingsSaved says.
+// whatever settingsSaved says. Saves settle in the order sent, so a save
+// that commits clears the paths it carried: any mark on them came from an
+// earlier save, whose value this one replaced.
 const settingsUnsaved = new Set();
 
 // Migration/defaulting is read-only: visiting either page never rewrites a
@@ -960,7 +962,9 @@ function saveSettingsFields(values) {
   if (entries.length === 0) return;
   for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
   settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
-  persistSettingsEntries(entries, () => {}, () => {
+  persistSettingsEntries(entries, () => {
+    for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
+  }, () => {
     for (const [path] of entries) settingsUnsaved.add(JSON.stringify(path));
   });
 }
