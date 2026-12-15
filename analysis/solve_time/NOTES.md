@@ -70,6 +70,34 @@ and both scripts here read and write that folder.
    - An 80% prediction interval per game from out-of-fold training
      residuals, with its held-out coverage.
 
+## Stalls (exploratory, 2026-12-15)
+
+What press-to-press gaps over 3 s (stalls) come from, and whether the
+position on the board or the board itself predicts them. The full design,
+fixed before the run, is the docstring of `stalls.py`.
+
+1. **Moves and gaps** (`build-stalls.js`, Node, all cores): replays every
+   traced Intermediate and Expert Standard game, won or lost, through
+   `NextMove.gameRows` with its own hooks (no pinned file is edited) and
+   writes `stall-moves.jsonl.gz`: per move, its interval, the move, the
+   proven candidates on offer with their proof levels, and the interval's
+   unfocused and off-board time; per press-to-press gap of at least 1 s,
+   the move whose interval holds its ending press and the gap's unfocused
+   and off-board time. Child processes, not worker threads, because
+   `build-steps.js`, whose module loader it reuses, runs as a worker when
+   required from one.
+2. **Analysis** (`stalls.py`):
+   - each stall's category (interrupted, off board, no proven move,
+     whole-board proof only, overlap proof only, area switch, local with a
+     counting move on offer) and each category's stall rate;
+   - primary P1: whether the position predicts which moves hold a stall
+     (held-out log-loss, rolling origin);
+   - primary P2: whether the board predicts an Expert win's stall time
+     (held-out squared error of log(1 + stall seconds));
+   - secondary: other cuts and sizes, and a two-part solve-time
+     prediction.
+   Every win's stall time must equal `solve_time.py`'s.
+
 ## Run
 
 ```
@@ -78,6 +106,10 @@ node ../solve_time/build-boards.js data # ~16 s
 .venv/bin/python ../solve_time/solve_time.py data data/solve-results.json   # ~5 s
 node ../solve_time/build-progress.js data                                   # ~30 s
 .venv/bin/python ../solve_time/time_left.py data data/time-left.json        # ~2 s
+node ../solve_time/build-stalls.js data                                     # stall-moves.jsonl.gz
+.venv/bin/python ../solve_time/stalls.py data data/stalls.json
+.venv/bin/python ../solve_time/test_stalls.py
+node ../solve_time/test-build-stalls.js
 ```
 
 `build-progress.js` replays each traced win and records, after every input
