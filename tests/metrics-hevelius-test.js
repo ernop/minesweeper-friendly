@@ -327,6 +327,28 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
     computeWasteMetrics(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour.map(({ cursorObservationsBefore, ...ev }) => ev)).wanderRatio,
     1.8, 1e-12);
 
+  // Two clicks at one sample's instant (audit 629): the observation at x = 100
+  // may come before both middle clicks or between them (300 px over 300 px)
+  // or after both (500 px), so an uncounted trace has no wander; counts
+  // settle it.
+  const pair = [LAYOUT, click(10, 0, 0), click(20, 100, 1), click(20, 200, 1), click(30, 300, 1)];
+  assertEq('t8 two same-instant clicks without counts: no wander',
+    computeWasteMetrics([20], [100], [0], NO_MERGED_OBSERVATIONS,
+      pair.map(({ cursorObservationsBefore, ...ev }) => ev)).wanderRatio, undefined);
+  assertClose('t8 two same-instant clicks with counts',
+    computeWasteMetrics([20], [100], [0], NO_MERGED_OBSERVATIONS, pair).wanderRatio, 1.0, 1e-12);
+  const late = [LAYOUT, click(10, 0, 0), click(20, 100, 0), click(20, 200, 0), click(30, 300, 1)];
+  assertClose('t8 the observation after both same-instant clicks',
+    computeWasteMetrics([20], [100], [0], NO_MERGED_OBSERVATIONS, late).wanderRatio, 5 / 3, 1e-12);
+
+  // An observation off the click's position whose order does not change the
+  // length (audit 629): (0) -> 150 -> (100) -> (0) and (0) -> (100) -> 150 ->
+  // (0) are both 300 px over 200 px.
+  assertClose('t8 every allowed order gives one length: measured',
+    computeWasteMetrics([20], [150], [0], NO_MERGED_OBSERVATIONS,
+      [LAYOUT, { t: 10, kind: 'lup', x: 0, y: 0, index: 0 }, { t: 20, kind: 'lup', x: 100, y: 0, index: 1 },
+        { t: 30, kind: 'rdown', x: 0, y: 0, index: 0 }]).wanderRatio, 1.5, 0);
+
   // A count that disagrees with the trace stops the measurement loudly.
   const wander = (events) => () => computeWasteMetrics(t, x, y, replaced, events);
   checks++;

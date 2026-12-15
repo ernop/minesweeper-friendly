@@ -115,9 +115,12 @@ Spec: [docs/product/measurement-catalog.md](../product/measurement-catalog.md). 
   observations, then the sample) from one click (`lup` or `rdown`) position
   to the next, placing each click by its `cursorObservationsBefore`
   (capture version 6), so travel before the first click and after the last
-  stays out. Older traces place a click by receipt time and have no wander
-  when an observation at a click's own instant lies away from the click's
-  position (its side of the click is unknown).
+  stays out. Older traces place a click by receipt time; the observations
+  of a sample received at a click's instant and the clicks of that instant
+  interleave in every way they allow (the shortest and longest path are
+  tracked per possible end), and the trace has wander only when the two
+  agree. Click positions enter at float32, the precision of the cursor
+  positions.
   `computeHevelius` keeps the
   samples alone, as its reference algorithm does.
   `storedMergedObservations(stored)` reads them from a stored trace (none

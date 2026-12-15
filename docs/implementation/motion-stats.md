@@ -25,8 +25,9 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     anchored at each click pair through the samples and merged observations
     received between them, each click placed by its
     `cursorObservationsBefore` (capture version 6; older traces by receipt
-    time, with no wander when an observation at a click's instant lies
-    elsewhere), so warmup/tail travel stays out and ratio stays `>= 1`,
+    time, over every interleaving of a click's instant, with no wander when
+    those give different lengths), so warmup/tail travel stays out and ratio
+    stays `>= 1`,
     8 px/90° turnarounds, 300 ms feints
     via the layout events' cell mapping: `BoardGrid.cellGrid`
     (`board-grid.js`) finds the grid inside the board's bevel, because

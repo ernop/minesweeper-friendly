@@ -64,6 +64,38 @@ const { chromium } = require(process.argv[2]);
       && ['visible', 'hidden'].includes(e.visibilityState)));
 
     await first.click();
+    // A move, a left click, and another move received at one instant (the
+    // page clock held still): the press and release count exactly the
+    // observations before them, and the later move replaces the sample the
+    // click followed, so receipt times alone cannot place the click.
+    const tie = await page.evaluate(() => {
+      const index = cells.findIndex((cell) => !cell.mine && !cell.revealed && !cell.flagged);
+      const element = document.querySelectorAll('#board .cell')[index];
+      const rect = element.getBoundingClientRect();
+      const x = Math.round(rect.left + rect.width / 2);
+      const y = Math.round(rect.top + rect.height / 2);
+      const mouse = (type, clientX, buttons) => element.dispatchEvent(new MouseEvent(type,
+        { bubbles: true, cancelable: true, clientX, clientY: y, button: 0, buttons }));
+      const realNow = performance.now;
+      const frozen = realNow.call(performance);
+      performance.now = () => frozen;
+      mouse('mousemove', x, 0);
+      const before = trace.t.length + trace.mergedSample.length;
+      const mergedBefore = trace.mergedSample.length;
+      mouse('mousedown', x, 1);
+      mouse('mouseup', x, 0);
+      mouse('mousemove', x + 7, 0);
+      performance.now = realNow;
+      const ldown = trace.events.findLast((e) => e.kind === 'ldown');
+      const lup = trace.events.findLast((e) => e.kind === 'lup');
+      return { before, counts: [ldown.cursorObservationsBefore, lup.cursorObservationsBefore],
+        tied: lup.t === trace.t.at(-1), replaced: trace.mergedSample.length - mergedBefore,
+        after: trace.t.length + trace.mergedSample.length };
+    });
+    assert.deepEqual(tie.counts, [tie.before, tie.before], 'press and release count the observations before them');
+    assert.equal(tie.tied, true);
+    assert.equal(tie.replaced, 1, 'the later move at the same instant replaced the sample');
+    assert.equal(tie.after, tie.before + 1);
     const mine = await page.evaluate(() => cells.findIndex(cell => cell.mine));
     await page.locator('#board .cell').nth(mine).click();
     await page.waitForFunction(() => history[modeKey()]?.length === 1);
