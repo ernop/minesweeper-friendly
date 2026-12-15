@@ -5,9 +5,13 @@
 // trace, self-check, and problems-page attempt and run the chosen folder does
 // not hold yet. A Web Lock
 // serializes syncs from every open tab, and each sync lists the folder after
-// taking the lock, so a file another tab just wrote is seen.
+// taking the lock, so a file another tab just wrote is seen. The game
+// database is read through saved-games-read.js, which hands results over
+// only once their transaction has completed, so preparing files never holds
+// a game tab's save back.
 
-importScripts('archive-format.js?v=20261123-guardian-angel', 'problems-storage.js?v=20260927-archive');
+importScripts('saved-games-read.js?v=20261215-archive-interrupted', 'archive-format.js?v=20261215-archive-interrupted',
+  'problems-storage.js?v=20260927-archive');
 
 const ARCHIVE_PROGRESS_EVERY = 25;
 
@@ -36,16 +40,13 @@ function requestResult(request) {
   });
 }
 
-// The page opened the database before starting this worker, so the open
-// needs no version. A later upgrade from another tab closes this connection.
-async function openDatabase(name) {
-  const db = await requestResult(indexedDB.open(name));
+// The problems page's database exists once that page has been opened, at
+// whatever version it has; a later upgrade from that page closes this
+// connection, after which a read fails.
+async function openProblemsDatabase() {
+  const db = await requestResult(indexedDB.open(PROBLEM_DB_NAME));
   db.onversionchange = () => db.close();
   return db;
-}
-
-function readAll(db, store, method, query) {
-  return requestResult(db.transaction(store).objectStore(store)[method](query));
 }
 
 // The saved games in one transaction, so a game the page saves meanwhile is
@@ -53,11 +54,10 @@ function readAll(db, store, method, query) {
 // saves its record and trace before judging it, game/results.js) is left
 // for a later sync: an archived file is never written again.
 async function readCompleteGames(db, database) {
-  const tx = db.transaction([database.recordStore, database.traceStore]);
-  const recordStore = tx.objectStore(database.recordStore);
-  const [recordKeys, records, traceKeys] = await Promise.all([
-    requestResult(recordStore.getAllKeys()), requestResult(recordStore.getAll()),
-    requestResult(tx.objectStore(database.traceStore).getAllKeys())]);
+  const [recordKeys, records, traceKeys] = await readRequests(db, [database.recordStore, database.traceStore], (tx) => {
+    const recordStore = tx.objectStore(database.recordStore);
+    return [recordStore.getAllKeys(), recordStore.getAll(), tx.objectStore(database.traceStore).getAllKeys()];
+  });
   const pending = new Set(records.filter((record) => record.evaluationPending === true)
     .map((record) => record.endedAt));
   const complete = records.flatMap((record, i) => pending.has(record.endedAt) ? [] : [[recordKeys[i][0], record]]);
@@ -120,12 +120,14 @@ async function archived(listing, name) {
 async function readProblemItems() {
   const items = { problemAttempts: [], pointingRuns: [], drillAttempts: [] };
   if (!(await indexedDB.databases()).some((known) => known.name === PROBLEM_DB_NAME)) return items;
-  const db = await openDatabase(PROBLEM_DB_NAME);
+  const db = await openProblemsDatabase();
   try {
-    const stores = { problemAttempts: ATTEMPT_STORE, pointingRuns: POINTING_STORE, drillAttempts: DRILL_STORE };
-    for (const [kind, store] of Object.entries(stores)) {
-      if (db.objectStoreNames.contains(store)) items[kind] = await readAll(db, store, 'getAll');
-    }
+    const stores = Object.entries({ problemAttempts: ATTEMPT_STORE, pointingRuns: POINTING_STORE, drillAttempts: DRILL_STORE })
+      .filter(([, store]) => db.objectStoreNames.contains(store));
+    if (stores.length === 0) return items;
+    const lists = await readRequests(db, stores.map(([, store]) => store),
+      (tx) => stores.map(([, store]) => tx.objectStore(store).getAll()));
+    stores.forEach(([kind], i) => { items[kind] = lists[i]; });
     return items;
   } finally {
     db.close();
@@ -138,17 +140,29 @@ async function readmeCurrent(handle) {
   return (await file.text()) === ARCHIVE_README_TEXT;
 }
 
+// Each file is written through the browser's swap file, so it is either
+// complete or, when the write was cut off after the file was created (a
+// closed tab, a timed self-check stopping the sync), empty. A sync about to
+// write creates ARCHIVE_SYNC_MARKER_NAME first and deletes it after its last
+// write; a sync that finds it left behind checks every archived file and
+// writes the empty ones again.
+async function emptyFile(directory, name) {
+  return (await (await directory.getFileHandle(name)).getFile()).size === 0;
+}
+
 async function syncArchive({ handle, database }) {
   syncNumber++;
   if (listedFolder === null || !(await handle.isSameEntry(listedFolder))) {
     listings.clear();
     listedFolder = handle;
   }
-  const db = await openDatabase(database.name);
+  const interrupted = (await directoryNames(handle)).has(ARCHIVE_SYNC_MARKER_NAME);
+  const db = await openSavedDatabase(database);
   try {
     // Record keys are [history key, endedAt], so the key names each record's mode.
     const { records, traceKeys } = await readCompleteGames(db, database);
-    const selfChecks = await readAll(db, database.selfCheckStore, 'getAll');
+    const [selfChecks] = await readRequests(db, database.selfCheckStore,
+      (tx) => [tx.objectStore(database.selfCheckStore).getAll()]);
 
     const items = [];
     for (const [mode, record] of records) {
@@ -157,8 +171,7 @@ async function syncArchive({ handle, database }) {
     }
     for (const endedAt of traceKeys) {
       items.push({ kind: 'traces', path: archiveTracePath(endedAt),
-        document: async () => archiveTraceDocument(
-          await readAll(db, database.traceStore, 'get', endedAt)) });
+        document: async () => archiveTraceDocument((await readTraces(db, database, [endedAt]))[0]) });
     }
     for (const selfCheck of selfChecks) {
       items.push({ kind: 'selfChecks', path: archiveSelfCheckPath(selfCheck.startedAt),
@@ -190,9 +203,14 @@ async function syncArchive({ handle, database }) {
     const missing = [];
     for (const item of items) {
       const listing = await listingFor(handle, item.path.slice(0, -1).join('/'));
-      if (await archived(listing, item.path.at(-1))) counts[item.kind].present++;
-      else missing.push({ item, listing });
+      const name = item.path.at(-1);
+      if (await archived(listing, name) && !(interrupted && await emptyFile(listing.directory, name))) {
+        counts[item.kind].present++;
+      } else {
+        missing.push({ item, listing });
+      }
     }
+    if (missing.length > 0 && !interrupted) await handle.getFileHandle(ARCHIVE_SYNC_MARKER_NAME, { create: true });
     for (let i = 0; i < missing.length; i++) {
       const { item, listing } = missing[i];
       const name = item.path.at(-1);
@@ -208,6 +226,7 @@ async function syncArchive({ handle, database }) {
     if (!(await readmeCurrent(handle))) {
       await writeFile(handle, ARCHIVE_README_NAME, new Blob([ARCHIVE_README_TEXT]));
     }
+    if (missing.length > 0 || interrupted) await handle.removeEntry(ARCHIVE_SYNC_MARKER_NAME);
     return counts;
   } finally {
     db.close();

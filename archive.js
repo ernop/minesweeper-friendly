@@ -110,7 +110,7 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261123-guardian-angel');
+    archiveState.worker = new Worker('archive-worker.js?v=20261215-archive-interrupted');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();
@@ -123,7 +123,7 @@ function runArchiveSync() {
   archiveState.worker.postMessage({
     type: 'sync',
     handle: archiveState.folder.handle,
-    database: { name: DB_NAME, recordStore: RECORD_STORE, traceStore: TRACE_STORE,
+    database: { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE,
       selfCheckStore: SELF_CHECK_STORE },
   });
 }
@@ -162,8 +162,9 @@ function useArchiveFolder(handle) {
 }
 
 // While a frozen timed test runs, no archive work may share the machine: a
-// running sync stops (each file is written atomically, so nothing is left
-// half-written) and restarts on release, listing the folder afresh.
+// running sync stops (a file it was writing is left empty, and the restarted
+// sync finds the marker it left and writes that file again) and restarts on
+// release, listing the folder afresh.
 function suspendArchiveSync() {
   archiveState.suspended = true;
   if (!archiveState.running) return;

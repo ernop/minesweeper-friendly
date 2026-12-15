@@ -5,8 +5,8 @@
 // their transaction has completed: a read whose promise resolves inside the
 // transaction lets the analysis that follows hold a game tab's save back
 // (the Training page's mind-map worker held saves for 3.7 s that way).
-// archive-worker.js, which opens the database without a version for the
-// archive sync, keeps its own reads of one trace per transaction.
+// archive-worker.js reads through the same helper; it also opens the
+// problems page's database, at whatever version that page created.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -33,6 +33,14 @@ for (const name of READERS) {
       || /readRequests\(db, \[database\.recordStore, database\.traceStore\]/.test(line),
     `${name} reads traces only through readTraces: ${line.trim()}`);
   }
+}
+
+// The archive sync reads the game and problems databases only through
+// readRequests and readTraces.
+{
+  const source = fs.readFileSync(path.join(repo, 'archive-worker.js'), 'utf8');
+  assert.match(source, /^importScripts\('saved-games-read\.js\?v=[0-9a-z-]+'/m, 'archive-worker.js imports saved-games-read.js first');
+  assert.doesNotMatch(source, /\.transaction\(/, 'archive-worker.js opens no transaction of its own');
 }
 
 // Patterns children read traces only inside one of the parent's read slots.

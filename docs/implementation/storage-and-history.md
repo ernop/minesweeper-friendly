@@ -334,19 +334,31 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       error's name and message.
   - `archive-worker.js`:
     - takes `navigator.locks` lock `minesweeper-friendly-archive-sync`;
-    - opens the database without a version and closes on `versionchange`;
+    - opens the game database at the version the page sends with
+      `openSavedDatabase` and reads it through `readRequests` and
+      `readTraces` (`saved-games-read.js`: results only once the
+      transaction has completed, a rejection on abort or `versionchange`),
+      so filtering, conversion, and serialization never hold a game tab's
+      save back;
     - reads every game record with its `[history key, endedAt]` key, the
       trace keys, and every self-check;
     - `readProblemItems`: when `indexedDB.databases()` lists the problems
       page's database (`problems-storage.js` names it and its stores), opens
-      it without a version and reads the attempt, pointing-run, and drill
-      stores it has;
+      it without a version (closing on `versionchange`) and reads the
+      attempt, pointing-run, and drill stores it has in one transaction;
     - lists each month directory once per worker lifetime (the `listings`
       cache, reset when the folder changes or any sync fails). A name
       missing from a listing made by an earlier sync is checked with
       `getFileHandle`, since another tab may have written it;
     - writes the missing items through `CompressionStream('gzip')` and
-      `createWritable`;
+      `createWritable`, whose swap file leaves a cut-off write's file empty,
+      never partial. Before the first write it creates
+      `ARCHIVE_SYNC_MARKER_NAME` (`.sync-in-progress`) in the folder and
+      deletes it after the last; a sync that starts with the marker present
+      reads every archived file's size (`emptyFile`) and writes the empty
+      ones again. A suspended or closed sync therefore costs one full size
+      check at the next sync, and an empty file without the marker is taken
+      as archived;
     - rejects two items mapping to one path, and writes `README.txt` when it
       is absent or its text differs from `ARCHIVE_README_TEXT`
       (`readmeCurrent`);

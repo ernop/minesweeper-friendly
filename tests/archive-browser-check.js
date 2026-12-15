@@ -2,7 +2,7 @@
 // Archive folder in a real browser: a game pending its judgment left out,
 // automatic writes once it is judged, file contents equal to the stored
 // record and trace, write-once on
-// reload, files another tab archived found rather than rewritten through a
+// reload, a file emptied by an interrupted write written again, files another tab archived found rather than rewritten through a
 // cached listing, the paused-permission chip and resume, a visible failure
 // when the folder
 // disappears, suspension during a self-check test and the write after it,
@@ -161,6 +161,36 @@ function storedGames(page) {
     await page.reload();
     await waitForGame(page);
     await waitForStatus(page, 'up-to-date', '(0 newly archived)');
+    assert.equal(await page.evaluate(async (marker) => {
+      const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      for await (const name of folder.keys()) if (name === marker) return true;
+      return false;
+    }, ARCHIVE_SYNC_MARKER_NAME), false, 'a finished sync leaves no marker');
+
+    // A write cut off after creating its file leaves it empty and the marker
+    // behind; the next sync finds the marker and writes that file again. An
+    // empty file without the marker is taken as archived (no full check).
+    const emptyTrace = (marker) => page.evaluate(async ({ parts, marker, markerName }) => {
+      const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      let directory = root;
+      for (const name of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(name);
+      const writable = await (await directory.getFileHandle(parts.at(-1))).createWritable();
+      await writable.close();
+      if (marker) await root.getFileHandle(markerName, { create: true });
+    }, { parts: archiveTracePath(stored.record.endedAt), marker, markerName: ARCHIVE_SYNC_MARKER_NAME });
+    await emptyTrace(false);
+    await page.evaluate(() => runArchiveSync());
+    await waitForStatus(page, 'up-to-date', '1 game record, 1 trace, 0 self-checks (0 newly archived)');
+    await emptyTrace(true);
+    await page.evaluate(() => runArchiveSync());
+    await waitForStatus(page, 'up-to-date', '1 game record, 1 trace, 0 self-checks (1 newly archived)');
+    assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
+      JSON.parse(JSON.stringify(stored.events)), 'the emptied trace is written again in full');
+    assert.equal(await page.evaluate(async (marker) => {
+      const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      for await (const name of folder.keys()) if (name === marker) return true;
+      return false;
+    }, ARCHIVE_SYNC_MARKER_NAME), false, 'the recovering sync removes the marker');
 
     // Files another tab archived are found, not rewritten, by this tab's
     // worker, whose directory listings predate them.

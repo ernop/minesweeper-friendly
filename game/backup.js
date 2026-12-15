@@ -145,7 +145,12 @@ document.getElementById('import-open').addEventListener('click', () => importFil
 
 importFileInput.addEventListener('change', () => {
   const file = importFileInput.files[0];
-  if (file) file.text().then(importHistory);
+  if (file) {
+    file.text().then(importHistory, (error) => {
+      backupStatus.textContent = 'import failed: could not read ' + file.name + ' (' + error.message
+        + '); choose the file again';
+    });
+  }
   importFileInput.value = '';
 });
 
