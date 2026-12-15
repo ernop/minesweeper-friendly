@@ -277,6 +277,36 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
   if (!(walk.feintCountLo <= walk.feintCountHi)) throw new Error('alternating layout ties: no feint bounds');
 }
 
+// The same ties with samples 1 ms apart: no stay lasts FEINT_DWELL_MS
+// before the cell can change again, so up to two states per sample in the
+// last 300 ms stay open; the work grows with the samples times that window
+// (300 here), which a trace counting every event never reaches.
+{
+  const sampleT = [], events = [{ ...layoutAt(0, false), cursorObservationsBefore: 0 }];
+  for (let k = 0; k < 1000; k++) {
+    sampleT.push(k + 1);
+    events.push(layoutAt(k + 1, k % 2 === 0));
+  }
+  const started = Date.now();
+  const walk = clicklessDwellWalk(sampleT, sampleT.map(() => 15), sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, events);
+  const elapsedMs = Date.now() - started;
+  checks++;
+  if (elapsedMs > 3000) throw new Error('dense layout ties: ' + elapsedMs + ' ms for 1,000 samples 1 ms apart');
+  // An order can change cell at every sample (no feint) or hold three
+  // 300 ms stays and leave each (at 301, 601 and 901 ms).
+  if (walk.feintCountLo !== 0 || walk.feintCountHi !== 3) {
+    throw new Error('dense layout ties: feints ' + walk.feintCountLo + '-' + walk.feintCountHi + ', want 0-3');
+  }
+  // Counted, the same trace walks one state.
+  let observations = 0;
+  const counted = events.map((ev, e) => ({ ...ev, cursorObservationsBefore: e === 0 ? 0 : observations++ }));
+  const countedWalk = clicklessDwellWalk(sampleT, sampleT.map(() => 15), sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, counted);
+  checks++;
+  if (countedWalk.dwells.some((dwell) => !dwell.certain) || countedWalk.feintCountLo !== countedWalk.feintCountHi) {
+    throw new Error('dense layout ties, counted: the order is known');
+  }
+}
+
 // Twenty thousand uncounted layouts and clicks received at one sample's
 // instant: each of their 20,001 splits costs one step, not a replay of the
 // events before and after it.

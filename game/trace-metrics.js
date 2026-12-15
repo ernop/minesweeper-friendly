@@ -1133,9 +1133,11 @@ const QUEUE_LEAD_MS = 500; // dwell must end this long before the click
 // Every allowed order is walked, merging orders that reach the same state:
 // layout, cell, clicked, and the stay's start, which stops mattering once
 // the stay has lasted FEINT_DWELL_MS (it then ends as a dwell whenever it
-// ends unclicked). So the states number at most a few per sample in the
-// last FEINT_DWELL_MS, and each state takes one step per event and per
-// split: the work is linear in the samples and events. Returns the
+// ends unclicked). So the states number at most a few per sample received
+// in the last FEINT_DWELL_MS, and each state takes one step per event and
+// per split: the work is the samples and events times that window's
+// samples. A trace whose every event carries a count (capture version 7)
+// keeps one state. Returns the
 // fewest and most
 // feints any order gives, and each cell over which some order completes a
 // dwell at a sample {cell, exitT, certain}, certain when every order
