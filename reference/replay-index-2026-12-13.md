@@ -92,3 +92,9 @@ Change in held-out squared error, index against tempo-only:
   leave out the variation from fitting the weights.
 - 1 test was fixed in advance; the other prefixes, the comparisons with the
   training mean, and the correlations are descriptive.
+
+Follow-up: [index-targets-2026-12-14.md](index-targets-2026-12-14.md)
+tests a fixed-weight (first principal component) index and a ridge path
+on the same sessions, for the rest of the session's five core signals
+and loss share. The fixed-weight index gains no established accuracy
+over each measure's own first-game value.

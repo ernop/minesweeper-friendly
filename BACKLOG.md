@@ -131,8 +131,15 @@ discovered bug or gap awaiting action.
   With nested cross-fitting, an index of the five core signals from a
   session's first game gains no established held-out accuracy over its move
   tempo alone; with three first games (a secondary comparison) its held-out
-  error was higher (`reference/replay-index-2026-12-13.md`). Open: a shrunken or fixed-weight
-  index, and targets other than the rest of the session's move tempo.
+  error was higher (`reference/replay-index-2026-12-13.md`). A fixed-weight
+  (first principal component) index adds no established accuracy over
+  each measure's own first-game value across the rest of the session's
+  five core signals and loss share (exploratory,
+  `reference/index-targets-2026-12-14.md`). Open: a confirming test, on
+  games not yet used, of a shrunken five-signal index from the first game
+  for the rest of the session's move surprise, detour share, and no-op
+  share (exploratory: 13% to 24% lower held-out error at ridge penalties
+  30 to 100, pointwise intervals below 0, penalty seen before chosen).
   Connected work areas and board position in the next-move model raise
   held-out top-1 by `+0.16 [+0.05, +0.26]` points, mostly from board
   position, on held-out games already used (exploratory); forced jumps gain

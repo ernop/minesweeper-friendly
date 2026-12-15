@@ -171,6 +171,17 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   the index changes the held-out squared error by `-8.8% [-25.1, +12.9]`
   (no gain established); in the secondary three-game comparison its error
   was higher (`+9.6% [+2.1, +20.1]`). Harness: `analysis/state_drift/replay_index.py`.
+- `reference/index-targets-2026-12-14.md` — exploratory follow-up on the
+  same sessions: a fixed-weight (first principal component) index and a
+  ridge path from a session's first games, against each measure's own
+  first-game value, for the rest of the session's five core signals and
+  loss share. The primary test (one first game, mean over the six
+  targets) is `-6.5% [-12.3, +3.8]`: no gain established. Leads, not
+  findings: a moderately shrunken five-signal index (ridge penalty 30 to
+  100) lowers move surprise, detour share, and no-op share error by 13% to
+  24% with pointwise intervals below 0; nothing predicts the rest of a
+  session's loss share. Harness:
+  `analysis/state_drift/index_targets.py`.
 - `reference/live-two-stage-2026-12-14.md` — the frozen confirming test
   of the hybrid two-stage next-move model: on traced Standard games ending
   at or after 2026-12-16 08:00 UTC (run once there are 200 over 7 finish

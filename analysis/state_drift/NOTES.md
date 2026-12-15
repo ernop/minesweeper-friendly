@@ -308,6 +308,7 @@ It reads the git-ignored data folder of
    `test_index_targets.py` checks the fold rule, training-only centering,
    scaling and loadings, the loss columns, the ridge fit, the pooled
    bootstrap, and the match with step 9.
+   Results: [reference/index-targets-2026-12-14.md](../../reference/index-targets-2026-12-14.md).
 
 ## Run
 
