@@ -1125,11 +1125,48 @@ function replayFrontierRegions(view, flaggedSet, solver) {
   return { regions, regionOf };
 }
 
+// Layout events measure #board's border box; its bevel is 1/8 cell on each
+// side (style.css --bevel-size).
+function replayBoardLayouts(trace) {
+  return trace.events.filter((e) => e.kind === 'layout' && Number.isFinite(e.width) && e.width > 0);
+}
+
+function replayBoardLayoutAt(layouts, t) {
+  let best = layouts[0];
+  for (let i = 1; i < layouts.length; i++) {
+    if (layouts[i].t <= t) best = layouts[i];
+    else break;
+  }
+  return best;
+}
+
+function replayToCell(layout, width, height, px, py) {
+  const cellW = layout.width / (width + 0.25);
+  const cellH = layout.height / (height + 0.25);
+  return [
+    (px - layout.left) / cellW - 0.125,
+    (py - layout.top) / cellH - 0.125,
+  ];
+}
+
+// Where a decision's click landed within its target square, from the deciding
+// button event itself (a movement sample can lag the press or the release).
+// Measured from the target's own square: the recorded layout can put a click
+// a fraction of a pixel past its edge, which reads below 0 or above 1. Null
+// only when the trace recorded no board layout.
+function replayClickInTarget(trace, width, height, decision, targetCell) {
+  const layouts = replayBoardLayouts(trace);
+  if (layouts.length === 0) return null;
+  if (!Number.isFinite(decision.x) || !Number.isFinite(decision.y)) {
+    throw new Error('replay: the decision at t=' + decision.t + ' has no click position');
+  }
+  const [cx, cy] = replayToCell(replayBoardLayoutAt(layouts, decision.t), width, height, decision.x, decision.y);
+  return { x: cx - (targetCell % width), y: cy - Math.floor(targetCell / width) };
+}
+
 function replayCursorInBoardCells(trace, width, height, fromT, toT, prevCell, targetCell) {
   const empty = {
     valid: false,
-    clickFracX: null,
-    clickFracY: null,
     departMs: null,
     preClickHoverMs: null,
     pathRatio: null,
@@ -1138,25 +1175,8 @@ function replayCursorInBoardCells(trace, width, height, fromT, toT, prevCell, ta
     abandonedFocus: null,
   };
   if (!trace || !Array.isArray(trace.events) || !Array.isArray(trace.t) || trace.t.length < 2) return empty;
-  const layouts = trace.events.filter((e) => e.kind === 'layout' && Number.isFinite(e.width) && e.width > 0);
+  const layouts = replayBoardLayouts(trace);
   if (layouts.length === 0) return empty;
-  const layoutAt = (t) => {
-    let best = layouts[0];
-    for (let i = 1; i < layouts.length; i++) {
-      if (layouts[i].t <= t) best = layouts[i];
-      else break;
-    }
-    return best;
-  };
-  // Board border bevel is 1/8 cell on each side (style.css --bevel-size)
-  const toCell = (layout, px, py) => {
-    const cellW = layout.width / (width + 0.25);
-    const cellH = layout.height / (height + 0.25);
-    return [
-      (px - layout.left) / cellW - 0.125,
-      (py - layout.top) / cellH - 0.125,
-    ];
-  };
 
   const tArr = trace.t;
   const xArr = trace.x;
@@ -1165,8 +1185,7 @@ function replayCursorInBoardCells(trace, width, height, fromT, toT, prevCell, ta
   for (let i = 0; i < tArr.length; i++) {
     if (tArr[i] < fromT) continue;
     if (tArr[i] > toT) break;
-    const lay = layoutAt(tArr[i]);
-    const [cx, cy] = toCell(lay, xArr[i], yArr[i]);
+    const [cx, cy] = replayToCell(replayBoardLayoutAt(layouts, tArr[i]), width, height, xArr[i], yArr[i]);
     pts.push({ t: tArr[i], x: cx, y: cy });
   }
   if (pts.length < 2) return empty;
@@ -1176,10 +1195,6 @@ function replayCursorInBoardCells(trace, width, height, fromT, toT, prevCell, ta
   const oy = prevCell !== null ? Math.floor(prevCell / width) + 0.5 : pts[0].y;
   const tx = targetCell !== null ? (targetCell % width) : Math.floor(endPt.x);
   const ty = targetCell !== null ? Math.floor(targetCell / width) : Math.floor(endPt.y);
-  // Measured from the target's own square: the recorded layout can put a
-  // click a fraction of a pixel past its edge, which reads below 0 or above 1.
-  const clickFracX = endPt.x - tx;
-  const clickFracY = endPt.y - ty;
   const tcx = tx + 0.5;
   const tcy = ty + 0.5;
 
@@ -1255,8 +1270,6 @@ function replayCursorInBoardCells(trace, width, height, fromT, toT, prevCell, ta
 
   return {
     valid: true,
-    clickFracX,
-    clickFracY,
     departMs,
     preClickHoverMs,
     pathRatio,
@@ -1308,21 +1321,6 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
     ? replayCursorInBoardCells(trace, w, h, prevDecision.t, curDecision.t, prevTrigger, trigger)
     : replayCursorInBoardCells(trace, w, h, 0, curDecision.t, null, trigger);
 
-  // Use decision's exact click x, y if cursor trace lacked samples
-  if (cursor.clickFracX === null && Number.isFinite(curDecision.x) && Number.isFinite(curDecision.y) && trace && Array.isArray(trace.events)) {
-    const layouts = trace.events.filter((e) => e.kind === 'layout' && Number.isFinite(e.width) && e.width > 0);
-    if (layouts.length > 0) {
-      let lay = layouts[0];
-      for (const l of layouts) if (l.t <= curDecision.t) lay = l;
-      const cellW = lay.width / (w + 0.25);
-      const cellH = lay.height / (h + 0.25);
-      const cx = (curDecision.x - lay.left) / cellW - 0.125;
-      const cy = (curDecision.y - lay.top) / cellH - 0.125;
-      cursor.clickFracX = cx - (trigger !== null ? trigger % w : Math.floor(cx));
-      cursor.clickFracY = cy - (trigger !== null ? Math.floor(trigger / w) : Math.floor(cy));
-    }
-  }
-
   const { regions, regionOf } = replayFrontierRegions(view, flaggedSet, solver);
   const targetRegionId = trigger !== null ? regionOf[trigger] : -1;
   const prevRegionId = prevTrigger !== null ? regionOf[prevTrigger] : -1;
@@ -1360,9 +1358,10 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
     // Hypothesis A: Spatial aim slip (edge click pointing to an adjacent valid move, or immediate adjacent correction)
     let aimCandidate = null;
     let aimReason = '';
-    if (cursor.clickFracX !== null && cursor.clickFracY !== null) {
-      const dxEdge = cursor.clickFracX - 0.5;
-      const dyEdge = cursor.clickFracY - 0.5;
+    const click = replayClickInTarget(trace, w, h, curDecision, trigger);
+    if (click !== null) {
+      const dxEdge = click.x - 0.5;
+      const dyEdge = click.y - 0.5;
       if (Math.abs(dxEdge) >= 0.22 || Math.abs(dyEdge) >= 0.22) {
         const stepX = Math.abs(dxEdge) >= 0.22 ? (dxEdge > 0 ? 1 : -1) : 0;
         const stepY = Math.abs(dyEdge) >= 0.22 ? (dyEdge > 0 ? 1 : -1) : 0;
@@ -1379,7 +1378,7 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
             aimCandidate = cand;
             const side = [dyEdge < -0.22 ? 'top' : dyEdge > 0.22 ? 'bottom' : '', dxEdge < -0.22 ? 'left' : dxEdge > 0.22 ? 'right' : ''].filter(Boolean).join('-');
             const what = candIsChord ? 'ready chord' : candIsSafe ? 'proven-safe square' : 'proven mine';
-            const inside = Math.min(cursor.clickFracX, 1 - cursor.clickFracX, cursor.clickFracY, 1 - cursor.clickFracY);
+            const inside = Math.min(click.x, 1 - click.x, click.y, 1 - click.y);
             aimReason = 'Click landed near the ' + side + ' edge of ' + shortCoord(trigger)
               + ' (' + Math.round(Math.abs(inside) * 100) + (inside < 0 ? '% past' : '% from') + ' the border), directly beside the '
               + what + ' at ' + shortCoord(cand) + '.';

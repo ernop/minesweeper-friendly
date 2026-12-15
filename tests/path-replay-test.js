@@ -472,6 +472,29 @@ check('only the cell\'s own glyph dims on a proven mine, not the mark-mine hint'
   check('a click just past the border of its square points the slip at the neighbor across that border',
     past.intent.kind === 'spatial-aim-slip' && past.intent.intendedCell === 4
       && past.intent.detail.includes('1% past the border'));
+  // The landing is the click's own position, not the last movement sample:
+  // the pointer last sampled at the left edge of 5 (x 88) but clicked at its
+  // center (x 105) is no aim slip, and the reverse is one.
+  const centred = replayTheoryOfMind(1, [slipDecisions[0], { ...slipDecisions[1], x: 105 }],
+    slipTrace, solver);
+  check('a centered click after an edge movement sample is no aim slip',
+    centred.intent.kind !== 'spatial-aim-slip');
+  const edgeClick = replayTheoryOfMind(1, slipDecisions,
+    { ...slipTrace, x: [20, 60, 105] }, solver);
+  check('an edge click after a centered movement sample is an aim slip toward the neighbor',
+    edgeClick.intent.kind === 'spatial-aim-slip' && edgeClick.intent.intendedCell === 4);
+  const unsampled = replayTheoryOfMind(1, slipDecisions,
+    { ...slipTrace, t: [1700, 1900], x: [20, 60], y: [20, 40] }, solver);
+  check('the click alone, with no movement sample before it, gives the aim slip',
+    unsampled.intent.kind === 'spatial-aim-slip' && unsampled.intent.intendedCell === 4);
+  let missing = null;
+  try {
+    replayTheoryOfMind(1, [slipDecisions[0], { ...slipDecisions[1], x: undefined }], slipTrace, solver);
+  } catch (error) {
+    missing = error.message;
+  }
+  check('a decision with no click position is refused, not read from movement',
+    missing !== null && missing.includes('has no click position'));
 }
 
 {

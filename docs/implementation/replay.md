@@ -120,6 +120,12 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `replayExplainTargetProof` to identify the exact 1-number counting, 2-number
   overlap, or multi-clue witness numbers proving a square or missed safe
   square) are the pure legend/status/mentation models;
+  `replayTheoryOfMind` judges an aim slip from `replayClickInTarget`, the
+  decision event's own `x`/`y` (copied from its deciding button event) in
+  cell units from the target square, and refuses a decision without one;
+  movement samples (`replayCursorInBoardCells`) feed only the approach
+  measures (departure, hover, path ratio, drift), since the last sample can
+  lag the press or release;
   `appendReplayLegend` / `renderReplayStatus` / `renderReplayMentation`
   render them (`pathLegendSwatch` draws one swatch per form: line, dot,
   ring, dashed, dashed-thin, fill, flag, badge, crosshair, leader; witness
