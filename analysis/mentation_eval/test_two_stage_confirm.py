@@ -201,7 +201,7 @@ def test_count_candidate_days() -> None:
               {"mode": EXP, "endedAt": cut - 1, "outcome": "win"},  # before the cutoff
               {"mode": "9x9/10@lucky", "endedAt": cut + 3, "outcome": "win"},  # not Standard
               {"mode": INT, "endedAt": cut + 11, "outcome": "win", "evaluationPending": True}]
-    assert tc.candidate_days(traces) == (["2026-12-15", "2026-12-17"], 1)
+    assert tc.candidate_days(traces, c.KEYS, c.CUTOFF_MS) == (["2026-12-15", "2026-12-17"], 1)
 
 
 def test_check_bound() -> None:

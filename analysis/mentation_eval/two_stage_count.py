@@ -25,18 +25,18 @@ import extract_idb as x  # noqa: E402
 import two_stage_confirm as tsc  # noqa: E402
 
 
-def candidate_days(traces: list[dict]) -> tuple[list[str], int]:
-    """The finish day of each traced Standard game at or after the cutoff that
-    the extract would list, and how many such traces still await evaluation."""
-    later = [t for t in traces if t["mode"] in tsc.KEYS and t["endedAt"] >= tsc.CUTOFF_MS]
+def candidate_days(traces: list[dict], keys: tuple[str, ...], cutoff_ms: int) -> tuple[list[str], int]:
+    """The finish day of each traced game of ``keys`` at or after
+    ``cutoff_ms`` that the extract would list, and how many such traces
+    still await evaluation."""
+    later = [t for t in traces if t["mode"] in keys and t["endedAt"] >= cutoff_ms]
     pending = sum(t.get("evaluationPending") is True for t in later)
     return [tsc.finish_day(t["endedAt"]) for t in later if t.get("evaluationPending") is not True], pending
 
 
-def main() -> None:
-    if len(sys.argv) != 2:
-        raise SystemExit("usage: two_stage_count.py IDB_SQLITE")
-    idb = pathlib.Path(sys.argv[1]).resolve()
+def count(idb: pathlib.Path, keys: tuple[str, ...], cutoff_ms: int) -> tuple[list[str], int]:
+    """candidate_days over the traces of the IndexedDB at ``idb`` that ended
+    at or after ``cutoff_ms``, read-only in place."""
     conn = sqlite3.connect(f"{idb.as_uri()}?mode=ro", uri=True)
     try:
         (name,) = conn.execute("SELECT name FROM database").fetchone()
@@ -47,13 +47,19 @@ def main() -> None:
         # is not its endedAt (check_trace_key), so it lists no other traces.
         for key, data, file_ids in x.store_rows(conn, x.TRACE_STORE):
             ended = x.trace_key(key)
-            if ended >= tsc.CUTOFF_MS:
+            if ended >= cutoff_ms:
                 trace = x.to_json(x.decode_value(idb, data, file_ids))
                 x.check_trace_key(ended, trace)
                 traces.append(trace)
-        days, pending = candidate_days(traces)
     finally:
         conn.close()
+    return candidate_days(traces, keys, cutoff_ms)
+
+
+def main() -> None:
+    if len(sys.argv) != 2:
+        raise SystemExit("usage: two_stage_count.py IDB_SQLITE")
+    days, pending = count(pathlib.Path(sys.argv[1]).resolve(), tsc.KEYS, tsc.CUTOFF_MS)
     since = datetime.fromtimestamp(tsc.CUTOFF_MS / 1000, timezone.utc).isoformat()
     print(f"Traced Standard games since {since}: {len(days)} of {tsc.GAMES_NEEDED}, "
           f"over {len(set(days))} of {tsc.FINISH_DAYS_NEEDED} finish days ({pending} more await evaluation)")

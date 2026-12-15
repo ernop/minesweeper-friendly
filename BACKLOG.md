@@ -192,10 +192,13 @@ discovered bug or gap awaiting action.
   matched on days or candidates), and the cursor during the stall
   raises it to 48.3% (established), with the gain on moves pressed
   within 1.5 s of the prediction
-  (`reference/stall-next-move-2026-12-15.md`, exploratory). Open: a
-  confirming test of switching to a stall-fit model after 2 s without a
-  press, on games played after its freeze, with enough held-out play
-  days for an interval.
+  (`reference/stall-next-move-2026-12-15.md`, exploratory). Waiting for
+  data: the confirming test of the stall-fit readout (M2 against M0 and
+  against M1 at 2 s), frozen in `reference/live-stall-next-move-2026-12-15.md`:
+  800 traced Intermediate and Expert Standard games ended at or after
+  2026-12-17 08:00 UTC over 20 finish days, run once with
+  `analysis/mentation_eval/stall_confirm.py` (count with
+  `stall_confirm_count.py`).
 - **mapped** — **Hand slips in the replay's mentation panel**
   (`reference/hand-slips-2026-12-14.md`):
   - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975

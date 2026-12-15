@@ -260,6 +260,12 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   established `-0.423 [-0.693, -0.328]` (top-1 to 48.3%), with the gain on
   moves pressed within 1.5 s of the prediction. Harness:
   `analysis/mentation_eval/build-stall-cursor.js`, `stall_next_move.py`.
+- `reference/live-stall-next-move-2026-12-15.md` — confirmation spec, frozen
+  before any confirming game: on stalled moves of Intermediate and Expert
+  games ended at or after 2026-12-17 08:00 UTC (800 games over 20 finish
+  days), does the stall-fit model with the cursor (M2) beat the next-move
+  model (M0) and the refit without the cursor (M1)? Two contrasts at 97.5%
+  over finish days; run once with `analysis/mentation_eval/stall_confirm.py`.
 - `reference/mentation-eval-2026-12-10.md` — second held-out next-move
   measurement on the same split: jumps (3+ cells) are two-thirds optional and
   mostly return to recent work, so return-to-work, relative-distance,

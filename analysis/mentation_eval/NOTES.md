@@ -177,6 +177,10 @@ node build-stall-cursor.js data     # stall-cursor.jsonl.gz; needs ../solve_time
 .venv/bin/python stall_next_move.py data data/stall-next-move.json   # next-move prediction 2 s and 3 s into a stall, held out
 .venv/bin/python test_stall_next_move.py   # <1 s
 node test-build-stall-cursor.js
+.venv/bin/python stall_confirm_count.py <IDB_SQLITE>   # readiness counts for the frozen stall-fit confirmation
+.venv/bin/python stall_confirm_power.py data data/stall-confirm-power.json   # endpoint power, planning only (~2 min, ~10 GB)
+.venv/bin/python W/analysis/mentation_eval/stall_confirm.py data data/stall-confirm.json   # once, at the endpoint (~2 min, ~11 GB peak in the dry run); W: worktree of the freeze commit (spec)
+.venv/bin/python test_stall_confirm.py   # ~2 s
 .venv/bin/python loss_cue.py data data/loss-cue.json         # ~30 s
 .venv/bin/python calibration.py data data/calibration.json   # ~1 min
 .venv/bin/python explain.py data data/calibration.json 30x16/99@standard -1   # per-move readout, latest held-out game
@@ -504,6 +508,26 @@ follows [reference/stall-motion-2026-12-15.md](../../reference/stall-motion-2026
 and is exploratory: its held-out games are `evaluate.py`'s. Results:
 [reference/stall-next-move-2026-12-15.md](../../reference/stall-next-move-2026-12-15.md);
 snapshot `stall-next-move-2026-12-15.json` (aggregates and weights).
+
+`stall_confirm.py` is the confirming test of the stall-fit readout (M2
+against M0 and against M1 at 2 s), frozen in
+[reference/live-stall-next-move-2026-12-15.md](../../reference/live-stall-next-move-2026-12-15.md)
+before any confirming game was played: 800 traced Intermediate and Expert
+Standard games ended at or after 2026-12-17 08:00 UTC over 20 finish days
+at UTC-8. It reuses `two_stage_confirm.py`'s endpoint, closed-extract,
+binding, row, and split checks, builds the stall-cursor data itself by
+running the snapshot's `build-stall-cursor.js` on a private copy of the
+extract's hash-checked traces bytes, fits `stall_next_move.py`'s models per
+size once on the training games, and tests two contrasts with 97.5%
+finish-day intervals. Like the two-stage script it runs from a private copy
+of its pinned bytes. `stall_confirm_count.py` prints only the readiness
+counts (through `two_stage_count.count`). `stall_confirm_power.py` estimated
+the endpoint's power before the freeze from the exploratory held-out moves;
+snapshot `stall-confirm-power-2026-12-15.json`. `test_stall_confirm.py`
+checks candidates, the counts, eligibility and the training/confirming
+split, that fitting and scoring match `stall_next_move.evaluate_cut` on the
+same designs, the builder's binding to the checked traces bytes, the
+frozen-code check, and the snapshot run.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
