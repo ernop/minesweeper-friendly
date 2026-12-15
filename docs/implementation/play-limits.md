@@ -82,7 +82,10 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   reads again and the first board waits for that read too. Each page also
   refreshes when shown
   again (`visibilitychange`), and when restored from the back-forward
-  cache (`pageshow` with `persisted`). Reads are numbered as created; a
+  cache (`pageshow` with `persisted`). These refreshes and the
+  `limitsStored` notice go through `refreshPlayLimitsInBackground`, which
+  reads nothing once the database is closed for another tab's upgrade
+  (`databaseClosedReason`; the page already says to reload). Reads are numbered as created; a
   read sees every write committed before it was created, so a read that
   completes after a later-created one was applied is dropped. The game
   page reads spans from the day's start or its earliest unfinished span. `playLimitBlocksStart()` (ready board and

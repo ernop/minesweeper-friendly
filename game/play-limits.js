@@ -48,7 +48,7 @@ function listenPlayLimits() {
     }
     if (data.limitsStored === true) {
       if (playLimits === null) playLimitsStoredDuringStartup = true;
-      else refreshPlayLimits(() => {});
+      else refreshPlayLimitsInBackground();
     }
   });
 }
@@ -75,6 +75,13 @@ function loadPlayLimits(stored, spans) {
 // earlier read completing after a later one was applied is dropped. A
 // stored span replaces the one held only when it is further on. then()
 // runs once this page holds what the read found, or newer.
+// A refresh no one waits on, after a message or the page shown again. Once
+// the database is closed for another tab's upgrade, which this page already
+// says, there is nothing to read.
+function refreshPlayLimitsInBackground() {
+  if (databaseClosedReason === null) refreshPlayLimits(() => {});
+}
+
 function refreshPlayLimits(then) {
   const read = ++playLimitReadsSent;
   let from = playDayStart(Date.now());

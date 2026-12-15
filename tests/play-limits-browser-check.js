@@ -641,6 +641,27 @@ const shots = process.argv[4];
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
     assert.match(await quietDialog.innerText(), closedNotice);
     assert.deepEqual(errors, [], 'nothing is started on the closed database');
+    // Once closed, refreshes no one waits on read nothing, on this page or
+    // a game tab: a message, the page shown again, a back-forward restore.
+    await quietGame.evaluate(() => setTimeout(() => db.onversionchange()));
+    await quietGame.waitForFunction(() => databaseClosedReason !== null);
+    assert.deepEqual(errors.splice(0), ['database changed in another tab; reload this page']);
+    for (const page of [quietSettings, quietGame]) {
+      await page.evaluate(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      });
+    }
+    // The page's own channel was opened first, so it has the notice by the
+    // time a channel opened now does.
+    for (const [to, from] of [[quietSettings, quietGame], [quietGame, quietSettings]]) {
+      await to.evaluate(() => {
+        window.noticeHeard = new Promise((resolve) => { new BroadcastChannel(PLAY_LIMITS_CHANNEL).onmessage = resolve; });
+      });
+      await post(from, { limitsStored: true });
+      await to.evaluate(() => window.noticeHeard);
+    }
+    assert.deepEqual(errors, [], 'no read is started on the closed database');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

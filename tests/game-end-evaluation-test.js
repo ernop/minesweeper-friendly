@@ -167,7 +167,7 @@ assertEq('deferred record retains the actual game-end timestamp',
     tracePageEvent: () => {}, savePlaySpanProgress: () => {},
     flushPendingResult: () => { flushed++; }, cancelMetricsUpdate: () => {},
     tracing: () => false, scheduleMetricsUpdate: () => {},
-    playLimits: {}, refreshPlayLimits: () => { refreshed++; } });
+    playLimits: {}, refreshPlayLimitsInBackground: () => { refreshed++; } });
   handlers.visibilitychange();
   assertEq('hiding the page flushes the pending record', flushed, 1);
   document.visibilityState = 'visible';

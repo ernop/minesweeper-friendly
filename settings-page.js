@@ -63,7 +63,7 @@ function startPlayLimits() {
       // Spans heard before the first read completes wait for it to draw.
       if (playLimits !== null) renderPlayLimitTable();
     }
-    if (data.limitsStored === true) refreshPlayLimits(() => {});
+    if (data.limitsStored === true) refreshPlayLimitsInBackground();
   });
   refreshPlayLimits(() => {});
 }
@@ -87,13 +87,20 @@ function refreshPlayLimits(then) {
   });
 }
 
+// A refresh no one waits on, after a message or the page shown again. Once
+// the database is closed for another tab's upgrade, which this page already
+// says, there is nothing to read.
+function refreshPlayLimitsInBackground() {
+  if (databaseClosedReason === null) refreshPlayLimits(() => {});
+}
+
 // A page shown again, or restored from the back-forward cache, may have
 // missed messages. Before the first read starts there is nothing to refresh.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && playLimitReadsSent > 0) refreshPlayLimits(() => {});
+  if (document.visibilityState === 'visible' && playLimitReadsSent > 0) refreshPlayLimitsInBackground();
 });
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) refreshPlayLimits(() => {});
+  if (event.persisted) refreshPlayLimitsInBackground();
 });
 // A reply waiting on storage applies only to the dialog it came from. The
 // close event comes after the dialog has closed, so a dialog opened again
