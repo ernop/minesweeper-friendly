@@ -252,6 +252,28 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **Archive sync can mark interrupted files done (Codex audit
+  494):** P1: `archive-worker.js` creates each file before writing it, and
+  a later sync accepts any existing file, so a write cut off by a failure
+  or a closed tab stays empty and is reported up to date. P2: reads resolve
+  on request success, so history filtering, trace conversion, and JSON
+  serialization run while the read can still hold back game saves. Reads
+  have no abort handling, opens no blocked/stalled recovery (a stalled
+  open keeps the archive lock while the page shows syncing), and file-read
+  failure in `game/backup.js` reaches only the global error bar, with the
+  archive retry instructions in tooltips.
+- **found** — **Daily limits and settings saves trust page memory (Codex
+  audit 507):** daily-limit locks and game-start gates check stored limits
+  against in-memory play spans, so a missed broadcast can allow loosening
+  a locked limit, and a page restored from the back-forward cache does not
+  refresh them. Span keys are `Date.now()`, so two tabs starting in the
+  same millisecond overwrite one another, and spans are broadcast before
+  their write commits. `saveSettings` advances its saved snapshot before
+  the write commits, so a failed save cannot be retried. Training drill
+  reads resolve open or transaction failures as success and lack abort
+  handling. An early drill launch loses the requested mode. P3: a rejected
+  preferences file read skips the input reset, and an imported feedback
+  notice is detached before it updates.
 - **found (awaiting decision)** — **The after-win freeze budget sits inside
   its own noise:** `afterWinFreezeMs` (Firefox, budget 57) is the longest
   gap between runs of a 10 ms timer in the 2 s after the winning click, from
