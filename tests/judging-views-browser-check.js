@@ -4,7 +4,9 @@
 // the worker's judgment of each win is held back until released. High
 // scores opened before the first win is judged says "No wins yet" and
 // shows that win once it is; an old game opened from High scores while the
-// next win is judged is ranked again with that win once it is.
+// next win is judged is ranked again with that win once it is, also when
+// the judgment returns before the old game's own restore does, which then
+// still installs the old game's motion stats.
 //
 //   node tests/judging-views-browser-check.js <playwright-core> <chromium|firefox> <browser executable>
 const assert = require('node:assert/strict');
@@ -28,13 +30,20 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', guardianAngel: false }));
     await page.reload();
     await ready();
-    // Each finished game's judgment waits in heldJudgments until released.
+    // Each finished game's judgment waits in heldJudgments until released,
+    // and while holdRestores is set, each old game's restore reply waits in
+    // heldRestores: the restore itself reaches the worker in order, ahead of
+    // the old game's later requests, as in play.
     await page.evaluate(() => {
       const judge = analysisTask;
       window.heldJudgments = [];
+      window.heldRestores = [];
+      window.holdRestores = false;
       analysisTask = (lane, kind, payload) => (kind === 'finished-game'
         ? new Promise((resolve) => heldJudgments.push(resolve)).then(() => judge(lane, kind, payload))
-        : judge(lane, kind, payload));
+        : kind === 'restore-trace' && holdRestores
+          ? judge(lane, kind, payload).then((reply) => new Promise((resolve) => heldRestores.push(() => resolve(reply))))
+          : judge(lane, kind, payload));
     });
 
     // A Beginner win with the mouse, left waiting for its judgment.
@@ -100,8 +109,31 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.equal(await page.evaluate(() => renderedResult.record.endedAt), firstWin, 'the old game stays shown');
     assert.match(await summary(), /Old game/);
 
+    // The same while the old game's restore is still out when the judgment
+    // returns: the judged win redraws the old game first, and the restore,
+    // returning after, installs its motion stats and draws it with them.
+    const thirdWin = await winHeld();
+    await page.locator('#see-scores-btn').click();
+    await page.waitForFunction((ended) => renderedResult !== null && renderedResult.record.endedAt === ended
+      && document.querySelector('[aria-busy="true"]') === null, secondWin, { timeout: 30000 });
+    await page.evaluate(() => [...document.querySelectorAll('#result-ranks .rank-list.opens-list')]
+      .find((list) => list.querySelector('h4').textContent === 'lifetime').click());
+    await page.waitForFunction(() => document.getElementById('score-list').open);
+    await page.evaluate(() => { holdRestores = true; });
+    await page.evaluate((ended) => {
+      const at = scoreListShown.rows.findIndex((row) => row.record.endedAt === ended);
+      document.querySelectorAll('#score-list-scroll tbody tr')[at].click();
+    }, secondWin);
+    await page.waitForFunction(() => heldRestores.length === 1, null, { timeout: 30000 });
+    await release(thirdWin);
+    await page.evaluate(() => { holdRestores = false; heldRestores.shift()(); });
+    await page.waitForFunction((ended) => finalMotion !== null && finalMotion.gameId === ended, secondWin, { timeout: 30000 });
+    await lifetimeHolds(3);
+    assert.equal(await page.evaluate(() => renderedResult.record.endedAt), secondWin, 'the old game stays shown');
+
     assert.deepEqual(errors, []);
-    console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win`);
+    console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win, `
+      + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats');
   } finally {
     await browser.close();
   }

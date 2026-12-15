@@ -249,12 +249,17 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
       if (history[key]?.includes(record)) updateGameRecord(key, record.endedAt, measure);
     }
     boardState.status = 'done';
-    if (trace !== restoredTrace || revision !== resultViewRevision) return;
+    if (trace !== restoredTrace) return;
     // The saved sample times end with the game's end, the whole trace's.
     finalMotion = { gameId: record.endedAt, metrics: restored.metrics, spatial: restored.spatial,
       sampleTimes: stored.metricSampleTimes.slice(0, -1), series: null };
     renderMotionStats();
-    await renderResult(record, modeRecords, options);
+    if (revision === resultViewRevision) await renderResult(record, modeRecords, options);
+    // A view of this game drawn meanwhile (a game judged late redraws it,
+    // refreshHistoryViewWith in game/results.js) lacked these measurements.
+    else if (renderedResult !== null && renderedResult.record === record) {
+      await renderResult(renderedResult.record, renderedResult.modeRecords, renderedResult.options);
+    }
   });
   analysisReady.catch((error) => {
     boardState.status = 'error'; boardState.error = error.message;

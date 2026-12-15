@@ -81,8 +81,12 @@ Spec: [docs/product/results.md](../product/results.md). Index: [AGENTS.md](../..
   board type's history: High scores (`settings.resultView === 'scores'`,
   through `showScoresForCurrentMode`, which picks the latest win anew) or a
   rendered result whose `modeRecords` is `history[key]` (an old game).
+  An old game's restore reply (`showSavedGame` in `preferences-game.js`)
+  installs its motion stats whenever its trace is still the page's, and
+  draws again a view of the same game drawn meanwhile.
   `tests/judging-views-browser-check.js` holds the judgment back to open
-  both views during it.
+  both views during it, and holds an old game's restore reply past the
+  judgment's.
 - Progressive results (2026-11-03,
   [spec](../product/results.md#progressive-delivery)):
   the collector's `append(sectionId, part)` takes a node or a promise of
