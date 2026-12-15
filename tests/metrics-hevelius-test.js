@@ -100,6 +100,28 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertEq('t1 verification', h.verificationTimeMs, 0);
 }
 
+// ---- Test 1b: the next press logged at a release's own instant ----
+// The cursor moves along row 4 into cell 42 (x 180..210) and stops at
+// (190, 135) at 140 ms; the press comes at 150 ms, the release at 200 ms,
+// and the next press is logged right after the release at 200 ms. The
+// movement's press is its own (150 ms): verification is 150 - 140 = 10 ms,
+// not measured from the next press at the release's instant.
+{
+  const t = [];
+  const x = [];
+  const y = [];
+  for (let ms = 0; ms <= 140; ms += 10) { t.push(ms); x.push(50 + ms); y.push(135); }
+  const events = [
+    LAYOUT,
+    { t: 150, kind: 'ldown', x: 190, y: 135, index: 42 },
+    { t: 200, kind: 'lup', x: 190, y: 135, index: 42 },
+    { t: 200, kind: 'ldown', x: 190, y: 135, index: 42 },
+  ];
+  const h = computeHevelius(t, x, y, events);
+  assertEq('t1b movementCount', h.movementCount, 1);
+  assertEq('t1b verification', h.verificationTimeMs, 10);
+}
+
 // ---- Test 2: two pulses separated by a 300 ms stop ----
 // Pulse 1: x 0->300 over 0..300 ms; stop at (300, 135) until 600 ms
 // (samples at both ends of the gap); pulse 2: x 300->600 over 600..900 ms;

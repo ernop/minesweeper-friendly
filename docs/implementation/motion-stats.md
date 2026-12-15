@@ -110,9 +110,10 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   (`liveMetricsAt`); the reply appends them to `metricsSeries`, sets
   `lastLiveMetrics`, and calls `renderMotionStats`.
   `createTraceMetricComputer` in the worker recomputes `hev` only when
-  its inputs at or before the latest click change: the events and samples
-  by then, or the coordinates of the last such sample (a later observation
-  at its instant replaces it). `liveMetricsAt` reuses the latest value,
+  its inputs through the latest click change: the events up to and
+  including that click (by position in `events`), the samples at or before
+  its instant, or the coordinates of the last such sample (a later
+  observation at its instant replaces it). `liveMetricsAt` reuses the latest value,
   deriving `traceSilenceRatio` from the new duration, only while the
   samples, events, and merged observations it covered are unchanged; a
   replaced sample adds a merged observation and no sample.
@@ -200,15 +201,20 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   `node` process alive — full-game harnesses must wrap global.setInterval
   to `.unref()` the handle (or extract only the computation section).
 
-- Hevelius event metadata uses a single chronological sweep through events and
+- Hevelius event metadata uses a single sweep through events and
   nonoverlapping movement segments: O(E+C) preparation for E events/C clicks,
-  instead of rescanning every event prefix per segment. Kinematic and entropy
+  instead of rescanning every event prefix per segment. Each movement takes
+  the events through its own click by position (`traceSegments` records
+  `clickIndex`), so a press or layout logged after the click at its instant
+  belongs to the next movement (by time, the next press overwrote the
+  movement's own press and moved its verification time). Kinematic and entropy
   computations retain their definitions and costs. `createTraceMetricComputer`
   scans new events once and caches completed-segment systems until their
   inputs at or before the latest click change. Restore uses typed-array views and advancing event/sample
   cursors, then projects only display series in the worker. It still calculates
   whole-prefix measurements at stored sample times; this is not a claim of
-  linear total trace reconstruction. `tests/trace-segment-sweep-test.js` and
+  linear total trace reconstruction. `tests/trace-segment-sweep-test.js` (with
+  presses and layouts logged at a click's own instant) and
   `tests/trace-metric-cache-test.js` check independent window/caching parity.
 - Live requests have one job in flight and transfer only trace deltas; idle
   elapsed updates reuse computed input features in the worker. Final time is appended to

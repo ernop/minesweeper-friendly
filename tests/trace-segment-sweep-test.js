@@ -20,7 +20,9 @@ for (let trial = 0; trial < 120; trial++) {
   const t = [], x = [], y = [], events = [];
   let now = 0;
   for (let click = 0; click < 40; click++) {
-    const count = Math.floor(random() * 15);
+    // Every fourth press follows the previous release at its own instant
+    // (no samples between, and that release came 5 ms after its press).
+    const count = click % 4 === 2 ? 0 : Math.floor(random() * 15);
     for (let sample = 0; sample < count; sample++) {
       now += 10; t.push(now); x.push(random() * 270); y.push(random() * 270);
     }
@@ -30,6 +32,10 @@ for (let trial = 0; trial < 120; trial++) {
     events.push({ ...action, kind: 'ldown' });
     if (click % 3 === 0) events.push({ ...action, kind: 'rdown' });
     events.push({ ...action, kind: 'lup', t: now + (click % 2 ? 5 : 0) });
+    // A layout logged right after a click, at its instant, belongs to the
+    // next movement.
+    if (click % 5 === 0) events.push({ kind: 'layout', t: now + (click % 2 ? 5 : 0),
+      left: 7, top: -3, width: 276, height: 276, boardWidth: 9, boardHeight: 9 });
     now += 5;
   }
   model.measured.length = 0;
@@ -39,8 +45,7 @@ for (let trial = 0; trial < 120; trial++) {
   for (const [index, segment] of segments.entries()) {
     let layout = null, down = null, press = null;
     const intervals = [];
-    for (const event of events) {
-      if (event.t > segment.click.t) break;
+    for (const event of events.slice(0, events.indexOf(segment.click) + 1)) {
       if (event.kind === 'layout') layout = event;
       if (event.kind === 'ldown') {
         down = event.t;

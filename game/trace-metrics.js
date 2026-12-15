@@ -277,7 +277,7 @@ function traceSegments(sampleT, sampleX, sampleY, events) {
   let lower = -Infinity;
   let prev = null;
   let si = 0; // events and samples are both time-ordered
-  for (const ev of events) {
+  for (const [clickIndex, ev] of events.entries()) {
     if (ev.kind !== 'lup' && ev.kind !== 'rdown') continue;
     const t = [];
     const x = [];
@@ -309,6 +309,7 @@ function traceSegments(sampleT, sampleX, sampleY, events) {
         rawT: rawT,                      // trace time (not rebased)
         rawOffset: rawOffset,            // rawT[i] is the point at t/x/y[rawOffset + i]
         click: ev,
+        clickIndex: clickIndex,          // the click's place in events
       });
     }
     lower = ev.t;
@@ -742,8 +743,10 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
     const buttonIntervals = [];
     // Segments have nonoverlapping time windows. Completed holds before
     // this window cannot contribute; a hold crossing the boundary remains
-    // in openDown. Include all events at the endpoint, as before.
-    while (eventIndex < events.length && events[eventIndex].t <= windowHi) {
+    // in openDown. The window takes the events through its own click, in
+    // their order of receipt: one logged after the click at the same
+    // instant (the next press, a layout) belongs to the next movement.
+    while (eventIndex <= seg.clickIndex) {
       const ev = events[eventIndex++];
       if (ev.kind === 'layout') layout = ev;
       else if (ev.kind === 'ldown') {
@@ -1520,17 +1523,20 @@ function computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, event
 // sample, which a later observation at its instant can replace
 // (traceMove in game/input-trace.js). Earlier samples never change.
 function createTraceMetricComputer() {
-  let eventIndex = 0, lastClickT = -Infinity;
+  let eventIndex = 0, lastClickT = -Infinity, measuredEvents = 0;
   let measured = null, segments;
   return (sampleT, sampleX, sampleY, travel, merged, events, wallDurationMs) => {
+    // The movements read the events through the latest click and the
+    // samples at or before its instant.
     while (eventIndex < events.length) {
       const event = events[eventIndex++];
-      if (event.kind === 'lup' || event.kind === 'rdown') lastClickT = event.t;
+      if (event.kind === 'lup' || event.kind === 'rdown') {
+        lastClickT = event.t;
+        measuredEvents = eventIndex;
+      }
     }
     let samples = sampleT.length;
     while (samples > 0 && sampleT[samples - 1] > lastClickT) samples--;
-    let measuredEvents = events.length;
-    while (measuredEvents > 0 && events[measuredEvents - 1].t > lastClickT) measuredEvents--;
     const inputs = [measuredEvents, samples,
       samples > 0 ? sampleX[samples - 1] : null, samples > 0 ? sampleY[samples - 1] : null];
     if (measured === null || inputs.some((value, i) => value !== measured[i])) {
