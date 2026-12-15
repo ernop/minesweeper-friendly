@@ -1,0 +1,1088 @@
+{
+ "definitions": {
+  "approachMs": 1000,
+  "stillCells": 1.0,
+  "sweepCells": 3.0,
+  "approachSensitivityMs": [
+   500,
+   2000
+  ],
+  "metrics": [
+   "excursion",
+   "radius"
+  ],
+  "leftBehindAge": 4,
+  "ageFeatures": [
+   "counting candidate proven by the previous move",
+   "log(1+youngest counting age)",
+   "log(1+oldest counting age)"
+  ],
+  "easy": [
+   "area switch",
+   "local, counting on offer"
+  ],
+  "bootstrap": 2000,
+  "seed": 20261216,
+  "primaryLevel": 0.9833333333333333
+ },
+ "leftOut": {
+  "16x16/40@standard: no UTC offset": 2,
+  "30x16/99@standard: no UTC offset": 9
+ },
+ "primary": {
+  "P1 sweep share, area switch minus local": {
+   "value": 8.841121495327103,
+   "ci": [
+    -2.7528221477048187,
+    21.695832178270347
+   ],
+   "level": 0.9833333333333333,
+   "inGroup": 535,
+   "rest": 250,
+   "shareInGroup": 50.8411214953271,
+   "shareInRest": 42.0,
+   "boardMovedStalls": 2
+  },
+  "P2 age features and stall occurrence": {
+   "change": {
+    "value": -0.0012877224040191218,
+    "ci": [
+     -0.00297023843143981,
+     -0.00018673568064567033
+    ],
+    "level": 0.9833333333333333
+   },
+   "byKey": {
+    "16x16/40@standard": {
+     "heldOutMoves": 61623,
+     "logLossPosition": 0.01195743609670839,
+     "logLossPositionAge": 0.010700093688701246
+    },
+    "30x16/99@standard": {
+     "heldOutMoves": 125000,
+     "logLossPosition": 0.019974661810285798,
+     "logLossPositionAge": 0.018671962554312707
+    }
+   }
+  },
+  "P3 left-behind share, after an easy stall minus no stall": {
+   "value": 46.84669632588073,
+   "ci": [
+    43.04205673607977,
+    52.7641345770956
+   ],
+   "level": 0.9833333333333333,
+   "inGroup": 387,
+   "rest": 279403,
+   "shareInGroup": 81.13695090439276,
+   "shareInRest": 34.29025457851204
+  }
+ },
+ "bySize": {
+  "16x16/40@standard": {
+   "motion": {
+    "stalls": 196,
+    "boardMovedStalls": 0,
+    "byCategory": {
+     "area switch": {
+      "stalls": 123,
+      "share": {
+       "motionless": {
+        "value": 0.0,
+        "ci": [
+         0.0,
+         0.0
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 47.15447154471545,
+        "ci": [
+         35.779630044006865,
+         61.72839506172839
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 52.84552845528455,
+        "ci": [
+         40.24355200448556,
+         63.717300398716326
+        ],
+        "level": 0.95
+       }
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 73,
+      "share": {
+       "motionless": {
+        "value": 2.73972602739726,
+        "ci": [
+         0.0,
+         12.5
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 58.9041095890411,
+        "ci": [
+         43.394654088050316,
+         72.22701149425285
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 38.35616438356164,
+        "ci": [
+         24.241202346041057,
+         52.002083333333324
+        ],
+        "level": 0.95
+       }
+      }
+     }
+    },
+    "byMotion": {
+     "motionless": {
+      "stalls": 2,
+      "shareOfStalls": {
+       "value": 1.0204081632653061,
+       "ci": [
+        0.0,
+        4.480175458584924
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 100.0,
+       "ci": [
+        100.0,
+        100.0
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 5.167
+     },
+     "localized": {
+      "stalls": 101,
+      "shareOfStalls": {
+       "value": 51.53061224489796,
+       "ci": [
+        41.460779885576635,
+        61.53846153846154
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 50.495049504950494,
+       "ci": [
+        34.84848484848485,
+        63.19477201257861
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 3.652
+     },
+     "sweep": {
+      "stalls": 93,
+      "shareOfStalls": {
+       "value": 47.44897959183673,
+       "ci": [
+        37.16750948166878,
+        57.6102772026685
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 56.98924731182796,
+       "ci": [
+        46.37123745819399,
+        64.15094339622641
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 5.222
+     }
+    }
+   },
+   "P1": {
+    "value": 14.48936407172291,
+    "ci": [
+     -4.647331137761752,
+     28.689442133594316
+    ],
+    "level": 0.95,
+    "inGroup": 123,
+    "rest": 73,
+    "shareInGroup": 52.84552845528455,
+    "shareInRest": 38.35616438356164,
+    "boardMovedStalls": 0
+   },
+   "P2": {
+    "change": {
+     "value": -0.0012573424080071418,
+     "ci": [
+      -0.0024989724913089158,
+      -0.00048198010976092357
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "16x16/40@standard": {
+      "heldOutMoves": 61623,
+      "logLossPosition": 0.01195743609670839,
+      "logLossPositionAge": 0.010700093688701246
+     }
+    }
+   },
+   "P3": {
+    "value": 51.700395165915694,
+    "ci": [
+     45.05467110819639,
+     58.81578589496302
+    ],
+    "level": 0.95,
+    "inGroup": 106,
+    "rest": 92605,
+    "shareInGroup": 86.79245283018868,
+    "shareInRest": 35.092057664272986
+   },
+   "leftBehindAfter": {
+    "motionless": {
+     "value": 50.0,
+     "ci": [
+      50.0,
+      50.0
+     ],
+     "level": 0.95
+    },
+    "localized": {
+     "value": 80.3921568627451,
+     "ci": [
+      71.42857142857143,
+      93.10344827586206
+     ],
+     "level": 0.95
+    },
+    "sweep": {
+     "value": 94.33962264150944,
+     "ci": [
+      86.66666666666667,
+      100.0
+     ],
+     "level": 0.95
+    },
+    "no stall": {
+     "value": 35.092057664272986,
+     "ci": [
+      34.2627785527188,
+      36.037252594895996
+     ],
+     "level": 0.95
+    }
+   },
+   "stallRateByYoungestCountingAge": [
+    {
+     "ages": [
+      0,
+      0
+     ],
+     "moveRows": 63617,
+     "stallRate": {
+      "value": 0.04401339264661962,
+      "ci": [
+       0.023549818722709892,
+       0.06836634972607436
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      1,
+      1
+     ],
+     "moveRows": 13165,
+     "stallRate": {
+      "value": 0.1139384732244588,
+      "ci": [
+       0.043097277088432265,
+       0.19159864155474585
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      2,
+      3
+     ],
+     "moveRows": 10993,
+     "stallRate": {
+      "value": 0.30019103065587194,
+      "ci": [
+       0.11943739068213209,
+       0.490629937438448
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      4,
+      9
+     ],
+     "moveRows": 8690,
+     "stallRate": {
+      "value": 1.047180667433832,
+      "ci": [
+       0.407579864991294,
+       1.7467911491373165
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      10,
+      10000
+     ],
+     "moveRows": 5896,
+     "stallRate": {
+      "value": 0.5936227951153324,
+      "ci": [
+       0.34358703605931784,
+       0.866976813574834
+      ],
+      "level": 0.95
+     }
+    }
+   ]
+  },
+  "30x16/99@standard": {
+   "motion": {
+    "stalls": 589,
+    "boardMovedStalls": 2,
+    "byCategory": {
+     "area switch": {
+      "stalls": 412,
+      "share": {
+       "motionless": {
+        "value": 0.0,
+        "ci": [
+         0.0,
+         0.0
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 49.75728155339806,
+        "ci": [
+         45.046877090860434,
+         55.65036646816307
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 50.24271844660194,
+        "ci": [
+         44.12723322066635,
+         54.92539151532976
+        ],
+        "level": 0.95
+       }
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 177,
+      "share": {
+       "motionless": {
+        "value": 0.5649717514124294,
+        "ci": [
+         0.0,
+         2.256500028697694
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 55.932203389830505,
+        "ci": [
+         47.97580375483686,
+         68.93203883495146
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 43.50282485875706,
+        "ci": [
+         30.57793847566575,
+         52.02968726519844
+        ],
+        "level": 0.95
+       }
+      }
+     }
+    },
+    "byMotion": {
+     "motionless": {
+      "stalls": 1,
+      "shareOfStalls": {
+       "value": 0.1697792869269949,
+       "ci": [
+        0.0,
+        0.6161118841956993
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 6.342
+     },
+     "localized": {
+      "stalls": 304,
+      "shareOfStalls": {
+       "value": 51.61290322580645,
+       "ci": [
+        47.22222222222222,
+        57.68668742443564
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 47.36842105263158,
+       "ci": [
+        36.922330097087375,
+        56.81818181818182
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 3.687
+     },
+     "sweep": {
+      "stalls": 284,
+      "shareOfStalls": {
+       "value": 48.217317487266556,
+       "ci": [
+        41.59232026143791,
+        52.586242876057796
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 47.53521126760563,
+       "ci": [
+        37.189649950240145,
+        54.51875684556407
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 5.078
+     }
+    }
+   },
+   "P1": {
+    "value": 6.739893587844881,
+    "ci": [
+     -2.812669227510192,
+     19.933926211630446
+    ],
+    "level": 0.95,
+    "inGroup": 412,
+    "rest": 177,
+    "shareInGroup": 50.24271844660194,
+    "shareInRest": 43.50282485875706,
+    "boardMovedStalls": 2
+   },
+   "P2": {
+    "change": {
+     "value": -0.0013026992559730915,
+     "ci": [
+      -0.003405396651583747,
+      7.080763696178673e-05
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "30x16/99@standard": {
+      "heldOutMoves": 125000,
+      "logLossPosition": 0.019974661810285798,
+      "logLossPositionAge": 0.018671962554312707
+     }
+    }
+   },
+   "P3": {
+    "value": 45.110797554394786,
+    "ci": [
+     40.535982410950616,
+     51.492326753226855
+    ],
+    "level": 0.95,
+    "inGroup": 281,
+    "rest": 186798,
+    "shareInGroup": 79.00355871886121,
+    "shareInRest": 33.89276116446643
+   },
+   "leftBehindAfter": {
+    "localized": {
+     "value": 73.61111111111111,
+     "ci": [
+      66.23332748332749,
+      82.18072440155407
+     ],
+     "level": 0.95
+    },
+    "sweep": {
+     "value": 85.18518518518519,
+     "ci": [
+      80.32786885245902,
+      93.58030426199046
+     ],
+     "level": 0.95
+    },
+    "board moved": {
+     "value": 50.0,
+     "ci": [
+      0.0,
+      100.0
+     ],
+     "level": 0.95
+    },
+    "no stall": {
+     "value": 33.89276116446643,
+     "ci": [
+      33.511938988544095,
+      34.40543284249178
+     ],
+     "level": 0.95
+    }
+   },
+   "stallRateByYoungestCountingAge": [
+    {
+     "ages": [
+      0,
+      0
+     ],
+     "moveRows": 126267,
+     "stallRate": {
+      "value": 0.049102299096359305,
+      "ci": [
+       0.02245890832165876,
+       0.09218540424582257
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      1,
+      1
+     ],
+     "moveRows": 28699,
+     "stallRate": {
+      "value": 0.17073765636433325,
+      "ci": [
+       0.06645817047130577,
+       0.31886657878106994
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      2,
+      3
+     ],
+     "moveRows": 24063,
+     "stallRate": {
+      "value": 0.3366163819972572,
+      "ci": [
+       0.15741983742623955,
+       0.5839425253276145
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      4,
+      9
+     ],
+     "moveRows": 19594,
+     "stallRate": {
+      "value": 0.7859548841482087,
+      "ci": [
+       0.34932339214314423,
+       1.3848596216595186
+      ],
+      "level": 0.95
+     }
+    },
+    {
+     "ages": [
+      10,
+      10000
+     ],
+     "moveRows": 15776,
+     "stallRate": {
+      "value": 1.6417342799188641,
+      "ci": [
+       1.3061187163826447,
+       1.9787670884388104
+      ],
+      "level": 0.95
+     }
+    }
+   ]
+  }
+ },
+ "byCut": {
+  "2000": {
+   "motion": {
+    "stalls": 1947,
+    "boardMovedStalls": 2,
+    "byCategory": {
+     "area switch": {
+      "stalls": 1323,
+      "share": {
+       "motionless": {
+        "value": 0.22675736961451248,
+        "ci": [
+         0.0,
+         0.5405509837503655
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 70.21919879062736,
+        "ci": [
+         67.56971084071193,
+         74.07014271631492
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 29.554043839758126,
+        "ci": [
+         25.93625827431643,
+         32.1501186038631
+        ],
+        "level": 0.95
+       }
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 624,
+      "share": {
+       "motionless": {
+        "value": 0.9615384615384616,
+        "ci": [
+         0.0,
+         2.909114959114959
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 76.4423076923077,
+        "ci": [
+         71.4679176755448,
+         81.6790308201732
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 22.596153846153847,
+        "ci": [
+         17.02480430528376,
+         27.711054745296977
+        ],
+        "level": 0.95
+       }
+      }
+     }
+    },
+    "byMotion": {
+     "motionless": {
+      "stalls": 9,
+      "shareOfStalls": {
+       "value": 0.4622496147919877,
+       "ci": [
+        0.10377391178351285,
+        1.0709755937214875
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 55.55555555555556,
+       "ci": [
+        16.666666666666668,
+        80.0
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 2.752
+     },
+     "localized": {
+      "stalls": 1406,
+      "shareOfStalls": {
+       "value": 72.21366204417052,
+       "ci": [
+        69.85896956236223,
+        75.33941648948736
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 55.19203413940256,
+       "ci": [
+        49.682975851912964,
+        60.11928071991497
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 2.513
+     },
+     "sweep": {
+      "stalls": 532,
+      "shareOfStalls": {
+       "value": 27.324088341037495,
+       "ci": [
+        24.02558852756742,
+        29.835741634663382
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 55.45112781954887,
+       "ci": [
+        51.05035425101215,
+        59.355219710439414
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 4.0665
+     }
+    }
+   },
+   "P1": {
+    "value": 6.9578899936042795,
+    "ci": [
+     1.5838859673741243,
+     12.239022208810708
+    ],
+    "level": 0.95,
+    "inGroup": 1323,
+    "rest": 624,
+    "shareInGroup": 29.554043839758126,
+    "shareInRest": 22.596153846153847,
+    "boardMovedStalls": 2
+   },
+   "P2": {
+    "change": {
+     "value": -0.002445719710184643,
+     "ci": [
+      -0.004322566932036091,
+      -0.0010283431549969943
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "16x16/40@standard": {
+      "heldOutMoves": 61623,
+      "logLossPosition": 0.02753292032732879,
+      "logLossPositionAge": 0.02500904145082886
+     },
+     "30x16/99@standard": {
+      "heldOutMoves": 125000,
+      "logLossPosition": 0.038229477413676737,
+      "logLossPositionAge": 0.03582228892193887
+     }
+    }
+   },
+   "P3": {
+    "value": 45.40902724684,
+    "ci": [
+     42.2059525425537,
+     49.94195587587167
+    ],
+    "level": 0.95,
+    "inGroup": 1073,
+    "rest": 278717,
+    "shareInGroup": 79.58993476234856,
+    "shareInRest": 34.180907515508565
+   }
+  },
+  "5000": {
+   "motion": {
+    "stalls": 280,
+    "boardMovedStalls": 0,
+    "byCategory": {
+     "area switch": {
+      "stalls": 182,
+      "share": {
+       "motionless": {
+        "value": 0.0,
+        "ci": [
+         0.0,
+         0.0
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 27.47252747252747,
+        "ci": [
+         21.504179182447434,
+         36.97634609399314
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 72.52747252747253,
+        "ci": [
+         62.87867446924333,
+         78.28611859838276
+        ],
+        "level": 0.95
+       }
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 98,
+      "share": {
+       "motionless": {
+        "value": 2.0408163265306123,
+        "ci": [
+         0.0,
+         8.421793921423271
+        ],
+        "level": 0.95
+       },
+       "localized": {
+        "value": 30.612244897959183,
+        "ci": [
+         25.999606299212598,
+         38.888888888888886
+        ],
+        "level": 0.95
+       },
+       "sweep": {
+        "value": 67.34693877551021,
+        "ci": [
+         55.88064295485636,
+         73.52941176470588
+        ],
+        "level": 0.95
+       }
+      }
+     }
+    },
+    "byMotion": {
+     "motionless": {
+      "stalls": 2,
+      "shareOfStalls": {
+       "value": 0.7142857142857143,
+       "ci": [
+        0.0,
+        3.0077077114897786
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 50.0,
+       "ci": [
+        50.0,
+        50.0
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 6.587
+     },
+     "localized": {
+      "stalls": 80,
+      "shareOfStalls": {
+       "value": 28.571428571428573,
+       "ci": [
+        23.94077821228273,
+        37.07928720321318
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 40.0,
+       "ci": [
+        26.46854575163399,
+        51.251644736842096
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 6.2675
+     },
+     "sweep": {
+      "stalls": 198,
+      "shareOfStalls": {
+       "value": 70.71428571428571,
+       "ci": [
+        61.902281746031754,
+        75.72275462258729
+       ],
+       "level": 0.95
+      },
+      "endedOnCountingMove": {
+       "value": 50.0,
+       "ci": [
+        41.52502398464982,
+        54.464350041169205
+       ],
+       "level": 0.95
+      },
+      "medianSeconds": 7.125
+     }
+    }
+   },
+   "P1": {
+    "value": 5.180533751962324,
+    "ci": [
+     -2.258354063250527,
+     15.814082764252536
+    ],
+    "level": 0.95,
+    "inGroup": 182,
+    "rest": 98,
+    "shareInGroup": 72.52747252747253,
+    "shareInRest": 67.34693877551021,
+    "boardMovedStalls": 0
+   },
+   "P2": {
+    "change": {
+     "value": -0.0006845947755340613,
+     "ci": [
+      -0.0015388206121486085,
+      -5.806139301702964e-05
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "16x16/40@standard": {
+      "heldOutMoves": 61623,
+      "logLossPosition": 0.005562829765150817,
+      "logLossPositionAge": 0.004966758617991724
+     },
+     "30x16/99@standard": {
+      "heldOutMoves": 125000,
+      "logLossPosition": 0.00871921378643985,
+      "logLossPositionAge": 0.007990978278494982
+     }
+    }
+   },
+   "P3": {
+    "value": 51.27519933979967,
+    "ci": [
+     47.0665831684228,
+     58.09611974442168
+    ],
+    "level": 0.95,
+    "inGroup": 132,
+    "rest": 279658,
+    "shareInGroup": 85.60606060606061,
+    "shareInRest": 34.33086126626093
+   }
+  }
+ },
+ "p1Sensitivity": {
+  "sweep over 2 cells": {
+   "value": 11.38317757009345,
+   "ci": [
+    4.297273007648201,
+    23.492556631069764
+   ],
+   "level": 0.95,
+   "inGroup": 535,
+   "rest": 250,
+   "shareInGroup": 77.38317757009345,
+   "shareInRest": 66.0,
+   "boardMovedStalls": 2
+  },
+  "sweep over 5 cells": {
+   "value": 14.00747663551402,
+   "ci": [
+    6.703111552330837,
+    20.443441407076737
+   ],
+   "level": 0.95,
+   "inGroup": 535,
+   "rest": 250,
+   "shareInGroup": 25.60747663551402,
+   "shareInRest": 11.6,
+   "boardMovedStalls": 2
+  },
+  "approach 500 ms": {
+   "value": 10.691588785046735,
+   "ci": [
+    2.4759612838549425,
+    20.514437728988806
+   ],
+   "level": 0.95,
+   "inGroup": 535,
+   "rest": 250,
+   "shareInGroup": 58.691588785046726,
+   "shareInRest": 48.0,
+   "boardMovedStalls": 2
+  },
+  "approach 2000 ms": {
+   "value": 6.018691588785047,
+   "ci": [
+    -1.19526292049794,
+    13.385800608015472
+   ],
+   "level": 0.95,
+   "inGroup": 535,
+   "rest": 250,
+   "shareInGroup": 34.018691588785046,
+   "shareInRest": 28.0,
+   "boardMovedStalls": 2
+  },
+  "radius in place of excursion": {
+   "value": 23.510280373831783,
+   "ci": [
+    16.91423592141943,
+    32.748036819830304
+   ],
+   "level": 0.95,
+   "inGroup": 535,
+   "rest": 250,
+   "shareInGroup": 92.71028037383178,
+   "shareInRest": 69.2,
+   "boardMovedStalls": 2
+  }
+ },
+ "nextMoveWithoutAge": {
+  "change": {
+   "value": 0.028618473483613186,
+   "ci": [
+    0.026201525841837763,
+    0.029944305899915844
+   ],
+   "level": 0.95
+  },
+  "byKey": {
+   "16x16/40@standard": {
+    "heldOutMoves": 21345,
+    "logLossFull": 1.282752559366843,
+    "logLossWithoutAge": 1.3098141617137151,
+    "ageColumns": 15
+   },
+   "30x16/99@standard": {
+    "heldOutMoves": 42259,
+    "logLossFull": 1.2419632607465054,
+    "logLossWithoutAge": 1.2713681090713058,
+    "ageColumns": 15
+   }
+  }
+ }
+}

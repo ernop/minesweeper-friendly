@@ -235,6 +235,19 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   Expert), mostly area switches; interruptions are 2.5% of Expert stalls
   and 31% of their time. Harness:
   `analysis/solve_time/build-stalls.js`, `stalls.py`.
+- `reference/stall-motion-2026-12-15.md` — exploratory follow-up on the
+  stall study's stalls with a counting move on offer: the cursor during
+  them and candidate age (moves since a square was first proven). Almost
+  none is motionless (3 of 785); sweeps were not established as more common
+  before area switches (`+8.8 points [-2.8, +21.7]`). Candidate age adds a
+  small held-out gain in predicting which moves stall
+  (`-0.0013 [-0.0030, -0.0002]` nats per move); stalls are 13 to 33 times
+  as likely once the freshest counting move is 4+ moves old. After a stall
+  the move goes to left-behind work far more often (81.1% vs 34.3%,
+  `+46.8 points [+43.0, +52.8]`); in descriptive follow-up breakdowns the
+  gap stays within each category and with a young candidate on offer.
+  Harness: `analysis/solve_time/build-stall-paths.js`, `stall_motion.py`,
+  `stall_motion_posthoc.py`.
 - `reference/mentation-eval-2026-12-10.md` — second held-out next-move
   measurement on the same split: jumps (3+ cells) are two-thirds optional and
   mostly return to recent work, so return-to-work, relative-distance,

@@ -148,6 +148,13 @@ fixed before the run, is the docstring of `stall_motion.py`.
      by youngest counting age, and the next-move model without its age
      features.
    The easy stalls at 3 s must number the stall study's.
+3. **Follow-up** (`stall_motion_posthoc.py`, written after the single run,
+   descriptive): P3 within each category and with a young candidate on
+   offer, how often the move after a stall is a counting move, and path
+   quartiles. It refuses to run unless its rows reproduce P3.
+   Results: [reference/stall-motion-2026-12-15.md](../../reference/stall-motion-2026-12-15.md);
+   snapshots `stall-motion-2026-12-15.json` and
+   `stall-motion-posthoc-2026-12-15.json` (aggregates only).
 
 ## Run
 
@@ -162,8 +169,10 @@ node ../solve_time/build-stalls.js data                                     # st
 .venv/bin/python ../solve_time/test_stalls.py
 node ../solve_time/test-build-stalls.js
 node ../solve_time/build-stall-paths.js data                                # stall-paths.jsonl.gz
-.venv/bin/python ../solve_time/stall_motion.py data data/stall-motion.json   # next-move rows: ~11 GB
+.venv/bin/python ../solve_time/stall_motion.py data data/stall-motion.json   # ~2 min, ~12 GB
+.venv/bin/python ../solve_time/stall_motion_posthoc.py data data/stall-motion.json data/stall-motion-posthoc.json
 .venv/bin/python ../solve_time/test_stall_motion.py
+.venv/bin/python ../solve_time/test_stall_motion_posthoc.py
 node ../solve_time/test-build-stall-paths.js
 ```
 

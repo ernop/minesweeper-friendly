@@ -1,0 +1,472 @@
+{
+ "seed": 20261217,
+ "level": 0.95,
+ "pooled": {
+  "area switch": {
+   "leftBehindAfterStallMinusNoStall": {
+    "value": 25.672719901856176,
+    "ci": [
+     22.973466952987213,
+     28.586278943694943
+    ],
+    "level": 0.95,
+    "inGroup": 283,
+    "rest": 34656,
+    "shareInGroup": 90.10600706713781,
+    "shareInRest": 64.43328716528163
+   },
+   "youngOnOfferAfterStallMinusNoStall": {
+    "value": -35.933508217260645,
+    "ci": [
+     -47.53749218433419,
+     -27.971915351323226
+    ],
+    "level": 0.95,
+    "inGroup": 283,
+    "rest": 34656,
+    "shareInGroup": 31.448763250883392,
+    "shareInRest": 67.38227146814404
+   },
+   "countingMoveAfterStallMinusNoStall": {
+    "value": -23.72041779660551,
+    "ci": [
+     -30.203541412045606,
+     -18.499341825967157
+    ],
+    "level": 0.95,
+    "inGroup": 532,
+    "rest": 45057,
+    "shareInGroup": 53.19548872180451,
+    "shareInRest": 76.91590651841001
+   },
+   "leftBehindWithYoungOnOffer": {
+    "value": 21.322813338414342,
+    "ci": [
+     10.501050466944276,
+     27.76820064219056
+    ],
+    "level": 0.95,
+    "inGroup": 89,
+    "rest": 23352,
+    "shareInGroup": 68.53932584269663,
+    "shareInRest": 47.216512504282285
+   }
+  },
+  "local, counting on offer": {
+   "leftBehindAfterStallMinusNoStall": {
+    "value": 26.70874648891744,
+    "ci": [
+     20.167765898803708,
+     34.65997607068575
+    ],
+    "level": 0.95,
+    "inGroup": 104,
+    "rest": 244747,
+    "shareInGroup": 56.73076923076923,
+    "shareInRest": 30.02202274185179
+   },
+   "youngOnOfferAfterStallMinusNoStall": {
+    "value": -19.53190830342543,
+    "ci": [
+     -25.492348453967956,
+     -12.338342930468436
+    ],
+    "level": 0.95,
+    "inGroup": 104,
+    "rest": 244747,
+    "shareInGroup": 72.11538461538461,
+    "shareInRest": 91.64729291881004
+   },
+   "countingMoveAfterStallMinusNoStall": {
+    "value": -48.914622765973064,
+    "ci": [
+     -58.282580147861225,
+     -42.03632491134617
+    ],
+    "level": 0.95,
+    "inGroup": 251,
+    "rest": 270891,
+    "shareInGroup": 41.43426294820717,
+    "shareInRest": 90.34888571418024
+   },
+   "leftBehindWithYoungOnOffer": {
+    "value": 16.355749340181188,
+    "ci": [
+     7.847698692851288,
+     28.430444778798286
+    ],
+    "level": 0.95,
+    "inGroup": 75,
+    "rest": 224304,
+    "shareInGroup": 40.0,
+    "shareInRest": 23.644250659818816
+   }
+  },
+  "both": {
+   "leftBehindAfterStallMinusNoStall": {
+    "value": 46.84669632588073,
+    "ci": [
+     43.39792488918581,
+     51.78568109849313
+    ],
+    "level": 0.95,
+    "inGroup": 387,
+    "rest": 279403,
+    "shareInGroup": 81.13695090439276,
+    "shareInRest": 34.29025457851204
+   },
+   "youngOnOfferAfterStallMinusNoStall": {
+    "value": -46.260298385739596,
+    "ci": [
+     -56.74087125954374,
+     -39.43250554612678
+    ],
+    "level": 0.95,
+    "inGroup": 387,
+    "rest": 279403,
+    "shareInGroup": 42.377260981912144,
+    "shareInRest": 88.63755936765175
+   },
+   "countingMoveAfterStallMinusNoStall": {
+    "value": -39.007935832304135,
+    "ci": [
+     -45.4020489033397,
+     -33.54574485871735
+    ],
+    "level": 0.95,
+    "inGroup": 783,
+    "rest": 315948,
+    "shareInGroup": 49.42528735632184,
+    "shareInRest": 88.43322318862597
+   },
+   "leftBehindWithYoungOnOffer": {
+    "value": 29.620876558121147,
+    "ci": [
+     22.39918162452643,
+     36.346621172818686
+    ],
+    "level": 0.95,
+    "inGroup": 164,
+    "rest": 247656,
+    "shareInGroup": 55.48780487804878,
+    "shareInRest": 25.86692831992764
+   }
+  }
+ },
+ "bySize": {
+  "16x16/40@standard": {
+   "area switch": {
+    "leftBehindAfterStallMinusNoStall": {
+     "value": 32.70648585596094,
+     "ci": [
+      28.022872375820576,
+      37.082732753795455
+     ],
+     "level": 0.95,
+     "inGroup": 74,
+     "rest": 12002,
+     "shareInGroup": 95.94594594594595,
+     "shareInRest": 63.239460089985
+    },
+    "youngOnOfferAfterStallMinusNoStall": {
+     "value": -44.09602904020502,
+     "ci": [
+      -57.03221752758812,
+      -29.842820798690532
+     ],
+     "level": 0.95,
+     "inGroup": 74,
+     "rest": 12002,
+     "shareInGroup": 25.675675675675677,
+     "shareInRest": 69.77170471588069
+    },
+    "countingMoveAfterStallMinusNoStall": {
+     "value": -22.56416981043259,
+     "ci": [
+      -37.345459242436725,
+      -13.266654013850035
+     ],
+     "level": 0.95,
+     "inGroup": 123,
+     "rest": 14508,
+     "shareInGroup": 60.16260162601626,
+     "shareInRest": 82.72677143644886
+    }
+   },
+   "local, counting on offer": {
+    "leftBehindAfterStallMinusNoStall": {
+     "value": 34.72416504348473,
+     "ci": [
+      19.566501922292314,
+      47.635837383912104
+     ],
+     "level": 0.95,
+     "inGroup": 32,
+     "rest": 80603,
+     "shareInGroup": 65.625,
+     "shareInRest": 30.900834956515265
+    },
+    "youngOnOfferAfterStallMinusNoStall": {
+     "value": -25.87283506817364,
+     "ci": [
+      -36.4574410934346,
+      -4.040536563403843
+     ],
+     "level": 0.95,
+     "inGroup": 32,
+     "rest": 80603,
+     "shareInGroup": 65.625,
+     "shareInRest": 91.49783506817364
+    },
+    "countingMoveAfterStallMinusNoStall": {
+     "value": -48.125501201320276,
+     "ci": [
+      -61.84858380262887,
+      -39.181504995963564
+     ],
+     "level": 0.95,
+     "inGroup": 73,
+     "rest": 87649,
+     "shareInGroup": 43.83561643835616,
+     "shareInRest": 91.96111763967643
+    }
+   },
+   "both": {
+    "leftBehindAfterStallMinusNoStall": {
+     "value": 51.700395165915694,
+     "ci": [
+      45.29275448421004,
+      58.681358798132145
+     ],
+     "level": 0.95,
+     "inGroup": 106,
+     "rest": 92605,
+     "shareInGroup": 86.79245283018868,
+     "shareInRest": 35.092057664272986
+    },
+    "youngOnOfferAfterStallMinusNoStall": {
+     "value": -50.946187550490876,
+     "ci": [
+      -60.11978999741141,
+      -39.8195485031914
+     ],
+     "level": 0.95,
+     "inGroup": 106,
+     "rest": 92605,
+     "shareInGroup": 37.735849056603776,
+     "shareInRest": 88.68203660709464
+    },
+    "countingMoveAfterStallMinusNoStall": {
+     "value": -36.56805361415492,
+     "ci": [
+      -48.54128357857126,
+      -29.096383918228927
+     ],
+     "level": 0.95,
+     "inGroup": 196,
+     "rest": 102157,
+     "shareInGroup": 54.08163265306123,
+     "shareInRest": 90.64968626721615
+    },
+    "leftBehindWithYoungOnOffer": {
+     "value": 38.191758803760166,
+     "ci": [
+      20.325019820173136,
+      58.08139505428075
+     ],
+     "level": 0.95,
+     "inGroup": 40,
+     "rest": 82124,
+     "shareInGroup": 65.0,
+     "shareInRest": 26.808241196239834
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "area switch": {
+    "leftBehindAfterStallMinusNoStall": {
+     "value": 22.97250546287547,
+     "ci": [
+      19.650232175552155,
+      27.06906578988133
+     ],
+     "level": 0.95,
+     "inGroup": 209,
+     "rest": 22654,
+     "shareInGroup": 88.03827751196172,
+     "shareInRest": 65.06577204908625
+    },
+    "youngOnOfferAfterStallMinusNoStall": {
+     "value": -32.623536175366226,
+     "ci": [
+      -45.89866212174987,
+      -25.136322567006857
+     ],
+     "level": 0.95,
+     "inGroup": 209,
+     "rest": 22654,
+     "shareInGroup": 33.49282296650718,
+     "shareInRest": 66.1163591418734
+    },
+    "countingMoveAfterStallMinusNoStall": {
+     "value": -23.05602902899755,
+     "ci": [
+      -30.842879997325717,
+      -16.323485011437153
+     ],
+     "level": 0.95,
+     "inGroup": 409,
+     "rest": 30549,
+     "shareInGroup": 51.100244498777506,
+     "shareInRest": 74.15627352777506
+    }
+   },
+   "local, counting on offer": {
+    "leftBehindAfterStallMinusNoStall": {
+     "value": 23.187296249363705,
+     "ci": [
+      9.276668621874025,
+      33.99245358031427
+     ],
+     "level": 0.95,
+     "inGroup": 72,
+     "rest": 164144,
+     "shareInGroup": 52.77777777777778,
+     "shareInRest": 29.590481528414074
+    },
+    "youngOnOfferAfterStallMinusNoStall": {
+     "value": -16.72068427722,
+     "ci": [
+      -25.905817396600554,
+      -1.1861154558613503
+     ],
+     "level": 0.95,
+     "inGroup": 72,
+     "rest": 164144,
+     "shareInGroup": 75.0,
+     "shareInRest": 91.72068427722
+    },
+    "countingMoveAfterStallMinusNoStall": {
+     "value": -49.12827869671702,
+     "ci": [
+      -63.97867681378495,
+      -39.39770644904603
+     ],
+     "level": 0.95,
+     "inGroup": 178,
+     "rest": 183242,
+     "shareInGroup": 40.449438202247194,
+     "shareInRest": 89.57771689896421
+    }
+   },
+   "both": {
+    "leftBehindAfterStallMinusNoStall": {
+     "value": 45.110797554394786,
+     "ci": [
+      40.4374460145224,
+      51.25743113807784
+     ],
+     "level": 0.95,
+     "inGroup": 281,
+     "rest": 186798,
+     "shareInGroup": 79.00355871886121,
+     "shareInRest": 33.89276116446643
+    },
+    "youngOnOfferAfterStallMinusNoStall": {
+     "value": -44.487395923028586,
+     "ci": [
+      -57.407211112504704,
+      -37.99830745340963
+     ],
+     "level": 0.95,
+     "inGroup": 281,
+     "rest": 186798,
+     "shareInGroup": 44.12811387900356,
+     "shareInRest": 88.61550980203214
+    },
+    "countingMoveAfterStallMinusNoStall": {
+     "value": -39.503589604064665,
+     "ci": [
+      -48.15497205244114,
+      -32.40399325600758
+     ],
+     "level": 0.95,
+     "inGroup": 587,
+     "rest": 213791,
+     "shareInGroup": 47.87052810902896,
+     "shareInRest": 87.37411771309363
+    },
+    "leftBehindWithYoungOnOffer": {
+     "value": 27.019432165148068,
+     "ci": [
+      17.495583253267235,
+      34.99537837875311
+     ],
+     "level": 0.95,
+     "inGroup": 124,
+     "rest": 165532,
+     "shareInGroup": 52.41935483870968,
+     "shareInRest": 25.39992267356161
+    }
+   }
+  }
+ },
+ "path": {
+  "16x16/40@standard": {
+   "area switch": {
+    "stalls": 123,
+    "pathCellsQuartiles": [
+     15.37880426808912,
+     21.04779462164214,
+     33.76799982108951
+    ],
+    "shareUnder": {
+     "1": 0.0,
+     "3": 0.0,
+     "10": 4.0650406504065035
+    }
+   },
+   "local, counting on offer": {
+    "stalls": 73,
+    "pathCellsQuartiles": [
+     12.439302765566806,
+     16.74660279707976,
+     24.487143054416464
+    ],
+    "shareUnder": {
+     "1": 2.73972602739726,
+     "3": 2.73972602739726,
+     "10": 10.95890410958904
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "area switch": {
+    "stalls": 412,
+    "pathCellsQuartiles": [
+     14.872843009824958,
+     22.27432978831687,
+     34.417672742917844
+    ],
+    "shareUnder": {
+     "1": 0.0,
+     "3": 0.7281553398058253,
+     "10": 7.524271844660194
+    }
+   },
+   "local, counting on offer": {
+    "stalls": 177,
+    "pathCellsQuartiles": [
+     12.563372636561233,
+     18.117011684076182,
+     29.284529320008975
+    ],
+    "shareUnder": {
+     "1": 0.5649717514124294,
+     "3": 1.694915254237288,
+     "10": 15.819209039548024
+    }
+   }
+  }
+ }
+}
