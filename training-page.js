@@ -47,10 +47,16 @@ let storageOpenFailure = null;
 // Set while a launch is saving its mode: the game page opens next, so a
 // second click starts nothing; a failed save allows another try.
 let launching = false;
+// Set once Training has read its data and started its workers. A launch
+// clicked before storage opened goes ahead in place of that, so the page
+// loads Training if it stays (the launch's save failed) or comes back.
+let trainingLoaded = false;
 // Restored from the back-forward cache after its launch opened the game,
 // the page launches again.
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) launching = false;
+  if (!event.persisted) return;
+  launching = false;
+  if (db !== null && !trainingLoaded) loadTraining();
 });
 
 function launchGameMode(playMode, difficulty = 'expert') {
@@ -71,7 +77,10 @@ function launchGameMode(playMode, difficulty = 'expert') {
   launching = true;
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
     location.href = 'index.html';
-  }, () => { launching = false; });
+  }, () => {
+    launching = false;
+    if (!trainingLoaded) loadTraining();
+  });
 }
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {
@@ -133,9 +142,16 @@ async function loadProblemsDrillProgress() {
 function userdataReady() {
   if (pendingLaunch !== null) {
     clearTimeout(launchWaitTimer);
-    launchGameMode(...pendingLaunch);
+    const [playMode, difficulty] = pendingLaunch;
+    pendingLaunch = null;
+    launchGameMode(playMode, difficulty);
     return;
   }
+  loadTraining();
+}
+
+function loadTraining() {
+  trainingLoaded = true;
   const database = { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE };
   activeDatabaseInfo = database;
 

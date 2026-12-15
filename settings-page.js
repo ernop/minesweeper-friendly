@@ -246,12 +246,22 @@ function proposePlayLimit(value) {
   });
 }
 
+// A limit change whose dialog was closed, or replaced by another edit,
+// while it was saving: the outcome no longer belongs in the dialog, and a
+// refusal is said on the page instead of passing unseen.
+function sayClosedLimitRefusal(what, refusal) {
+  settingsStatus.hidden = false;
+  settingsStatus.textContent = what + ' was not changed. ' + refusal;
+}
+
 // The second confirmation checks the lock against the stored limits and
 // the day's stored play spans in the transaction that writes them: another
 // tab may have changed a limit, or played, since this page heard of it.
-// Other tabs hear of the change only once it is stored.
+// Other tabs hear of the change only once it is stored. Only the edit
+// still shown in the dialog takes the outcome there.
 function applyPlayLimit() {
-  const { kind, value } = playLimitEdit;
+  const edit = playLimitEdit;
+  const { kind, value } = edit;
   let refusal = null;
   updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
     const limits = playLimitsFrom(stored.playLimits);
@@ -265,15 +275,20 @@ function applyPlayLimit() {
   }, (stored) => {
     playLimits = playLimitsFrom(stored.playLimits);
     playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
+    renderPlayLimitTable();
+    if (refusal === null) playLimitsChannel.postMessage({ limitsStored: true });
+    if (playLimitEdit !== edit) {
+      if (refusal !== null) {
+        sayClosedLimitRefusal(kind.type === 'clock' ? 'The stop time' : 'The daily ' + kind.label + ' limit', refusal);
+      }
+      return;
+    }
     if (refusal !== null) {
       playLimitEdit = { kind, step: 'edit', value: playLimits[kind.id], error: refusal };
       renderPlayLimitDialog();
-      renderPlayLimitTable();
       return;
     }
-    playLimitsChannel.postMessage({ limitsStored: true });
     playLimitDialog.close();
-    renderPlayLimitTable();
   });
 }
 
@@ -437,7 +452,8 @@ function proposePlayLimitPenalty(value) {
 // As applyPlayLimit: the lock is checked against the stored limits,
 // penalty, and play spans in the transaction that writes the penalty.
 function applyPlayLimitPenalty() {
-  const { value } = playLimitPenaltyEdit;
+  const edit = playLimitPenaltyEdit;
+  const { value } = edit;
   let refusal = null;
   updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
     const now = Date.now();
@@ -447,15 +463,18 @@ function applyPlayLimitPenalty() {
   }, (stored) => {
     playLimits = playLimitsFrom(stored.playLimits);
     playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
+    renderPlayLimitTable();
+    if (refusal === null) playLimitsChannel.postMessage({ limitsStored: true });
+    if (playLimitPenaltyEdit !== edit) {
+      if (refusal !== null) sayClosedLimitRefusal('The choice for when a limit is reached', refusal);
+      return;
+    }
     if (refusal !== null) {
       playLimitPenaltyEdit = { step: 'edit', value: playLimitPenalty, error: refusal };
       renderPlayLimitPenaltyDialog();
-      renderPlayLimitTable();
       return;
     }
-    playLimitsChannel.postMessage({ limitsStored: true });
     playLimitDialog.close();
-    renderPlayLimitTable();
   });
 }
 

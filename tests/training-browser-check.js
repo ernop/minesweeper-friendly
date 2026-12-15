@@ -394,6 +394,42 @@ function fixture() {
     assert.equal(new URL(againPage.url()).pathname, '/training.html');
     await againContext.close();
 
+    // A launch clicked before saved data opened goes ahead once it opens, in
+    // place of loading Training; restored from the back-forward cache, the
+    // page then loads Training. The open is held back by replaying the
+    // page's first indexedDB.open only when released.
+    const earlyContext = await browser.newContext();
+    await earlyContext.route('**/index.html', (route) => route.fulfill({ status: 204 }));
+    await earlyContext.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      IDBFactory.prototype.open = function (name, version) {
+        IDBFactory.prototype.open = open;
+        const factory = this;
+        const held = {};
+        window.releaseStorageOpen = () => {
+          const real = open.call(factory, name, version);
+          Object.defineProperty(held, 'error', { get: () => real.error });
+          for (const type of ['upgradeneeded', 'success', 'error', 'blocked']) {
+            real.addEventListener(type, (event) => held['on' + type]?.(event));
+          }
+        };
+        return held;
+      };
+    });
+    const earlyPage = await earlyContext.newPage();
+    earlyPage.on('pageerror', (error) => errors.push(error.message));
+    await earlyPage.goto(ORIGIN + 'training.html');
+    await earlyPage.waitForFunction(() => typeof window.releaseStorageOpen === 'function' && db === null);
+    await earlyPage.evaluate(() => document.querySelector('[data-launch-mode="standard"]').click());
+    await Promise.all([earlyPage.waitForRequest('**/index.html'), earlyPage.evaluate(() => releaseStorageOpen())]);
+    const patternsStatus = () => earlyPage.evaluate(() => document.getElementById('training-patterns').dataset.status);
+    assert.equal(await earlyPage.evaluate(() => pendingLaunch), null, 'the launch is spent');
+    assert(!['ready', 'empty'].includes(await patternsStatus()), 'the launch went ahead in place of loading Training');
+    await earlyPage.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await earlyPage.waitForFunction(() => ['ready', 'empty'].includes(document.getElementById('training-patterns').dataset.status),
+      null, { timeout: 30000 });
+    await earlyContext.close();
+
     // Saved data that failed to open keeps its message when a launch is
     // clicked, and nothing opens: the database exists at a newer version
     // than this page opens.

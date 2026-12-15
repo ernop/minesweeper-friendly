@@ -404,6 +404,52 @@ const shots = process.argv[4];
     assert.match(penaltyText, /When a limit is reached/, 'the penalty dialog stays');
     assert.doesNotMatch(penaltyText, /30 games per day/, 'the closed proposal\u2019s reply draws nothing');
     await quietSettings.keyboard.press('Escape');
+    // A save stored after its dialog was closed and another opened leaves
+    // that dialog alone; a refusal it meets is said on the page instead.
+    await quietSettings.evaluate(() => {
+      const update = updatePlayLimitKinds;
+      window.heldSave = null;
+      updatePlayLimitKinds = (from, change, onStored) => update(from, change, (stored) => {
+        window.heldSave = () => onStored(stored);
+      });
+    });
+    const openPenalty = () => quietSettings.locator('#play-limit-penalty').getByRole('button', { name: 'Change' }).click();
+    const openGames = () => quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
+    const holdSaveThenOpen = async (confirmName, openOther) => {
+      await quietSettings.evaluate(() => { window.heldSave = null; });
+      await quietDialog.getByRole('button', { name: confirmName }).click();
+      await quietSettings.waitForFunction(() => window.heldSave !== null);
+      await quietSettings.keyboard.press('Escape');
+      await quietDialog.waitFor({ state: 'hidden' });
+      await openOther();
+      const shown = await quietDialog.innerHTML();
+      await quietSettings.evaluate(() => window.heldSave());
+      assert.equal(await quietDialog.evaluate((d) => d.open), true, 'the dialog opened since stays open');
+      assert.equal(await quietDialog.innerHTML(), shown, 'the closed dialog’s save draws nothing in the open one');
+      await quietSettings.keyboard.press('Escape');
+    };
+    await proposeGames(35);
+    await dialogShows(/Confirm again[\s\S]*35 games per day/);
+    await holdSaveThenOpen('Set limit', openPenalty);
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 35);
+    assert.match(await quietSettings.locator('#play-limit-table [data-limit="games"]').innerText(), /35/);
+    assert.equal(await quietSettings.locator('#settings-status').isVisible(), false, 'a stored change says nothing more');
+    await proposeGames(30);
+    await dialogShows(/Confirm again[\s\S]*30 games per day/);
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 20 } } });
+    await holdSaveThenOpen('Set limit', openPenalty);
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 20);
+    assert.match(await quietSettings.locator('#settings-status').innerText(),
+      /^The daily games limit was not changed\. Raising is locked: over 2m 00s played today/);
+    await storeQuietly(quietGame, { userdata: { playLimitPenalty: 'no-flags-first' } });
+    await post(quietGame, { limitsStored: true });
+    await quietSettings.waitForFunction(() => playLimitPenalty === 'no-flags-first');
+    await openPenalty();
+    await quietDialog.getByLabel(/closed at once/).check();
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await dialogShows(/Confirm again[\s\S]*When a limit is reached: closed at once/);
+    await holdSaveThenOpen('Change', openGames);
+    assert.equal(await quietSettings.evaluate(() => playLimitPenalty), 'closed');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

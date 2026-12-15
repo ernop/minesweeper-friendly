@@ -59,7 +59,11 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    tab may hold the data and to close the site's other tabs and reload.
    While a launch saves its mode (`launching`), another click starts
    nothing; a failed save, or the page's return from the back-forward
-   cache (`pageshow` with `persisted`), allows another try.
+   cache (`pageshow` with `persisted`), allows another try. A pending
+   launch is spent once taken, and since it went ahead in place of
+   `loadTraining` (`trainingLoaded` still false), that failed save or
+   return loads Training (`tests/training-browser-check.js` holds the
+   page's database open back to click first).
 
 ## Replay (`trainingReplay`)
 

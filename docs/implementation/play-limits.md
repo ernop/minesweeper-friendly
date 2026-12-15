@@ -119,7 +119,11 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   `playLimitEdit` and `playLimitPenaltyEdit`); `applyPlayLimit` checks it again
   inside `updatePlayLimitKinds`, against the stored limits and the day's
   stored spans (a board another tab stored without this page hearing of it
-  still counts), persists, and broadcasts. Esc closes
+  still counts), persists, and broadcasts. Its outcome goes to the dialog
+  only while that edit is still shown there: saved after the dialog was
+  closed (and perhaps another opened), the change updates the table, and a
+  refusal it met is said in `#settings-status` (`sayClosedLimitRefusal`)
+  instead. Esc closes
   only the dialog while it is open. The penalty line `#play-limit-penalty`
   (`renderPlayLimitPenaltyLine`, from `renderPlayLimitTable`) opens the same
   `<dialog>`, drawn by `renderPlayLimitPenaltyDialog` from
