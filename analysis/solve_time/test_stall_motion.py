@@ -73,9 +73,12 @@ def test_excursion_uses_only_the_path() -> None:
     for dx, dy in ((4, 0), (0, -4), (2.4, 3.2)):
         m = sm.window_motion([[0, 0.5, 0.5, 0], [1000, 0.5 + dx, 0.5 + dy, 0], [2000, 0.5, 0.5, 0]], 0, 4000)
         assert np.isclose(m["excursion"], 4.0) and sm.motion_type(m) == "sweep"
-    # The blind spot: back and forth along the line of net travel adds nothing.
+    # The blind spot: back and forth within the start-to-end segment adds nothing.
     m = sm.window_motion([[0, 0.5, 0.5, 0], [800, 8.5, 0.5, 0], [1600, 4.5, 0.5, 0], [2400, 10.5, 0.5, 0]], 0, 4000)
     assert m["path"] == 18.0 and m["excursion"] == 0.0
+    # Overshooting the segment's end counts, even on the same line.
+    m = sm.window_motion([[0, 0.5, 0.5, 0], [800, 8.5, 0.5, 0], [1600, 1.5, 0.5, 0]], 0, 4000)
+    assert m["excursion"] == 7.0 and sm.motion_type(m) == "sweep"
 
 
 def test_board_movement() -> None:

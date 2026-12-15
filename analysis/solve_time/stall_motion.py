@@ -28,10 +28,11 @@ was first proven; 0 when the previous move proved it) and, per gap over
     joining its own positions at the window's start and end. Straight
     travel adds nothing, so a trip toward a far square that starts inside
     the window gets no credit. The square played does not enter, so equal
-    paths always get equal motion types whatever the move. Wandering along
-    the line of net travel adds nothing either, so a long net trip can
-    hide wandering along its line; if net travel inside the window is
-    longer before area switches, this understates their search.
+    paths always get equal motion types whatever the move. Wandering that
+    stays within the segment adds nothing either (overshooting either end
+    counts), so a long net trip can hide back-and-forth along it; if net
+    travel inside the window is longer before area switches, this
+    understates their search.
   - radius (secondary): the farthest the cursor went from its start; it
     counts straight travel, so a trip begun inside the window raises it.
 - **Motion types:** motionless (path under STILL_CELLS); a sweep
@@ -48,10 +49,10 @@ resamples, seed SEED, both sizes pooled:
   movement, the share that are sweeps before an area switch minus the
   share before a local move. Searching for where to go next predicts a
   positive difference; it is established if the interval lies above 0.
-  A positive result says the cursor wandered off its line of travel more
-  before area switches, not that the player searched for longer. Because
-  net travel can hide wandering along its line, an interval below 0 is
-  reported as not established, not as less search.
+  A positive result says the cursor more often went over SWEEP_CELLS from
+  that segment before area switches, not that the player searched for
+  longer. Because a long segment can hide back-and-forth within it, an
+  interval below 0 is reported as not established, not as less search.
 - **P2 (age and stall occurrence):** among move rows with a counting move
   on offer, the held-out log-loss of whether the move holds a stall, with
   AGE_FEATURES added to stalls.py's position model, minus the position

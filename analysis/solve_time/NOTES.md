@@ -132,9 +132,10 @@ fixed before the run, is the docstring of `stall_motion.py`.
      straight travel adds nothing. Stalls whose window holds board movement
      are counted and left out;
    - primary P1: sweep share before area switches minus before local
-     moves (search for where to go next predicts more). Wandering along
-     the line of net travel adds nothing, which can hide search before
-     area switches, so a negative result reads as not established;
+     moves (search for where to go next predicts more). Back-and-forth
+     that stays within the start-to-end segment adds nothing, which can
+     hide search before area switches, so a negative result reads as not
+     established;
      sensitivity runs vary the approach cut (0.5 s, 2 s) and use the
      distance from the start instead;
    - primary P2: whether age features lower the held-out log-loss of
