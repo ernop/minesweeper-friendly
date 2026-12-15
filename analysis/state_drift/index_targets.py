@@ -85,6 +85,8 @@ PREFIXES = ist.PREFIX_GAME_COUNTS
 MIN_REST = ist.MIN_REST_SESSION
 RIDGE_PENALTIES = (0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0)
 PREDICTORS = ("own", "own+pc1", "ridge path")
+RIDGE_PATH_NOTE = ("fixed penalties, none chosen from the data; intervals are pointwise; "
+                   "picking the best penalty after seeing the path is optimistic")
 
 
 def training_scale(train_rows: np.ndarray) -> np.ndarray:
@@ -257,7 +259,8 @@ def main() -> None:
     report = {"definitions": {"features": list(FEATURES), "targets": list(TARGETS), "predictors": list(PREDICTORS),
                               "primaryPrefixGames": PRIMARY_PREFIX, "primaryTest": "n=1 mean over targets, own+pc1 vs own",
                               "minRestGames": MIN_REST, "outerFolds": ist.CROSS_FOLDS,
-                              "ridgePenalties": list(RIDGE_PENALTIES), "foldUnit": "playDay",
+                              "ridgePenalties": list(RIDGE_PENALTIES), "ridgePath": RIDGE_PATH_NOTE,
+                              "foldUnit": "playDay",
                               "eligibleGames": "carrying all five core signals; prefix and rest count only these",
                               "bootstrap": ist.BOOTSTRAP, "bootstrapUnit": "playDay", "seed": SEED,
                               "minScoredMoves": ist.MIN_SCORED_MOVES},
@@ -271,7 +274,7 @@ def main() -> None:
             m = r[name]["mean"]
             line.append(f"{name} {m['change']:+.1f}% [{m['ci95'][0]:+.1f}, {m['ci95'][1]:+.1f}]")
         print("; ".join(line))
-        print("   ridge path mean: " + ", ".join(f"{p} {c['mean']['change']:+.1f}%"
+        print(f"   ridge path mean ({RIDGE_PATH_NOTE}): " + ", ".join(f"{p} {c['mean']['change']:+.1f}%"
                                                  for p, c in r["ridgePathVsOwn"].items()))
         for t in TARGETS:
             c = r["pc1VsOwn"]["byTarget"][t]
