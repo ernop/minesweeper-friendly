@@ -37,7 +37,10 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
   - `importSelfChecks` merges by `startedAt` in one transaction: each
     check is read by key and stored only when absent, so a check another
     tab saved counts as already present instead of aborting the import
-    (no `tx.commit()`: the puts follow the reads). An unreadable import file
+    (no `tx.commit()`: the puts follow the reads). It checks
+    `requireOpenDatabase` before opening the transaction so an import after
+    another tab's upgrade reports through `storageFailure` with its reload
+    button. An unreadable import file
     shows an inline message in `#self-check-transfer-status` so the player can
     choose the file again. `userdataReady` reads
     the checks on the transaction's completion; every failure

@@ -288,7 +288,7 @@ function trialAttemptRecord(session, endedAt) {
 }
 
 function loadTracesByEndedAt(endedAts, done) {
-  if (db === null) storageFailure('trial overlays failed: database is not open');
+  requireOpenDatabase('trial overlays failed');
   const tx = db.transaction(TRACE_STORE);
   tx.onabort = () => storageFailure('trial overlay load failed: ' + tx.error);
   const store = tx.objectStore(TRACE_STORE);

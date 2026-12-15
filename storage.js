@@ -60,6 +60,14 @@ let db = null;
 // can be read or saved until this page reloads, and pages say so.
 let databaseClosedReason = null;
 
+// Fails loudly before opening a transaction when the database never opened
+// or was closed for another tab's upgrade, instead of throwing a raw
+// InvalidStateError.
+function requireOpenDatabase(what) {
+  if (db === null) storageFailure(what + ': database is not open');
+  if (databaseClosedReason !== null) storageFailure(what + ': ' + databaseClosedReason);
+}
+
 // Where each userdata kind lived before 2026-08-20. The version-2 upgrade
 // below carries the data over exactly once (the upgrade only ever runs
 // once per origin); deletable once every player's origin has upgraded.
@@ -270,6 +278,7 @@ function settingsEntryKeys() {
 // absent kind arrives as undefined — a player who never stored it, not an
 // error.
 function readAllUserdata(onLoaded) {
+  requireOpenDatabase('userdata load failed');
   const tx = db.transaction(USERDATA_STORE);
   tx.onabort = () => storageFailure('userdata load failed: ' + tx.error);
   const store = tx.objectStore(USERDATA_STORE);
@@ -303,7 +312,10 @@ function readAllUserdata(onLoaded) {
 // onStored runs once they are stored; onFailed runs before a failure is
 // reported, so the page can keep what did not reach the store.
 function persistSettingsEntries(entries, onStored, onFailed) {
-  if (db === null) storageFailure('settings not saved: database is not open');
+  if (db === null || databaseClosedReason !== null) {
+    onFailed();
+    requireOpenDatabase('settings not saved');
+  }
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   for (const [path, value] of entries) {
@@ -322,6 +334,7 @@ function persistSettingsEntries(entries, onStored, onFailed) {
 // records in play order. Keys sort by history key and then endedAt, so each
 // list arrives chronological.
 function readGameRecords(onLoaded) {
+  requireOpenDatabase('game history load failed');
   const tx = db.transaction(RECORD_STORE);
   tx.onabort = () => storageFailure('game history load failed: ' + tx.error);
   const store = tx.objectStore(RECORD_STORE);
@@ -343,7 +356,7 @@ function readGameRecords(onLoaded) {
 // lacks. onStored gets the entries added and the stored records kept, both
 // as [history key, record].
 function addGameRecords(entries, onStored) {
-  if (db === null) storageFailure('games not imported: database is not open');
+  requireOpenDatabase('games not imported');
   const tx = db.transaction(RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
   const added = [];
@@ -369,7 +382,7 @@ function addGameRecords(entries, onStored) {
 // update is [historyKey, endedAt, change]; change(stored) returns the
 // record to put back.
 function updateGameRecords(updates) {
-  if (db === null) storageFailure('game records not saved: database is not open');
+  requireOpenDatabase('game records not saved');
   const tx = db.transaction(RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
   for (const [historyKey, endedAt, change] of updates) {
@@ -392,7 +405,7 @@ function updateGameRecord(historyKey, endedAt, change) {
 // and the entry under fromKey is deleted. Another tab opening at the same
 // time may have moved it already; then there is nothing to move.
 function moveGameRecords(moves) {
-  if (db === null) storageFailure('game records not moved: database is not open');
+  requireOpenDatabase('game records not moved');
   const tx = db.transaction(RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
   for (const [fromKey, toKey, endedAt, change] of moves) {
@@ -413,7 +426,7 @@ function moveGameRecords(moves) {
 // Persists one play span; a later call for the same board replaces it.
 // onStored runs once it is stored.
 function persistPlaySpan(span, onStored) {
-  if (db === null) storageFailure('play time not saved: database is not open');
+  requireOpenDatabase('play time not saved');
   const tx = db.transaction(PLAY_SPAN_STORE, 'readwrite');
   tx.objectStore(PLAY_SPAN_STORE).put(span);
   tx.oncomplete = () => onStored();
@@ -428,6 +441,7 @@ const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
 // Returns the transaction, so a caller can tell its own read's failure from
 // others'.
 function readPlayLimitState(spansFrom, onLoaded) {
+  requireOpenDatabase('daily limits load failed');
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE]);
   tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error + '; reload this page');
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => tx.objectStore(USERDATA_STORE).get(kind));
@@ -447,7 +461,7 @@ function readPlayLimitState(spansFrom, onLoaded) {
 // onStored gets what the store then holds. Returns the transaction, as
 // readPlayLimitState does.
 function updatePlayLimitKinds(spansFrom, change, onStored) {
-  if (db === null) storageFailure('daily limits not saved: database is not open');
+  requireOpenDatabase('daily limits not saved');
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => store.get(kind));
@@ -477,7 +491,7 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
 // to write; it must not read this page's RAM copies of them. onStored gets
 // { kind: value } of what the store now holds, once committed.
 function updateUserdataKinds(kinds, change, onStored) {
-  if (db === null) storageFailure(kinds.join(', ') + ' not saved: database is not open');
+  requireOpenDatabase(kinds.join(', ') + ' not saved');
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const requests = kinds.map((kind) => store.get(kind));
@@ -544,6 +558,8 @@ function failClaims(kind, chain, what) {
 function sendClaim(kind, chain) {
   const { from, value, onStored, onTaken } = chain.next;
   chain.next = null;
+  if (db === null) failClaims(kind, chain, 'not saved: database is not open');
+  if (databaseClosedReason !== null) failClaims(kind, chain, 'not saved: ' + databaseClosedReason);
   chain.state = 'sending';
   let tx;
   try {
@@ -568,6 +584,7 @@ function sendClaim(kind, chain) {
       failClaims(kind, chain, 'save failed: ' + tx.error);
     }
     chain.state = 'resyncing';
+    if (databaseClosedReason !== null) failClaims(kind, chain, 'load failed: ' + databaseClosedReason);
     try {
       const read = db.transaction(USERDATA_STORE);
       const request = read.objectStore(USERDATA_STORE).get(kind);
@@ -609,6 +626,7 @@ function mentationFeedbackWith(stored, entries) {
 // records. Deleted with the overlay in readAllUserdata (BACKLOG.md,
 // "Single settings entry").
 function moveLegacySettings(memberFields) {
+  requireOpenDatabase('settings migration failed');
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const legacy = store.get('settings');

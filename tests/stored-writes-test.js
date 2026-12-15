@@ -415,6 +415,35 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     '["9x9/10@standard",7]': { endedAt: 7, outcome: 'win', actionEvaluations: [] },
   });
 
+  // Operations on a database closed for another tab's upgrade fail loudly
+  // through storageFailure instead of throwing raw InvalidStateError, and
+  // persistSettingsEntries runs onFailed before throwing.
+  let closedTxCalls = 0;
+  context.db = { transaction: () => { closedTxCalls++; throw new Error('InvalidStateError'); } };
+  context.closedOnFailed = 0;
+  run(`db = globalThis.db; databaseClosedReason = 'database changed in another tab; reload this page'`);
+  assert.throws(() => run(`persistSettingsEntries([[['cellSize'], 40]], () => {}, () => { closedOnFailed++; })`),
+    /settings not saved: database changed in another tab; reload this page/);
+  assert.equal(context.closedOnFailed, 1, 'persistSettingsEntries calls onFailed when the database is closed');
+  assert.throws(() => run(`addGameRecords([['9x9/10@standard', { endedAt: 1 }]], () => {})`),
+    /games not imported: database changed in another tab; reload this page/);
+  assert.throws(() => run(`updateUserdataKinds(['archive'], () => ({}), () => {})`),
+    /archive not saved: database changed in another tab; reload this page/);
+  assert.throws(() => run(`readPlayLimitState(null, () => {})`),
+    /daily limits load failed: database changed in another tab; reload this page/);
+  run(`claimUserdata('trial', 's:6:null', { nextIndex: 7 }, () => {}, () => {})`);
+  await settle();
+  assert.deepEqual(failures.splice(0), [
+    'settings not saved: database changed in another tab; reload this page',
+    'games not imported: database changed in another tab; reload this page',
+    'archive not saved: database changed in another tab; reload this page',
+    'daily limits load failed: database changed in another tab; reload this page',
+    'trial not saved: database changed in another tab; reload this page',
+  ]);
+  reported.splice(-1);
+  assert.equal(closedTxCalls, 0, 'closed database operations never call db.transaction');
+  run('databaseClosedReason = null; claimChains.clear()');
+
   assert.deepEqual(failures, []);
   assert.deepEqual(reported, ['settings save failed: QuotaExceededError: the quota was exceeded',
     'settings save failed: AbortError: userdata trial written without being read']);

@@ -628,6 +628,10 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => setTimeout(() => db.onversionchange()));
     const closedNotice = /database changed in another tab; reload this page/;
     await dialogShows(closedNotice);
+    assert.equal(await quietSettings.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1,
+      'settings status offers a reload button after storage failure');
+    assert.equal(await quietDialog.locator('p[role="alert"] button', { hasText: 'Reload the page' }).count(), 1,
+      'open limit dialog offers a reload button when the database closed');
     assert.deepEqual(errors.splice(0), ['database changed in another tab; reload this page']);
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
     assert.match(await quietDialog.innerText(), closedNotice);

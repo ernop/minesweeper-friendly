@@ -75,6 +75,7 @@ function describeArchiveCounts(counts) {
 // the database: the stored folder is read from userdata.
 function loadArchive(render) {
   archiveState.render = render;
+  requireOpenDatabase('archive folder failed to load');
   const folderGen = archiveState.folderGeneration;
   const tx = db.transaction(USERDATA_STORE);
   const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
@@ -127,6 +128,14 @@ function requestArchiveSync() {
 // anything saved meanwhile. A suspended archive (a timed test is running)
 // starts nothing until released.
 function runArchiveSync() {
+  // Another tab's upgrade closed the connection: no sync can start on the
+  // replaced version. A running one ends by itself with done or an error,
+  // since the worker closes its own connection then (saved-games-read.js).
+  if (databaseClosedReason !== null) {
+    archiveState.syncAgain = false;
+    if (!archiveState.running) setArchiveStatus('error', databaseClosedReason);
+    return;
+  }
   if (archiveState.running || archiveState.suspended) {
     archiveState.syncAgain = true;
     return;
@@ -188,6 +197,7 @@ function onArchiveWorkerMessage({ data }) {
 // Called from a click: the picker needs a user gesture. Cancelling the picker
 // leaves the archive as it was.
 function chooseArchiveFolder() {
+  requireOpenDatabase('archive not saved');
   window.showDirectoryPicker({ id: 'minesweeper-friendly-archive', mode: 'readwrite' }).then(
     useArchiveFolder,
     (error) => {
@@ -229,6 +239,10 @@ function releaseArchiveSync() {
 
 // Called from a click: a permission request needs a user gesture.
 function resumeArchive() {
+  if (databaseClosedReason !== null) {
+    setArchiveStatus('error', databaseClosedReason);
+    return;
+  }
   const folderGen = archiveState.folderGeneration;
   archiveState.folder.handle.requestPermission({ mode: 'readwrite' }).then((permission) => {
     if (archiveState.folderGeneration !== folderGen) return;

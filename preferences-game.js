@@ -37,7 +37,7 @@ function bindTrialSection(element, key, initiallyOpen) {
 function flushViewPosition() {
   clearTimeout(preferenceScrollTimer);
   preferenceScrollTimer = null;
-  if (!preferenceUIReady || restoringPreferenceView || waitingForRestoredLayout) return;
+  if (!preferenceUIReady || restoringPreferenceView || waitingForRestoredLayout || databaseClosedReason !== null) return;
   const active = document.activeElement;
   rememberPreference('viewPosition', {
     pageX: Math.max(0, window.scrollX), pageY: Math.max(0, window.scrollY),

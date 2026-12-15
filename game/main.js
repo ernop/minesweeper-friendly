@@ -13,10 +13,18 @@
 // userdataReady. Traces are far too large for RAM and are written
 // straight to their store (see game/input-trace.js).
 
+function gameReloadButton() {
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.textContent = 'Reload the page';
+  reload.addEventListener('click', () => location.reload());
+  return reload;
+}
+
 // A failure to open the database or to persist data is a bug to fix, not a
 // mode to tolerate: announce where the player can see it, and throw.
 function storageFailure(what) {
-  backupStatus.textContent = what;
+  backupStatus.replaceChildren(what + ' ', gameReloadButton());
   showStartupFailure('Could not load your saved game. ' + what);
   throw new Error(what);
 }
@@ -35,7 +43,7 @@ function showStartupFailure(text) {
   const startupStatus = document.getElementById('startup-status');
   if (!document.documentElement.classList.contains('game-booting')
       || startupStatus.classList.contains('startup-error')) return;
-  startupStatus.textContent = text;
+  startupStatus.replaceChildren(text + ' ', gameReloadButton());
   startupStatus.classList.add('startup-error');
   document.body.removeAttribute('aria-busy');
 }

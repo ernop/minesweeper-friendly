@@ -6,7 +6,8 @@
 // rewritten through a cached listing, the paused-permission chip and resume,
 // a stalled database open waited out without the lock, a visible failure when
 // the folder disappears, suspension during a self-check test and the write
-// after it, and the settings page status.
+// after it, the settings page status, and a real upgrade from another tab
+// during a sync.
 //
 // A headless browser cannot show a folder picker, so the archive folder is a
 // directory of the origin-private file system: the same handle interface the
@@ -533,9 +534,104 @@ function storedGames(page) {
       'recovery preserves unrelated backup status messages');
     await errorQueuePage.close();
 
+    // Once another tab upgrades the database and closes this page's connection,
+    // retrying or resuming the archive stops immediately with that reason
+    // instead of spawning a worker against the replaced database version.
+    const closedArchivePage = await context.newPage();
+    const closedArchiveErrors = [];
+    closedArchivePage.on('pageerror', (error) => closedArchiveErrors.push(error.message));
+    await closedArchivePage.goto(ORIGIN + '/');
+    await waitForGame(closedArchivePage);
+    await waitForStatus(closedArchivePage, 'up-to-date', '(0 newly archived)');
+    await closedArchivePage.evaluate(() => {
+      window.syncPostsAfterClose = 0;
+      const worker = archiveState.worker;
+      const origPost = worker.postMessage.bind(worker);
+      worker.postMessage = (message, ...rest) => {
+        if (message && message.type === 'sync') window.syncPostsAfterClose++;
+        return origPost(message, ...rest);
+      };
+      setTimeout(() => db.onversionchange());
+    });
+    await closedArchivePage.waitForFunction(() => databaseClosedReason !== null);
+    assert.equal(await closedArchivePage.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1,
+      'game page storage failure shows a reload button');
+    await closedArchivePage.evaluate(() => {
+      runArchiveSync();
+      resumeArchive();
+    });
+    assert.equal(await closedArchivePage.evaluate(() => archiveState.status), 'error');
+    assert.equal(await closedArchivePage.evaluate(() => archiveState.detail), 'database changed in another tab; reload this page');
+    assert.equal(await closedArchivePage.evaluate(() => window.syncPostsAfterClose), 0,
+      'a closed database never starts an archive worker sync');
+    assert.deepEqual(closedArchiveErrors, ['database changed in another tab; reload this page']);
+    await closedArchivePage.close();
+
+    // A real upgrade from another tab while a sync is under way: the worker's
+    // own connection closes too, so the upgrade is not blocked; the sync,
+    // which read the records before the upgrade and its trace after, ends
+    // with the worker's error instead of staying on syncing; and a retry
+    // starts nothing on the replaced version. A context of its own, since an
+    // upgrade reaches every page of the origin.
+    const upgradeContext = await browser.newContext();
+    await serveWorkingTree(upgradeContext);
+    const syncPage = await upgradeContext.newPage();
+    const upgradeErrors = [];
+    syncPage.on('pageerror', (error) => upgradeErrors.push(error.message));
+    await syncPage.goto(ORIGIN + '/');
+    await waitForGame(syncPage);
+    await playLosingGame(syncPage);
+    await syncPage.waitForFunction(() => {
+      const records = Object.values(history).flat();
+      return records.length === 1 && records[0].evaluationPending !== true;
+    });
+    await syncPage.evaluate(() => {
+      window.releaseArchiveLock = null;
+      navigator.locks.request('minesweeper-friendly-archive-sync', () => new Promise((resolve) => {
+        window.releaseArchiveLock = resolve;
+      }));
+    });
+    await syncPage.waitForFunction(() => window.releaseArchiveLock !== null);
+    await useFolder(syncPage, 'archive-upgrade');
+    await syncPage.waitForFunction(async () => archiveState.running === true
+      && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
+    const oldVersion = await syncPage.evaluate(() => db.version);
+    const upgradeTab = await upgradeContext.newPage();
+    await upgradeTab.goto(ORIGIN + '/README.md');
+    await upgradeTab.evaluate((version) => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly', version + 1);
+      request.onblocked = () => reject(new Error('the upgrade was blocked by an open connection'));
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => { request.result.close(); resolve(); };
+    }), oldVersion);
+    await syncPage.waitForFunction(() => databaseClosedReason !== null);
+    assert.equal(await syncPage.evaluate(() => archiveState.status), 'syncing', 'the sync is still waiting for the lock');
+    await syncPage.evaluate(() => {
+      window.syncPostsAfterUpgrade = 0;
+      const worker = archiveState.worker;
+      const post = worker.postMessage.bind(worker);
+      worker.postMessage = (message, ...rest) => {
+        if (message.type === 'sync') window.syncPostsAfterUpgrade++;
+        return post(message, ...rest);
+      };
+      requestArchiveSync();
+      window.releaseArchiveLock();
+    });
+    await syncPage.waitForFunction(() => archiveState.running === false);
+    assert.equal(await syncPage.evaluate(() => archiveState.status), 'error');
+    assert.equal(await syncPage.evaluate(() => archiveState.detail),
+      'Error: a game tab upgraded the saved-game database; reload this page');
+    await syncPage.evaluate(() => runArchiveSync());
+    assert.equal(await syncPage.evaluate(() => archiveState.detail), 'database changed in another tab; reload this page');
+    assert.equal(await syncPage.evaluate(() => window.syncPostsAfterUpgrade), 0,
+      'no sync starts after the upgrade, queued or retried');
+    assert.deepEqual(upgradeErrors, ['database changed in another tab; reload this page']);
+    await upgradeContext.close();
+
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
       + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, '
+      + 'a real upgrade during a sync, '
       + 'problems-page items, folder switch in flight, stale permission races, aborted folder save, and failed-sync queue clearing passed');
   } finally {
     await browser.close();

@@ -317,7 +317,7 @@ function storedTraceOf(record, key) {
 // Saves a game's record and its stored trace in one transaction, so neither
 // is ever stored without the other.
 function storeGame(key, record, stored, onStored) {
-  if (db === null) storageFailure('game not saved: database is not open');
+  requireOpenDatabase('game not saved');
   const tx = db.transaction([RECORD_STORE, TRACE_STORE], 'readwrite');
   tx.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
   tx.objectStore(TRACE_STORE).put(stored);
@@ -329,7 +329,7 @@ function storeGame(key, record, stored, onStored) {
 // transaction: complete (completionOf) is applied to the stored record, not
 // this page's copy, because another tab may have added to it meanwhile.
 function storeCompletedGame(key, endedAt, complete, stored, onStored) {
-  if (db === null) storageFailure('game not saved: database is not open');
+  requireOpenDatabase('game not saved');
   const tx = db.transaction([RECORD_STORE, TRACE_STORE], 'readwrite');
   const records = tx.objectStore(RECORD_STORE);
   const request = records.get([key, endedAt]);
@@ -344,9 +344,11 @@ function storeCompletedGame(key, endedAt, complete, stored, onStored) {
 
 // The stored trace of the game that ended at endedAt.
 function readStoredTrace(endedAt) {
+  requireOpenDatabase('saved trace read failed');
   return new Promise((resolve, reject) => {
-    const request = db.transaction(TRACE_STORE).objectStore(TRACE_STORE).get(endedAt);
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    const tx = db.transaction(TRACE_STORE);
+    const request = tx.objectStore(TRACE_STORE).get(endedAt);
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
   });
 }

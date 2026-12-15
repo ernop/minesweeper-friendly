@@ -55,10 +55,11 @@ document.getElementById('export-btn').addEventListener('click', () => {
 const exportTracesLink = document.getElementById('export-traces-file');
 
 document.getElementById('export-traces-btn').addEventListener('click', () => {
-  if (db === null) storageFailure('trace export failed: database is not open');
-  const request = db.transaction(TRACE_STORE).objectStore(TRACE_STORE).getAll();
-  request.onerror = () => storageFailure('trace export failed: ' + request.error);
-  request.onsuccess = () => {
+  requireOpenDatabase('trace export failed');
+  const tx = db.transaction(TRACE_STORE);
+  const request = tx.objectStore(TRACE_STORE).getAll();
+  tx.onabort = () => storageFailure('trace export failed: ' + tx.error);
+  tx.oncomplete = () => {
     const games = request.result.filter((s) => s.evaluationPending !== true)
       .map((s) => Object.fromEntries(Object.entries(s).map(([field, value]) =>
       [field, ArrayBuffer.isView(value) ? Array.from(value) : value])));

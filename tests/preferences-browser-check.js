@@ -306,6 +306,36 @@ const { chromium } = require(process.argv[2]);
   assert.equal(Object.hasOwn(stored, 'panels'), false, 'a field of independent members is stored member by member');
   assert.equal(Object.hasOwn(stored, 'drafts'), false, 'a whole entry of such a field is split');
   console.log('Single settings entry split into field and member entries');
+  // Once another tab upgrades the database and closes this page's connection,
+  // importing preferences or changing a switch reports the closed database with
+  // a reload button instead of throwing raw InvalidStateError or mutating RAM.
+  const closedErrors = [];
+  const closedPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  closedPage.on('pageerror', (error) => closedErrors.push(error.message));
+  await closedPage.goto('http://127.0.0.1:8099/settings.html');
+  await closedPage.waitForFunction(() => settings !== null);
+  const beforeClosedCellSize = await closedPage.evaluate(() => settings.cellSize);
+  await closedPage.evaluate(() => setTimeout(() => db.onversionchange()));
+  await closedPage.waitForFunction(() => databaseClosedReason !== null);
+  await closedPage.locator('#settings-status button', { hasText: 'Reload the page' }).waitFor();
+  await closedPage.locator('#preferences-import-text').fill('{"cellSize": 24}');
+  await closedPage.locator('#preferences-import-form button').click();
+  await closedPage.locator('#settings-status', { hasText: 'preferences not imported: database changed in another tab; reload this page' }).waitFor();
+  assert.equal(await closedPage.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1);
+  assert.equal(await closedPage.evaluate(() => settings.cellSize), beforeClosedCellSize,
+    'a closed-database preference import leaves RAM settings untouched');
+  await closedPage.locator('[data-setting="guardianAngel"] input[type="checkbox"]').click();
+  await closedPage.locator('#settings-status', { hasText: 'settings not saved: database changed in another tab; reload this page' }).waitFor();
+  assert.equal(await closedPage.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1);
+  // Typing into the import box saves its draft, which fails the same way.
+  assert.deepEqual(closedErrors, [
+    'database changed in another tab; reload this page',
+    'settings not saved: database changed in another tab; reload this page',
+    'preferences not imported: database changed in another tab; reload this page',
+    'settings not saved: database changed in another tab; reload this page',
+  ]);
+  await closedPage.close();
+  console.log('Closed database on Settings shows reload recovery on import and switch edits');
   assert.deepEqual(errors, []);
 
  } finally {await browser.close()}

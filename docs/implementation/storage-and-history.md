@@ -142,14 +142,21 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   fire-and-forget (IndexedDB clones at put() time, so later RAM mutations
   cannot race).
   Every transaction reports failure from `onabort`, which fires for a
-  failed request and a failed commit alike. The game page's `storageFailure` announces in #backup-status
-  (and, while booting, as "Could not load your saved game." on
-  #startup-status); the settings page's in #settings-status — no silent
-  storage loss. Any other error in `init()` goes to `startupFailure`: "The
-  game failed to start: …" on #startup-status (a storage failure shown
-  first stays), then the original error is rethrown so the error bar names
-  where it was thrown. Until 2026-10-21 `init().catch` passed every error
-  to `storageFailure`, so a startup bug read as a storage failure.
+  failed request and a failed commit alike. Before opening a transaction,
+  `requireOpenDatabase` (`storage.js`) fails loudly through `storageFailure`
+  when the database never opened or was closed for another tab's upgrade
+  (`databaseClosedReason`), instead of letting `db.transaction` throw a raw
+  `InvalidStateError` (`persistSettingsEntries` calls `onFailed` first so
+  `settingsUnsaved` and the Training launch guard stay accurate). The game
+  page's `storageFailure` announces in `#backup-status` (and, while booting,
+  as "Could not load your saved game." on `#startup-status`) with a reload
+  button; the settings page's does the same in `#settings-status` and in
+  any open daily-limit dialog — no silent storage loss. Any other error in
+  `init()` goes to `startupFailure`: "The game failed to start: …" on
+  `#startup-status` with a reload button (a storage failure shown first
+  stays), then the original error is rethrown so the error bar names where
+  it was thrown. Until 2026-10-21 `init().catch` passed every error to
+  `storageFailure`, so a startup bug read as a storage failure.
   The version-2 upgrade carries the pre-2026-08-20 localStorage keys
   (`LEGACY_LOCALSTORAGE_KEYS`) into `userdata` once, removing them after
   the upgrade transaction commits; deletable once every player's origin
@@ -352,7 +359,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       queues exactly one more sync while one runs; any failed or
       permission-blocked sync clears `syncAgain` so the failure stays visible
       until explicit recovery (`runArchiveSync` from the retry chip/button,
-      `resumeArchive`, or `chooseArchiveFolder`).
+      `resumeArchive`, or `chooseArchiveFolder`). Once `databaseClosedReason`
+      is set after another tab's upgrade, `runArchiveSync` starts no sync and
+      drops any queued one, reporting `error` with that reason unless a sync
+      is running; `resumeArchive` reports the same, and `chooseArchiveFolder`
+      fails before opening the picker. A running sync is left to end by
+      itself: the worker's own connection closes on `versionchange`
+      (`saved-games-read.js`), so it never blocks the upgrade, and its next
+      read fails, or it finishes with what it had read; either way it posts
+      `done` or `error`, so the status never stays on syncing.
     - `chooseArchiveFolder` uses `showDirectoryPicker`, id
       `minesweeper-friendly-archive`; a cancelled picker changes nothing.
     - `useArchiveFolder(handle)` persists the handle first and, once stored,

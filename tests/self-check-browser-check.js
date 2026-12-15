@@ -390,6 +390,17 @@ async function answerStimulus(page, at) {
     await checkPage.evaluate(() => window.dispatchEvent(new FocusEvent('blur')));
     await checkPage.locator('#self-check-status', { hasText: 'self-check not saved: database changed in another tab' }).waitFor();
     assert.equal(await checkPage.locator('#self-check-status button', { hasText: 'Reload the page' }).count(), 1);
+    const closedImportError = await checkPage.evaluate(() => {
+      try {
+        importSelfChecks(JSON.stringify({ format: SELF_CHECK_FILE_FORMAT, formatVersion: SELF_CHECK_FILE_VERSION, selfChecks: [] }));
+        return null;
+      } catch (error) {
+        return error.message;
+      }
+    });
+    assert.equal(closedImportError, 'self-check import failed: database changed in another tab; reload this page');
+    await checkPage.locator('#self-check-status', { hasText: 'self-check import failed: database changed in another tab' }).waitFor();
+    assert.equal(await checkPage.locator('#self-check-status button', { hasText: 'Reload the page' }).count(), 1);
     assert.deepEqual(upgradeErrors, ['database changed in another tab; reload this page',
       'self-check not saved: database changed in another tab; reload this page']);
     await upgradeContext.close();

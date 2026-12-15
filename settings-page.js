@@ -11,9 +11,17 @@
 
 const settingsStatus = document.getElementById('settings-status');
 
+function settingsReloadButton() {
+  const reload = document.createElement('button');
+  reload.type = 'button';
+  reload.textContent = 'Reload the page';
+  reload.addEventListener('click', () => location.reload());
+  return reload;
+}
+
 function storageFailure(what) {
   settingsStatus.hidden = false;
-  settingsStatus.textContent = what;
+  settingsStatus.replaceChildren(what + ' ', settingsReloadButton());
   if (databaseClosedReason !== null && playLimitDialog.open) {
     if (playLimitEdit !== null) renderPlayLimitDialog();
     else renderPlayLimitPenaltyDialog();
@@ -286,7 +294,8 @@ function playLimitDialogProblem(error) {
   const problem = document.createElement('p');
   problem.className = 'play-limit-warning';
   problem.setAttribute('role', 'alert');
-  problem.textContent = text;
+  if (databaseClosedReason !== null) problem.replaceChildren(text + ' ', settingsReloadButton());
+  else problem.textContent = text;
   return [problem];
 }
 
@@ -892,6 +901,7 @@ function initPreferencesTransfer() {
     download.click();
   });
   const apply = (text) => {
+    requireOpenDatabase('preferences not imported');
     try {
       importPreferences(text);
     } catch (error) {

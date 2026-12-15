@@ -388,7 +388,7 @@ const eventUrl = (n, fields) => '/_event?v=1&e=game&p=abababababababab&s=abababa
     cancelAnimationFrame: () => {},
     performance: { timeOrigin: 1.7e12 },
     db: checkTx.db,
-    databaseClosedReason: null,
+    requireOpenDatabase: () => {},
     SELF_CHECK_STORE: 'selfChecks',
     vigilanceCounter: { textContent: '' },
     SLEEPINESS_SCALE: { id: 'sleepiness-test' },

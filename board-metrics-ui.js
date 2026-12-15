@@ -14,6 +14,13 @@ function loadBoardMetricSources(key) {
   const shape = /^(\d+)x(\d+)\//.exec(key);
   const state = { status: 'loading' };
   boardMetricSources.set(key, state);
+  if (db === null || databaseClosedReason !== null) {
+    state.status = 'error';
+    state.error = 'Could not check saved boards: ' + (databaseClosedReason ?? 'database is not open');
+    boardMetricBackfills.delete(key);
+    refreshBoardMetricStatus();
+    return state;
+  }
   const tx = db.transaction(TRACE_STORE);
   const request = tx.objectStore(TRACE_STORE).index(TRACE_BOARD_INDEX)
     .getAllKeys([key, Number(shape[1]) * Number(shape[2])]);
@@ -199,14 +206,22 @@ function requestBoardMetrics(record, snapshot) {
   };
   if (snapshot) { enqueue(snapshot); return; }
   if (db === null) { state.status = 'unavailable'; return; }
-  const request = db.transaction(TRACE_STORE).objectStore(TRACE_STORE).get(record.endedAt);
-  request.onsuccess = () => {
+  if (databaseClosedReason !== null) {
+    state.status = 'error';
+    state.error = 'Could not read the saved board: ' + databaseClosedReason;
+    boardMetricBackfills.delete(key);
+    refreshBoardMetricStatus();
+    return;
+  }
+  const tx = db.transaction(TRACE_STORE);
+  const request = tx.objectStore(TRACE_STORE).get(record.endedAt);
+  tx.oncomplete = () => {
     const stored = request.result;
     const saved = stored && stored.mode === key && stored.finalBoard?.cells;
     enqueue(saved ? { width: Number(shape[1]), height: Number(shape[2]),
       mines: saved.map((cell) => cell.mine) } : null);
   };
-  request.onerror = () => {
+  tx.onabort = () => {
     state.status = 'error'; state.error = 'Could not read the saved board.';
     continueBoardMetricBackfill(key);
     refreshBoardMetricStatus();
