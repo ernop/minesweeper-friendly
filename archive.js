@@ -17,6 +17,7 @@ const archiveState = {
   running: false,
   syncAgain: false,
   suspended: false,
+  folderGeneration: 0,
   render: null,
 };
 
@@ -74,18 +75,25 @@ function describeArchiveCounts(counts) {
 // the database: the stored folder is read from userdata.
 function loadArchive(render) {
   archiveState.render = render;
-  const request = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
-  request.onerror = () => storageFailure('archive folder failed to load: ' + request.error);
-  request.onsuccess = () => {
+  const folderGen = archiveState.folderGeneration;
+  const tx = db.transaction(USERDATA_STORE);
+  const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
+  tx.onabort = () => storageFailure('archive folder failed to load: ' + tx.error);
+  tx.oncomplete = () => {
+    if (archiveState.folderGeneration !== folderGen) return;
     archiveState.folder = request.result === undefined ? null : request.result;
     if (archiveState.folder === null) {
       setArchiveStatus('not-chosen', '');
       return;
     }
     archiveState.folder.handle.queryPermission({ mode: 'readwrite' }).then((permission) => {
+      if (archiveState.folderGeneration !== folderGen) return;
       if (permission === 'granted') runArchiveSync();
       else setArchiveStatus('needs-permission', '');
-    }, showArchiveError);
+    }, (error) => {
+      if (archiveState.folderGeneration !== folderGen) return;
+      showArchiveError(error);
+    });
   };
 }
 
@@ -125,11 +133,12 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261215-audit-549');
+    archiveState.worker = new Worker('archive-worker.js?v=20261215-archive-switch');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();
       stopArchiveWorker();
+      archiveState.syncAgain = false;
       setArchiveStatus('error', 'archive worker: ' + event.message);
     };
   }
@@ -182,11 +191,18 @@ function chooseArchiveFolder() {
 }
 
 function useArchiveFolder(handle) {
-  archiveState.folder = { handle, chosenAt: Date.now() };
-  // The folder just chosen replaces whatever any tab chose before.
-  const folder = archiveState.folder;
-  updateUserdata(ARCHIVE_USERDATA_KIND, () => folder, () => {});
-  runArchiveSync();
+  const folder = { handle, chosenAt: Date.now() };
+  // The folder just chosen replaces whatever any tab chose before. Keep the
+  // previous folder until the new one is stored so a failed save never leaves
+  // state and storage disagreeing; once stored, stop any sync still running
+  // for the old folder before starting on this one.
+  updateUserdata(ARCHIVE_USERDATA_KIND, () => folder, (stored) => {
+    archiveState.folderGeneration++;
+    if (archiveState.running) stopArchiveWorker();
+    archiveState.syncAgain = false;
+    archiveState.folder = stored;
+    runArchiveSync();
+  });
 }
 
 // While a frozen timed test runs, no archive work may share the machine: a
@@ -208,8 +224,13 @@ function releaseArchiveSync() {
 
 // Called from a click: a permission request needs a user gesture.
 function resumeArchive() {
+  const folderGen = archiveState.folderGeneration;
   archiveState.folder.handle.requestPermission({ mode: 'readwrite' }).then((permission) => {
+    if (archiveState.folderGeneration !== folderGen) return;
     if (permission === 'granted') runArchiveSync();
     else setArchiveStatus('needs-permission', 'permission was not granted');
-  }, showArchiveError);
+  }, (error) => {
+    if (archiveState.folderGeneration !== folderGen) return;
+    showArchiveError(error);
+  });
 }

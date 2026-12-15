@@ -51,9 +51,25 @@ function requestResult(request) {
 
 // The problems page's database exists once that page has been opened, at
 // whatever version it has; a later upgrade from that page closes this
-// connection, after which a read fails.
+// connection, after which a read fails. Opening without a version aborts an
+// oldVersion === 0 upgrade so an absent database is never created (even if
+// another tab deletes it before the open settles).
 async function openProblemsDatabase() {
-  const db = await requestResult(indexedDB.open(PROBLEM_DB_NAME));
+  const request = indexedDB.open(PROBLEM_DB_NAME);
+  let existed = true;
+  request.onupgradeneeded = (event) => {
+    if (event.oldVersion === 0) {
+      existed = false;
+      event.target.transaction.abort();
+    }
+  };
+  let db;
+  try {
+    db = await requestResult(request);
+  } catch (error) {
+    if (!existed && error && error.name === 'AbortError') return null;
+    throw error;
+  }
   db.onversionchange = () => db.close();
   return db;
 }
@@ -132,13 +148,12 @@ async function archived(listing, name) {
 }
 
 // The problems page keeps its own database, which exists only once the player
-// has opened that page; opening it by name here would create an empty one. A
+// has opened that page; openProblemsDatabase aborts creation when absent. A
 // store the page's database does not have yet holds nothing to archive.
 async function readProblemItems() {
   const items = { problemAttempts: [], pointingRuns: [], drillAttempts: [] };
   postMessage({ type: 'opening', database: 'problems' });
-  const listed = (await indexedDB.databases()).some((known) => known.name === PROBLEM_DB_NAME);
-  const db = listed ? await openProblemsDatabase() : null;
+  const db = await openProblemsDatabase();
   postMessage({ type: 'opened' });
   if (db === null) return items;
   try {

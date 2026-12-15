@@ -330,9 +330,129 @@ function storedGames(page) {
     }
     assert.equal(await readmeText(), ARCHIVE_README_TEXT, 'an outdated README is rewritten');
 
+    // Switching folders while a sync is in flight stops the old worker before
+    // it writes to the abandoned folder and syncs the newly chosen folder.
+    await page.evaluate(() => {
+      window.releaseArchiveLock = null;
+      window.archiveLockHeld = false;
+      navigator.locks.request('minesweeper-friendly-archive-sync', () => new Promise((resolve) => {
+        window.releaseArchiveLock = resolve;
+        window.archiveLockHeld = true;
+      }));
+    });
+    await page.waitForFunction(() => window.archiveLockHeld === true);
+    await useFolder(page, 'archive-held');
+    await page.waitForFunction(async () => archiveState.folder !== null
+      && archiveState.folder.handle.name === 'archive-held'
+      && archiveState.running === true
+      && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
+    await useFolder(page, 'archive-switched');
+    await page.waitForFunction(async () => archiveState.folder !== null
+      && archiveState.folder.handle.name === 'archive-switched'
+      && archiveState.running === true
+      && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
+    await page.evaluate(() => window.releaseArchiveLock());
+    await waitForStatus(page, 'up-to-date',
+      '1 self-check, 1 problem attempt, 1 pointing run, 1 drill attempt (8 newly archived)');
+    const abandonedNames = await page.evaluate(async () => {
+      const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive-held');
+      const names = [];
+      for await (const name of folder.keys()) names.push(name);
+      return names;
+    });
+    assert.deepEqual(abandonedNames, [], 'the abandoned folder received no files after switching');
+    assert.equal(await page.evaluate(() => archiveState.folder.handle.name), 'archive-switched');
+
+    // Stale queryPermission from loadArchive cannot overwrite a folder chosen
+    // while that permission check was pending.
+    const staleQueryPage = await context.newPage();
+    staleQueryPage.on('pageerror', (error) => errors.push(error.message));
+    await staleQueryPage.addInitScript(() => {
+      const origQuery = FileSystemHandle.prototype.queryPermission;
+      let heldOnce = false;
+      FileSystemHandle.prototype.queryPermission = function (opts) {
+        if (!heldOnce) {
+          heldOnce = true;
+          window.queryPermCalled = true;
+          return new Promise((resolve) => { window.resolveQueryPerm = resolve; });
+        }
+        return origQuery.call(this, opts);
+      };
+    });
+    await staleQueryPage.goto(ORIGIN + '/settings.html');
+    await staleQueryPage.waitForFunction(() => window.queryPermCalled === true);
+    await useFolder(staleQueryPage, 'archive-stale-query');
+    await waitForStatus(staleQueryPage, 'up-to-date', '(8 newly archived)');
+    await staleQueryPage.evaluate(async () => {
+      window.resolveQueryPerm('prompt');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    assert.equal(await staleQueryPage.evaluate(() => archiveState.status), 'up-to-date');
+    assert.equal(await staleQueryPage.evaluate(() => archiveState.folder.handle.name), 'archive-stale-query');
+    await staleQueryPage.close();
+
+    // Stale requestPermission from resumeArchive cannot overwrite a folder
+    // chosen while that prompt was pending.
+    const staleResumePage = await context.newPage();
+    staleResumePage.on('pageerror', (error) => errors.push(error.message));
+    await staleResumePage.addInitScript(() => {
+      FileSystemHandle.prototype.queryPermission = async () => 'prompt';
+      FileSystemHandle.prototype.requestPermission = function () {
+        window.requestPermCalled = true;
+        return new Promise((resolve) => { window.resolveRequestPerm = resolve; });
+      };
+    });
+    await staleResumePage.goto(ORIGIN + '/settings.html');
+    await staleResumePage.waitForFunction(() => typeof archiveState !== 'undefined'
+      && archiveState.status === 'needs-permission');
+    await staleResumePage.locator('#archive-now').click();
+    await staleResumePage.waitForFunction(() => window.requestPermCalled === true);
+    await useFolder(staleResumePage, 'archive-stale-resume');
+    await waitForStatus(staleResumePage, 'up-to-date', '(8 newly archived)');
+    await staleResumePage.evaluate(async () => {
+      window.resolveRequestPerm('denied');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    assert.equal(await staleResumePage.evaluate(() => archiveState.status), 'up-to-date');
+    assert.equal(await staleResumePage.evaluate(() => archiveState.folder.handle.name), 'archive-stale-resume');
+    await staleResumePage.close();
+
+    // A folder choice whose userdata save aborts leaves the previous folder in
+    // place and never writes to the unstored folder.
+    const abortPage = await context.newPage();
+    const abortErrors = [];
+    abortPage.on('pageerror', (error) => abortErrors.push(error.message));
+    await abortPage.goto(ORIGIN + '/settings.html');
+    await waitForStatus(abortPage, 'up-to-date', '(0 newly archived)');
+    await abortPage.evaluate(() => {
+      const origTx = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = origTx.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = origTx;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+    });
+    await useFolder(abortPage, 'archive-unsaved');
+    await abortPage.locator('#settings-status', { hasText: 'archive save failed:' }).waitFor();
+    assert.equal(await abortPage.evaluate(() => archiveState.folder.handle.name), 'archive-stale-resume');
+    assert.equal(await abortPage.evaluate(() => archiveState.status), 'up-to-date');
+    assert.equal(abortErrors.length, 1);
+    const unsavedNames = await abortPage.evaluate(async () => {
+      const folder = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive-unsaved');
+      const names = [];
+      for await (const name of folder.keys()) names.push(name);
+      return names;
+    });
+    assert.deepEqual(unsavedNames, [], 'an unstored folder is never synced');
+    await abortPage.close();
+
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
-      + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, and problems-page items passed');
+      + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, '
+      + 'problems-page items, folder switch in flight, stale permission races, and aborted folder save passed');
   } finally {
     await browser.close();
   }

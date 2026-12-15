@@ -342,17 +342,21 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
 - Archive folder ([Archive folder](../product/storage-and-history.md#archive-folder)):
   - `archive.js` (page side; loaded by index.html, settings.html, and
     self-check.html right after `storage.js`/`observation-context.js`):
-    - `archiveState` holds status, detail, worker, and the running, queued,
-      and suspended flags.
+    - `archiveState` holds status, detail, worker, the running, queued, and
+      suspended flags, and `folderGeneration`.
     - `loadArchive(render)` reads userdata kind `archive` (`{ handle,
-      chosenAt }`) and calls `queryPermission`.
+      chosenAt }`) on transaction completion and calls `queryPermission`,
+      ignoring replies from an earlier `folderGeneration`.
     - `requestArchiveSync` is called after saves. `runArchiveSync` queues
       exactly one more sync while one runs.
     - `chooseArchiveFolder` uses `showDirectoryPicker`, id
       `minesweeper-friendly-archive`; a cancelled picker changes nothing.
-    - `useArchiveFolder(handle)` persists and syncs. Tests pass an
-      origin-private directory handle here.
-    - `resumeArchive` calls `requestPermission`.
+    - `useArchiveFolder(handle)` persists the handle first and, once stored,
+      increments `folderGeneration`, terminates any running worker still
+      syncing the previous folder, and starts syncing the new folder. Tests
+      pass an origin-private directory handle here.
+    - `resumeArchive` calls `requestPermission` and ignores replies from an
+      earlier `folderGeneration`.
     - `suspendArchiveSync`/`releaseArchiveSync` bracket the self-check's
       timed test.
     - `archiveStatusText` gives the sentence every page shows.
@@ -377,16 +381,16 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       once the open settles (the game database's open, at the page's
       version, then fails with the new version and the sync reports
       `error`). The worker posts `opening` (with `games` or `problems`)
-      before each open, `indexedDB.databases()` included, and `opened`
-      after it; an open still waiting after `ARCHIVE_OPEN_NOTICE_MS` (10 s)
-      puts which data it waits for, and closing the site's other tabs, in
-      the syncing status;
+      before each open and `opened` after it; an open still waiting after
+      `ARCHIVE_OPEN_NOTICE_MS` (10 s) puts which data it waits for, and
+      closing the site's other tabs, in the syncing status;
     - reads every game record with its `[history key, endedAt]` key, the
       trace keys, and every self-check;
-    - `readProblemItems`: when `indexedDB.databases()` lists the problems
-      page's database (`problems-storage.js` names it and its stores), opens
-      it without a version (closing on `versionchange`) and reads the
-      attempt, pointing-run, and drill stores it has in one transaction;
+    - `readProblemItems`: opens `minesweeper-problems` without a version
+      (`openProblemsDatabase`, closing on `versionchange` and aborting an
+      `oldVersion === 0` upgrade so an absent or concurrently deleted
+      database is never created), then reads the attempt, pointing-run, and
+      drill stores it has in one transaction;
     - lists each month directory once per worker lifetime (the `listings`
       cache, reset when the folder changes or any sync fails), keeping only
       the names of non-empty files (`completeNames` reads every file's
