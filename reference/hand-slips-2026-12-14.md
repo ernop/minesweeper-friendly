@@ -1,4 +1,4 @@
-# Hand slips vs decisions: about a third of error clicks are slips, opened mines show none, and the replay's misclick label is right from about a quarter to 96% of the time by class (exploratory, 2026-12-14)
+# Hand slips vs decisions: about a third of error clicks are slips, opened mines show none, and the replay's misclick label is right from about a quarter to 97% of the time by class (exploratory, 2026-12-14)
 
 When a click contradicts the proofs on the board, the player either chose
 that square (a decision: a misread, a false belief, a guess) or aimed at the
@@ -18,8 +18,8 @@ clicks rather than weight them by geometry, and estimate the label's
 accuracy per click; Codex 552: calibrate per geometry, and give no
 calibrated share where there is no next move; Codex 556: check the lean
 per approach, and flag rather than cut estimates outside 0 to 1), and no
-click has a
-ground-truth label of what the player meant. The intervals are 95%
+click has a ground-truth label of what the player meant. The intervals are
+95%
 intervals from 1,000 resamples of games; a drawn game brings its error,
 placebo, and correct clicks together.
 
@@ -33,7 +33,9 @@ placebo, and correct clicks together.
 | Flagged an unproven square beside a proven mine | 397 | 0 | 6 |
 
 A reveal is placed where its left button was released, a flag where its
-right button was pressed (the events that decide the square). The
+right button was pressed (the events that decide the square), and
+measured from the center of the move's own square (the recorded layout
+puts about 1 click in 1,000 a fraction of a pixel past its edge). The
 candidates a slip could have aimed at are the adjacent moves of the same
 button that the proofs allow: proven-safe squares and ready chords for a
 reveal, unflagged proven mines for a flag. A click with no adjacent
@@ -78,7 +80,7 @@ and left out of the shares.
   every approach. On the clicks whose cell split by approach still holds
   100 placebo clicks, taking the lean per approach moves the calibrated
   share by `-0.01 [-0.03, -0.00]` for flags on a proven-safe square (1,057
-  clicks), `+0.01 [-0.02, +0.02]` for flags beside a proven mine (160),
+  clicks), `+0.00 [-0.02, +0.02]` for flags beside a proven mine (160),
   and `-0.09 [-0.40, +0.07]` for guesses beside a safe square (330, whose
   calibrated share is itself -0.16 there). For flags the lean per
   approach changes little on the clicks it can be checked on; for guesses
@@ -96,10 +98,10 @@ Shares of slips among the identified clicks with a candidate:
 | Class | Raw, all clicks | Calibrated | Raw, same clicks |
 | --- | --- | --- | --- |
 | Opened a proven mine | -0.02 [-0.12, 0.08] | none | none |
-| Guess beside a safe square | 0.30 [0.24, 0.35] | 0.13 [0.03, 0.22] | 0.28 [0.21, 0.35] |
-| Flag on a proven-safe square | 0.39 [0.35, 0.43] | 0.46 [0.43, 0.50] | 0.45 [0.42, 0.48] |
-| Flag beside a proven mine | 0.76 [0.70, 0.82] | 0.75 [0.67, 0.81] | 0.76 [0.69, 0.82] |
-| All error clicks | 0.35 [0.32, 0.38] | 0.42 [0.38, 0.45] | 0.44 [0.42, 0.47] |
+| Guess beside a safe square | 0.31 [0.25, 0.36] | 0.14 [0.04, 0.23] | 0.29 [0.22, 0.35] |
+| Flag on a proven-safe square | 0.40 [0.36, 0.44] | 0.47 [0.44, 0.51] | 0.46 [0.43, 0.50] |
+| Flag beside a proven mine | 0.78 [0.72, 0.84] | 0.77 [0.70, 0.83] | 0.78 [0.72, 0.84] |
+| All error clicks | 0.36 [0.33, 0.39] | 0.43 [0.40, 0.46] | 0.46 [0.43, 0.48] |
 
 The calibrated and same-clicks columns cover only the clicks that can be
 calibrated: 790 guesses, 2,336 and 364 flags (3,490 of the 4,987
@@ -108,10 +110,10 @@ opened mines and 359 guesses) or sit in thin cells (562), and those
 figures say nothing about them.
 
 Counting the clicks with no candidate as the decisions they are, slips
-are 0.31 [0.28, 0.33] of all identified error clicks (raw). Among the
+are 0.32 [0.29, 0.34] of all identified error clicks (raw). Among the
 3,911 error clicks that can be calibrated (a next move, and beside a
-candidate a placebo cell of at least 100 clicks), slips are 0.37 [0.34,
-0.40] (0.40 raw). Flags on a proven-safe square: 0.34 (raw, all) and 0.39
+candidate a placebo cell of at least 100 clicks), slips are 0.38 [0.35,
+0.41] (0.41 raw). Flags on a proven-safe square: 0.35 (raw, all) and 0.40
 (calibrated).
 
 1. **Opened proven mines show no slip signature.** The raw share is zero
@@ -121,22 +123,22 @@ candidate a placebo cell of at least 100 clicks), slips are 0.37 [0.34,
    up to about 8% of the identified ones. Every one ended the game, so
    none can be calibrated.
 2. **Some guesses beside a safe square are slips; how many depends on the
-   lean:** 0.28 raw and 0.13 calibrated on the same clicks. 11.8% of them
+   lean:** 0.29 raw and 0.14 calibrated on the same clicks. 11.8% of them
    were pressed on the safe neighbor and released on the guess, against
    2.87% of correct reveals: an excess of `+9.0 [+7.2, +10.8]` points that
    needs no landing model.
 3. **Nearly half of the flags on a proven-safe square beside an unflagged
-   proven mine are slips (0.46), and the share rises with pointer
-   speed:** 0.32 [0.24, 0.39] below 4.75 squares per second (over the 100
-   ms before the press), 0.42 [0.35, 0.48] up to 8.02, 0.57 [0.50, 0.63]
+   proven mine are slips (0.47), and the share rises with pointer
+   speed:** 0.32 [0.25, 0.39] below 4.75 squares per second (over the 100
+   ms before the press), 0.44 [0.37, 0.50] up to 8.02, 0.59 [0.53, 0.65]
    above (calibrated, each third against the placebo of the same speeds;
    667, 695, and 761 calibratable clicks, about three quarters of each
-   third). Flags placed within 331 ms of the previous press run 0.53
-   [0.46, 0.59]. Intermediate 0.48 [0.41, 0.54], Expert 0.42 [0.37,
-   0.46]; Beginner has too few calibrated clicks (17 of 165; raw 0.61
+   third). Flags placed within 331 ms of the previous press run 0.55
+   [0.49, 0.61]. Intermediate 0.48 [0.42, 0.55], Expert 0.43 [0.39,
+   0.48]; Beginner has too few calibrated clicks (17 of 165; raw 0.61
    [0.47, 0.75]). 43% of these wrong flags are taken off by the very next
    move.
-4. **Most flags beside a proven mine are slips** (0.75), 0.79 at the
+4. **Most flags beside a proven mine are slips** (0.77), 0.84 at the
    fastest third of pointer speeds.
 5. **"The next move plays the neighbor" is no sign of a slip on reveals:**
    it follows 51.8% of guesses beside a safe square and 49.3% of correct
@@ -146,9 +148,9 @@ candidate a placebo cell of at least 100 clicks), slips are 0.37 [0.34,
    taking the wrong flag off.
 6. **No change detected across the record:** the change from the first to
    the last third of games has an interval that includes 0 in every class,
-   and the intervals are wide (flags on a proven-safe square `-0.01
-   [-0.11, +0.08]` calibrated; guesses beside a safe square `+0.23 [-0.01,
-   +0.49]`).
+   and the intervals are wide (flags on a proven-safe square `+0.02
+   [-0.08, +0.11]` calibrated; guesses beside a safe square `+0.22 [-0.03,
+   +0.48]`).
 7. **Correct clicks carry the next move.** A correct click beside a
    candidate lands toward it far more often when that candidate is played
    next (the placebo table above). The landing point of a click is a
@@ -161,7 +163,8 @@ slip)" when the click lands at least 0.22 of a square from the center, on
 either axis, toward an adjacent candidate, and, for an unproven square,
 when some proven-safe square is left to reveal (`game/replay-model.js`,
 Hypothesis A and `isErrorLike`; its landing point is the pointer at the
-decision, which this study's landing point matches). The decisions among
+decision, which this study's landing point matches, measured from the same
+square). The decisions among
 its firings are estimated per click the same way as the shares: each far
 landing stands for 1/r decisions of its kind of position, each firing the
 label at the rate correct clicks there would.
@@ -169,21 +172,21 @@ label at the rate correct clicks there would.
 | Class | Fires | Right: raw / calibrated | Slips caught |
 | --- | --- | --- | --- |
 | Opened a proven mine | 140 | 0.27 / none | — |
-| Guess beside a safe square | 348 | 0.78 / 0.49 | 0.74 / 0.99\* |
-| Flag on a proven-safe square | 1,101 | 0.80 / 0.83 | 0.68 / 0.63 |
-| Flag beside a proven mine | 202 | 0.96 / 0.94 | 0.64 / 0.62 |
+| Guess beside a safe square | 353 | 0.79 / 0.49 | 0.73 / 0.96\* |
+| Flag on a proven-safe square | 1,113 | 0.81 / 0.84 | 0.68 / 0.63 |
+| Flag beside a proven mine | 204 | 0.97 / 0.95 | 0.64 / 0.61 |
 
 - **Intervals** (as estimated, not cut):
   - Opened mines: 0.06 to 0.43.
-  - Guesses beside a safe square: right 0.74 to 0.81 raw and 0.35 to 0.59
-    calibrated (0.76 raw on the calibrated clicks); caught 0.64 to 0.85
-    raw. \*The calibrated share caught runs 0.66 to 2.67: past 1, so the
+  - Guesses beside a safe square: right 0.75 to 0.82 raw and 0.36 to 0.59
+    calibrated (0.77 raw on the calibrated clicks); caught 0.64 to 0.84
+    raw. \*The calibrated share caught runs 0.66 to 2.26: past 1, so the
     estimate does not fit there (the calibrated slips are few in some
     resamples) and that figure is not usable.
-  - Flags on a proven-safe square: right 0.78 to 0.82 and 0.81 to 0.85;
-    caught 0.63 to 0.74 and 0.59 to 0.68.
-  - Flags beside a proven mine: right 0.95 to 0.98 and 0.91 to 0.97;
-    caught 0.58 to 0.71 and 0.56 to 0.69.
+  - Flags on a proven-safe square: right 0.78 to 0.82 and 0.82 to 0.86;
+    caught 0.62 to 0.73 and 0.59 to 0.67.
+  - Flags beside a proven mine: right 0.95 to 0.98 and 0.92 to 0.97;
+    caught 0.58 to 0.70 and 0.55 to 0.68.
 - **What the counts cover:** identified clicks plus the firings on
   unidentified ones (47 on opened mines, 5, 167, and 3), which are not
   judged. The calibrated columns cover only the clicks that can be
@@ -200,8 +203,8 @@ label at the rate correct clicks there would.
   assumptions about where decisions land: the raw share that they land as
   correct clicks of the same button and approach do; the calibrated share
   that they also lean toward the next move as correct clicks in the same
-  cell do. Where the two differ (guesses beside a safe square: 0.28
-  against 0.13, label right 0.76 against 0.49), the data do not say which
+  cell do. Where the two differ (guesses beside a safe square: 0.29
+  against 0.14, label right 0.77 against 0.49), the data do not say which
   holds.
 - Slips that land in the far half count as decisions in both, and slips
   between two correct squares count as correct clicks in the placebo.

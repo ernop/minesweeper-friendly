@@ -138,6 +138,7 @@ def check_estimators() -> None:
     assert raw["slipShare95"][0] < known["share"] < raw["slipShare95"][1], (raw, known)
     assert abs(raw["slipShareOfClass"] - known["ofClass"]) < TOLERANCE, (raw, known)
     assert raw["noCandidate"] == 10000 and raw["unidentified"] == 10000
+    assert raw["replayLabelFiresUnidentified"] == sum(c["fires"] for c in plain if c["directions"] == ACROSS) > 0
     identified = [c for c in plain if c["directions"] in (RIGHT, RIGHT_DOWN)]
     weighted = 1 - sum(c["far"] for c in identified) / sum(reference.chances(hs.geometry(c))[0][0] for c in identified)
     assert abs(weighted - known["share"]) > 2 * TOLERANCE, 'the test must tell the share of clicks from a weighted rate'

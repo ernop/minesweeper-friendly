@@ -212,8 +212,10 @@ def collect(data: dict[str, ev.Rows]) -> dict:
     for key, rows in data.items():
         width = ev.WIDTHS[key]
         n = len(rows.k)
-        landing = rows.action_xy
-        offset = landing - np.floor(landing) - 0.5
+        # From the move's own square: the recorded layout can put a landing a
+        # fraction of a pixel past its edge (as the replay label measures it).
+        centre = np.c_[rows.index % width + 0.5, rows.index // width + 0.5]
+        offset = rows.action_xy - centre
         cells = landing_cell(offset)
         press = np.where(rows.kind[:, None] == KIND_FLAG, rows.action_xy, rows.press_xy)
         speed = np.hypot(*(press - rows.cursor[:, LEAD_100, :2]).T) / LEAD_S
@@ -404,6 +406,7 @@ def fit(group: list[dict], placebo: list[dict] | None, reference: Reference, dra
     beside = [c for c in group if c["directions"]]
     identified = [c for c in beside if reference.chances(geometry(c))[0][0] >= R_MIN]
     counts["unidentified"] = len(beside) - len(identified)
+    counts["replayLabelFiresUnidentified"] = sum(c["fires"] for c in beside) - sum(c["fires"] for c in identified)
     ones = np.ones(len(draws.weights))
     q = k = None
     if placebo is not None:

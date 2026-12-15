@@ -1172,13 +1172,14 @@ function replayCursorInBoardCells(trace, width, height, fromT, toT, prevCell, ta
   if (pts.length < 2) return empty;
 
   const endPt = pts[pts.length - 1];
-  const clickFracX = endPt.x - Math.floor(endPt.x);
-  const clickFracY = endPt.y - Math.floor(endPt.y);
-
   const ox = prevCell !== null ? (prevCell % width) + 0.5 : pts[0].x;
   const oy = prevCell !== null ? Math.floor(prevCell / width) + 0.5 : pts[0].y;
   const tx = targetCell !== null ? (targetCell % width) : Math.floor(endPt.x);
   const ty = targetCell !== null ? Math.floor(targetCell / width) : Math.floor(endPt.y);
+  // Measured from the target's own square: the recorded layout can put a
+  // click a fraction of a pixel past its edge, which reads below 0 or above 1.
+  const clickFracX = endPt.x - tx;
+  const clickFracY = endPt.y - ty;
   const tcx = tx + 0.5;
   const tcy = ty + 0.5;
 
@@ -1317,8 +1318,8 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
       const cellH = lay.height / (h + 0.25);
       const cx = (curDecision.x - lay.left) / cellW - 0.125;
       const cy = (curDecision.y - lay.top) / cellH - 0.125;
-      cursor.clickFracX = cx - Math.floor(cx);
-      cursor.clickFracY = cy - Math.floor(cy);
+      cursor.clickFracX = cx - (trigger !== null ? trigger % w : Math.floor(cx));
+      cursor.clickFracY = cy - (trigger !== null ? Math.floor(trigger / w) : Math.floor(cy));
     }
   }
 
@@ -1378,9 +1379,10 @@ function replayTheoryOfMind(step, decisions, trace, solver) {
             aimCandidate = cand;
             const side = [dyEdge < -0.22 ? 'top' : dyEdge > 0.22 ? 'bottom' : '', dxEdge < -0.22 ? 'left' : dxEdge > 0.22 ? 'right' : ''].filter(Boolean).join('-');
             const what = candIsChord ? 'ready chord' : candIsSafe ? 'proven-safe square' : 'proven mine';
+            const inside = Math.min(cursor.clickFracX, 1 - cursor.clickFracX, cursor.clickFracY, 1 - cursor.clickFracY);
             aimReason = 'Click landed near the ' + side + ' edge of ' + shortCoord(trigger)
-              + ' (' + Math.round(Math.min(cursor.clickFracX, 1 - cursor.clickFracX, cursor.clickFracY, 1 - cursor.clickFracY) * 100)
-              + '% from the border), directly beside the ' + what + ' at ' + shortCoord(cand) + '.';
+              + ' (' + Math.round(Math.abs(inside) * 100) + (inside < 0 ? '% past' : '% from') + ' the border), directly beside the '
+              + what + ' at ' + shortCoord(cand) + '.';
           }
         }
       }

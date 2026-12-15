@@ -16,11 +16,11 @@
  "referenceSpread": {
   "reveal": [
    0.1951,
-   0.1892
+   0.1893
   ],
   "flag": [
    0.2047,
-   0.194
+   0.1941
   ]
  },
  "smallestApproachStratum": {
@@ -32,54 +32,57 @@
    "clicks": 41180,
    "games": 4336,
    "unidentified": 9959,
+   "replayLabelFiresUnidentified": 2776,
    "noCandidate": 0,
    "identified": 31221,
-   "replayLabelFires": 4414,
-   "slipShare": 0.1338,
+   "replayLabelFires": 4428,
+   "slipShare": 0.1353,
    "slipShare95": [
-    0.1212,
-    0.1461
+    0.1224,
+    0.1474
    ],
-   "slipShareOfClass": 0.1338,
+   "slipShareOfClass": 0.1353,
    "slipShareOfClass95": [
-    0.1212,
-    0.1461
+    0.1224,
+    0.1474
    ],
    "byNextMove": {
     "neighbor": {
      "clicks": 20230,
      "games": 3366,
      "unidentified": 5226,
+     "replayLabelFiresUnidentified": 1122,
      "noCandidate": 0,
      "identified": 15004,
-     "replayLabelFires": 2299,
-     "slipShare": 0.2054,
+     "replayLabelFires": 2303,
+     "slipShare": 0.2064,
      "slipShare95": [
-      0.186,
-      0.225
+      0.1869,
+      0.2262
      ],
-     "slipShareOfClass": 0.2054,
+     "slipShareOfClass": 0.2064,
      "slipShareOfClass95": [
-      0.186,
-      0.225
+      0.1869,
+      0.2262
      ]
     },
     "elsewhere": {
      "clicks": 20780,
      "games": 3809,
      "unidentified": 4682,
+     "replayLabelFiresUnidentified": 1636,
      "noCandidate": 0,
      "identified": 16098,
-     "replayLabelFires": 2086,
-     "slipShare": 0.0653,
+     "replayLabelFires": 2096,
+     "slipShare": 0.0672,
      "slipShare95": [
-      0.0477,
-      0.0815
+      0.0495,
+      0.0831
      ],
-     "slipShareOfClass": 0.0653,
+     "slipShareOfClass": 0.0672,
      "slipShareOfClass95": [
-      0.0477,
-      0.0815
+      0.0495,
+      0.0831
      ]
     },
     "gameEnded": 170
@@ -89,54 +92,57 @@
    "clicks": 47648,
    "games": 3726,
    "unidentified": 818,
+   "replayLabelFiresUnidentified": 247,
    "noCandidate": 0,
    "identified": 46830,
-   "replayLabelFires": 4771,
-   "slipShare": 0.0587,
+   "replayLabelFires": 4776,
+   "slipShare": 0.059,
    "slipShare95": [
-    0.0497,
-    0.0673
+    0.0501,
+    0.0676
    ],
-   "slipShareOfClass": 0.0587,
+   "slipShareOfClass": 0.059,
    "slipShareOfClass95": [
-    0.0497,
-    0.0673
+    0.0501,
+    0.0676
    ],
    "byNextMove": {
     "neighbor": {
      "clicks": 28689,
      "games": 3528,
      "unidentified": 620,
+     "replayLabelFiresUnidentified": 173,
      "noCandidate": 0,
      "identified": 28069,
-     "replayLabelFires": 3608,
-     "slipShare": 0.124,
+     "replayLabelFires": 3612,
+     "slipShare": 0.1243,
      "slipShare95": [
-      0.1111,
-      0.1362
+      0.1115,
+      0.1364
      ],
-     "slipShareOfClass": 0.124,
+     "slipShareOfClass": 0.1243,
      "slipShareOfClass95": [
-      0.1111,
-      0.1362
+      0.1115,
+      0.1364
      ]
     },
     "elsewhere": {
      "clicks": 18959,
      "games": 3158,
      "unidentified": 198,
+     "replayLabelFiresUnidentified": 74,
      "noCandidate": 0,
      "identified": 18761,
-     "replayLabelFires": 1163,
-     "slipShare": -0.0391,
+     "replayLabelFires": 1164,
+     "slipShare": -0.0388,
      "slipShare95": [
-      -0.05,
-      -0.0275
+      -0.0497,
+      -0.0271
      ],
-     "slipShareOfClass": -0.0391,
+     "slipShareOfClass": -0.0388,
      "slipShareOfClass95": [
-      -0.05,
-      -0.0275
+      -0.0497,
+      -0.0271
      ]
     },
     "gameEnded": 0
@@ -149,23 +155,24 @@
     "clicks": 975,
     "games": 975,
     "unidentified": 151,
+    "replayLabelFiresUnidentified": 47,
     "noCandidate": 248,
     "identified": 576,
     "replayLabelFires": 93,
-    "slipShare": -0.0197,
+    "slipShare": -0.0195,
     "slipShare95": [
-     -0.1236,
-     0.0755
+     -0.1235,
+     0.0756
     ],
-    "slipShareOfClass": -0.0138,
+    "slipShareOfClass": -0.0137,
     "slipShareOfClass95": [
-     -0.0861,
-     0.0527
+     -0.0856,
+     0.0531
     ],
-    "replayLabelPrecision": 0.2714,
+    "replayLabelPrecision": 0.2721,
     "replayLabelPrecision95": [
-     0.0575,
-     0.4327
+     0.0572,
+     0.4333
     ],
     "replayLabelPrecisionOutsideUnitRange": false
    },
@@ -173,6 +180,7 @@
     "clicks": 975,
     "games": 975,
     "unidentified": 151,
+    "replayLabelFiresUnidentified": 47,
     "gameEnded": 824,
     "uncalibrated": 0,
     "noCandidate": 0,
@@ -182,6 +190,7 @@
      "clicks": 975,
      "games": 975,
      "unidentified": 151,
+     "replayLabelFiresUnidentified": 47,
      "gameEnded": 824,
      "uncalibrated": 0,
      "noCandidate": 0,
@@ -215,24 +224,26 @@
       "clicks": 302,
       "games": 302,
       "unidentified": 52,
+      "replayLabelFiresUnidentified": 15,
       "noCandidate": 50,
       "identified": 200,
       "replayLabelFires": 34,
-      "slipShare": -0.1248,
+      "slipShare": -0.1246,
       "slipShare95": [
-       -0.3019,
-       0.0479
+       -0.3015,
+       0.0487
       ],
-      "slipShareOfClass": -0.0999,
+      "slipShareOfClass": -0.0997,
       "slipShareOfClass95": [
-       -0.2421,
-       0.0378
+       -0.2419,
+       0.0377
       ]
      },
      "calibrated": {
       "clicks": 302,
       "games": 302,
       "unidentified": 52,
+      "replayLabelFiresUnidentified": 15,
       "gameEnded": 250,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -242,6 +253,7 @@
        "clicks": 302,
        "games": 302,
        "unidentified": 52,
+       "replayLabelFiresUnidentified": 15,
        "gameEnded": 250,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -255,24 +267,26 @@
       "clicks": 538,
       "games": 538,
       "unidentified": 79,
+      "replayLabelFiresUnidentified": 27,
       "noCandidate": 183,
       "identified": 276,
       "replayLabelFires": 37,
-      "slipShare": -0.042,
+      "slipShare": -0.0417,
       "slipShare95": [
-       -0.194,
-       0.1147
+       -0.1934,
+       0.1146
       ],
-      "slipShareOfClass": -0.0253,
+      "slipShareOfClass": -0.0251,
       "slipShareOfClass95": [
-       -0.1178,
-       0.0678
+       -0.1177,
+       0.0679
       ]
      },
      "calibrated": {
       "clicks": 538,
       "games": 538,
       "unidentified": 79,
+      "replayLabelFiresUnidentified": 27,
       "gameEnded": 459,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -282,6 +296,7 @@
        "clicks": 538,
        "games": 538,
        "unidentified": 79,
+       "replayLabelFiresUnidentified": 27,
        "gameEnded": 459,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -295,17 +310,18 @@
       "clicks": 135,
       "games": 135,
       "unidentified": 20,
+      "replayLabelFiresUnidentified": 5,
       "noCandidate": 15,
       "identified": 100,
       "replayLabelFires": 22,
-      "slipShare": 0.2519,
+      "slipShare": 0.2518,
       "slipShare95": [
-       0.0162,
-       0.4655
+       0.0167,
+       0.4656
       ],
       "slipShareOfClass": 0.219,
       "slipShareOfClass95": [
-       0.0145,
+       0.0149,
        0.4008
       ]
      },
@@ -313,6 +329,7 @@
       "clicks": 135,
       "games": 135,
       "unidentified": 20,
+      "replayLabelFiresUnidentified": 5,
       "gameEnded": 115,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -322,6 +339,7 @@
        "clicks": 135,
        "games": 135,
        "unidentified": 20,
+       "replayLabelFiresUnidentified": 5,
        "gameEnded": 115,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -339,24 +357,26 @@
       "clicks": 323,
       "games": 323,
       "unidentified": 67,
+      "replayLabelFiresUnidentified": 23,
       "noCandidate": 66,
       "identified": 190,
       "replayLabelFires": 23,
-      "slipShare": -0.1239,
+      "slipShare": -0.1235,
       "slipShare95": [
-       -0.3066,
-       0.0528
+       -0.3057,
+       0.0531
       ],
-      "slipShareOfClass": -0.092,
+      "slipShareOfClass": -0.0917,
       "slipShareOfClass95": [
-       -0.2297,
-       0.039
+       -0.2287,
+       0.0392
       ]
      },
      "calibrated": {
       "clicks": 323,
       "games": 323,
       "unidentified": 67,
+      "replayLabelFiresUnidentified": 23,
       "gameEnded": 256,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -366,6 +386,7 @@
        "clicks": 323,
        "games": 323,
        "unidentified": 67,
+       "replayLabelFiresUnidentified": 23,
        "gameEnded": 256,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -381,24 +402,26 @@
       "clicks": 323,
       "games": 323,
       "unidentified": 56,
+      "replayLabelFiresUnidentified": 13,
       "noCandidate": 91,
       "identified": 176,
       "replayLabelFires": 26,
-      "slipShare": 0.0154,
+      "slipShare": 0.0159,
       "slipShare95": [
        -0.1761,
-       0.1864
+       0.1867
       ],
-      "slipShareOfClass": 0.0101,
+      "slipShareOfClass": 0.0105,
       "slipShareOfClass95": [
-       -0.1165,
-       0.1227
+       -0.1155,
+       0.123
       ]
      },
      "calibrated": {
       "clicks": 323,
       "games": 323,
       "unidentified": 56,
+      "replayLabelFiresUnidentified": 13,
       "gameEnded": 267,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -408,6 +431,7 @@
        "clicks": 323,
        "games": 323,
        "unidentified": 56,
+       "replayLabelFiresUnidentified": 13,
        "gameEnded": 267,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -423,24 +447,26 @@
       "clicks": 323,
       "games": 323,
       "unidentified": 27,
+      "replayLabelFiresUnidentified": 11,
       "noCandidate": 90,
       "identified": 206,
       "replayLabelFires": 43,
-      "slipShare": 0.0457,
+      "slipShare": 0.0455,
       "slipShare95": [
-       -0.1137,
-       0.209
+       -0.1142,
+       0.2092
       ],
-      "slipShareOfClass": 0.0318,
+      "slipShareOfClass": 0.0316,
       "slipShareOfClass95": [
-       -0.0788,
-       0.1494
+       -0.0786,
+       0.1492
       ]
      },
      "calibrated": {
       "clicks": 323,
       "games": 323,
       "unidentified": 27,
+      "replayLabelFiresUnidentified": 11,
       "gameEnded": 296,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -450,6 +476,7 @@
        "clicks": 323,
        "games": 323,
        "unidentified": 27,
+       "replayLabelFiresUnidentified": 11,
        "gameEnded": 296,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -467,24 +494,26 @@
       "clicks": 316,
       "games": 316,
       "unidentified": 29,
+      "replayLabelFiresUnidentified": 10,
       "noCandidate": 124,
       "identified": 163,
       "replayLabelFires": 21,
-      "slipShare": 0.0781,
+      "slipShare": 0.0786,
       "slipShare95": [
-       -0.1067,
+       -0.1063,
        0.2624
       ],
-      "slipShareOfClass": 0.0444,
+      "slipShareOfClass": 0.0446,
       "slipShareOfClass95": [
-       -0.0631,
-       0.1502
+       -0.0628,
+       0.1503
       ]
      },
      "calibrated": {
       "clicks": 316,
       "games": 316,
       "unidentified": 29,
+      "replayLabelFiresUnidentified": 10,
       "gameEnded": 287,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -494,6 +523,7 @@
        "clicks": 316,
        "games": 316,
        "unidentified": 29,
+       "replayLabelFiresUnidentified": 10,
        "gameEnded": 287,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -509,24 +539,26 @@
       "clicks": 334,
       "games": 334,
       "unidentified": 47,
+      "replayLabelFiresUnidentified": 18,
       "noCandidate": 79,
       "identified": 208,
       "replayLabelFires": 42,
-      "slipShare": -0.0632,
+      "slipShare": -0.0629,
       "slipShare95": [
-       -0.2507,
-       0.1171
+       -0.2502,
+       0.1172
       ],
-      "slipShareOfClass": -0.0458,
+      "slipShareOfClass": -0.0456,
       "slipShareOfClass95": [
-       -0.1828,
-       0.0806
+       -0.1818,
+       0.0805
       ]
      },
      "calibrated": {
       "clicks": 334,
       "games": 334,
       "unidentified": 47,
+      "replayLabelFiresUnidentified": 18,
       "gameEnded": 287,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -536,6 +568,7 @@
        "clicks": 334,
        "games": 334,
        "unidentified": 47,
+       "replayLabelFiresUnidentified": 18,
        "gameEnded": 287,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -551,24 +584,26 @@
       "clicks": 325,
       "games": 325,
       "unidentified": 75,
+      "replayLabelFiresUnidentified": 19,
       "noCandidate": 45,
       "identified": 205,
       "replayLabelFires": 30,
-      "slipShare": -0.0534,
+      "slipShare": -0.0535,
       "slipShare95": [
-       -0.2348,
-       0.1094
+       -0.2347,
+       0.1101
       ],
-      "slipShareOfClass": -0.0438,
+      "slipShareOfClass": -0.0439,
       "slipShareOfClass95": [
        -0.1857,
-       0.0901
+       0.09
       ]
      },
      "calibrated": {
       "clicks": 325,
       "games": 325,
       "unidentified": 75,
+      "replayLabelFiresUnidentified": 19,
       "gameEnded": 250,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -578,6 +613,7 @@
        "clicks": 325,
        "games": 325,
        "unidentified": 75,
+       "replayLabelFiresUnidentified": 19,
        "gameEnded": 250,
        "uncalibrated": 0,
        "noCandidate": 0,
@@ -592,24 +628,26 @@
      "clicks": 298,
      "games": 298,
      "unidentified": 51,
+     "replayLabelFiresUnidentified": 14,
      "noCandidate": 81,
      "identified": 166,
      "replayLabelFires": 23,
-     "slipShare": -0.137,
+     "slipShare": -0.1371,
      "slipShare95": [
-      -0.3275,
-      0.0507
+      -0.3279,
+      0.0502
      ],
      "slipShareOfClass": -0.0921,
      "slipShareOfClass95": [
-      -0.2247,
-      0.0346
+      -0.2244,
+      0.0344
      ]
     },
     "calibrated": {
      "clicks": 298,
      "games": 298,
      "unidentified": 51,
+     "replayLabelFiresUnidentified": 14,
      "gameEnded": 247,
      "uncalibrated": 0,
      "noCandidate": 0,
@@ -619,6 +657,7 @@
       "clicks": 298,
       "games": 298,
       "unidentified": 51,
+      "replayLabelFiresUnidentified": 14,
       "gameEnded": 247,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -632,24 +671,26 @@
      "clicks": 304,
      "games": 304,
      "unidentified": 51,
+     "replayLabelFiresUnidentified": 13,
      "noCandidate": 88,
      "identified": 165,
      "replayLabelFires": 28,
-     "slipShare": 0.0091,
+     "slipShare": 0.0095,
      "slipShare95": [
-      -0.1822,
-      0.1778
+      -0.1813,
+      0.1777
      ],
-     "slipShareOfClass": 0.006,
+     "slipShareOfClass": 0.0062,
      "slipShareOfClass95": [
-      -0.1168,
-      0.1126
+      -0.1159,
+      0.1128
      ]
     },
     "calibrated": {
      "clicks": 304,
      "games": 304,
      "unidentified": 51,
+     "replayLabelFiresUnidentified": 13,
      "gameEnded": 253,
      "uncalibrated": 0,
      "noCandidate": 0,
@@ -659,6 +700,7 @@
       "clicks": 304,
       "games": 304,
       "unidentified": 51,
+      "replayLabelFiresUnidentified": 13,
       "gameEnded": 253,
       "uncalibrated": 0,
       "noCandidate": 0,
@@ -671,9 +713,9 @@
     "raw": {
      "firstIdentified": 166,
      "lastIdentified": 165,
-     "change": 0.1461,
+     "change": 0.1466,
      "change95": [
-      -0.1159,
+      -0.1149,
       0.416
      ]
     },
@@ -688,29 +730,30 @@
     "clicks": 1227,
     "games": 1039,
     "unidentified": 14,
+    "replayLabelFiresUnidentified": 5,
     "noCandidate": 0,
     "identified": 1213,
-    "replayLabelFires": 343,
-    "slipShare": 0.2988,
+    "replayLabelFires": 348,
+    "slipShare": 0.3113,
     "slipShare95": [
-     0.2438,
-     0.3539
+     0.2548,
+     0.3629
     ],
-    "slipShareOfClass": 0.2988,
+    "slipShareOfClass": 0.3113,
     "slipShareOfClass95": [
-     0.2438,
-     0.3539
+     0.2548,
+     0.3629
     ],
-    "replayLabelPrecision": 0.7797,
+    "replayLabelPrecision": 0.7887,
     "replayLabelPrecision95": [
-     0.7409,
-     0.8136
+     0.7522,
+     0.8205
     ],
     "replayLabelPrecisionOutsideUnitRange": false,
-    "replayLabelRecall": 0.7378,
+    "replayLabelRecall": 0.7269,
     "replayLabelRecall95": [
-     0.643,
-     0.854
+     0.6365,
+     0.8393
     ],
     "replayLabelRecallOutsideUnitRange": false
    },
@@ -718,62 +761,64 @@
     "clicks": 1227,
     "games": 1039,
     "unidentified": 14,
+    "replayLabelFiresUnidentified": 5,
     "gameEnded": 359,
     "uncalibrated": 64,
     "noCandidate": 0,
     "identified": 790,
-    "replayLabelFires": 211,
-    "slipShare": 0.1313,
+    "replayLabelFires": 214,
+    "slipShare": 0.1392,
     "slipShare95": [
-     0.0325,
-     0.2231
+     0.0408,
+     0.2277
     ],
-    "slipShareOfClass": 0.1313,
+    "slipShareOfClass": 0.1392,
     "slipShareOfClass95": [
-     0.0325,
-     0.2231
+     0.0408,
+     0.2277
     ],
-    "replayLabelPrecision": 0.487,
+    "replayLabelPrecision": 0.4941,
     "replayLabelPrecision95": [
-     0.3458,
-     0.5896
+     0.3559,
+     0.5929
     ],
     "replayLabelPrecisionOutsideUnitRange": false,
-    "replayLabelRecall": 0.9903,
+    "replayLabelRecall": 0.9613,
     "replayLabelRecall95": [
-     0.6625,
-     2.666
+     0.6561,
+     2.2619
     ],
     "replayLabelRecallOutsideUnitRange": true,
     "sameClicksRaw": {
      "clicks": 1227,
      "games": 1039,
      "unidentified": 14,
+     "replayLabelFiresUnidentified": 5,
      "gameEnded": 359,
      "uncalibrated": 64,
      "noCandidate": 0,
      "identified": 790,
-     "replayLabelFires": 211,
-     "slipShare": 0.2777,
+     "replayLabelFires": 214,
+     "slipShare": 0.2859,
      "slipShare95": [
-      0.2067,
-      0.3469
+      0.2167,
+      0.3545
      ],
-     "slipShareOfClass": 0.2777,
+     "slipShareOfClass": 0.2859,
      "slipShareOfClass95": [
-      0.2067,
-      0.3469
+      0.2167,
+      0.3545
      ],
-     "replayLabelPrecision": 0.7601,
+     "replayLabelPrecision": 0.7653,
      "replayLabelPrecision95": [
-      0.7072,
-      0.8048
+      0.712,
+      0.8104
      ],
      "replayLabelPrecisionOutsideUnitRange": false,
-     "replayLabelRecall": 0.7309,
+     "replayLabelRecall": 0.725,
      "replayLabelRecall95": [
-      0.609,
-      0.9247
+      0.6043,
+      0.9079
      ],
      "replayLabelRecallOutsideUnitRange": false
     }
@@ -811,12 +856,12 @@
    },
    "approachCheck": {
     "identified": 330,
-    "slipShare": -0.1646,
-    "slipShareByApproach": -0.2558,
-    "difference": -0.0912,
+    "slipShare": -0.1616,
+    "slipShareByApproach": -0.2504,
+    "difference": -0.0888,
     "difference95": [
-     -0.4037,
-     0.0689
+     -0.4006,
+     0.0714
     ]
    },
    "bySize": {
@@ -825,57 +870,60 @@
       "clicks": 389,
       "games": 332,
       "unidentified": 5,
+      "replayLabelFiresUnidentified": 2,
       "noCandidate": 0,
       "identified": 384,
-      "replayLabelFires": 119,
-      "slipShare": 0.34,
+      "replayLabelFires": 120,
+      "slipShare": 0.3452,
       "slipShare95": [
-       0.2502,
-       0.4372
+       0.2538,
+       0.4406
       ],
-      "slipShareOfClass": 0.34,
+      "slipShareOfClass": 0.3452,
       "slipShareOfClass95": [
-       0.2502,
-       0.4372
+       0.2538,
+       0.4406
       ]
      },
      "calibrated": {
       "clicks": 389,
       "games": 332,
       "unidentified": 5,
+      "replayLabelFiresUnidentified": 2,
       "gameEnded": 113,
       "uncalibrated": 64,
       "noCandidate": 0,
       "identified": 207,
       "replayLabelFires": 46,
-      "slipShare": 0.0439,
+      "slipShare": 0.0419,
       "slipShare95": [
-       -0.1229,
-       0.2125
+       -0.1243,
+       0.2107
       ],
-      "slipShareOfClass": 0.0439,
+      "slipShareOfClass": 0.0419,
       "slipShareOfClass95": [
-       -0.1229,
-       0.2125
+       -0.1243,
+       0.2107
       ],
       "sameClicksRaw": {
        "clicks": 389,
        "games": 332,
        "unidentified": 5,
+       "replayLabelFiresUnidentified": 2,
        "gameEnded": 113,
        "uncalibrated": 64,
        "noCandidate": 0,
        "identified": 207,
        "replayLabelFires": 46,
-       "slipShare": 0.215,
+       "slipShare": 0.2142,
        "slipShare95": [
-        0.0897,
-        0.3463
+        0.0884,
+        0.3452
        ],
-       "slipShareOfClass": 0.215,
+       "slipShareOfClass": 0.2142,
        "slipShareOfClass95": [
-        0.0897,
-        0.3463
+        0.0884,
+        0.3452
        ]
       }
      }
@@ -885,57 +933,60 @@
       "clicks": 703,
       "games": 592,
       "unidentified": 8,
+      "replayLabelFiresUnidentified": 3,
       "noCandidate": 0,
       "identified": 695,
-      "replayLabelFires": 192,
-      "slipShare": 0.3066,
+      "replayLabelFires": 196,
+      "slipShare": 0.3255,
       "slipShare95": [
-       0.2288,
-       0.3774
+       0.2491,
+       0.3965
       ],
-      "slipShareOfClass": 0.3066,
+      "slipShareOfClass": 0.3255,
       "slipShareOfClass95": [
-       0.2288,
-       0.3774
+       0.2491,
+       0.3965
       ]
      },
      "calibrated": {
       "clicks": 703,
       "games": 592,
       "unidentified": 8,
+      "replayLabelFiresUnidentified": 3,
       "gameEnded": 209,
       "uncalibrated": 59,
       "noCandidate": 0,
       "identified": 427,
-      "replayLabelFires": 102,
-      "slipShare": 0.1345,
+      "replayLabelFires": 104,
+      "slipShare": 0.1522,
       "slipShare95": [
-       0.0018,
-       0.2478
+       0.0187,
+       0.2664
       ],
-      "slipShareOfClass": 0.1345,
+      "slipShareOfClass": 0.1522,
       "slipShareOfClass95": [
-       0.0018,
-       0.2478
+       0.0187,
+       0.2664
       ],
       "sameClicksRaw": {
        "clicks": 703,
        "games": 592,
        "unidentified": 8,
+       "replayLabelFiresUnidentified": 3,
        "gameEnded": 209,
        "uncalibrated": 59,
        "noCandidate": 0,
        "identified": 427,
-       "replayLabelFires": 102,
-       "slipShare": 0.2675,
+       "replayLabelFires": 104,
+       "slipShare": 0.2832,
        "slipShare95": [
-        0.1741,
-        0.3556
+        0.1864,
+        0.3742
        ],
-       "slipShareOfClass": 0.2675,
+       "slipShareOfClass": 0.2832,
        "slipShareOfClass95": [
-        0.1741,
-        0.3556
+        0.1864,
+        0.3742
        ]
       }
      }
@@ -945,57 +996,60 @@
       "clicks": 135,
       "games": 115,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 0,
       "noCandidate": 0,
       "identified": 134,
       "replayLabelFires": 32,
-      "slipShare": 0.1406,
+      "slipShare": 0.1399,
       "slipShare95": [
-       -0.0293,
-       0.3077
+       -0.0305,
+       0.307
       ],
-      "slipShareOfClass": 0.1406,
+      "slipShareOfClass": 0.1399,
       "slipShareOfClass95": [
-       -0.0293,
-       0.3077
+       -0.0305,
+       0.307
       ]
      },
      "calibrated": {
       "clicks": 135,
       "games": 115,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 0,
       "gameEnded": 37,
       "uncalibrated": 45,
       "noCandidate": 0,
       "identified": 52,
       "replayLabelFires": 11,
-      "slipShare": -0.0905,
+      "slipShare": -0.0932,
       "slipShare95": [
-       -0.5276,
-       0.2687
+       -0.5304,
+       0.2672
       ],
-      "slipShareOfClass": -0.0905,
+      "slipShareOfClass": -0.0932,
       "slipShareOfClass95": [
-       -0.5276,
-       0.2687
+       -0.5304,
+       0.2672
       ],
       "sameClicksRaw": {
        "clicks": 135,
        "games": 115,
        "unidentified": 1,
+       "replayLabelFiresUnidentified": 0,
        "gameEnded": 37,
        "uncalibrated": 45,
        "noCandidate": 0,
        "identified": 52,
        "replayLabelFires": 11,
-       "slipShare": 0.1133,
+       "slipShare": 0.1119,
        "slipShare95": [
-        -0.2123,
-        0.3957
+        -0.2126,
+        0.394
        ],
-       "slipShareOfClass": 0.1133,
+       "slipShareOfClass": 0.1119,
        "slipShareOfClass95": [
-        -0.2123,
-        0.3957
+        -0.2126,
+        0.394
        ]
       }
      }
@@ -1009,57 +1063,60 @@
       "clicks": 408,
       "games": 379,
       "unidentified": 7,
+      "replayLabelFiresUnidentified": 2,
       "noCandidate": 0,
       "identified": 401,
       "replayLabelFires": 96,
-      "slipShare": 0.2746,
+      "slipShare": 0.2793,
       "slipShare95": [
-       0.1806,
-       0.3592
+       0.1857,
+       0.3633
       ],
-      "slipShareOfClass": 0.2746,
+      "slipShareOfClass": 0.2793,
       "slipShareOfClass95": [
-       0.1806,
-       0.3592
+       0.1857,
+       0.3633
       ]
      },
      "calibrated": {
       "clicks": 408,
       "games": 379,
       "unidentified": 7,
+      "replayLabelFiresUnidentified": 2,
       "gameEnded": 135,
       "uncalibrated": 34,
       "noCandidate": 0,
       "identified": 232,
       "replayLabelFires": 45,
-      "slipShare": 0.1367,
+      "slipShare": 0.1453,
       "slipShare95": [
-       -0.0027,
-       0.2735
+       0.0059,
+       0.2793
       ],
-      "slipShareOfClass": 0.1367,
+      "slipShareOfClass": 0.1453,
       "slipShareOfClass95": [
-       -0.0027,
-       0.2735
+       0.0059,
+       0.2793
       ],
       "sameClicksRaw": {
        "clicks": 408,
        "games": 379,
        "unidentified": 7,
+       "replayLabelFiresUnidentified": 2,
        "gameEnded": 135,
        "uncalibrated": 34,
        "noCandidate": 0,
        "identified": 232,
        "replayLabelFires": 45,
-       "slipShare": 0.2206,
+       "slipShare": 0.2287,
        "slipShare95": [
-        0.1043,
-        0.3327
+        0.1102,
+        0.339
        ],
-       "slipShareOfClass": 0.2206,
+       "slipShareOfClass": 0.2287,
        "slipShareOfClass95": [
-        0.1043,
-        0.3327
+        0.1102,
+        0.339
        ]
       }
      }
@@ -1071,57 +1128,60 @@
       "clicks": 408,
       "games": 382,
       "unidentified": 6,
+      "replayLabelFiresUnidentified": 2,
       "noCandidate": 0,
       "identified": 402,
-      "replayLabelFires": 122,
-      "slipShare": 0.3184,
+      "replayLabelFires": 127,
+      "slipShare": 0.3465,
       "slipShare95": [
-       0.2209,
-       0.4144
+       0.2549,
+       0.4355
       ],
-      "slipShareOfClass": 0.3184,
+      "slipShareOfClass": 0.3465,
       "slipShareOfClass95": [
-       0.2209,
-       0.4144
+       0.2549,
+       0.4355
       ]
      },
      "calibrated": {
       "clicks": 408,
       "games": 382,
       "unidentified": 6,
+      "replayLabelFiresUnidentified": 2,
       "gameEnded": 126,
       "uncalibrated": 45,
       "noCandidate": 0,
       "identified": 231,
-      "replayLabelFires": 67,
-      "slipShare": 0.2133,
+      "replayLabelFires": 69,
+      "slipShare": 0.2357,
       "slipShare95": [
-       0.0464,
-       0.3502
+       0.0632,
+       0.3751
       ],
-      "slipShareOfClass": 0.2133,
+      "slipShareOfClass": 0.2357,
       "slipShareOfClass95": [
-       0.0464,
-       0.3502
+       0.0632,
+       0.3751
       ],
       "sameClicksRaw": {
        "clicks": 408,
        "games": 382,
        "unidentified": 6,
+       "replayLabelFiresUnidentified": 2,
        "gameEnded": 126,
        "uncalibrated": 45,
        "noCandidate": 0,
        "identified": 231,
-       "replayLabelFires": 67,
-       "slipShare": 0.3153,
+       "replayLabelFires": 69,
+       "slipShare": 0.3365,
        "slipShare95": [
-        0.1932,
-        0.428
+        0.2136,
+        0.4457
        ],
-       "slipShareOfClass": 0.3153,
+       "slipShareOfClass": 0.3365,
        "slipShareOfClass95": [
-        0.1932,
-        0.428
+        0.2136,
+        0.4457
        ]
       }
      }
@@ -1133,57 +1193,60 @@
       "clicks": 409,
       "games": 387,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 408,
       "replayLabelFires": 125,
-      "slipShare": 0.3031,
+      "slipShare": 0.3078,
       "slipShare95": [
-       0.2037,
-       0.3978
+       0.2085,
+       0.4001
       ],
-      "slipShareOfClass": 0.3031,
+      "slipShareOfClass": 0.3078,
       "slipShareOfClass95": [
-       0.2037,
-       0.3978
+       0.2085,
+       0.4001
       ]
      },
      "calibrated": {
       "clicks": 409,
       "games": 387,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 97,
       "uncalibrated": 79,
       "noCandidate": 0,
       "identified": 232,
       "replayLabelFires": 42,
-      "slipShare": -0.1042,
+      "slipShare": -0.1159,
       "slipShare95": [
-       -0.3203,
-       0.085
+       -0.3317,
+       0.0788
       ],
-      "slipShareOfClass": -0.1042,
+      "slipShareOfClass": -0.1159,
       "slipShareOfClass95": [
-       -0.3203,
-       0.085
+       -0.3317,
+       0.0788
       ],
       "sameClicksRaw": {
        "clicks": 409,
        "games": 387,
        "unidentified": 1,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 97,
        "uncalibrated": 79,
        "noCandidate": 0,
        "identified": 232,
        "replayLabelFires": 42,
-       "slipShare": 0.1241,
+       "slipShare": 0.1228,
        "slipShare95": [
-        -0.0222,
-        0.2579
+        -0.0233,
+        0.2567
        ],
-       "slipShareOfClass": 0.1241,
+       "slipShareOfClass": 0.1228,
        "slipShareOfClass95": [
-        -0.0222,
-        0.2579
+        -0.0233,
+        0.2567
        ]
       }
      }
@@ -1197,57 +1260,60 @@
       "clicks": 403,
       "games": 375,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 402,
-      "replayLabelFires": 115,
-      "slipShare": 0.319,
+      "replayLabelFires": 117,
+      "slipShare": 0.3347,
       "slipShare95": [
-       0.2091,
-       0.4133
+       0.2273,
+       0.4259
       ],
-      "slipShareOfClass": 0.319,
+      "slipShareOfClass": 0.3347,
       "slipShareOfClass95": [
-       0.2091,
-       0.4133
+       0.2273,
+       0.4259
       ]
      },
      "calibrated": {
       "clicks": 403,
       "games": 375,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 119,
       "uncalibrated": 45,
       "noCandidate": 0,
       "identified": 238,
       "replayLabelFires": 64,
-      "slipShare": 0.108,
+      "slipShare": 0.1064,
       "slipShare95": [
-       -0.0872,
-       0.2735
+       -0.0888,
+       0.2727
       ],
-      "slipShareOfClass": 0.108,
+      "slipShareOfClass": 0.1064,
       "slipShareOfClass95": [
-       -0.0872,
-       0.2735
+       -0.0888,
+       0.2727
       ],
       "sameClicksRaw": {
        "clicks": 403,
        "games": 375,
        "unidentified": 1,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 119,
        "uncalibrated": 45,
        "noCandidate": 0,
        "identified": 238,
        "replayLabelFires": 64,
-       "slipShare": 0.3156,
+       "slipShare": 0.3149,
        "slipShare95": [
-        0.1809,
-        0.4293
+        0.1792,
+        0.4282
        ],
-       "slipShareOfClass": 0.3156,
+       "slipShareOfClass": 0.3149,
        "slipShareOfClass95": [
-        0.1809,
-        0.4293
+        0.1792,
+        0.4282
        ]
       }
      }
@@ -1259,57 +1325,60 @@
       "clicks": 414,
       "games": 389,
       "unidentified": 6,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 408,
-      "replayLabelFires": 110,
-      "slipShare": 0.2446,
+      "replayLabelFires": 111,
+      "slipShare": 0.2493,
       "slipShare95": [
-       0.148,
-       0.335
+       0.1529,
+       0.34
       ],
-      "slipShareOfClass": 0.2446,
+      "slipShareOfClass": 0.2493,
       "slipShareOfClass95": [
-       0.148,
-       0.335
+       0.1529,
+       0.34
       ]
      },
      "calibrated": {
       "clicks": 414,
       "games": 389,
       "unidentified": 6,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 123,
       "uncalibrated": 53,
       "noCandidate": 0,
       "identified": 232,
       "replayLabelFires": 52,
-      "slipShare": 0.0977,
+      "slipShare": 0.0951,
       "slipShare95": [
-       -0.0776,
-       0.2602
+       -0.0795,
+       0.257
       ],
-      "slipShareOfClass": 0.0977,
+      "slipShareOfClass": 0.0951,
       "slipShareOfClass95": [
-       -0.0776,
-       0.2602
+       -0.0795,
+       0.257
       ],
       "sameClicksRaw": {
        "clicks": 414,
        "games": 389,
        "unidentified": 6,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 123,
        "uncalibrated": 53,
        "noCandidate": 0,
        "identified": 232,
        "replayLabelFires": 52,
-       "slipShare": 0.2353,
+       "slipShare": 0.2344,
        "slipShare95": [
-        0.097,
-        0.3664
+        0.0949,
+        0.3666
        ],
-       "slipShareOfClass": 0.2353,
+       "slipShareOfClass": 0.2344,
        "slipShareOfClass95": [
-        0.097,
-        0.3664
+        0.0949,
+        0.3666
        ]
       }
      }
@@ -1321,57 +1390,60 @@
       "clicks": 410,
       "games": 375,
       "unidentified": 7,
+      "replayLabelFiresUnidentified": 3,
       "noCandidate": 0,
       "identified": 403,
-      "replayLabelFires": 118,
-      "slipShare": 0.3336,
+      "replayLabelFires": 120,
+      "slipShare": 0.3506,
       "slipShare95": [
-       0.2533,
-       0.4175
+       0.267,
+       0.438
       ],
-      "slipShareOfClass": 0.3336,
+      "slipShareOfClass": 0.3506,
       "slipShareOfClass95": [
-       0.2533,
-       0.4175
+       0.267,
+       0.438
       ]
      },
      "calibrated": {
       "clicks": 410,
       "games": 375,
       "unidentified": 7,
+      "replayLabelFiresUnidentified": 3,
       "gameEnded": 117,
       "uncalibrated": 59,
       "noCandidate": 0,
       "identified": 227,
-      "replayLabelFires": 49,
-      "slipShare": 0.1245,
+      "replayLabelFires": 51,
+      "slipShare": 0.1584,
       "slipShare95": [
-       -0.0156,
-       0.2535
+       0.0124,
+       0.2865
       ],
-      "slipShareOfClass": 0.1245,
+      "slipShareOfClass": 0.1584,
       "slipShareOfClass95": [
-       -0.0156,
-       0.2535
+       0.0124,
+       0.2865
       ],
       "sameClicksRaw": {
        "clicks": 410,
        "games": 375,
        "unidentified": 7,
+       "replayLabelFiresUnidentified": 3,
        "gameEnded": 117,
        "uncalibrated": 59,
        "noCandidate": 0,
        "identified": 227,
-       "replayLabelFires": 49,
-       "slipShare": 0.2021,
+       "replayLabelFires": 51,
+       "slipShare": 0.2324,
        "slipShare95": [
-        0.0883,
-        0.3192
+        0.1172,
+        0.3478
        ],
-       "slipShareOfClass": 0.2021,
+       "slipShareOfClass": 0.2324,
        "slipShareOfClass95": [
-        0.0883,
-        0.3192
+        0.1172,
+        0.3478
        ]
       }
      }
@@ -1382,57 +1454,60 @@
      "clicks": 375,
      "games": 319,
      "unidentified": 4,
+     "replayLabelFiresUnidentified": 1,
      "noCandidate": 0,
      "identified": 371,
-     "replayLabelFires": 112,
-     "slipShare": 0.2871,
+     "replayLabelFires": 114,
+     "slipShare": 0.2965,
      "slipShare95": [
-      0.1862,
-      0.378
+      0.1944,
+      0.3885
      ],
-     "slipShareOfClass": 0.2871,
+     "slipShareOfClass": 0.2965,
      "slipShareOfClass95": [
-      0.1862,
-      0.378
+      0.1944,
+      0.3885
      ]
     },
     "calibrated": {
      "clicks": 375,
      "games": 319,
      "unidentified": 4,
+     "replayLabelFiresUnidentified": 1,
      "gameEnded": 105,
      "uncalibrated": 49,
      "noCandidate": 0,
      "identified": 217,
-     "replayLabelFires": 52,
-     "slipShare": -0.0987,
+     "replayLabelFires": 53,
+     "slipShare": -0.0762,
      "slipShare95": [
-      -0.3222,
-      0.0954
+      -0.3084,
+      0.1181
      ],
-     "slipShareOfClass": -0.0987,
+     "slipShareOfClass": -0.0762,
      "slipShareOfClass95": [
-      -0.3222,
-      0.0954
+      -0.3084,
+      0.1181
      ],
      "sameClicksRaw": {
       "clicks": 375,
       "games": 319,
       "unidentified": 4,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 105,
       "uncalibrated": 49,
       "noCandidate": 0,
       "identified": 217,
-      "replayLabelFires": 52,
-      "slipShare": 0.189,
+      "replayLabelFires": 53,
+      "slipShare": 0.2053,
       "slipShare95": [
-       0.0662,
-       0.3133
+       0.0805,
+       0.3331
       ],
-      "slipShareOfClass": 0.189,
+      "slipShareOfClass": 0.2053,
       "slipShareOfClass95": [
-       0.0662,
-       0.3133
+       0.0805,
+       0.3331
       ]
      }
     }
@@ -1442,57 +1517,60 @@
      "clicks": 431,
      "games": 365,
      "unidentified": 3,
+     "replayLabelFiresUnidentified": 1,
      "noCandidate": 0,
      "identified": 428,
-     "replayLabelFires": 118,
-     "slipShare": 0.2935,
+     "replayLabelFires": 121,
+     "slipShare": 0.3212,
      "slipShare95": [
-      0.2044,
-      0.3845
+      0.2371,
+      0.4073
      ],
-     "slipShareOfClass": 0.2935,
+     "slipShareOfClass": 0.3212,
      "slipShareOfClass95": [
-      0.2044,
-      0.3845
+      0.2371,
+      0.4073
      ]
     },
     "calibrated": {
      "clicks": 431,
      "games": 365,
      "unidentified": 3,
+     "replayLabelFiresUnidentified": 1,
      "gameEnded": 127,
      "uncalibrated": 58,
      "noCandidate": 0,
      "identified": 243,
      "replayLabelFires": 55,
-     "slipShare": 0.1355,
+     "slipShare": 0.1431,
      "slipShare95": [
-      -0.0305,
-      0.2761
+      -0.0214,
+      0.2802
      ],
-     "slipShareOfClass": 0.1355,
+     "slipShareOfClass": 0.1431,
      "slipShareOfClass95": [
-      -0.0305,
-      0.2761
+      -0.0214,
+      0.2802
      ],
      "sameClicksRaw": {
       "clicks": 431,
       "games": 365,
       "unidentified": 3,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 127,
       "uncalibrated": 58,
       "noCandidate": 0,
       "identified": 243,
       "replayLabelFires": 55,
-      "slipShare": 0.2337,
+      "slipShare": 0.2411,
       "slipShare95": [
-       0.1088,
-       0.3571
+       0.1187,
+       0.3601
       ],
-      "slipShareOfClass": 0.2337,
+      "slipShareOfClass": 0.2411,
       "slipShareOfClass95": [
-       0.1088,
-       0.3571
+       0.1187,
+       0.3601
       ]
      }
     }
@@ -1501,19 +1579,19 @@
     "raw": {
      "firstIdentified": 371,
      "lastIdentified": 428,
-     "change": 0.0064,
+     "change": 0.0246,
      "change95": [
-      -0.1179,
-      0.1319
+      -0.0965,
+      0.146
      ]
     },
     "calibrated": {
      "firstIdentified": 217,
      "lastIdentified": 243,
-     "change": 0.2342,
+     "change": 0.2192,
      "change95": [
-      -0.014,
-      0.4944
+      -0.0296,
+      0.4837
      ]
     }
    }
@@ -1523,29 +1601,30 @@
     "clicks": 3548,
     "games": 2087,
     "unidentified": 320,
+    "replayLabelFiresUnidentified": 167,
     "noCandidate": 421,
     "identified": 2807,
-    "replayLabelFires": 934,
-    "slipShare": 0.3919,
+    "replayLabelFires": 946,
+    "slipShare": 0.4019,
     "slipShare95": [
-     0.3525,
-     0.4275
+     0.364,
+     0.437
     ],
-    "slipShareOfClass": 0.3408,
+    "slipShareOfClass": 0.3495,
     "slipShareOfClass95": [
-     0.3064,
-     0.3718
+     0.3166,
+     0.38
     ],
-    "replayLabelPrecision": 0.7996,
+    "replayLabelPrecision": 0.8053,
     "replayLabelPrecision95": [
-     0.7765,
-     0.8195
+     0.7825,
+     0.8246
     ],
     "replayLabelPrecisionOutsideUnitRange": false,
-    "replayLabelRecall": 0.6789,
+    "replayLabelRecall": 0.6753,
     "replayLabelRecall95": [
-     0.6269,
-     0.7361
+     0.625,
+     0.7299
     ],
     "replayLabelRecallOutsideUnitRange": false
    },
@@ -1553,62 +1632,64 @@
     "clicks": 3548,
     "games": 2087,
     "unidentified": 320,
+    "replayLabelFiresUnidentified": 167,
     "gameEnded": 0,
     "uncalibrated": 471,
     "noCandidate": 421,
     "identified": 2336,
-    "replayLabelFires": 820,
-    "slipShare": 0.4608,
+    "replayLabelFires": 829,
+    "slipShare": 0.4734,
     "slipShare95": [
-     0.4255,
-     0.4955
+     0.4391,
+     0.5067
     ],
-    "slipShareOfClass": 0.3904,
+    "slipShareOfClass": 0.4011,
     "slipShareOfClass95": [
-     0.3594,
-     0.4203
+     0.3709,
+     0.4303
     ],
-    "replayLabelPrecision": 0.8319,
+    "replayLabelPrecision": 0.8392,
     "replayLabelPrecision95": [
-     0.8092,
-     0.8518
+     0.818,
+     0.8585
     ],
     "replayLabelPrecisionOutsideUnitRange": false,
-    "replayLabelRecall": 0.6338,
+    "replayLabelRecall": 0.6291,
     "replayLabelRecall95": [
-     0.5906,
-     0.6783
+     0.5868,
+     0.6721
     ],
     "replayLabelRecallOutsideUnitRange": false,
     "sameClicksRaw": {
      "clicks": 3548,
      "games": 2087,
      "unidentified": 320,
+     "replayLabelFiresUnidentified": 167,
      "gameEnded": 0,
      "uncalibrated": 471,
      "noCandidate": 421,
      "identified": 2336,
-     "replayLabelFires": 820,
-     "slipShare": 0.4502,
+     "replayLabelFires": 829,
+     "slipShare": 0.4616,
      "slipShare95": [
-      0.4156,
-      0.4846
+      0.4289,
+      0.4964
      ],
-     "slipShareOfClass": 0.3815,
+     "slipShareOfClass": 0.3911,
      "slipShareOfClass95": [
-      0.3517,
-      0.4122
+      0.3631,
+      0.4215
      ],
-     "replayLabelPrecision": 0.853,
+     "replayLabelPrecision": 0.858,
      "replayLabelPrecision95": [
-      0.837,
-      0.8687
+      0.8422,
+      0.8733
      ],
      "replayLabelPrecisionOutsideUnitRange": false,
-     "replayLabelRecall": 0.6651,
+     "replayLabelRecall": 0.6597,
      "replayLabelRecall95": [
-      0.6206,
-      0.7121
+      0.6153,
+      0.7049
      ],
      "replayLabelRecallOutsideUnitRange": false
     }
@@ -1633,12 +1714,12 @@
    "nextMoveTakesFlagOff": 0.4259,
    "approachCheck": {
     "identified": 1057,
-    "slipShare": 0.4421,
-    "slipShareByApproach": 0.4309,
-    "difference": -0.0112,
+    "slipShare": 0.4618,
+    "slipShareByApproach": 0.4499,
+    "difference": -0.0119,
     "difference95": [
-     -0.0268,
-     -0.0015
+     -0.0271,
+     -0.0026
     ]
    },
    "bySize": {
@@ -1647,57 +1728,60 @@
       "clicks": 1228,
       "games": 779,
       "unidentified": 101,
+      "replayLabelFiresUnidentified": 53,
       "noCandidate": 146,
       "identified": 981,
-      "replayLabelFires": 335,
-      "slipShare": 0.4114,
+      "replayLabelFires": 338,
+      "slipShare": 0.4183,
       "slipShare95": [
-       0.3499,
-       0.4722
+       0.3571,
+       0.4793
       ],
-      "slipShareOfClass": 0.3581,
+      "slipShareOfClass": 0.3641,
       "slipShareOfClass95": [
-       0.3021,
-       0.4122
+       0.3091,
+       0.4197
       ]
      },
      "calibrated": {
       "clicks": 1228,
       "games": 779,
       "unidentified": 101,
+      "replayLabelFiresUnidentified": 53,
       "gameEnded": 0,
       "uncalibrated": 253,
       "noCandidate": 146,
       "identified": 728,
-      "replayLabelFires": 247,
-      "slipShare": 0.475,
+      "replayLabelFires": 249,
+      "slipShare": 0.4846,
       "slipShare95": [
-       0.4108,
-       0.5395
+       0.421,
+       0.5502
       ],
-      "slipShareOfClass": 0.3956,
+      "slipShareOfClass": 0.4037,
       "slipShareOfClass95": [
-       0.3411,
-       0.4547
+       0.3522,
+       0.4623
       ],
       "sameClicksRaw": {
        "clicks": 1228,
        "games": 779,
        "unidentified": 101,
+       "replayLabelFiresUnidentified": 53,
        "gameEnded": 0,
        "uncalibrated": 253,
        "noCandidate": 146,
        "identified": 728,
-       "replayLabelFires": 247,
-       "slipShare": 0.4584,
+       "replayLabelFires": 249,
+       "slipShare": 0.4677,
        "slipShare95": [
-        0.3941,
-        0.5232
+        0.4046,
+        0.532
        ],
-       "slipShareOfClass": 0.3818,
+       "slipShareOfClass": 0.3896,
        "slipShareOfClass95": [
-        0.3263,
-        0.4374
+        0.3346,
+        0.4456
        ]
       }
      }
@@ -1707,57 +1791,60 @@
       "clicks": 2116,
       "games": 1134,
       "unidentified": 194,
+      "replayLabelFiresUnidentified": 101,
       "noCandidate": 261,
       "identified": 1661,
-      "replayLabelFires": 529,
-      "slipShare": 0.3585,
+      "replayLabelFires": 538,
+      "slipShare": 0.3715,
       "slipShare95": [
-       0.3054,
-       0.4088
+       0.3205,
+       0.4207
       ],
-      "slipShareOfClass": 0.3099,
+      "slipShareOfClass": 0.321,
       "slipShareOfClass95": [
-       0.2645,
-       0.3519
+       0.277,
+       0.3619
       ]
      },
      "calibrated": {
       "clicks": 2116,
       "games": 1134,
       "unidentified": 194,
+      "replayLabelFiresUnidentified": 101,
       "gameEnded": 0,
       "uncalibrated": 339,
       "noCandidate": 261,
       "identified": 1322,
-      "replayLabelFires": 437,
-      "slipShare": 0.4159,
+      "replayLabelFires": 444,
+      "slipShare": 0.4328,
       "slipShare95": [
-       0.3668,
-       0.4631
+       0.3869,
+       0.4794
       ],
-      "slipShareOfClass": 0.3473,
+      "slipShareOfClass": 0.3614,
       "slipShareOfClass95": [
-       0.3069,
-       0.3879
+       0.322,
+       0.4009
       ],
       "sameClicksRaw": {
        "clicks": 2116,
        "games": 1134,
        "unidentified": 194,
+       "replayLabelFiresUnidentified": 101,
        "gameEnded": 0,
        "uncalibrated": 339,
        "noCandidate": 261,
        "identified": 1322,
-       "replayLabelFires": 437,
-       "slipShare": 0.4048,
+       "replayLabelFires": 444,
+       "slipShare": 0.4198,
        "slipShare95": [
-        0.3593,
-        0.4528
+        0.3748,
+        0.4676
        ],
-       "slipShareOfClass": 0.3381,
+       "slipShareOfClass": 0.3506,
        "slipShareOfClass95": [
-        0.2992,
-        0.3789
+        0.3127,
+        0.3922
        ]
       }
      }
@@ -1767,17 +1854,18 @@
       "clicks": 204,
       "games": 174,
       "unidentified": 25,
+      "replayLabelFiresUnidentified": 13,
       "noCandidate": 14,
       "identified": 165,
       "replayLabelFires": 70,
-      "slipShare": 0.6114,
+      "slipShare": 0.6113,
       "slipShare95": [
-       0.4747,
+       0.4748,
        0.7477
       ],
-      "slipShareOfClass": 0.5636,
+      "slipShareOfClass": 0.5635,
       "slipShareOfClass95": [
-       0.4402,
+       0.4401,
        0.6896
       ]
      },
@@ -1785,6 +1873,7 @@
       "clicks": 204,
       "games": 174,
       "unidentified": 25,
+      "replayLabelFiresUnidentified": 13,
       "gameEnded": 0,
       "uncalibrated": 148,
       "noCandidate": 14,
@@ -1794,6 +1883,7 @@
        "clicks": 204,
        "games": 174,
        "unidentified": 25,
+       "replayLabelFiresUnidentified": 13,
        "gameEnded": 0,
        "uncalibrated": 148,
        "noCandidate": 14,
@@ -1811,57 +1901,60 @@
       "clicks": 1182,
       "games": 951,
       "unidentified": 122,
+      "replayLabelFiresUnidentified": 57,
       "noCandidate": 166,
       "identified": 894,
-      "replayLabelFires": 217,
-      "slipShare": 0.1905,
+      "replayLabelFires": 219,
+      "slipShare": 0.1943,
       "slipShare95": [
-       0.1151,
-       0.2684
+       0.1201,
+       0.2725
       ],
-      "slipShareOfClass": 0.1606,
+      "slipShareOfClass": 0.1639,
       "slipShareOfClass95": [
-       0.0969,
-       0.2248
+       0.1014,
+       0.2288
       ]
      },
      "calibrated": {
       "clicks": 1182,
       "games": 951,
       "unidentified": 122,
+      "replayLabelFiresUnidentified": 57,
       "gameEnded": 0,
       "uncalibrated": 227,
       "noCandidate": 166,
       "identified": 667,
       "replayLabelFires": 170,
-      "slipShare": 0.3156,
+      "slipShare": 0.318,
       "slipShare95": [
-       0.2433,
-       0.388
+       0.2453,
+       0.3887
       ],
-      "slipShareOfClass": 0.2527,
+      "slipShareOfClass": 0.2546,
       "slipShareOfClass95": [
-       0.1935,
+       0.1955,
        0.3121
       ],
       "sameClicksRaw": {
        "clicks": 1182,
        "games": 951,
        "unidentified": 122,
+       "replayLabelFiresUnidentified": 57,
        "gameEnded": 0,
        "uncalibrated": 227,
        "noCandidate": 166,
        "identified": 667,
        "replayLabelFires": 170,
-       "slipShare": 0.2965,
+       "slipShare": 0.2993,
        "slipShare95": [
-        0.2312,
-        0.3688
+        0.2332,
+        0.3708
        ],
-       "slipShareOfClass": 0.2375,
+       "slipShareOfClass": 0.2396,
        "slipShareOfClass95": [
-        0.1845,
-        0.2955
+        0.1878,
+        0.2982
        ]
       }
      }
@@ -1873,57 +1966,60 @@
       "clicks": 1182,
       "games": 963,
       "unidentified": 93,
+      "replayLabelFiresUnidentified": 46,
       "noCandidate": 150,
       "identified": 939,
-      "replayLabelFires": 302,
-      "slipShare": 0.356,
+      "replayLabelFires": 305,
+      "slipShare": 0.3697,
       "slipShare95": [
-       0.2896,
-       0.4203
+       0.3055,
+       0.4347
       ],
-      "slipShareOfClass": 0.307,
+      "slipShareOfClass": 0.3188,
       "slipShareOfClass95": [
-       0.2477,
-       0.3636
+       0.2614,
+       0.3744
       ]
      },
      "calibrated": {
       "clicks": 1182,
       "games": 963,
       "unidentified": 93,
+      "replayLabelFiresUnidentified": 46,
       "gameEnded": 0,
       "uncalibrated": 244,
       "noCandidate": 150,
       "identified": 695,
-      "replayLabelFires": 221,
-      "slipShare": 0.4179,
+      "replayLabelFires": 224,
+      "slipShare": 0.4357,
       "slipShare95": [
-       0.3518,
-       0.4796
+       0.3719,
+       0.4959
       ],
-      "slipShareOfClass": 0.3437,
+      "slipShareOfClass": 0.3583,
       "slipShareOfClass95": [
-       0.2884,
-       0.3942
+       0.3053,
+       0.4069
       ],
       "sameClicksRaw": {
        "clicks": 1182,
        "games": 963,
        "unidentified": 93,
+       "replayLabelFiresUnidentified": 46,
        "gameEnded": 0,
        "uncalibrated": 244,
        "noCandidate": 150,
        "identified": 695,
-       "replayLabelFires": 221,
-       "slipShare": 0.3764,
+       "replayLabelFires": 224,
+       "slipShare": 0.395,
        "slipShare95": [
-        0.3057,
-        0.4405
+        0.3284,
+        0.4588
        ],
-       "slipShareOfClass": 0.3096,
+       "slipShareOfClass": 0.3249,
        "slipShareOfClass95": [
-        0.2517,
-        0.3612
+        0.2692,
+        0.3753
        ]
       }
      }
@@ -1935,57 +2031,60 @@
       "clicks": 1183,
       "games": 988,
       "unidentified": 105,
+      "replayLabelFiresUnidentified": 64,
       "noCandidate": 104,
       "identified": 974,
-      "replayLabelFires": 415,
-      "slipShare": 0.6114,
+      "replayLabelFires": 422,
+      "slipShare": 0.6235,
       "slipShare95": [
-       0.5597,
-       0.6659
+       0.5745,
+       0.6762
       ],
-      "slipShareOfClass": 0.5524,
+      "slipShareOfClass": 0.5633,
       "slipShareOfClass95": [
-       0.5059,
-       0.6003
+       0.5173,
+       0.6113
       ]
      },
      "calibrated": {
       "clicks": 1183,
       "games": 988,
       "unidentified": 105,
+      "replayLabelFiresUnidentified": 64,
       "gameEnded": 0,
       "uncalibrated": 213,
       "noCandidate": 104,
       "identified": 761,
-      "replayLabelFires": 322,
-      "slipShare": 0.5664,
+      "replayLabelFires": 326,
+      "slipShare": 0.5891,
       "slipShare95": [
-       0.5036,
-       0.6312
+       0.5306,
+       0.6498
       ],
-      "slipShareOfClass": 0.4983,
+      "slipShareOfClass": 0.5182,
       "slipShareOfClass95": [
-       0.4414,
-       0.5555
+       0.4649,
+       0.5717
       ],
       "sameClicksRaw": {
        "clicks": 1183,
        "games": 988,
        "unidentified": 105,
+       "replayLabelFiresUnidentified": 64,
        "gameEnded": 0,
        "uncalibrated": 213,
        "noCandidate": 104,
        "identified": 761,
-       "replayLabelFires": 322,
-       "slipShare": 0.6025,
+       "replayLabelFires": 326,
+       "slipShare": 0.618,
        "slipShare95": [
-        0.5499,
-        0.6617
+        0.5672,
+        0.6763
        ],
-       "slipShareOfClass": 0.5301,
+       "slipShareOfClass": 0.5437,
        "slipShareOfClass95": [
-        0.4804,
-        0.5854
+        0.4974,
+        0.596
        ]
       }
      }
@@ -1999,57 +2098,60 @@
       "clicks": 1164,
       "games": 949,
       "unidentified": 77,
+      "replayLabelFiresUnidentified": 49,
       "noCandidate": 156,
       "identified": 931,
-      "replayLabelFires": 350,
-      "slipShare": 0.4915,
+      "replayLabelFires": 355,
+      "slipShare": 0.5087,
       "slipShare95": [
-       0.4302,
-       0.5505
+       0.445,
+       0.568
       ],
-      "slipShareOfClass": 0.421,
+      "slipShareOfClass": 0.4357,
       "slipShareOfClass95": [
-       0.3688,
-       0.4715
+       0.3819,
+       0.4867
       ]
      },
      "calibrated": {
       "clicks": 1164,
       "games": 949,
       "unidentified": 77,
+      "replayLabelFiresUnidentified": 49,
       "gameEnded": 0,
       "uncalibrated": 212,
       "noCandidate": 156,
       "identified": 719,
-      "replayLabelFires": 266,
-      "slipShare": 0.5264,
+      "replayLabelFires": 270,
+      "slipShare": 0.5509,
       "slipShare95": [
-       0.4629,
-       0.5879
+       0.4858,
+       0.6085
       ],
-      "slipShareOfClass": 0.4326,
+      "slipShareOfClass": 0.4527,
       "slipShareOfClass95": [
-       0.3791,
-       0.4862
+       0.4002,
+       0.503
       ],
       "sameClicksRaw": {
        "clicks": 1164,
        "games": 949,
        "unidentified": 77,
+       "replayLabelFiresUnidentified": 49,
        "gameEnded": 0,
        "uncalibrated": 212,
        "noCandidate": 156,
        "identified": 719,
-       "replayLabelFires": 266,
-       "slipShare": 0.5178,
+       "replayLabelFires": 270,
+       "slipShare": 0.5401,
        "slipShare95": [
-        0.454,
-        0.58
+        0.4767,
+        0.6014
        ],
-       "slipShareOfClass": 0.4255,
+       "slipShareOfClass": 0.4438,
        "slipShareOfClass95": [
-        0.374,
-        0.4785
+        0.392,
+        0.4944
        ]
       }
      }
@@ -2061,57 +2163,60 @@
       "clicks": 1200,
       "games": 976,
       "unidentified": 115,
+      "replayLabelFiresUnidentified": 65,
       "noCandidate": 155,
       "identified": 930,
-      "replayLabelFires": 286,
-      "slipShare": 0.3256,
+      "replayLabelFires": 289,
+      "slipShare": 0.3304,
       "slipShare95": [
-       0.2516,
-       0.3959
+       0.2587,
+       0.4006
       ],
-      "slipShareOfClass": 0.279,
+      "slipShareOfClass": 0.2832,
       "slipShareOfClass95": [
-       0.215,
-       0.339
+       0.2204,
+       0.3433
       ]
      },
      "calibrated": {
       "clicks": 1200,
       "games": 976,
       "unidentified": 115,
+      "replayLabelFiresUnidentified": 65,
       "gameEnded": 0,
       "uncalibrated": 229,
       "noCandidate": 155,
       "identified": 701,
-      "replayLabelFires": 218,
-      "slipShare": 0.3734,
+      "replayLabelFires": 220,
+      "slipShare": 0.3816,
       "slipShare95": [
-       0.304,
-       0.4374
+       0.3131,
+       0.4444
       ],
-      "slipShareOfClass": 0.3058,
+      "slipShareOfClass": 0.3125,
       "slipShareOfClass95": [
-       0.2484,
-       0.3592
+       0.2567,
+       0.3658
       ],
       "sameClicksRaw": {
        "clicks": 1200,
        "games": 976,
        "unidentified": 115,
+       "replayLabelFiresUnidentified": 65,
        "gameEnded": 0,
        "uncalibrated": 229,
        "noCandidate": 155,
        "identified": 701,
-       "replayLabelFires": 218,
-       "slipShare": 0.3661,
+       "replayLabelFires": 220,
+       "slipShare": 0.3726,
        "slipShare95": [
-        0.2979,
-        0.4319
+        0.3056,
+        0.4364
        ],
-       "slipShareOfClass": 0.2998,
+       "slipShareOfClass": 0.3051,
        "slipShareOfClass95": [
-        0.2436,
-        0.3553
+        0.2493,
+        0.361
        ]
       }
      }
@@ -2123,57 +2228,60 @@
       "clicks": 1184,
       "games": 945,
       "unidentified": 128,
+      "replayLabelFiresUnidentified": 53,
       "noCandidate": 110,
       "identified": 946,
-      "replayLabelFires": 298,
-      "slipShare": 0.359,
+      "replayLabelFires": 302,
+      "slipShare": 0.3671,
       "slipShare95": [
-       0.2905,
-       0.4249
+       0.2987,
+       0.4344
       ],
-      "slipShareOfClass": 0.3216,
+      "slipShareOfClass": 0.3288,
       "slipShareOfClass95": [
-       0.2609,
-       0.3803
+       0.2683,
+       0.3883
       ]
      },
      "calibrated": {
       "clicks": 1184,
       "games": 945,
       "unidentified": 128,
+      "replayLabelFiresUnidentified": 53,
       "gameEnded": 0,
       "uncalibrated": 240,
       "noCandidate": 110,
       "identified": 706,
-      "replayLabelFires": 229,
-      "slipShare": 0.4254,
+      "replayLabelFires": 230,
+      "slipShare": 0.4336,
       "slipShare95": [
-       0.3519,
-       0.4917
+       0.3611,
+       0.4988
       ],
-      "slipShareOfClass": 0.368,
+      "slipShareOfClass": 0.3751,
       "slipShareOfClass95": [
-       0.3044,
-       0.4262
+       0.3119,
+       0.4328
       ],
       "sameClicksRaw": {
        "clicks": 1184,
        "games": 945,
        "unidentified": 128,
+       "replayLabelFiresUnidentified": 53,
        "gameEnded": 0,
        "uncalibrated": 240,
        "noCandidate": 110,
        "identified": 706,
-       "replayLabelFires": 229,
-       "slipShare": 0.4136,
+       "replayLabelFires": 230,
+       "slipShare": 0.4221,
        "slipShare95": [
-        0.3463,
-        0.4805
+        0.3548,
+        0.4879
        ],
-       "slipShareOfClass": 0.3578,
+       "slipShareOfClass": 0.3652,
        "slipShareOfClass95": [
-        0.298,
-        0.416
+        0.3056,
+        0.4236
        ]
       }
      }
@@ -2184,43 +2292,46 @@
      "clicks": 1106,
      "games": 677,
      "unidentified": 103,
+     "replayLabelFiresUnidentified": 62,
      "noCandidate": 134,
      "identified": 869,
-     "replayLabelFires": 295,
+     "replayLabelFires": 296,
      "slipShare": 0.3842,
      "slipShare95": [
       0.3132,
       0.4517
      ],
-     "slipShareOfClass": 0.3329,
+     "slipShareOfClass": 0.3328,
      "slipShareOfClass95": [
       0.2708,
-      0.3938
+      0.3937
      ]
     },
     "calibrated": {
      "clicks": 1106,
      "games": 677,
      "unidentified": 103,
+     "replayLabelFiresUnidentified": 62,
      "gameEnded": 0,
      "uncalibrated": 225,
      "noCandidate": 134,
      "identified": 644,
      "replayLabelFires": 216,
-     "slipShare": 0.4464,
+     "slipShare": 0.4461,
      "slipShare95": [
-      0.3773,
-      0.5152
+      0.3765,
+      0.515
      ],
-     "slipShareOfClass": 0.3696,
+     "slipShareOfClass": 0.3693,
      "slipShareOfClass95": [
-      0.3088,
-      0.4271
+      0.3087,
+      0.4268
      ],
      "sameClicksRaw": {
       "clicks": 1106,
       "games": 677,
       "unidentified": 103,
+      "replayLabelFiresUnidentified": 62,
       "gameEnded": 0,
       "uncalibrated": 225,
       "noCandidate": 134,
@@ -2229,7 +2340,7 @@
       "slipShare": 0.4392,
       "slipShare95": [
        0.3728,
-       0.5084
+       0.5083
       ],
       "slipShareOfClass": 0.3635,
       "slipShareOfClass95": [
@@ -2244,57 +2355,60 @@
      "clicks": 1363,
      "games": 765,
      "unidentified": 128,
+     "replayLabelFiresUnidentified": 60,
      "noCandidate": 151,
      "identified": 1084,
-     "replayLabelFires": 387,
-     "slipShare": 0.4217,
+     "replayLabelFires": 398,
+     "slipShare": 0.4441,
      "slipShare95": [
-      0.3594,
-      0.4772
+      0.3867,
+      0.4992
      ],
-     "slipShareOfClass": 0.3701,
+     "slipShareOfClass": 0.3898,
      "slipShareOfClass95": [
-      0.3151,
-      0.4209
+      0.3367,
+      0.4396
      ]
     },
     "calibrated": {
      "clicks": 1363,
      "games": 765,
      "unidentified": 128,
+     "replayLabelFiresUnidentified": 60,
      "gameEnded": 0,
      "uncalibrated": 248,
      "noCandidate": 151,
      "identified": 836,
-     "replayLabelFires": 300,
-     "slipShare": 0.4336,
+     "replayLabelFires": 307,
+     "slipShare": 0.4663,
      "slipShare95": [
-      0.3667,
-      0.4962
+      0.4058,
+      0.5272
      ],
-     "slipShareOfClass": 0.3672,
+     "slipShareOfClass": 0.3949,
      "slipShareOfClass95": [
-      0.309,
-      0.4204
+      0.3398,
+      0.4482
      ],
      "sameClicksRaw": {
       "clicks": 1363,
       "games": 765,
       "unidentified": 128,
+      "replayLabelFiresUnidentified": 60,
       "gameEnded": 0,
       "uncalibrated": 248,
       "noCandidate": 151,
       "identified": 836,
-      "replayLabelFires": 300,
-      "slipShare": 0.4445,
+      "replayLabelFires": 307,
+      "slipShare": 0.4715,
       "slipShare95": [
-       0.3819,
-       0.5055
+       0.4094,
+       0.5317
       ],
-      "slipShareOfClass": 0.3765,
+      "slipShareOfClass": 0.3994,
       "slipShareOfClass95": [
-       0.3225,
-       0.4312
+       0.3456,
+       0.4526
       ]
      }
     }
@@ -2303,19 +2417,19 @@
     "raw": {
      "firstIdentified": 869,
      "lastIdentified": 1084,
-     "change": 0.0375,
+     "change": 0.0599,
      "change95": [
-      -0.0553,
-      0.1208
+      -0.0288,
+      0.1459
      ]
     },
     "calibrated": {
      "firstIdentified": 644,
      "lastIdentified": 836,
-     "change": -0.0129,
+     "change": 0.0201,
      "change95": [
-      -0.1147,
-      0.0821
+      -0.0763,
+      0.1136
      ]
     }
    }
@@ -2325,29 +2439,30 @@
     "clicks": 397,
     "games": 360,
     "unidentified": 6,
+    "replayLabelFiresUnidentified": 3,
     "noCandidate": 0,
     "identified": 391,
-    "replayLabelFires": 199,
-    "slipShare": 0.764,
+    "replayLabelFires": 201,
+    "slipShare": 0.7824,
     "slipShare95": [
-     0.6982,
-     0.8191
+     0.7213,
+     0.8357
     ],
-    "slipShareOfClass": 0.764,
+    "slipShareOfClass": 0.7824,
     "slipShareOfClass95": [
-     0.6982,
-     0.8191
+     0.7213,
+     0.8357
     ],
-    "replayLabelPrecision": 0.9646,
+    "replayLabelPrecision": 0.9671,
     "replayLabelPrecision95": [
-     0.95,
-     0.9775
+     0.9523,
+     0.9793
     ],
     "replayLabelPrecisionOutsideUnitRange": false,
-    "replayLabelRecall": 0.6425,
+    "replayLabelRecall": 0.6354,
     "replayLabelRecall95": [
-     0.5837,
-     0.7076
+     0.5766,
+     0.6992
     ],
     "replayLabelRecallOutsideUnitRange": false
    },
@@ -2355,62 +2470,64 @@
     "clicks": 397,
     "games": 360,
     "unidentified": 6,
+    "replayLabelFiresUnidentified": 3,
     "gameEnded": 0,
     "uncalibrated": 27,
     "noCandidate": 0,
     "identified": 364,
-    "replayLabelFires": 179,
-    "slipShare": 0.7473,
+    "replayLabelFires": 181,
+    "slipShare": 0.7693,
     "slipShare95": [
-     0.6736,
-     0.812
+     0.6981,
+     0.8299
     ],
-    "slipShareOfClass": 0.7473,
+    "slipShareOfClass": 0.7693,
     "slipShareOfClass95": [
-     0.6736,
-     0.812
+     0.6981,
+     0.8299
     ],
-    "replayLabelPrecision": 0.9413,
+    "replayLabelPrecision": 0.946,
     "replayLabelPrecision95": [
-     0.9114,
-     0.9655
+     0.9171,
+     0.9704
     ],
     "replayLabelPrecisionOutsideUnitRange": false,
-    "replayLabelRecall": 0.6194,
+    "replayLabelRecall": 0.6114,
     "replayLabelRecall95": [
-     0.5598,
-     0.69
+     0.5543,
+     0.6814
     ],
     "replayLabelRecallOutsideUnitRange": false,
     "sameClicksRaw": {
      "clicks": 397,
      "games": 360,
      "unidentified": 6,
+     "replayLabelFiresUnidentified": 3,
      "gameEnded": 0,
      "uncalibrated": 27,
      "noCandidate": 0,
      "identified": 364,
-     "replayLabelFires": 179,
-     "slipShare": 0.7627,
+     "replayLabelFires": 181,
+     "slipShare": 0.7824,
      "slipShare95": [
-      0.6948,
-      0.8244
+      0.7183,
+      0.8401
      ],
-     "slipShareOfClass": 0.7627,
+     "slipShareOfClass": 0.7824,
      "slipShareOfClass95": [
-      0.6948,
-      0.8244
+      0.7183,
+      0.8401
      ],
-     "replayLabelPrecision": 0.9636,
+     "replayLabelPrecision": 0.9664,
      "replayLabelPrecision95": [
-      0.947,
-      0.9772
+      0.951,
+      0.9794
      ],
      "replayLabelPrecisionOutsideUnitRange": false,
-     "replayLabelRecall": 0.6213,
+     "replayLabelRecall": 0.6142,
      "replayLabelRecall95": [
-      0.5621,
-      0.6884
+      0.5573,
+      0.681
      ],
      "replayLabelRecallOutsideUnitRange": false
     }
@@ -2435,12 +2552,12 @@
    "nextMoveTakesFlagOff": 0.1587,
    "approachCheck": {
     "identified": 160,
-    "slipShare": 0.6499,
-    "slipShareByApproach": 0.655,
-    "difference": 0.0051,
+    "slipShare": 0.6908,
+    "slipShareByApproach": 0.6913,
+    "difference": 0.0005,
     "difference95": [
-     -0.0166,
-     0.0238
+     -0.0193,
+     0.0181
     ]
    },
    "bySize": {
@@ -2449,15 +2566,16 @@
       "clicks": 108,
       "games": 99,
       "unidentified": 0,
+      "replayLabelFiresUnidentified": 0,
       "noCandidate": 0,
       "identified": 108,
       "replayLabelFires": 56,
-      "slipShare": 0.8463,
+      "slipShare": 0.8462,
       "slipShare95": [
        0.7306,
        0.9436
       ],
-      "slipShareOfClass": 0.8463,
+      "slipShareOfClass": 0.8462,
       "slipShareOfClass95": [
        0.7306,
        0.9436
@@ -2467,36 +2585,38 @@
       "clicks": 108,
       "games": 99,
       "unidentified": 0,
+      "replayLabelFiresUnidentified": 0,
       "gameEnded": 0,
       "uncalibrated": 26,
       "noCandidate": 0,
       "identified": 82,
       "replayLabelFires": 35,
-      "slipShare": 0.8649,
+      "slipShare": 0.8647,
       "slipShare95": [
-       0.7641,
+       0.7636,
        0.9498
       ],
-      "slipShareOfClass": 0.8649,
+      "slipShareOfClass": 0.8647,
       "slipShareOfClass95": [
-       0.7641,
+       0.7636,
        0.9498
       ],
       "sameClicksRaw": {
        "clicks": 108,
        "games": 99,
        "unidentified": 0,
+       "replayLabelFiresUnidentified": 0,
        "gameEnded": 0,
        "uncalibrated": 26,
        "noCandidate": 0,
        "identified": 82,
        "replayLabelFires": 35,
-       "slipShare": 0.8692,
+       "slipShare": 0.8691,
        "slipShare95": [
         0.7721,
         0.9518
        ],
-       "slipShareOfClass": 0.8692,
+       "slipShareOfClass": 0.8691,
        "slipShareOfClass95": [
         0.7721,
         0.9518
@@ -2509,57 +2629,60 @@
       "clicks": 276,
       "games": 248,
       "unidentified": 6,
+      "replayLabelFiresUnidentified": 3,
       "noCandidate": 0,
       "identified": 270,
-      "replayLabelFires": 138,
-      "slipShare": 0.7278,
+      "replayLabelFires": 140,
+      "slipShare": 0.7545,
       "slipShare95": [
-       0.6399,
-       0.8019
+       0.6724,
+       0.8253
       ],
-      "slipShareOfClass": 0.7278,
+      "slipShareOfClass": 0.7545,
       "slipShareOfClass95": [
-       0.6399,
-       0.8019
+       0.6724,
+       0.8253
       ]
      },
      "calibrated": {
       "clicks": 276,
       "games": 248,
       "unidentified": 6,
+      "replayLabelFiresUnidentified": 3,
       "gameEnded": 0,
       "uncalibrated": 33,
       "noCandidate": 0,
       "identified": 237,
-      "replayLabelFires": 114,
-      "slipShare": 0.6701,
+      "replayLabelFires": 116,
+      "slipShare": 0.7044,
       "slipShare95": [
-       0.5648,
-       0.7561
+       0.6033,
+       0.7916
       ],
-      "slipShareOfClass": 0.6701,
+      "slipShareOfClass": 0.7044,
       "slipShareOfClass95": [
-       0.5648,
-       0.7561
+       0.6033,
+       0.7916
       ],
       "sameClicksRaw": {
        "clicks": 276,
        "games": 248,
        "unidentified": 6,
+       "replayLabelFiresUnidentified": 3,
        "gameEnded": 0,
        "uncalibrated": 33,
        "noCandidate": 0,
        "identified": 237,
-       "replayLabelFires": 114,
-       "slipShare": 0.6899,
+       "replayLabelFires": 116,
+       "slipShare": 0.7203,
        "slipShare95": [
-        0.5937,
-        0.7741
+        0.6298,
+        0.8009
        ],
-       "slipShareOfClass": 0.6899,
+       "slipShareOfClass": 0.7203,
        "slipShareOfClass95": [
-        0.5937,
-        0.7741
+        0.6298,
+        0.8009
        ]
       }
      }
@@ -2569,6 +2692,7 @@
       "clicks": 13,
       "games": 13,
       "unidentified": 0,
+      "replayLabelFiresUnidentified": 0,
       "noCandidate": 0,
       "identified": 13,
       "replayLabelFires": 5
@@ -2577,6 +2701,7 @@
       "clicks": 13,
       "games": 13,
       "unidentified": 0,
+      "replayLabelFiresUnidentified": 0,
       "gameEnded": 0,
       "uncalibrated": 13,
       "noCandidate": 0,
@@ -2586,6 +2711,7 @@
        "clicks": 13,
        "games": 13,
        "unidentified": 0,
+       "replayLabelFiresUnidentified": 0,
        "gameEnded": 0,
        "uncalibrated": 13,
        "noCandidate": 0,
@@ -2603,17 +2729,18 @@
       "clicks": 132,
       "games": 128,
       "unidentified": 3,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 129,
       "replayLabelFires": 59,
-      "slipShare": 0.7267,
+      "slipShare": 0.7266,
       "slipShare95": [
-       0.6057,
+       0.6056,
        0.837
       ],
-      "slipShareOfClass": 0.7267,
+      "slipShareOfClass": 0.7266,
       "slipShareOfClass95": [
-       0.6057,
+       0.6056,
        0.837
       ]
      },
@@ -2621,39 +2748,41 @@
       "clicks": 132,
       "games": 128,
       "unidentified": 3,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 22,
       "noCandidate": 0,
       "identified": 107,
       "replayLabelFires": 43,
-      "slipShare": 0.6783,
+      "slipShare": 0.6777,
       "slipShare95": [
-       0.5265,
-       0.8111
+       0.526,
+       0.8109
       ],
-      "slipShareOfClass": 0.6783,
+      "slipShareOfClass": 0.6777,
       "slipShareOfClass95": [
-       0.5265,
-       0.8111
+       0.526,
+       0.8109
       ],
       "sameClicksRaw": {
        "clicks": 132,
        "games": 128,
        "unidentified": 3,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 0,
        "uncalibrated": 22,
        "noCandidate": 0,
        "identified": 107,
        "replayLabelFires": 43,
-       "slipShare": 0.6866,
+       "slipShare": 0.6865,
        "slipShare95": [
         0.5381,
-        0.8118
+        0.8116
        ],
-       "slipShareOfClass": 0.6866,
+       "slipShareOfClass": 0.6865,
        "slipShareOfClass95": [
         0.5381,
-        0.8118
+        0.8116
        ]
       }
      }
@@ -2665,57 +2794,60 @@
       "clicks": 131,
       "games": 126,
       "unidentified": 2,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 129,
       "replayLabelFires": 63,
-      "slipShare": 0.7313,
+      "slipShare": 0.7602,
       "slipShare95": [
-       0.62,
-       0.8314
+       0.6492,
+       0.854
       ],
-      "slipShareOfClass": 0.7313,
+      "slipShareOfClass": 0.7602,
       "slipShareOfClass95": [
-       0.62,
-       0.8314
+       0.6492,
+       0.854
       ]
      },
      "calibrated": {
       "clicks": 131,
       "games": 126,
       "unidentified": 2,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 27,
       "noCandidate": 0,
       "identified": 102,
       "replayLabelFires": 44,
-      "slipShare": 0.6463,
+      "slipShare": 0.6871,
       "slipShare95": [
-       0.501,
-       0.7766
+       0.5433,
+       0.8119
       ],
-      "slipShareOfClass": 0.6463,
+      "slipShareOfClass": 0.6871,
       "slipShareOfClass95": [
-       0.501,
-       0.7766
+       0.5433,
+       0.8119
       ],
       "sameClicksRaw": {
        "clicks": 131,
        "games": 126,
        "unidentified": 2,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 0,
        "uncalibrated": 27,
        "noCandidate": 0,
        "identified": 102,
        "replayLabelFires": 44,
-       "slipShare": 0.6601,
+       "slipShare": 0.6967,
        "slipShare95": [
-        0.5248,
-        0.7821
+        0.5608,
+        0.8178
        ],
-       "slipShareOfClass": 0.6601,
+       "slipShareOfClass": 0.6967,
        "slipShareOfClass95": [
-        0.5248,
-        0.7821
+        0.5608,
+        0.8178
        ]
       }
      }
@@ -2727,57 +2859,60 @@
       "clicks": 132,
       "games": 128,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 131,
-      "replayLabelFires": 77,
-      "slipShare": 0.846,
+      "replayLabelFires": 79,
+      "slipShare": 0.8725,
       "slipShare95": [
-       0.7398,
-       0.9336
+       0.7737,
+       0.9554
       ],
-      "slipShareOfClass": 0.846,
+      "slipShareOfClass": 0.8725,
       "slipShareOfClass95": [
-       0.7398,
-       0.9336
+       0.7737,
+       0.9554
       ]
      },
      "calibrated": {
       "clicks": 132,
       "games": 128,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 31,
       "noCandidate": 0,
       "identified": 100,
-      "replayLabelFires": 52,
-      "slipShare": 0.7937,
+      "replayLabelFires": 54,
+      "slipShare": 0.8402,
       "slipShare95": [
-       0.6359,
-       0.9177
+       0.6953,
+       0.9493
       ],
-      "slipShareOfClass": 0.7937,
+      "slipShareOfClass": 0.8402,
       "slipShareOfClass95": [
-       0.6359,
-       0.9177
+       0.6953,
+       0.9493
       ],
       "sameClicksRaw": {
        "clicks": 132,
        "games": 128,
        "unidentified": 1,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 0,
        "uncalibrated": 31,
        "noCandidate": 0,
        "identified": 100,
-       "replayLabelFires": 52,
-       "slipShare": 0.8399,
+       "replayLabelFires": 54,
+       "slipShare": 0.8746,
        "slipShare95": [
-        0.7283,
-        0.9332
+        0.7743,
+        0.9553
        ],
-       "slipShareOfClass": 0.8399,
+       "slipShareOfClass": 0.8746,
        "slipShareOfClass95": [
-        0.7283,
-        0.9332
+        0.7743,
+        0.9553
        ]
       }
      }
@@ -2791,57 +2926,60 @@
       "clicks": 130,
       "games": 125,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 129,
-      "replayLabelFires": 69,
-      "slipShare": 0.7454,
+      "replayLabelFires": 71,
+      "slipShare": 0.7721,
       "slipShare95": [
-       0.6216,
-       0.8517
+       0.6483,
+       0.8742
       ],
-      "slipShareOfClass": 0.7454,
+      "slipShareOfClass": 0.7721,
       "slipShareOfClass95": [
-       0.6216,
-       0.8517
+       0.6483,
+       0.8742
       ]
      },
      "calibrated": {
       "clicks": 130,
       "games": 125,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 28,
       "noCandidate": 0,
       "identified": 101,
-      "replayLabelFires": 49,
-      "slipShare": 0.7023,
+      "replayLabelFires": 51,
+      "slipShare": 0.7385,
       "slipShare95": [
-       0.5357,
-       0.8351
+       0.5802,
+       0.8671
       ],
-      "slipShareOfClass": 0.7023,
+      "slipShareOfClass": 0.7385,
       "slipShareOfClass95": [
-       0.5357,
-       0.8351
+       0.5802,
+       0.8671
       ],
       "sameClicksRaw": {
        "clicks": 130,
        "games": 125,
        "unidentified": 1,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 0,
        "uncalibrated": 28,
        "noCandidate": 0,
        "identified": 101,
-       "replayLabelFires": 49,
-       "slipShare": 0.7328,
+       "replayLabelFires": 51,
+       "slipShare": 0.7669,
        "slipShare95": [
-        0.5994,
-        0.8472
+        0.6375,
+        0.8758
        ],
-       "slipShareOfClass": 0.7328,
+       "slipShareOfClass": 0.7669,
        "slipShareOfClass95": [
-        0.5994,
-        0.8472
+        0.6375,
+        0.8758
        ]
       }
      }
@@ -2853,6 +2991,7 @@
       "clicks": 134,
       "games": 128,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 133,
       "replayLabelFires": 68,
@@ -2871,6 +3010,7 @@
       "clicks": 134,
       "games": 128,
       "unidentified": 1,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 34,
       "noCandidate": 0,
@@ -2890,6 +3030,7 @@
        "clicks": 134,
        "games": 128,
        "unidentified": 1,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 0,
        "uncalibrated": 34,
        "noCandidate": 0,
@@ -2897,13 +3038,13 @@
        "replayLabelFires": 45,
        "slipShare": 0.8048,
        "slipShare95": [
-        0.6895,
-        0.9042
+        0.6897,
+        0.9043
        ],
        "slipShareOfClass": 0.8048,
        "slipShareOfClass95": [
-        0.6895,
-        0.9042
+        0.6897,
+        0.9043
        ]
       }
      }
@@ -2915,57 +3056,60 @@
       "clicks": 133,
       "games": 129,
       "unidentified": 4,
+      "replayLabelFiresUnidentified": 1,
       "noCandidate": 0,
       "identified": 129,
       "replayLabelFires": 62,
-      "slipShare": 0.7181,
+      "slipShare": 0.7472,
       "slipShare95": [
-       0.5943,
-       0.8266
+       0.6371,
+       0.8497
       ],
-      "slipShareOfClass": 0.7181,
+      "slipShareOfClass": 0.7472,
       "slipShareOfClass95": [
-       0.5943,
-       0.8266
+       0.6371,
+       0.8497
       ]
      },
      "calibrated": {
       "clicks": 133,
       "games": 129,
       "unidentified": 4,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 23,
       "noCandidate": 0,
       "identified": 106,
       "replayLabelFires": 45,
-      "slipShare": 0.6418,
+      "slipShare": 0.6828,
       "slipShare95": [
-       0.4872,
-       0.7835
+       0.5424,
+       0.815
       ],
-      "slipShareOfClass": 0.6418,
+      "slipShareOfClass": 0.6828,
       "slipShareOfClass95": [
-       0.4872,
-       0.7835
+       0.5424,
+       0.815
       ],
       "sameClicksRaw": {
        "clicks": 133,
        "games": 129,
        "unidentified": 4,
+       "replayLabelFiresUnidentified": 1,
        "gameEnded": 0,
        "uncalibrated": 23,
        "noCandidate": 0,
        "identified": 106,
        "replayLabelFires": 45,
-       "slipShare": 0.6739,
+       "slipShare": 0.7093,
        "slipShare95": [
-        0.5364,
-        0.801
+        0.5837,
+        0.8273
        ],
-       "slipShareOfClass": 0.6739,
+       "slipShareOfClass": 0.7093,
        "slipShareOfClass95": [
-        0.5364,
-        0.801
+        0.5837,
+        0.8273
        ]
       }
      }
@@ -2976,57 +3120,60 @@
      "clicks": 143,
      "games": 132,
      "unidentified": 2,
+     "replayLabelFiresUnidentified": 1,
      "noCandidate": 0,
      "identified": 141,
-     "replayLabelFires": 74,
-     "slipShare": 0.7355,
+     "replayLabelFires": 76,
+     "slipShare": 0.76,
      "slipShare95": [
-      0.612,
-      0.8391
+      0.6395,
+      0.8559
      ],
-     "slipShareOfClass": 0.7355,
+     "slipShareOfClass": 0.76,
      "slipShareOfClass95": [
-      0.612,
-      0.8391
+      0.6395,
+      0.8559
      ]
     },
     "calibrated": {
      "clicks": 143,
      "games": 132,
      "unidentified": 2,
+     "replayLabelFiresUnidentified": 1,
      "gameEnded": 0,
      "uncalibrated": 38,
      "noCandidate": 0,
      "identified": 103,
-     "replayLabelFires": 46,
-     "slipShare": 0.6662,
+     "replayLabelFires": 48,
+     "slipShare": 0.7007,
      "slipShare95": [
-      0.5121,
-      0.7976
+      0.5483,
+      0.8284
      ],
-     "slipShareOfClass": 0.6662,
+     "slipShareOfClass": 0.7007,
      "slipShareOfClass95": [
-      0.5121,
-      0.7976
+      0.5483,
+      0.8284
      ],
      "sameClicksRaw": {
       "clicks": 143,
       "games": 132,
       "unidentified": 2,
+      "replayLabelFiresUnidentified": 1,
       "gameEnded": 0,
       "uncalibrated": 38,
       "noCandidate": 0,
       "identified": 103,
-      "replayLabelFires": 46,
-      "slipShare": 0.6782,
+      "replayLabelFires": 48,
+      "slipShare": 0.7118,
       "slipShare95": [
-       0.5343,
-       0.8038
+       0.5698,
+       0.8328
       ],
-      "slipShareOfClass": 0.6782,
+      "slipShareOfClass": 0.7118,
       "slipShareOfClass95": [
-       0.5343,
-       0.8038
+       0.5698,
+       0.8328
       ]
      }
     }
@@ -3036,57 +3183,60 @@
      "clicks": 171,
      "games": 151,
      "unidentified": 2,
+     "replayLabelFiresUnidentified": 2,
      "noCandidate": 0,
      "identified": 169,
      "replayLabelFires": 80,
-     "slipShare": 0.7639,
+     "slipShare": 0.7861,
      "slipShare95": [
-      0.6653,
-      0.8519
+      0.6941,
+      0.867
      ],
-     "slipShareOfClass": 0.7639,
+     "slipShareOfClass": 0.7861,
      "slipShareOfClass95": [
-      0.6653,
-      0.8519
+      0.6941,
+      0.867
      ]
     },
     "calibrated": {
      "clicks": 171,
      "games": 151,
      "unidentified": 2,
+     "replayLabelFiresUnidentified": 2,
      "gameEnded": 0,
      "uncalibrated": 25,
      "noCandidate": 0,
      "identified": 144,
      "replayLabelFires": 63,
-     "slipShare": 0.7122,
+     "slipShare": 0.7456,
      "slipShare95": [
-      0.5866,
-      0.8218
+      0.6188,
+      0.8428
      ],
-     "slipShareOfClass": 0.7122,
+     "slipShareOfClass": 0.7456,
      "slipShareOfClass95": [
-      0.5866,
-      0.8218
+      0.6188,
+      0.8428
      ],
      "sameClicksRaw": {
       "clicks": 171,
       "games": 151,
       "unidentified": 2,
+      "replayLabelFiresUnidentified": 2,
       "gameEnded": 0,
       "uncalibrated": 25,
       "noCandidate": 0,
       "identified": 144,
       "replayLabelFires": 63,
-      "slipShare": 0.7354,
+      "slipShare": 0.7614,
       "slipShare95": [
-       0.6213,
-       0.837
+       0.6512,
+       0.8494
       ],
-      "slipShareOfClass": 0.7354,
+      "slipShareOfClass": 0.7614,
       "slipShareOfClass95": [
-       0.6213,
-       0.837
+       0.6512,
+       0.8494
       ]
      }
     }
@@ -3095,19 +3245,19 @@
     "raw": {
      "firstIdentified": 141,
      "lastIdentified": 169,
-     "change": 0.0284,
+     "change": 0.026,
      "change95": [
-      -0.1161,
-      0.1766
+      -0.1116,
+      0.1698
      ]
     },
     "calibrated": {
      "firstIdentified": 103,
      "lastIdentified": 144,
-     "change": 0.0461,
+     "change": 0.0448,
      "change95": [
-      -0.1412,
-      0.2264
+      -0.1339,
+      0.2157
      ]
     }
    }
@@ -3118,68 +3268,71 @@
    "clicks": 6147,
    "games": 3394,
    "unidentified": 491,
+   "replayLabelFiresUnidentified": 222,
    "noCandidate": 669,
    "identified": 4987,
-   "replayLabelFires": 1569,
-   "slipShare": 0.3509,
+   "replayLabelFires": 1588,
+   "slipShare": 0.361,
    "slipShare95": [
-    0.3221,
-    0.3783
+    0.3324,
+    0.3886
    ],
-   "slipShareOfClass": 0.3094,
+   "slipShareOfClass": 0.3183,
    "slipShareOfClass95": [
-    0.2837,
-    0.3344
+    0.2928,
+    0.343
    ]
   },
   "calibrated": {
    "clicks": 6147,
    "games": 3394,
    "unidentified": 491,
+   "replayLabelFiresUnidentified": 222,
    "gameEnded": 1183,
    "uncalibrated": 562,
    "noCandidate": 421,
    "identified": 3490,
-   "replayLabelFires": 1210,
-   "slipShare": 0.4161,
+   "replayLabelFires": 1224,
+   "slipShare": 0.4286,
    "slipShare95": [
-    0.3829,
-    0.4468
+    0.3963,
+    0.4595
    ],
-   "slipShareOfClass": 0.3713,
+   "slipShareOfClass": 0.3825,
    "slipShareOfClass95": [
-    0.3415,
-    0.3995
+    0.3535,
+    0.411
    ],
    "sameClicksRaw": {
     "clicks": 6147,
     "games": 3394,
     "unidentified": 491,
+    "replayLabelFiresUnidentified": 222,
     "gameEnded": 1183,
     "uncalibrated": 562,
     "noCandidate": 421,
     "identified": 3490,
-    "replayLabelFires": 1210,
-    "slipShare": 0.4438,
+    "replayLabelFires": 1224,
+    "slipShare": 0.4553,
     "slipShare95": [
-     0.4157,
-     0.473
+     0.4267,
+     0.4848
     ],
-    "slipShareOfClass": 0.396,
+    "slipShareOfClass": 0.4063,
     "slipShareOfClass95": [
-     0.3712,
-     0.4228
+     0.3805,
+     0.4338
     ]
    }
   },
   "approachCheck": {
    "identified": 1547,
-   "slipShare": 0.3342,
-   "slipShareByApproach": 0.3076,
-   "difference": -0.0266,
+   "slipShare": 0.3525,
+   "slipShareByApproach": 0.3255,
+   "difference": -0.027,
    "difference95": [
-    -0.0942,
-    0.0072
+    -0.094,
+    0.0069
    ]
   }
  }

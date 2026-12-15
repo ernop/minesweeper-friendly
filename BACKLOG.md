@@ -179,9 +179,9 @@ discovered bug or gap awaiting action.
     on clicks that end the game. Validate with labels of what the player
     meant, such as the panel's own Accurate / Partly right / Wrong ratings
     (`mentationFeedback`), before any change to the label there.
-  - Elsewhere it is right 0.49 to 0.78 of the time on guesses beside a
-    safe square (calibrated and raw disagree there), 0.80 to 0.83 on flags
-    on a proven-safe square, and 0.94 to 0.96 on flags beside a proven
+  - Elsewhere it is right 0.49 to 0.79 of the time on guesses beside a
+    safe square (calibrated and raw disagree there), 0.81 to 0.84 on flags
+    on a proven-safe square, and 0.95 to 0.97 on flags beside a proven
     mine. A reveal pressed on the safe neighbor and released on the guess
     is a further cue (11.8% of those guesses against 2.9% of correct
     reveals beside candidates) that the panel does not use. Open: whether

@@ -463,6 +463,15 @@ check('only the cell\'s own glyph dims on a proven mine, not the mark-mine hint'
       && tom.intent.kind === 'spatial-aim-slip'
       && tom.intent.intendedCell === 4
       && tom.isNotable === true);
+  // The recorded layout puts this click 0.01 of a square past the left border
+  // of 5 (x 84.6 -> column 1.99), though the game counted it on 5: measured
+  // from 5 it leans toward 4, not 0.99 of the way across 4 toward the right.
+  const pastX = 84.6;
+  const past = replayTheoryOfMind(1, [slipDecisions[0], { ...slipDecisions[1], x: pastX }],
+    { ...slipTrace, x: [20, 60, pastX] }, solver);
+  check('a click just past the border of its square points the slip at the neighbor across that border',
+    past.intent.kind === 'spatial-aim-slip' && past.intent.intendedCell === 4
+      && past.intent.detail.includes('1% past the border'));
 }
 
 {

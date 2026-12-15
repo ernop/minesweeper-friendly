@@ -216,6 +216,7 @@ of an unproven square beside a proven-safe square or ready chord, a flag on
 a proven-safe square, a flag on an unproven square beside an unflagged
 proven mine) are hand slips from an adjacent candidate of the same button
 rather than decisions, from where in the square each landed (`actionXY`,
+measured from the move's own square as the replay label measures it,
 reduced to 25 cells: the side of the center and the replay label's edge
 band on each axis). A landing more than half a square from every candidate
 is a decision; the chance r a decision of that geometry lands there comes
