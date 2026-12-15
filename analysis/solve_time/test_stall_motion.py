@@ -5,6 +5,7 @@ Usage (from analysis/mentation_eval): .venv/bin/python ../solve_time/test_stall_
 from __future__ import annotations
 
 import gzip
+import inspect
 import json
 import pathlib
 import tempfile
@@ -19,6 +20,10 @@ INT, EXP = sl.KEYS
 W = sl.DIMS[INT][0]
 
 
+def centre(index: int, width: int = W) -> tuple[float, float]:
+    return index % width + 0.5, index // width + 0.5
+
+
 def raises(fn, message: str) -> None:
     try:
         fn()
@@ -29,7 +34,6 @@ def raises(fn, message: str) -> None:
 
 
 def test_geometry() -> None:
-    assert sm.target_xy(W + 2, W) == (2.5, 1.5)
     pts = np.array([[1.0, 0.0], [1.0, 2.0], [-1.0, 0.0], [5.0, 3.0]])
     d = sm.segment_distance(pts, np.array([0.0, 0.0]), np.array([4.0, 0.0]))
     assert np.allclose(d, [0.0, 2.0, 1.0, np.hypot(1.0, 3.0)])
@@ -37,47 +41,51 @@ def test_geometry() -> None:
 
 
 def test_window_motion_and_type() -> None:
-    # Start at (1.5, 1.5); target (6.5, 1.5). The final second is the approach and is left out.
+    # The final second is the approach and is left out; the window ends at (6.5, 1.5).
     pts = [[0, 1.5, 1.5, 0], [500, 1.5, 4.5, 0], [1500, 3.5, 1.5, 0], [3200, 6.5, 1.5, 0], [3600, 1.5, 9.5, 0]]
-    m = sm.window_motion(pts, 0, 4500, (6.5, 1.5))
+    m = sm.window_motion(pts, 0, 4500)
     assert np.isclose(m["path"], 3.0 + np.hypot(2.0, 3.0) + 3.0)
     assert np.isclose(m["excursion"], 3.0) and np.isclose(m["radius"], 5.0) and not m["layoutChanged"]
     assert sm.motion_type(m) == "localized" and sm.motion_type(m, 2.0) == "sweep"
     assert sm.motion_type(m, metric="radius") == "sweep"
     # The approach cut decides which points count: at 2000 ms only the first two remain.
-    short = sm.window_motion(pts, 0, 4500, (6.5, 1.5), 2000)
+    short = sm.window_motion(pts, 0, 4500, 2000)
     assert np.isclose(short["path"], 3.0 + np.hypot(2.0, 3.0)) and np.isclose(short["radius"], 3.0)
     still = {"layoutChanged": False}
     assert sm.motion_type(still | {"path": 0.9, "excursion": 0.5}) == "motionless"
     assert sm.motion_type(still | {"path": 0.9, "excursion": 4.0}) == "motionless"
     assert sm.motion_type(still | {"path": 5.0, "excursion": 3.01}) == "sweep"
-    # Travel straight toward a far target adds no excursion.
-    straight = [[0, 0.5, 0.5, 0], [1000, 5.5, 0.5, 0], [2000, 9.5, 0.5, 0]]
-    assert sm.window_motion(straight, 0, 3500, (12.5, 0.5))["excursion"] == 0.0
-    raises(lambda: sm.window_motion(pts, 0, 900, (6.5, 1.5)), "no search window")
-    raises(lambda: sm.window_motion(pts[1:], 0, 4500, (6.5, 1.5)), "not at the stall's start")
+    raises(lambda: sm.window_motion(pts, 0, 900), "no search window")
+    raises(lambda: sm.window_motion(pts[1:], 0, 4500), "not at the stall's start")
 
 
-def test_excursion_leans_against_area_switches() -> None:
-    # The same hand movement, x 0 -> 6 along y = 0.5: nothing off a long segment
-    # to a far square, 5 cells off a short one to a square just beside the start.
-    sweep = [[0, 0.5, 0.5, 0], [1000, 3.5, 0.5, 0], [2000, 6.5, 0.5, 0]]
-    far = sm.window_motion(sweep, 0, 4000, (8.5, 0.5))
-    near = sm.window_motion(sweep, 0, 4000, (1.5, 0.5))
-    assert far["path"] == near["path"] == 6.0 and far["radius"] == near["radius"] == 6.0
-    assert far["excursion"] == 0.0 and near["excursion"] == 5.0
-    assert sm.motion_type(far) == "localized" and sm.motion_type(near) == "sweep"
-    assert sm.motion_type(far, metric="radius") == sm.motion_type(near, metric="radius") == "sweep"
+def test_excursion_uses_only_the_path() -> None:
+    # The square played does not enter: the measure takes only the path.
+    assert list(inspect.signature(sm.window_motion).parameters) == [
+        "points", "start", "end", "approach_ms"]
+    # Straight travel, in any direction and of any length, adds no excursion; the radius counts it.
+    for dx, dy in ((4, 0), (0, 4), (-3, 9), (12, -5)):
+        m = sm.window_motion([[0, 0.5, 0.5, 0], [1000, 0.5 + dx / 2, 0.5 + dy / 2, 0],
+                              [2000, 0.5 + dx, 0.5 + dy, 0]], 0, 4000)
+        assert np.isclose(m["excursion"], 0.0) and np.isclose(m["radius"], np.hypot(dx, dy))
+        assert sm.motion_type(m) == "localized"
+    # Out 4 cells and back: a sweep, whichever way it went.
+    for dx, dy in ((4, 0), (0, -4), (2.4, 3.2)):
+        m = sm.window_motion([[0, 0.5, 0.5, 0], [1000, 0.5 + dx, 0.5 + dy, 0], [2000, 0.5, 0.5, 0]], 0, 4000)
+        assert np.isclose(m["excursion"], 4.0) and sm.motion_type(m) == "sweep"
+    # The blind spot: back and forth along the line of net travel adds nothing.
+    m = sm.window_motion([[0, 0.5, 0.5, 0], [800, 8.5, 0.5, 0], [1600, 4.5, 0.5, 0], [2400, 10.5, 0.5, 0]], 0, 4000)
+    assert m["path"] == 18.0 and m["excursion"] == 0.0
 
 
 def test_board_movement() -> None:
     # A still hand while the board scrolls 6 cells: the window holds a layout-change point.
     scrolled = [[0, 2.5, 2.5, 0], [800, 8.5, 2.5, 1]]
-    m = sm.window_motion(scrolled, 0, 4000, (2.5, 3.5))
+    m = sm.window_motion(scrolled, 0, 4000)
     assert m["layoutChanged"] and m["path"] == 6.0
     raises(lambda: sm.motion_type(m), "board movement")
     # A layout change inside the left-out approach does not count.
-    assert not sm.window_motion(scrolled, 0, 1500, (2.5, 3.5), 1000)["layoutChanged"]
+    assert not sm.window_motion(scrolled, 0, 1500, 1000)["layoutChanged"]
     stalls = [{"day": d, "category": c, "motion": mo} for d, c, mo in (
         ("a", sm.AREA_SWITCH, {"path": 9.0, "excursion": 6.0, "radius": 6.0, "layoutChanged": False}),
         ("a", "local, counting on offer", {"path": 2.0, "excursion": 1.0, "radius": 1.0, "layoutChanged": False}),
@@ -127,9 +135,9 @@ def hand_game() -> dict:
     ages = [[0], [0, 5], [6, 1], [7], []]
     gaps = [[600, 4900, 2, 0, 0, 0], [5100, 8900, 3, 0, 0, 0], [9100, 13900, 4, 2000, 0, 0],
             [14100, 18900, 5, 0, 0, 0], [100, 400, 1, 0, 0, 0]]
-    s20, s21 = sm.target_xy(20, W), sm.target_xy(21, W)
+    s20, s21 = centre(20), centre(21)
     paths = {0: [[600, *s20, 0], [700, s20[0] + 0.2, s20[1], 0]],
-             1: [[5100, *s21, 0], [6000, s21[0], s21[1] + 6.0, 0], [7000, s21[0] + 1, s21[1] + 6.0, 0]],
+             1: [[5100, *s21, 0], [6000, s21[0], s21[1] + 6.0, 0], [7000, s21[0], s21[1] + 1.0, 0]],
              2: [[9100, 0.5, 0.5, 0]], 3: [[14100, 0.5, 0.5, 0]]}
     return game(INT, 1000, "d1", rows, gaps, ages, paths)
 
@@ -154,7 +162,7 @@ def test_choice_needs_every_stall_easy() -> None:
     # partly in the previous interval): the move is left out.
     rows = [row(1, 20, 0, [20, 0], prev_t=0, t=500),
             row(2, 21, 20, [21, 0], prev_t=500, t=12000, off_board=600)]
-    s20 = sm.target_xy(20, W)
+    s20 = centre(20)
     mixed = [[600, 6600, 2, 0, 0, 0], [7000, 11000, 2, 0, 1500, 0]]
     paths = {0: [[600, *s20, 0]], 1: [[7000, *s20, 0]]}
     c = sm.choice_rows([game(INT, 1000, "d1", rows, mixed, [[0], [3]], paths)], 3000)
@@ -187,7 +195,7 @@ def synthetic_games(rng: np.random.Generator, n_per_key: int = 60) -> list[dict]
                 ages.append(([12] if old else [0]) + [int(rng.integers(13, 20)) if old else int(rng.integers(0, 3))
                                                       for _ in range(extra)])
                 if old:
-                    paths[len(gaps)] = [[t + 50, *sm.target_xy(prev, width), 0]]
+                    paths[len(gaps)] = [[t + 50, *centre(prev, width), 0]]
                     gaps.append([t + 50, t + dt - 50, k, 0.0, 0.0, 0.0])
                 t += dt
                 prev = index

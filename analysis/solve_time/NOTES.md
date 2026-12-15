@@ -127,13 +127,16 @@ fixed before the run, is the docstring of `stall_motion.py`.
    (area switch and local, counting move on offer):
    - motion over the stall less its last second: motionless (path under
      1 cell), sweep (more than 3 cells from the straight line between the
-     cursor's start and the square played), or localized; stalls whose
-     window holds board movement are counted and left out;
+     cursor's own positions at the window's start and end), or localized.
+     The square played does not enter, so equal paths get equal types;
+     straight travel adds nothing. Stalls whose window holds board movement
+     are counted and left out;
    - primary P1: sweep share before area switches minus before local
-     moves (search for where to go next predicts more). The line-based
-     measure can only understate search before area switches, so a
-     negative result reads as not established; sensitivity runs vary the
-     approach cut (0.5 s, 2 s) and use the distance from the start instead;
+     moves (search for where to go next predicts more). Wandering along
+     the line of net travel adds nothing, which can hide search before
+     area switches, so a negative result reads as not established;
+     sensitivity runs vary the approach cut (0.5 s, 2 s) and use the
+     distance from the start instead;
    - primary P2: whether age features lower the held-out log-loss of
      stall occurrence beyond the position model, on positions with a
      counting move on offer;

@@ -25,14 +25,15 @@ was first proven; 0 when the previous move proved it) and, per gap over
 - **Motion over the window:**
   - path: the cursor's travel, in cells;
   - excursion: the farthest the cursor went from the straight segment
-    joining its position at the stall's start to the centre of the square
-    of the move played. Direct travel toward that square adds nothing, so
-    an area switch gets no credit for its longer trip. The measure leans
-    the other way too: movement along a long segment adds nothing, while
-    the same movement beside a short one does, so it can understate search
-    before area switches, never overstate it.
-  - radius (secondary): the farthest the cursor went from its start,
-    which leans toward area switches.
+    joining its own positions at the window's start and end. Straight
+    travel adds nothing, so a trip toward a far square that starts inside
+    the window gets no credit. The square played does not enter, so equal
+    paths always get equal motion types whatever the move. Wandering along
+    the line of net travel adds nothing either, so a long net trip can
+    hide wandering along its line; if net travel inside the window is
+    longer before area switches, this understates their search.
+  - radius (secondary): the farthest the cursor went from its start; it
+    counts straight travel, so a trip begun inside the window raises it.
 - **Motion types:** motionless (path under STILL_CELLS); a sweep
   (excursion over SWEEP_CELLS); localized otherwise.
 - **Board movement:** a path point added because the board moved under a
@@ -47,8 +48,10 @@ resamples, seed SEED, both sizes pooled:
   movement, the share that are sweeps before an area switch minus the
   share before a local move. Searching for where to go next predicts a
   positive difference; it is established if the interval lies above 0.
-  Because the excursion can understate search before area switches, an
-  interval below 0 is reported as not established, not as less search.
+  A positive result says the cursor wandered off its line of travel more
+  before area switches, not that the player searched for longer. Because
+  net travel can hide wandering along its line, an interval below 0 is
+  reported as not established, not as less search.
 - **P2 (age and stall occurrence):** among move rows with a counting move
   on offer, the held-out log-loss of whether the move holds a stall, with
   AGE_FEATURES added to stalls.py's position model, minus the position
@@ -127,11 +130,6 @@ SECONDARY_LEVEL = 0.95
 STALL_SNAPSHOT = HERE / "stalls-2026-12-15.json"
 
 
-def target_xy(index: int, width: int) -> tuple[float, float]:
-    """Centre of a square in board-cell units."""
-    return index % width + 0.5, index // width + 0.5
-
-
 def segment_distance(points: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     """Distance from each point (rows of ``points``) to the segment from ``a`` to ``b``."""
     ab = b - a
@@ -140,8 +138,7 @@ def segment_distance(points: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.nda
     return np.linalg.norm(points - (a + t[:, None] * ab), axis=1)
 
 
-def window_motion(points: list[list[float]], start: float, end: float, target: tuple[float, float],
-                  approach_ms: int = APPROACH_MS) -> dict:
+def window_motion(points: list[list[float]], start: float, end: float, approach_ms: int = APPROACH_MS) -> dict:
     """Path length, excursion, and radius (cells) over the search window
     [start, end - approach_ms), and whether the board moved under the cursor in it."""
     if end - start <= approach_ms:
@@ -151,7 +148,7 @@ def window_motion(points: list[list[float]], start: float, end: float, target: t
     window = [p for p in points if p[0] < end - approach_ms]
     xy = np.array([p[1:3] for p in window], dtype=np.float64)
     path = float(np.linalg.norm(np.diff(xy, axis=0), axis=1).sum())
-    return {"path": path, "excursion": float(segment_distance(xy, xy[0], np.array(target)).max()),
+    return {"path": path, "excursion": float(segment_distance(xy, xy[0], xy[-1]).max()),
             "radius": float(np.linalg.norm(xy - xy[0], axis=1).max()),
             "layoutChanged": any(p[3] == 1 for p in window)}
 
@@ -230,8 +227,7 @@ def easy_stalls(games: list[dict], cut_ms: int, approach_ms: int = APPROACH_MS) 
             cat = sl.category(gap[sl.G_UNFOCUSED], gap[sl.G_OFF_BOARD], pos)
             if cat not in EASY:
                 continue
-            m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END], target_xy(row[sl.R_INDEX], width),
-                              approach_ms)
+            m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END], approach_ms)
             out.append({"key": g["key"], "day": g["day"], "category": cat, "ms": ms, "motion": m,
                         "playedCounting": pos["playedCounting"], "playedAge": played_age(row, g["ages"][j])})
     return out
@@ -330,7 +326,7 @@ def choice_rows(games: list[dict], cut_ms: int) -> dict[str, np.ndarray]:
             if held:
                 # The move's longest stall gives its motion.
                 k, gap = max(held, key=lambda kg_: kg_[1][sl.G_END] - kg_[1][sl.G_START])
-                m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END], target_xy(r[sl.R_INDEX], width))
+                m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END])
                 motion = "board moved" if m["layoutChanged"] else motion_type(m)
             else:
                 motion = "no stall"
