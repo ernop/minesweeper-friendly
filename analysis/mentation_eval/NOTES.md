@@ -492,7 +492,11 @@ predictor that has seen no press for 2 s (3 s secondary) after the
 previous move predicts the move better than the next-move model as of the
 previous move: first from the stall itself (candidate age, distance, and
 kind reweighted on stalled moves), then from the cursor during the stall
-(dwell around each candidate and the cursor's distance from it).
+(dwell around each candidate and the cursor's distance from it). Each
+size's models are fit on its own stalled training moves, which ended
+before its held-out games began (checked); a control refits the stall
+reweighting on an equal sample of moves without a stall, and no interval
+is computed over fewer than 10 held-out play days.
 `build-stall-cursor.js` writes what is known at each prediction time,
 from `build-stalls.js`'s rows (the same `NextMove.gameRows` rows and
 candidate order as `steps.jsonl.gz`, checked game by game on load). It

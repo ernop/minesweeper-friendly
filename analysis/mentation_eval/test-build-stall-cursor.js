@@ -12,7 +12,7 @@ bs.loadModules();
 const B = MIND_MAP_BOARD_BORDER_CELLS; // eslint-disable-line no-undef
 const board = { width: 6, height: 4, mines: 2 };
 const CELL = 10;
-const layout = (t) => ({ kind: 'layout', t, left: 0, top: 0, width: (board.width + 2 * B) * CELL,
+const layout = (t, left = 0) => ({ kind: 'layout', t, left, top: 0, width: (board.width + 2 * B) * CELL,
   height: (board.height + 2 * B) * CELL, boardWidth: board.width, boardHeight: board.height });
 const at = (cx, cy) => [(cx + B) * CELL, (cy + B) * CELL];
 const trace = (events, samples) => ({ endedAt: 1, events, sampleT: samples.map((s) => s[0]),
@@ -45,6 +45,19 @@ assert.strictEqual(bc.quietAfter([100, 2500], 2500), Infinity);
   const cut = bc.cutAt(tr, layouts, board, [[2200, 2700]], 1000, 2000, [7]);
   assert.strictEqual(cut[1], 500);
   assert.strictEqual(cut[2], 500);
+}
+
+// A still pointer while the board scrolls two squares left at 1500: the
+// cursor is over (1, 1) until then and over (3, 1) after, with no new sample.
+{
+  const tr = trace([layout(0), layout(1500, -2 * CELL)], [[0, at(1.5, 1.5)]]);
+  const layouts = mindMapLayoutsOf(tr, board); // eslint-disable-line no-undef
+  const split = bc.dwellSplit(tr, layouts, 1000, 3000, board);
+  assert.deepStrictEqual([...split.entries()].sort((p, q) => p[0] - q[0]), [[7, 500], [9, 1500]]);
+  const cut = bc.cutAt(tr, layouts, board, [], 1000, 2000, [6, 10]);
+  // Square 6 = (0, 1) borders (1, 1); square 10 = (4, 1) borders (3, 1).
+  assert.deepStrictEqual(cut[5], [[500, 0], [500, 1000]]);
+  assert.ok(Math.abs(cut[3] - 3.5) < 1e-9 && Math.abs(cut[4] - 1.5) < 1e-9);
 }
 
 assert.deepStrictEqual(bc.PREDICT_MS, [2000, 3000]);

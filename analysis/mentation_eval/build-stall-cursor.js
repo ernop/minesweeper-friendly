@@ -15,7 +15,10 @@
 //       definitions), the cursor at prev.t + T in board-cell units, and per
 //       candidate [ms around it before the last second, ms around it in the
 //       last second] (NextMove.dwellByCell over the 3x3 block, as the
-//       next-move model's dwell features measure before the previous move).
+//       next-move model's dwell features measure before the previous move,
+//       but split at every layout change: dwellByCell maps a whole sample
+//       interval through the layout at its start, so a scroll or resize
+//       between samples would credit the wrong squares).
 // Everything in a cut is known at prev.t + T, before the move. No shipped or
 // pinned file is edited.
 //
@@ -46,11 +49,24 @@ function quietAfter(presses, t) {
   return lo < presses.length ? presses[lo] - t : Infinity;
 }
 
+// Cursor ms per board cell over [a, b), each piece between layout changes
+// mapped through the layout in force over it.
+function dwellSplit(trace, layouts, a, b, board) {
+  const cuts = [a, ...layouts.map((l) => l.t).filter((t) => t > a && t < b), b];
+  const out = new Map();
+  for (let i = 0; i + 1 < cuts.length; i++) {
+    for (const [cell, ms] of NextMove.dwellByCell(trace, layouts, cuts[i], cuts[i + 1], board)) {
+      out.set(cell, (out.get(cell) || 0) + ms);
+    }
+  }
+  return out;
+}
+
 function cutAt(trace, layouts, board, periods, prevT, T, cands) {
   const a = prevT;
   const b = prevT + T;
-  const early = NextMove.dwellByCell(trace, layouts, a, b - LATE_MS, board);
-  const late = NextMove.dwellByCell(trace, layouts, b - LATE_MS, b, board);
+  const early = dwellSplit(trace, layouts, a, b - LATE_MS, board);
+  const late = dwellSplit(trace, layouts, b - LATE_MS, b, board);
   const [, x, y] = paths.cursorPath(trace, layouts, b, b + 1)[0];
   return [T, stalls.overlapMs(periods, a, b), stalls.offBoardMs(trace, layouts, board, periods, a, b), x, y,
     cands.map((idx) => [NextMove.dwellAround(early, idx, board.width), NextMove.dwellAround(late, idx, board.width)])];
@@ -86,5 +102,5 @@ if (require.main === module && process.argv.includes(stalls.CHILD_FLAG)) {
     process.exit(1);
   });
 } else {
-  module.exports = { PREDICT_MS, PREDICT_FLOOR_MS, LATE_MS, quietAfter, cutAt, cursorLine };
+  module.exports = { PREDICT_MS, PREDICT_FLOOR_MS, LATE_MS, quietAfter, dwellSplit, cutAt, cursorLine };
 }

@@ -15,7 +15,10 @@ latest fifth of each size's games), already scored there.
   whose played move is one of at least two candidates, with no button press
   (left or right) for more than T after the previous move took effect, and
   the page focused and the cursor on the board for all but under AWAY_MS
-  (1 s) of [prev, prev + T). All of this is known at prev + T.
+  (1 s) of [prev, prev + T). All of this is known at prev + T except that
+  the played move is a candidate, which is known only afterwards. Every
+  next-move evaluation scores only such moves; a live predictor would also
+  face the others.
 - **Prediction time:** prev + T; T = 2 s primary, 3 s secondary (the
   3 s held-out set is about a third the size).
 - **What each model knows** (build-stall-cursor.js gives the cursor):
@@ -31,26 +34,38 @@ latest fifth of each size's games), already scored there.
     seconds the cursor spent over its 3x3 block in [prev, prev + T - 1 s))
     and in the last second, and the cursor's distance band from it at
     prev + T.
-- **Fitting:** M0's base score per size from evaluate.fit_logit on all
-  training rows; M0's weight and M1's and M2's weights by conditional logit
-  (evaluate.segment_softmax_loss, its L2) on stalled training moves of both
-  sizes pooled.
+- **Fitting:** per size, so every model is fit on games that ended before
+  that size's held-out games began (checked): the base score from
+  evaluate.fit_logit on all training rows; M0's weight and M1's and M2's
+  weights by conditional logit (evaluate.segment_softmax_loss, its L2) on
+  that size's stalled training moves.
+- **Intervals:** only where the held-out moves span at least MIN_DAYS play
+  days; with fewer, the value is reported with its day count and no
+  interval or verdict.
 
 Primary tests, fixed before any run on these moves; each interval is
 two-sided at PRIMARY_LEVEL (Bonferroni over two) from BOOTSTRAP play-day
 resamples of held-out moves, seed SEED, sizes pooled, T = 2 s:
-- **Q1 (the stall reweights the choice):** held-out log-loss of the move
-  played, M1 minus M0. Established if the interval lies below 0.
+- **Q1 (reweighting on stalled moves):** held-out log-loss of the move
+  played, M1 minus M0. Established if the interval lies below 0. It shows
+  that reweighting these features on stalled moves helps predict stalled
+  moves; whether the gain is particular to stalls, rather than any refit
+  of these features, is the secondary control below.
 - **Q2 (the cursor during the stall):** held-out log-loss, M2 minus M1.
   Established if the interval lies below 0.
 
 The press can come just after prev + T, when the cursor may already be on
 its way to the square, so Q2 mixes reading intent with seeing the aim.
-Secondary (95%, no multiplicity control) separates them by horizon (time
-from prev + T to the press: under 0.5 s, 0.5 to 1.5 s, 1.5 s or more).
-Also secondary: each contrast per size and at 3 s; held-out top-1 of each
-model; M0's log-loss before its refit and the uniform-choice log-loss; the
-counts of moves left out by reason; and M2's weights.
+Secondary (95%, no multiplicity control): Q2 by horizon (time from
+prev + T to the press: under 0.5 s, 0.5 to 1.5 s, 1.5 s or more), which
+shows how the gain changes with time to the press but cannot separate
+intent from aim, since aiming can begin at any time; the control for Q1,
+M1's features refit on an equal number of the size's training moves
+without a stall (next press within 2 s, drawn with seed CONTROL_SEED) and
+scored on the same held-out stalled moves; each contrast per size and at
+3 s; held-out top-1 of each model; M0's log-loss before its refit and the
+uniform-choice log-loss; the counts of moves left out by reason; and M2's
+weights per size.
 
 Usage (from analysis/mentation_eval, after build-steps.js, build-features.js,
 and build-stall-cursor.js):
@@ -86,6 +101,8 @@ COUNTING = 0  # next-move.js NEXT_MOVE_LEVEL.counting
 FLAG, CHORD = ev.KINDS.index("flag"), ev.KINDS.index("chord")
 HORIZON_BANDS_MS = ((0.0, 500.0), (500.0, 1500.0), (1500.0, np.inf))
 MODELS = ("M0", "M1", "M2")
+MIN_DAYS = 10
+CONTROL_SEED = 20261219
 SCORE_CHUNK = 500_000
 BOOTSTRAP = sl.BOOTSTRAP
 SEED = 20261218
@@ -155,41 +172,45 @@ def eligible(rows: ev.Rows, cursor: dict[int, list], t_ms: int) -> tuple[np.ndar
     return np.array(keep, dtype=np.int64), left
 
 
-def design(rows: ev.Rows, base: np.ndarray, sel: np.ndarray, cursor: dict[int, list], t_ms: int) -> dict:
-    """Candidate-level columns [base score, STALL_NAMES, CURSOR_NAMES] for rows ``sel``, with their slices."""
-    width = ev.WIDTHS[rows.key]
+def stall_design(rows: ev.Rows, base: np.ndarray, sel: np.ndarray) -> dict:
+    """Candidate-level columns [base score, STALL_NAMES] for rows ``sel``,
+    known at the previous move, with their slices."""
     _, _, _, dist, _ = ev.candidate_geometry(rows)
     starts, ends = rows.offsets[sel], rows.offsets[sel + 1]
     take = np.concatenate([np.arange(a, b) for a, b in zip(starts, ends)])
-    lens = ends - starts
     stall = np.hstack([band_onehot(rows.c_age[take], AGE_BANDS), band_onehot(dist[take], DIST_BANDS),
                        (rows.c_level[take] == COUNTING)[:, None], (rows.c_kind[take] == FLAG)[:, None],
                        (rows.c_kind[take] == CHORD)[:, None]]).astype(np.float64)
+    return {"x": np.hstack([base[take][:, None], stall]), "offsets": np.r_[0, np.cumsum(ends - starts)],
+            "target": rows.target[sel], "rows": sel}
+
+
+def design(rows: ev.Rows, base: np.ndarray, sel: np.ndarray, cursor: dict[int, list], t_ms: int) -> dict:
+    """stall_design's columns followed by CURSOR_NAMES at prediction time ``t_ms``."""
+    width = ev.WIDTHS[rows.key]
+    d = stall_design(rows, base, sel)
     dwell, cur_dist = [], []
     for i in sel:
-        _, _, x, y, d = cursor[i][1][t_ms]
-        dwell.append(np.log1p(np.asarray(d, dtype=np.float64) / 1000.0))
+        _, _, x, y, ms = cursor[i][1][t_ms]
+        dwell.append(np.log1p(np.asarray(ms, dtype=np.float64) / 1000.0))
         c = rows.c_index[rows.offsets[i]:rows.offsets[i + 1]]
         cur_dist.append(np.maximum(np.abs(c % width - np.floor(x)), np.abs(c // width - np.floor(y))))
     cur = np.hstack([np.vstack(dwell), band_onehot(np.concatenate(cur_dist), DIST_BANDS)])
-    x = np.hstack([base[take][:, None], stall, cur])
-    if x.shape[1] != 1 + len(STALL_NAMES) + len(CURSOR_NAMES):
+    d["x"] = np.hstack([d["x"], cur])
+    if d["x"].shape[1] != 1 + len(STALL_NAMES) + len(CURSOR_NAMES):
         raise RuntimeError("design columns do not match their names")
-    return {"x": x, "offsets": np.r_[0, np.cumsum(lens)], "target": rows.target[sel], "rows": sel}
+    return d
+
+
+def check_chronology(rows: ev.Rows, train_sel: np.ndarray, test_sel: np.ndarray, what: str) -> None:
+    """Raises unless every training game ended before every held-out game began."""
+    if len(train_sel) and len(test_sel) and rows.game[train_sel].max() >= rows.start[test_sel].min():
+        raise ValueError(f"{rows.key} {what}: a training game ended after a held-out game began")
 
 
 def model_columns(name: str) -> np.ndarray:
     n_stall, n_cur = len(STALL_NAMES), len(CURSOR_NAMES)
     return {"M0": np.arange(1), "M1": np.arange(1 + n_stall), "M2": np.arange(1 + n_stall + n_cur)}[name]
-
-
-def stack(parts: list[dict]) -> dict:
-    offsets, shift = [np.zeros(1, dtype=np.int64)], 0
-    for p in parts:
-        offsets.append(p["offsets"][1:] + shift)
-        shift += p["offsets"][-1]
-    return {"x": np.vstack([p["x"] for p in parts]), "offsets": np.concatenate(offsets),
-            "target": np.concatenate([p["target"] for p in parts])}
 
 
 def fit(d: dict, cols: np.ndarray) -> np.ndarray:
@@ -217,19 +238,27 @@ def score(d: dict, cols: np.ndarray, w: np.ndarray) -> tuple[np.ndarray, np.ndar
 
 
 def contrast(days: np.ndarray, diff: np.ndarray, rng: np.random.Generator, level: float) -> dict:
-    return sl.ratio_ci(days, diff, np.ones(len(diff)), rng, level) | {"moves": int(len(diff))}
+    """Mean of ``diff`` with its play-day interval, or with no interval over fewer than MIN_DAYS days."""
+    n_days = len(np.unique(days))
+    out = {"value": float(diff.mean()), "moves": int(len(diff)), "days": n_days}
+    if n_days < MIN_DAYS:
+        return out
+    return sl.ratio_ci(days, diff, np.ones(len(diff)), rng, level) | out
 
 
 def evaluate_cut(per_key: dict, t_ms: int, rng: np.random.Generator) -> dict:
-    """Fit M0-M2 on stalled training moves of both sizes, score held-out ones."""
-    train = stack([k["train"][t_ms] for k in per_key.values()])
-    weights = {m: fit(train, model_columns(m)) for m in MODELS}
-    out = {"weights": {"M2": dict(zip(["next-move score", *STALL_NAMES, *CURSOR_NAMES], map(float, weights["M2"])))},
-           "trainMoves": int(len(train["target"])), "byKey": {}}
-    pooled = {m: [] for m in MODELS} | {"hit": {m: [] for m in MODELS}, "days": [], "horizon": [], "raw": [], "uniform": []}
+    """Per size, fit M0-M2 (and Q1's control) on its stalled training moves
+    and score its held-out stalled moves; contrasts pooled over sizes."""
+    out = {"weights": {}, "byKey": {}}
+    pooled = {m: [] for m in MODELS} | {"hit": {m: [] for m in MODELS}, "days": [], "horizon": [], "raw": [], "uniform": [],
+                                         "control": []}
     for key, k in per_key.items():
+        weights = {m: fit(k["train"][t_ms], model_columns(m)) for m in MODELS}
+        out["weights"][key] = {"M2": dict(zip(["next-move score", *STALL_NAMES, *CURSOR_NAMES], map(float, weights["M2"])))}
+        w_control = fit(k["control"][t_ms], model_columns("M1"))
         d = k["test"][t_ms]
         res = {m: score(d, model_columns(m), weights[m]) for m in MODELS}
+        control = score(d, model_columns("M1"), w_control)[0]
         raw = score(d, model_columns("M0"), np.ones(1))[0]
         uniform = np.log(np.diff(d["offsets"]).astype(np.float64))
         days = np.array([k["day"][int(k["rows"].game[i])] for i in d["rows"]], dtype=object)
@@ -240,7 +269,9 @@ def evaluate_cut(per_key: dict, t_ms: int, rng: np.random.Generator) -> dict:
                                                                      "uniform": float(uniform.mean())},
             "top1": {m: float(100.0 * res[m][1].mean()) for m in MODELS},
             "Q1": contrast(days, res["M1"][0] - res["M0"][0], rng, SECONDARY_LEVEL),
-            "Q2": contrast(days, res["M2"][0] - res["M1"][0], rng, SECONDARY_LEVEL)}
+            "Q2": contrast(days, res["M2"][0] - res["M1"][0], rng, SECONDARY_LEVEL),
+            "Q1 control": {"M1 refit on moves without a stall - M0": contrast(days, control - res["M0"][0], rng, SECONDARY_LEVEL),
+                           "M1 - M1 refit on moves without a stall": contrast(days, res["M1"][0] - control, rng, SECONDARY_LEVEL)}}
         for m in MODELS:
             pooled[m].append(res[m][0])
             pooled["hit"][m].append(res[m][1])
@@ -248,6 +279,7 @@ def evaluate_cut(per_key: dict, t_ms: int, rng: np.random.Generator) -> dict:
         pooled["horizon"].append(horizon)
         pooled["raw"].append(raw)
         pooled["uniform"].append(uniform)
+        pooled["control"].append(control)
     days = np.concatenate(pooled["days"])
     loss = {m: np.concatenate(pooled[m]) for m in MODELS}
     hit = {m: np.concatenate(pooled["hit"][m]) for m in MODELS}
@@ -262,14 +294,19 @@ def evaluate_cut(per_key: dict, t_ms: int, rng: np.random.Generator) -> dict:
         "Q1": contrast(days, loss["M1"] - loss["M0"], rng, level),
         "Q2": contrast(days, loss["M2"] - loss["M1"], rng, level),
         "top1Change": {"M1 - M0": contrast(days, 100.0 * (hit["M1"] - hit["M0"]), rng, SECONDARY_LEVEL),
-                       "M2 - M1": contrast(days, 100.0 * (hit["M2"] - hit["M1"]), rng, SECONDARY_LEVEL)}}
+                       "M2 - M1": contrast(days, 100.0 * (hit["M2"] - hit["M1"]), rng, SECONDARY_LEVEL)},
+        "Q1 control": {
+            "M1 refit on moves without a stall - M0": contrast(days, np.concatenate(pooled["control"]) - loss["M0"], rng,
+                                                               SECONDARY_LEVEL),
+            "M1 - M1 refit on moves without a stall": contrast(days, loss["M1"] - np.concatenate(pooled["control"]), rng,
+                                                               SECONDARY_LEVEL)}}
     out["byHorizon"] = []
     for lo, hi in HORIZON_BANDS_MS:
         b = (horizon >= lo) & (horizon < hi)
         row = {"horizonMs": [lo, None if np.isinf(hi) else hi], "moves": int(b.sum()),
                "top1": {m: float(100.0 * hit[m][b].mean()) for m in MODELS} if b.any() else {},
                "logLoss": {m: float(loss[m][b].mean()) for m in MODELS} if b.any() else {}}
-        if len(np.unique(days[b])) > 1:
+        if b.any():
             row["Q2"] = contrast(days[b], loss["M2"][b] - loss["M1"][b], rng, SECONDARY_LEVEL)
         out["byHorizon"].append(row)
     return out
@@ -289,14 +326,22 @@ def prepare(data_dir: pathlib.Path, history: dict) -> tuple[dict, dict]:
         base = np.concatenate([x[a:a + SCORE_CHUNK].astype(np.float64) @ w for a in range(0, len(x), SCORE_CHUNK)])
         del x
         cursor = load_cursor(data_dir, rows)
-        entry = {"rows": rows, "cursor": cursor, "train": {}, "test": {}, "day": {}}
+        entry = {"rows": rows, "cursor": cursor, "train": {}, "test": {}, "control": {}, "day": {}}
         left_out[key] = {}
+        # Q1's control: scorable training moves whose next press came within the shortest cut.
+        scorable = (rows.target >= 0) & (np.diff(rows.offsets) >= 2)
+        unstalled = np.flatnonzero(scorable & ~test & ~np.isin(np.arange(len(rows.k)), list(cursor)))
+        control_rng = np.random.default_rng([CONTROL_SEED, KEYS.index(key)])
         for t_ms in PREDICT_MS:
             sel, left = eligible(rows, cursor, t_ms)
             left_out[key][str(t_ms)] = left
             is_test = test[sel]
+            check_chronology(rows, sel[~is_test], sel[is_test], f"{t_ms} ms")
             entry["train"][t_ms] = design(rows, base, sel[~is_test], cursor, t_ms)
             entry["test"][t_ms] = design(rows, base, sel[is_test], cursor, t_ms)
+            control = np.sort(control_rng.choice(unstalled, size=int((~is_test).sum()), replace=False))
+            check_chronology(rows, control, sel[is_test], f"{t_ms} ms control")
+            entry["control"][t_ms] = stall_design(rows, base, control)
             for gm in np.unique(rows.game[sel[is_test]]):
                 rec = records[(key, int(gm))]
                 if "utcOffsetMin" not in rec:
@@ -316,14 +361,15 @@ def main() -> None:
     rng = np.random.default_rng(SEED)
     report = {"definitions": {"predictMs": list(PREDICT_MS), "primaryMs": PRIMARY_MS, "awayMs": AWAY_MS,
                               "stallFeatures": STALL_NAMES, "cursorFeatures": CURSOR_NAMES, "bootstrap": BOOTSTRAP,
-                              "seed": SEED, "primaryLevel": PRIMARY_LEVEL},
+                              "seed": SEED, "controlSeed": CONTROL_SEED, "primaryLevel": PRIMARY_LEVEL, "minDays": MIN_DAYS},
               "leftOut": left_out,
               "byCut": {str(t): evaluate_cut(per_key, t, rng) for t in PREDICT_MS}}
     args.out_json.write_text(json.dumps(report, indent=1) + "\n")
     p = report["byCut"][str(PRIMARY_MS)]["pooled"]
     for q in ("Q1", "Q2"):
         c = p[q]
-        print(f"{q}: {c['value']:+.4f} nats/move [{c['ci'][0]:+.4f}, {c['ci'][1]:+.4f}] ({c['level']:.3f}, {c['moves']} moves)")
+        interval = f"[{c['ci'][0]:+.4f}, {c['ci'][1]:+.4f}] ({c['level']:.3f})" if "ci" in c else "no interval"
+        print(f"{q}: {c['value']:+.4f} nats/move {interval}, {c['moves']} moves over {c['days']} play days")
 
 
 if __name__ == "__main__":

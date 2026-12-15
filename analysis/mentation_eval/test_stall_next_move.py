@@ -115,11 +115,13 @@ def synthetic(rng: np.random.Generator, n: int) -> dict:
         x[:, 0] = rng.normal(size=m)
         if rng.random() < 0.5:
             x[target, 1 + len(sn.STALL_NAMES) + 1] = np.log1p(0.8)
-        parts.append({"x": x, "offsets": np.array([0, m]), "target": np.array([target])})
-    return sn.stack(parts)
+        parts.append((x, target))
+    lens = [len(x) for x, _ in parts]
+    return {"x": np.vstack([x for x, _ in parts]), "offsets": np.r_[0, np.cumsum(lens)],
+            "target": np.array([tg for _, tg in parts])}
 
 
-def test_fit_score_and_stack() -> None:
+def test_fit_and_score() -> None:
     rng = np.random.default_rng(1)
     train, test = synthetic(rng, 600), synthetic(rng, 300)
     assert train["offsets"][-1] == len(train["x"]) and len(train["target"]) == 600
@@ -133,9 +135,49 @@ def test_fit_score_and_stack() -> None:
     assert np.isclose(loss1[0], np.log(np.e + 1 + np.e ** 2) - 1) and hit1[0] == 0.0
 
 
+def test_stall_design_and_chronology() -> None:
+    rows = fake_rows([[1, 18], [3, 4], [5, 6]], [0, 1, 0], [100, 200, 300], [1, 1, 1], [0, 0, 0])
+    rows.start = rows.game - 50
+    d = sn.stall_design(rows, np.arange(6, dtype=np.float64), np.array([0, 2]))
+    assert d["x"].shape == (4, 1 + len(sn.STALL_NAMES)) and d["x"][:, 0].tolist() == [0, 1, 4, 5]
+    assert d["offsets"].tolist() == [0, 2, 4] and d["target"].tolist() == [0, 0]
+    sn.check_chronology(rows, np.array([0]), np.array([1, 2]), "ok")
+    # Game 200 ended after game 300 began (at 250) would be fine; game 300 ending after 200 began is not.
+    raises(lambda: sn.check_chronology(rows, np.array([2]), np.array([1]), "staggered"), "ended after a held-out game began")
+    sn.check_chronology(rows, np.array([], dtype=np.int64), np.array([1]), "empty")
+
+
+def test_contrast_needs_days() -> None:
+    rng = np.random.default_rng(1)
+    few = sn.contrast(np.array(["a", "a", "b"], dtype=object), np.array([-1.0, -2.0, 0.0]), rng, 0.95)
+    assert few == {"value": -1.0, "moves": 3, "days": 2}
+    days = np.array([f"d{i % 12}" for i in range(48)], dtype=object)
+    enough = sn.contrast(days, np.full(48, -0.5), rng, 0.95)
+    assert enough["days"] == 12 and enough["ci"] == [-0.5, -0.5] and enough["value"] == -0.5
+
+
+def test_evaluate_cut_fits_each_size() -> None:
+    rng = np.random.default_rng(3)
+    per_key = {}
+    for key in sn.KEYS:
+        train, test, control = synthetic(rng, 500), synthetic(rng, 240), synthetic(rng, 500)
+        control["x"] = control["x"][:, :1 + len(sn.STALL_NAMES)]
+        test["rows"] = np.arange(240)
+        per_key[key] = {"train": {2000: train}, "test": {2000: test}, "control": {2000: control},
+                        "rows": SimpleNamespace(game=np.arange(240)), "day": {g: f"d{g % 15}" for g in range(240)},
+                        "cursor": {i: [2000.0 + 10.0 * i, {}] for i in range(240)}}
+    out = sn.evaluate_cut(per_key, 2000, np.random.default_rng(4))
+    assert set(out["weights"]) == set(sn.KEYS) and set(out["byKey"]) == set(sn.KEYS)
+    p = out["pooled"]
+    assert p["moves"] == 480 and p["Q2"]["days"] == 15 and p["Q2"]["ci"][1] < 0 and p["Q2"]["level"] == sn.PRIMARY_LEVEL
+    # Horizons 0, 10, ..., 2390 ms per size.
+    assert [b["moves"] for b in out["byHorizon"]] == [100, 200, 180] and all("Q2" in b for b in out["byHorizon"])
+    assert set(p["Q1 control"]) == {"M1 refit on moves without a stall - M0", "M1 - M1 refit on moves without a stall"}
+
+
 def test_constants() -> None:
     assert sn.PREDICT_MS == (2000, 3000) and sn.PRIMARY_MS == 2000 and sn.AWAY_MS == 1000
-    assert sn.PRIMARY_LEVEL == 1 - 0.05 / 2
+    assert sn.PRIMARY_LEVEL == 1 - 0.05 / 2 and sn.MIN_DAYS == 10 and sn.CONTROL_SEED != sn.SEED
     assert len(sn.STALL_NAMES) == 4 + 5 + 3 and len(sn.CURSOR_NAMES) == 2 + 5
     assert [len(sn.model_columns(m)) for m in sn.MODELS] == [1, 13, 20]
 
