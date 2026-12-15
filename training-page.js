@@ -240,6 +240,20 @@ function trainingChangeDigits(values) {
   return digits;
 }
 
+// Decimals for both windows' relative change and its interval ends, shared
+// by the verdict and the table so the two show the same values: no non-zero
+// value reads as zero and, after a reliable change, the two estimates gain
+// decimals until they differ (up to TRAINING_CHANGE_MAX_DIGITS).
+function trainingWindowDigits(latest, earlier, changed) {
+  const measured = [latest, earlier].filter((fit) => fit.status === 'measured');
+  let digits = trainingChangeDigits(measured.flatMap((fit) => [fit.percent, fit.percentLow, fit.percentHigh]));
+  while (changed && digits < TRAINING_CHANGE_MAX_DIGITS
+    && trainingChangePercent(earlier.percent, digits) === trainingChangePercent(latest.percent, digits)) {
+    digits++;
+  }
+  return digits;
+}
+
 function trainingSignedMs(value) {
   return trainingSignedNumber(value, 0) + ' ms';
 }
@@ -413,16 +427,16 @@ function trainingSwitchCostVerdict(data) {
   const changeValues = [comparison.factorChangePercent, comparison.factorChangePercentLow, comparison.factorChangePercentHigh];
   // The estimate and both interval ends share one precision, and no non-zero
   // value reads as zero (smaller ones read as +<0.0001% or −<0.0001%), so the
-  // signs shown always agree with the verdict. The two windows' values get
-  // the same treatment and, after a reliable change, more decimals until
-  // they differ; if they still match at the cap, the sentence says so.
+  // signs shown always agree with the verdict. The windows' values come out
+  // as in the table (trainingWindowDigits); if they still match at the cap
+  // after a reliable change, the sentence says so.
   const changePercent = (value) => trainingChangePercent(value, trainingChangeDigits(changeValues));
-  let windowDigits = trainingChangeDigits([earlier.percent, latest.percent]);
-  const windowsMatch = () => trainingChangePercent(earlier.percent, windowDigits) === trainingChangePercent(latest.percent, windowDigits);
-  while (comparison.changed && windowDigits < TRAINING_CHANGE_MAX_DIGITS && windowsMatch()) windowDigits++;
-  const windows = comparison.changed && windowsMatch()
-    ? 'stayed at ' + trainingChangePercent(latest.percent, windowDigits) + ' to ' + TRAINING_CHANGE_MAX_DIGITS + ' decimal places'
-    : 'went from ' + trainingChangePercent(earlier.percent, windowDigits) + ' to ' + trainingChangePercent(latest.percent, windowDigits);
+  const windowDigits = trainingWindowDigits(latest, earlier, comparison.changed);
+  const earlierShown = trainingChangePercent(earlier.percent, windowDigits);
+  const latestShown = trainingChangePercent(latest.percent, windowDigits);
+  const windows = comparison.changed && earlierShown === latestShown
+    ? 'stayed at ' + latestShown + ' to ' + TRAINING_CHANGE_MAX_DIGITS + ' decimal places'
+    : 'went from ' + earlierShown + ' to ' + latestShown;
   const outcome = !comparison.changed
     ? 'the interval includes zero, so no reliable change yet.'
     : comparison.direction === 'lower'
@@ -452,8 +466,11 @@ function renderTrainingSwitchCost(data) {
     'Extra time when switching between right-click flags and left-click chords on short-range pairs (at most '
     + data.maxCells + ' squares apart) across standard games that placed at least one flag (no-mark games excluded). '
     + 'Controlled for move type, cursor travel, cells opened, and board progress.');
-  const { latest, earlier, windowGames } = data;
+  const { latest, earlier, windowGames, comparison } = data;
   const cell = (fit, format) => (fit.status === 'measured' ? format(fit) : 'not measured');
+  const windowDigits = trainingWindowDigits(latest, earlier, comparison.status === 'compared' && comparison.changed);
+  const windowPercent = (fit) => trainingChangePercent(fit.percent, windowDigits) + ' (95% '
+    + trainingChangePercent(fit.percentLow, windowDigits) + ' to ' + trainingChangePercent(fit.percentHigh, windowDigits) + ')';
   const boardRow = ([name, key]) => {
     const hasBoard = (latest.perGame !== null && latest.perGame[key] !== undefined)
       || (earlier.perGame !== null && earlier.perGame[key] !== undefined);
@@ -466,9 +483,7 @@ function renderTrainingSwitchCost(data) {
     { cells: ['extra time per switch',
       cell(latest, (f) => trainingSignedMs(f.msPerSwitch) + ' (95% ' + trainingSignedNumber(f.msPerSwitchLow, 0) + ' to ' + trainingSignedNumber(f.msPerSwitchHigh, 0) + ' ms)'),
       cell(earlier, (f) => trainingSignedMs(f.msPerSwitch) + ' (95% ' + trainingSignedNumber(f.msPerSwitchLow, 0) + ' to ' + trainingSignedNumber(f.msPerSwitchHigh, 0) + ' ms)')] },
-    { cells: ['relative change',
-      cell(latest, (f) => trainingSignedNumber(f.percent, 1) + '% (95% ' + trainingSignedNumber(f.percentLow, 1) + ' to ' + trainingSignedNumber(f.percentHigh, 1) + '%)'),
-      cell(earlier, (f) => trainingSignedNumber(f.percent, 1) + '% (95% ' + trainingSignedNumber(f.percentLow, 1) + ' to ' + trainingSignedNumber(f.percentHigh, 1) + '%)')] },
+    { cells: ['relative change', cell(latest, windowPercent), cell(earlier, windowPercent)] },
     { cells: ['median switched gap',
       cell(latest, (f) => Math.round(f.medianSwitchMs) + ' ms'),
       cell(earlier, (f) => Math.round(f.medianSwitchMs) + ' ms')] },

@@ -148,7 +148,7 @@ async function nodeExpected(games) {
       + ' to ' + signedNumber(expected.latest.msPerSwitchHigh, 0) + ' ms)');
     assert.equal(rowByName('relative change')[1],
       signedNumber(expected.latest.percent, 1) + '% (95% ' + signedNumber(expected.latest.percentLow, 1)
-      + ' to ' + signedNumber(expected.latest.percentHigh, 1) + '%)');
+      + '% to ' + signedNumber(expected.latest.percentHigh, 1) + '%)');
     assert.equal(rowByName('median switched gap')[1], Math.round(expected.latest.medianSwitchMs) + ' ms');
     assert.equal(rowByName('short-range pairs that switch')[1], Math.round(expected.latest.switchShare * 100) + '%');
     for (const [name, key] of [['Beginner', '9x9/10@standard'], ['Intermediate', '16x16/40@standard'], ['Expert', '30x16/99@standard']]) {
@@ -232,7 +232,8 @@ async function nodeExpected(games) {
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +0.0% to \u2212<0.0001%, so a '
         + 'switched press against a same-button press changed by \u2212<0.0001% (95% interval \u2212<0.0001% to \u2212<0.0001%) \u2014 '
         + 'the interval excludes zero: switching costs less.'],
-      // A window value non-zero at 4 decimals never reads as +0.0% (audit 532).
+      // A window value non-zero at 4 decimals never reads as +0.0%, in the
+      // verdict or the table (audits 532, 533).
       [fitOf(8e-7, 0, 250), fitOf(4e-7, 0, 250),
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +<0.0001% to +0.0001%, so a '
         + 'switched press against a same-button press changed by +<0.0001% (95% interval +<0.0001% to +<0.0001%) \u2014 '
@@ -252,12 +253,20 @@ async function nodeExpected(games) {
         const rowOf = (name) => [...document.querySelectorAll('#training-switch-cost table tr')]
           .map((tr) => [...tr.cells].map((c) => c.textContent)).find((r) => r[0] === name);
         return { verdict: document.querySelector('#training-switch-cost .training-switch-cost-verdict').textContent,
-          ms: rowOf('extra time per switch'), gap: rowOf('median switched gap') };
+          ms: rowOf('extra time per switch'), gap: rowOf('median switched gap'), percent: rowOf('relative change') };
       }, data);
       assert.equal(shown.verdict, expectedVerdict);
+      // The table shows each window's relative change exactly as the verdict does.
+      const windows = /went from (\S+) to (\S+), so/.exec(shown.verdict) || /stayed at (\S+) to /.exec(shown.verdict);
+      const [earlierShown, latestShown] = windows[2] === undefined ? [windows[1], windows[1]] : [windows[1], windows[2]];
+      assert.deepEqual(shown.percent.slice(1).map((text) => text.split(' (')[0]), [latestShown, earlierShown]);
       assert.equal(shown.ms[1].split(' (')[0], signedMs(latest.msPerSwitch));
       assert.equal(shown.ms[2].split(' (')[0], signedMs(earlier.msPerSwitch));
       assert.deepEqual(shown.gap.slice(1), [Math.round(latest.medianSwitchMs) + ' ms', Math.round(earlier.medianSwitchMs) + ' ms']);
+      if (latest.beta === 8e-7) {
+        assert.deepEqual(shown.percent.slice(1), ['+0.0001% (95% +0.0001% to +0.0001%)',
+          '+<0.0001% (95% +<0.0001% to +<0.0001%)']);
+      }
     }
 
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
