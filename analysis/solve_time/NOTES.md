@@ -102,6 +102,8 @@ fixed before the run, is the docstring of `stalls.py`.
    A game's stall time counts only time after the clock started; every
    win's whole-gap stall time must equal `solve_time.py`'s, which counts
    whole gaps.
+   Results: [reference/stalls-2026-12-15.md](../../reference/stalls-2026-12-15.md);
+   snapshot `stalls-2026-12-15.json` (aggregates only).
 
 ## Run
 

@@ -1,0 +1,1720 @@
+{
+ "definitions": {
+  "cutsMs": [
+   3000,
+   2000,
+   5000
+  ],
+  "primaryCutMs": 3000,
+  "awayMs": 1000,
+  "jumpSquares": 3,
+  "categories": [
+   "interrupted",
+   "off board",
+   "no proven move",
+   "whole-board proof only",
+   "overlap proof only",
+   "area switch",
+   "local, counting on offer"
+  ],
+  "l2": 1.0,
+  "positionFeatures": [
+   "log move number",
+   "share of safe squares left",
+   "no proven move",
+   "whole-board proof only",
+   "overlap proof only",
+   "log(1+counting candidates)",
+   "log(1+candidates)",
+   "log(1+distance to nearest counting candidate)",
+   "previous move a guess",
+   "log(1+squares the previous move opened)"
+  ],
+  "baseFeatures": [
+   "log move number",
+   "share of safe squares left"
+  ],
+  "boardGroups": [
+   "workload",
+   "openings",
+   "work geometry",
+   "number mix",
+   "pattern mix"
+  ],
+  "bootstrap": 2000,
+  "bootstrapUnit": "playDay",
+  "seed": 20261215,
+  "primaryLevel": 0.975,
+  "secondaryLevel": 0.95
+ },
+ "games": {
+  "16x16/40@standard": {
+   "games": 2130,
+   "wins": 826,
+   "winsWithBoards": 826,
+   "winsWithStallTimeBeforeTheClock": 1,
+   "stallSecondsBeforeTheClock": 0.062
+  },
+  "30x16/99@standard": {
+   "games": 3513,
+   "wins": 305,
+   "winsWithBoards": 305,
+   "winsWithStallTimeBeforeTheClock": 0,
+   "stallSecondsBeforeTheClock": 0.0
+  }
+ },
+ "leftOut": {
+  "16x16/40@standard: no UTC offset": 2,
+  "30x16/99@standard: no UTC offset": 9
+ },
+ "primary": {
+  "P1 position predicts stall occurrence": {
+   "change": {
+    "value": -0.002553157599527243,
+    "ci": [
+     -0.003532099917413108,
+     -0.0013604746491651335
+    ],
+    "level": 0.975
+   },
+   "byKey": {
+    "16x16/40@standard": {
+     "heldOutMoves": 65235,
+     "heldOutStallRate": 0.0018088449451981298,
+     "logLossBase": 0.013114926611685954,
+     "logLossPosition": 0.012602193427675235
+    },
+    "30x16/99@standard": {
+     "heldOutMoves": 134317,
+     "heldOutStallRate": 0.004057565311911373,
+     "logLossBase": 0.026039352445138553,
+     "logLossPosition": 0.02249520273927912
+    }
+   }
+  },
+  "P2 board predicts Expert game stall time": {
+   "heldOutWins": 183,
+   "winsWithAStall": 0.3825136612021858,
+   "change": {
+    "value": -5.255535440875404,
+    "ci": [
+     -11.664393648625007,
+     1.1448159665039364
+    ],
+    "level": 0.975
+   }
+  }
+ },
+ "attribution": {
+  "3000": {
+   "16x16/40@standard": {
+    "stalls": 221,
+    "stallSeconds": 1214.895,
+    "moveRows": 108449,
+    "overallStallRate": {
+     "value": 0.002037824230744405,
+     "ci": [
+      0.0010484379449409,
+      0.0031732048600447062
+     ],
+     "level": 0.95
+    },
+    "unassigned": {
+     "mostly before the clock started": {
+      "stalls": 1,
+      "seconds": 5.746
+     },
+     "mostly after the last move": {
+      "stalls": 0,
+      "seconds": 0.0
+     }
+    },
+    "byCategory": {
+     "interrupted": {
+      "stalls": 5,
+      "moveRows": 6,
+      "shareOfStalls": {
+       "value": 0.02262443438914027,
+       "ci": [
+        0.006534886681945507,
+        0.050281339174470474
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.06920268829816568,
+       "ci": [
+        0.008345622388930461,
+        0.1511177670965675
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.8333333333333334,
+       "ci": [
+        0.5,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "off board": {
+      "stalls": 2,
+      "moveRows": 4,
+      "shareOfStalls": {
+       "value": 0.00904977375565611,
+       "ci": [
+        0.0,
+        0.03076923076923077
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.007882162656032003,
+       "ci": [
+        0.0,
+        0.02700921397377406
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.5,
+       "ci": [
+        0.0,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "no proven move": {
+      "stalls": 8,
+      "moveRows": 1815,
+      "shareOfStalls": {
+       "value": 0.03619909502262444,
+       "ci": [
+        0.013605442176870748,
+        0.07964601769911504
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.028309442379794138,
+       "ci": [
+        0.010994414321272548,
+        0.06522107929275132
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.004407713498622589,
+       "ci": [
+        0.0016796608238601332,
+        0.007366636795876349
+       ],
+       "level": 0.95
+      }
+     },
+     "whole-board proof only": {
+      "stalls": 2,
+      "moveRows": 221,
+      "shareOfStalls": {
+       "value": 0.00904977375565611,
+       "ci": [
+        0.0,
+        0.022858233369683744
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.0057354750822087505,
+       "ci": [
+        0.0,
+        0.014813975824387506
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.00904977375565611,
+       "ci": [
+        0.0,
+        0.02439323290291725
+       ],
+       "level": 0.95
+      }
+     },
+     "overlap proof only": {
+      "stalls": 8,
+      "moveRows": 4050,
+      "shareOfStalls": {
+       "value": 0.03619909502262444,
+       "ci": [
+        0.013214409923487136,
+        0.061799200741341355
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.024625996485292966,
+       "ci": [
+        0.009259284134521128,
+        0.04332379606794154
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0019753086419753087,
+       "ci": [
+        0.0005471881409526247,
+        0.0036575019144233717
+       ],
+       "level": 0.95
+      }
+     },
+     "area switch": {
+      "stalls": 123,
+      "moveRows": 14631,
+      "shareOfStalls": {
+       "value": 0.5565610859728507,
+       "ci": [
+        0.4798654645131155,
+        0.6373249110044885
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.565094925898946,
+       "ci": [
+        0.48515222015211995,
+        0.6328413829206793
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.008406807463604674,
+       "ci": [
+        0.004268133413142882,
+        0.013072503829804372
+       ],
+       "level": 0.95
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 73,
+      "moveRows": 87722,
+      "shareOfStalls": {
+       "value": 0.33031674208144796,
+       "ci": [
+        0.24087591240875914,
+        0.3972685261594322
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.29914930919956045,
+       "ci": [
+        0.2317926799600077,
+        0.3656689257847868
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0008321743690294339,
+       "ci": [
+        0.0003419094386225147,
+        0.0014226460827310332
+       ],
+       "level": 0.95
+      }
+     }
+    },
+    "countingOnOfferStalls": 202,
+    "countingOnOfferPlayedCounting": {
+     "value": 0.5495049504950495,
+     "ci": [
+      0.44654800431499475,
+      0.6203270186217621
+     ],
+     "level": 0.95
+    }
+   },
+   "30x16/99@standard": {
+    "stalls": 828,
+    "stallSeconds": 6535.944,
+    "moveRows": 230214,
+    "overallStallRate": {
+     "value": 0.00354018435021328,
+     "ci": [
+      0.0025776400405999374,
+      0.004912056261304999
+     ],
+     "level": 0.95
+    },
+    "unassigned": {
+     "mostly before the clock started": {
+      "stalls": 1,
+      "seconds": 26.335
+     },
+     "mostly after the last move": {
+      "stalls": 0,
+      "seconds": 0.0
+     }
+    },
+    "byCategory": {
+     "interrupted": {
+      "stalls": 21,
+      "moveRows": 24,
+      "shareOfStalls": {
+       "value": 0.025362318840579712,
+       "ci": [
+        0.011980756979200152,
+        0.045456161903530315
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.31325880393100064,
+       "ci": [
+        0.04407896569267967,
+        0.5496466099979093
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.875,
+       "ci": [
+        0.6818181818181818,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "off board": {
+      "stalls": 8,
+      "moveRows": 8,
+      "shareOfStalls": {
+       "value": 0.00966183574879227,
+       "ci": [
+        0.0033103098817485197,
+        0.018328833878004235
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.011414265483302795,
+       "ci": [
+        0.0030382870211546433,
+        0.028380239068934148
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "no proven move": {
+      "stalls": 128,
+      "moveRows": 4907,
+      "shareOfStalls": {
+       "value": 0.15458937198067632,
+       "ci": [
+        0.10697343599301824,
+        0.2202539785320509
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.10112357143818858,
+       "ci": [
+        0.06392431212897041,
+        0.1721377807876807
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.02465865090686774,
+       "ci": [
+        0.020245395787329028,
+        0.03006740062634282
+       ],
+       "level": 0.95
+      }
+     },
+     "whole-board proof only": {
+      "stalls": 28,
+      "moveRows": 683,
+      "shareOfStalls": {
+       "value": 0.033816425120772944,
+       "ci": [
+        0.021220065356289324,
+        0.052635139947297176
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.021804348384869884,
+       "ci": [
+        0.012877119006412165,
+        0.0387135139839666
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.040995607613469986,
+       "ci": [
+        0.028846153846153848,
+        0.05615949094485519
+       ],
+       "level": 0.95
+      }
+     },
+     "overlap proof only": {
+      "stalls": 52,
+      "moveRows": 10214,
+      "shareOfStalls": {
+       "value": 0.06280193236714976,
+       "ci": [
+        0.0394719326270949,
+        0.09478833532411152
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.03651163473860853,
+       "ci": [
+        0.021290786808369787,
+        0.06559527473415774
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.004895241824946152,
+       "ci": [
+        0.003447379676376981,
+        0.006741651676814011
+       ],
+       "level": 0.95
+      }
+     },
+     "area switch": {
+      "stalls": 412,
+      "moveRows": 30958,
+      "shareOfStalls": {
+       "value": 0.4975845410628019,
+       "ci": [
+        0.43323809219767595,
+        0.5417707591330009
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.36097999003663434,
+       "ci": [
+        0.21484873714719424,
+        0.5239373067569053
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.013211447767943666,
+       "ci": [
+        0.00886447071163153,
+        0.01884876321007674
+       ],
+       "level": 0.95
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 179,
+      "moveRows": 183420,
+      "shareOfStalls": {
+       "value": 0.21618357487922704,
+       "ci": [
+        0.14518058048827298,
+        0.2730705957291615
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.15490738598739523,
+       "ci": [
+        0.07162764203155406,
+        0.24295173092506744
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0009704503325700578,
+       "ci": [
+        0.00047433709396108373,
+        0.0016836631962454662
+       ],
+       "level": 0.95
+      }
+     }
+    },
+    "countingOnOfferStalls": 609,
+    "countingOnOfferPlayedCounting": {
+     "value": 0.48440065681444994,
+     "ci": [
+      0.4002573518513029,
+      0.5565943441167555
+     ],
+     "level": 0.95
+    }
+   }
+  },
+  "2000": {
+   "16x16/40@standard": {
+    "stalls": 564,
+    "stallSeconds": 2033.709,
+    "moveRows": 108449,
+    "overallStallRate": {
+     "value": 0.005191380280131675,
+     "ci": [
+      0.003041197304500327,
+      0.007899513719419372
+     ],
+     "level": 0.95
+    },
+    "unassigned": {
+     "mostly before the clock started": {
+      "stalls": 1,
+      "seconds": 5.746
+     },
+     "mostly after the last move": {
+      "stalls": 0,
+      "seconds": 0.0
+     }
+    },
+    "byCategory": {
+     "interrupted": {
+      "stalls": 6,
+      "moveRows": 6,
+      "shareOfStalls": {
+       "value": 0.010638297872340425,
+       "ci": [
+        0.0035769199088438006,
+        0.0228310502283105
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.04266588779417311,
+       "ci": [
+        0.006112921787199935,
+        0.09522587709699463
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "off board": {
+      "stalls": 3,
+      "moveRows": 4,
+      "shareOfStalls": {
+       "value": 0.005319148936170213,
+       "ci": [
+        0.0,
+        0.01492697114001725
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.005833676302755213,
+       "ci": [
+        0.0,
+        0.017966602829888916
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.75,
+       "ci": [
+        0.25,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "no proven move": {
+      "stalls": 16,
+      "moveRows": 1815,
+      "shareOfStalls": {
+       "value": 0.028368794326241134,
+       "ci": [
+        0.012059911404658433,
+        0.05988216286912256
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.02676292429251186,
+       "ci": [
+        0.011632015903584205,
+        0.05627189660050863
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.008815426997245178,
+       "ci": [
+        0.004126264427349557,
+        0.014313980882740551
+       ],
+       "level": 0.95
+      }
+     },
+     "whole-board proof only": {
+      "stalls": 3,
+      "moveRows": 221,
+      "shareOfStalls": {
+       "value": 0.005319148936170213,
+       "ci": [
+        0.0,
+        0.012570448053135947
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.00441557764655612,
+       "ci": [
+        0.0,
+        0.010155652828208198
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.013574660633484163,
+       "ci": [
+        0.0,
+        0.033153775322283585
+       ],
+       "level": 0.95
+      }
+     },
+     "overlap proof only": {
+      "stalls": 21,
+      "moveRows": 4050,
+      "shareOfStalls": {
+       "value": 0.03723404255319149,
+       "ci": [
+        0.01987338748208314,
+        0.06567655733309498
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.029216569332190592,
+       "ci": [
+        0.01534494227473161,
+        0.050925773931584935
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.005185185185185185,
+       "ci": [
+        0.0025310893427714152,
+        0.008216991537104031
+       ],
+       "level": 0.95
+      }
+     },
+     "area switch": {
+      "stalls": 328,
+      "moveRows": 14631,
+      "shareOfStalls": {
+       "value": 0.5815602836879432,
+       "ci": [
+        0.5397966847007091,
+        0.6231504660191636
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.5792298701534979,
+       "ci": [
+        0.5253576159535139,
+        0.6263738765817141
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.022418153236279135,
+       "ci": [
+        0.012373421216767589,
+        0.032618491554943146
+       ],
+       "level": 0.95
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 187,
+      "moveRows": 87722,
+      "shareOfStalls": {
+       "value": 0.33156028368794327,
+       "ci": [
+        0.27664139727491316,
+        0.3675685192234488
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.31187549447831525,
+       "ci": [
+        0.25643938464171506,
+        0.35454806453291465
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0021203346936914344,
+       "ci": [
+        0.001062951369349858,
+        0.003401832321300827
+       ],
+       "level": 0.95
+      }
+     }
+    },
+    "countingOnOfferStalls": 522,
+    "countingOnOfferPlayedCounting": {
+     "value": 0.6379310344827587,
+     "ci": [
+      0.5565463125548727,
+      0.6816388166004657
+     ],
+     "level": 0.95
+    }
+   },
+   "30x16/99@standard": {
+    "stalls": 1948,
+    "stallSeconds": 9221.798,
+    "moveRows": 230214,
+    "overallStallRate": {
+     "value": 0.008274909432093617,
+     "ci": [
+      0.006477334509636398,
+      0.010957645989321904
+     ],
+     "level": 0.95
+    },
+    "unassigned": {
+     "mostly before the clock started": {
+      "stalls": 1,
+      "seconds": 26.335
+     },
+     "mostly after the last move": {
+      "stalls": 0,
+      "seconds": 0.0
+     }
+    },
+    "byCategory": {
+     "interrupted": {
+      "stalls": 24,
+      "moveRows": 24,
+      "shareOfStalls": {
+       "value": 0.012320328542094456,
+       "ci": [
+        0.005755325022829112,
+        0.02070885127351267
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.22270277444810654,
+       "ci": [
+        0.01866384650408043,
+        0.4332690680138468
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "off board": {
+      "stalls": 8,
+      "moveRows": 8,
+      "shareOfStalls": {
+       "value": 0.004106776180698152,
+       "ci": [
+        0.0013235466322088722,
+        0.007844006140122218
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.00808985406099765,
+       "ci": [
+        0.002057682341350465,
+        0.01885103923970452
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 1.0,
+       "ci": [
+        1.0,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "no proven move": {
+      "stalls": 252,
+      "moveRows": 4907,
+      "shareOfStalls": {
+       "value": 0.1293634496919918,
+       "ci": [
+        0.09431269701694307,
+        0.17265722348178628
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.10454501388991605,
+       "ci": [
+        0.06949934388880127,
+        0.15983264935989236
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.04890972080701039,
+       "ci": [
+        0.04280970049687683,
+        0.055845971725637
+       ],
+       "level": 0.95
+      }
+     },
+     "whole-board proof only": {
+      "stalls": 59,
+      "moveRows": 683,
+      "shareOfStalls": {
+       "value": 0.030287474332648872,
+       "ci": [
+        0.01948360334259019,
+        0.04642890583199572
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.02343859624771655,
+       "ci": [
+        0.014957165470727427,
+        0.03748837358921013
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.08052708638360176,
+       "ci": [
+        0.05953790732545808,
+        0.10840774602836123
+       ],
+       "level": 0.95
+      }
+     },
+     "overlap proof only": {
+      "stalls": 171,
+      "moveRows": 10214,
+      "shareOfStalls": {
+       "value": 0.087782340862423,
+       "ci": [
+        0.06211343875607379,
+        0.12191570829427739
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.05757575691855319,
+       "ci": [
+        0.03767254280617468,
+        0.0924333779389559
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.016350107695320148,
+       "ci": [
+        0.013513483080413988,
+        0.020277263069184624
+       ],
+       "level": 0.95
+      }
+     },
+     "area switch": {
+      "stalls": 995,
+      "moveRows": 30958,
+      "shareOfStalls": {
+       "value": 0.5107802874743327,
+       "ci": [
+        0.47307346990389476,
+        0.5403258893602331
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.40668077960501847,
+       "ci": [
+        0.2829616180497525,
+        0.5255218296538432
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.03165579171781123,
+       "ci": [
+        0.02410273297881544,
+        0.042338177675835365
+       ],
+       "level": 0.95
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 439,
+      "moveRows": 183420,
+      "shareOfStalls": {
+       "value": 0.22535934291581108,
+       "ci": [
+        0.15682202020240207,
+        0.28226368965420046
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.17696722482969157,
+       "ci": [
+        0.100381269359596,
+        0.2516915864445891
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0023497982771780615,
+       "ci": [
+        0.0012797763732081574,
+        0.003756894597066781
+       ],
+       "level": 0.95
+      }
+     }
+    },
+    "countingOnOfferStalls": 1455,
+    "countingOnOfferPlayedCounting": {
+     "value": 0.5271477663230241,
+     "ci": [
+      0.46367103483136873,
+      0.5876097243412631
+     ],
+     "level": 0.95
+    }
+   }
+  },
+  "5000": {
+   "16x16/40@standard": {
+    "stalls": 84,
+    "stallSeconds": 709.433,
+    "moveRows": 108449,
+    "overallStallRate": {
+     "value": 0.0007745576261652942,
+     "ci": [
+      0.0003897217382537504,
+      0.0012757475848170162
+     ],
+     "level": 0.95
+    },
+    "unassigned": {
+     "mostly before the clock started": {
+      "stalls": 1,
+      "seconds": 5.746
+     },
+     "mostly after the last move": {
+      "stalls": 0,
+      "seconds": 0.0
+     }
+    },
+    "byCategory": {
+     "interrupted": {
+      "stalls": 3,
+      "moveRows": 6,
+      "shareOfStalls": {
+       "value": 0.03571428571428571,
+       "ci": [
+        0.0,
+        0.08451301026497968
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.10825405640842757,
+       "ci": [
+        0.0,
+        0.23307171286882167
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.5,
+       "ci": [
+        0.16666666666666666,
+        0.8333333333333334
+       ],
+       "level": 0.95
+      }
+     },
+     "off board": {
+      "stalls": 1,
+      "moveRows": 4,
+      "shareOfStalls": {
+       "value": 0.011904761904761904,
+       "ci": [
+        0.0,
+        0.04411764705882353
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.008688628806384817,
+       "ci": [
+        0.0,
+        0.03469309835601626
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.25,
+       "ci": [
+        0.0,
+        0.75
+       ],
+       "level": 0.95
+      }
+     },
+     "no proven move": {
+      "stalls": 2,
+      "moveRows": 1815,
+      "shareOfStalls": {
+       "value": 0.023809523809523808,
+       "ci": [
+        0.0,
+        0.07813265931372544
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.0165681607706436,
+       "ci": [
+        0.0,
+        0.056455000054775224
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0011019283746556473,
+       "ci": [
+        0.0,
+        0.0029923997247229177
+       ],
+       "level": 0.95
+      }
+     },
+     "whole-board proof only": {
+      "stalls": 0,
+      "moveRows": 221,
+      "shareOfStalls": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      }
+     },
+     "overlap proof only": {
+      "stalls": 0,
+      "moveRows": 4050,
+      "shareOfStalls": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0,
+       "ci": [
+        0.0,
+        0.0
+       ],
+       "level": 0.95
+      }
+     },
+     "area switch": {
+      "stalls": 49,
+      "moveRows": 14631,
+      "shareOfStalls": {
+       "value": 0.5833333333333334,
+       "ci": [
+        0.4888888888888889,
+        0.6555601092896175
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.5780813692061125,
+       "ci": [
+        0.4683746733362883,
+        0.6734674663550295
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0033490533798099923,
+       "ci": [
+        0.0015133658950109963,
+        0.005487862238979554
+       ],
+       "level": 0.95
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 29,
+      "moveRows": 87722,
+      "shareOfStalls": {
+       "value": 0.34523809523809523,
+       "ci": [
+        0.25,
+        0.43617021276595747
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.28840778480843154,
+       "ci": [
+        0.20803431241011752,
+        0.4012723378483726
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.00033058981783361073,
+       "ci": [
+        0.0001389316858682933,
+        0.000580279535369138
+       ],
+       "level": 0.95
+      }
+     }
+    },
+    "countingOnOfferStalls": 81,
+    "countingOnOfferPlayedCounting": {
+     "value": 0.5679012345679012,
+     "ci": [
+      0.44734492481203014,
+      0.6493668831168831
+     ],
+     "level": 0.95
+    }
+   },
+   "30x16/99@standard": {
+    "stalls": 283,
+    "stallSeconds": 4501.009,
+    "moveRows": 230214,
+    "overallStallRate": {
+     "value": 0.0012119158695822149,
+     "ci": [
+      0.0007183904411360533,
+      0.0019663642638487527
+     ],
+     "level": 0.95
+    },
+    "unassigned": {
+     "mostly before the clock started": {
+      "stalls": 1,
+      "seconds": 26.335
+     },
+     "mostly after the last move": {
+      "stalls": 0,
+      "seconds": 0.0
+     }
+    },
+    "byCategory": {
+     "interrupted": {
+      "stalls": 16,
+      "moveRows": 24,
+      "shareOfStalls": {
+       "value": 0.05653710247349823,
+       "ci": [
+        0.026021097861246564,
+        0.10917093309240576
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.45041567346343897,
+       "ci": [
+        0.06334233556347516,
+        0.7286238345856688
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.6666666666666666,
+       "ci": [
+        0.45,
+        0.9130434782608695
+       ],
+       "level": 0.95
+      }
+     },
+     "off board": {
+      "stalls": 6,
+      "moveRows": 8,
+      "shareOfStalls": {
+       "value": 0.02120141342756184,
+       "ci": [
+        0.004949582796117452,
+        0.05063436971358571
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.014828675081520611,
+       "ci": [
+        0.0025188675660799175,
+        0.041595023151549324
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.75,
+       "ci": [
+        0.42857142857142855,
+        1.0
+       ],
+       "level": 0.95
+      }
+     },
+     "no proven move": {
+      "stalls": 37,
+      "moveRows": 4907,
+      "shareOfStalls": {
+       "value": 0.13074204946996468,
+       "ci": [
+        0.06565350102971464,
+        0.23783849383363947
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.0700500709951924,
+       "ci": [
+        0.034463266523166954,
+        0.1496948899559037
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.006928877114326473,
+       "ci": [
+        0.0045000988729707566,
+        0.01019936200286566
+       ],
+       "level": 0.95
+      }
+     },
+     "whole-board proof only": {
+      "stalls": 9,
+      "moveRows": 683,
+      "shareOfStalls": {
+       "value": 0.03180212014134275,
+       "ci": [
+        0.015442530442530446,
+        0.05883021390374328
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.015474308094029584,
+       "ci": [
+        0.007767441218701189,
+        0.031945432721555124
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.013177159590043924,
+       "ci": [
+        0.006377347913687769,
+        0.021552146720757268
+       ],
+       "level": 0.95
+      }
+     },
+     "overlap proof only": {
+      "stalls": 13,
+      "moveRows": 10214,
+      "shareOfStalls": {
+       "value": 0.045936395759717315,
+       "ci": [
+        0.0191934635711093,
+        0.09401960784313725
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.021001957561071306,
+       "ci": [
+        0.007728700431095949,
+        0.053332776585656064
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.0011748580379870766,
+       "ci": [
+        0.0005745408918349153,
+        0.001973166294876293
+       ],
+       "level": 0.95
+      }
+     },
+     "area switch": {
+      "stalls": 133,
+      "moveRows": 30958,
+      "shareOfStalls": {
+       "value": 0.46996466431095407,
+       "ci": [
+        0.3641487125591172,
+        0.5309453460551729
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.2935399595957262,
+       "ci": [
+        0.1250860308305386,
+        0.5294810045568709
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.004296143161702953,
+       "ci": [
+        0.0022417914085243523,
+        0.007427143792675786
+       ],
+       "level": 0.95
+      }
+     },
+     "local, counting on offer": {
+      "stalls": 69,
+      "moveRows": 183420,
+      "shareOfStalls": {
+       "value": 0.24381625441696114,
+       "ci": [
+        0.1288298712015212,
+        0.3205750757880127
+       ],
+       "level": 0.95
+      },
+      "shareOfStallTime": {
+       "value": 0.13468935520902092,
+       "ci": [
+        0.043245758846361275,
+        0.25093943319091594
+       ],
+       "level": 0.95
+      },
+      "stallRate": {
+       "value": 0.00037618580307491003,
+       "ci": [
+        0.00011656395509074995,
+        0.0007637297966205713
+       ],
+       "level": 0.95
+      }
+     }
+    },
+    "countingOnOfferStalls": 215,
+    "countingOnOfferPlayedCounting": {
+     "value": 0.4511627906976744,
+     "ci": [
+      0.335705596107056,
+      0.5033983757434314
+     ],
+     "level": 0.95
+    }
+   }
+  }
+ },
+ "occurrence": {
+  "3000": {
+   "16x16/40@standard": {
+    "change": {
+     "value": -0.0005127331840107178,
+     "ci": [
+      -0.0010842611328899304,
+      6.292875936969906e-06
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "16x16/40@standard": {
+      "heldOutMoves": 65235,
+      "heldOutStallRate": 0.0018088449451981298,
+      "logLossBase": 0.013114926611685954,
+      "logLossPosition": 0.012602193427675235
+     }
+    }
+   },
+   "30x16/99@standard": {
+    "change": {
+     "value": -0.00354414970585943,
+     "ci": [
+      -0.004912157485709252,
+      -0.0020973926182568632
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "30x16/99@standard": {
+      "heldOutMoves": 134317,
+      "heldOutStallRate": 0.004057565311911373,
+      "logLossBase": 0.026039352445138553,
+      "logLossPosition": 0.02249520273927912
+     }
+    }
+   }
+  },
+  "2000": {
+   "16x16/40@standard": {
+    "change": {
+     "value": -0.0008947434809154778,
+     "ci": [
+      -0.0018415176091003348,
+      -0.00012909539148713646
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "16x16/40@standard": {
+      "heldOutMoves": 65235,
+      "heldOutStallRate": 0.004660075113052809,
+      "logLossBase": 0.029546634848722258,
+      "logLossPosition": 0.028651891367806777
+     }
+    }
+   },
+   "30x16/99@standard": {
+    "change": {
+     "value": -0.008220018248306987,
+     "ci": [
+      -0.010488906797285792,
+      -0.0050623754024096725
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "30x16/99@standard": {
+      "heldOutMoves": 134317,
+      "heldOutStallRate": 0.009090435313474839,
+      "logLossBase": 0.05094162310799505,
+      "logLossPosition": 0.04272160485968806
+     }
+    }
+   }
+  },
+  "5000": {
+   "16x16/40@standard": {
+    "change": {
+     "value": -0.0005410365008143386,
+     "ci": [
+      -0.0010424677282567074,
+      -0.00011282800011835384
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "16x16/40@standard": {
+      "heldOutMoves": 65235,
+      "heldOutStallRate": 0.0007664597225415804,
+      "logLossBase": 0.006054104420830514,
+      "logLossPosition": 0.005513067920016175
+     }
+    }
+   },
+   "30x16/99@standard": {
+    "change": {
+     "value": -0.0013823242680435542,
+     "ci": [
+      -0.0019919785103133802,
+      -0.0008765811634970091
+     ],
+     "level": 0.95
+    },
+    "byKey": {
+     "30x16/99@standard": {
+      "heldOutMoves": 134317,
+      "heldOutStallRate": 0.0015039049412955917,
+      "logLossBase": 0.011144908666413291,
+      "logLossPosition": 0.009762584398369738
+     }
+    }
+   }
+  }
+ },
+ "gameStall": {
+  "3000": {
+   "16x16/40@standard": {
+    "heldOutWins": 495,
+    "winsWithAStall": 0.08282828282828283,
+    "change": {
+     "value": 3.2496988695441598,
+     "ci": [
+      -2.3860076096702096,
+      12.388711977008434
+     ],
+     "level": 0.95
+    }
+   },
+   "30x16/99@standard": {
+    "heldOutWins": 183,
+    "winsWithAStall": 0.3825136612021858,
+    "change": {
+     "value": -5.255535440875404,
+     "ci": [
+      -11.01793036316895,
+      0.05267005311844162
+     ],
+     "level": 0.95
+    }
+   }
+  },
+  "2000": {
+   "16x16/40@standard": {
+    "heldOutWins": 495,
+    "winsWithAStall": 0.17777777777777778,
+    "change": {
+     "value": 0.21643008368187175,
+     "ci": [
+      -3.752164015992774,
+      4.10649384229914
+     ],
+     "level": 0.95
+    }
+   },
+   "30x16/99@standard": {
+    "heldOutWins": 183,
+    "winsWithAStall": 0.6721311475409836,
+    "change": {
+     "value": -5.757938905600535,
+     "ci": [
+      -13.246433863274726,
+      1.625165954225805
+     ],
+     "level": 0.95
+    }
+   }
+  },
+  "5000": {
+   "16x16/40@standard": {
+    "heldOutWins": 495,
+    "winsWithAStall": 0.044444444444444446,
+    "change": {
+     "value": 2.981251335561858,
+     "ci": [
+      -1.881629819007514,
+      10.168706119919607
+     ],
+     "level": 0.95
+    }
+   },
+   "30x16/99@standard": {
+    "heldOutWins": 183,
+    "winsWithAStall": 0.1912568306010929,
+    "change": {
+     "value": -1.4190841789426194,
+     "ci": [
+      -3.487265964490155,
+      1.4235992143282254
+     ],
+     "level": 0.95
+    }
+   }
+  }
+ },
+ "twoPartSolveTime": {
+  "16x16/40@standard": {
+   "heldOutWins": 495,
+   "r2LogDirect": 0.2050583336635563,
+   "r2LogTwoPart": 0.2027405197670329,
+   "change": {
+    "value": 0.2915703119708387,
+    "ci": [
+     -1.971249306848112,
+     3.2018290233831355
+    ],
+    "level": 0.95
+   }
+  },
+  "30x16/99@standard": {
+   "heldOutWins": 183,
+   "r2LogDirect": 0.021708637629576755,
+   "r2LogTwoPart": 0.013629612915571743,
+   "change": {
+    "value": 0.8258301181796645,
+    "ci": [
+     -2.9602246421717946,
+     5.336703642941637
+    ],
+    "level": 0.95
+   }
+  }
+ }
+}

@@ -213,6 +213,17 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   0.19`; stalls carry `75%` of Expert log-time variance; the logic-solve
   pattern mix is the only group that matters beyond 3BV/ZiNi; recent form
   adds nothing. Harness: `analysis/solve_time/`.
+- `reference/stalls-2026-12-15.md` — exploratory follow-up: every stall
+  (press gap over 3 s) on 2,130 Intermediate and 3,513 Expert games joined
+  to the position on the board during it. The position predicts which
+  moves hold a stall (held-out log-loss `-0.0026 [-0.0035, -0.0014]` nats
+  per move, fixed test), but the board does not predict an Expert win's
+  stall time (`-5.3% [-11.7, +1.1]`). Positions with no proven move or
+  only whole-board proofs stall 25 and 42 times as often as local ones on
+  Expert, but most stalls (89% Intermediate, 71% Expert) come while a
+  counting move is on offer, mostly before an area switch; interruptions
+  are 2.5% of Expert stalls and 31% of their time. Harness:
+  `analysis/solve_time/build-stalls.js`, `stalls.py`.
 - `reference/mentation-eval-2026-12-10.md` — second held-out next-move
   measurement on the same split: jumps (3+ cells) are two-thirds optional and
   mostly return to recent work, so return-to-work, relative-distance,
