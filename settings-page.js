@@ -261,6 +261,12 @@ function proposePlayLimit(value) {
   });
 }
 
+// A save that failed, said in its dialog (the page's status line is behind
+// it), whose confirm button then tries again.
+function playLimitNotSavedText(error) {
+  return 'Not saved: ' + error + '. Try again, or reload this page if it keeps failing.';
+}
+
 // A limit change whose dialog was closed, or replaced by another edit,
 // while it was saving: the outcome no longer belongs in the dialog, and a
 // refusal is said on the page instead of passing unseen.
@@ -307,6 +313,10 @@ function applyPlayLimit() {
       return;
     }
     playLimitDialog.close();
+  }, (error) => {
+    if (!playLimitEditShown(edit)) return;
+    playLimitEdit = { kind, step: 'confirm', value, error: playLimitNotSavedText(error) };
+    renderPlayLimitDialog();
   });
 }
 
@@ -497,6 +507,10 @@ function applyPlayLimitPenalty() {
       return;
     }
     playLimitDialog.close();
+  }, (error) => {
+    if (!playLimitEditShown(edit)) return;
+    playLimitPenaltyEdit = { step: 'confirm', value, error: playLimitNotSavedText(error) };
+    renderPlayLimitPenaltyDialog();
   });
 }
 

@@ -25,9 +25,11 @@ const shots = process.argv[4];
     const watch = (page) => page.on('pageerror', (error) => errors.push(error.message));
     // Waits until locator's text matches re: a proposal reads the store
     // before its dialog answers.
-    const shows = (locator, re) => locator.evaluate((element, [source, flags]) => new Promise((resolve) => {
+    const shows = (locator, re) => locator.evaluate((element, [source, flags]) => new Promise((resolve, reject) => {
+      const deadline = Date.now() + 10000;
       const check = () => {
         if (new RegExp(source, flags).test(element.innerText)) resolve();
+        else if (Date.now() > deadline) reject(new Error('never showed /' + source + '/; shows: ' + element.innerText));
         else setTimeout(check, 20);
       };
       check();
@@ -409,9 +411,9 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => {
       const update = updatePlayLimitKinds;
       window.heldSave = null;
-      updatePlayLimitKinds = (from, change, onStored) => update(from, change, (stored) => {
+      updatePlayLimitKinds = (from, change, onStored, onFailed) => update(from, change, (stored) => {
         window.heldSave = () => onStored(stored);
-      });
+      }, onFailed);
     });
     const openPenalty = () => quietSettings.locator('#play-limit-penalty').getByRole('button', { name: 'Change' }).click();
     const openGames = () => quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
@@ -555,6 +557,33 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => window.heldSave());
     await quietDialog.waitFor({ state: 'hidden' });
     assert.equal(await quietSettings.evaluate(() => [window.saves, playLimits.games, settingsStatus.hidden].join()), '1,8,true');
+    // A save that fails says so in its dialog, whose confirm button then
+    // tries again. The page's next read-write transaction aborts in place
+    // of its commit.
+    await openGames();
+    await quietDialog.locator('input').fill('7');
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await dialogShows(/Confirm again[\s\S]*7 games per day/);
+    await quietSettings.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = transaction;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+    });
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*Not saved: .*Try again/);
+    assert.deepEqual(errors.splice(0).map((message) => /^daily limits save failed/.test(message)), [true]);
+    await quietSettings.evaluate(() => { window.heldSave = null; });
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietSettings.waitForFunction(() => window.heldSave !== null);
+    await quietSettings.evaluate(() => window.heldSave());
+    await quietDialog.waitFor({ state: 'hidden' });
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 7, 'tried again, the change is stored');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

@@ -129,7 +129,11 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   instead. The proposal replies check the same. Each submission is its own
   edit object, so of two Continues sent before either reply only the later
   one answers, and a second click on the confirm button while its change
-  saves starts nothing (`applying`). Esc closes
+  saves starts nothing (`applying`). A save that fails
+  (`updatePlayLimitKinds`' `onFailed`, before `storageFailure`) returns its
+  dialog, if still shown, to the confirm step with the reason
+  (`playLimitNotSavedText`), since `#settings-status` sits behind the modal
+  dialog; the confirm button then tries again. Esc closes
   only the dialog while it is open. The penalty line `#play-limit-penalty`
   (`renderPlayLimitPenaltyLine`, from `renderPlayLimitTable`) opens the same
   `<dialog>`, drawn by `renderPlayLimitPenaltyDialog` from
