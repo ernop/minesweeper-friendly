@@ -74,12 +74,16 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    page's own status (`trainingPageStatus`: reading, waiting to open, or
    the summary's counts). `showTrainingStatus(text, true)` holds an error
    until its operation succeeds: `userdataReady` releases those reported
-   while `db` was null (a blocked open, the launch wait); a save that can be
-   tried again (`retriedSave`: a launch's mode, `launchModeSaves`; a
-   feedback import, `feedbackImportSaves`) releases its own earlier
-   failures once it saves (the messages `persistSettingsEntries` and
-   `updateUserdata` pass to `onFailed`); the rest (a closed database, a
-   failed read, a failed worker) hold until reload. A
+   while `db` was null (a blocked open, the launch wait); for a save that
+   can be tried again (`retriedSave`: a launch's mode, `launchModeSaves`;
+   a feedback import, `feedbackImportSaves`), an attempt that saves
+   releases the failures of that kind's attempts started before it, never
+   a later one's (an import still in flight when the database closes can
+   finish after a later import was refused). Each held error records its
+   attempt (`failingSaveAttempt`, set by the attempt's `onFailed`, which
+   `persistSettingsEntries` and `updateUserdata` run just before
+   `storageFailure`). The rest (a closed database, a failed read, a failed
+   worker) hold until reload. A
    summary arriving after any of them changes only the page's own status,
    so it never hides a failure or its reload button.
 

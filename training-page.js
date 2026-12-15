@@ -78,12 +78,13 @@ function launchGameMode(playMode, difficulty = 'expert') {
     return;
   }
   launching = true;
+  const attempt = launchModeSaves.attempt();
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
-    launchModeSaves.saved();
+    attempt.saved();
     location.href = 'index.html';
-  }, (failure) => {
+  }, () => {
     launching = false;
-    launchModeSaves.failed(failure);
+    attempt.failed();
   });
 }
 
@@ -118,9 +119,15 @@ function renderTrainingStatus() {
   trainingStatusReload.hidden = !isError;
 }
 
+// The save attempt whose failure storage.js reports next: onFailed runs just
+// before storageFailure, so the held error records which attempt it is.
+let failingSaveAttempt = null;
+
 function showTrainingStatus(text, isError) {
-  if (isError) heldStatusErrors.push({ text, whileOpening: db === null });
-  else trainingPageStatus = text;
+  if (isError) {
+    heldStatusErrors.push({ text, whileOpening: db === null, saveAttempt: failingSaveAttempt });
+    failingSaveAttempt = null;
+  } else trainingPageStatus = text;
   renderTrainingStatus();
 }
 
@@ -129,16 +136,20 @@ function releaseTrainingStatusErrors(released) {
   renderTrainingStatus();
 }
 
-// One kind of save that can be tried again: its failures (the messages
-// storage.js passes to onFailed) are withdrawn once a save of it succeeds.
+// One kind of save that can be tried again. An attempt that saves withdraws
+// the failures of the attempts of its kind that started before it; one that
+// started later failed after it (say, once the database closed) and stays.
 function retriedSave() {
-  let failures = [];
+  const kind = Symbol('retried save');
+  let started = 0;
   return {
-    failed: (failure) => failures.push(failure),
-    saved: () => {
-      const withdrawn = failures;
-      failures = [];
-      releaseTrainingStatusErrors((held) => withdrawn.includes(held.text));
+    attempt() {
+      const attempt = { kind, order: ++started };
+      return {
+        failed: () => { failingSaveAttempt = attempt; },
+        saved: () => releaseTrainingStatusErrors((held) => held.saveAttempt !== null
+          && held.saveAttempt.kind === attempt.kind && held.saveAttempt.order < attempt.order),
+      };
     },
   };
 }
@@ -1738,11 +1749,12 @@ function renderInspectorScoreboard(container, status = '') {
       const malformed = incoming.filter((item) => item === null || typeof item.endedAt !== 'number'
         || typeof item.stepIndex !== 'number').length;
       if (malformed > 0) throw new Error(malformed + ' entries lack a numeric endedAt or stepIndex');
+      const attempt = feedbackImportSaves.attempt();
       updateUserdata('mentationFeedback', (stored) => mentationFeedbackWith(stored, incoming), (stored) => {
-        feedbackImportSaves.saved();
+        attempt.saved();
         mentationFeedbackState = stored;
         renderInspectorScoreboard(container, 'Imported ' + incoming.length + ' feedback entries.');
-      }, feedbackImportSaves.failed);
+      }, attempt.failed);
     } catch (err) {
       actionStatus.textContent = 'Import failed: ' + err.message;
     }

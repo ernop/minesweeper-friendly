@@ -60,19 +60,12 @@ let db = null;
 // can be read or saved until this page reloads, and pages say so.
 let databaseClosedReason = null;
 
-// The failure an operation meets when the database never opened or was
-// closed (another tab's upgrade, or the browser), or null while it is open.
-function closedDatabaseFailure(what) {
-  if (db === null) return what + ': database is not open';
-  if (databaseClosedReason !== null) return what + ': ' + databaseClosedReason;
-  return null;
-}
-
-// Fails loudly before opening a transaction when the database is not open,
-// instead of throwing a raw InvalidStateError.
+// Fails loudly before opening a transaction when the database never opened
+// or was closed (another tab's upgrade, or the browser), instead of throwing
+// a raw InvalidStateError.
 function requireOpenDatabase(what) {
-  const failure = closedDatabaseFailure(what);
-  if (failure !== null) storageFailure(failure);
+  if (db === null) storageFailure(what + ': database is not open');
+  if (databaseClosedReason !== null) storageFailure(what + ': ' + databaseClosedReason);
 }
 
 // Where each userdata kind lived before 2026-08-20. The version-2 upgrade
@@ -325,14 +318,13 @@ function readAllUserdata(onLoaded) {
 
 // Saves settings entries, each [path, value] with path [field] or [field,
 // member], and commits at once; an undefined value deletes the entry.
-// onStored runs once they are stored; onFailed receives a failure's message
-// before it is reported, so the page can keep what did not reach the store
-// and withdraw the message once a later save succeeds.
+// onStored runs once they are stored; onFailed runs just before the failure
+// is reported (storageFailure), so the page can keep what did not reach the
+// store and know which save the report belongs to.
 function persistSettingsEntries(entries, onStored, onFailed) {
-  const closed = closedDatabaseFailure('settings not saved');
-  if (closed !== null) {
-    onFailed(closed);
-    storageFailure(closed);
+  if (db === null || databaseClosedReason !== null) {
+    onFailed();
+    requireOpenDatabase('settings not saved');
   }
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
@@ -342,9 +334,8 @@ function persistSettingsEntries(entries, onStored, onFailed) {
   }
   tx.oncomplete = () => onStored();
   tx.onabort = () => {
-    const failure = 'settings save failed: ' + tx.error + '; change a setting to save again, or reload this page';
-    onFailed(failure);
-    storageFailure(failure);
+    onFailed();
+    storageFailure('settings save failed: ' + tx.error + '; change a setting to save again, or reload this page');
   };
   tx.commit();
 }
@@ -509,15 +500,13 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
 // value } (undefined when absent) and returns { kind: value } for the kinds
 // to write; it must not read this page's RAM copies of them. onStored gets
 // { kind: value } of what the store now holds, once committed. onFailed,
-// when given, receives a failure's message before it is reported, so the
-// page can withdraw the message once a later save succeeds.
+// when given, runs just before a failure is reported (storageFailure), so
+// the page knows which save the report belongs to.
 function updateUserdataKinds(kinds, change, onStored, onFailed) {
-  const fail = (failure) => {
-    if (onFailed !== undefined) onFailed(failure);
-    storageFailure(failure);
-  };
-  const closed = closedDatabaseFailure(kinds.join(', ') + ' not saved');
-  if (closed !== null) fail(closed);
+  if (db === null || databaseClosedReason !== null) {
+    if (onFailed !== undefined) onFailed();
+    requireOpenDatabase(kinds.join(', ') + ' not saved');
+  }
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
   const requests = kinds.map((kind) => store.get(kind));
@@ -535,7 +524,10 @@ function updateUserdataKinds(kinds, change, onStored, onFailed) {
     tx.commit();
   };
   tx.oncomplete = () => onStored(stored);
-  tx.onabort = () => fail(kinds.join(', ') + ' save failed: ' + tx.error);
+  tx.onabort = () => {
+    if (onFailed !== undefined) onFailed();
+    storageFailure(kinds.join(', ') + ' save failed: ' + tx.error);
+  };
 }
 
 // Saves kind's new value as one move of a state that open tabs share: the

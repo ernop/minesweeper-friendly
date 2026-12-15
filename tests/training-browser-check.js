@@ -544,6 +544,51 @@ function fixture() {
     assert.deepEqual(closedErrors, ['database changed in another tab; reload this page']);
     await closedPage.close();
 
+    // An import still in flight when the database closes finishes after a
+    // later import was refused: its success withdraws only failures of
+    // imports started before it, so the later refusal stays. Import A's
+    // transaction is kept open by reads until released.
+    const inFlightPage = await context.newPage();
+    const inFlightErrors = [];
+    inFlightPage.on('pageerror', (error) => inFlightErrors.push(error.message));
+    await inFlightPage.goto(ORIGIN + 'training.html');
+    const inFlightInput = inFlightPage.locator('#training-inspector input[type="file"]');
+    await inFlightInput.waitFor({ state: 'attached' });
+    const importInFlight = (entries) => inFlightInput.setInputFiles({
+      name: 'feedback.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ entries })) });
+    await inFlightPage.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = transaction;
+          window.importAOpen = false;
+          tx.commit = () => {
+            window.importAOpen = true;
+            const keepOpen = () => {
+              if (!window.releaseImportA) tx.objectStore(USERDATA_STORE).get('mentationFeedback').onsuccess = keepOpen;
+            };
+            keepOpen();
+          };
+        }
+        return tx;
+      };
+    });
+    await importInFlight([{ endedAt: 7, stepIndex: 1, verdict: 'accurate' }]);
+    await inFlightPage.waitForFunction(() => window.importAOpen);
+    await inFlightPage.evaluate(() => setTimeout(() => db.onversionchange()));
+    await inFlightPage.waitForFunction(() => databaseClosedReason !== null);
+    await importInFlight([{ endedAt: 8, stepIndex: 1, verdict: 'wrong' }]);
+    const refusedImport = 'mentationFeedback not saved: database changed in another tab; reload this page';
+    await inFlightPage.locator('#training-inspector', { hasText: 'Import failed: ' + refusedImport }).waitFor();
+    await inFlightPage.evaluate(() => { window.releaseImportA = true; });
+    await inFlightPage.locator('#training-inspector', { hasText: 'Imported 1 feedback entries.' }).waitFor();
+    assert.equal(await inFlightPage.locator('#training-status').innerText(), refusedImport,
+      'an earlier import finishing late keeps a later import\u2019s refusal');
+    assert.equal(await inFlightPage.locator('#training-status-reload').isVisible(), true);
+    assert.deepEqual(inFlightErrors, ['database changed in another tab; reload this page']);
+    await inFlightPage.close();
+
     // A launch's failed save after Training loaded holds the status line: a
     // summary arriving later neither replaces it nor hides its reload
     // button. The launch that then saves withdraws it, and the page's own

@@ -72,8 +72,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   kinds, applies `change(stored)`, and writes its result in one readwrite
   transaction (IndexedDB serializes readwrite transactions on a store
   across tabs), then hands the stored values to `onStored` once committed;
-  `onFailed`, when given, gets a failure's message before `storageFailure`
-  shows it; `updateUserdata(kind, change, onStored, onFailed)` is the
+  `onFailed`, when given, runs just before `storageFailure` reports a
+  failure; `updateUserdata(kind, change, onStored, onFailed)` is the
   one-kind form. Settings
   saves put only the fields and members that differ from the page's
   `settingsSaved` copy, each as its own entry (a member the page no longer
@@ -151,11 +151,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `InvalidStateError`. A forced close by the browser (site data cleared, a
   storage failure) sets the same reason from the connection's `close`
   event; it aborts open transactions before that event, so no `onabort`
-  handler starts another transaction (`persistSettingsEntries` passes the
-  failure's message to `onFailed` before `storageFailure` shows it, so
-  `settingsUnsaved`, the Training launch guard and Training's held status
-  stay accurate; `closedDatabaseFailure` gives the message
-  `requireOpenDatabase` would fail with, or null). The game
+  handler starts another transaction (`persistSettingsEntries` calls
+  `onFailed` just before `storageFailure`, so `settingsUnsaved`, the
+  Training launch guard and Training's held status stay accurate). The game
   page's `storageFailure` announces in `#backup-status` (and, while booting,
   as "Could not load your saved game." on `#startup-status`) with a reload
   button; the settings page's does the same in `#settings-status` and in
