@@ -108,6 +108,28 @@ function assertUndefined(name, actual) {
   assertClose('recovery: median elevated actions', r.recoveryActionsMedian, 0.5, 1e-9);
 }
 
+// A mistake's input is the action logged before its decision, even when
+// another action follows in the same millisecond: the release at 2000 is
+// the mistake, the right press logged after its decision at 2000 is the
+// next action. Gaps [1000, 1000, 0, 3000, 1000], baseline 1000: next gap
+// 0 (ratio 0), back to pace at once (recovery 0). By time alone the right
+// press would be taken as the input (next gap 3000, recovery 1).
+{
+  const events = [
+    { t: 0, kind: 'lup', x: 0, y: 0, index: 1 },
+    { t: 1000, kind: 'lup', x: 0, y: 0, index: 2 },
+    { t: 2000, kind: 'lup', x: 0, y: 0, index: 3 },
+    { t: 2000, kind: 'decision', x: 0, y: 0, evaluation: { mistakes: ['no-op-click'], result: 'continued' } },
+    { t: 2000, kind: 'rdown', x: 0, y: 0, index: 4 },
+    { t: 5000, kind: 'lup', x: 0, y: 0, index: 5 },
+    { t: 6000, kind: 'lup', x: 0, y: 0, index: 6 },
+  ];
+  const r = computeRecoveryMetrics(events);
+  assertEq('recovery, same millisecond: one measurable mistake', r.measuredMistakes, 1);
+  assertEq('recovery, same millisecond: next gap from its own input', r.postMistakeGapRatio, 0);
+  assertEq('recovery, same millisecond: back to pace at once', r.recoveryActionsMedian, 0);
+}
+
 // A clean game (no mistake decisions) reports zero mistakes and no ratios.
 {
   const r = computeRecoveryMetrics([

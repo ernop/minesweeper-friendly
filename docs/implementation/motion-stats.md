@@ -74,7 +74,10 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     fixed; when presses' waits vary together it can leave out a measure
     every order agrees on (deciding that would list every combination),
     never report one they disagree on;
-  - `computeRecoveryMetrics` (excludes right-censored
+  - `computeRecoveryMetrics` (each mistake's input is the last board
+    action logged before its decision, as `boardInputIndexBefore` defines
+    it, never the last action at or before its time, which a second action
+    in the same millisecond would take; excludes right-censored
     runs still above `1.5×` median when the game ends from
     `recoveryActionsMedian` while still counting them in `measuredMistakes` and
     `postMistakeGapRatio`), `computeFittsMetrics`,
@@ -175,7 +178,8 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   - `tests/metrics-queue-recovery-test.js` — known-answer traces for
     `computeQueueMetrics` (the feint-rule dwell registry, leave-to-click
     waits) and `computeRecoveryMetrics` (median-gap baseline,
-    post-mistake gap ratio, recovery-action counts);
+    post-mistake gap ratio, recovery-action counts, a second action in the
+    mistake's millisecond);
   - `tests/dwell-order-test.js` — feints and queued clicks on 4,000 small
     random traces (layouts, presses and clicks at a sample's instant,
     merged observations, page-state events; no counts, button counts, or

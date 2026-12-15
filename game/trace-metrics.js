@@ -1339,19 +1339,24 @@ function computeRecoveryMetrics(events) {
   for (let i = 1; i < actions.length; i++) gaps.push(actions[i].t - actions[i - 1].t);
   const baseline = medianOf(gaps);
   if (!(baseline > 0)) return m;
-  const mistakes = events.filter((ev) => ev.kind === 'decision'
-    && ev.evaluation && Array.isArray(ev.evaluation.mistakes)
-    && ev.evaluation.mistakes.length > 0
-    && ev.evaluation.result !== 'death');
+  // Each mistake's input action: a decision is logged after its input,
+  // which is the latest release or right press on a cell before it
+  // (boardInputIndexBefore in game/input-trace.js). Its time cannot tell
+  // two actions in one millisecond apart; its place in events does.
+  const mistakeInputs = [];
+  let input = -1;
+  let actionCount = 0;
+  for (const ev of events) {
+    if ((ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null) {
+      input = ev.index === undefined ? -1 : actionCount++;
+    } else if (ev.kind === 'decision' && ev.evaluation && Array.isArray(ev.evaluation.mistakes)
+      && ev.evaluation.mistakes.length > 0 && ev.evaluation.result !== 'death') {
+      mistakeInputs.push(input);
+    }
+  }
   const nextGapRatios = [];
   const recoveryCounts = [];
-  for (const mistake of mistakes) {
-    // The decision's t is its input action's t; find that action.
-    let k = -1;
-    for (let i = 0; i < actions.length; i++) {
-      if (actions[i].t <= mistake.t) k = i;
-      else break;
-    }
+  for (const k of mistakeInputs) {
     if (k < 0 || k + 1 >= actions.length) continue;
     nextGapRatios.push((actions[k + 1].t - actions[k].t) / baseline);
     let over = 0;
