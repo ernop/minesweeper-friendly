@@ -85,7 +85,7 @@ check('README documents every directory and format', () => {
   for (const text of ['games/YYYY/MM/', 'traces/YYYY/MM/', 'self-checks/YYYY/MM/',
     'minesweeper-friendly-game-record', 'minesweeper-friendly-trace', 'minesweeper-friendly-self-check',
     ...Object.values(ARCHIVE_PROBLEM_KINDS).flatMap((kind) => [kind.directory + '/YYYY/MM/', kind.format]),
-    'UTC', 'zcat', 'bankId', ARCHIVE_SYNC_MARKER_NAME]) {
+    'UTC', 'zcat', 'bankId', 'never partial']) {
     assert.equal(ARCHIVE_README_TEXT.includes(text), true, text);
   }
   assert.equal(ARCHIVE_README_NAME, 'README.txt');

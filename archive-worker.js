@@ -10,7 +10,7 @@
 // only once their transaction has completed, so preparing files never holds
 // a game tab's save back.
 
-importScripts('saved-games-read.js?v=20261215-archive-interrupted', 'archive-format.js?v=20261215-archive-interrupted',
+importScripts('saved-games-read.js?v=20261215-archive-interrupted', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
 const ARCHIVE_PROGRESS_EVERY = 25;
@@ -19,8 +19,17 @@ const ARCHIVE_PROGRESS_EVERY = 25;
 // that game's files instead of re-listing years of months. A listing made in
 // an earlier sync may miss a file another tab wrote since, so a name absent
 // from it is checked on disk. Any failure drops every listing.
+//
+// A listing holds only non-empty files. The browser writes each file through
+// a swap file, so a write cut off after creating its file leaves it empty,
+// never partial, and every cut-off write either ends this worker (a closed
+// tab, a timed self-check stopping the sync, a worker error) or fails its
+// sync. The next listing, in a new worker or after the failure, reads every
+// file's size, finds the empty one, and writes it again. A file another
+// browser profile left empty is found the same way by any browser holding
+// that item.
 let listedFolder = null;
-const listings = new Map();  // directory path -> { directory, names, syncNumber }
+const listings = new Map();  // directory path -> { directory, complete, syncNumber }
 let syncNumber = 0;
 
 self.onmessage = ({ data }) => {
@@ -82,6 +91,13 @@ async function directoryNames(directory) {
   return names;
 }
 
+async function completeNames(directory) {
+  const files = [];
+  for await (const entry of directory.values()) if (entry.kind === 'file') files.push(entry);
+  const sizes = await Promise.all(files.map(async (file) => (await file.getFile()).size));
+  return new Set(files.filter((_, i) => sizes[i] > 0).map((file) => file.name));
+}
+
 async function listingFor(handle, directoryKey) {
   const cached = listings.get(directoryKey);
   if (cached !== undefined) return cached;
@@ -89,29 +105,30 @@ async function listingFor(handle, directoryKey) {
   for (const name of directoryKey.split('/')) {
     directory = await directory.getDirectoryHandle(name, { create: true });
   }
-  const listing = { directory, names: await directoryNames(directory), syncNumber };
+  const listing = { directory, complete: await completeNames(directory), syncNumber };
   listings.set(directoryKey, listing);
   return listing;
 }
 
-async function fileExists(directory, name) {
+async function completeFile(directory, name) {
+  let file;
   try {
-    await directory.getFileHandle(name);
-    return true;
+    file = await directory.getFileHandle(name);
   } catch (error) {
     if (error.name === 'NotFoundError') return false;
     throw error;
   }
+  return (await file.getFile()).size > 0;
 }
 
 // Inside the lock, a listing made by this sync is complete; an older one is
-// confirmed per missing name.
+// confirmed per name it lacks.
 async function archived(listing, name) {
-  if (listing.names.has(name)) return true;
+  if (listing.complete.has(name)) return true;
   if (listing.syncNumber === syncNumber) return false;
-  const exists = await fileExists(listing.directory, name);
-  if (exists) listing.names.add(name);
-  return exists;
+  const complete = await completeFile(listing.directory, name);
+  if (complete) listing.complete.add(name);
+  return complete;
 }
 
 // The problems page keeps its own database, which exists only once the player
@@ -140,23 +157,12 @@ async function readmeCurrent(handle) {
   return (await file.text()) === ARCHIVE_README_TEXT;
 }
 
-// Each file is written through the browser's swap file, so it is either
-// complete or, when the write was cut off after the file was created (a
-// closed tab, a timed self-check stopping the sync), empty. A sync about to
-// write creates ARCHIVE_SYNC_MARKER_NAME first and deletes it after its last
-// write; a sync that finds it left behind checks every archived file and
-// writes the empty ones again.
-async function emptyFile(directory, name) {
-  return (await (await directory.getFileHandle(name)).getFile()).size === 0;
-}
-
 async function syncArchive({ handle, database }) {
   syncNumber++;
   if (listedFolder === null || !(await handle.isSameEntry(listedFolder))) {
     listings.clear();
     listedFolder = handle;
   }
-  const interrupted = (await directoryNames(handle)).has(ARCHIVE_SYNC_MARKER_NAME);
   const db = await openSavedDatabase(database);
   try {
     // Record keys are [history key, endedAt], so the key names each record's mode.
@@ -203,19 +209,14 @@ async function syncArchive({ handle, database }) {
     const missing = [];
     for (const item of items) {
       const listing = await listingFor(handle, item.path.slice(0, -1).join('/'));
-      const name = item.path.at(-1);
-      if (await archived(listing, name) && !(interrupted && await emptyFile(listing.directory, name))) {
-        counts[item.kind].present++;
-      } else {
-        missing.push({ item, listing });
-      }
+      if (await archived(listing, item.path.at(-1))) counts[item.kind].present++;
+      else missing.push({ item, listing });
     }
-    if (missing.length > 0 && !interrupted) await handle.getFileHandle(ARCHIVE_SYNC_MARKER_NAME, { create: true });
     for (let i = 0; i < missing.length; i++) {
       const { item, listing } = missing[i];
       const name = item.path.at(-1);
       await writeFile(listing.directory, name, await gzipJson(await item.document()));
-      listing.names.add(name);
+      listing.complete.add(name);
       counts[item.kind].written++;
       if ((i + 1) % ARCHIVE_PROGRESS_EVERY === 0) {
         postMessage({ type: 'progress', written: i + 1, total: missing.length });
@@ -226,7 +227,6 @@ async function syncArchive({ handle, database }) {
     if (!(await readmeCurrent(handle))) {
       await writeFile(handle, ARCHIVE_README_NAME, new Blob([ARCHIVE_README_TEXT]));
     }
-    if (missing.length > 0 || interrupted) await handle.removeEntry(ARCHIVE_SYNC_MARKER_NAME);
     return counts;
   } finally {
     db.close();

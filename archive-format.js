@@ -6,8 +6,6 @@
 
 const ARCHIVE_FORMAT_VERSION = 3;
 const ARCHIVE_README_NAME = 'README.txt';
-// Present while a sync writes files (archive-worker.js).
-const ARCHIVE_SYNC_MARKER_NAME = '.sync-in-progress';
 
 // UTC year and month, so an item's path never depends on the reader's zone.
 function archiveMonthDirectories(epochMs) {
@@ -79,10 +77,10 @@ const ARCHIVE_README_TEXT = [
   'writes this folder automatically, into a folder its player chose. Every item',
   'file is gzip-compressed UTF-8 JSON; read one with',
   '  zcat FILE | python3 -m json.tool',
-  'The game writes each file once and never changes or deletes it. While it',
-  'writes files, the folder holds an empty file named ' + ARCHIVE_SYNC_MARKER_NAME + ';',
-  'if the browser stopped before finishing, the file it was writing is left',
-  'empty and the next sync, finding ' + ARCHIVE_SYNC_MARKER_NAME + ', writes it again.',
+  'The game writes each file once and never changes or deletes it. A file',
+  'the browser was still writing when it stopped (a closed tab) is left',
+  'empty, never partial; the next time the game opens in that browser, it',
+  'writes the file again.',
   '',
   'Layout (YYYY/MM is the UTC year and month of the item):',
   '  games/YYYY/MM/<endedAt>-<mode>.json.gz   one finished game\'s record',

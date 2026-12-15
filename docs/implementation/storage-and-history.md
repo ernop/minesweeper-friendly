@@ -339,7 +339,13 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       `readTraces` (`saved-games-read.js`: results only once the
       transaction has completed, a rejection on abort or `versionchange`),
       so filtering, conversion, and serialization never hold a game tab's
-      save back;
+      save back. An open waits only behind an upgrade that some open
+      connection blocks; every connection the app opens closes on
+      `versionchange` before anything else can run (`storage.js`,
+      `saved-games-read.js`, `openProblemDb` in `problems-page.js`, the
+      worker's and the Training page's problems reads), so the upgrade
+      proceeds, the waiting open fails at the old version, and the sync
+      reports `error` and releases the lock. No timeout stands in for this;
     - reads every game record with its `[history key, endedAt]` key, the
       trace keys, and every self-check;
     - `readProblemItems`: when `indexedDB.databases()` lists the problems
@@ -347,18 +353,20 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       it without a version (closing on `versionchange`) and reads the
       attempt, pointing-run, and drill stores it has in one transaction;
     - lists each month directory once per worker lifetime (the `listings`
-      cache, reset when the folder changes or any sync fails). A name
-      missing from a listing made by an earlier sync is checked with
-      `getFileHandle`, since another tab may have written it;
+      cache, reset when the folder changes or any sync fails), keeping only
+      the names of non-empty files (`completeNames` reads every file's
+      size). A name missing from a listing made by an earlier sync is
+      checked on disk (`completeFile`), since another tab may have written
+      it;
     - writes the missing items through `CompressionStream('gzip')` and
       `createWritable`, whose swap file leaves a cut-off write's file empty,
-      never partial. Before the first write it creates
-      `ARCHIVE_SYNC_MARKER_NAME` (`.sync-in-progress`) in the folder and
-      deletes it after the last; a sync that starts with the marker present
-      reads every archived file's size (`emptyFile`) and writes the empty
-      ones again. A suspended or closed sync therefore costs one full size
-      check at the next sync, and an empty file without the marker is taken
-      as archived;
+      never partial. Every cut-off write ends the worker (a closed tab,
+      `suspendArchiveSync`, a worker error) or fails its sync, so the next
+      listing reads sizes afresh and the empty file is written again; an
+      empty file another browser profile left is found by any browser
+      holding that item. Reading sizes costs about 0.5 s per 13,680 files
+      once per worker (headless Chromium 1248, origin-private folder: 0.26–0.47
+      s to list names, 0.83–0.88 s with sizes);
     - rejects two items mapping to one path, and writes `README.txt` when it
       is absent or its text differs from `ARCHIVE_README_TEXT`
       (`readmeCurrent`);

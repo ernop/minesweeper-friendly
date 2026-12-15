@@ -102,7 +102,16 @@ function openProblemDb() {
       if (event.oldVersion < 2) request.result.createObjectStore(POINTING_STORE, { keyPath: 'startedAt' });
       if (event.oldVersion < 3) request.result.createObjectStore(DRILL_STORE, { keyPath: 'startedAt' });
     };
-    request.onsuccess = () => resolve(request.result);
+    // Installed before anything else can run: a versionchange missed while
+    // the bank still loads would leave this connection blocking the upgrade
+    // and every open queued behind it (the archive sync's among them).
+    request.onsuccess = () => {
+      request.result.onversionchange = () => {
+        request.result.close();
+        showFailure('the problem database changed in another tab; reload this page');
+      };
+      resolve(request.result);
+    };
     request.onerror = () => reject(new Error('problem database failed to open: ' + request.error));
     request.onblocked = () => reject(new Error('problem database update blocked; close other problem tabs and reload'));
   });
@@ -159,10 +168,6 @@ async function startProblemsPage() {
     const [db, loaded, detectedGameCellPx] = await Promise.all([openProblemDb(), loadBank(), readGameCellSize()]);
     problemDb = db;
     gameCellPx = detectedGameCellPx;
-    problemDb.onversionchange = () => {
-      problemDb.close();
-      showFailure('the problem database changed in another tab; reload this page');
-    };
     bank = loaded;
     const stored = await requestResult(db.transaction(ATTEMPT_STORE).objectStore(ATTEMPT_STORE).getAll(), 'attempts failed to load');
     for (const attempt of stored) {
