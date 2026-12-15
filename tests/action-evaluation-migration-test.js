@@ -233,4 +233,41 @@ const base = {
         .test(error.message))));
 }
 
+{
+  // The real completion of a game left pending before capture version 2:
+  // the worker's judgments (string square lists) join the stored events,
+  // whose boards are still pairs, so the record and the trace hold both
+  // forms until read. Stored and read back, each gives string boards and
+  // the worker's judgment, and both agree.
+  const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'game', file), 'utf8');
+  vm.runInThisContext(read('results.js').match(/function completionOf\([\s\S]*?\n}\n/)[0]
+    + read('input-trace.js').match(/function stringFormatTraceEvents\([\s\S]*?\n}\n/)[0]);
+  const decision = (actionNumber, result) => ({ t: actionNumber, kind: 'decision', evaluation: {
+    version: ACTION_EVALUATION_VERSION, action: 'reveal', actionNumber, atMs: actionNumber, result,
+    selected: [5], mistakes: [], evidence: {}, alternatives: [], choices: [],
+    position: { width: 4, height: 2, mines: 2, revealed: [[0, 1], [1, 2], [3, 1]], flagged: [2] } } });
+  const stored = { captureVersion: 1, evaluationPending: true, events: [decision(1, 'continued'), decision(2, 'death')] };
+  // Mines at 2 and 5: the flag and the 1 beside it prove 6 and 7 safe by
+  // counting, as the worker's evidence says.
+  const judged = { evidence: { chosenRisk: 0.5, bestRisk: 0, safeProofTier: 'counting' }, mistakes: ['guessed-with-safe-move'],
+    alternatives: [{ kind: 'safe', cells: '6,7' }], choices: [{ kind: 'safe-reveal', cells: '6,7', risk: 0 }] };
+  const result = { measurements: { bv3: 3 }, evaluation: { misclicks: 0, guardianAngelDetails: [],
+    completed: [{ evidence: {}, mistakes: [], alternatives: [], choices: [] }, judged] } };
+  const record = completionOf(stored, result)({ ...base, endedAt: 9, evaluationPending: true });
+  const loaded = normalizeGameRecord(structuredClone(record)).record;
+  const replayed = stringFormatTraceEvents(structuredClone(stored)).filter((event) => event.kind === 'decision');
+  check('the completed record and trace are no longer pending',
+    !('evaluationPending' in record) && !('evaluationPending' in stored));
+  check('the record keeps the death alone', loaded.actionEvaluations.length === 1);
+  const fatal = loaded.actionEvaluations[0];
+  check('the record reads back with a string board', fatal.position.cells === '12F1....');
+  check('the record reads back with the worker’s judgment',
+    JSON.stringify([fatal.mistakes, fatal.alternatives, fatal.choices, fatal.evidence])
+      === JSON.stringify([judged.mistakes, judged.alternatives, judged.choices, judged.evidence]));
+  check('the trace reads back with string boards',
+    replayed.every((event) => event.evaluation.position.cells === '12F1....'));
+  check('the trace and the record agree on the death',
+    JSON.stringify(replayed[1].evaluation) === JSON.stringify(fatal));
+}
+
 Promise.all(pendingChecks).then(() => console.log(`action-evaluation-migration: all ${checks} checks passed`));
