@@ -177,10 +177,10 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   first-game value, for the rest of the session's five core signals and
   loss share. The primary test (one first game, mean over the six
   targets) is `-6.5% [-12.3, +3.8]`: no gain established. Leads, not
-  findings: a moderately shrunken five-signal index (ridge penalty 30 to
-  100) lowers move surprise, detour share, and no-op share error by 13% to
-  24% with pointwise intervals below 0; nothing predicts the rest of a
-  session's loss share. Harness:
+  findings: a moderately shrunken five-signal index (ridge penalties 30
+  and 100) lowers move surprise, detour share, and no-op share error by
+  13% to 24% with pointwise intervals below 0; for the rest of a
+  session's loss share no predictive gain is established. Harness:
   `analysis/state_drift/index_targets.py`.
 - `reference/live-two-stage-2026-12-14.md` — the frozen confirming test
   of the hybrid two-stage next-move model: on traced Standard games ending

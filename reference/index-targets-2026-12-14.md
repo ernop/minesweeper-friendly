@@ -149,13 +149,18 @@ They are close to the per-day component in
 
 - **Fixed weights.** The fixed-weight axis from a session's first game
   adds no established accuracy across these six targets.
-- **Loss share.** Nothing here predicts the rest of a session's loss
-  share. Neither the first game's own loss, nor the axis, nor the ridge
-  index beats the training mean or own.
+- **Loss share.** No predictive gain is established for the rest of a
+  session's loss share, among these models and for games long enough to
+  carry all five signals. At every prefix, own's interval against the
+  training mean includes 0, and no interval of own + PC1 or the ridge
+  path against own lies below 0. One lies above 0: ridge penalty 3 with
+  three first games. The indexes are not compared with the training mean
+  directly.
 - **Leads.** The largest gains point at the targets where a game's own
   value is weakest: move surprise, detour share, and no-op share.
   - With one first game, a moderately shrunken five-signal index (ridge
-    penalty 30 to 100) lowers their held-out error by 13% to 24%, with
+    penalties 30 and 100, the only ones tested between 10 and 300)
+    lowers their held-out error by 13% to 24%, with
     pointwise intervals below 0. Unshrunk, it lowers them by 18% to 27%,
     with intervals reaching just above 0.
   - With five first games, the axis lowers detour-share error by a third.
