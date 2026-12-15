@@ -50,8 +50,9 @@ A move row is a stalled move when all of these hold:
 
 - no button was pressed (left or right) for more than 2 s after the
   previous move took effect;
-- for all but under 1 s of those 2 s, the page was focused and the cursor
-  was on the board;
+- the page was unfocused for under 1 s of those 2 s, and the cursor was
+  off the board for under 1 s of them, each measured on its own (so the
+  two together can reach just under 2 s);
 - the move played is one of at least two candidates.
 
 All of this is known 2 s after the previous move, except that the played
@@ -98,8 +99,14 @@ game up to the prediction time.
   (`stalls.ratio_ci`).
 - **Confirmed** if a contrast's interval lies entirely below 0; each
   contrast is decided on its own. Otherwise that gain is not confirmed.
+- **Inconclusive** if the stalled moves of the confirming games fall on
+  fewer than 10 finish days: no interval is drawn and neither contrast is
+  decided, because a few days cannot show how much the gain varies from
+  day to day. The 20 finish days of the endpoint count every candidate
+  game, and a day can have no stalled move. Ten is the exploratory
+  study's rule for drawing an interval at all.
 - **Also reported, descriptive only:**
-  - M1 minus M0 with a 95% interval;
+  - M1 minus M0 with a 95% interval (none below 10 scored finish days);
   - each model's log-loss and top-1 rate, M0's log-loss before its refit,
     and the uniform-choice log-loss;
   - log-loss and top-1 by time from 2 s to the press (under 0.5 s, 0.5 to
@@ -113,23 +120,31 @@ game up to the prediction time.
 ## Power
 
 `analysis/mentation_eval/stall_confirm_power.py` simulated 400
-confirmations per entry. Each draws finish days, with all their moves,
-from the exploratory study's held-out stalled moves at 2 s: 259 moves over
-13 play days, one day holding 157 of them. Snapshot:
-`analysis/mentation_eval/stall-confirm-power-2026-12-15.json`.
+confirmations per entry from the exploratory study's held-out games:
+1,132 Intermediate and Expert games over 16 finish days, 13 of them with
+stalled moves at 2 s (259 moves, one day holding 157). Each simulated
+confirmation draws finish days, with all their games and stalled moves
+(days without a stalled move included), until the endpoint rule holds,
+then scores them as the script does, inconclusive rule included.
+Snapshot: `analysis/mentation_eval/stall-confirm-power-2026-12-15.json`.
+
+Runs confirmed out of 400, at 800 games over 20 finish days:
 
 | Contrast | Exploratory effect | Half of it |
 | --- | --- | --- |
-| M2 minus M1 | 1.00 | 1.00 |
-| M2 minus M0 | 1.00 | 0.24 |
+| M2 minus M1 | 400 | 400 |
+| M2 minus M0 | 399 | 80 |
 
-- Each entry is the share of runs at 20 days whose 97.5% interval lay
-  below 0. "Half of it" shifts every move's change so the mean is half
-  the exploratory one.
+- "Half of it" shifts every move's change so the mean is half the
+  exploratory one.
+- No run was inconclusive. The median run reached the endpoint with 16
+  or 17 finish days with stalled moves and 281.5 to 302 stalled moves.
 - M2 minus M0 carries the day-to-day spread of the stall refit (M1 minus
-  M0), so it needs close to the exploratory effect to be confirmed at 20
-  days. M1 minus M0 alone would have had 0.36 power at 20 days and 0.81
-  at 40, which is why it is descriptive here.
+  M0), so it needs close to the exploratory effect to be confirmed. At
+  half of it, 1,200 games over 40 days would raise its count only to 167.
+- M1 minus M0 alone would have been confirmed in 108 runs at 800 games
+  over 20 days and 271 at 1,200 games over 40, which is why it is
+  descriptive here.
 - In the ten weeks before the 2026-12-11 extract, 74 to 1,270
   Intermediate and Expert games a week were played, on 3 to 8 finish days
   a week. At their average pace the 20 finish days take about three to
@@ -181,13 +196,23 @@ from the exploratory study's held-out stalled moves at 2 s: 259 moves over
   - 240 stalled moves over 8 finish days (25 Intermediate, 215 Expert);
   - the 11 games without a page state were all training games;
   - about 2 minutes and 10.6 GB at peak.
+- After pre-freeze audit 619 (the inconclusive rule, power simulated on
+  the endpoint rule, eligibility wording), the amended script ran through
+  the same launcher on the same extract:
+  - with the endpoint at 400 games over 8 finish days, the 240 stalled
+    moves fell on 8 finish days, so both contrasts were inconclusive with
+    no interval, as the rule requires;
+  - with the endpoint at 400 games over 12 finish days (through
+    2026-12-11), 738 confirming games gave 246 stalled moves on 11 finish
+    days, and both contrasts were decided with intervals;
+  - every check passed and no private copy was left behind.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/mentation_eval/stall_confirm.py` `8fe0b3ea759932dfec304893ec359475a136e8986d77281738104ac7e5e1504d`
-- `analysis/mentation_eval/stall_next_move.py` `6f826948f86f795c16c5118d0adda9384b0c7a14778e6b22c126cb8679888c4e`
+- `analysis/mentation_eval/stall_confirm.py` `437329ad400d5433438670c762b705da9aa48f25d1dbfe32e52e8acc59ee6599`
+- `analysis/mentation_eval/stall_next_move.py` `f598d9fa758c2d1bd9eec5641526083baa9df3fd25e8804074338a3263f8a1a3`
 - `analysis/mentation_eval/two_stage_confirm.py` `312abb76aa39127c0a3e37ee8209cce2fd7cf97b22029417fa2c2b29f5608d92`
 - `analysis/mentation_eval/two_stage_jumps.py` `0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7`
 - `analysis/mentation_eval/jump_landing.py` `a0f60bf7bd6f83dec52e89cafe7b8907cf47485fbac73df2e9ebea52d058c4eb`

@@ -3,9 +3,12 @@
  "bootstrap": 2000,
  "level": 0.975,
  "seed": 20261221,
- "moves": 259,
- "playDays": 13,
- "movesPerDay": [
+ "minScoredDays": 10,
+ "heldOutGames": 1132,
+ "heldOutFinishDays": 16,
+ "finishDaysWithStalledMoves": 13,
+ "stalledMoves": 259,
+ "stalledMovesPerDay": [
   1,
   1,
   1,
@@ -23,68 +26,140 @@
  "power": {
   "M2 - M0 observed": {
    "meanChange": -1.1194579205131716,
-   "byDays": {
-    "10": 0.955,
-    "15": 0.9975,
-    "20": 1.0,
-    "25": 1.0,
-    "30": 1.0,
-    "40": 1.0
+   "byEndpoint": {
+    "800 games over 20 days": {
+     "confirmed": 0.9975,
+     "inconclusive": 0.0,
+     "medianScoredDays": 17.0,
+     "medianStalledMoves": 302.0
+    },
+    "800 games over 30 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 24.0,
+     "medianStalledMoves": 466.5
+    },
+    "1200 games over 40 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 32.0,
+     "medianStalledMoves": 609.0
+    }
    }
   },
   "M2 - M0 half": {
    "meanChange": -0.5597289602565857,
-   "byDays": {
-    "10": 0.1425,
-    "15": 0.1775,
-    "20": 0.245,
-    "25": 0.2825,
-    "30": 0.32,
-    "40": 0.55
+   "byEndpoint": {
+    "800 games over 20 days": {
+     "confirmed": 0.2,
+     "inconclusive": 0.0,
+     "medianScoredDays": 16.0,
+     "medianStalledMoves": 281.5
+    },
+    "800 games over 30 days": {
+     "confirmed": 0.2925,
+     "inconclusive": 0.0,
+     "medianScoredDays": 25.0,
+     "medianStalledMoves": 481.5
+    },
+    "1200 games over 40 days": {
+     "confirmed": 0.4175,
+     "inconclusive": 0.0,
+     "medianScoredDays": 33.0,
+     "medianStalledMoves": 620.5
+    }
    }
   },
   "M2 - M1 observed": {
    "meanChange": -0.4230468745348045,
-   "byDays": {
-    "10": 1.0,
-    "15": 1.0,
-    "20": 1.0,
-    "25": 1.0,
-    "30": 1.0,
-    "40": 1.0
+   "byEndpoint": {
+    "800 games over 20 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 16.0,
+     "medianStalledMoves": 294.0
+    },
+    "800 games over 30 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 24.0,
+     "medianStalledMoves": 473.0
+    },
+    "1200 games over 40 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 33.0,
+     "medianStalledMoves": 639.5
+    }
    }
   },
   "M2 - M1 half": {
    "meanChange": -0.21152343726740222,
-   "byDays": {
-    "10": 1.0,
-    "15": 1.0,
-    "20": 1.0,
-    "25": 1.0,
-    "30": 1.0,
-    "40": 1.0
+   "byEndpoint": {
+    "800 games over 20 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 16.0,
+     "medianStalledMoves": 287.0
+    },
+    "800 games over 30 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 24.0,
+     "medianStalledMoves": 447.5
+    },
+    "1200 games over 40 days": {
+     "confirmed": 1.0,
+     "inconclusive": 0.0,
+     "medianScoredDays": 32.0,
+     "medianStalledMoves": 606.0
+    }
    }
   },
   "M1 - M0 observed": {
    "meanChange": -0.6964110459783671,
-   "byDays": {
-    "10": 0.125,
-    "15": 0.2825,
-    "20": 0.3575,
-    "25": 0.5425,
-    "30": 0.645,
-    "40": 0.805
+   "byEndpoint": {
+    "800 games over 20 days": {
+     "confirmed": 0.27,
+     "inconclusive": 0.0,
+     "medianScoredDays": 16.0,
+     "medianStalledMoves": 288.5
+    },
+    "800 games over 30 days": {
+     "confirmed": 0.515,
+     "inconclusive": 0.0,
+     "medianScoredDays": 25.0,
+     "medianStalledMoves": 489.0
+    },
+    "1200 games over 40 days": {
+     "confirmed": 0.6775,
+     "inconclusive": 0.0,
+     "medianScoredDays": 33.0,
+     "medianStalledMoves": 619.5
+    }
    }
   },
   "M1 - M0 half": {
    "meanChange": -0.3482055229891835,
-   "byDays": {
-    "10": 0.0275,
-    "15": 0.035,
-    "20": 0.0475,
-    "25": 0.07,
-    "30": 0.1575,
-    "40": 0.225
+   "byEndpoint": {
+    "800 games over 20 days": {
+     "confirmed": 0.045,
+     "inconclusive": 0.0,
+     "medianScoredDays": 16.0,
+     "medianStalledMoves": 298.5
+    },
+    "800 games over 30 days": {
+     "confirmed": 0.07,
+     "inconclusive": 0.0,
+     "medianScoredDays": 24.0,
+     "medianStalledMoves": 463.0
+    },
+    "1200 games over 40 days": {
+     "confirmed": 0.155,
+     "inconclusive": 0.0,
+     "medianScoredDays": 33.0,
+     "medianStalledMoves": 641.0
+    }
    }
   }
  },

@@ -42,7 +42,7 @@ def test_constants() -> None:
     assert sc.CUTOFF_MS == utc_ms(2026, 12, 17, 8) and sc.KEYS == (INT, EXP) and sc.T_MS == 2000
     assert sc.CONTRASTS == (("M2", "M0"), ("M2", "M1")) and sc.DESCRIPTIVE == ("M1", "M0")
     assert sc.INTERVAL_LEVEL == 1 - 0.05 / 2 and sc.BOOTSTRAP == sn.sl.BOOTSTRAP == 2000
-    assert sc.SEED not in (sn.SEED, sn.CONTROL_SEED, tsc.SEED)
+    assert sc.SEED not in (sn.SEED, sn.CONTROL_SEED, tsc.SEED) and sc.MIN_SCORED_DAYS == 10
     # Every file the two-stage checks rest on is pinned here too, and nothing twice.
     assert set(tsc.PINNED) <= set(sc.PINNED) and len(set(sc.PINNED)) == len(sc.PINNED)
     assert sc.STALL_CURSOR_CODE in sc.PINNED and sc.SPEC.name == "live-stall-next-move-2026-12-15.md"
@@ -121,14 +121,36 @@ def test_score_size_and_contrasts() -> None:
     assert out["moves"] == 480 and out["days"] == 15
     c = out["contrasts"]
     assert list(c) == ["M2 - M0", "M2 - M1"] and all(v["level"] == sc.INTERVAL_LEVEL for v in c.values())
-    assert c["M2 - M1"]["confirmed"] and c["M2 - M1"]["ci"][1] < 0
+    assert c["M2 - M1"]["decision"] == sc.CONFIRMED and c["M2 - M1"]["ci"][1] < 0
     assert np.isclose(c["M2 - M1"]["value"], ref["Q2"]["value"])
     assert out["descriptive"]["M1 - M0"]["level"] == sc.DESCRIPTIVE_LEVEL
     assert [b["moves"] for b in out["byHorizon"]] == [100, 200, 180]
     # An interval reaching 0 is not confirmed.
     for p in parts.values():
         p["M2"]["nll"] = p["M0"]["nll"].copy()
-    assert not sc.contrasts(parts, np.random.default_rng(4))["contrasts"]["M2 - M0"]["confirmed"]
+    assert sc.contrasts(parts, np.random.default_rng(4))["contrasts"]["M2 - M0"]["decision"] == sc.NOT_CONFIRMED
+    # Moves on fewer than MIN_SCORED_DAYS finish days: no interval, neither contrast decided.
+    for p in parts.values():
+        p["days"] = np.array([f"d{g % (sc.MIN_SCORED_DAYS - 1)}" for g in range(240)], dtype=object)
+    few = sc.contrasts(parts, np.random.default_rng(4))
+    assert few["days"] == sc.MIN_SCORED_DAYS - 1
+    assert all(c["decision"] == sc.INCONCLUSIVE and "ci" not in c for c in few["contrasts"].values())
+    assert "ci" not in few["descriptive"]["M1 - M0"]
+
+
+def test_power_simulation() -> None:
+    import stall_confirm_power as pw
+    rng = np.random.default_rng(5)
+    games = np.full(30, 40)
+    moves = np.r_[np.full(15, 5), np.zeros(15, dtype=np.int64)]
+    # Every stalled move gains 0.5 nats: once 10 drawn days hold stalls, the interval is [-0.5, -0.5].
+    sure = pw.simulate(games, moves, -0.5 * moves, 800, 20, rng)
+    assert sure["confirmed"] + sure["inconclusive"] == 1.0 and sure["confirmed"] > 0.5, sure
+    # Only one day ever has stalls: always inconclusive, with one scored day or more drawn copies of it.
+    one = np.r_[5, np.zeros(29, dtype=np.int64)]
+    rare = pw.simulate(games, one, -0.5 * one, 800, 20, rng)
+    assert rare["inconclusive"] == 1.0 and rare["confirmed"] == 0.0, rare
+    raises(pw.simulate, np.zeros(30, dtype=np.int64), moves, moves * 0.0, 800, 20, rng, match="do not reach")
 
 
 def test_build_cursor() -> None:
@@ -204,6 +226,7 @@ def main() -> None:
     test_count_candidate_days()
     test_stalled()
     test_score_size_and_contrasts()
+    test_power_simulation()
     test_build_cursor()
     test_check_frozen()
     test_run_from_snapshot()

@@ -18,9 +18,10 @@ adds to a refit without it (M1). This tests both on new games.
   bind the closed extract, steps, and features to each other and to the
   frozen code.
 - **Stalled moves:** stall_next_move.py's eligible moves at T_MS: no press
-  for more than 2 s after the previous move took effect, page focused and
-  cursor on the board for all but under 1 s of those 2 s, the move played
-  one of at least two candidates. The cursor data is built here by the
+  for more than 2 s after the previous move took effect, the page unfocused
+  for under 1 s of those 2 s and the cursor off the board for under 1 s of
+  them (each measured on its own), the move played one of at least two
+  candidates. The cursor data is built here by the
   frozen build-stall-cursor.js from the extract's own traces bytes.
 - **Models:** per size, the next-move model fit on the training games'
   scorable moves (evaluate.fit_logit); then stall_next_move.py's M0, M1,
@@ -30,7 +31,9 @@ adds to a refit without it (M1). This tests both on new games.
   minus M1, each with a two-sided 97.5% interval (Bonferroni over the
   two) from BOOTSTRAP resamples of finish days, seed SEED, drawn for M2
   minus M0 first. A contrast is confirmed only if its interval lies
-  entirely below 0.
+  entirely below 0. If the stalled moves fall on fewer than
+  MIN_SCORED_DAYS finish days, no interval is drawn and both contrasts
+  are inconclusive.
 - **Descriptive only:** M1 minus M0 (95%), each model's log-loss and
   top-1, M0's log-loss before its refit, uniform choice, per size, by time
   to the press, moves left out by reason, and M2's weights.
@@ -170,6 +173,9 @@ CONTRASTS = (("M2", "M0"), ("M2", "M1"))
 DESCRIPTIVE = ("M1", "M0")
 INTERVAL_LEVEL = 1 - 0.05 / len(CONTRASTS)
 DESCRIPTIVE_LEVEL = 0.95
+# stall_next_move.MIN_DAYS: no interval over fewer scored finish days.
+MIN_SCORED_DAYS = sn.MIN_DAYS
+CONFIRMED, NOT_CONFIRMED, INCONCLUSIVE = "confirmed", "not confirmed", "inconclusive"
 
 
 def candidates(traced: set[tuple[str, int]]) -> list[tuple[str, int]]:
@@ -216,9 +222,18 @@ def score_size(train_d: dict, test_d: dict) -> dict:
 
 
 def interval(days: np.ndarray, diff: np.ndarray, rng: np.random.Generator, level: float) -> dict:
-    """Mean change per move with its finish-day interval (stalls.ratio_ci)."""
-    return sn.sl.ratio_ci(days, diff, np.ones(len(diff)), rng, level) | {
-        "moves": int(len(diff)), "days": int(len(np.unique(days)))}
+    """Mean change per move with its finish-day interval (stalls.ratio_ci),
+    or without an interval over fewer than MIN_SCORED_DAYS days."""
+    out = {"value": float(diff.mean()), "moves": int(len(diff)), "days": int(len(np.unique(days)))}
+    if out["days"] < MIN_SCORED_DAYS:
+        return out
+    return sn.sl.ratio_ci(days, diff, np.ones(len(diff)), rng, level) | out
+
+
+def decision(c: dict) -> str:
+    if "ci" not in c:
+        return INCONCLUSIVE
+    return CONFIRMED if c["ci"][1] < 0 else NOT_CONFIRMED
 
 
 def contrasts(parts: dict[str, dict], rng: np.random.Generator) -> dict:
@@ -232,7 +247,7 @@ def contrasts(parts: dict[str, dict], rng: np.random.Generator) -> dict:
            "top1": {m: float(100.0 * v.mean()) for m, v in top1.items()}, "contrasts": {}}
     for a, b in CONTRASTS:
         c = interval(days, nll[a] - nll[b], rng, INTERVAL_LEVEL)
-        out["contrasts"][f"{a} - {b}"] = c | {"confirmed": bool(c["ci"][1] < 0)}
+        out["contrasts"][f"{a} - {b}"] = c | {"decision": decision(c)}
     a, b = DESCRIPTIVE
     out["descriptive"] = {f"{a} - {b}": interval(days, nll[a] - nll[b], rng, DESCRIPTIVE_LEVEL)}
     out["byHorizon"] = []
@@ -317,7 +332,7 @@ def main(data_dir: pathlib.Path, out_json: pathlib.Path, frozen: dict[str, str],
               "predictMs": T_MS, "bootstrap": BOOTSTRAP, "seed": SEED, "leftOut": left_out, "perSize": per_size} | result
     oj.publish(out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
     for name, c in report["contrasts"].items():
-        print(f"{name}: {c['value']:+.4f} nats/move [{c['ci'][0]:+.4f}, {c['ci'][1]:+.4f}] ({c['level']:.1%}); "
-              f"confirmed: {c['confirmed']}")
+        ci = f" [{c['ci'][0]:+.4f}, {c['ci'][1]:+.4f}] ({c['level']:.1%})" if "ci" in c else " (no interval)"
+        print(f"{name}: {c['value']:+.4f} nats/move{ci}; {c['decision']}")
     print(f"{report['confirmingGames']} confirming games, {report['moves']} stalled moves over {report['days']} "
           f"finish days, through {end}")

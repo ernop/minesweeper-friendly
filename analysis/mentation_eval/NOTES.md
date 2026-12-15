@@ -519,7 +519,8 @@ binding, row, and split checks, builds the stall-cursor data itself by
 running the snapshot's `build-stall-cursor.js` on a private copy of the
 extract's hash-checked traces bytes, fits `stall_next_move.py`'s models per
 size once on the training games, and tests two contrasts with 97.5%
-finish-day intervals. Like the two-stage script it runs from a private copy
+finish-day intervals (inconclusive, with no interval, when the stalled
+moves fall on fewer than 10 finish days). Like the two-stage script it runs from a private copy
 of its pinned bytes. `stall_confirm_count.py` prints only the readiness
 counts (through `two_stage_count.count`). `stall_confirm_power.py` estimated
 the endpoint's power before the freeze from the exploratory held-out moves;

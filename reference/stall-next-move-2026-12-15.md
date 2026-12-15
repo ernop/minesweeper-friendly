@@ -40,8 +40,8 @@ played.
   four conditions.
   - No button was pressed for more than 2 s after the previous move took
     effect.
-  - The page was focused, and the cursor on the board, for all but under
-    1 s of those 2 s.
+  - The page was unfocused for under 1 s of those 2 s, and the cursor was
+    off the board for under 1 s of them, each measured on its own.
   - The move played was one of at least two candidates.
 - **Prediction time:** 2 s after the previous move; 3 s is secondary.
 - **Held-out moves at 2 s:** 259 over 13 play days (30 Intermediate, 229

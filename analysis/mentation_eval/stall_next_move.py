@@ -13,9 +13,10 @@ latest fifth of each size's games), already scored there.
 
 - **Moves:** Intermediate and Expert Standard next-move rows (evaluate.py)
   whose played move is one of at least two candidates, with no button press
-  (left or right) for more than T after the previous move took effect, and
-  the page focused and the cursor on the board for all but under AWAY_MS
-  (1 s) of [prev, prev + T). All of this is known at prev + T except that
+  (left or right) for more than T after the previous move took effect, the
+  page unfocused for under AWAY_MS (1 s) of [prev, prev + T), and the cursor
+  off the board for under AWAY_MS of it (each measured on its own, so up to
+  just under 2 s of the two together). All of this is known at prev + T except that
   the played move is a candidate, which is known only afterwards. Every
   next-move evaluation scores only such moves; a live predictor would also
   face the others. Games recorded without a page state cannot show whether
