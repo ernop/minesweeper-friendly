@@ -277,6 +277,23 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
   if (!(walk.feintCountLo <= walk.feintCountHi)) throw new Error('alternating layout ties: no feint bounds');
 }
 
+// Twenty thousand uncounted layouts and clicks received at one sample's
+// instant: each of their 20,001 splits costs one step, not a replay of the
+// events before and after it.
+{
+  const events = [{ ...layoutAt(0, false), cursorObservationsBefore: 0 }];
+  for (let k = 0; k < 20000; k++) {
+    events.push(k % 3 === 0 ? layoutAt(400, k % 2 === 0) : { t: 400, kind: 'rdown', x: 15, y: 5, index: 1 });
+  }
+  const sampleT = [0, 400, 800, 1200], sampleX = [5, 15, 15, 25], sampleY = [5, 5, 5, 5];
+  const started = Date.now();
+  const walk = clicklessDwellWalk(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, events);
+  const elapsedMs = Date.now() - started;
+  checks++;
+  if (elapsedMs > 1000) throw new Error('events tied at one sample: ' + elapsedMs + ' ms for 20,000 events');
+  if (!(walk.feintCountLo <= walk.feintCountHi)) throw new Error('events tied at one sample: no feint bounds');
+}
+
 // A count that disagrees with receipt times stops the walk loudly.
 {
   const layout = { ...layoutAt(0, false), cursorObservationsBefore: 0 };

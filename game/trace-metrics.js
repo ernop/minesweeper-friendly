@@ -1134,7 +1134,8 @@ const QUEUE_LEAD_MS = 500; // dwell must end this long before the click
 // layout, cell, clicked, and the stay's start, which stops mattering once
 // the stay has lasted FEINT_DWELL_MS (it then ends as a dwell whenever it
 // ends unclicked). So the states number at most a few per sample in the
-// last FEINT_DWELL_MS, and the work is linear in the samples. Returns the
+// last FEINT_DWELL_MS, and each state takes one step per event and per
+// split: the work is linear in the samples and events. Returns the
 // fewest and most
 // feints any order gives, and each cell over which some order completes a
 // dwell at a sample {cell, exitT, certain}, certain when every order
@@ -1206,6 +1207,22 @@ function clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events) {
       ei = end;
       continue;
     }
+    // The events from split to end, after the sample, leave the last layout
+    // among them in force and mark a click if any is one: summarized per
+    // split once, so each split costs one step however many events tie.
+    const layoutAfter = new Array(end - forced + 1);
+    const clickAfter = new Array(end - forced + 1);
+    let lastLayout = -1;
+    let anyClick = false;
+    for (let split = end; split >= forced; split--) {
+      if (split < end) {
+        const kind = walked[split].kind;
+        if (kind === 'layout' && lastLayout < 0) lastLayout = split;
+        if (kind === 'lup' || kind === 'rdown') anyClick = true;
+      }
+      layoutAfter[split - forced] = lastLayout;
+      clickAfter[split - forced] = anyClick;
+    }
     const next = new Map();
     const completed = new Map();
     let paths = 0;
@@ -1213,11 +1230,11 @@ function clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events) {
       let before = state;
       for (let e = ei; e < forced; e++) before = apply(before, e);
       for (let split = forced; split <= end; split++) {
-        let reached = before;
-        for (let e = forced; e < split; e++) reached = apply(reached, e);
-        const step = atSample(reached, i);
-        reached = step.state;
-        for (let e = split; e < end; e++) reached = apply(reached, e);
+        if (split > forced) before = apply(before, split - 1);
+        const step = atSample(before, i);
+        let reached = step.state;
+        if (layoutAfter[split - forced] >= 0) reached = { ...reached, layout: layoutAfter[split - forced] };
+        if (clickAfter[split - forced] && !reached.clicked) reached = { ...reached, clicked: true };
         paths++;
         if (step.dwell !== null) {
           const seen = completed.get(step.dwell.cell);

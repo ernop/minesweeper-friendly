@@ -56,7 +56,9 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     clicked) merge, carrying the fewest and most feints; a stay start stops
     counting once the stay has lasted `FEINT_DWELL_MS` (it then ends as a
     dwell whenever it ends unclicked), so the states number a few per
-    sample in that window and the walk is linear in the samples. Returns those two counts and, per sample, each
+    sample in that window; the events after a sample are summarized per
+    split (last layout, any click), so the walk is linear in the samples
+    and events. Returns those two counts and, per sample, each
     cell over which some order completes a dwell (`{cell, exitT, certain}`,
     `certain` when every path through the sample completes one over that
     cell, whatever sample its stay began at). A
@@ -180,7 +182,8 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     completes a dwell at and whether every order does; feints exactly; a
     queue measure never wrong, and the ones left out though the orders
     agree are counted); a counted press fixing a layout's side; forty click
-    ties at two states; 20,000 alternating layout ties inside a second;
+    ties at two states; 20,000 alternating layout ties, and 20,000 events tied
+    at one sample, each inside a second;
   - `tests/metrics-fitts-spatial-test.js` — known-answer traces for
     `computeFittsMetrics` (ID, MT, throughput, the 8px minimum) and
     `computeSpatialBias` (Theil–Sen distance fit, per-region residual
