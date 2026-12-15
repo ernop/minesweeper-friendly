@@ -348,12 +348,6 @@ discovered bug or gap awaiting action.
   the last click; up to about half a second while Training loads), or
   loses at most 5 s of play time. Codex audits 511 and 513: keeping the
   known loss is Ernest's call.
-- **found (awaiting decision)** — **Settings overwritten after Firefox Back or
-  two open tabs:** Firefox bfcache restores stale RAM settings, and a later
-  write overwrites changes made on `settings.html` or another tab. Options:
-  (1, recommended) checked IndexedDB writes comparing stored version before
-  writing, reloading stale tabs; (2) reload on persisted `pageshow` (abandons
-  unfinished boards and does not fix two tabs).
 - **creator** — **Long-history trend cost:** keep exact full-lifetime Theil–Sen
   coverage while bounding cost via worker-owned delta history, revision-keyed
   exact caches, incremental bucket aggregates, and lazy view computation.

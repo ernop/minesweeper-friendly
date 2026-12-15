@@ -10,7 +10,7 @@ All persistent game-page data lives in one IndexedDB database (`minesweeper-frie
 - **`records`:** one entry per finished game (win or loss), keyed by `endedAt`. Finishing a game writes only its own record (never rewriting full history, so write cost stays constant and open tabs never overwrite each other's finished games).
 - **`traces`:** one raw input trace per finished game, keyed by `endedAt`, indexed on `[mode, finalBoard.cells.length]` as `boardsByModeAndSize` so board-metric backfill finds source boards without loading raw pointer arrays. Never loaded in bulk during play.
 - **`selfChecks`:** one entry per [self-check](self-check.md), keyed by `startedAt`.
-- **`playSpans`:** one entry per board put into play (finished or abandoned), keyed by `startedAt`, feeding [daily play limits](play-limits.md) and abandoned-board session counts. Each tab writes only its own spans.
+- **`playSpans`:** one entry per board put into play (finished or abandoned), keyed by its own random `id` and indexed on `startedAt`, feeding [daily play limits](play-limits.md) and abandoned-board session counts. Each tab writes only its own spans.
 
 ### Storage invariants and migrations
 - **RAM-first reads:** `userdata` and scalar `records` load once at startup into RAM so all reads and UI renders are synchronous; mutations fire-and-forget async writes touching only changed entries. Traces stay on disk except for the active game.
@@ -34,6 +34,7 @@ All persistent game-page data lives in one IndexedDB database (`minesweeper-frie
 | `2026-11-03` | Pending save | Finished record + trace save atomically marked `evaluationPending`, then re-save complete after worker judgment; pending games stay excluded from UI, archive, training, and exports until complete. |
 | `2026-11-23` | DB v8, Archive v3 | Renamed `justice*` → `guardianAngel*` (`justice`, `justiceEnabled`, `justiceVersion`, `justiceProtected`). |
 | `2026-12-15` | DB v9 | Play spans carry their own random `id` as key. Before it, a span was keyed by its start time, so of two boards started in the same millisecond (in two tabs) only one was kept. |
+| `2026-12-15` | Capture v4, v5 | Layout snapshots record the `cellSize` the grid is drawn at (v4); a left release no page saw is marked by a `left-release-unseen` event at the first later mouse event showing the button up, or at a new left press (v5). |
 
 ## Raw input traces
 
@@ -45,7 +46,7 @@ Every finished game (win or loss) saves its complete input stream as ground trut
 - **Uncompressed in IndexedDB:** traces remain uncompressed inside IndexedDB so replay, analysis, and backfill reads stay fast and indexed fields remain queryable (archive copies are gzip-compressed).
 
 ### Capture provenance
-- `captureVersion` (`1` = provenance fields, `2` = string boards/cells, `3` = `merged*` co-timestamped points + float32 coordinates matching in-game capture precision).
+- `captureVersion` (`1` = provenance fields, `2` = string boards/cells, `3` = `merged*` co-timestamped points + float32 coordinates matching in-game capture precision, `4` = layout `cellSize`, `5` = `left-release-unseen` marker).
 - `clock` keeps `timeOriginMs` and `traceStartMs` from the monotonic clock alongside wall-clock `startedAt`.
 - Input events retain handler time `t` plus `sourceT` (`Event.timeStamp - traceStartMs`, never clamped if negative from queued events), `sourceType`, `isTrusted`, and `buttons`; layout and decision events are app observations without fabricated browser timestamps.
 - Document-level `right-button-down` and `right-button-up` record physical right-button transitions (including off-board) without affecting flag actions (`rdown` marks the flag trigger itself).
