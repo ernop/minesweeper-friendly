@@ -156,7 +156,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python pattern_misses.py data pattern-misses-2026-12-13.json  # ~20 s; pre-opening routine vs open-board edge overshoots
 .venv/bin/python test_pattern_misses.py   # <1 s; geometry and bootstrap helper unit checks
 .venv/bin/python hand_slips.py data hand-slips-2026-12-14.json   # ~35 s, ~4 GB peak; hand slips vs decisions among error clicks
-.venv/bin/python test_hand_slips.py   # ~1 s; geometry, row helpers, estimator recovery on synthetic landings
+.venv/bin/python test_hand_slips.py   # ~12 s; geometry, row helpers, estimator recovery on synthetic landings
 .venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
 .venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
 .venv/bin/python test_prev_guess.py   # <1 s
@@ -225,22 +225,31 @@ side and distance), and each far landing stands for 1/r decisions, so the
 Clicks with no adjacent candidate count as decisions; candidates on
 opposite sides (r below `R_MIN`) leave the click unidentified. Correct
 clicks beside candidates (the placebo) lean toward the square played next,
-so the *calibrated* share scales r by the placebo of the same button and
-kind of next move. Beside the shares: reveals pressed on an adjacent
-candidate and released on the error square (`pressXY`) against the
-placebo's rate, the next move's square, speed and gap thirds, board sizes,
-the first and last third of games, and the precision and recall of the
-replay's aim-slip label (`game/replay-model.js` Hypothesis A with its
-`isErrorLike` condition; `REPLAY_EDGE` here) per class, estimated per
-click the same way. Games are resampled 1,000 times, a drawn game's error,
-placebo, and correct clicks together (`Draws`, `Reference`).
-`test_hand_slips.py` checks the cell geometry, the approach key, the
-next-move and pressed-on helpers on hand-built rows, the refusal of a thin
-approach group, and that both shares and the label's precision and recall
-recover known values from synthetic landings with two geometries of
-different slip rates, clicks with no candidate, unidentified clicks, and a
-label shut for some clicks (and that a far-chance-weighted rate would
-miss). Results:
+so the *calibrated* share scales r by the placebo of the same cell
+(button, candidate directions, kind of next move); clicks that ended the
+game, or whose cell holds fewer than `MIN_PLACEBO` placebo clicks, get no
+calibrated share, and the raw share of the same clicks is reported beside
+it. The placebo calibrated against itself measures how far the lean varies
+by approach within a cell. Beside the shares: reveals pressed on an
+adjacent candidate and released on the error square (`pressXY`) against
+the placebo's rate, the next move's square, speed and gap thirds, board
+sizes, the first and last third of games and the change between them
+(each subgroup against the placebo of the same subgroup), and the
+precision and recall of the replay's aim-slip label (`game/replay-model.js`
+Hypothesis A with its `isErrorLike` condition; `REPLAY_EDGE` here) per
+class, estimated per click the same way, their intervals cut to [0, 1].
+Groups below `MIN_IDENTIFIED` identified clicks get no share. Games are
+resampled 1,000 times, a drawn game's error, placebo, and correct clicks
+together (`Draws`, `Reference`). `test_hand_slips.py` checks the cell
+geometry, the approach key, the next-move and pressed-on helpers on
+hand-built rows, the refusals (a thin approach group, a thin placebo cell,
+a small group), and that both shares, the label's precision and recall,
+and the change between two groups of games recover known values from
+synthetic landings: geometries of different slip rates and leans mixed
+unlike the placebo, clicks with no candidate, unidentified clicks, clicks
+that ended the game, and a label shut for some clicks. It also checks that
+a far-chance-weighted rate and a lean pooled over geometries would miss,
+and that the self-calibration shows a lean varying by approach. Results:
 [reference/hand-slips-2026-12-14.md](../../reference/hand-slips-2026-12-14.md);
 snapshot `hand-slips-2026-12-14.json`.
 

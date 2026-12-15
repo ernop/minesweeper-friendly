@@ -174,17 +174,19 @@ discovered bug or gap awaiting action.
   - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975
     opened proven mines, a class with no detected slip signature (raw slip
     share `-0.02 [-0.12, 0.08]`; they drag off a safe neighbor at the
-    correct-click rate). Whether those labels are wrong is not established:
-    it needs labels of what the player meant, such as the panel's own
-    Accurate / Partly right / Wrong ratings (`mentationFeedback`), before
-    any change to the label there.
-  - Where slips exist it is right 62% to 78% (guesses beside a safe
-    square), 78% to 80% (flags on a proven-safe square), and 95% to 96%
-    (flags beside a proven mine) of the time (calibrated to raw). A reveal
-    pressed on the safe neighbor and released on the guess is a further
-    cue (11.8% of those guesses against 2.9% of correct reveals beside
-    candidates) that the panel does not use. Open: whether the label's
-    wording should carry its confidence by class (Ernest's call on copy).
+    correct-click rate). The raw landing model puts the label right on
+    about 0.27 `[0.06, 0.43]` of them, but no calibration checks that model
+    on clicks that end the game. Validate with labels of what the player
+    meant, such as the panel's own Accurate / Partly right / Wrong ratings
+    (`mentationFeedback`), before any change to the label there.
+  - Elsewhere it is right 0.49 to 0.78 of the time on guesses beside a
+    safe square (calibrated and raw disagree there), 0.80 to 0.83 on flags
+    on a proven-safe square, and 0.94 to 0.96 on flags beside a proven
+    mine. A reveal pressed on the safe neighbor and released on the guess
+    is a further cue (11.8% of those guesses against 2.9% of correct
+    reveals beside candidates) that the panel does not use. Open: whether
+    the label's wording should carry its confidence by class (Ernest's
+    call on copy).
   - Correct clicks beside a candidate land toward it far more often when it
     is played next: the previous click's landing offset toward each
     candidate is an untested next-move feature.

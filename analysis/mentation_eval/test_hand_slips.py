@@ -15,6 +15,9 @@ RIGHT_DOWN = frozenset({(1, 0), (0, 1)})
 ACROSS = frozenset({(1, 0), (-1, 0)})
 NONE = frozenset()
 APPROACH = (1, 0, 1)
+# A second approach whose correct clicks land further left.
+APPROACH_LEFT = (-1, 0, 1)
+LEFT_SHIFT = -0.12
 SPREAD = 0.2
 GAMES = 2000
 TOLERANCE = 0.03
@@ -68,18 +71,22 @@ def landing(rng: np.random.Generator, shift: float = 0.0) -> np.ndarray:
     return np.clip(rng.normal(0, SPREAD, size=2) + [shift, 0], -0.4999, 0.4999)
 
 
-def synthetic(rng: np.random.Generator, n: int, slip: dict[frozenset, float], lean: float,
-              open_share: float = 1.0) -> list[dict]:
+def synthetic(rng: np.random.Generator, n: int, slip: dict[frozenset, float], lean: float | dict[frozenset, float],
+              open_share: float = 1.0, approach: tuple = APPROACH, ended_share: float = 0.0,
+              games: range = range(GAMES)) -> list[dict]:
     """Clicks cycling through the geometries of ``slip``, each a slip with
     that geometry's chance: a slip lands in the half facing one of its
-    neighbors, a decision as correct clicks do, ``lean`` toward the right
-    when the next move is on a neighbor (every other click). A share
-    ``open_share`` of clicks may fire the replay label at all."""
+    neighbors, a decision as correct clicks of ``approach`` do, ``lean``
+    (per geometry if a dict) toward the right when the next move is on a
+    neighbor (every other click). A share ``open_share`` of clicks may fire
+    the replay label at all; a share ``ended_share`` ended the game."""
     geometries = list(slip)
+    shift = LEFT_SHIFT if approach == APPROACH_LEFT else 0.0
     clicks = []
     for i in range(n):
         directions = geometries[i % len(geometries)]
         following = bool((i // len(geometries)) % 2)
+        lean_here = lean[directions] if isinstance(lean, dict) else lean
         slipped = bool(rng.random() < slip[directions])
         if slipped:
             dx, dy = sorted(directions)[rng.integers(len(directions))]
@@ -89,16 +96,20 @@ def synthetic(rng: np.random.Generator, n: int, slip: dict[frozenset, float], le
             if dy:
                 offset[1] = dy * rng.uniform(0.02, 0.4999)
         else:
-            offset = landing(rng, lean if following else 0.0)
-        clicks.append(dict(button=hs.KIND_REVEAL, approach=APPROACH, directions=directions,
-                           cell=int(hs.landing_cell(offset[None, :])[0]), game=i % GAMES,
-                           next_neighbor=following, open=bool(rng.random() < open_share), slip=slipped))
+            offset = landing(rng, shift + (lean_here if following else 0.0))
+        ended = bool(rng.random() < ended_share)
+        clicks.append(dict(button=hs.KIND_REVEAL, approach=approach, directions=directions,
+                           cell=int(hs.landing_cell(offset[None, :])[0]), game=games[i % len(games)],
+                           next_neighbor=None if ended else following, open=bool(rng.random() < open_share),
+                           slip=slipped))
     hs.annotate(clicks)
     return clicks
 
 
 def truth(clicks: list[dict]) -> dict:
     identified = [c for c in clicks if c["directions"] in (RIGHT, RIGHT_DOWN)]
+    if not any(c["directions"] == NONE for c in clicks):
+        identified = [c for c in identified if c["next_neighbor"] is not None]
     fired = [c for c in identified if c["fires"]]
     slips = [c for c in identified if c["slip"]]
     return {"share": len(slips) / len(identified),
@@ -111,6 +122,8 @@ def check_estimators() -> None:
     rng = np.random.default_rng(7)
     reference_clicks = [(hs.KIND_REVEAL, APPROACH, i % GAMES, int(hs.landing_cell(landing(rng)[None, :])[0]))
                         for i in range(40000)]
+    reference_clicks += [(hs.KIND_REVEAL, APPROACH_LEFT, i % GAMES,
+                          int(hs.landing_cell(landing(rng, LEFT_SHIFT)[None, :])[0])) for i in range(40000)]
     draws = hs.Draws(list(range(GAMES)), rng)
     reference = hs.Reference(reference_clicks, draws)
     slips = {RIGHT: 0.2, RIGHT_DOWN: 0.6, NONE: 0.0, ACROSS: 0.5}
@@ -133,8 +146,14 @@ def check_estimators() -> None:
     # Decisions followed by a move to the neighbor lean toward it, in the
     # placebo as in the class: the raw share overstates, the calibrated share
     # recovers it, and so do the label's precision and recall.
-    placebo = synthetic(rng, 40000, {RIGHT: 0.0, RIGHT_DOWN: 0.0}, 0.12)
-    errors = synthetic(rng, 40000, {RIGHT: 0.2, RIGHT_DOWN: 0.6}, 0.12, open_share=0.7)
+    # The lean differs by geometry (none beside one neighbor, strong beside
+    # two), and the class holds the geometries in another mix than the
+    # placebo: a lean pooled over geometries would miss, the per-cell one
+    # does not. Clicks that ended the game are counted apart.
+    lean = {RIGHT: 0.0, RIGHT_DOWN: 0.2}
+    placebo = synthetic(rng, 40000, {RIGHT: 0.0, RIGHT_DOWN: 0.0}, lean)
+    errors = synthetic(rng, 30000, {RIGHT: 0.2, RIGHT_DOWN: 0.6, RIGHT_DOWN | RIGHT: 0.6}, lean, open_share=0.7,
+                       ended_share=0.1)
     known = truth(errors)
     assert hs.estimate(errors, None, reference, draws)["slipShare"] > known["share"] + 2 * TOLERANCE
     calibrated = hs.estimate(errors, placebo, reference, draws, label=True)
@@ -142,7 +161,40 @@ def check_estimators() -> None:
     assert calibrated["slipShare95"][0] < known["share"] < calibrated["slipShare95"][1], (calibrated, known)
     assert abs(calibrated["replayLabelPrecision"] - known["precision"]) < TOLERANCE, (calibrated, known)
     assert abs(calibrated["replayLabelRecall"] - known["recall"]) < 2 * TOLERANCE, (calibrated, known)
+    assert calibrated["sameClicksRaw"]["identified"] == calibrated["identified"]
+    assert calibrated["sameClicksRaw"]["slipShare"] > known["share"] + 2 * TOLERANCE
+    assert calibrated["gameEnded"] == sum(c["next_neighbor"] is None for c in errors)
+    assert calibrated["identified"] + calibrated["gameEnded"] == len(errors)
+    assert 0 <= calibrated["replayLabelRecall95"][0] <= calibrated["replayLabelRecall95"][1] <= 1
     assert abs(hs.estimate(placebo, placebo, reference, draws)["slipShare"]) < TOLERANCE
+    slip_free = synthetic(rng, 20000, {RIGHT: 0.0, RIGHT_DOWN: 0.0, RIGHT_DOWN | RIGHT: 0.0}, lean)
+    assert abs(hs.estimate(slip_free, placebo, reference, draws)["slipShare"]) < TOLERANCE
+    pooled_q = sum(c["far"] for c in placebo) / sum(reference.chances(hs.geometry(c))[0][0] for c in placebo)
+    pooled = 1 - sum(c["far"] / (reference.chances(hs.geometry(c))[0][0] * pooled_q) for c in slip_free) / len(slip_free)
+    assert abs(pooled) > 2 * TOLERANCE, 'the test must tell a per-cell lean from a pooled one'
+    # Within one cell, the lean differs between two approaches whose
+    # decisions land differently: calibrating the placebo against itself
+    # shows it.
+    mixed = (synthetic(rng, 20000, {RIGHT: 0.0}, 0.0) +
+             synthetic(rng, 20000, {RIGHT: 0.0}, 0.4, approach=APPROACH_LEFT))
+    assert abs(hs.estimate(mixed, mixed, reference, draws)["slipShare"]) > 2 * TOLERANCE
+    # A cell with too few placebo clicks leaves its clicks uncalibrated.
+    thin = synthetic(rng, 2 * hs.MIN_PLACEBO - 2, {RIGHT: 0.0}, 0.0)
+    got = hs.estimate(errors[:1000], thin, reference, draws)
+    assert got["identified"] == 0 and got["uncalibrated"] > 0 and "slipShare" not in got, got
+    # Too few identified clicks for a share.
+    few = [c for c in plain if c["directions"] == RIGHT][:hs.MIN_IDENTIFIED - 1]
+    assert "slipShare" not in hs.estimate(few, None, reference, draws)
+    assert "slipShare" in hs.estimate(few + [c for c in plain if c["directions"] == RIGHT][-1:], None, reference, draws)
+    # The change between two groups of games, each against its own placebo.
+    early, late = range(GAMES // 2), range(GAMES // 2, GAMES)
+    first = synthetic(rng, 20000, {RIGHT: 0.2}, 0.1, games=early)
+    last = synthetic(rng, 20000, {RIGHT: 0.4}, 0.1, games=late)
+    placebos = (synthetic(rng, 20000, {RIGHT: 0.0}, 0.1, games=early), synthetic(rng, 20000, {RIGHT: 0.0}, 0.1, games=late))
+    moved = hs.change(first, last, placebos, reference, draws)
+    known_change = truth(last)["share"] - truth(first)["share"]
+    assert abs(moved["change"] - known_change) < 2 * TOLERANCE, (moved, known_change)
+    assert moved["change95"][0] < known_change < moved["change95"][1], (moved, known_change)
     # Row 0 of the draws is the data as observed.
     assert draws.total(plain)[0] == len(plain)
     try:

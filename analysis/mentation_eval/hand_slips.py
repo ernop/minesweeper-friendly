@@ -37,29 +37,36 @@ decisions, so shares err low there (*raw* share).
 **Placebo and calibration.** Correct clicks beside other candidates of their
 button, with those as the neighbors, are scored the same way. They lean
 toward the square the player plays next, so the *calibrated* share assumes
-decisions lean the same way: per stratum (button, and whether the next move
-is on an adjacent candidate; a click that ends its game takes its button's
-whole placebo), ``q`` is the placebo's far landings over the sum of their
-``r``, and decisions number ``sum(far / (r q))``. A slip from one candidate
-onto another is a correct click, so the placebo may hold slips.
+decisions lean the same way: per cell (button, candidate directions, and
+whether the next move is on an adjacent candidate), ``q`` is the placebo's
+far landings over the sum of their ``r``, and decisions number
+``sum(far / (r q))``. That is exact when the lean is the same for every
+approach within a cell; the placebo calibrated against itself measures how
+far it is from that. Calibration needs a next move, so clicks that ended
+the game are counted apart, as are clicks whose cell holds fewer than
+MIN_PLACEBO placebo clicks; the raw share of the same clicks is reported
+beside it. A slip from one candidate onto another is a correct click, so
+the placebo may hold slips.
 
 **The replay's aim-slip label** (``game/replay-model.js``, Hypothesis A)
 fires when the click lands at least ``REPLAY_EDGE`` from the square's
 center, on either axis, toward a candidate, and, for an unproven square,
 when some proven-safe square is left to reveal (its ``isErrorLike``). A
 decision of a geometry fires it with chance ``f`` (from correct clicks,
-scaled per stratum by the placebo's ratio ``k`` as ``r`` by ``q``), so
+scaled per cell by the placebo's ratio ``k`` as ``r`` by ``q``), so
 decisions firing number ``sum(far * open / (r q) * f k)``; precision is
-``1 - decisions firing / fired`` and recall ``slips firing / slips``.
+``1 - decisions firing / fired`` and recall ``slips firing / slips`` (only
+where the share's interval lies above 0); their intervals are cut to
+[0, 1].
 
 **Checks beside the share,** each against the placebo of the same button:
 reveals pressed on an adjacent candidate and released on G (the pointer left
 C while the button was down; no landing model needed); whether the very next
 move is on an adjacent candidate; after a wrong flag, whether the next move
 takes it off; the pointer's speed at the press (squares/s over the 100 ms
-before it); and the shares by speed and press-to-press gap thirds (placebo
-in the same range), by board size, and over the first and last third of
-games.
+before it); and the shares by speed and press-to-press gap thirds, by board
+size, and over the first and last third of games (with the change between
+them), each calibrated against the placebo of the same subgroup.
 
 Intervals resample games 1,000 times; a drawn game brings its error,
 placebo, and correct clicks together, so the reference chances vary with
@@ -101,6 +108,11 @@ DIRECTIONS = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dx, dy
 THIRDS = 3
 # Fewest correct clicks an approach stratum may hold to serve as a reference.
 MIN_REFERENCE = 200
+# Fewest identified placebo clicks a calibration cell may hold.
+MIN_PLACEBO = 100
+# Fewest identified clicks a share is reported for: below it the percentile
+# interval of the resamples is not a reliable 95% interval.
+MIN_IDENTIFIED = 50
 # The replay's aim-slip label (game/replay-model.js, Hypothesis A) fires when
 # the click lands at least this far from the square's center, on either
 # axis, toward an adjacent candidate of the click's button.
@@ -266,16 +278,11 @@ def geometry(c: dict) -> tuple:
     return (c["button"], c["approach"], c["directions"])
 
 
-def calibration_stratum(c: dict) -> tuple:
-    """The placebo clicks a click is calibrated against: the same button and
-    the same next move (an adjacent candidate, or elsewhere). A click that
-    ended its game has no next move and takes its button's whole placebo."""
-    return (c["button"], "any" if c["next_neighbor"] is None else c["next_neighbor"])
-
-
-def in_stratum(c: dict, stratum: tuple) -> bool:
-    button, following = stratum
-    return c["button"] == button and (following == "any" or c["next_neighbor"] == following)
+def calibration_cell(c: dict) -> tuple:
+    """The placebo clicks a click is calibrated against: the same button,
+    candidate directions, and kind of next move (an adjacent candidate, or
+    elsewhere), so the lean toward the next move may differ by geometry."""
+    return (c["button"], c["next_neighbor"], c["directions"])
 
 
 class Draws:
@@ -348,66 +355,129 @@ def point(values: np.ndarray) -> float:
     return round(float(values[0]), 4)
 
 
-def placebo_ratios(placebo: list[dict], strata: list[tuple], reference: Reference, draws: Draws,
+def placebo_ratios(placebo: list[dict], cells: list[tuple], reference: Reference, draws: Draws,
                    field: str, chance: int) -> dict[tuple, np.ndarray]:
-    """Per stratum, the placebo's landings in the far region (``far``, with
-    ``r``) or label firings (``fires``, with ``f``) over their summed chances:
-    how decisions there differ from the correct clicks behind ``r`` and ``f``."""
+    """Per calibration cell, the placebo's landings in the far region (``far``,
+    with ``r``) or label firings (``fires``, with ``f``) over their summed
+    chances: how decisions there differ from the correct clicks behind ``r``
+    and ``f``."""
+    by_cell: dict[tuple, list[dict]] = {}
+    for c in placebo:
+        by_cell.setdefault(calibration_cell(c), []).append(c)
     out = {}
-    for stratum in strata:
-        members = [c for c in placebo if in_stratum(c, stratum)]
-        if not members:
-            raise ValueError(f"no placebo clicks in stratum {stratum}")
+    for cell in cells:
+        members = by_cell[cell]
         counts = draws.grouped(members, geometry, lambda c: 1.0)
-        out[stratum] = draws.total(members, lambda c: c[field]) / sum(
+        out[cell] = draws.total(members, lambda c: c[field]) / sum(
             n * reference.chances(g)[chance] for g, n in counts.items())
+    return out
+
+
+def calibratable(identified: list[dict], placebo: list[dict], reference: Reference) -> tuple[list[dict], list[dict]]:
+    """The identified clicks that can be calibrated (a next move to lean
+    toward, and at least MIN_PLACEBO identified placebo clicks with a next
+    move in their cell), and those placebo clicks."""
+    placebo = [c for c in placebo if c["next_neighbor"] is not None and reference.chances(geometry(c))[0][0] >= R_MIN]
+    held: dict[tuple, int] = {}
+    for c in placebo:
+        held[calibration_cell(c)] = held.get(calibration_cell(c), 0) + 1
+    kept = [c for c in identified if c["next_neighbor"] is not None and held.get(calibration_cell(c), 0) >= MIN_PLACEBO]
+    return kept, placebo
+
+
+def fit(group: list[dict], placebo: list[dict] | None, reference: Reference, draws: Draws,
+        calibrate: bool = True) -> dict:
+    """Counts and, over the rows of the draws, the identified clicks, their
+    estimated slips, the clicks with no candidate, and what the replay label
+    fired on: raw over every click without ``placebo``; with it, over the
+    clicks that can be calibrated (``calibratable``; the others are counted
+    apart), calibrated unless ``calibrate`` is false."""
+    counts = {"clicks": len(group), "games": len({c["game"] for c in group})}
+    without = [c for c in group if not c["directions"]]
+    beside = [c for c in group if c["directions"]]
+    identified = [c for c in beside if reference.chances(geometry(c))[0][0] >= R_MIN]
+    counts["unidentified"] = len(beside) - len(identified)
+    ones = np.ones(len(draws.weights))
+    q = k = None
+    if placebo is not None:
+        # A click that ended its game has no next move to lean toward.
+        counts["gameEnded"] = sum(c["next_neighbor"] is None for c in identified + without)
+        without = [c for c in without if c["next_neighbor"] is not None]
+        kept, placebo = calibratable(identified, placebo, reference)
+        counts["uncalibrated"] = len(identified) - len(kept) - sum(c["next_neighbor"] is None for c in identified)
+        identified = kept
+        if calibrate:
+            cells = sorted({calibration_cell(c) for c in identified}, key=repr)
+            q = placebo_ratios(placebo, cells, reference, draws, "far", 0)
+            k = placebo_ratios(placebo, cells, reference, draws, "fires", 1)
+    if q is None:
+        q = k = {calibration_cell(c): ones for c in identified}
+    counts["noCandidate"] = len(without)
+    counts["identified"] = len(identified)
+    counts["replayLabelFires"] = sum(c["fires"] for c in identified)
+    out = {"counts": counts, "clicks": draws.total(identified), "noCandidate": draws.total(without)}
+
+    def where(c: dict) -> tuple:
+        return (geometry(c), calibration_cell(c))
+
+    far = draws.grouped(identified, where, lambda c: c["far"])
+    out["slips"] = out["clicks"] - sum((n / (reference.chances(g)[0] * q[cell]) for (g, cell), n in far.items()),
+                                       np.zeros(len(draws.weights)))
+    far_open = draws.grouped(identified, where, lambda c: c["far"] and c["open"])
+    out["decisionsFiring"] = sum((n * reference.chances(g)[1] * k[cell] / (reference.chances(g)[0] * q[cell])
+                                  for (g, cell), n in far_open.items()), np.zeros(len(draws.weights)))
+    out["fired"] = draws.total(identified, lambda c: c["fires"])
+    return out
+
+
+def unit_interval(values: np.ndarray) -> list[float]:
+    """A 95% interval for a quantity that lies in [0, 1], cut to that range."""
+    lo, hi = interval(values)
+    return [max(lo, 0.0), min(hi, 1.0)]
+
+
+def shares(got: dict, label: bool) -> dict:
+    """From a ``fit``: the slip shares among the identified clicks and among
+    those plus the clicks with no candidate (from MIN_IDENTIFIED identified
+    clicks up), and with ``label`` how right the replay's aim-slip label is
+    where it fires (precision) and, where slips are clearly present, how many
+    of them it catches (recall), both intervals cut to [0, 1]."""
+    out = dict(got["counts"])
+    if out["identified"] < MIN_IDENTIFIED:
+        return out
+    share = got["slips"] / got["clicks"]
+    of_class = got["slips"] / (got["clicks"] + got["noCandidate"])
+    out.update({"slipShare": point(share), "slipShare95": interval(share[1:]),
+                "slipShareOfClass": point(of_class), "slipShareOfClass95": interval(of_class[1:])})
+    if label and out["replayLabelFires"] > 0:
+        precision = 1 - got["decisionsFiring"] / got["fired"]
+        out.update({"replayLabelPrecision": point(precision), "replayLabelPrecision95": unit_interval(precision[1:])})
+        if out["slipShare95"][0] > 0:
+            recall = (got["fired"] - got["decisionsFiring"]) / got["slips"]
+            out.update({"replayLabelRecall": point(recall), "replayLabelRecall95": unit_interval(recall[1:])})
     return out
 
 
 def estimate(group: list[dict], placebo: list[dict] | None, reference: Reference, draws: Draws,
              label: bool = False) -> dict:
-    """Slip shares of a group: raw without ``placebo``, calibrated with it.
-    With ``label``, how right the replay's aim-slip label is on it, given only
-    where slips are clearly present (with no slips, every firing is a
-    decision)."""
-    without = [c for c in group if not c["directions"]]
-    beside = [c for c in group if c["directions"]]
-    identified = [c for c in beside if reference.chances(geometry(c))[0][0] >= R_MIN]
-    out = {"clicks": len(group), "games": len({c["game"] for c in group}), "noCandidate": len(without),
-           "unidentified": len(beside) - len(identified),
-           "replayLabelFires": sum(c["fires"] for c in identified),
-           "replayLabelFiresUnidentified": sum(c["fires"] for c in beside) - sum(c["fires"] for c in identified)}
-    if not identified:
-        return out
-    strata = sorted({calibration_stratum(c) for c in identified}, key=repr)
-    ones = np.ones(len(draws.weights))
-    if placebo is None:
-        q = k = {stratum: ones for stratum in strata}
-    else:
-        placebo = [c for c in placebo if reference.chances(geometry(c))[0][0] >= R_MIN]
-        q = placebo_ratios(placebo, strata, reference, draws, "far", 0)
-        k = placebo_ratios(placebo, strata, reference, draws, "fires", 1)
-    def where(c: dict) -> tuple:
-        return (geometry(c), calibration_stratum(c))
-
-    far = draws.grouped(identified, where, lambda c: c["far"])
-    decisions = sum(n / (reference.chances(g)[0] * q[s]) for (g, s), n in far.items())
-    clicks = draws.total(identified)
-    slips = clicks - decisions
-    of_class = slips / (clicks + draws.total(without))
-    out.update({"landedFar": int(sum(n[0] for n in far.values())),
-                "slipShare": point(slips / clicks), "slipShare95": interval((slips / clicks)[1:]),
-                "slipShareOfClass": point(of_class), "slipShareOfClass95": interval(of_class[1:])})
-    if label and out["slipShare95"][0] > 0 and out["replayLabelFires"] > 0:
-        far_open = draws.grouped(identified, where, lambda c: c["far"] and c["open"])
-        decisions_firing = sum(n * reference.chances(g)[1] * k[s] / (reference.chances(g)[0] * q[s])
-                               for (g, s), n in far_open.items())
-        fired = draws.total(identified, lambda c: c["fires"])
-        precision = 1 - decisions_firing / fired
-        recall = (fired - decisions_firing) / slips
-        out.update({"replayLabelPrecision": point(precision), "replayLabelPrecision95": interval(precision[1:]),
-                    "replayLabelRecall": point(recall), "replayLabelRecall95": interval(recall[1:])})
+    """``shares`` of a group, raw without ``placebo``; with it, calibrated,
+    and the raw estimate of the same clicks beside it."""
+    out = shares(fit(group, placebo, reference, draws), label)
+    if placebo is not None:
+        out["sameClicksRaw"] = shares(fit(group, placebo, reference, draws, calibrate=False), label)
     return out
+
+
+def change(first: list[dict], last: list[dict], placebos: tuple[list[dict], list[dict]] | None,
+           reference: Reference, draws: Draws) -> dict:
+    """The slip share of ``last`` minus that of ``first`` over the same draws,
+    each calibrated against its own placebo when ``placebos`` is given."""
+    a, b = (fit(g, None if placebos is None else p, reference, draws) for g, p in zip((first, last), placebos or (None, None)))
+    out = {"firstIdentified": a["counts"]["identified"], "lastIdentified": b["counts"]["identified"]}
+    if min(out.values()) < MIN_IDENTIFIED:
+        return out
+    diff = b["slips"] / b["clicks"] - a["slips"] / a["clicks"]
+    return out | {"change": point(diff), "change95": interval(diff[1:])}
 
 
 def both(group: list[dict], placebo: list[dict], reference: Reference, draws: Draws, label: bool = False) -> dict:
@@ -447,7 +517,8 @@ def describe(group: list[dict], placebo: list[dict], reference: Reference, draws
 
 def by_thirds(group: list[dict], placebo: list[dict], field: str, reference: Reference, draws: Draws) -> list[dict]:
     """The class's shares over thirds of one field, each calibrated against
-    the placebo clicks in the same range."""
+    the placebo clicks in the same range (cells too thin there leave their
+    clicks uncalibrated)."""
     values = np.array([c[field] for c in group])
     cuts = np.quantile(values[np.isfinite(values)], [1 / 3, 2 / 3])
     out = []
@@ -490,19 +561,26 @@ def analyze(data_dir: pathlib.Path) -> dict:
             **estimate(clicks_k, None, reference, draws),
             "byNextMove": {"neighbor": estimate([c for c in clicks_k if c["next_neighbor"] is True], None, reference, draws),
                            "elsewhere": estimate([c for c in clicks_k if c["next_neighbor"] is False], None, reference, draws),
-                           "gameEnded": sum(c["next_neighbor"] is None for c in clicks_k)}}
+                           "gameEnded": sum(c["next_neighbor"] is None for c in clicks_k)},
+            # Zero where the lean is the same for every approach within a cell.
+            "calibratedAgainstItself": estimate(clicks_k, clicks_k, reference, draws)}
     for cls in CLASSES:
         group = [c for c in clicks if c["cls"] == cls]
         base = placebo[CLASS_BUTTON[cls]]
         entry = describe(group, base, reference, draws)
+        # Each subgroup is calibrated against the placebo of the same subgroup.
         entry["bySize"] = {key: both([c for c in group if c["key"] == key], [c for c in base if c["key"] == key],
                                      reference, draws)
                            for key in sorted(data)}
         entry["bySpeedThird"] = by_thirds(group, base, "speed", reference, draws)
         entry["byGapThird"] = by_thirds(group, base, "gap", reference, draws)
-        for name, t in (("firstThirdOfGames", 0), ("lastThirdOfGames", THIRDS - 1)):
-            entry[name] = both([c for c in group if third[c["game"]] == t], [c for c in base if third[c["game"]] == t],
-                               reference, draws)
+        first_games, last_games = ([c for c in group if third[c["game"]] == t] for t in (0, THIRDS - 1))
+        first_placebo, last_placebo = ([c for c in base if third[c["game"]] == t] for t in (0, THIRDS - 1))
+        entry["firstThirdOfGames"] = both(first_games, first_placebo, reference, draws)
+        entry["lastThirdOfGames"] = both(last_games, last_placebo, reference, draws)
+        entry["lastMinusFirstThird"] = {
+            "raw": change(first_games, last_games, None, reference, draws),
+            "calibrated": change(first_games, last_games, (first_placebo, last_placebo), reference, draws)}
         result["classes"][cls] = entry
     result["allErrors"] = both([c for c in clicks if c["cls"] in CLASSES], placebo[KIND_REVEAL] + placebo[KIND_FLAG],
                                reference, draws)
