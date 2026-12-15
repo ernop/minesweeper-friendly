@@ -72,6 +72,30 @@ for (const [traceId, fixture] of fixtures.entries()) {
   })()`, context));
   assert.deepEqual(series, expectedSeries);
 }
+// A later observation at the last sample's instant replaces it, adding a
+// merged observation but no sample or event: the next value at the same
+// time must cover the replacement, not reuse the value before it.
+{
+  const traceId = 'replaced-sample';
+  const layout = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, height: 277.5,
+    boardWidth: 9, boardHeight: 9 };
+  const t = [], x = [], y = [];
+  for (let ms = 0; ms <= 100; ms += 10) { t.push(ms); x.push(ms); y.push(135); }
+  const events = [layout, { t: 100, kind: 'ldown', x: 100, y: 135, index: 39, buttons: 1 },
+    { t: 100, kind: 'lup', x: 100, y: 135, index: 39, buttons: 0 }];
+  const none = { sample: [], x: [], y: [] };
+  task('live-trace', { traceId, sampleTimes: [100], fromSample: 0, t, x, y, merged: none, events });
+  const last = t.length - 1;
+  const [actual] = task('live-trace', { traceId, sampleTimes: [100], fromSample: last,
+    t: [100], x: [100], y: [150], merged: { sample: [last], x: [100], y: [135] }, events: [] });
+  context.replaced = { t, x: [...x.slice(0, last), 100], y: [...y.slice(0, last), 150],
+    merged: { sample: [last], x: [100], y: [135] }, events };
+  const expected = structuredClone(vm.runInContext(`computeAllTraceMetrics(replaced.t, replaced.x, replaced.y,
+    sampleTravelPx(replaced.x, replaced.y, replaced.merged), replaced.events, 100)`, context));
+  assert.notDeepEqual(expected.hev, task('live-trace', { traceId: 'unreplaced', sampleTimes: [100], fromSample: 0,
+    t, x, y, merged: none, events })[0].hev);
+  assert.deepEqual(actual, expected);
+}
 // Ranks won reads the mode's records with their losses, so streaks report.
 {
   const now = 1000 * 864e5;
@@ -105,4 +129,4 @@ for (const [traceId, fixture] of fixtures.entries()) {
 assert.deepEqual(task('trends', { pairs: [[0, 1], [1, 3], [2, 5]], todayPairs: [] }),
   [{ a: 1, b: 2, cls: 'trend-all', xMin: 0, xMax: 2 }]);
 assert.throws(() => task('invalid-analysis-kind', {}), /Unknown analysis task/);
-console.log(`analysis-worker: DOM-free initialization, ${snapshots} streamed snapshots (one trace with merged observations), restoration and the later motion series against full prefixes, ranks won with streaks and the shown win's board categories, exact trends, and task errors passed`);
+console.log(`analysis-worker: DOM-free initialization, ${snapshots} streamed snapshots (one trace with merged observations), a replaced sample, restoration and the later motion series against full prefixes, ranks won with streaks and the shown win's board categories, exact trends, and task errors passed`);

@@ -37,4 +37,28 @@ for (let i = 1; i < 100; i++) compute([], [], [], [], events, i);
 assert.equal(context.calls, 1);
 vm.runInContext("events.push({kind:'rdown',t:100,x:1,y:2,index:null}); compute([],[],[],[],events,100);", context);
 assert.equal(context.calls, 2);
-console.log(`trace metric cache: ${comparisons} snapshots match full computation; completed-click invalidation passed`);
+// The last sample at or before the latest click can be replaced by a later
+// observation at its instant, and another sample can arrive at the click's
+// own instant: no count of clicks changes, but the movement measured does.
+{
+  const compute = model.createTraceMetricComputer();
+  const layout = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, height: 277.5,
+    boardWidth: 9, boardHeight: 9 };
+  const t = [], x = [], y = [];
+  for (let ms = 0; ms <= 90; ms += 10) { t.push(ms); x.push(ms); y.push(135); }
+  const events = [layout, { t: 100, kind: 'ldown', x: 100, y: 135, index: 39 },
+    { t: 100, kind: 'lup', x: 100, y: 135, index: 39 }];
+  const check = (label) => {
+    const args = [Float64Array.from(t), Float64Array.from(x), Float64Array.from(y),
+      model.sampleTravelPx(Float64Array.from(x), Float64Array.from(y), model.storedMergedObservations({})),
+      events, 100];
+    assert.deepEqual(compute(...args), model.computeAllTraceMetrics(...args), label);
+  };
+  check('before any change');
+  y[y.length - 1] = 160;
+  check('the last sample before the click replaced');
+  t.push(100); x.push(100); y.push(150);
+  check('a sample at the click instant');
+  comparisons += 3;
+}
+console.log(`trace metric cache: ${comparisons} snapshots match full computation; completed-click invalidation and replaced or same-instant samples passed`);

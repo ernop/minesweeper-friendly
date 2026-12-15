@@ -65,8 +65,12 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   (`liveMetricsAt`); the reply appends them to `metricsSeries`, sets
   `lastLiveMetrics`, and calls `renderMotionStats`.
   `createTraceMetricComputer` in the worker recomputes `hev` only when
-  the click-event count changes; elapsed-only updates reuse all input
-  computations and derive `traceSilenceRatio` from the new duration.
+  its inputs at or before the latest click change: the events and samples
+  by then, or the coordinates of the last such sample (a later observation
+  at its instant replaces it). `liveMetricsAt` reuses the latest value,
+  deriving `traceSilenceRatio` from the new duration, only while the
+  samples, events, and merged observations it covered are unchanged; a
+  replaced sample adds a merged observation and no sample.
   The section: `initMotionStats` (from `init`, before the first board)
   builds it with `buildStatSection('motionStats', 'motion stats')` into
   `#motion-stats`, after `#result-ranks`; the title toggles
@@ -144,8 +148,8 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   nonoverlapping movement segments: O(E+C) preparation for E events/C clicks,
   instead of rescanning every event prefix per segment. Kinematic and entropy
   computations retain their definitions and costs. `createTraceMetricComputer`
-  scans new events once and caches completed-segment systems until the next
-  completed click. Restore uses typed-array views and advancing event/sample
+  scans new events once and caches completed-segment systems until their
+  inputs at or before the latest click change. Restore uses typed-array views and advancing event/sample
   cursors, then projects only display series in the worker. It still calculates
   whole-prefix measurements at stored sample times; this is not a claim of
   linear total trace reconstruction. `tests/trace-segment-sweep-test.js` and

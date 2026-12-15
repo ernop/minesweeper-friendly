@@ -1257,22 +1257,32 @@ function computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallD
   };
 }
 
-// One computer per append-only trace, shared by live sampling and restore.
-// Completed segment systems cannot change between completed clicks. Keep a
-// cursor in the event stream instead of recounting its whole prefix each time.
+// One computer per trace, shared by live sampling and restore; it keeps a
+// cursor in the event stream instead of rescanning the whole prefix each time.
+// Hevelius measures movements ending at a click, from the samples and events
+// at or before the latest click, so its value stands until those change:
+// more events or samples by that time, or new coordinates for the last such
+// sample, which a later observation at its instant can replace
+// (traceMove in game/input-trace.js). Earlier samples never change.
 function createTraceMetricComputer() {
-  let eventIndex = 0, clickEvents = 0, measuredClicks = -1;
-  let segments;
+  let eventIndex = 0, lastClickT = -Infinity;
+  let measured = null, segments;
   return (sampleT, sampleX, sampleY, travel, events, wallDurationMs) => {
     while (eventIndex < events.length) {
       const event = events[eventIndex++];
-      if (event.kind === 'lup' || event.kind === 'rdown') clickEvents++;
+      if (event.kind === 'lup' || event.kind === 'rdown') lastClickT = event.t;
     }
-    if (clickEvents !== measuredClicks) {
+    let samples = sampleT.length;
+    while (samples > 0 && sampleT[samples - 1] > lastClickT) samples--;
+    let measuredEvents = events.length;
+    while (measuredEvents > 0 && events[measuredEvents - 1].t > lastClickT) measuredEvents--;
+    const inputs = [measuredEvents, samples,
+      samples > 0 ? sampleX[samples - 1] : null, samples > 0 ? sampleY[samples - 1] : null];
+    if (measured === null || inputs.some((value, i) => value !== measured[i])) {
       segments = {
         hev: computeHevelius(sampleT, sampleX, sampleY, events),
       };
-      measuredClicks = clickEvents;
+      measured = inputs;
     }
     return computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDurationMs, segments);
   };

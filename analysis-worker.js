@@ -1,14 +1,14 @@
 "use strict";
 
 importScripts('trend-fit.js?v=20260925-worker-analysis',
-  'game/trace-metrics.js?v=20261215-axis-side',
-  'game/evaluation.js?v=20261215-axis-side',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261215-axis-side',
+  'game/trace-metrics.js?v=20261215-live-replaced',
+  'game/evaluation.js?v=20261215-live-replaced',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261215-live-replaced',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261215-axis-side',
-  'game/charts.js?v=20261215-axis-side', 'game/game-data-chart.js?v=20261215-axis-side',
+  'game/rankings.js?v=20261215-live-replaced',
+  'game/charts.js?v=20261215-live-replaced', 'game/game-data-chart.js?v=20261215-live-replaced',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261215-axis-side',
+  'game/replay-model.js?v=20261215-live-replaced',
   'during-game.js?v=20261201-mine-marking');
 
 let config;
@@ -65,19 +65,24 @@ function liveGameOf(traceId) {
 
 // The live game's trace metrics at a sample time, from the samples and
 // events up to it. Time alone passing reuses the latest value with the new
-// wall time.
+// wall time. A later observation at a sample's instant replaces the sample
+// without adding one, and always adds a merged observation (traceMove in
+// game/input-trace.js), so the merged count is part of what the value covers.
 function liveMetricsAt(game, at, travel) {
   let samples = game.t.length;
   while (samples > 0 && game.t[samples - 1] > at) samples--;
   let events = game.events.length;
   while (events > 0 && game.events[events - 1].t > at) events--;
+  let merged = game.merged.sample.length;
+  while (merged > 0 && game.merged.sample[merged - 1] >= samples) merged--;
   const latest = game.latest;
   const metrics = latest !== null && latest.samples === samples && latest.events === events
+    && latest.merged === merged
     ? { ...latest.metrics, wallDurationMs: at, bio: { ...latest.metrics.bio,
       wallDurationMs: at, silenceRatio: traceSilenceRatio(latest.metrics.bio.movementMs, at) } }
     : game.computer(game.t.slice(0, samples), game.x.slice(0, samples), game.y.slice(0, samples),
       travel.slice(0, samples), game.events.slice(0, events), at);
-  game.latest = { samples, events, metrics };
+  game.latest = { samples, events, merged, metrics };
   return metrics;
 }
 
