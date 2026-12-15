@@ -169,6 +169,22 @@ discovered bug or gap awaiting action.
   games ended at or after 2026-12-16 08:00 UTC over 7 finish days, run once
   with `analysis/mentation_eval/two_stage_confirm.py` (count with
   `two_stage_count.py`).
+- **mapped** — **Hand slips in the replay's mentation panel**
+  (`reference/hand-slips-2026-12-14.md`):
+  - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975
+    opened proven mines, a class with no slip signature (raw slip share
+    `0.01 [-0.04, 0.05]`; they drag off a safe neighbor at the correct-click
+    rate): stop giving that label to a reveal of a proven mine.
+  - Elsewhere it is right 56% (guesses beside a safe square), 67% (flags
+    on a proven-safe square), and 92% (flags beside a proven mine) of the
+    time. A reveal pressed on the safe neighbor and released on the guess
+    is a stronger cue (11.8% of those guesses against 2.9% of correct
+    reveals beside candidates) that the panel does not use. Open: whether
+    the label's wording should carry its confidence by class (Ernest's
+    call on copy).
+  - Correct clicks beside a candidate land toward it far more often when it
+    is played next: the previous click's landing offset toward each
+    candidate is an untested next-move feature.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new
@@ -373,7 +389,7 @@ discovered bug or gap awaiting action.
   pointing (mm amplitudes/widths), stratified deduction test from fixed
   generator, processing-speed task if needed.
 - **creator** — **Gameplay as calibrated passive measure:** provability replay
-  (`deducible-since` per cell), hand-slip vs decision-error split, per-movement
+  (`deducible-since` per cell), per-movement
   tables, fix wander window mismatch and truncated recovery runs, group local
   time using recorded time zone, CHI 2012 deliberate-movement filter, tremor /
   overshoot / Fitts throughput, Hevelius CoV & per-stage display config.

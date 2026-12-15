@@ -1,0 +1,1324 @@
+{
+ "source": {
+  "stepsSha256": "8a38f0e2b9dcbf4cefd9e6651731421da50eb387b5d419aea53f6551b13a27f4",
+  "historySha256": "71db3bc04fafc686dd511031c5b4e3bb88a92a4efe3b0d210ab640fb1260f8b6",
+  "games": 6788,
+  "keys": [
+   "16x16/40@standard",
+   "30x16/99@standard",
+   "9x9/10@standard"
+  ]
+ },
+ "referenceClicks": {
+  "reveal": 60548,
+  "flag": 132115
+ },
+ "smallestApproachStratum": {
+  "reveal": 273,
+  "flag": 470
+ },
+ "referenceSpread": {
+  "reveal": [
+   0.1951,
+   0.1892
+  ],
+  "flag": [
+   0.2047,
+   0.194
+  ]
+ },
+ "placebo": {
+  "placebo-reveal": {
+   "clicks": 41180,
+   "games": 4336,
+   "landedFar": 14048,
+   "farChanceSum": 15947.45,
+   "slipShare": 0.1191,
+   "slipShare95": [
+    0.1072,
+    0.1304
+   ],
+   "byNextMove": {
+    "neighbor": {
+     "clicks": 20230,
+     "games": 3366,
+     "landedFar": 5810,
+     "farChanceSum": 7269.83,
+     "slipShare": 0.2008,
+     "slipShare95": [
+      0.1825,
+      0.22
+     ]
+    },
+    "elsewhere": {
+     "clicks": 20780,
+     "games": 3809,
+     "landedFar": 8196,
+     "farChanceSum": 8611.83,
+     "slipShare": 0.0483,
+     "slipShare95": [
+      0.0332,
+      0.0627
+     ]
+    },
+    "gameEnded": 170
+   }
+  },
+  "placebo-flag": {
+   "clicks": 47648,
+   "games": 3726,
+   "landedFar": 25940,
+   "farChanceSum": 27294.91,
+   "slipShare": 0.0496,
+   "slipShare95": [
+    0.0418,
+    0.0574
+   ],
+   "byNextMove": {
+    "neighbor": {
+     "clicks": 28689,
+     "games": 3528,
+     "landedFar": 13339,
+     "farChanceSum": 15153.73,
+     "slipShare": 0.1198,
+     "slipShare95": [
+      0.1084,
+      0.1301
+     ]
+    },
+    "elsewhere": {
+     "clicks": 18959,
+     "games": 3158,
+     "landedFar": 12601,
+     "farChanceSum": 12141.18,
+     "slipShare": -0.0379,
+     "slipShare95": [
+      -0.048,
+      -0.0281
+     ]
+    },
+    "gameEnded": 0
+   }
+  }
+ },
+ "classes": {
+  "open-proven-mine": {
+   "clicks": 975,
+   "games": 975,
+   "landedFar": 511,
+   "farChanceSum": 514.94,
+   "slipShare": 0.0077,
+   "slipShare95": [
+    -0.0377,
+    0.0502
+   ],
+   "calibratedSlipShare": -0.1265,
+   "calibratedSlipShare95": [
+    -0.1806,
+    -0.0731
+   ],
+   "placeboFarRatio": {
+    "reveal/next-any": 0.8809
+   },
+   "replayLabelFires": 140,
+   "medianSpeedCellsPerS": 5.48,
+   "medianGapMs": 412.0,
+   "placeboMedianSpeedCellsPerS": 6.32,
+   "pressedOnNeighbor": {
+    "clicks": 975,
+    "rate": 0.0297,
+    "rate95": [
+     0.0196,
+     0.041
+    ],
+    "placeboRate": 0.0287,
+    "excess": 0.001,
+    "excess95": [
+     -0.0096,
+     0.0121
+    ]
+   },
+   "bySize": {
+    "16x16/40@standard": {
+     "clicks": 302,
+     "games": 302,
+     "landedFar": 146,
+     "farChanceSum": 139.56,
+     "slipShare": -0.0462,
+     "slipShare95": [
+      -0.1388,
+      0.0475
+     ],
+     "calibratedSlipShare": -0.1645,
+     "calibratedSlipShare95": [
+      -0.2784,
+      -0.0665
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8984
+     },
+     "replayLabelFires": 49
+    },
+    "30x16/99@standard": {
+     "clicks": 538,
+     "games": 538,
+     "landedFar": 315,
+     "farChanceSum": 315.08,
+     "slipShare": 0.0002,
+     "slipShare95": [
+      -0.0475,
+      0.0474
+     ],
+     "calibratedSlipShare": -0.1439,
+     "calibratedSlipShare95": [
+      -0.2024,
+      -0.083
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.874
+     },
+     "replayLabelFires": 64
+    },
+    "9x9/10@standard": {
+     "clicks": 135,
+     "games": 135,
+     "landedFar": 50,
+     "farChanceSum": 60.31,
+     "slipShare": 0.1709,
+     "slipShare95": [
+      0.0159,
+      0.3267
+     ],
+     "calibratedSlipShare": 0.0276,
+     "calibratedSlipShare95": [
+      -0.1726,
+      0.1994
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8526
+     },
+     "replayLabelFires": 27
+    }
+   },
+   "bySpeedThird": [
+    {
+     "from": null,
+     "to": 4.05,
+     "clicks": 323,
+     "games": 323,
+     "landedFar": 161,
+     "farChanceSum": 153.64,
+     "slipShare": -0.0479,
+     "slipShare95": [
+      -0.1358,
+      0.0357
+     ],
+     "calibratedSlipShare": -0.1642,
+     "calibratedSlipShare95": [
+      -0.2662,
+      -0.072
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.9001
+     },
+     "replayLabelFires": 46
+    },
+    {
+     "from": 4.05,
+     "to": 7.03,
+     "clicks": 323,
+     "games": 323,
+     "landedFar": 169,
+     "farChanceSum": 174.07,
+     "slipShare": 0.0291,
+     "slipShare95": [
+      -0.0443,
+      0.1048
+     ],
+     "calibratedSlipShare": -0.0775,
+     "calibratedSlipShare95": [
+      -0.1621,
+      -0.0005
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.9011
+     },
+     "replayLabelFires": 39
+    },
+    {
+     "from": 7.03,
+     "to": null,
+     "clicks": 323,
+     "games": 323,
+     "landedFar": 178,
+     "farChanceSum": 184.3,
+     "slipShare": 0.0342,
+     "slipShare95": [
+      -0.0433,
+      0.1105
+     ],
+     "calibratedSlipShare": -0.1401,
+     "calibratedSlipShare95": [
+      -0.2333,
+      -0.0447
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8471
+     },
+     "replayLabelFires": 54
+    }
+   ],
+   "byGapThird": [
+    {
+     "from": null,
+     "to": 312.0,
+     "clicks": 316,
+     "games": 316,
+     "landedFar": 193,
+     "farChanceSum": 200.52,
+     "slipShare": 0.0375,
+     "slipShare95": [
+      -0.0231,
+      0.1002
+     ],
+     "calibratedSlipShare": -0.0847,
+     "calibratedSlipShare95": [
+      -0.1536,
+      -0.0187
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8874
+     },
+     "replayLabelFires": 31
+    },
+    {
+     "from": 312.0,
+     "to": 576.33,
+     "clicks": 334,
+     "games": 334,
+     "landedFar": 176,
+     "farChanceSum": 175.0,
+     "slipShare": -0.0057,
+     "slipShare95": [
+      -0.087,
+      0.0783
+     ],
+     "calibratedSlipShare": -0.1684,
+     "calibratedSlipShare95": [
+      -0.2634,
+      -0.0713
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8608
+     },
+     "replayLabelFires": 60
+    },
+    {
+     "from": 576.33,
+     "to": null,
+     "clicks": 325,
+     "games": 325,
+     "landedFar": 142,
+     "farChanceSum": 139.42,
+     "slipShare": -0.0185,
+     "slipShare95": [
+      -0.1205,
+      0.0828
+     ],
+     "calibratedSlipShare": -0.1462,
+     "calibratedSlipShare95": [
+      -0.2624,
+      -0.0292
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8885
+     },
+     "replayLabelFires": 49
+    }
+   ],
+   "firstThirdOfGames": {
+    "clicks": 298,
+    "games": 298,
+    "landedFar": 164,
+    "farChanceSum": 159.46,
+    "slipShare": -0.0285,
+    "slipShare95": [
+     -0.1062,
+     0.0463
+    ],
+    "calibratedSlipShare": -0.2129,
+    "calibratedSlipShare95": [
+     -0.3141,
+     -0.112
+    ],
+    "placeboFarRatio": {
+     "reveal/next-any": 0.848
+    },
+    "replayLabelFires": 37
+   },
+   "lastThirdOfGames": {
+    "clicks": 304,
+    "games": 304,
+    "landedFar": 165,
+    "farChanceSum": 164.11,
+    "slipShare": -0.0054,
+    "slipShare95": [
+     -0.0834,
+     0.0675
+    ],
+    "calibratedSlipShare": -0.1526,
+    "calibratedSlipShare95": [
+     -0.2335,
+     -0.0682
+    ],
+    "placeboFarRatio": {
+     "reveal/next-any": 0.8724
+    },
+    "replayLabelFires": 41
+   }
+  },
+  "guess-beside-safe": {
+   "clicks": 1227,
+   "games": 1039,
+   "landedFar": 448,
+   "farChanceSum": 613.41,
+   "slipShare": 0.2697,
+   "slipShare95": [
+    0.2197,
+    0.3205
+   ],
+   "calibratedSlipShare": 0.1692,
+   "calibratedSlipShare95": [
+    0.1102,
+    0.2269
+   ],
+   "placeboFarRatio": {
+    "reveal/next-any": 0.8809,
+    "reveal/next-False": 0.9517,
+    "reveal/next-True": 0.7992
+   },
+   "replayLabelFires": 348,
+   "replayLabelPrecision": 0.5607,
+   "replayLabelPrecision95": [
+    0.5005,
+    0.6131
+   ],
+   "replayLabelRecall": 0.9398,
+   "replayLabelRecall95": [
+    0.7522,
+    1.292
+   ],
+   "medianSpeedCellsPerS": 7.63,
+   "medianGapMs": 362.0,
+   "placeboMedianSpeedCellsPerS": 6.32,
+   "nextMoveOnNeighbor": {
+    "clicks": 868,
+    "rate": 0.5184,
+    "rate95": [
+     0.4852,
+     0.5549
+    ],
+    "placeboRate": 0.4933,
+    "excess": 0.0251,
+    "excess95": [
+     -0.007,
+     0.0621
+    ]
+   },
+   "pressedOnNeighbor": {
+    "clicks": 1227,
+    "rate": 0.1182,
+    "rate95": [
+     0.1014,
+     0.1371
+    ],
+    "placeboRate": 0.0287,
+    "excess": 0.0895,
+    "excess95": [
+     0.0726,
+     0.108
+    ]
+   },
+   "bySize": {
+    "16x16/40@standard": {
+     "clicks": 389,
+     "games": 332,
+     "landedFar": 132,
+     "farChanceSum": 188.42,
+     "slipShare": 0.2994,
+     "slipShare95": [
+      0.2116,
+      0.3839
+     ],
+     "calibratedSlipShare": 0.2215,
+     "calibratedSlipShare95": [
+      0.1213,
+      0.3234
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8984,
+      "reveal/next-False": 0.9652,
+      "reveal/next-True": 0.8391
+     },
+     "replayLabelFires": 121
+    },
+    "30x16/99@standard": {
+     "clicks": 703,
+     "games": 592,
+     "landedFar": 258,
+     "farChanceSum": 358.97,
+     "slipShare": 0.2813,
+     "slipShare95": [
+      0.2176,
+      0.3549
+     ],
+     "calibratedSlipShare": 0.1709,
+     "calibratedSlipShare95": [
+      0.0958,
+      0.2505
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.874,
+      "reveal/next-False": 0.9523,
+      "reveal/next-True": 0.7552
+     },
+     "replayLabelFires": 195
+    },
+    "9x9/10@standard": {
+     "clicks": 135,
+     "games": 115,
+     "landedFar": 58,
+     "farChanceSum": 66.03,
+     "slipShare": 0.1216,
+     "slipShare95": [
+      -0.0488,
+      0.2976
+     ],
+     "calibratedSlipShare": -0.0289,
+     "calibratedSlipShare95": [
+      -0.2306,
+      0.1787
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8526,
+      "reveal/next-False": 0.892,
+      "reveal/next-True": 0.825
+     },
+     "replayLabelFires": 32
+    }
+   },
+   "bySpeedThird": [
+    {
+     "from": null,
+     "to": 5.6,
+     "clicks": 408,
+     "games": 379,
+     "landedFar": 165,
+     "farChanceSum": 216.75,
+     "slipShare": 0.2388,
+     "slipShare95": [
+      0.1508,
+      0.3261
+     ],
+     "calibratedSlipShare": 0.1665,
+     "calibratedSlipShare95": [
+      0.0795,
+      0.2639
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.9038,
+      "reveal/next-False": 0.9572,
+      "reveal/next-True": 0.8411
+     },
+     "replayLabelFires": 98
+    },
+    {
+     "from": 5.6,
+     "to": 9.68,
+     "clicks": 408,
+     "games": 382,
+     "landedFar": 145,
+     "farChanceSum": 202.78,
+     "slipShare": 0.2849,
+     "slipShare95": [
+      0.1976,
+      0.3694
+     ],
+     "calibratedSlipShare": 0.1832,
+     "calibratedSlipShare95": [
+      0.0813,
+      0.2784
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8696,
+      "reveal/next-False": 0.9621,
+      "reveal/next-True": 0.77
+     },
+     "replayLabelFires": 124
+    },
+    {
+     "from": 9.68,
+     "to": null,
+     "clicks": 409,
+     "games": 387,
+     "landedFar": 137,
+     "farChanceSum": 192.85,
+     "slipShare": 0.2896,
+     "slipShare95": [
+      0.1958,
+      0.3793
+     ],
+     "calibratedSlipShare": 0.1381,
+     "calibratedSlipShare95": [
+      0.0076,
+      0.2544
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8395,
+      "reveal/next-False": 0.8811,
+      "reveal/next-True": 0.7888
+     },
+     "replayLabelFires": 126
+    }
+   ],
+   "byGapThird": [
+    {
+     "from": null,
+     "to": 292.0,
+     "clicks": 403,
+     "games": 375,
+     "landedFar": 138,
+     "farChanceSum": 195.11,
+     "slipShare": 0.2927,
+     "slipShare95": [
+      0.1982,
+      0.3836
+     ],
+     "calibratedSlipShare": 0.1875,
+     "calibratedSlipShare95": [
+      0.0847,
+      0.2903
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8851,
+      "reveal/next-False": 0.9697,
+      "reveal/next-True": 0.7705
+     },
+     "replayLabelFires": 116
+    },
+    {
+     "from": 292.0,
+     "to": 491.0,
+     "clicks": 414,
+     "games": 389,
+     "landedFar": 154,
+     "farChanceSum": 200.11,
+     "slipShare": 0.2304,
+     "slipShare95": [
+      0.1393,
+      0.3276
+     ],
+     "calibratedSlipShare": 0.1076,
+     "calibratedSlipShare95": [
+      0.0051,
+      0.2132
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8718,
+      "reveal/next-False": 0.9156,
+      "reveal/next-True": 0.8195
+     },
+     "replayLabelFires": 111
+    },
+    {
+     "from": 491.0,
+     "to": null,
+     "clicks": 410,
+     "games": 375,
+     "landedFar": 156,
+     "farChanceSum": 218.18,
+     "slipShare": 0.285,
+     "slipShare95": [
+      0.2043,
+      0.363
+     ],
+     "calibratedSlipShare": 0.2045,
+     "calibratedSlipShare95": [
+      0.1133,
+      0.2909
+     ],
+     "placeboFarRatio": {
+      "reveal/next-any": 0.8814,
+      "reveal/next-False": 0.9505,
+      "reveal/next-True": 0.8177
+     },
+     "replayLabelFires": 121
+    }
+   ],
+   "firstThirdOfGames": {
+    "clicks": 375,
+    "games": 319,
+    "landedFar": 143,
+    "farChanceSum": 189.34,
+    "slipShare": 0.2447,
+    "slipShare95": [
+     0.1611,
+     0.3268
+    ],
+    "calibratedSlipShare": 0.102,
+    "calibratedSlipShare95": [
+     -0.0096,
+     0.201
+    ],
+    "placeboFarRatio": {
+     "reveal/next-any": 0.848,
+     "reveal/next-False": 0.9344,
+     "reveal/next-True": 0.7255
+    },
+    "replayLabelFires": 113
+   },
+   "lastThirdOfGames": {
+    "clicks": 431,
+    "games": 365,
+    "landedFar": 157,
+    "farChanceSum": 217.32,
+    "slipShare": 0.2776,
+    "slipShare95": [
+     0.1959,
+     0.3623
+    ],
+    "calibratedSlipShare": 0.1678,
+    "calibratedSlipShare95": [
+     0.0645,
+     0.2637
+    ],
+    "placeboFarRatio": {
+     "reveal/next-any": 0.8724,
+     "reveal/next-False": 0.933,
+     "reveal/next-True": 0.7922
+    },
+    "replayLabelFires": 119
+   }
+  },
+  "flag-proven-safe": {
+   "clicks": 3548,
+   "games": 2087,
+   "landedFar": 1243,
+   "farChanceSum": 1731.23,
+   "slipShare": 0.282,
+   "slipShare95": [
+    0.2527,
+    0.311
+   ],
+   "calibratedSlipShare": 0.2805,
+   "calibratedSlipShare95": [
+    0.2528,
+    0.3104
+   ],
+   "placeboFarRatio": {
+    "flag/next-False": 1.0379,
+    "flag/next-True": 0.8802
+   },
+   "replayLabelFires": 1101,
+   "replayLabelPrecision": 0.6657,
+   "replayLabelPrecision95": [
+    0.6394,
+    0.6907
+   ],
+   "replayLabelRecall": 0.7365,
+   "replayLabelRecall95": [
+    0.678,
+    0.795
+   ],
+   "medianSpeedCellsPerS": 6.33,
+   "medianGapMs": 411.0,
+   "placeboMedianSpeedCellsPerS": 6.53,
+   "nextMoveOnNeighbor": {
+    "clicks": 3548,
+    "rate": 0.3408,
+    "rate95": [
+     0.3261,
+     0.3553
+    ],
+    "placeboRate": 0.6021,
+    "excess": -0.2613,
+    "excess95": [
+     -0.2771,
+     -0.2461
+    ]
+   },
+   "nextMoveTakesFlagOff": 0.4259,
+   "bySize": {
+    "16x16/40@standard": {
+     "clicks": 1228,
+     "games": 779,
+     "landedFar": 424,
+     "farChanceSum": 601.87,
+     "slipShare": 0.2955,
+     "slipShare95": [
+      0.2425,
+      0.3442
+     ],
+     "calibratedSlipShare": 0.2951,
+     "calibratedSlipShare95": [
+      0.2505,
+      0.3403
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0446,
+      "flag/next-True": 0.8747
+     },
+     "replayLabelFires": 388
+    },
+    "30x16/99@standard": {
+     "clicks": 2116,
+     "games": 1134,
+     "landedFar": 774,
+     "farChanceSum": 1038.24,
+     "slipShare": 0.2545,
+     "slipShare95": [
+      0.2176,
+      0.2919
+     ],
+     "calibratedSlipShare": 0.2545,
+     "calibratedSlipShare95": [
+      0.2159,
+      0.2921
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0378,
+      "flag/next-True": 0.8814
+     },
+     "replayLabelFires": 630
+    },
+    "9x9/10@standard": {
+     "clicks": 204,
+     "games": 174,
+     "landedFar": 45,
+     "farChanceSum": 91.12,
+     "slipShare": 0.5061,
+     "slipShare95": [
+      0.3858,
+      0.6229
+     ],
+     "calibratedSlipShare": 0.4827,
+     "calibratedSlipShare95": [
+      0.3611,
+      0.597
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 0.9789,
+      "flag/next-True": 0.9023
+     },
+     "replayLabelFires": 83
+    }
+   },
+   "bySpeedThird": [
+    {
+     "from": null,
+     "to": 4.75,
+     "clicks": 1182,
+     "games": 951,
+     "landedFar": 508,
+     "farChanceSum": 591.08,
+     "slipShare": 0.1406,
+     "slipShare95": [
+      0.0925,
+      0.1878
+     ],
+     "calibratedSlipShare": 0.1579,
+     "calibratedSlipShare95": [
+      0.1121,
+      0.2076
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0677,
+      "flag/next-True": 0.8439
+     },
+     "replayLabelFires": 274
+    },
+    {
+     "from": 4.75,
+     "to": 8.02,
+     "clicks": 1182,
+     "games": 963,
+     "landedFar": 443,
+     "farChanceSum": 591.3,
+     "slipShare": 0.2508,
+     "slipShare95": [
+      0.2047,
+      0.2986
+     ],
+     "calibratedSlipShare": 0.2775,
+     "calibratedSlipShare95": [
+      0.2355,
+      0.3224
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0675,
+      "flag/next-True": 0.9327
+     },
+     "replayLabelFires": 348
+    },
+    {
+     "from": 8.02,
+     "to": null,
+     "clicks": 1183,
+     "games": 988,
+     "landedFar": 291,
+     "farChanceSum": 547.85,
+     "slipShare": 0.4688,
+     "slipShare95": [
+      0.426,
+      0.5168
+     ],
+     "calibratedSlipShare": 0.4331,
+     "calibratedSlipShare95": [
+      0.3845,
+      0.4816
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 0.9823,
+      "flag/next-True": 0.8451
+     },
+     "replayLabelFires": 479
+    }
+   ],
+   "byGapThird": [
+    {
+     "from": null,
+     "to": 331.0,
+     "clicks": 1164,
+     "games": 949,
+     "landedFar": 388,
+     "farChanceSum": 590.3,
+     "slipShare": 0.3427,
+     "slipShare95": [
+      0.2968,
+      0.3885
+     ],
+     "calibratedSlipShare": 0.3474,
+     "calibratedSlipShare95": [
+      0.3001,
+      0.3919
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0437,
+      "flag/next-True": 0.9134
+     },
+     "replayLabelFires": 399
+    },
+    {
+     "from": 331.0,
+     "to": 522.0,
+     "clicks": 1200,
+     "games": 976,
+     "landedFar": 457,
+     "farChanceSum": 596.19,
+     "slipShare": 0.2335,
+     "slipShare95": [
+      0.1885,
+      0.2783
+     ],
+     "calibratedSlipShare": 0.2338,
+     "calibratedSlipShare95": [
+      0.1899,
+      0.285
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0338,
+      "flag/next-True": 0.8945
+     },
+     "replayLabelFires": 351
+    },
+    {
+     "from": 522.0,
+     "to": null,
+     "clicks": 1184,
+     "games": 945,
+     "landedFar": 398,
+     "farChanceSum": 544.74,
+     "slipShare": 0.2694,
+     "slipShare95": [
+      0.217,
+      0.3193
+     ],
+     "calibratedSlipShare": 0.2565,
+     "calibratedSlipShare95": [
+      0.2059,
+      0.3067
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0335,
+      "flag/next-True": 0.8227
+     },
+     "replayLabelFires": 351
+    }
+   ],
+   "firstThirdOfGames": {
+    "clicks": 1106,
+    "games": 677,
+    "landedFar": 388,
+    "farChanceSum": 540.8,
+    "slipShare": 0.2825,
+    "slipShare95": [
+     0.2307,
+     0.3309
+    ],
+    "calibratedSlipShare": 0.2789,
+    "calibratedSlipShare95": [
+     0.2275,
+     0.3285
+    ],
+    "placeboFarRatio": {
+     "flag/next-False": 1.0225,
+     "flag/next-True": 0.8989
+    },
+    "replayLabelFires": 357
+   },
+   "lastThirdOfGames": {
+    "clicks": 1363,
+    "games": 765,
+    "landedFar": 456,
+    "farChanceSum": 652.01,
+    "slipShare": 0.3006,
+    "slipShare95": [
+     0.2567,
+     0.3488
+    ],
+    "calibratedSlipShare": 0.284,
+    "calibratedSlipShare95": [
+     0.2345,
+     0.3285
+    ],
+    "placeboFarRatio": {
+     "flag/next-False": 1.0246,
+     "flag/next-True": 0.861
+    },
+    "replayLabelFires": 447
+   }
+  },
+  "flag-beside-mine": {
+   "clicks": 397,
+   "games": 360,
+   "landedFar": 50,
+   "farChanceSum": 189.8,
+   "slipShare": 0.7366,
+   "slipShare95": [
+    0.6636,
+    0.8004
+   ],
+   "calibratedSlipShare": 0.7202,
+   "calibratedSlipShare95": [
+    0.6441,
+    0.7918
+   ],
+   "placeboFarRatio": {
+    "flag/next-False": 1.0379,
+    "flag/next-True": 0.8802
+   },
+   "replayLabelFires": 211,
+   "replayLabelPrecision": 0.9152,
+   "replayLabelPrecision95": [
+    0.8868,
+    0.9393
+   ],
+   "replayLabelRecall": 0.6755,
+   "replayLabelRecall95": [
+    0.6143,
+    0.7421
+   ],
+   "medianSpeedCellsPerS": 7.5,
+   "medianGapMs": 372.0,
+   "placeboMedianSpeedCellsPerS": 6.53,
+   "nextMoveOnNeighbor": {
+    "clicks": 397,
+    "rate": 0.6272,
+    "rate95": [
+     0.5782,
+     0.6724
+    ],
+    "placeboRate": 0.6021,
+    "excess": 0.0251,
+    "excess95": [
+     -0.0238,
+     0.0704
+    ]
+   },
+   "nextMoveTakesFlagOff": 0.1587,
+   "bySize": {
+    "16x16/40@standard": {
+     "clicks": 108,
+     "games": 99,
+     "landedFar": 9,
+     "farChanceSum": 51.93,
+     "slipShare": 0.8267,
+     "slipShare95": [
+      0.7198,
+      0.9243
+     ],
+     "calibratedSlipShare": 0.8154,
+     "calibratedSlipShare95": [
+      0.703,
+      0.9118
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0446,
+      "flag/next-True": 0.8747
+     },
+     "replayLabelFires": 57
+    },
+    "30x16/99@standard": {
+     "clicks": 276,
+     "games": 248,
+     "landedFar": 40,
+     "farChanceSum": 131.65,
+     "slipShare": 0.6962,
+     "slipShare95": [
+      0.6022,
+      0.7777
+     ],
+     "calibratedSlipShare": 0.6773,
+     "calibratedSlipShare95": [
+      0.5854,
+      0.7608
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0378,
+      "flag/next-True": 0.8814
+     },
+     "replayLabelFires": 149
+    },
+    "9x9/10@standard": {
+     "clicks": 13,
+     "games": 13,
+     "landedFar": 1,
+     "farChanceSum": 6.22,
+     "slipShare": 0.8392,
+     "slipShare95": [
+      0.5006,
+      1.0
+     ],
+     "calibratedSlipShare": 0.8298,
+     "calibratedSlipShare95": [
+      0.4475,
+      1.0
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 0.9789,
+      "flag/next-True": 0.9023
+     },
+     "replayLabelFires": 5
+    }
+   },
+   "bySpeedThird": [
+    {
+     "from": null,
+     "to": 5.34,
+     "clicks": 132,
+     "games": 128,
+     "landedFar": 20,
+     "farChanceSum": 64.52,
+     "slipShare": 0.69,
+     "slipShare95": [
+      0.5603,
+      0.8108
+     ],
+     "calibratedSlipShare": 0.6757,
+     "calibratedSlipShare95": [
+      0.5449,
+      0.7953
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0667,
+      "flag/next-True": 0.861
+     },
+     "replayLabelFires": 66
+    },
+    {
+     "from": 5.34,
+     "to": 9.28,
+     "clicks": 131,
+     "games": 126,
+     "landedFar": 19,
+     "farChanceSum": 63.04,
+     "slipShare": 0.6986,
+     "slipShare95": [
+      0.5703,
+      0.8227
+     ],
+     "calibratedSlipShare": 0.6908,
+     "calibratedSlipShare95": [
+      0.5592,
+      0.812
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0624,
+      "flag/next-True": 0.9151
+     },
+     "replayLabelFires": 66
+    },
+    {
+     "from": 9.28,
+     "to": null,
+     "clicks": 132,
+     "games": 128,
+     "landedFar": 10,
+     "farChanceSum": 61.32,
+     "slipShare": 0.8369,
+     "slipShare95": [
+      0.7373,
+      0.9197
+     ],
+     "calibratedSlipShare": 0.811,
+     "calibratedSlipShare95": [
+      0.6888,
+      0.9132
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 0.9458,
+      "flag/next-True": 0.8299
+     },
+     "replayLabelFires": 79
+    }
+   ],
+   "byGapThird": [
+    {
+     "from": null,
+     "to": 302.0,
+     "clicks": 130,
+     "games": 125,
+     "landedFar": 16,
+     "farChanceSum": 59.38,
+     "slipShare": 0.7305,
+     "slipShare95": [
+      0.6043,
+      0.8478
+     ],
+     "calibratedSlipShare": 0.721,
+     "calibratedSlipShare95": [
+      0.5957,
+      0.8467
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0476,
+      "flag/next-True": 0.9168
+     },
+     "replayLabelFires": 73
+    },
+    {
+     "from": 302.0,
+     "to": 484.0,
+     "clicks": 134,
+     "games": 128,
+     "landedFar": 14,
+     "farChanceSum": 65.2,
+     "slipShare": 0.7853,
+     "slipShare95": [
+      0.6807,
+      0.8813
+     ],
+     "calibratedSlipShare": 0.7736,
+     "calibratedSlipShare95": [
+      0.6599,
+      0.8686
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.0322,
+      "flag/next-True": 0.901
+     },
+     "replayLabelFires": 71
+    },
+    {
+     "from": 484.0,
+     "to": null,
+     "clicks": 133,
+     "games": 129,
+     "landedFar": 20,
+     "farChanceSum": 65.23,
+     "slipShare": 0.6934,
+     "slipShare95": [
+      0.5721,
+      0.8018
+     ],
+     "calibratedSlipShare": 0.6641,
+     "calibratedSlipShare95": [
+      0.5289,
+      0.7883
+     ],
+     "placeboFarRatio": {
+      "flag/next-False": 1.033,
+      "flag/next-True": 0.8244
+     },
+     "replayLabelFires": 67
+    }
+   ],
+   "firstThirdOfGames": {
+    "clicks": 143,
+    "games": 132,
+    "landedFar": 20,
+    "farChanceSum": 67.66,
+    "slipShare": 0.7044,
+    "slipShare95": [
+     0.5905,
+     0.8058
+    ],
+    "calibratedSlipShare": 0.6886,
+    "calibratedSlipShare95": [
+     0.5655,
+     0.8023
+    ],
+    "placeboFarRatio": {
+     "flag/next-False": 1.0225,
+     "flag/next-True": 0.8989
+    },
+    "replayLabelFires": 80
+   },
+   "lastThirdOfGames": {
+    "clicks": 171,
+    "games": 151,
+    "landedFar": 22,
+    "farChanceSum": 82.76,
+    "slipShare": 0.7342,
+    "slipShare95": [
+     0.6281,
+     0.8309
+    ],
+    "calibratedSlipShare": 0.7117,
+    "calibratedSlipShare95": [
+     0.6028,
+     0.8188
+    ],
+    "placeboFarRatio": {
+     "flag/next-False": 1.0246,
+     "flag/next-True": 0.861
+    },
+    "replayLabelFires": 84
+   }
+  }
+ },
+ "allErrors": {
+  "clicks": 6147,
+  "games": 3394,
+  "landedFar": 2252,
+  "farChanceSum": 3049.38,
+  "slipShare": 0.2615,
+  "slipShare95": [
+   0.2402,
+   0.2823
+  ],
+  "calibratedSlipShare": 0.2232,
+  "calibratedSlipShare95": [
+   0.2012,
+   0.2459
+  ],
+  "placeboFarRatio": {
+   "reveal/next-any": 0.8809,
+   "reveal/next-False": 0.9517,
+   "reveal/next-True": 0.7992,
+   "flag/next-False": 1.0379,
+   "flag/next-True": 0.8802
+  },
+  "replayLabelFires": 1800
+ }
+}

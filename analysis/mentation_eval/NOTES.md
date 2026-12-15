@@ -155,6 +155,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python patterns.py data data/patterns.json         # ~1 min; which patterns the player finds, misses, and how fast
 .venv/bin/python pattern_misses.py data pattern-misses-2026-12-13.json  # ~20 s; pre-opening routine vs open-board edge overshoots
 .venv/bin/python test_pattern_misses.py   # <1 s; geometry and bootstrap helper unit checks
+.venv/bin/python hand_slips.py data hand-slips-2026-12-14.json   # ~35 s; hand slips vs decisions among error clicks
+.venv/bin/python test_hand_slips.py   # ~1 s; geometry, row helpers, estimator recovery on synthetic landings
 .venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
 .venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
 .venv/bin/python test_prev_guess.py   # <1 s
@@ -208,6 +210,30 @@ against the counting move of the same action; held-out gain) and compares
 the first and last third of all traced games. Results:
 [reference/pattern-knowledge-2026-12-12.md](../../reference/pattern-knowledge-2026-12-12.md);
 snapshot `patterns-2026-12-12.json`.
+
+`hand_slips.py` asks how many error clicks (an opened proven mine, a reveal
+of an unproven square beside a proven-safe square or ready chord, a flag on
+a proven-safe square, a flag on an unproven square beside an unflagged
+proven mine) are hand slips from an adjacent candidate of the same button
+rather than decisions, from where in the square each landed (`actionXY`). A
+landing more than half a square from every candidate is a decision; the
+chance a decision lands there comes from correct clicks of the same button
+and approach (the previous move's side and distance), giving the *raw*
+share. Correct clicks beside candidates (the placebo) lean toward the
+square played next, so the *calibrated* share scales each click's chance
+by the placebo of the same button and kind of next move. Beside the shares:
+reveals pressed on an adjacent candidate and released on the error square
+(`pressXY`) against the placebo's rate, the next move's square, speed and
+gap thirds, board sizes, the first and last third of games, and the
+precision and recall of the replay's aim-slip label
+(`game/replay-model.js`, `REPLAY_EDGE` here) per class. Games are resampled
+1,000 times, class and placebo together. `test_hand_slips.py` checks the
+near-region and label geometry, the approach key, the next-move and
+pressed-on helpers on hand-built rows, the refusal of a thin approach
+group, and that both shares and the label's precision and recall recover
+known values from synthetic landings. Results:
+[reference/hand-slips-2026-12-14.md](../../reference/hand-slips-2026-12-14.md);
+snapshot `hand-slips-2026-12-14.json`.
 
 `loss_cue.py` is another held-out experiment. It asks whether the player's
 recent think-time residual and no-op clicks predict a loss within the next
