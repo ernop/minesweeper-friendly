@@ -265,9 +265,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `positionOpenCount`, `squareList`, and `positionView` read them, on the
   page, in the workers, and in the offline tools alike. No reader decodes a
   board it does not show, so loading the history decodes none.
-  `TRACE_CAPTURE_VERSION` (6 since 2026-12-15, button events' `cursorObservationsBefore`
-  from `traceEvent`, samples plus merged observations received before the event;
-  5 the same day, 'left-release-unseen' events; 4 the same day, layout events' `cellSize`
+  `TRACE_CAPTURE_VERSION` (7 since 2026-12-15, every event's `cursorObservationsBefore`
+  from `cursorObservationsReceived()`, samples plus merged observations received
+  before the event, a decision copying its input's; 6 the same day, button events
+  only; 5 the same day, 'left-release-unseen' events; 4 the same day, layout events' `cellSize`
   for `board-grid.js`; 3 since 2026-10-27, the merged observations; 2
   brought these strings) stamps new traces. Step 1 of the conversion is
   `stringFormatEvaluation` (returns the evaluation itself when it is already

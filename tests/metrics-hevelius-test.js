@@ -24,6 +24,10 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../board-grid.js'), 'u
 vm.runInThisContext(source.slice(startIdx, endIdx));
 
 let checks = 0;
+// The dwell walk feints and queued clicks share, run as computeAllTraceMetrics does.
+const waste = (t, x, y, merged, events) => computeWasteMetrics(t, x, y, merged, events,
+  clicklessDwellOutcomes(t, x, y, merged, events));
+const queue = (t, x, y, merged, events) => computeQueueMetrics(clicklessDwellOutcomes(t, x, y, merged, events), events);
 function assertClose(name, actual, want, tol) {
   checks++;
   if (actual === undefined || Math.abs(actual - want) > tol) {
@@ -127,7 +131,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
 
   // The waste system on the same trace: the 300 ms stop also crosses the
   // whole-game 250 ms pause bar.
-  const w = computeWasteMetrics(t, x, y, NO_MERGED_OBSERVATIONS, events);
+  const w = waste(t, x, y, NO_MERGED_OBSERVATIONS, events);
   assertEq('t2 waste pauses', w.pauseCount, 1);
   assertEq('t2 waste paused', w.pausedMs, 300);
   assertEq('t2 waste longest', w.longestPauseMs, 300);
@@ -155,7 +159,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
     LAYOUT,
     { t: 1000, kind: 'lup', x: 5, y: 135, index: 36 },
   ];
-  const w = computeWasteMetrics(t, x, y, NO_MERGED_OBSERVATIONS, events);
+  const w = waste(t, x, y, NO_MERGED_OBSERVATIONS, events);
   assertEq('t3 feints', w.feintCount, 1);
   assertEq('t3 turnarounds', w.dirChanges, 1);
   // Out 90 px and back 90 px = 180 px of travel; a single click means
@@ -180,7 +184,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
 
   // Empty and clickless traces measure nothing but do not crash.
   assertEq('t4 empty hev', computeHevelius([], [], [], []).movementCount, 0);
-  assertEq('t4 empty waste feints', computeWasteMetrics([], [], [], NO_MERGED_OBSERVATIONS, []).feintCount, 0);
+  assertEq('t4 empty waste feints', waste([], [], [], NO_MERGED_OBSERVATIONS, []).feintCount, 0);
   const clickless = computeHevelius([0, 10, 20], [0, 5, 10], [0, 0, 0], [LAYOUT]);
   assertEq('t4 clickless hev', clickless.movementCount, 0);
 }
@@ -247,12 +251,12 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
     { t: 30, kind: 'lup', x: 100, y: 0, index: 0 },
     { t: 60, kind: 'rdown', x: 200, y: 0, index: 1 },
   ];
-  const w = computeWasteMetrics(t, x, y, NO_MERGED_OBSERVATIONS, events);
+  const w = waste(t, x, y, NO_MERGED_OBSERVATIONS, events);
   assertClose('t7 straight inter-click with warmup/tail is 1.00', w.wanderRatio, 1.0, 1e-12);
 
   // Detour between clicks: (0,0) -> (50,120) -> (100,0) = 130 + 130 = 260 px
   // over straight 100 px -> 2.60x, even when pre-click sample was at (-500,0).
-  const wDetour = computeWasteMetrics([5, 50], [-500, 50], [0, 120], NO_MERGED_OBSERVATIONS, [
+  const wDetour = waste([5, 50], [-500, 50], [0, 120], NO_MERGED_OBSERVATIONS, [
     LAYOUT,
     { t: 20, kind: 'lup', x: 0, y: 0, index: 0 },
     { t: 80, kind: 'lup', x: 100, y: 0, index: 1 },
@@ -260,7 +264,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertClose('t7 inter-click detour anchored at click positions', wDetour.wanderRatio, 2.6, 1e-12);
 
   // Zero samples between two clicks still has wander 1.00 (never < 1 or 0).
-  const wNoSamples = computeWasteMetrics([], [], [], NO_MERGED_OBSERVATIONS, [
+  const wNoSamples = waste([], [], [], NO_MERGED_OBSERVATIONS, [
     LAYOUT,
     { t: 10, kind: 'lup', x: 0, y: 0, index: 0 },
     { t: 50, kind: 'lup', x: 100, y: 0, index: 1 },
@@ -273,7 +277,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   // Sample 1 (t=50, between C0=20 and C1=80) had merged (50, 120) and final
   // (100, 0) -> (0,0)->(50,120)->(100,0) = 260 px over 100 px = 2.60x.
   const merged = { sample: [0, 1], x: [999, 50], y: [999, 120] };
-  const wMerged = computeWasteMetrics([10, 50], [0, 100], [0, 0], merged, [
+  const wMerged = waste([10, 50], [0, 100], [0, 0], merged, [
     LAYOUT,
     { t: 20, kind: 'lup', x: 0, y: 0, index: 0 },
     { t: 80, kind: 'lup', x: 100, y: 0, index: 1 },
@@ -281,7 +285,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertClose('t7 merged observations included in span, warmup excluded', wMerged.wanderRatio, 2.6, 1e-12);
 
   // Loop out-and-back between two same-pixel clicks counts against later displacement.
-  const wLoop = computeWasteMetrics([30], [50], [0], NO_MERGED_OBSERVATIONS, [
+  const wLoop = waste([30], [50], [0], NO_MERGED_OBSERVATIONS, [
     LAYOUT,
     { t: 20, kind: 'lup', x: 0, y: 0, index: 0 },
     { t: 40, kind: 'lup', x: 0, y: 0, index: 0 },
@@ -306,14 +310,14 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   const click = (time, at, before) => ({ t: time, kind: 'lup', x: at, y: 0, index: 0, cursorObservationsBefore: before });
   const counted = [LAYOUT, click(10, 0, 1), click(30, 100, 3), click(40, 200, 5)];
   assertClose('t8 click before a same-instant move: straight path is 1.00',
-    computeWasteMetrics(t, x, y, replaced, counted).wanderRatio, 1.0, 1e-12);
+    waste(t, x, y, replaced, counted).wanderRatio, 1.0, 1e-12);
 
   // Without the counts (a trace captured before version 6), the observation
   // at x = 150 shares the middle click's instant, so its side of the click is
   // unknown and the trace has no wander.
   const uncounted = counted.map(({ cursorObservationsBefore, ...ev }) => ev);
   assertEq('t8 unordered same-instant move away from the click: no wander',
-    computeWasteMetrics(t, x, y, replaced, uncounted).wanderRatio, undefined);
+    waste(t, x, y, replaced, uncounted).wanderRatio, undefined);
 
   // Observations at a click's instant that all sit at its position order
   // either way to the same path: (0,0) -> (50,120) -> (100,0) is 260 px, then
@@ -322,9 +326,9 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   const dX = [0, 50, 100, 150];
   const dY = [0, 120, 0, 0];
   const detour = [LAYOUT, click(10, 0, 1), click(30, 100, 3), click(50, 200, 4)];
-  assertClose('t8 counted detour', computeWasteMetrics(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour).wanderRatio, 1.8, 1e-12);
+  assertClose('t8 counted detour', waste(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour).wanderRatio, 1.8, 1e-12);
   assertClose('t8 same-instant observations at the click position stay measurable',
-    computeWasteMetrics(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour.map(({ cursorObservationsBefore, ...ev }) => ev)).wanderRatio,
+    waste(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour.map(({ cursorObservationsBefore, ...ev }) => ev)).wanderRatio,
     1.8, 1e-12);
 
   // Two clicks at one sample's instant (audit 629): the observation at x = 100
@@ -333,19 +337,19 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   // settle it.
   const pair = [LAYOUT, click(10, 0, 0), click(20, 100, 1), click(20, 200, 1), click(30, 300, 1)];
   assertEq('t8 two same-instant clicks without counts: no wander',
-    computeWasteMetrics([20], [100], [0], NO_MERGED_OBSERVATIONS,
+    waste([20], [100], [0], NO_MERGED_OBSERVATIONS,
       pair.map(({ cursorObservationsBefore, ...ev }) => ev)).wanderRatio, undefined);
   assertClose('t8 two same-instant clicks with counts',
-    computeWasteMetrics([20], [100], [0], NO_MERGED_OBSERVATIONS, pair).wanderRatio, 1.0, 1e-12);
+    waste([20], [100], [0], NO_MERGED_OBSERVATIONS, pair).wanderRatio, 1.0, 1e-12);
   const late = [LAYOUT, click(10, 0, 0), click(20, 100, 0), click(20, 200, 0), click(30, 300, 1)];
   assertClose('t8 the observation after both same-instant clicks',
-    computeWasteMetrics([20], [100], [0], NO_MERGED_OBSERVATIONS, late).wanderRatio, 5 / 3, 1e-12);
+    waste([20], [100], [0], NO_MERGED_OBSERVATIONS, late).wanderRatio, 5 / 3, 1e-12);
 
   // An observation off the click's position whose order does not change the
   // length (audit 629): (0) -> 150 -> (100) -> (0) and (0) -> (100) -> 150 ->
   // (0) are both 300 px over 200 px.
   assertClose('t8 every allowed order gives one length: measured',
-    computeWasteMetrics([20], [150], [0], NO_MERGED_OBSERVATIONS,
+    waste([20], [150], [0], NO_MERGED_OBSERVATIONS,
       [LAYOUT, { t: 10, kind: 'lup', x: 0, y: 0, index: 0 }, { t: 20, kind: 'lup', x: 100, y: 0, index: 1 },
         { t: 30, kind: 'rdown', x: 0, y: 0, index: 0 }]).wanderRatio, 1.5, 0);
 
@@ -354,12 +358,12 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   // but their float totals differ in the last bit; wander is 8 sqrt 2 over
   // 2 sqrt 2.
   assertClose('t8 equal lengths whose float sums differ: measured',
-    computeWasteMetrics([20], [4], [4], NO_MERGED_OBSERVATIONS,
+    waste([20], [4], [4], NO_MERGED_OBSERVATIONS,
       [LAYOUT, { t: 10, kind: 'lup', x: 0, y: 0, index: 0 }, { t: 20, kind: 'lup', x: 1, y: 1, index: 1 },
         { t: 30, kind: 'lup', x: 0, y: 0, index: 0 }]).wanderRatio, 4, 1e-12);
 
   // A count that disagrees with the trace stops the measurement loudly.
-  const wander = (events) => () => computeWasteMetrics(t, x, y, replaced, events);
+  const wander = (events) => () => waste(t, x, y, replaced, events);
   checks++;
   assert.throws(wander([LAYOUT, click(10, 0, 1), click(30, 100, 1)]), /disagrees with receipt times/);
   checks++;
@@ -425,7 +429,7 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
       travel += Math.hypot(clickList[c].x - clickList[c - 1].x, clickList[c].y - clickList[c - 1].y);
     }
     const lo = Math.min(...lengths), hi = Math.max(...lengths);
-    const wander = computeWasteMetrics(sampleT, sampleX, sampleY, merged, events).wanderRatio;
+    const wander = waste(sampleT, sampleX, sampleY, merged, events).wanderRatio;
     const label = 't9 trial ' + trial;
     if (travel === 0) {
       assertUndefined(label + ' no click travel', wander);

@@ -28,7 +28,8 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     time, over every interleaving of a click's instant, with no wander when
     those give different lengths), so warmup/tail travel stays out and ratio
     stays `>= 1`,
-    8 px/90° turnarounds, 300 ms feints
+    8 px/90° turnarounds, 300 ms feints (the length of each list
+    `clicklessDwellOutcomes` returns, reported when all agree)
     via the layout events' cell mapping: `BoardGrid.cellGrid`
     (`board-grid.js`) finds the grid inside the board's bevel, because
     layout events measure the border box: from the recorded `cellSize`
@@ -42,7 +43,18 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     spread), fastest gap, peak presses in a rolling 1 s window, share of
     gaps under 250 ms, share of presses with a cursor sample within
     100 ms before the press;
-  - `computeQueueMetrics`, `computeRecoveryMetrics` (excludes right-censored
+  - `clicklessDwellOutcomes` — the clickless dwells feints and queued
+    clicks share, walked once per computation by `computeAllTraceMetrics`.
+    Layout and click events are placed among the samples by their
+    `cursorObservationsBefore` (clicks from capture version 6, every event
+    from 7); one without a count, received at a sample's own instant, may
+    fall on either side of it in its events' order. Every allowed order is
+    walked, states that agree (layout, cell, stay start, clicked, dwells so
+    far, the dwell lists interned) merge, and the distinct dwell lists are
+    returned. A count that decreases or disagrees with receipt times throws;
+  - `computeQueueMetrics(dwellOutcomes, events)` (each measure
+    `queueMetricsOf` gives every list alike, else left out),
+    `computeRecoveryMetrics` (excludes right-censored
     runs still above `1.5×` median when the game ends from
     `recoveryActionsMedian` while still counting them in `measuredMistakes` and
     `postMistakeGapRatio`), `computeFittsMetrics`,
@@ -143,6 +155,10 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     `computeQueueMetrics` (the feint-rule dwell registry, leave-to-click
     waits) and `computeRecoveryMetrics` (median-gap baseline,
     post-mistake gap ratio, recovery-action counts);
+  - `tests/dwell-order-test.js` — feints and queued clicks on 4,000 small
+    random traces (layouts and clicks at a sample's instant, merged
+    observations, no counts, click counts, or every event's), each checked
+    against every order its times and counts allow;
   - `tests/metrics-fitts-spatial-test.js` — known-answer traces for
     `computeFittsMetrics` (ID, MT, throughput, the 8px minimum) and
     `computeSpatialBias` (Theil–Sen distance fit, per-region residual

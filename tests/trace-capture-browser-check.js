@@ -122,12 +122,17 @@ const { chromium } = require(process.argv[2]);
         mergedOwners: Array.from(saved.mergedSample),
         events: saved.events, enriched, original };
     });
-    assert.equal(captured.version, 6);
-    const buttons = captured.events.filter((e) => ['ldown', 'lup', 'rdown'].includes(e.kind));
-    assert(buttons.length > 0 && buttons.every((e, i) => Number.isInteger(e.cursorObservationsBefore)
-      && e.cursorObservationsBefore <= captured.sampleLengths[0] + captured.mergedLengths[0]
-      && (i === 0 || e.cursorObservationsBefore >= buttons[i - 1].cursorObservationsBefore)),
-      'every button event places itself in the cursor observation stream');
+    assert.equal(captured.version, 7);
+    const observations = captured.sampleLengths[0] + captured.mergedLengths[0];
+    assert(captured.events.every((e) => Number.isInteger(e.cursorObservationsBefore)
+      && e.cursorObservationsBefore <= observations), 'every event places itself in the cursor observation stream');
+    const walked = captured.events.filter((e) => ['layout', 'ldown', 'lup', 'rdown'].includes(e.kind));
+    assert(walked.some((e) => e.kind === 'layout') && walked.some((e) => e.kind === 'lup')
+      && walked.every((e, i) => i === 0 || e.cursorObservationsBefore >= walked[i - 1].cursorObservationsBefore),
+      'layout and button events are counted in the order they were logged');
+    assert(captured.events.filter((e) => e.kind === 'decision').every((decision) => captured.events.some((input) =>
+      ['lup', 'rdown'].includes(input.kind) && input.t === decision.t
+      && input.cursorObservationsBefore === decision.cursorObservationsBefore)), 'a decision takes the place of its input');
     const layouts = captured.events.filter((event) => event.kind === 'layout');
     const drawnCellSize = await page.evaluate(() => settings.cellSize);
     assert(layouts.length > 0 && layouts.every((event) => event.cellSize === drawnCellSize),

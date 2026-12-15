@@ -21,6 +21,10 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../board-grid.js'), 'u
 vm.runInThisContext(source.slice(startIdx, endIdx));
 
 let checks = 0;
+// The dwell walk feints and queued clicks share, run as computeAllTraceMetrics does.
+const waste = (t, x, y, merged, events) => computeWasteMetrics(t, x, y, merged, events,
+  clicklessDwellOutcomes(t, x, y, merged, events));
+const queue = (t, x, y, merged, events) => computeQueueMetrics(clicklessDwellOutcomes(t, x, y, merged, events), events);
 function assertClose(name, actual, want, tol) {
   checks++;
   if (actual === undefined || Math.abs(actual - want) > tol) {
@@ -45,10 +49,11 @@ function assertUndefined(name, actual) {
 // queued), cell 40 at t=1100 (no completed dwell yet), cell 0 at t=2000
 // (queued; wait 2000-400=1600), cell 2 at t=2200 (its stay was too short).
 {
-  // Border box of 10px cells: a 1.25px bevel on each side, grid at 0.
+  // Border box of 10px cells: a 1.25px bevel on each side, grid at 0. It
+  // was logged before any cursor observation, though at the first one's time.
   const layout = {
     t: 0, kind: 'layout', left: -1.25, top: -1.25, width: 92.5, height: 92.5,
-    boardWidth: 9, boardHeight: 9,
+    boardWidth: 9, boardHeight: 9, cursorObservationsBefore: 0,
   };
   const events = [
     layout,
@@ -60,7 +65,7 @@ function assertUndefined(name, actual) {
   const sampleT = [0, 400, 600, 1500, 5000];
   const sampleX = [5, 25, 45, 75, 75];
   const sampleY = [5, 5, 45, 5, 5];
-  const q = computeQueueMetrics(sampleT, sampleX, sampleY, events);
+  const q = queue(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, events);
   assertEq('queue: one queued click', q.queuedClickCount, 1);
   assertClose('queue: share over 4 cell presses', q.queuedClickShare, 0.25, 1e-9);
   assertClose('queue: wait is leave-to-click', q.queueWaitMedianMs, 1600, 1e-9);
@@ -69,7 +74,7 @@ function assertUndefined(name, actual) {
 
 // No dwells at all: zero queued clicks and no wait values.
 {
-  const q = computeQueueMetrics([], [], [], [
+  const q = queue([], [], [], NO_MERGED_OBSERVATIONS, [
     { t: 100, kind: 'lup', x: 5, y: 5, index: 0 },
   ]);
   assertEq('queue: no samples means no dwells', q.queuedClickCount, 0);
