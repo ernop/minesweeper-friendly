@@ -239,7 +239,23 @@ const { chromium } = require(process.argv[2]);
   const preferenceExport = await page.evaluate(async () => JSON.parse(await (await fetch(document.getElementById('preferences-download').href)).text()));
   assert.equal(preferenceExport.cellSize, 56);
   assert(!('history' in preferenceExport));
-  console.log('Preferences-only import/export UI leaves game history untouched');
+  // A file the browser cannot read says so beside the import, and choosing
+  // the same file again reads it.
+  const preferenceFile = { name: 'prefs.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ cellSize: 40 })) };
+  await page.evaluate(() => {
+    const text = File.prototype.text;
+    File.prototype.text = function () {
+      File.prototype.text = text;
+      return Promise.reject(new DOMException('the file was moved', 'NotReadableError'));
+    };
+  });
+  await page.locator('#preferences-import-file').setInputFiles(preferenceFile);
+  await page.locator('#settings-status', { hasText: 'Preferences import failed: could not read prefs.json (the file was moved); choose the file again.' }).waitFor();
+  assert.equal(await page.evaluate(() => settings.cellSize), 56);
+  await page.locator('#preferences-import-file').setInputFiles(preferenceFile);
+  await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
+  assert.equal(await page.evaluate(() => settings.cellSize), 40);
+  console.log('Preferences-only import/export UI leaves game history untouched; an unreadable file can be chosen again');
   await page.evaluate(() => new Promise((resolve, reject) => {
     const tx = db.transaction('userdata', 'readwrite');
     const store = tx.objectStore('userdata');

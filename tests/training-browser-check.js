@@ -2,7 +2,9 @@
 // Training page end to end, only on the permanent test origin and in an
 // isolated profile: the empty state, then a seeded synthetic Expert history
 // whose summary the worker computes straight from IndexedDB, rendered with
-// no page errors and with black neutral text.
+// no page errors and with black neutral text; the problems page's drill
+// counts, a feedback import's status, and a launch clicked before saved
+// data has opened.
 //
 // Usage: node tests/training-browser-check.js /path/to/playwright-core /path/to/chromium [states-screenshot.png]
 const assert = require('node:assert/strict');
@@ -173,6 +175,29 @@ function fixture() {
         tx.onerror = () => reject(tx.error);
       });
     }, { history, traces });
+    // The problems page's database, as that page creates it, with one solved
+    // and one missed Last-flag attempt and one skill drill's totals.
+    await page.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open(PROBLEM_DB_NAME, 3);
+      request.onupgradeneeded = () => {
+        request.result.createObjectStore(ATTEMPT_STORE, { keyPath: 'startedAt' });
+        request.result.createObjectStore(PREFERENCE_STORE);
+        request.result.createObjectStore(POINTING_STORE, { keyPath: 'startedAt' });
+        request.result.createObjectStore(DRILL_STORE, { keyPath: 'startedAt' });
+      };
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const tx = request.result.transaction([DRILL_STORE, PREFERENCE_STORE], 'readwrite');
+        tx.objectStore(DRILL_STORE).put({ startedAt: 1, protocol: 'last-flag-v1', outcome: 'solved' });
+        tx.objectStore(DRILL_STORE).put({ startedAt: 2, protocol: 'last-flag-v1', outcome: 'missed' });
+        tx.objectStore(PREFERENCE_STORE).put({ 'endgame-finish': { attempts: 4, solved: 3 } }, 'skillDrills');
+        tx.oncomplete = () => {
+          request.result.close();
+          resolve();
+        };
+        tx.onabort = () => reject(tx.error);
+      };
+    }));
     await page.reload();
     await page.waitForFunction(() => /Computed from/.test(document.getElementById('training-status').textContent));
     await page.waitForFunction(() => document.getElementById('training-traits').dataset.status === 'ready'
@@ -191,6 +216,19 @@ function fixture() {
       /From 8 traced Standard games on all three sizes; the latest 8 since 2026-09-21\. Not counted: 3 without a saved trace\./);
 
     assert.match(await page.locator('#training-status').innerText(), /Computed from 9 saved Expert games/);
+    await page.waitForFunction(() => /1 Last-flag solved/.test(document.getElementById('training-mind-map').innerText));
+    assert.match(await page.locator('#training-mind-map').innerText(), /3\/4 \(75%\)/, 'skill drill totals from the problems page');
+
+    // A feedback import reports its count after the scoreboard redraws; a
+    // file with a malformed entry is refused whole.
+    const importFeedback = (entries) => page.locator('#training-inspector input[type="file"]').setInputFiles({
+      name: 'feedback.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ entries })) });
+    await importFeedback([{ endedAt: 5, stepIndex: 2, verdict: 'accurate' }]);
+    await page.locator('#training-inspector', { hasText: 'Imported 1 feedback entries.' }).waitFor();
+    assert.match(await page.locator('#training-inspector').innerText(), /Reviewed 1 move across 1 game/);
+    await importFeedback([{ endedAt: 'x', stepIndex: 2, verdict: 'wrong' }]);
+    await page.locator('#training-inspector', { hasText: 'Import failed: 1 entries lack a numeric endedAt or stepIndex' }).waitFor();
+    assert.match(await page.locator('#training-inspector').innerText(), /Reviewed 1 move across 1 game/);
     assert.ok(await page.locator('#training-traits .training-val-pair').count() >= 2, 'ranked traits render aligned value/unit cells');
     assert.ok(await page.locator('#training-mind-map .training-mini-board').count() >= 2, 'technique diagrams render inline mini-boards');
     assert.equal(await page.locator('#training-mind-map .training-filter-btn').count(), 4, 'all-sizes / Exp / Int / Beg filter buttons');
@@ -262,7 +300,42 @@ function fixture() {
     }), 'Patterns failed: test');
     assert.equal(await page.locator('#training-patterns[data-status="error"] button', { hasText: 'Reload the page' }).count(), 1);
     await Promise.all([page.waitForURL('**/index.html'), page.keyboard.press('Escape')]);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns');
+
+    // A launch clicked before saved data has opened waits for it, saves the
+    // chosen mode, and only then opens the game. A fresh profile whose game
+    // database open is held until the check releases it.
+    const launchContext = await browser.newContext();
+    await launchContext.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
+    await launchContext.addInitScript(() => {
+      const open = IDBFactory.prototype.open;
+      let release;
+      const released = new Promise((resolve) => { release = resolve; });
+      window.releaseGameDatabase = () => release();
+      IDBFactory.prototype.open = function (name, ...rest) {
+        const request = open.call(this, name, ...rest);
+        if (name !== 'minesweeper-friendly') return request;
+        let onsuccess = null;
+        Object.defineProperty(request, 'onsuccess', { get: () => onsuccess, set: (handler) => { onsuccess = handler; } });
+        request.addEventListener('success', (event) => released.then(() => onsuccess(event)));
+        return request;
+      };
+    });
+    const launchPage = await launchContext.newPage();
+    launchPage.on('pageerror', (error) => errors.push(error.message));
+    await launchPage.goto(ORIGIN + 'training.html');
+    await launchPage.locator('[data-launch-mode="coach-no-waste"]').click();
+    assert.match(await launchPage.locator('#training-status').innerText(), /Opening saved data before starting the game/);
+    assert.equal(new URL(launchPage.url()).pathname, '/training.html', 'the game waits for the mode to be saved');
+    await Promise.all([launchPage.waitForURL('**/index.html'), launchPage.evaluate(() => window.releaseGameDatabase())]);
+    await launchPage.goto(ORIGIN + 'training.html');
+    await launchPage.evaluate(() => window.releaseGameDatabase());
+    await launchPage.waitForFunction(() => db !== null);
+    assert.deepEqual(await launchPage.evaluate(() => new Promise((resolve) => readAllUserdata((got) => {
+      resolve([got.settings.playMode, got.settings.difficulty]);
+    }))), ['coach-no-waste', 'expert']);
+    await launchContext.close();
+    assert.deepEqual(errors, []);
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts, feedback import status, launch before saved data opens');
   } finally {
     await browser.close();
   }

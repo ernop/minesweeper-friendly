@@ -34,9 +34,14 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
+// A launch clicked before saved data has opened waits for it, so the
+// requested mode is saved before the game page opens.
+let pendingLaunch = null;
+
 function launchGameMode(playMode, difficulty = 'expert') {
   if (db === null) {
-    location.href = 'index.html';
+    pendingLaunch = [playMode, difficulty];
+    showTrainingStatus('Opening saved data before starting the game\u2026', false);
     return;
   }
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
@@ -61,60 +66,49 @@ function storageFailure(what) {
   throw new Error(what);
 }
 
+// The problems page's drill counts, from its database once the player has
+// opened that page (opening it by name here would create an empty one); a
+// store that page has not created yet holds nothing.
 async function loadProblemsDrillProgress() {
-  if (typeof indexedDB.databases !== 'function') return;
-  const known = await indexedDB.databases();
-  if (!known.some((d) => d.name === 'minesweeper-problems')) return;
-  await new Promise((resolve) => {
-    const req = indexedDB.open('minesweeper-problems');
-    req.onerror = () => resolve();
-    req.onsuccess = () => {
-      const pdb = req.result;
-      try {
-        const names = pdb.objectStoreNames;
-        const stores = ['attempts', 'pointingRuns', 'drillAttempts', 'preferences'].filter((s) => names.contains(s));
-        if (stores.length === 0) {
-          pdb.close();
-          resolve();
-          return;
-        }
-        const tx = pdb.transaction(stores);
-        if (names.contains('attempts')) {
-          tx.objectStore('attempts').count().onsuccess = (e) => { problemsDrillSummary.attempts = e.target.result || 0; };
-        }
-        if (names.contains('pointingRuns')) {
-          tx.objectStore('pointingRuns').count().onsuccess = (e) => { problemsDrillSummary.pointingRuns = e.target.result || 0; };
-        }
-        if (names.contains('drillAttempts')) {
-          tx.objectStore('drillAttempts').getAll().onsuccess = (e) => {
-            const list = e.target.result || [];
-            problemsDrillSummary.lastFlagSolved = list.filter((a) => a && a.protocol === 'last-flag-v1' && a.outcome === 'solved').length;
-          };
-        }
-        if (names.contains('preferences')) {
-          tx.objectStore('preferences').get('skillDrills').onsuccess = (e) => {
-            if (e.target.result && typeof e.target.result === 'object') {
-              problemsDrillSummary.skillDrills = e.target.result;
-            }
-          };
-        }
-        tx.oncomplete = () => {
-          pdb.close();
-          resolve();
-        };
-        tx.onerror = () => {
-          pdb.close();
-          resolve();
-        };
-      } catch (_err) {
-        pdb.close();
-        resolve();
-      }
-    };
+  if (!(await indexedDB.databases()).some((known) => known.name === PROBLEM_DB_NAME)) return;
+  const pdb = await new Promise((resolve, reject) => {
+    const request = indexedDB.open(PROBLEM_DB_NAME);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
   });
+  pdb.onversionchange = () => pdb.close();
+  try {
+    const reads = [
+      [ATTEMPT_STORE, (store) => store.count()],
+      [POINTING_STORE, (store) => store.count()],
+      [DRILL_STORE, (store) => store.getAll()],
+      [PREFERENCE_STORE, (store) => store.get('skillDrills')],
+    ].filter(([name]) => pdb.objectStoreNames.contains(name));
+    if (reads.length === 0) return;
+    const results = await new Promise((resolve, reject) => {
+      const tx = pdb.transaction(reads.map(([name]) => name));
+      const requests = reads.map(([name, read]) => [name, read(tx.objectStore(name))]);
+      tx.oncomplete = () => resolve(new Map(requests.map(([name, request]) => [name, request.result])));
+      tx.onabort = () => reject(new Error('reading the problems page\u2019s drills failed: ' + tx.error));
+    });
+    if (results.has(ATTEMPT_STORE)) problemsDrillSummary.attempts = results.get(ATTEMPT_STORE);
+    if (results.has(POINTING_STORE)) problemsDrillSummary.pointingRuns = results.get(POINTING_STORE);
+    if (results.has(DRILL_STORE)) {
+      problemsDrillSummary.lastFlagSolved = results.get(DRILL_STORE)
+        .filter((attempt) => attempt.protocol === 'last-flag-v1' && attempt.outcome === 'solved').length;
+    }
+    // Absent until the problems page first saves a skill drill.
+    if (results.get(PREFERENCE_STORE) !== undefined) problemsDrillSummary.skillDrills = results.get(PREFERENCE_STORE);
+  } finally {
+    pdb.close();
+  }
 }
 
 function userdataReady() {
+  if (pendingLaunch !== null) {
+    launchGameMode(...pendingLaunch);
+    return;
+  }
   const database = { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE };
   activeDatabaseInfo = database;
 
@@ -126,6 +120,8 @@ function userdataReady() {
     }
     loadProblemsDrillProgress().then(() => {
       if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+    }, (error) => {
+      showTrainingStatus('Problems drill counts failed: ' + error.message + '; reload this page to try again.', true);
     });
   });
 
@@ -1532,7 +1528,8 @@ const INSPECTOR_CLAIM_LABELS = {
   'forced-guess': 'Forced guess (zero proven-safe squares on board)',
 };
 
-function renderInspectorScoreboard(container) {
+// `status` is the last action's message, kept across this re-render.
+function renderInspectorScoreboard(container, status = '') {
   const entries = Object.values(mentationFeedbackState.entries || {});
   const total = entries.length;
   const accurate = entries.filter((e) => e.verdict === 'accurate').length;
@@ -1568,7 +1565,7 @@ function renderInspectorScoreboard(container) {
   importInput.accept = '.json,application/json';
   importInput.hidden = true;
   importLabel.appendChild(importInput);
-  const actionStatus = trainingElement('span', 'training-game-meta', '');
+  const actionStatus = trainingElement('span', 'training-game-meta', status);
 
   exportBtn.addEventListener('click', () => {
     const payload = {
@@ -1604,8 +1601,8 @@ function renderInspectorScoreboard(container) {
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
       actionStatus.textContent = 'Copied ' + total + ' labeled episodes to clipboard.';
-    } catch (_err) {
-      actionStatus.textContent = 'Use Export feedback JSON to save the file.';
+    } catch (error) {
+      actionStatus.textContent = 'Copy failed (' + error.message + '); use Export feedback JSON instead.';
     }
   });
 
@@ -1615,12 +1612,14 @@ function renderInspectorScoreboard(container) {
     if (!file) return;
     try {
       const parsed = JSON.parse(await file.text());
-      const incoming = (Array.isArray(parsed.entries) ? parsed.entries : [])
-        .filter((item) => item && typeof item.endedAt === 'number' && typeof item.stepIndex === 'number');
+      if (parsed === null || !Array.isArray(parsed.entries)) throw new Error('the file has no entries list');
+      const incoming = parsed.entries;
+      const malformed = incoming.filter((item) => item === null || typeof item.endedAt !== 'number'
+        || typeof item.stepIndex !== 'number').length;
+      if (malformed > 0) throw new Error(malformed + ' entries lack a numeric endedAt or stepIndex');
       updateUserdata('mentationFeedback', (stored) => mentationFeedbackWith(stored, incoming), (stored) => {
         mentationFeedbackState = stored;
-        renderInspectorScoreboard(container);
-        actionStatus.textContent = 'Imported ' + incoming.length + ' feedback entries.';
+        renderInspectorScoreboard(container, 'Imported ' + incoming.length + ' feedback entries.');
       });
     } catch (err) {
       actionStatus.textContent = 'Import failed: ' + err.message;

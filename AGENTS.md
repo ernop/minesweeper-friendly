@@ -29,7 +29,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
     `archive.js`, `generators.js`, `game-data.js`, `during-game.js`,
     `board-icons.js`, `settings-core.js`, `play-limits.js`).
   - `training.html` + `training-page.js` (`style.css`, `training.css`,
-    `storage.js`, `board-icons.js`; runs read-only workers `training-worker.js`,
+    `storage.js`, `board-icons.js`, `problems-storage.js`; runs read-only workers `training-worker.js`,
     `mind-map-worker.js`, `switch-cost-worker.js`, `pattern-worker.js` in
     parallel).
   - `problems.html` + `problems-page.js` (`style.css`, `problems.css`,

@@ -284,7 +284,7 @@ function persistSettingsEntries(entries, onStored) {
     else store.put(value, ['settings', ...path]);
   }
   tx.oncomplete = () => onStored();
-  tx.onabort = () => storageFailure('settings save failed: ' + tx.error);
+  tx.onabort = () => storageFailure('settings save failed: ' + tx.error + '; change a setting to save again, or reload this page');
   tx.commit();
 }
 

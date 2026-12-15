@@ -24,7 +24,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   writes only the fields that differ from `settingsSaved`, each as its own
   userdata entry, and of an `independentMembers` field only the differing
   members, each as its own entry
-  ([storage implementation](storage-and-history.md)); loading writes only
+  ([storage implementation](storage-and-history.md)). `settingsSaved` moves
+  to the written values only when that transaction commits, so after a
+  failed save (reported with `storageFailure`) the next save writes the
+  failed changes again; loading writes only
   to split the older single settings entry. `cellSize` defaults to 28 and permits 16–96 px through
   the schema's choices. `initCellSizeControl` builds Zoom from those choices;
   `applyCellSize` updates CSS, selection, position, and trace geometry at load,

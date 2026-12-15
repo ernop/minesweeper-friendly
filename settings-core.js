@@ -928,7 +928,10 @@ function saveSettings() {
 
 // Writes the fields and members of values (a whole settings object) that
 // differ from settingsSaved; every other stored entry stays as stored. A
-// member values no longer holds is deleted.
+// member values no longer holds is deleted. settingsSaved moves only once
+// the write commits, so after a failed save the next save writes the failed
+// changes again; saves commit in call order, so the last one leaves it
+// equal to what is stored.
 function saveSettingsFields(values) {
   const entries = [];
   const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
@@ -944,8 +947,8 @@ function saveSettingsFields(values) {
     }
   }
   if (entries.length === 0) return;
-  settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
-  persistSettingsEntries(entries, () => {});
+  const written = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
+  persistSettingsEntries(entries, () => { settingsSaved = written; });
 }
 
 // Invalid settings do not make game history unusable. Keep unknown fields on

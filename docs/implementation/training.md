@@ -43,6 +43,14 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    `fatalKindOf` built from `fatalEvaluationOf` + `fatalActionStatusKind`
    (`game/evaluation.js`, legacy fatal records → `undefined`). The worker loads
    `guardian-angel.js` before `solver.js` because `solver.js` expects `GuardianAngel`.
+5. `loadProblemsDrillProgress` reads the problems page's drill counts once
+   `indexedDB.databases()` lists that page's database (store names from
+   `problems-storage.js`), in one transaction that resolves on completion;
+   an aborted read or failed open shows in `#training-status` with a reload.
+6. A launch button clicked before `storage.js` has opened the database is
+   kept in `pendingLaunch`; `userdataReady` then saves its mode and opens the
+   game instead of drawing the page, so the game never opens without the
+   chosen mode.
 
 ## Replay (`trainingReplay`)
 

@@ -8,12 +8,18 @@ const vm = require('node:vm');
 // Match the settings page: no game globals, solver, DOM, or CommonJS loader.
 const saved = new Map();
 let entryWrites = 0;
+let failNextSave = false;
 const context = vm.createContext({
   structuredClone,
   // storage.js's persistSettingsEntries, committed at once; saved.get('settings')
   // is what readAllUserdata would hand over, entries laid over it.
   moveLegacySettings: () => {},
+  // A failed commit stores nothing and never calls onStored.
   persistSettingsEntries: (entries, onStored) => {
+    if (failNextSave) {
+      failNextSave = false;
+      return;
+    }
     const settings = { ...saved.get('settings') };
     for (const [[field, member], value] of structuredClone(entries)) {
       entryWrites += 1;
@@ -332,6 +338,13 @@ assert.deepEqual([saved.get('settings').panels.importHistory, saved.get('setting
 const writesBefore = entryWrites;
 run('saveSettings()');
 assert.equal(entryWrites, writesBefore, 'an unchanged save writes nothing');
+// A change whose save failed is written again by the next save, even one
+// that changes nothing else.
+failNextSave = true;
+run('settings.boardOffsetX = 44; saveSettings()');
+assert.equal(saved.get('settings').boardOffsetX, 33, 'the failed save stored nothing');
+run('saveSettings()');
+assert.equal(saved.get('settings').boardOffsetX, 44, 'the next save writes the failed change');
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`importPreferences('{"difficulty":"not-a-preset"}')`), /invalid preference/);

@@ -770,9 +770,14 @@ function initPreferencesTransfer() {
     event.preventDefault();
     apply(input.value);
   });
-  document.getElementById('preferences-import-file').addEventListener('change', async (event) => {
+  document.getElementById('preferences-import-file').addEventListener('change', (event) => {
     const file = event.target.files[0];
-    if (file) apply(await file.text());
     event.target.value = '';
+    if (file === undefined) return;
+    file.text().then(apply, (error) => {
+      settingsStatus.hidden = false;
+      settingsStatus.textContent = 'Preferences import failed: could not read ' + file.name + ' (' + error.message
+        + '); choose the file again.';
+    });
   });
 }

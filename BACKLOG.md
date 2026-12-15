@@ -252,18 +252,13 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
-- **found** — **Daily limits and settings saves trust page memory (Codex
-  audit 507):** daily-limit locks and game-start gates check stored limits
-  against in-memory play spans, so a missed broadcast can allow loosening
-  a locked limit, and a page restored from the back-forward cache does not
-  refresh them. Span keys are `Date.now()`, so two tabs starting in the
-  same millisecond overwrite one another, and spans are broadcast before
-  their write commits. `saveSettings` advances its saved snapshot before
-  the write commits, so a failed save cannot be retried. Training drill
-  reads resolve open or transaction failures as success and lack abort
-  handling. An early drill launch loses the requested mode. P3: a rejected
-  preferences file read skips the input reset, and an imported feedback
-  notice is detached before it updates.
+- **found** — **Daily limits trust page memory (Codex audit 507):**
+  daily-limit locks and game-start gates check stored limits against
+  in-memory play spans, so a missed broadcast can allow loosening a locked
+  limit, and a page restored from the back-forward cache does not refresh
+  them. Span keys are `Date.now()`, so two tabs starting in the same
+  millisecond overwrite one another, and spans are broadcast before their
+  write commits.
 - **found (awaiting decision)** — **The after-win freeze budget sits inside
   its own noise:** `afterWinFreezeMs` (Firefox, budget 57) is the longest
   gap between runs of a 10 ms timer in the 2 s after the winning click, from
