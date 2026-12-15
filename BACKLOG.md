@@ -252,14 +252,29 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
-- **found** — **The after-win freeze measurement is noisy on this PC:**
-  the Firefox latency check's `afterWinFreezeMs` (budget 57) measured
-  38–60 ms on both `66cf5ef` and the audit 498 change, alternating runs,
-  over budget about 1 run in 4 on each (2026-12-14). On 2026-12-15 six
-  alternating pairs against `681b38d` gave HEAD 39–66 ms and the
-  replay-slider change 38–48 ms (HEAD over budget once), so the code under
-  test is not what moves it. Find whether the machine got noisier or the
-  win path slower before asking the creator about the budget.
+- **found (awaiting decision)** — **The after-win freeze budget sits inside
+  its own noise:** `afterWinFreezeMs` (Firefox, budget 57) is the longest
+  gap between runs of a 10 ms timer in the 2 s after the winning click, from
+  one game. On unchanged code, about 40 runs on 2026-12-14/15 gave 37–67 ms
+  (median about 45, 4 over budget). The recorded Firefox 153 history since
+  2026-11-24 stays at 36–55 ms with no trend, so the win path has not
+  slowed. Profiling (wrapped callbacks and top-level app calls in Firefox,
+  plus a Chromium trace) puts the peaks in three or four result frames
+  150–300 ms after the win. Each holds 20–33 ms of app work: the
+  during-game charts drawn from their ResizeObserver, rank profile, record
+  snapshot, recent placements, session summary, and game-data fit, each
+  3–11 ms and already separated by `yieldAnalysisPresentation`. Each also
+  holds 20–36 ms of browser style, layout, paint, or GC, which is where
+  the variance lies. Drawing the during-game charts in a task after the
+  result's layout frame moved the median from 45 to 40 ms over ten
+  alternating pairs, with one run still at 65 (not kept). Options:
+  1. (recommended) Set the budget just above the worst of these runs
+     (68), keeping the single-game measurement.
+  2. Cut the frames' work: defer the chart draw, split the 8–11 ms
+     builds, and contain the result's layout. This takes several
+     sessions, with no assurance the rendering tail fits under 57.
+  3. Take the median over three wins. This adds about 20 s per check,
+     and an occasional long freeze would pass.
 - **found (awaiting decision)** — **Writes made while a page is discarded
   are aborted:** when a tab is closed, reloaded, or left without the
   back-forward cache, the browser closes its IndexedDB connections by
