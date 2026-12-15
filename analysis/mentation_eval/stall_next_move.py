@@ -52,8 +52,10 @@ resamples of held-out moves, seed SEED, sizes pooled, T = 2 s:
 - **Q1 (reweighting on stalled moves):** held-out log-loss of the move
   played, M1 minus M0. Established if the interval lies below 0. It shows
   that reweighting these features on stalled moves helps predict stalled
-  moves; whether the gain is particular to stalls, rather than any refit
-  of these features, is the secondary control below.
+  moves. The secondary control below probes whether the gain is
+  particular to stalls rather than any refit of these features; it
+  matches the number of moves, not their play days or candidates, so it
+  cannot settle that.
 - **Q2 (the cursor during the stall):** held-out log-loss, M2 minus M1.
   Established if the interval lies below 0.
 
