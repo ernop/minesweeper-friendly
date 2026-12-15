@@ -381,7 +381,30 @@ function seedHistory() {
       document.activeElement === document.querySelector('#score-list-scroll tbody tr')]), [true, 0, true]);
     await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
+
+    // After another tab's upgrade closes the database, opening a row fails
+    // inside the window, whose modal makes the page's own recovery
+    // unreachable: the reason and a reload button show in the window.
+    await page.locator('#see-scores-btn').click();
+    await settled(latestWin);
+    await page.locator('#result-ranks .rank-list.opens-list .rank-list-open', { hasText: /^lifetime$/ }).click();
+    await page.waitForFunction(() => document.getElementById('score-list').open);
+    await page.evaluate(() => setTimeout(() => db.onversionchange()));
+    await page.waitForFunction(() => databaseClosedReason !== null);
+    await page.locator('#score-list-scroll tbody tr').first().click();
+    const closedText = 'Could not open this game: saved trace read failed: database changed in another tab; reload this page';
+    await page.locator('#score-list-status', { hasText: closedText }).waitFor();
+    assert.equal(await page.evaluate(() => document.getElementById('score-list').open), true);
+    const reload = page.locator('#score-list-status button', { hasText: 'Reload the page' });
+    assert.equal(await reload.count(), 1);
+    assert.equal(await reload.isEnabled(), true);
+    await reload.click({ trial: true });
+    assert.deepEqual(errors.map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [
+      'database changed in another tab; reload this page',
+      'saved trace read failed: database changed in another tab; reload this page',
+    ]);
     console.log('score lists: ' + list.rows + ' wins listed in ' + Math.round(openMs) + ' ms (' + engine
-      + '); sort, columns, unopenable games, an old game by keyboard and its way back, reload, and leaving it passed');
+      + '); sort, columns, unopenable games, an old game by keyboard and its way back, reload, leaving it, and recovery in the window '
+      + 'after the database closed passed');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

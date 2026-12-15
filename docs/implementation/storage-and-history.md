@@ -146,7 +146,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `requireOpenDatabase` (`storage.js`) fails loudly through `storageFailure`
   when the database never opened or was closed for another tab's upgrade
   (`databaseClosedReason`), instead of letting `db.transaction` throw a raw
-  `InvalidStateError` (`persistSettingsEntries` calls `onFailed` first so
+  `InvalidStateError`. A forced close by the browser (site data cleared, a
+  storage failure) sets the same reason from the connection's `close`
+  event; it aborts open transactions before that event, so no `onabort`
+  handler starts another transaction (`persistSettingsEntries` calls `onFailed` first so
   `settingsUnsaved` and the Training launch guard stay accurate). The game
   page's `storageFailure` announces in `#backup-status` (and, while booting,
   as "Could not load your saved game." on `#startup-status`) with a reload
@@ -367,7 +370,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       itself: the worker's own connection closes on `versionchange`
       (`saved-games-read.js`), so it never blocks the upgrade, and its next
       read fails, or it finishes with what it had read; either way it posts
-      `done` or `error`, so the status never stays on syncing.
+      `done` or `error` once it runs, so the status leaves syncing (a sync
+      waiting for another tab's archive lock keeps waiting for it first).
     - `chooseArchiveFolder` uses `showDirectoryPicker`, id
       `minesweeper-friendly-archive`; a cancelled picker changes nothing.
     - `useArchiveFolder(handle)` persists the handle first and, once stored,

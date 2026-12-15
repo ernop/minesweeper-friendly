@@ -6,8 +6,8 @@
 // rewritten through a cached listing, the paused-permission chip and resume,
 // a stalled database open waited out without the lock, a visible failure when
 // the folder disappears, suspension during a self-check test and the write
-// after it, the settings page status, and a real upgrade from another tab
-// during a sync.
+// after it, the settings page status, a real upgrade from another tab
+// during a sync, and the browser closing the database itself.
 //
 // A headless browser cannot show a folder picker, so the archive folder is a
 // directory of the origin-private file system: the same handle interface the
@@ -628,10 +628,40 @@ function storedGames(page) {
     assert.deepEqual(upgradeErrors, ['database changed in another tab; reload this page']);
     await upgradeContext.close();
 
+    // The browser closes the database itself (site data cleared, here
+    // through the DevTools protocol): the page says so with a reload button,
+    // a later save fails with that reason instead of a raw InvalidStateError,
+    // and no archive sync starts.
+    const clearContext = await browser.newContext();
+    await serveWorkingTree(clearContext);
+    const clearedPage = await clearContext.newPage();
+    const clearedErrors = [];
+    clearedPage.on('pageerror', (error) => clearedErrors.push(error.message));
+    await clearedPage.goto(ORIGIN + '/');
+    await waitForGame(clearedPage);
+    const devtools = await clearContext.newCDPSession(clearedPage);
+    await devtools.send('Storage.clearDataForOrigin', { origin: ORIGIN, storageTypes: 'indexeddb' });
+    const forcedReason = 'the browser closed the saved-game database (site data cleared or a storage failure); reload this page';
+    await clearedPage.waitForFunction((reason) => databaseClosedReason === reason, forcedReason);
+    assert.equal(await clearedPage.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.equal(await clearedPage.evaluate(() => {
+      try {
+        updateUserdataKinds(['archive'], () => ({}), () => {});
+        return null;
+      } catch (error) {
+        return error.message;
+      }
+    }), 'archive not saved: ' + forcedReason);
+    await clearedPage.evaluate(() => runArchiveSync());
+    assert.deepEqual(await clearedPage.evaluate(() => [archiveState.status, archiveState.detail, archiveState.running]),
+      ['error', forcedReason, false]);
+    assert.deepEqual(clearedErrors, [forcedReason]);
+    await clearContext.close();
+
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
       + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, '
-      + 'a real upgrade during a sync, '
+      + 'a real upgrade during a sync, a forced close, '
       + 'problems-page items, folder switch in flight, stale permission races, aborted folder save, and failed-sync queue clearing passed');
   } finally {
     await browser.close();

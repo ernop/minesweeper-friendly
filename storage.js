@@ -245,6 +245,15 @@ dbRequest.onsuccess = (event) => {
     databaseClosedReason = 'database changed in another tab; reload this page';
     storageFailure(databaseClosedReason);
   };
+  // The browser closed the connection itself (site data cleared, or a
+  // storage failure): it aborts the open transactions first, then fires
+  // close. Like an upgrade, nothing can be read or saved until a reload, so
+  // no abort handler may start another transaction (it would throw before
+  // this event arrives).
+  db.onclose = () => {
+    databaseClosedReason = 'the browser closed the saved-game database (site data cleared or a storage failure); reload this page';
+    storageFailure(databaseClosedReason);
+  };
   // Browsers may evict a site's storage under disk pressure unless it is
   // persistent. The browser decides (Chrome from site engagement, Firefox by
   // asking); the settings page shows the answer. Plain-HTTP LAN origins are

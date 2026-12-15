@@ -221,9 +221,13 @@ function requestBoardMetrics(record, snapshot) {
     enqueue(saved ? { width: Number(shape[1]), height: Number(shape[2]),
       mines: saved.map((cell) => cell.mine) } : null);
   };
+  // A failed read is a storage failure the next read would meet too, and
+  // after a forced close (storage.js) a new transaction throws until the
+  // close event arrives: the backfill stops here. Its button starts the
+  // other wins again; the failed one is tried again after a reload.
   tx.onabort = () => {
-    state.status = 'error'; state.error = 'Could not read the saved board.';
-    continueBoardMetricBackfill(key);
+    state.status = 'error'; state.error = 'Could not read the saved board: ' + tx.error;
+    boardMetricBackfills.delete(key);
     refreshBoardMetricStatus();
   };
 }

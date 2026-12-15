@@ -267,7 +267,9 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   `performance measurements` grid (wrapping non-help items in `<label>`).
   `sortScoreListRows` sorts finite values only, missing last,
   ties in rank order. The rows use one tab stop that moves with the arrow
-  keys. `openOldGame` reads the trace, then `newGame(false)` and
+  keys. `openOldGame` reads the trace (a failed read shows in
+  `#score-list-status` with a reload button, since the modal makes the page
+  behind it inert, and is rethrown for the error bar), then `newGame(false)` and
   `showSavedGame(record, history, stored, Infinity, list)`, and saves
   `resultView: 'review'` with the list and the replay position, so a
   reload restores the same view. `setOldGameSummary` (results.js) writes

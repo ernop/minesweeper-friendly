@@ -216,6 +216,41 @@ const { chromium } = require(process.argv[2]);
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)');
     assert.equal(await page.locator('.board-metric-backfill-status').innerText(), '');
     assert.equal(await page.evaluate((key) => boardMetricBackfillProgress(key).measured, saved.key), 1);
+    // A saved board whose read aborts stops the backfill with the failure
+    // shown, starting no further read (after a forced close one would throw).
+    // A measured win counts as unmeasured meanwhile, so another is waiting.
+    await page.evaluate((key) => {
+      window.heldMetrics = history[key].at(-3).boardMetrics;
+      history[key].at(-3).boardMetrics = undefined;
+      refreshBoardMetricStatus();
+      window.traceReadsAfterAbort = 0;
+      const original = db.transaction;
+      db.transaction = function (stores, ...rest) {
+        if (stores === TRACE_STORE && window.traceReadAborted) window.traceReadsAfterAbort++;
+        const tx = original.call(this, stores, ...rest);
+        if (stores === TRACE_STORE && !window.traceReadAborted) {
+          window.traceReadAborted = true;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+      window.restoreTransaction = () => { db.transaction = original; };
+    }, saved.key);
+    assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (2)');
+    await page.locator('.board-metric-backfill').click();
+    await page.waitForFunction((key) => !boardMetricBackfills.has(key), saved.key);
+    assert.equal(await page.evaluate(() => window.traceReadsAfterAbort), 0, 'no read starts after the aborted one');
+    assert.match(await page.locator('.board-metric-backfill-error').innerText(), /^Backfill failed: Could not read the saved board: /);
+    assert.equal(await page.evaluate((key) => boardMetricBackfillProgress(key).failed, saved.key), 1);
+    // Jobs are session-local: clearing the failed one, as a reload does, lets
+    // the backfill take that win again.
+    await page.evaluate((key) => {
+      window.restoreTransaction();
+      history[key].at(-3).boardMetrics = window.heldMetrics;
+      for (const record of history[key]) if (boardMetricJobs.get(record)?.status === 'error') boardMetricJobs.delete(record);
+      refreshBoardMetricStatus();
+    }, saved.key);
+    assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)');
     await page.locator('.board-metric-backfill').click();
     await page.waitForFunction((key) => !boardMetricBackfills.has(key), saved.key);
     assert.equal(await page.evaluate((key) => history[key].slice(-3)

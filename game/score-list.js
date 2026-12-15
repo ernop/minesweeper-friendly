@@ -296,7 +296,18 @@ async function openOldGame(record) {
   const request = ++scoreListOpenRequest;
   const list = scoreListShown.list;
   scoreListStatus.textContent = '';
-  const stored = await readStoredTrace(record.endedAt);
+  let stored;
+  try {
+    stored = await readStoredTrace(record.endedAt);
+  } catch (error) {
+    // The open dialog makes the page behind it inert, so its recovery
+    // (#backup-status) cannot be reached: the dialog shows it too. The error
+    // still reaches the error bar.
+    if (request === scoreListOpenRequest && scoreListDialog.open) {
+      scoreListStatus.replaceChildren('Could not open this game: ' + error.message + ' ', gameReloadButton());
+    }
+    throw error;
+  }
   if (request !== scoreListOpenRequest || !scoreListDialog.open) return;
   if (!stored || !stored.finalBoard) {
     scoreListStatus.textContent = stored

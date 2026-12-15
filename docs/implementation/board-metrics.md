@@ -48,7 +48,12 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md), [docs/prod
   covered ones too: preserve that distinct historical field in exports,
   never use it in corrected comparisons, and backfill the missing
   `zeroOpenedZeroOneCells` from the final trace. Older HZiNi/spread-only
-  records also qualify. Bulk backfill is initiated by the player.
+  records also qualify. Bulk backfill is initiated by the player. A saved
+  board whose read aborts marks that win failed and stops the backfill
+  (the next read would meet the same storage failure, and after a forced
+  close no transaction can be created); the backfill button starts the
+  other wins again, and the failed win is tried again after a reload (jobs
+  are session-local).
   `boardMetricBackfillProgress` derives
   checked/total, measured, unavailable, failed, active, and remaining counts
   from history, the source catalog, and session-local jobs. The v3 traces index
