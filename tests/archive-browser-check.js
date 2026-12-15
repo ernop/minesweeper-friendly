@@ -449,10 +449,94 @@ function storedGames(page) {
     assert.deepEqual(unsavedNames, [], 'an unstored folder is never synced');
     await abortPage.close();
 
+    // A queued sync during a failing sync is cleared instead of immediately
+    // rerunning over the error, automatic saves while failed stay on the error,
+    // explicit retry runs again, and recovery clears the game page's backup
+    // status line without disturbing unrelated messages.
+    const errorQueuePage = await context.newPage();
+    errorQueuePage.on('pageerror', (error) => errors.push(error.message));
+    await errorQueuePage.goto(ORIGIN + '/');
+    await waitForGame(errorQueuePage);
+    await waitForStatus(errorQueuePage, 'up-to-date', '(0 newly archived)');
+    await useFolder(errorQueuePage, 'archive-fail-queue');
+    await waitForStatus(errorQueuePage, 'up-to-date', '(8 newly archived)');
+    await errorQueuePage.evaluate(() => {
+      window.releaseArchiveLock = null;
+      window.archiveLockHeld = false;
+      navigator.locks.request('minesweeper-friendly-archive-sync', () => new Promise((resolve) => {
+        window.releaseArchiveLock = resolve;
+        window.archiveLockHeld = true;
+      }));
+    });
+    await errorQueuePage.waitForFunction(() => window.archiveLockHeld === true);
+    await errorQueuePage.evaluate(() => runArchiveSync());
+    await errorQueuePage.waitForFunction(async () => archiveState.running === true
+      && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
+    await errorQueuePage.evaluate(async () => {
+      window.syncPostsAfterQueue = 0;
+      const worker = archiveState.worker;
+      const origPost = worker.postMessage.bind(worker);
+      worker.postMessage = (message, ...rest) => {
+        if (message && message.type === 'sync') window.syncPostsAfterQueue++;
+        return origPost(message, ...rest);
+      };
+      await (await navigator.storage.getDirectory()).removeEntry('archive-fail-queue', { recursive: true });
+      requestArchiveSync();
+    });
+    assert.equal(await errorQueuePage.evaluate(() => archiveState.syncAgain), true,
+      'a save during a running sync queues one follow-up');
+    await errorQueuePage.evaluate(() => window.releaseArchiveLock());
+    await errorQueuePage.waitForFunction(() => archiveState.status === 'error' && archiveState.running === false);
+    await errorQueuePage.waitForTimeout(150);
+    assert.equal(await errorQueuePage.evaluate(() => archiveState.status), 'error');
+    assert.equal(await errorQueuePage.evaluate(() => archiveState.syncAgain), false,
+      'a failing sync clears any queued follow-up');
+    assert.equal(await errorQueuePage.evaluate(() => window.syncPostsAfterQueue), 0,
+      'a failing sync does not immediately rerun the queued follow-up');
+    assert.equal(await errorQueuePage.locator('#archive-chip').isVisible(), true);
+    assert.equal(await errorQueuePage.locator('#archive-chip').innerText(), 'archive failed');
+    assert.match(await errorQueuePage.locator('#backup-status').innerText(), /^Archive failed: /);
+
+    // An automatic save trigger while failed does not hide the error either.
+    await errorQueuePage.evaluate(() => requestArchiveSync());
+    await errorQueuePage.waitForTimeout(100);
+    assert.equal(await errorQueuePage.evaluate(() => archiveState.status), 'error');
+    assert.equal(await errorQueuePage.evaluate(() => archiveState.running), false);
+    assert.equal(await errorQueuePage.evaluate(() => archiveState.syncAgain), false);
+    assert.equal(await errorQueuePage.evaluate(() => window.syncPostsAfterQueue), 0,
+      'automatic save triggers wait for explicit recovery after a failure');
+
+    // Explicit click on the failed chip retries; choosing a healthy folder
+    // recovers and clears the archive error line from backup status.
+    await errorQueuePage.locator('#archive-chip').click();
+    await errorQueuePage.waitForFunction(() => window.syncPostsAfterQueue === 1
+      && archiveState.running === false && archiveState.status === 'error');
+    await useFolder(errorQueuePage, 'archive-recovered');
+    await waitForStatus(errorQueuePage, 'up-to-date', '(8 newly archived)');
+    assert.equal(await errorQueuePage.locator('#archive-chip').isHidden(), true);
+    assert.equal(await errorQueuePage.locator('#backup-status').innerText(), '',
+      'recovery clears the archive failure from backup status');
+
+    // Recovery never clears an unrelated message placed in backup status while failed.
+    await errorQueuePage.evaluate(async () => {
+      await (await navigator.storage.getDirectory()).removeEntry('archive-recovered', { recursive: true });
+      runArchiveSync();
+    });
+    await errorQueuePage.waitForFunction(() => archiveState.status === 'error' && archiveState.running === false);
+    assert.match(await errorQueuePage.locator('#backup-status').innerText(), /^Archive failed: /);
+    await errorQueuePage.locator('#export-btn').click();
+    await errorQueuePage.waitForFunction(() => !document.getElementById('backup-status').textContent.startsWith('Archive failed: '));
+    const exportStatusText = await errorQueuePage.locator('#backup-status').innerText();
+    await useFolder(errorQueuePage, 'archive-recovered-2');
+    await waitForStatus(errorQueuePage, 'up-to-date', '(8 newly archived)');
+    assert.equal(await errorQueuePage.locator('#backup-status').innerText(), exportStatusText,
+      'recovery preserves unrelated backup status messages');
+    await errorQueuePage.close();
+
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
       + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, '
-      + 'problems-page items, folder switch in flight, stale permission races, and aborted folder save passed');
+      + 'problems-page items, folder switch in flight, stale permission races, aborted folder save, and failed-sync queue clearing passed');
   } finally {
     await browser.close();
   }

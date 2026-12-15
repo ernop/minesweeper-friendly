@@ -163,15 +163,28 @@ importFileInput.addEventListener('change', () => {
 // Quiet while the archive keeps up; a paused or failing archive shows in the
 // top-right cluster, and a failure also shows its message in the backup line.
 const archiveChip = document.getElementById('archive-chip');
+let lastArchiveErrorText = '';
+
+function clearShownArchiveError() {
+  if (lastArchiveErrorText !== '' && backupStatus.textContent === lastArchiveErrorText) {
+    backupStatus.textContent = '';
+  }
+  lastArchiveErrorText = '';
+}
 
 function renderArchiveChip() {
   const status = archiveState.status;
+  if (status === 'error') {
+    lastArchiveErrorText = archiveStatusText();
+    backupStatus.textContent = lastArchiveErrorText;
+  } else if (status !== 'syncing') {
+    clearShownArchiveError();
+  }
   archiveChip.hidden = status !== 'needs-permission' && status !== 'error';
   if (archiveChip.hidden) return;
   archiveChip.textContent = status === 'error' ? 'archive failed' : 'archive paused';
   archiveChip.title = archiveStatusText()
     + (status === 'error' ? ' Click to try again.' : ' Click to allow writing.');
-  if (status === 'error') backupStatus.textContent = archiveStatusText();
 }
 
 archiveChip.addEventListener('click', () => {

@@ -115,11 +115,12 @@ function showArchiveError(error) {
   setArchiveStatus('error', error.name + ': ' + error.message);
 }
 
-// New data was saved: archive it if writing is allowed now. A paused archive
-// keeps everything in the database and catches up when resumed.
+// New data was saved: archive it if writing is active now. A paused or
+// failed archive keeps everything in the database and catches up when the
+// player resumes or retries it.
 function requestArchiveSync() {
   const status = archiveState.status;
-  if (status === 'syncing' || status === 'up-to-date' || status === 'error') runArchiveSync();
+  if (status === 'syncing' || status === 'up-to-date') runArchiveSync();
 }
 
 // A request during a running sync queues exactly one more, which picks up
@@ -171,12 +172,16 @@ function onArchiveWorkerMessage({ data }) {
   // An open that fails reports its error without 'opened'.
   clearTimeout(archiveState.openNotice);
   archiveState.running = false;
-  if (data.type === 'done') setArchiveStatus('up-to-date', describeArchiveCounts(data.counts));
-  else if (data.name === 'NotAllowedError') setArchiveStatus('needs-permission', '');
-  else showArchiveError(data);
-  if (archiveState.syncAgain) {
+  if (data.type === 'done') {
+    setArchiveStatus('up-to-date', describeArchiveCounts(data.counts));
+    if (archiveState.syncAgain) {
+      archiveState.syncAgain = false;
+      runArchiveSync();
+    }
+  } else {
     archiveState.syncAgain = false;
-    requestArchiveSync();
+    if (data.name === 'NotAllowedError') setArchiveStatus('needs-permission', '');
+    else showArchiveError(data);
   }
 }
 

@@ -347,8 +347,12 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - `loadArchive(render)` reads userdata kind `archive` (`{ handle,
       chosenAt }`) on transaction completion and calls `queryPermission`,
       ignoring replies from an earlier `folderGeneration`.
-    - `requestArchiveSync` is called after saves. `runArchiveSync` queues
-      exactly one more sync while one runs.
+    - `requestArchiveSync` is called after saves when status is `syncing` or
+      `up-to-date` (not `needs-permission` or `error`). `runArchiveSync`
+      queues exactly one more sync while one runs; any failed or
+      permission-blocked sync clears `syncAgain` so the failure stays visible
+      until explicit recovery (`runArchiveSync` from the retry chip/button,
+      `resumeArchive`, or `chooseArchiveFolder`).
     - `chooseArchiveFolder` uses `showDirectoryPicker`, id
       `minesweeper-friendly-archive`; a cancelled picker changes nothing.
     - `useArchiveFolder(handle)` persists the handle first and, once stored,
@@ -420,7 +424,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - game page: the completion of a judged game's `storeGame` (at its end
       or by `completePendingGames`), `importHistory`, and
       `loadArchive(renderArchiveChip)` at the end of `init` (`game/backup.js`
-      renders `#archive-chip`). `readCompleteGames` (archive-worker.js)
+      renders `#archive-chip` and clears the archive error text it placed in
+      `#backup-status` once the archive leaves `error`/`syncing` without
+      disturbing other messages). `readCompleteGames` (archive-worker.js)
       reads records and trace keys in one transaction and leaves out every
       game whose record is still `evaluationPending`, so an archived file,
       written once, always holds a judged game;
