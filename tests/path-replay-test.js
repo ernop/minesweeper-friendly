@@ -567,8 +567,22 @@ check('replay stays separate from path modes and is available after game end',
   check('the slider runs over time, from the lead-in to the finishing action, in whole-number positions',
     /id="replay-slider" min="0" max="0" step="1"/.test(html)
       && source.includes('replaySlider.max = String(REPLAY_SLIDER_POSITIONS)')
-      && functionText('replaySliderTime').includes('if (position === REPLAY_SLIDER_POSITIONS) return timeline.endT;')
+      && source.includes('replaySlider.value = String(replaySliderPosition(timeline, replayTimeMs))')
       && functionText('showReplayTime').includes('const enabled = step < count;'));
+  {
+    // A 60 s replay: the last action's moment, 1 ms before the end, would
+    // round to the end position; the ends stand for the exact ends only.
+    const long = { startT: 1000, endT: 61000.30000001192 };
+    const lastMoment = long.endT - REPLAY_BEFORE_ACTION_MS;
+    const positions = [long.startT, long.startT + 1, lastMoment, long.endT]
+      .map((t) => replaySliderPosition(long, t));
+    check('slider ends stand for the exact start and end: ' + positions,
+      positions.join() === [0, 1, REPLAY_SLIDER_POSITIONS - 1, REPLAY_SLIDER_POSITIONS].join()
+        && replaySliderTime(long, 0) === long.startT
+        && replaySliderTime(long, REPLAY_SLIDER_POSITIONS) === long.endT
+        && replaySliderTime(long, REPLAY_SLIDER_POSITIONS - 1) < long.endT
+        && replaySliderTime(long, 1) > long.startT);
+  }
   check('analysis off hides its rows and panel; on, the panel heads the details column beside the board',
     ['replayOverlayControl', 'pathViewControl', 'replayMentation']
       .every((name) => functionText('renderPathViewControls').includes(name + '.hidden = !settings.replayAnalysis'))

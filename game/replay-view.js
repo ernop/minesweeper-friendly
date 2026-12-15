@@ -60,11 +60,6 @@ const replayStatus = document.getElementById('replay-status');
 const replaySlider = document.getElementById('replay-slider');
 const replaySliderScale = document.getElementById('replay-slider-scale');
 const replaySliderValue = document.getElementById('replay-slider-value');
-// The slider moves over whole-number positions, which every browser keeps
-// exactly (Chromium rounds a range input's value to 15 significant digits,
-// so a drag to the far end landed just before the last action); its ends
-// are the time line's start and end exactly.
-const REPLAY_SLIDER_POSITIONS = 10000;
 const replayOverlayControl = document.getElementById('replay-overlay-control');
 const replayOverlayButtons =
   [...replayOverlayControl.querySelectorAll('[data-replay-overlay]')];
@@ -234,17 +229,6 @@ function hideReplayMentationPanel() {
   lastReplayToM = null;
   replayMentationPanel.hidden = true;
   replayMentationPanel.replaceChildren();
-}
-
-// The slider position nearest a moment of the time line, and the moment a
-// position stands for.
-function replaySliderPosition(timeline, timeMs) {
-  return Math.round((timeMs - timeline.startT) / (timeline.endT - timeline.startT) * REPLAY_SLIDER_POSITIONS);
-}
-
-function replaySliderTime(timeline, position) {
-  if (position === REPLAY_SLIDER_POSITIONS) return timeline.endT;
-  return timeline.startT + (timeline.endT - timeline.startT) * position / REPLAY_SLIDER_POSITIONS;
 }
 
 // Slider range (positions over the time line's start … end on the trace

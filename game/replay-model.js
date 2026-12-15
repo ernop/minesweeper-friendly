@@ -628,6 +628,27 @@ function replayNextMoment(timeline, timeMs) {
   return timeline.endT;
 }
 
+// The replay slider moves over whole-number positions, which every browser
+// keeps exactly (Chromium rounds a range input's value to 15 significant
+// digits, so a drag to the far end of a fractional range stopped just before
+// the last action). Positions 0 and REPLAY_SLIDER_POSITIONS stand for the
+// time line's start and end and nothing else, so the thumb sits at an end
+// only when the board does: the last action's moment, 1 ms before the end,
+// rounds to the end on any replay over 20 s.
+const REPLAY_SLIDER_POSITIONS = 10000;
+
+function replaySliderPosition(timeline, timeMs) {
+  if (timeMs === timeline.startT) return 0;
+  if (timeMs === timeline.endT) return REPLAY_SLIDER_POSITIONS;
+  const nearest = Math.round((timeMs - timeline.startT) / (timeline.endT - timeline.startT) * REPLAY_SLIDER_POSITIONS);
+  return Math.min(REPLAY_SLIDER_POSITIONS - 1, Math.max(1, nearest));
+}
+
+function replaySliderTime(timeline, position) {
+  if (position === REPLAY_SLIDER_POSITIONS) return timeline.endT;
+  return timeline.startT + (timeline.endT - timeline.startT) * position / REPLAY_SLIDER_POSITIONS;
+}
+
 // Game-clock time at `timeMs` (negative before the clock started).
 function replayClockMs(timeline, timeMs) {
   return timeMs - timeline.clockStartT;

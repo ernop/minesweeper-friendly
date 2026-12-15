@@ -126,6 +126,8 @@ const ORIGIN = 'http://127.0.0.1:8099/';
       if (next === null) break;
       assert.notEqual(next, -1, 'some safe square is one the shield lets through');
       await page.locator('#board .cell').nth(next).click();
+      // Each pass opens a new square, so the loop ends within the board.
+      assert.equal(await page.evaluate((i) => cells[i].revealed, next), true, 'the click opens square ' + next);
     }
     await page.waitForFunction(() => gameState === 'won' && document.querySelector('.coach-recap') !== null,
       null, { timeout: 10000 });
