@@ -10,7 +10,10 @@ reproducible byte for byte.
 A second game repeats the first's samples and events as capture version 3
 does, with cursor observations a later one received at the same instant
 replaced (mergedSample, mergedX, mergedY), so the extractors' cursor travel
-through them is compared too.
+through them is compared too. A third repeats the second as capture version
+5 with one more left press, during the pause after the first click, whose
+release no page saw: the first cursor sample after it marks the press
+ended ('left-release-unseen').
 
 This is a test fixture generator, not a human-likeness model.
 """
@@ -39,6 +42,8 @@ MERGE_SEED = SEED + 1
 MERGE_SHARE = 0.15                    # samples that replaced observations
 MERGE_DETOUR_PX = (0.5, 3.0)          # replaced observations off the step
 CAPTURE_VERSION_MERGED = 3
+CAPTURE_VERSION_UNSEEN_RELEASE = 5
+UNSEEN_PRESS_AFTER_MS = 50.0       # the missed press, after the first lup
 
 
 def bezier(p0: tuple[float, float], p1: tuple[float, float],
@@ -143,8 +148,21 @@ def main() -> None:
     merged_game = {**game, 'endedAt': merged_start + math.ceil(t), 'startedAt': merged_start,
                    'captureVersion': CAPTURE_VERSION_MERGED,
                    **merged_observations(sample_x, sample_y)}
-    OUT_PATH.write_text(json.dumps([game, merged_game]))
-    print(f'wrote {OUT_PATH} (2 games of {len(sample_t)} samples, '
+    first_lup = next(ev for ev in events if ev['kind'] == 'lup')
+    press_t = round(first_lup['t'] + UNSEEN_PRESS_AFTER_MS, 1)
+    found_t = next(st for st in sample_t if st > press_t)
+    unseen_events = []
+    for ev in events:
+        unseen_events.append(ev)
+        if ev is first_lup:
+            unseen_events.append({'t': press_t, 'kind': 'ldown', 'x': ev['x'], 'y': ev['y'],
+                                  'index': ev['index'], 'buttons': 1})
+            unseen_events.append({'t': found_t, 'kind': 'left-release-unseen', 'buttons': 0})
+    unseen_start = started_at + 7_200_000
+    unseen_game = {**merged_game, 'endedAt': unseen_start + math.ceil(t), 'startedAt': unseen_start,
+                   'captureVersion': CAPTURE_VERSION_UNSEEN_RELEASE, 'events': unseen_events}
+    OUT_PATH.write_text(json.dumps([game, merged_game, unseen_game]))
+    print(f'wrote {OUT_PATH} (3 games of {len(sample_t)} samples, '
           f'{len(events)} events, {t / 1000:.1f} s; '
           f'{len(merged_game["mergedSample"])} merged observations)')
 

@@ -90,9 +90,10 @@ function joinChordGesture() {
 // chord instead of flag, and a left press begun off the board would act
 // where it is released. Every mouse event reports the buttons held, so the
 // first one showing the left button up, or a new left press, ends the press
-// there, before any handler (co-op's included) reads it.
+// there, before any handler (co-op's included) reads it. Only the browser's
+// own events report the buttons; a script's event reports none held.
 function endUnseenLeftRelease(event) {
-  if (!leftDown) return;
+  if (!leftDown || !event.isTrusted) return;
   const newLeftPress = event.type === 'mousedown' && event.button === 0;
   const leftRelease = event.type === 'mouseup' && event.button === 0;
   if (!newLeftPress && (leftRelease || (event.buttons & 1) !== 0)) return;

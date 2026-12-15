@@ -205,6 +205,14 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     await raw('mouseReleased', open, 'left', 0);
     assert.equal(await page.evaluate((i) => cells[i].revealed, open), true, 'the second press reveals on release');
 
+    // A script's mouse event reports no buttons held; it ends no real press.
+    [open] = await coveredSafe();
+    await raw('mousePressed', open, 'left', 1);
+    await page.evaluate(() => document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1, clientY: 1 })));
+    assert.equal((await held()).leftDown, true, 'an untrusted move leaves the press held');
+    await raw('mouseReleased', open, 'left', 0);
+    assert.equal(await page.evaluate((i) => cells[i].revealed, open), true, 'the real release still reveals');
+
     // Left let go inside, right let go outside: the chord is over, so the
     // next left click on a covered square opens it.
     plan = await nextPlan();

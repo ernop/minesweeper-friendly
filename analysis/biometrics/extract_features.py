@@ -55,9 +55,12 @@ import numpy as np
 STROKE_GAP_MS = 100.0
 
 BUTTON_EVENT_KINDS = {'ldown', 'lup', 'rdown'}
-# These observations do not add game actions to the existing feature population.
+# These observations do not add game actions to the existing feature
+# population. 'left-release-unseen' (capture version 5) ends a held left
+# press whose release no page saw.
 EVENT_KINDS = BUTTON_EVENT_KINDS | {
     'layout', 'decision', 'right-button-down', 'right-button-up', 'page-state',
+    'left-release-unseen',
 }
 
 GAME_KEYS = {'endedAt', 'mode', 'outcome', 'startedAt',
@@ -248,7 +251,9 @@ def click_features(events: list[dict[str, Any]],
     Pairing rule: each 'ldown' matches the next 'lup' before any further
     'ldown'. An 'lup' with no open 'ldown' is a press that began off the
     board cells (the recorder stores only on-cell ldowns) and is counted,
-    not silently dropped; likewise an 'ldown' left open at game end.
+    not silently dropped; likewise an 'ldown' left open at game end. A
+    'left-release-unseen' ends the open 'ldown' with no duration: its
+    release time was never observed.
     """
     click_durations: list[float] = []
     pause_and_click: list[float] = []
@@ -276,6 +281,8 @@ def click_features(events: list[dict[str, Any]],
             else:
                 click_durations.append(float(ev['t']) - open_ldown_t)
                 open_ldown_t = None
+        elif kind == 'left-release-unseen':
+            open_ldown_t = None
         elif kind == 'rdown':
             right_clicks += 1
 
