@@ -170,7 +170,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-click-interleave');
+  const worker = new Worker('training-worker.js?v=20261215-click-roundoff');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

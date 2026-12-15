@@ -349,6 +349,15 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
       [LAYOUT, { t: 10, kind: 'lup', x: 0, y: 0, index: 0 }, { t: 20, kind: 'lup', x: 100, y: 0, index: 1 },
         { t: 30, kind: 'rdown', x: 0, y: 0, index: 0 }]).wanderRatio, 1.5, 0);
 
+  // Equal lengths summed in different orders (audit 631): (0,0) -> (4,4) ->
+  // (1,1) -> (0,0) and (0,0) -> (1,1) -> (4,4) -> (0,0) are both 8 * sqrt(2),
+  // but their float totals differ in the last bit; wander is 8 sqrt 2 over
+  // 2 sqrt 2.
+  assertClose('t8 equal lengths whose float sums differ: measured',
+    computeWasteMetrics([20], [4], [4], NO_MERGED_OBSERVATIONS,
+      [LAYOUT, { t: 10, kind: 'lup', x: 0, y: 0, index: 0 }, { t: 20, kind: 'lup', x: 1, y: 1, index: 1 },
+        { t: 30, kind: 'lup', x: 0, y: 0, index: 0 }]).wanderRatio, 4, 1e-12);
+
   // A count that disagrees with the trace stops the measurement loudly.
   const wander = (events) => () => computeWasteMetrics(t, x, y, replaced, events);
   checks++;
@@ -359,6 +368,78 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assert.throws(wander([LAYOUT, click(10, 0, 1), click(30, 100, 3), click(30, 100, 2)]), /counts decrease/);
   checks++;
   assert.throws(wander([LAYOUT, click(10, 0, 1), uncounted[2]]), /some clicks carry/);
+}
+
+// ---- Test 9: wander of uncounted traces against every order they allow ----
+// Small random traces with ties (several clicks at one instant, adjacent
+// tied instants, merged observations, collinear points): every global order
+// of observations and clicks that receipt times allow is listed, and wander
+// must be the common length when all orders agree and absent otherwise.
+{
+  let seed = 631;
+  const random = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 2 ** 32; };
+  const pick = (n) => Math.floor(random() * n);
+  const coordinate = () => pick(7);
+  let agreeing = 0;
+  let disagreeing = 0;
+  for (let trial = 0; trial < 3000; trial++) {
+    const line = random() < 0.5;
+    const point = () => [coordinate(), line ? 0 : coordinate()];
+    const sampleT = [10, 20, 30, 40].filter(() => random() < 0.6);
+    const sampleX = [], sampleY = [];
+    const merged = { sample: [], x: [], y: [] };
+    const observations = [];
+    sampleT.forEach((t, i) => {
+      for (let r = pick(3); r > 0; r--) {
+        const [x, y] = point();
+        merged.sample.push(i); merged.x.push(x); merged.y.push(y);
+        observations.push({ t, x, y, click: false });
+      }
+      const [x, y] = point();
+      sampleX.push(x); sampleY.push(y);
+      observations.push({ t, x, y, click: false });
+    });
+    const clickTimes = Array.from({ length: 2 + pick(3) }, () => 5 * (1 + pick(9))).sort((p, q) => p - q);
+    const clickList = clickTimes.map((t) => { const [x, y] = point(); return { t, x, y, click: true }; });
+    const events = [LAYOUT, ...clickList.map((c) => ({ t: c.t, kind: 'lup', x: c.x, y: c.y, index: 0 }))];
+    const lengths = [];
+    const walk = (i, j, order) => {
+      if (i === observations.length && j === clickList.length) {
+        const first = order.findIndex((e) => e.click);
+        const last = order.length - 1 - [...order].reverse().findIndex((e) => e.click);
+        let length = 0;
+        for (let e = first + 1; e <= last; e++) length += Math.hypot(order[e].x - order[e - 1].x, order[e].y - order[e - 1].y);
+        lengths.push(length);
+        return;
+      }
+      if (i < observations.length && (j === clickList.length || observations[i].t <= clickList[j].t)) {
+        walk(i + 1, j, [...order, observations[i]]);
+      }
+      if (j < clickList.length && (i === observations.length || clickList[j].t <= observations[i].t)) {
+        walk(i, j + 1, [...order, clickList[j]]);
+      }
+    };
+    walk(0, 0, []);
+    let travel = 0;
+    for (let c = 1; c < clickList.length; c++) {
+      travel += Math.hypot(clickList[c].x - clickList[c - 1].x, clickList[c].y - clickList[c - 1].y);
+    }
+    const lo = Math.min(...lengths), hi = Math.max(...lengths);
+    const wander = computeWasteMetrics(sampleT, sampleX, sampleY, merged, events).wanderRatio;
+    const label = 't9 trial ' + trial;
+    if (travel === 0) {
+      assertUndefined(label + ' no click travel', wander);
+    } else if (hi - lo <= 1e-9 * hi) {
+      assertClose(label + ' orders agree', wander, lo / travel, 1e-9);
+      agreeing++;
+    } else if (hi - lo > 1e-6 * hi) {
+      assertUndefined(label + ' orders disagree', wander);
+      disagreeing++;
+    } else {
+      throw new Error(label + ': orders differ by ' + (hi - lo) + ', too close to tell from rounding in this test');
+    }
+  }
+  assertEq('t9 both outcomes occur', agreeing > 100 && disagreeing > 100, true);
 }
 
 console.log(`PASS: ${checks} checks (hevelius-style + waste known answers)`);

@@ -119,8 +119,10 @@ Spec: [docs/product/measurement-catalog.md](../product/measurement-catalog.md). 
   of a sample received at a click's instant and the clicks of that instant
   interleave in every way they allow (the shortest and longest path are
   tracked per possible end), and the trace has wander only when the two
-  agree. Click positions enter at float32, the precision of the cursor
-  positions.
+  agree up to the rounding of the sums (`WANDER_ROUNDOFF_ULPS_PER_STEP`
+  units in the last place per step; the stored traces' real disagreements
+  start at a relative 2.4e-5, far above it). Click positions enter at
+  float32, the precision of the cursor positions.
   `computeHevelius` keeps the
   samples alone, as its reference algorithm does.
   `storedMergedObservations(stored)` reads them from a stored trace (none

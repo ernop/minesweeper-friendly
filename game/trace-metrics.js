@@ -810,6 +810,11 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
 const WASTE_PAUSE_MS = 250;      // a whole-game pause: >= 250 ms between samples
 const WASTE_TURN_LEG_PX = 8;     // heading legs must displace this far
 const FEINT_DWELL_MS = 300;      // a feint: dwell this long, then leave clickless
+// Each step of a wander path rounds its total by a few units in the last
+// place (the step's hypot and the addition), so two orders' totals that
+// differ by less than this many units per step are lengths the arithmetic
+// cannot tell apart.
+const WANDER_ROUNDOFF_ULPS_PER_STEP = 8;
 
 function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
   const n = sampleT.length;
@@ -842,7 +847,8 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
   // has only receipt times, which leave the observations received at a
   // click's own instant unordered against the clicks of that instant: the
   // path is measured over every interleaving they allow, and the trace has
-  // wander only when all give the same length.
+  // wander only when all give the same length, up to the rounding of the
+  // sums (WANDER_ROUNDOFF_ULPS_PER_STEP).
   const mergedSample = merged.sample;
   const mergedX = merged.x;
   const mergedY = merged.y;
@@ -857,7 +863,9 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
   // longest length the allowed orders give to reach it (one end wherever the
   // order is known). The first step never counts, so the start point is any.
   let ends = [{ x: 0, y: 0, lo: 0, hi: 0 }];
+  let pathSteps = 0;
   const advance = (x, y, isClick) => {
+    pathSteps++;
     let lo = Infinity;
     let hi = -Infinity;
     for (const end of ends) {
@@ -909,6 +917,7 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
       { x: clickX[k - 1], y: clickY[k - 1], lo: lo[cell(m, k, true)], hi: hi[cell(m, k, true)] },
     ];
     clicksSeen += k;
+    pathSteps += m + k;
   };
   let si = 0;
   let mk = 0;
@@ -1053,7 +1062,9 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
     pauseCount: pauseCount,
     pausedMs: pausedMs,
     longestPauseMs: longestPauseMs,
-    wanderRatio: pathLoPx === pathHiPx && clickTravelPx > 0 ? pathLoPx / clickTravelPx : undefined,
+    wanderRatio: clickTravelPx > 0
+      && pathHiPx - pathLoPx <= WANDER_ROUNDOFF_ULPS_PER_STEP * Number.EPSILON * pathSteps * pathHiPx
+      ? pathLoPx / clickTravelPx : undefined,
     dirChanges: dirChanges,
     feintCount: feintCount,
   };
