@@ -14,7 +14,10 @@ const settingsStatus = document.getElementById('settings-status');
 function storageFailure(what) {
   settingsStatus.hidden = false;
   settingsStatus.textContent = what;
-  sayStorageFailureInLimitDialog(what);
+  if (databaseClosedReason !== null && playLimitDialog.open) {
+    if (playLimitEdit !== null) renderPlayLimitDialog();
+    else renderPlayLimitPenaltyDialog();
+  }
   throw new Error(what);
 }
 
@@ -72,7 +75,7 @@ function startPlayLimits() {
 // dropped. A stored span replaces the one held only when it is further on.
 function refreshPlayLimits(then) {
   const read = ++playLimitReadsSent;
-  readPlayLimitState(playDayStart(Date.now()), (stored, spans) => {
+  return readPlayLimitState(playDayStart(Date.now()), (stored, spans) => {
     if (read > playLimitReadApplied) {
       playLimitReadApplied = read;
       playLimits = playLimitsFrom(stored.playLimits);
@@ -235,7 +238,10 @@ function playLimitEditShown(edit) {
 // The lock is checked against the stored limits and play, read now: another
 // tab may have changed them without this page hearing of it.
 // Each submission is its own edit, so only the latest one's reply answers.
+// With the database closed, every draw of the dialog already says to
+// reload, so its buttons start nothing.
 function proposePlayLimit(value) {
+  if (databaseClosedReason !== null) return;
   const edit = { ...playLimitEdit, ...(value === null || value === undefined ? {} : { value }) };
   playLimitEdit = edit;
   const { kind } = edit;
@@ -250,7 +256,7 @@ function proposePlayLimit(value) {
         + (kind.type === 'minutes' ? PLAY_LIMIT_MAX_MINUTES : PLAY_LIMIT_MAX_GAMES) + '.');
     return;
   }
-  refreshPlayLimits(() => {
+  const read = refreshPlayLimits(() => {
     if (!playLimitEditShown(edit)) return;
     const refusal = playLimitChangeRefusal(playLimits, kind, value, playDayUseNow(), Date.now());
     if (refusal !== null) {
@@ -260,22 +266,34 @@ function proposePlayLimit(value) {
     playLimitEdit = { kind, step: 'confirm', value, error: null };
     renderPlayLimitDialog();
   });
+  read.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
+    'The limits could not be read (' + read.error + '). Continue tries again.'));
 }
 
-// A storage failure while a limit dialog is open is said in it too, since
-// the page's status line is behind the dialog. The edit it shows can then
-// be sent again: a save or read that failed answers nothing else.
-function sayStorageFailureInLimitDialog(what) {
-  if (!playLimitDialog.open) return;
-  if (playLimitEdit !== null) {
-    const { applying, ...edit } = playLimitEdit;
-    playLimitEdit = { ...edit, error: what };
-    renderPlayLimitDialog();
-  } else {
-    const { applying, ...edit } = playLimitPenaltyEdit;
-    playLimitPenaltyEdit = { ...edit, error: what };
-    renderPlayLimitPenaltyDialog();
-  }
+// The limit dialog's problem line. The page's status line is behind the
+// modal dialog, so a database closed for another tab's upgrade is said here
+// in every draw until reload; otherwise the edit's own error.
+function playLimitDialogProblem(error) {
+  const text = databaseClosedReason ?? error;
+  if (text === null) return [];
+  const problem = document.createElement('p');
+  problem.className = 'play-limit-warning';
+  problem.setAttribute('role', 'alert');
+  problem.textContent = text;
+  return [problem];
+}
+
+// A proposal's read or a change's save that failed, said in the dialog that
+// sent it, if still shown, without redrawing it (nothing typed since is
+// lost); the edit can then be sent again. Other reads' failures are the
+// status line's alone.
+function showPlayLimitOperationFailure(edit, text) {
+  if (!playLimitEditShown(edit)) return;
+  const { applying, ...ready } = edit;
+  if (playLimitEdit === edit) playLimitEdit = { ...ready, error: text };
+  else playLimitPenaltyEdit = { ...ready, error: text };
+  playLimitDialog.querySelector('p[role="alert"]')?.remove();
+  playLimitDialog.querySelector('.play-limit-dialog-buttons').before(...playLimitDialogProblem(text));
 }
 
 // A limit change whose dialog was closed, or replaced by another edit,
@@ -293,12 +311,12 @@ function sayClosedLimitRefusal(what, refusal) {
 // still shown in the dialog takes the outcome there; a second click while
 // it saves starts nothing (it would store nothing, then say so).
 function applyPlayLimit() {
-  if (playLimitEdit.applying) return;
+  if (databaseClosedReason !== null || playLimitEdit.applying) return;
   const edit = { ...playLimitEdit, applying: true };
   playLimitEdit = edit;
   const { kind, value } = edit;
   let refusal = null;
-  updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
+  const save = updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
     const limits = playLimitsFrom(stored.playLimits);
     const now = Date.now();
     refusal = playLimitChangeRefusal(limits, kind, value, playDayUse(spans, now), now);
@@ -325,6 +343,8 @@ function applyPlayLimit() {
     }
     playLimitDialog.close();
   });
+  save.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
+    'Not saved (' + save.error + '). ' + (value === undefined ? 'Remove limit' : 'Set limit') + ' tries again.'));
 }
 
 function renderPlayLimitDialog() {
@@ -417,14 +437,7 @@ function renderPlayLimitDialog() {
         renderPlayLimitDialog();
       }));
   }
-  if (error !== null) {
-    const problem = document.createElement('p');
-    problem.className = 'play-limit-warning';
-    problem.setAttribute('role', 'alert');
-    problem.textContent = error;
-    parts.push(problem);
-  }
-  parts.push(buttons);
+  parts.push(...playLimitDialogProblem(error), buttons);
   playLimitDialog.replaceChildren(...parts);
 }
 
@@ -476,25 +489,28 @@ function playLimitPenaltyChangeRefusal(limits, penalty, value, use, nowMs) {
 
 // As proposePlayLimit: the lock is checked against what is stored now.
 function proposePlayLimitPenalty(value) {
+  if (databaseClosedReason !== null) return;
   const edit = { ...playLimitPenaltyEdit, value };
   playLimitPenaltyEdit = edit;
-  refreshPlayLimits(() => {
+  const read = refreshPlayLimits(() => {
     if (!playLimitEditShown(edit)) return;
     const refusal = playLimitPenaltyChangeRefusal(playLimits, playLimitPenalty, value, playDayUseNow(), Date.now());
     playLimitPenaltyEdit = { step: refusal === null ? 'confirm' : 'edit', value, error: refusal };
     renderPlayLimitPenaltyDialog();
   });
+  read.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
+    'The limits could not be read (' + read.error + '). Continue tries again.'));
 }
 
 // As applyPlayLimit: the lock is checked against the stored limits,
 // penalty, and play spans in the transaction that writes the penalty.
 function applyPlayLimitPenalty() {
-  if (playLimitPenaltyEdit.applying) return;
+  if (databaseClosedReason !== null || playLimitPenaltyEdit.applying) return;
   const edit = { ...playLimitPenaltyEdit, applying: true };
   playLimitPenaltyEdit = edit;
   const { value } = edit;
   let refusal = null;
-  updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
+  const save = updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
     const now = Date.now();
     refusal = playLimitPenaltyChangeRefusal(playLimitsFrom(stored.playLimits),
       playLimitPenaltyFrom(stored.playLimitPenalty), value, playDayUse(spans, now), now);
@@ -515,6 +531,8 @@ function applyPlayLimitPenalty() {
     }
     playLimitDialog.close();
   });
+  save.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
+    'Not saved (' + save.error + '). Change tries again.'));
 }
 
 function renderPlayLimitPenaltyDialog() {
@@ -577,14 +595,7 @@ function renderPlayLimitPenaltyDialog() {
         renderPlayLimitPenaltyDialog();
       }));
   }
-  if (error !== null) {
-    const problem = document.createElement('p');
-    problem.className = 'play-limit-warning';
-    problem.setAttribute('role', 'alert');
-    problem.textContent = error;
-    parts.push(problem);
-  }
-  parts.push(buttons);
+  parts.push(...playLimitDialogProblem(error), buttons);
   playLimitDialog.replaceChildren(...parts);
 }
 

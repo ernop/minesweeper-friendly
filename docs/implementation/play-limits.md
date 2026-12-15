@@ -129,12 +129,17 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   instead. The proposal replies check the same. Each submission is its own
   edit object, so of two Continues sent before either reply only the later
   one answers, and a second click on the confirm button while its change
-  saves starts nothing (`applying`). Any storage failure while the dialog
-  is open (a failed limits read or save, or the database closed for another
-  tab's upgrade) is said in the dialog as well as `#settings-status`, which
-  sits behind the modal dialog (`storageFailure` calls
-  `sayStorageFailureInLimitDialog`): the shown edit keeps its step and
-  value, loses `applying`, and can be sent again. Esc closes
+  saves starts nothing (`applying`). `#settings-status` sits behind the
+  modal dialog, so a proposal's read or a change's save that fails is also
+  said in the dialog that sent it, if still shown: `readPlayLimitState` and
+  `updatePlayLimitKinds` return their transaction, whose `abort` the
+  proposal or change watches (`showPlayLimitOperationFailure`, in place,
+  so nothing typed since is lost); the edit loses `applying` and can be
+  sent again. Another read's failure (a background refresh) is the status
+  line's alone and leaves the dialog and any save in flight untouched. A
+  database closed for another tab's upgrade (`databaseClosedReason`, set
+  in `storage.js`) is said in every draw of the dialog until reload
+  (`playLimitDialogProblem`), and its buttons then start nothing. Esc closes
   only the dialog while it is open. The penalty line `#play-limit-penalty`
   (`renderPlayLimitPenaltyLine`, from `renderPlayLimitTable`) opens the same
   `<dialog>`, drawn by `renderPlayLimitPenaltyDialog` from

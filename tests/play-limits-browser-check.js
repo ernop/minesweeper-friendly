@@ -557,26 +557,29 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => window.heldSave());
     await quietDialog.waitFor({ state: 'hidden' });
     assert.equal(await quietSettings.evaluate(() => [window.saves, playLimits.games, settingsStatus.hidden].join()), '1,8,true');
+    // The page's next transaction of a mode fails: a read-write one aborts
+    // in place of its commit, a read-only one once its requests are made.
+    const failNextTransaction = (mode) => quietSettings.evaluate((mode) => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, txMode) {
+        const tx = transaction.call(this, stores, txMode);
+        if ((txMode ?? 'readonly') !== mode) return tx;
+        IDBDatabase.prototype.transaction = transaction;
+        if (mode === 'readwrite') tx.commit = () => tx.abort();
+        else queueMicrotask(() => tx.abort());
+        return tx;
+      };
+    }, mode);
+    const alerts = () => quietDialog.locator('p[role="alert"]').count();
     // A save that fails says so in its dialog (the page's status line is
-    // behind it), whose confirm button then tries again. The page's next
-    // read-write transaction aborts in place of its commit.
+    // behind it), whose confirm button then tries again.
     await openGames();
     await quietDialog.locator('input').fill('7');
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
     await dialogShows(/Confirm again[\s\S]*7 games per day/);
-    await quietSettings.evaluate(() => {
-      const transaction = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function (stores, mode) {
-        const tx = transaction.call(this, stores, mode);
-        if (mode === 'readwrite') {
-          IDBDatabase.prototype.transaction = transaction;
-          tx.commit = () => tx.abort();
-        }
-        return tx;
-      };
-    });
+    await failNextTransaction('readwrite');
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
-    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*daily limits save failed: .*; try again, or reload this page/);
+    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*Not saved \(.*\)\. Set limit tries again\./);
     assert.deepEqual(errors.splice(0).map((message) => /^daily limits save failed/.test(message)), [true]);
     await quietSettings.evaluate(() => { window.heldSave = null; });
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
@@ -584,33 +587,60 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => window.heldSave());
     await quietDialog.waitFor({ state: 'hidden' });
     assert.equal(await quietSettings.evaluate(() => playLimits.games), 7, 'tried again, the change is stored');
-    // A proposal whose read fails says so in its dialog, and Continue then
-    // reads again, with the value entered still there. The page's next
-    // read-only transaction aborts once its requests are made.
+    // A proposal whose read fails says so in its dialog, keeping the value
+    // entered, and Continue then reads again.
     await openGames();
     await quietDialog.locator('input').fill('6');
-    await quietSettings.evaluate(() => {
-      const transaction = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function (stores, mode) {
-        const tx = transaction.call(this, stores, mode);
-        if (mode === undefined || mode === 'readonly') {
-          IDBDatabase.prototype.transaction = transaction;
-          queueMicrotask(() => tx.abort());
-        }
-        return tx;
-      };
-    });
+    await failNextTransaction('readonly');
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
-    await dialogShows(/daily limits load failed: .*; reload this page/);
+    await dialogShows(/The limits could not be read \(.*\)\. Continue tries again\./);
     assert.deepEqual(errors.splice(0).map((message) => /^daily limits load failed/.test(message)), [true]);
     assert.equal(await quietDialog.locator('input').inputValue(), '6', 'the value entered stays');
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
     await dialogShows(/Confirm again[\s\S]*6 games per day/);
+    assert.equal(await alerts(), 0);
+    // Another read's failure is the status line's alone: a save in flight
+    // still closes its dialog once stored, and a value typed but not sent
+    // stays.
+    const backgroundReadFails = async () => {
+      await quietSettings.evaluate(() => { settingsStatus.textContent = ''; });
+      await failNextTransaction('readonly');
+      await post(quietGame, { limitsStored: true });
+      await quietSettings.waitForFunction(() => /^daily limits load failed/.test(settingsStatus.textContent));
+      assert.deepEqual(errors.splice(0).map((message) => /^daily limits load failed/.test(message)), [true]);
+      assert.equal(await alerts(), 0, 'nothing is said in the dialog');
+    };
+    await quietSettings.evaluate(() => { window.heldSave = null; });
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietSettings.waitForFunction(() => window.heldSave !== null);
+    await backgroundReadFails();
+    await quietSettings.evaluate(() => window.heldSave());
+    await quietDialog.waitFor({ state: 'hidden' });
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 6);
+    await openGames();
+    await quietDialog.locator('input').fill('4');
+    await backgroundReadFails();
+    assert.equal(await quietDialog.locator('input').inputValue(), '4', 'the value typed stays');
     // The database closed for another tab's upgrade is said in the open
-    // dialog too.
+    // dialog, and in every draw of it after: Back, Continue, and reopening.
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await dialogShows(/Confirm again[\s\S]*4 games per day/);
     await quietSettings.evaluate(() => setTimeout(() => db.onversionchange()));
-    await dialogShows(/database changed in another tab; reload this page/);
+    const closedNotice = /database changed in another tab; reload this page/;
+    await dialogShows(closedNotice);
     assert.deepEqual(errors.splice(0), ['database changed in another tab; reload this page']);
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    assert.match(await quietDialog.innerText(), closedNotice);
+    await quietDialog.getByRole('button', { name: 'Back' }).click();
+    assert.match(await quietDialog.innerText(), closedNotice);
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    assert.match(await quietDialog.innerText(), closedNotice);
+    await quietSettings.keyboard.press('Escape');
+    await openPenalty();
+    assert.match(await quietDialog.innerText(), closedNotice);
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    assert.match(await quietDialog.innerText(), closedNotice);
+    assert.deepEqual(errors, [], 'nothing is started on the closed database');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

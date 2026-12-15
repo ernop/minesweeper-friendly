@@ -56,6 +56,9 @@ function newPlaySpanId() {
 }
 
 let db = null;
+// Set once the database is closed for another tab's upgrade: nothing more
+// can be read or saved until this page reloads, and pages say so.
+let databaseClosedReason = null;
 
 // Where each userdata kind lived before 2026-08-20. The version-2 upgrade
 // below carries the data over exactly once (the upgrade only ever runs
@@ -231,7 +234,8 @@ dbRequest.onsuccess = (event) => {
   pendingStorageOpenFailure = null;
   db.onversionchange = () => {
     db.close();
-    storageFailure('database changed in another tab; reload this page');
+    databaseClosedReason = 'database changed in another tab; reload this page';
+    storageFailure(databaseClosedReason);
   };
   // Browsers may evict a site's storage under disk pressure unless it is
   // persistent. The browser decides (Chrome from site engagement, Firefox by
@@ -421,6 +425,8 @@ const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
 
 // The stored daily limits and penalty with the play spans that started at
 // or after spansFrom (every span when it is null), read in one transaction.
+// Returns the transaction, so a caller can tell its own read's failure from
+// others'.
 function readPlayLimitState(spansFrom, onLoaded) {
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE]);
   tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error + '; reload this page');
@@ -429,6 +435,7 @@ function readPlayLimitState(spansFrom, onLoaded) {
   const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(range);
   tx.oncomplete = () => onLoaded(
     Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result])), spans.result);
+  return tx;
 }
 
 // Applies change to the stored daily limits and penalty, given the play
@@ -437,7 +444,8 @@ function readPlayLimitState(spansFrom, onLoaded) {
 // a lock checked here counts every board stored when the change applies,
 // whatever broadcasts reached this page. change(stored, spans) gets
 // { playLimits, playLimitPenalty } and returns the kinds to write;
-// onStored gets what the store then holds.
+// onStored gets what the store then holds. Returns the transaction, as
+// readPlayLimitState does.
 function updatePlayLimitKinds(spansFrom, change, onStored) {
   if (db === null) storageFailure('daily limits not saved: database is not open');
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
@@ -457,6 +465,7 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
   };
   tx.oncomplete = () => onStored(stored);
   tx.onabort = () => storageFailure('daily limits save failed: ' + tx.error + '; try again, or reload this page');
+  return tx;
 }
 
 // Applies change to the stored values of some userdata kinds in one
