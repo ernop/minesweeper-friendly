@@ -14,6 +14,7 @@ const settingsStatus = document.getElementById('settings-status');
 function storageFailure(what) {
   settingsStatus.hidden = false;
   settingsStatus.textContent = what;
+  sayStorageFailureInLimitDialog(what);
   throw new Error(what);
 }
 
@@ -235,7 +236,7 @@ function playLimitEditShown(edit) {
 // tab may have changed them without this page hearing of it.
 // Each submission is its own edit, so only the latest one's reply answers.
 function proposePlayLimit(value) {
-  const edit = { ...playLimitEdit };
+  const edit = { ...playLimitEdit, ...(value === null || value === undefined ? {} : { value }) };
   playLimitEdit = edit;
   const { kind } = edit;
   const refuse = (refusal) => {
@@ -261,10 +262,20 @@ function proposePlayLimit(value) {
   });
 }
 
-// A save that failed, said in its dialog (the page's status line is behind
-// it), whose confirm button then tries again.
-function playLimitNotSavedText(error) {
-  return 'Not saved: ' + error + '. Try again, or reload this page if it keeps failing.';
+// A storage failure while a limit dialog is open is said in it too, since
+// the page's status line is behind the dialog. The edit it shows can then
+// be sent again: a save or read that failed answers nothing else.
+function sayStorageFailureInLimitDialog(what) {
+  if (!playLimitDialog.open) return;
+  if (playLimitEdit !== null) {
+    const { applying, ...edit } = playLimitEdit;
+    playLimitEdit = { ...edit, error: what };
+    renderPlayLimitDialog();
+  } else {
+    const { applying, ...edit } = playLimitPenaltyEdit;
+    playLimitPenaltyEdit = { ...edit, error: what };
+    renderPlayLimitPenaltyDialog();
+  }
 }
 
 // A limit change whose dialog was closed, or replaced by another edit,
@@ -313,10 +324,6 @@ function applyPlayLimit() {
       return;
     }
     playLimitDialog.close();
-  }, (error) => {
-    if (!playLimitEditShown(edit)) return;
-    playLimitEdit = { kind, step: 'confirm', value, error: playLimitNotSavedText(error) };
-    renderPlayLimitDialog();
   });
 }
 
@@ -469,7 +476,7 @@ function playLimitPenaltyChangeRefusal(limits, penalty, value, use, nowMs) {
 
 // As proposePlayLimit: the lock is checked against what is stored now.
 function proposePlayLimitPenalty(value) {
-  const edit = { ...playLimitPenaltyEdit };
+  const edit = { ...playLimitPenaltyEdit, value };
   playLimitPenaltyEdit = edit;
   refreshPlayLimits(() => {
     if (!playLimitEditShown(edit)) return;
@@ -507,10 +514,6 @@ function applyPlayLimitPenalty() {
       return;
     }
     playLimitDialog.close();
-  }, (error) => {
-    if (!playLimitEditShown(edit)) return;
-    playLimitPenaltyEdit = { step: 'confirm', value, error: playLimitNotSavedText(error) };
-    renderPlayLimitPenaltyDialog();
   });
 }
 

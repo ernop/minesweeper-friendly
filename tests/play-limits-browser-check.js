@@ -411,9 +411,9 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => {
       const update = updatePlayLimitKinds;
       window.heldSave = null;
-      updatePlayLimitKinds = (from, change, onStored, onFailed) => update(from, change, (stored) => {
+      updatePlayLimitKinds = (from, change, onStored) => update(from, change, (stored) => {
         window.heldSave = () => onStored(stored);
-      }, onFailed);
+      });
     });
     const openPenalty = () => quietSettings.locator('#play-limit-penalty').getByRole('button', { name: 'Change' }).click();
     const openGames = () => quietSettings.locator('#play-limit-table [data-limit="games"] button').click();
@@ -557,9 +557,9 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => window.heldSave());
     await quietDialog.waitFor({ state: 'hidden' });
     assert.equal(await quietSettings.evaluate(() => [window.saves, playLimits.games, settingsStatus.hidden].join()), '1,8,true');
-    // A save that fails says so in its dialog, whose confirm button then
-    // tries again. The page's next read-write transaction aborts in place
-    // of its commit.
+    // A save that fails says so in its dialog (the page's status line is
+    // behind it), whose confirm button then tries again. The page's next
+    // read-write transaction aborts in place of its commit.
     await openGames();
     await quietDialog.locator('input').fill('7');
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
@@ -576,7 +576,7 @@ const shots = process.argv[4];
       };
     });
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
-    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*Not saved: .*Try again/);
+    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*daily limits save failed: .*; try again, or reload this page/);
     assert.deepEqual(errors.splice(0).map((message) => /^daily limits save failed/.test(message)), [true]);
     await quietSettings.evaluate(() => { window.heldSave = null; });
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
@@ -584,6 +584,33 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => window.heldSave());
     await quietDialog.waitFor({ state: 'hidden' });
     assert.equal(await quietSettings.evaluate(() => playLimits.games), 7, 'tried again, the change is stored');
+    // A proposal whose read fails says so in its dialog, and Continue then
+    // reads again, with the value entered still there. The page's next
+    // read-only transaction aborts once its requests are made.
+    await openGames();
+    await quietDialog.locator('input').fill('6');
+    await quietSettings.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === undefined || mode === 'readonly') {
+          IDBDatabase.prototype.transaction = transaction;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+    });
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await dialogShows(/daily limits load failed: .*; reload this page/);
+    assert.deepEqual(errors.splice(0).map((message) => /^daily limits load failed/.test(message)), [true]);
+    assert.equal(await quietDialog.locator('input').inputValue(), '6', 'the value entered stays');
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await dialogShows(/Confirm again[\s\S]*6 games per day/);
+    // The database closed for another tab's upgrade is said in the open
+    // dialog too.
+    await quietSettings.evaluate(() => setTimeout(() => db.onversionchange()));
+    await dialogShows(/database changed in another tab; reload this page/);
+    assert.deepEqual(errors.splice(0), ['database changed in another tab; reload this page']);
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

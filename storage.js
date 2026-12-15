@@ -423,7 +423,7 @@ const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
 // or after spansFrom (every span when it is null), read in one transaction.
 function readPlayLimitState(spansFrom, onLoaded) {
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE]);
-  tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error + '; reload this page');
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => tx.objectStore(USERDATA_STORE).get(kind));
   const range = spansFrom === null ? null : IDBKeyRange.lowerBound(spansFrom);
   const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(range);
@@ -438,7 +438,7 @@ function readPlayLimitState(spansFrom, onLoaded) {
 // whatever broadcasts reached this page. change(stored, spans) gets
 // { playLimits, playLimitPenalty } and returns the kinds to write;
 // onStored gets what the store then holds.
-function updatePlayLimitKinds(spansFrom, change, onStored, onFailed) {
+function updatePlayLimitKinds(spansFrom, change, onStored) {
   if (db === null) storageFailure('daily limits not saved: database is not open');
   const tx = db.transaction([USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
@@ -456,10 +456,7 @@ function updatePlayLimitKinds(spansFrom, change, onStored, onFailed) {
     tx.commit();
   };
   tx.oncomplete = () => onStored(stored);
-  tx.onabort = () => {
-    onFailed(tx.error);
-    storageFailure('daily limits save failed: ' + tx.error);
-  };
+  tx.onabort = () => storageFailure('daily limits save failed: ' + tx.error + '; try again, or reload this page');
 }
 
 // Applies change to the stored values of some userdata kinds in one
