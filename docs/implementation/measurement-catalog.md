@@ -110,10 +110,14 @@ Spec: [docs/product/measurement-catalog.md](../product/measurement-catalog.md). 
   `Trial.runningPath` and `runningSpeed`, the replay's `pathSegments` and
   `pathRoughSegments`, and the offline extractor's `sample_travel_px` and
   `stroke_features` (`analysis/biometrics/extract_features.py`).
-  `computeWasteMetrics` takes `merged` itself: wander walks each span
-  between consecutive clicks (`lup` and `rdown` events) from one click
-  position through the samples and their merged observations to the next,
-  so travel before the first click and after the last stays out.
+  `computeWasteMetrics` takes `merged` itself: wander walks the cursor
+  observations in their order of receipt (each sample's merged
+  observations, then the sample) from one click (`lup` or `rdown`) position
+  to the next, placing each click by its `cursorObservationsBefore`
+  (capture version 6), so travel before the first click and after the last
+  stays out. Older traces place a click by receipt time and have no wander
+  when an observation at a click's own instant lies away from the click's
+  position (its side of the click is unknown).
   `computeHevelius` keeps the
   samples alone, as its reference algorithm does.
   `storedMergedObservations(stored)` reads them from a stored trace (none

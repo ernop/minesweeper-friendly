@@ -830,43 +830,84 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
   }
 
   // Wander ratio: cursor travel from the first click to the last over the sum
-  // of straight lines between consecutive clicks (1.0 = perfectly direct
-  // between every click). Anchoring each span at its consecutive click
-  // positions keeps pre-first-click warmup and post-last-click tail out,
-  // includes merged observations on samples inside each (prevClick.t, ev.t]
-  // window, and guarantees ratio >= 1 even when no sample lands between clicks.
+  // of straight lines between consecutive clicks (1.0 = straight lines
+  // between every click). Each span runs from one click's position through
+  // the cursor observations received between the two clicks (each sample's
+  // merged observations, then the sample: their order of receipt) to the next
+  // click's position, so travel before the first click and after the last
+  // stays out and the ratio is never below 1. A click's place in that stream
+  // is its cursorObservationsBefore (capture version 6). A trace captured
+  // before has only receipt times, which leave the observations at a click's
+  // own instant unordered against it: harmless when all sit at the click's
+  // position, otherwise the trace has no wander.
   const mergedSample = merged.sample;
   const mergedX = merged.x;
   const mergedY = merged.y;
+  const clicks = events.filter((ev) => ev.kind === 'lup' || ev.kind === 'rdown');
+  const counted = clicks.length > 0 && clicks[0].cursorObservationsBefore !== undefined;
   let interClickPathPx = 0;
   let clickTravelPx = 0;
-  let prevClick = null;
+  let orderKnown = true;
+  let onPath = false;
   let si = 0;
   let mk = 0;
-  for (const ev of events) {
-    if (ev.kind !== 'lup' && ev.kind !== 'rdown') continue;
-    if (prevClick === null) {
-      while (si < n && sampleT[si] <= ev.t) si++;
-      prevClick = ev;
-      continue;
-    }
-    clickTravelPx += Math.hypot(ev.x - prevClick.x, ev.y - prevClick.y);
-    let px = prevClick.x;
-    let py = prevClick.y;
-    while (si < n && sampleT[si] <= ev.t) {
-      while (mk < mergedSample.length && mergedSample[mk] < si) mk++;
-      while (mk < mergedSample.length && mergedSample[mk] === si) {
-        interClickPathPx += Math.hypot(mergedX[mk] - px, mergedY[mk] - py);
-        px = mergedX[mk];
-        py = mergedY[mk];
-        mk++;
-      }
-      interClickPathPx += Math.hypot(sampleX[si] - px, sampleY[si] - py);
-      px = sampleX[si];
-      py = sampleY[si];
+  let taken = 0;
+  let takenT = -Infinity;
+  let px = 0;
+  let py = 0;
+  const take = () => {
+    if (si >= n) throw new Error('Wander: a click comes after more cursor observations than the trace holds');
+    // A merged observation was received at its sample's instant.
+    takenT = sampleT[si];
+    let x;
+    let y;
+    if (mk < mergedSample.length && mergedSample[mk] === si) {
+      x = mergedX[mk];
+      y = mergedY[mk];
+      mk++;
+    } else {
+      x = sampleX[si];
+      y = sampleY[si];
       si++;
+      if (mk < mergedSample.length && mergedSample[mk] < si) {
+        throw new Error('Wander: merged observations out of sample order');
+      }
     }
-    interClickPathPx += Math.hypot(ev.x - px, ev.y - py);
+    if (onPath) interClickPathPx += Math.hypot(x - px, y - py);
+    px = x;
+    py = y;
+    taken++;
+  };
+  let prevClick = null;
+  for (const ev of clicks) {
+    if ((ev.cursorObservationsBefore !== undefined) !== counted) {
+      throw new Error('Wander: some clicks carry cursorObservationsBefore and others do not');
+    }
+    if (counted) {
+      if (ev.cursorObservationsBefore < taken) throw new Error('Wander: click observation counts decrease');
+      while (taken < ev.cursorObservationsBefore) take();
+      if (takenT > ev.t || (si < n && sampleT[si] < ev.t)) {
+        throw new Error('Wander: a click observation count disagrees with receipt times');
+      }
+    } else {
+      while (si < n && sampleT[si] < ev.t) take();
+      if (si < n && sampleT[si] === ev.t) {
+        const cx = Math.fround(ev.x);
+        const cy = Math.fround(ev.y);
+        const instant = si;
+        while (si === instant) {
+          take();
+          if (px !== cx || py !== cy) orderKnown = false;
+        }
+      }
+    }
+    if (prevClick !== null) {
+      clickTravelPx += Math.hypot(ev.x - prevClick.x, ev.y - prevClick.y);
+      interClickPathPx += Math.hypot(ev.x - px, ev.y - py);
+    }
+    px = ev.x;
+    py = ev.y;
+    onPath = true;
     prevClick = ev;
   }
 
@@ -930,7 +971,7 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
     pauseCount: pauseCount,
     pausedMs: pausedMs,
     longestPauseMs: longestPauseMs,
-    wanderRatio: clickTravelPx > 0 ? interClickPathPx / clickTravelPx : undefined,
+    wanderRatio: orderKnown && clickTravelPx > 0 ? interClickPathPx / clickTravelPx : undefined,
     dirChanges: dirChanges,
     feintCount: feintCount,
   };

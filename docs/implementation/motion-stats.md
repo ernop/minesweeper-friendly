@@ -22,8 +22,11 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     deviation: no Kalman position smoothing, params unpublished);
   - `computeWasteMetrics` — the survey Tier 1/2 measures
     (250 ms pauses, wander ratio over consecutive `lup`/`rdown` click spans
-    anchored at each click pair through intermediate samples and merged
-    observations so warmup/tail travel stays out and ratio stays `>= 1`,
+    anchored at each click pair through the samples and merged observations
+    received between them, each click placed by its
+    `cursorObservationsBefore` (capture version 6; older traces by receipt
+    time, with no wander when an observation at a click's instant lies
+    elsewhere), so warmup/tail travel stays out and ratio stays `>= 1`,
     8 px/90° turnarounds, 300 ms feints
     via the layout events' cell mapping: `BoardGrid.cellGrid`
     (`board-grid.js`) finds the grid inside the board's bevel, because

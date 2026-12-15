@@ -81,8 +81,8 @@ for (const [traceId, fixture] of fixtures.entries()) {
     boardWidth: 9, boardHeight: 9 };
   const t = [], x = [], y = [];
   for (let ms = 0; ms <= 100; ms += 10) { t.push(ms); x.push(ms); y.push(135); }
-  const events = [layout, { t: 100, kind: 'ldown', x: 100, y: 135, index: 39, buttons: 1 },
-    { t: 100, kind: 'lup', x: 100, y: 135, index: 39, buttons: 0 }];
+  const events = [layout, { t: 100, kind: 'ldown', x: 100, y: 135, index: 39, buttons: 1, cursorObservationsBefore: 11 },
+    { t: 100, kind: 'lup', x: 100, y: 135, index: 39, buttons: 0, cursorObservationsBefore: 11 }];
   const none = { sample: [], x: [], y: [] };
   task('live-trace', { traceId, sampleTimes: [100], fromSample: 0, t, x, y, merged: none, events });
   const last = t.length - 1;
@@ -94,6 +94,30 @@ for (const [traceId, fixture] of fixtures.entries()) {
     sampleTravelPx(replaced.x, replaced.y, replaced.merged), replaced.merged, replaced.events, 100)`, context));
   assert.notDeepEqual(expected.hev, task('live-trace', { traceId: 'unreplaced', sampleTimes: [100], fromSample: 0,
     t, x, y, merged: none, events })[0].hev);
+  assert.deepEqual(actual, expected);
+}
+// A click, then movement at the click's own instant: the movement replaces
+// the sample the click followed and arrives in a later message. The live
+// wander places the click by its observation count, as the whole trace
+// does: clicks at x = 0, 100, 200 along a straight line measure 1.00.
+{
+  const traceId = 'click-then-same-instant-move';
+  const layout = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, height: 277.5,
+    boardWidth: 9, boardHeight: 9 };
+  const click = (t, x, before) => ({ t, kind: 'lup', x, y: 0, index: 0, buttons: 0, cursorObservationsBefore: before });
+  const none = { sample: [], x: [], y: [] };
+  const [first] = task('live-trace', { traceId, sampleTimes: [30], fromSample: 0,
+    t: [10, 20, 30], x: [0, 50, 100], y: [0, 0, 0], merged: none,
+    events: [layout, click(10, 0, 1), click(30, 100, 3)] });
+  assert.equal(first.waste.wanderRatio, 1);
+  const merged = { sample: [2], x: [100], y: [0] };
+  const [actual] = task('live-trace', { traceId, sampleTimes: [40], fromSample: 2,
+    t: [30, 40], x: [150, 200], y: [0, 0], merged, events: [click(40, 200, 5)] });
+  context.ordered = { t: [10, 20, 30, 40], x: [0, 50, 150, 200], y: [0, 0, 0, 0], merged,
+    events: [layout, click(10, 0, 1), click(30, 100, 3), click(40, 200, 5)] };
+  const expected = structuredClone(vm.runInContext(`computeAllTraceMetrics(ordered.t, ordered.x, ordered.y,
+    sampleTravelPx(ordered.x, ordered.y, ordered.merged), ordered.merged, ordered.events, 40)`, context));
+  assert.equal(actual.waste.wanderRatio, 1);
   assert.deepEqual(actual, expected);
 }
 // Ranks won reads the mode's records with their losses, so streaks report.
@@ -129,4 +153,4 @@ for (const [traceId, fixture] of fixtures.entries()) {
 assert.deepEqual(task('trends', { pairs: [[0, 1], [1, 3], [2, 5]], todayPairs: [] }),
   [{ a: 1, b: 2, cls: 'trend-all', xMin: 0, xMax: 2 }]);
 assert.throws(() => task('invalid-analysis-kind', {}), /Unknown analysis task/);
-console.log(`analysis-worker: DOM-free initialization, ${snapshots} streamed snapshots (one trace with merged observations), a replaced sample, restoration and the later motion series against full prefixes, ranks won with streaks and the shown win's board categories, exact trends, and task errors passed`);
+console.log(`analysis-worker: DOM-free initialization, ${snapshots} streamed snapshots (one trace with merged observations), a replaced sample, a click before a same-instant move, restoration and the later motion series against full prefixes, ranks won with streaks and the shown win's board categories, exact trends, and task errors passed`);

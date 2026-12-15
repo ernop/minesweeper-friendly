@@ -186,7 +186,11 @@ function recordLayoutIfMoved() {
 // 'rdown' is the right press, which flags a covered cell. `chordGesture: true`
 // marks a right press that was part of a both-button chord and the left
 // release that attempted that chord (game/controls.js); such a release never
-// reveals. Returns the logged event.
+// reveals. cursorObservationsBefore counts the cursor observations received
+// before the event (samples plus the merged ones they replaced, which is
+// their order of receipt): it places the event against movement received at
+// its own instant, which receipt times cannot order (wander,
+// computeWasteMetrics). Returns the logged event.
 function traceEvent(kind, event, index) {
   recordLayoutIfMoved();
   const logged = {
@@ -198,6 +202,7 @@ function traceEvent(kind, event, index) {
     x: event.clientX,
     y: event.clientY,
     index: index,
+    cursorObservationsBefore: trace.t.length + trace.mergedSample.length,
   };
   trace.events.push(logged);
   scheduleMetricsUpdate({ trace: true });
@@ -248,8 +253,9 @@ function traceDecision(evaluation) {
 // (2026-10-27) keeps the cursor observations a sample replaced (`merged*`)
 // in place of how many it replaced (`sampleMergeCount`). Version 4
 // (2026-12-15) records each layout's `cellSize`; version 5 (2026-12-15)
-// marks a left release the page never saw (`left-release-unseen`).
-const TRACE_CAPTURE_VERSION = 5;
+// marks a left release the page never saw (`left-release-unseen`); version 6
+// (2026-12-15) records each button event's `cursorObservationsBefore`.
+const TRACE_CAPTURE_VERSION = 6;
 
 // Traces saved before capture version 2 keep their decisions' boards and
 // square lists as arrays. Temporary, with stringFormatEvaluation (BACKLOG.md,

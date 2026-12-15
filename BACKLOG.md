@@ -322,6 +322,19 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **Feints order clicks against same-instant cursor samples by
+  receipt time:** `computeWasteMetrics` handles every click whose receipt
+  time is at or before a sample's before that sample's cell check. A click
+  received at the same instant as a sample that moved the cursor into a new
+  cell is counted in the earlier cell's stay, so a real feint there can be
+  missed and the new cell's stay can count as a feint. About 23% of stored
+  clicks share their instant with a cursor sample. Wander has the same tie
+  and orders it exactly from capture version 6 (`cursorObservationsBefore`
+  on button events). Fix: place each click by that count on version-6
+  traces; for older traces, decide by the clicked cell (`index`) which stay
+  the click belongs to, and leave the trace unmeasured where neither
+  settles it.
+
 - **found (awaiting decision)** — **The after-win freeze budget sits inside
   its own noise:** `afterWinFreezeMs` (Firefox, budget 57) is the longest
   gap between runs of a 10 ms timer in the 2 s after the winning click, from

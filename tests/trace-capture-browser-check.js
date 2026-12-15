@@ -90,7 +90,12 @@ const { chromium } = require(process.argv[2]);
         mergedOwners: Array.from(saved.mergedSample),
         events: saved.events, enriched, original };
     });
-    assert.equal(captured.version, 5);
+    assert.equal(captured.version, 6);
+    const buttons = captured.events.filter((e) => ['ldown', 'lup', 'rdown'].includes(e.kind));
+    assert(buttons.length > 0 && buttons.every((e, i) => Number.isInteger(e.cursorObservationsBefore)
+      && e.cursorObservationsBefore <= captured.sampleLengths[0] + captured.mergedLengths[0]
+      && (i === 0 || e.cursorObservationsBefore >= buttons[i - 1].cursorObservationsBefore)),
+      'every button event places itself in the cursor observation stream');
     const layouts = captured.events.filter((event) => event.kind === 'layout');
     const drawnCellSize = await page.evaluate(() => settings.cellSize);
     assert(layouts.length > 0 && layouts.every((event) => event.cellSize === drawnCellSize),

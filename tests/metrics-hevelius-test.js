@@ -290,4 +290,53 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertClose('t7 loop between same-pixel clicks raises wander', wLoop.wanderRatio, 2.0, 1e-12);
 }
 
+// ---- Test 8: wander orders clicks against movement at their own instant ----
+{
+  const assert = require('node:assert/strict');
+  // Clicks at x = 0, 100, 200 along a straight line. After the middle click,
+  // a movement received at the click's own instant (t 30) to x = 150 replaced
+  // the sample at x = 100, which became a merged observation. The receipt
+  // order is s0 (0), s1 (50), merged (100), s2 (150), s3 (200); the counts
+  // put the middle click after the merged observation, so both spans are
+  // straight.
+  const t = [10, 20, 30, 40];
+  const x = [0, 50, 150, 200];
+  const y = [0, 0, 0, 0];
+  const replaced = { sample: [2], x: [100], y: [0] };
+  const click = (time, at, before) => ({ t: time, kind: 'lup', x: at, y: 0, index: 0, cursorObservationsBefore: before });
+  const counted = [LAYOUT, click(10, 0, 1), click(30, 100, 3), click(40, 200, 5)];
+  assertClose('t8 click before a same-instant move: straight path is 1.00',
+    computeWasteMetrics(t, x, y, replaced, counted).wanderRatio, 1.0, 1e-12);
+
+  // Without the counts (a trace captured before version 6), the observation
+  // at x = 150 shares the middle click's instant, so its side of the click is
+  // unknown and the trace has no wander.
+  const uncounted = counted.map(({ cursorObservationsBefore, ...ev }) => ev);
+  assertEq('t8 unordered same-instant move away from the click: no wander',
+    computeWasteMetrics(t, x, y, replaced, uncounted).wanderRatio, undefined);
+
+  // Observations at a click's instant that all sit at its position order
+  // either way to the same path: (0,0) -> (50,120) -> (100,0) is 260 px, then
+  // 100 px to the last click; 360 px over 200 px with or without counts.
+  const dT = [10, 20, 30, 40];
+  const dX = [0, 50, 100, 150];
+  const dY = [0, 120, 0, 0];
+  const detour = [LAYOUT, click(10, 0, 1), click(30, 100, 3), click(50, 200, 4)];
+  assertClose('t8 counted detour', computeWasteMetrics(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour).wanderRatio, 1.8, 1e-12);
+  assertClose('t8 same-instant observations at the click position stay measurable',
+    computeWasteMetrics(dT, dX, dY, NO_MERGED_OBSERVATIONS, detour.map(({ cursorObservationsBefore, ...ev }) => ev)).wanderRatio,
+    1.8, 1e-12);
+
+  // A count that disagrees with the trace stops the measurement loudly.
+  const wander = (events) => () => computeWasteMetrics(t, x, y, replaced, events);
+  checks++;
+  assert.throws(wander([LAYOUT, click(10, 0, 1), click(30, 100, 1)]), /disagrees with receipt times/);
+  checks++;
+  assert.throws(wander([LAYOUT, click(10, 0, 1), click(40, 200, 6)]), /more cursor observations than the trace holds/);
+  checks++;
+  assert.throws(wander([LAYOUT, click(10, 0, 1), click(30, 100, 3), click(30, 100, 2)]), /counts decrease/);
+  checks++;
+  assert.throws(wander([LAYOUT, click(10, 0, 1), uncounted[2]]), /some clicks carry/);
+}
+
 console.log(`PASS: ${checks} checks (hevelius-style + waste known answers)`);
