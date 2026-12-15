@@ -105,6 +105,39 @@ fixed before the run, is the docstring of `stalls.py`.
    Results: [reference/stalls-2026-12-15.md](../../reference/stalls-2026-12-15.md);
    snapshot `stalls-2026-12-15.json` (aggregates only).
 
+## Stall motion and candidate age (exploratory, 2026-12-15)
+
+What the cursor does during stalls with a counting move on offer, and
+whether candidate age (deducible-since: moves since a square was first
+proven) explains stalls and the move played after them. The full design,
+fixed before the run, is the docstring of `stall_motion.py`.
+
+1. **Ages and paths** (`build-stall-paths.js`): runs `build-stalls.js`'s
+   `buildGame` on the same games (so rows and gaps match `stall-moves`
+   line for line) and writes `stall-paths.jsonl.gz`: per move row, each
+   candidate's age; per gap over 2 s, the cursor path in board-cell units,
+   with a point at every sample and every layout change. `build-stalls.js`
+   shares its forked-child runner (`run`, `childLoop`) and now returns
+   each candidate's age from `buildGame`. Its own output is unchanged:
+   the rebuilt `stall-moves.jsonl.gz` matched the earlier one line for
+   line.
+2. **Analysis** (`stall_motion.py`), on the stall study's easy stalls
+   (area switch and local, counting move on offer):
+   - motion over the stall less its last second: motionless (path under
+     1 cell), sweep (more than 3 cells from the straight line between the
+     cursor's start and the square played), or localized;
+   - primary P1: sweep share before area switches minus before local
+     moves (search for where to go next predicts more);
+   - primary P2: whether age features lower the held-out log-loss of
+     stall occurrence beyond the position model, on positions with a
+     counting move on offer;
+   - primary P3: whether moves after a stall are more often played on a
+     left-behind candidate (age 4 or more) than moves with no stall;
+   - secondary: sizes, cuts, sweep thresholds, motion shares, stall rate
+     by youngest counting age, and the next-move model without its age
+     features.
+   The easy stalls at 3 s must number the stall study's.
+
 ## Run
 
 ```
@@ -117,6 +150,10 @@ node ../solve_time/build-stalls.js data                                     # st
 .venv/bin/python ../solve_time/stalls.py data data/stalls.json
 .venv/bin/python ../solve_time/test_stalls.py
 node ../solve_time/test-build-stalls.js
+node ../solve_time/build-stall-paths.js data                                # stall-paths.jsonl.gz
+.venv/bin/python ../solve_time/stall_motion.py data data/stall-motion.json   # next-move rows: ~11 GB
+.venv/bin/python ../solve_time/test_stall_motion.py
+node ../solve_time/test-build-stall-paths.js
 ```
 
 `build-progress.js` replays each traced win and records, after every input

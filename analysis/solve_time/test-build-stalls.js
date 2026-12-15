@@ -76,6 +76,6 @@ function trace(events, samples, initial = { hasFocus: true, visibilityState: 'vi
 }
 
 // A capture-version-0 trace (no initialPageState) is marked, not replayed.
-assert.deepStrictEqual(bs.buildGame({ endedAt: 3, events: [] }, board, {}), { status: bs.NO_PAGE_STATE, rows: [], gaps: [] });
+assert.deepStrictEqual(bs.buildGame({ endedAt: 3, events: [] }, board, {}), { status: bs.NO_PAGE_STATE, rows: [], gaps: [], ages: [] });
 
 console.log('test-build-stalls: ok');

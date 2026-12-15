@@ -127,7 +127,7 @@ function assignGap(rows, clockStart, start, end) {
 const NO_PAGE_STATE = 'no initialPageState';
 
 function buildGame(trace, board, deps) {
-  if (trace.initialPageState === undefined) return { status: NO_PAGE_STATE, rows: [], gaps: [] };
+  if (trace.initialPageState === undefined) return { status: NO_PAGE_STATE, rows: [], gaps: [], ages: [] };
   const periods = unfocusedPeriods(trace);
   const layouts = mindMapLayoutsOf(trace, board);
   let clockStart = null;
@@ -137,7 +137,7 @@ function buildGame(trace, board, deps) {
     row: (s, prev) => ({ t: s.t, prevT: prev.t, prevOpened: prev.opened }),
   };
   const result = NextMove.gameRows(trace, board, deps, hooks);
-  if (result.status !== 'replayed') return { status: result.status, rows: [], gaps: [] };
+  if (result.status !== 'replayed') return { status: result.status, rows: [], gaps: [], ages: [] };
   if (clockStart === null) throw new Error(`trace ${trace.endedAt}: replayed without a first reveal`);
   const rows = result.rows.map((r) => [r.k, r.prevT, r.t, r.kind, r.target, r.index, r.prevIndex, r.prevKind, r.remSafe,
     r.prevOpened, overlapMs(periods, r.prevT, r.t), offBoardMs(trace, layouts, board, periods, r.prevT, r.t),
@@ -151,14 +151,19 @@ function buildGame(trace, board, deps) {
     gaps.push([start, end, rowK, overlapMs(periods, start, end), offBoardMs(trace, layouts, board, periods, start, end),
       preGameMs]);
   }
-  return { status: result.status, rows, gaps };
+  // Each candidate's deducible-since age, in the order of the row's cands (build-stall-paths.js).
+  const ages = result.rows.map((r) => r.cands.map((c) => c[2]));
+  return { status: result.status, rows, gaps, ages };
 }
 
 // Children are forked processes, not worker threads: build-steps.js, whose
 // loader this reuses, runs as a worker itself when required from one.
-async function main(args) {
+// Streams the Intermediate and Expert traces of DATA_DIR through forked
+// children of ``file`` (each running childLoop with its own line builder)
+// and writes their lines to DATA_DIR/``outName``.
+async function run(args, file, outName) {
   const dataDir = args[0];
-  if (dataDir === undefined) throw new Error('usage: node build-stalls.js DATA_DIR [--workers N]');
+  if (dataDir === undefined) throw new Error(`usage: node ${path.basename(file)} DATA_DIR [--workers N]`);
   const wi = args.indexOf('--workers');
   const workerCount = wi === -1 ? Math.max(1, os.cpus().length - 2) : Number(args[wi + 1]);
   const queue = [];
@@ -168,12 +173,12 @@ async function main(args) {
     if (MODES.includes(mode)) queue.push(line);
   }
   const out = zlib.createGzip();
-  const sink = fs.createWriteStream(path.join(dataDir, 'stall-moves.jsonl.gz'));
+  const sink = fs.createWriteStream(path.join(dataDir, outName));
   out.pipe(sink);
   const status = {};
   let next = 0;
   await Promise.all(Array.from({ length: workerCount }, () => new Promise((resolve, reject) => {
-    const child = fork(__filename, [CHILD_FLAG]);
+    const child = fork(file, [CHILD_FLAG]);
     const feed = () => child.send(next < queue.length ? queue[next++] : null);
     child.on('message', (msg) => {
       status[msg.status] = (status[msg.status] || 0) + 1;
@@ -195,18 +200,23 @@ function gameLine(trace, deps) {
     outcome: trace.outcome, status: g.status, rows: g.rows, gaps: g.gaps }) };
 }
 
-if (require.main === module && process.argv.includes(CHILD_FLAG)) {
+// A forked child: builds one line per trace the parent sends, until it sends null.
+function childLoop(lineFn) {
   const { deps } = steps.loadModules();
   process.on('message', (line) => {
     if (line === null) process.exit(0);
-    process.send(gameLine(JSON.parse(line), deps));
+    process.send(lineFn(JSON.parse(line), deps));
   });
+}
+
+if (require.main === module && process.argv.includes(CHILD_FLAG)) {
+  childLoop(gameLine);
 } else if (require.main === module) {
-  main(process.argv.slice(2)).catch((error) => {
+  run(process.argv.slice(2), __filename, 'stall-moves.jsonl.gz').catch((error) => {
     console.error(error);
     process.exit(1);
   });
 } else {
-  module.exports = { MODES, NO_PAGE_STATE, loadModules: steps.loadModules, unfocusedPeriods, overlapMs, offBoardMs, assignGap,
-    buildGame, gameLine };
+  module.exports = { MODES, NO_PAGE_STATE, CHILD_FLAG, BOARDS: steps.BOARDS, loadModules: steps.loadModules,
+    unfocusedPeriods, overlapMs, offBoardMs, assignGap, buildGame, gameLine, run, childLoop };
 }
