@@ -51,7 +51,7 @@ By board size, at moves beside a candidate:
 | Expert (472) | 30,415 | +0.14 [-0.05, +0.34] |
 
 By the previous move's kind (pooled, beside a candidate): after a reveal
-`+0.46 [+0.08, +0.86]` (9,919 moves), after a flag `+0.28 [-0.00, +0.55]`
+`+0.46 [+0.08, +0.86]` (9,919 moves), after a flag `+0.29 [-0.00, +0.55]`
 (24,510), after a chord `+0.11 [+0.00, +0.22]` (12,997), after an unflag
 `+0.10 [-0.51, +0.71]` (990).
 
@@ -59,9 +59,9 @@ Fitted weights (log-odds per square of offset toward the candidate):
 
 | Size | After a reveal | After a flag | After a chord |
 | --- | --- | --- | --- |
-| Beginner | 0.40 | 0.40 | -0.23 |
+| Beginner | 0.40 | 0.40 | -0.22 |
 | Intermediate | 0.53 | 0.70 | 0.06 |
-| Expert | 0.44 | 0.64 | 0.06 |
+| Expert | 0.44 | 0.64 | 0.05 |
 
 (After an unflag: 0.15 to 0.18.)
 
