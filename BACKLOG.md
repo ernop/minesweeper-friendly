@@ -280,7 +280,10 @@ discovered bug or gap awaiting action.
   one game. On unchanged code, about 40 runs on 2026-12-14/15 gave 37–67 ms
   (median about 45, 4 over budget). The recorded Firefox 153 history since
   2026-11-24 stays at 36–55 ms with no trend, so the win path has not
-  slowed. Profiling (wrapped callbacks and top-level app calls in Firefox,
+  slowed. Firefox 157 (firefox-1555) is not quieter: ten alternating pairs
+  on one commit gave Firefox 153 a median of 44.5 ms (2 over 57, worst 61)
+  and Firefox 157 43 ms (1 over, worst 65); its nine recorded runs at
+  32–51 ms came from a quieter period. Profiling (wrapped callbacks and top-level app calls in Firefox,
   plus a Chromium trace) puts the peaks in three or four result frames
   150–300 ms after the win. Each holds 20–33 ms of app work: the
   during-game charts drawn from their ResizeObserver, rank profile, record
