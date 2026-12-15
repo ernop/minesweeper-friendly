@@ -446,21 +446,9 @@ function resampleUniform(t, x, y, dtMs) {
   return { xs, ys, steps };
 }
 
-// Layout events measure #board's border box. Its bevel border is one eighth
-// of a cell on every side (style.css --bevel-size), so the cell grid starts
-// that far inside the box and each cell is width / (boardWidth + 1/4) wide.
-// Browsers may round the border to whole device pixels, a sub-pixel offset.
-const BOARD_BEVEL_CELLS = 1 / 8;
-
-function layoutCellGrid(layout) {
-  const cellW = layout.width / (layout.boardWidth + 2 * BOARD_BEVEL_CELLS);
-  const cellH = layout.height / (layout.boardHeight + 2 * BOARD_BEVEL_CELLS);
-  return { left: layout.left + BOARD_BEVEL_CELLS * cellW, top: layout.top + BOARD_BEVEL_CELLS * cellH, cellW, cellH };
-}
-
-// The cell under a viewport point, or null off the grid.
+// The cell under a viewport point, or null off the grid (board-grid.js).
 function layoutCellAt(layout, x, y) {
-  const grid = layoutCellGrid(layout);
+  const grid = BoardGrid.cellGrid(layout);
   const col = Math.floor((x - grid.left) / grid.cellW);
   const row = Math.floor((y - grid.top) / grid.cellH);
   if (col < 0 || col >= layout.boardWidth || row < 0 || row >= layout.boardHeight) return null;
@@ -473,7 +461,7 @@ function layoutCellAt(layout, x, y) {
 function cellRectAt(layout, index) {
   if (layout === null || index === null || index === undefined) return null;
   if (!(layout.width > 0) || !(layout.height > 0)) return null;
-  const grid = layoutCellGrid(layout);
+  const grid = BoardGrid.cellGrid(layout);
   const col = index % layout.boardWidth;
   const row = Math.floor(index / layout.boardWidth);
   return {
@@ -1144,7 +1132,7 @@ function computeFittsMetrics(sampleT, sampleX, sampleY, events) {
     if (ev.kind !== 'ldown' && ev.kind !== 'rdown') continue;
     const press = ev;
     if (prevPress !== null && layout !== null && layout.boardWidth > 0) {
-      const cellW = layoutCellGrid(layout).cellW;
+      const cellW = BoardGrid.cellGrid(layout).cellW;
       const d = Math.hypot(press.x - prevPress.x, press.y - prevPress.y);
       // First cursor sample after the previous press: movement start.
       while (si < sampleT.length && sampleT[si] <= prevPress.t) si++;

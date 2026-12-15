@@ -323,7 +323,7 @@ Spec: [Switch cost line](../product/game-data.md#historical-tracking-and-button-
     rows are consecutive move pairs timed press to press within 40-5,000 ms.
     Distance is between the two press positions when the layout rect is the
     same at both presses, else between cell centres; the cell size comes from
-    the last layout event with the eighth-of-a-cell bevel.
+    the last layout event (`BoardGrid.cellGrid`, `board-grid.js`).
   - `windows(candidates, gameOf)` walks newest first to 500 games with a
     transition (`latest`), then 500 more (`earlier`), loading no candidate
     past the earlier window (`gameOf` may be async).

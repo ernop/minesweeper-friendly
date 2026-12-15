@@ -1497,9 +1497,11 @@ function paintPathCanvas() {
     // Theory-of-Mind board overlays: simulated visual attention focus halo,
     // abandoned frontier check ring, and misclick intended-aim arrow.
     if (lastReplayToM !== null && config.width > 0 && config.height > 0) {
-      const cellW = state.width / (config.width + 0.25);
-      const cellH = state.height / (config.height + 0.25);
-      const cellToPx = (cx, cy) => [(cx + 0.125) * cellW, (cy + 0.125) * cellH];
+      const grid = BoardGrid.cellGrid({ left: 0, top: 0, width: state.width, height: state.height,
+        boardWidth: config.width, boardHeight: config.height });
+      const cellW = grid.cellW;
+      const cellH = grid.cellH;
+      const cellToPx = (cx, cy) => [grid.left + cx * cellW, grid.top + cy * cellH];
 
       const focus = lastReplayToM.attention.focusCells || [];
       if (focus.length > 0) {

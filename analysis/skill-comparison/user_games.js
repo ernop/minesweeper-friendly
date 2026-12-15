@@ -12,14 +12,12 @@ const REPO = path.join(__dirname, '..', '..');
 const TrainingCore = require(path.join(REPO, 'training-core.js'));
 const Solver = require(path.join(REPO, 'solver.js'));
 const GameRandom = require(path.join(REPO, 'rng.js'));
+const BoardGrid = require(path.join(REPO, 'board-grid.js'));
 
 const KINDS = {
   'first-reveal': 'reveal', reveal: 'reveal', 'chord-multi': 'chord', 'chord-single': 'chord',
   flag: 'flag', unflag: 'unflag',
 };
-// Layout events measure #board's border box; its border is a bevel of one
-// eighth of a cell (style.css --bevel-size), so the cell grid is inset by it.
-const BOARD_BORDER_CELLS = 1 / 8;
 // Every click's recorded position must lie within this distance of its own
 // cell under that geometry (sub-pixel rounding), or the game is not emitted.
 const CLICK_CELL_TOLERANCE_PX = 1;
@@ -34,14 +32,16 @@ function layoutAt(layouts, t) {
   return current;
 }
 
+// Layout events measure #board's border box; board-grid.js finds the grid
+// inside its bevel.
 function cellPx(layout) {
-  return [layout.width / (layout.boardWidth + 2 * BOARD_BORDER_CELLS),
-    layout.height / (layout.boardHeight + 2 * BOARD_BORDER_CELLS)];
+  const grid = BoardGrid.cellGrid(layout);
+  return [grid.cellW, grid.cellH];
 }
 
 function toCells(layout, x, y) {
-  const [w, h] = cellPx(layout);
-  return [(x - layout.left) / w - BOARD_BORDER_CELLS, (y - layout.top) / h - BOARD_BORDER_CELLS];
+  const grid = BoardGrid.cellGrid(layout);
+  return [(x - grid.left) / grid.cellW, (y - grid.top) / grid.cellH];
 }
 
 function pxOutsideCell(layout, e, width) {

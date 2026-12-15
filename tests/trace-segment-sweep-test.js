@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../board-grid.js'), 'utf8'));
 const source = fs.readFileSync(path.join(__dirname, '../game/trace-metrics.js'), 'utf8');
 const model = vm.runInThisContext('(() => {' + source + `
   const original = heveliusMovement;
@@ -25,7 +26,7 @@ for (let trial = 0; trial < 120; trial++) {
     }
     const action = { t: now, x: random() * 270, y: random() * 270, index: click % 81 };
     if (click % 7 === 0) events.push({ kind: 'layout', t: now,
-      left: 0, top: 0, width: 270, height: 270, boardWidth: 9, boardHeight: 9 });
+      left: -3, top: -3, width: 276, height: 276, boardWidth: 9, boardHeight: 9 });
     events.push({ ...action, kind: 'ldown' });
     if (click % 3 === 0) events.push({ ...action, kind: 'rdown' });
     events.push({ ...action, kind: 'lup', t: now + (click % 2 ? 5 : 0) });

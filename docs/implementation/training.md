@@ -147,9 +147,9 @@ NOTES.md; design and results in reference/skill-comparison-2026-09-26.md).
 `user_games.js` converts the game's history and traces exports through
 `TrainingCore.replay`; `corpus_actions.py` converts saolei.wang replays through
 `ms_toollib`; `compare.py` measures both identically. Trace layout events
-measure `#board`'s border box, so the converter insets the cell grid by the
-bevel (one eighth of a cell) and rejects any game with a click more than 1 px
-outside its own cell.
+measure `#board`'s border box, so the converter finds the cell grid inside
+the bevel with `board-grid.js` and rejects any game with a click more than
+1 px outside its own cell.
 
 ## Patterns you find
 

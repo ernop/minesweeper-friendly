@@ -1,5 +1,9 @@
 'use strict';
 
+if (typeof module !== 'undefined' && module.exports && typeof BoardGrid === 'undefined') {
+  globalThis.BoardGrid = require('./board-grid.js');
+}
+
 // Switch cost: how much longer the next press takes after changing mouse
 // buttons (flag versus chord) than after repeating the same button.
 // Spec: docs/product/training.md ("Button switch cost"); study and
@@ -37,9 +41,6 @@ const SWITCH_COST_KEYS = {
   '16x16/40@standard': { width: 16, height: 16, mines: 40 },
   '30x16/99@standard': { width: 30, height: 16, mines: 99 },
 };
-// Layout events measure the board's border box; the cell grid is inset by
-// the bevel, one eighth of a cell (style.css --bevel-size).
-const SWITCH_COST_BEVEL_CELLS = 1 / 8;
 const SWITCH_COST_MOVES = { reveal: 'reveal', 'chord-single': 'chord', 'chord-multi': 'chord', flag: 'flag' };
 const SWITCH_COST_Z95 = 1.959963984540054;
 
@@ -115,7 +116,7 @@ function switchCostGameRows(trace, outcome, board, deps) {
   const inputs = TrainingCore.boardInputs(trace);
   const presses = switchCostPresses(trace, inputs);
   const last = layouts[layouts.length - 1];
-  const cellPx = last.width / (board.width + 2 * SWITCH_COST_BEVEL_CELLS);
+  const cellPx = BoardGrid.cellGrid(last).cellW;
   const rows = [];
   for (let k = 1; k < replay.steps.length; k++) {
     const a = replay.steps[k - 1];

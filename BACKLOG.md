@@ -196,6 +196,13 @@ discovered bug or gap awaiting action.
     advance; about 48,000 scored moves beside a candidate gave an interval
     of about 0.17 points either side), and adding it to `next-move.js` once the two-stage
     confirmation is read and that file is no longer frozen.
+  - `mind-map.js` (frozen for the two-stage confirmation) still places the
+    grid an exact eighth of a cell inside the bevel, as do `build-steps.js`
+    and the studies built on it; browsers round that bevel down to whole
+    device pixels (up to 0.035 of a square off in recorded games). Once the
+    confirmation is read, move `mind-map.js` to `BoardGrid.cellGrid`
+    (`board-grid.js`), the one mapping every other reader uses, and rerun
+    the hand-slip and landing-cue studies on the drawn grid.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

@@ -19,6 +19,7 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../trend-fit.js'), 'ut
 // The displays of catalog measurements read game-data.js, which every page
 // and worker loads before them.
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../game-data.js'), 'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../board-grid.js'), 'utf8'));
 vm.runInThisContext(source.slice(startIdx, endIdx));
 
 let checks = 0;

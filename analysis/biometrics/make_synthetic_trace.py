@@ -81,9 +81,11 @@ def main() -> None:
     sample_t: list[float] = []
     sample_x: list[float] = []
     sample_y: list[float] = []
+    # #board's border box: 32 px cells inside a 4 px bevel, the grid at
+    # (178, 132), as board-grid.js reads a recorded layout.
     events: list[dict] = [{
         't': 0.0, 'kind': 'layout',
-        'left': 178.0, 'top': 132.0, 'width': 288.0, 'height': 288.0,
+        'left': 174.0, 'top': 128.0, 'width': 296.0, 'height': 296.0,
         'boardWidth': 9, 'boardHeight': 9,
     }]
 

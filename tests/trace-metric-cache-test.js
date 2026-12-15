@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '../board-grid.js'), 'utf8'));
 const source = fs.readFileSync(path.join(__dirname, '../game/trace-metrics.js'), 'utf8');
 const model = vm.runInThisContext('(() => {' + source
   + ';return { computeAllTraceMetrics, createTraceMetricComputer, sampleTravelPx, storedMergedObservations }; })()');

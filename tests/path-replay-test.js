@@ -17,7 +17,8 @@ vm.runInThisContext(source.slice(source.indexOf('//-------GAME-END EVALUATION: V
 vm.runInThisContext(source.slice(start, end));
 // The replay's pressed squares map cursor samples through the trace's
 // board-geometry helpers (game/trace-metrics.js).
-vm.runInThisContext(source.slice(source.indexOf('const BOARD_BEVEL_CELLS'),
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'board-grid.js'), 'utf8'));
+vm.runInThisContext(source.slice(source.indexOf('// The cell under a viewport point'),
   source.indexOf('// The board cell rect for a click')));
 
 let checks = 0;
@@ -455,7 +456,7 @@ check('only the cell\'s own glyph dims on a proven mine, not the mark-mine hint'
     t: [1700, 1900, 2100],
     x: [20, 60, 88],
     y: [20, 40, 65],
-    events: [{ kind: 'layout', t: 0, left: 0, top: 0, width: 130, height: 90 }],
+    events: [{ kind: 'layout', t: 0, left: 0, top: 0, width: 130, height: 90, boardWidth: 3, boardHeight: 2 }],
   };
   const tom = replayTheoryOfMind(1, slipDecisions, slipTrace, solver);
   check('theory of mind detects spatial aim slip toward adjacent proven-safe square',

@@ -17,7 +17,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 - **Game page (`index.html` + `style.css`):** loads `pages-redirect.js`,
   `page-errors.js`, `storage.js`, `observation-context.js`, `archive.js`;
   pure board/solver modules (`rng.js`, `guardian-angel.js`, `coach.js`,
-  `board-shape.js`, `zini.js`, `board-metrics.js`); backfill UI
+  `board-shape.js`, `board-grid.js`, `zini.js`, `board-metrics.js`); backfill UI
   (`board-metrics-ui.js`); pure game/model/settings modules (`endgame.js`,
   `solver.js`, `generators.js`, `pregen.js`, `odds.js`, `trial.js`,
   `game-data.js`, `during-game.js`, `board-icons.js`, `settings-core.js`,
@@ -46,7 +46,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `archive-format.js`, `problems-storage.js`), `training-worker.js`
   (`training-core.js`), `mind-map-worker.js` (`mind-map.js`, `next-move.js`;
   `game/replay-view.js` also starts it for the replay next-move readout),
-  `switch-cost-worker.js` (`switch-cost.js`), `pattern-worker.js`
+  `switch-cost-worker.js` (`board-grid.js`, `switch-cost.js`), `pattern-worker.js`
   (`pattern-finds.js`; `mind-map.js`, `next-move.js`; `problems-page.js`
   also starts it for the missed-pattern drill). These four read the game
   database through `saved-games-read.js`.

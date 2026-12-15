@@ -210,6 +210,12 @@ label at the rate correct clicks there would.
   between two correct squares count as correct clicks in the placebo.
 - A reveal of a mine can also be the wrong button (a left click meant as a
   flag); this study does not separate it from a misread.
+- Landing offsets come from the frozen extractor (`build-steps.js` through
+  `mind-map.js`), which places the grid an exact eighth of a cell inside
+  the board's bevel. Browsers draw that bevel rounded down to whole device
+  pixels, so in these games the grid lines sit up to 0.014 of a square off
+  for 98% of clicks (0.035 at most). The app's replay label now uses the
+  drawn grid (`board-grid.js`).
 
 Follow-ups are in [BACKLOG.md](../BACKLOG.md) ("Hand slips in the replay's
 mentation panel").
