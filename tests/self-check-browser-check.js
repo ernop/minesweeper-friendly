@@ -365,9 +365,38 @@ async function answerStimulus(page, at) {
     assert.equal(abortErrors.length, 1);
     await abortContext.close();
 
+    // Another tab upgrades the database while a check runs: the page reports
+    // the closed connection at once (storage.js), and the check's end says it
+    // was not saved and why, rather than failing to open a transaction on a
+    // closed connection.
+    const upgradeErrors = [];
+    const upgradeContext = await browser.newContext();
+    await serveWorkingTree(upgradeContext);
+    const checkPage = await upgradeContext.newPage();
+    checkPage.on('pageerror', (error) => upgradeErrors.push(error.message));
+    await checkPage.goto(ORIGIN + '/self-check.html');
+    await checkPage.locator('#self-check-start').waitFor();
+    await startCheck(checkPage, 'routine', 3);
+    await checkPage.locator('#self-check-checkin-continue').click();
+    await beginTest(checkPage);
+    const otherTab = await upgradeContext.newPage();
+    await otherTab.goto(ORIGIN + '/guardian-angel-help.html');
+    await otherTab.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly', 100);
+      request.onsuccess = () => { request.result.close(); resolve(); };
+      request.onerror = () => reject(request.error);
+    }));
+    await checkPage.waitForFunction(() => databaseClosedReason !== null);
+    await checkPage.evaluate(() => window.dispatchEvent(new FocusEvent('blur')));
+    await checkPage.locator('#self-check-status', { hasText: 'self-check not saved: database changed in another tab' }).waitFor();
+    assert.equal(await checkPage.locator('#self-check-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.deepEqual(upgradeErrors, ['database changed in another tab; reload this page',
+      'self-check not saved: database changed in another tab; reload this page']);
+    await upgradeContext.close();
+
     assert.deepEqual(errors, []);
     console.log('self-check browser check: upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
-      + 'history, backup, multi-tab import, and abort recovery passed');
+      + 'history, backup, multi-tab import, abort recovery, and an upgrade during a check passed');
   } finally {
     await browser.close();
   }

@@ -163,6 +163,20 @@ function fixture() {
     await page.waitForFunction(() => /No saved Expert games/.test(document.getElementById('training-status').textContent));
     assert.equal(await page.locator('#training-now').isVisible(), false, 'no measured sections without Expert games');
     assert.equal(await page.locator('#training-plan').isVisible(), true, 'the plan is readable before any games');
+    // The problems page's database is absent: reading its drills, even just
+    // after a listing named it (another tab deleted it since), never creates
+    // it empty.
+    const problemDatabases = await page.evaluate(async () => {
+      const databases = indexedDB.databases;
+      indexedDB.databases = async () => [{ name: PROBLEM_DB_NAME, version: 3 }];
+      try {
+        await loadProblemsDrillProgress();
+      } finally {
+        indexedDB.databases = databases;
+      }
+      return (await indexedDB.databases()).map((known) => known.name).filter((name) => name === PROBLEM_DB_NAME);
+    });
+    assert.deepEqual(problemDatabases, [], 'an absent problems database is never created');
 
     const { history, traces, records } = fixture();
     await page.evaluate(async ({ history, traces }) => {

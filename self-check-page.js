@@ -313,6 +313,10 @@ function finishVigilance(status, endT) {
     releaseArchiveSync();
     storageFailure('self-check ' + check.startedAt + ' failed validation before saving');
   }
+  // Another tab's upgrade closed the connection (storage.js), so no
+  // transaction can open. The page must reload, and archive work stays
+  // stopped: a sync from here would ask for the replaced database version.
+  if (databaseClosedReason !== null) storageFailure('self-check not saved: ' + databaseClosedReason);
   const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
   tx.objectStore(SELF_CHECK_STORE).add(check);
   tx.onabort = () => {

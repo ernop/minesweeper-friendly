@@ -47,8 +47,11 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
     `suspendArchiveSync()`. The saved check's transaction completion calls
     `requestArchiveSync()` and then `releaseArchiveSync()`, so exactly one
     sync runs; a check that fails validation, or a save that aborts, also
-    calls `releaseArchiveSync()` before failing. An import also requests a
-    sync.
+    calls `releaseArchiveSync()` before failing. A check that ends after
+    another tab's upgrade closed the connection (`databaseClosedReason`,
+    `storage.js`) is reported not saved, and archive sync stays stopped:
+    the page must reload, and a sync from it would ask for the replaced
+    database version. An import also requests a sync.
 - `storage.js`: database version 4 creates `SELF_CHECK_STORE` (`selfChecks`,
   keyPath `startedAt`). Every page's `storage.js` cache tag moved together,
   because a stale copy would request version 3 and fail against version 4.

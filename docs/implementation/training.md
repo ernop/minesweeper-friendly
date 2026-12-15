@@ -43,9 +43,12 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    `fatalKindOf` built from `fatalEvaluationOf` + `fatalActionStatusKind`
    (`game/evaluation.js`, legacy fatal records → `undefined`). The worker loads
    `guardian-angel.js` before `solver.js` because `solver.js` expects `GuardianAngel`.
-5. `loadProblemsDrillProgress` reads the problems page's drill counts once
-   `indexedDB.databases()` lists that page's database (store names from
-   `problems-storage.js`), in one transaction that resolves on completion;
+5. `loadProblemsDrillProgress` reads the problems page's drill counts when
+   that page's database exists: it opens without a version and aborts the
+   upgrade that would create it, so an absent one (never opened, or deleted
+   by another tab just after a listing named it) is never created empty
+   (store names from `problems-storage.js`). The read is one transaction
+   that resolves on completion;
    an aborted read or failed open sets `problemsDrillFailure`, shown above
    the skill drill table (whose drill cells then read `unread`), and is
    thrown for the error bar; the status line belongs to the summary.

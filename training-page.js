@@ -113,12 +113,26 @@ function storageFailure(what) {
 // opened that page (opening it by name here would create an empty one); a
 // store that page has not created yet holds nothing.
 async function loadProblemsDrillProgress() {
-  if (!(await indexedDB.databases()).some((known) => known.name === PROBLEM_DB_NAME)) return;
+  // Opening without a version aborts the upgrade that would create the
+  // database, so an absent one (never opened, or deleted by another tab a
+  // moment ago) is never created here empty: the problems page's upgrade
+  // would then skip creating its stores.
+  let existed = true;
   const pdb = await new Promise((resolve, reject) => {
     const request = indexedDB.open(PROBLEM_DB_NAME);
+    request.onupgradeneeded = (event) => {
+      if (event.oldVersion === 0) {
+        existed = false;
+        event.target.transaction.abort();
+      }
+    };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onerror = () => {
+      if (existed) reject(request.error);
+      else resolve(null);
+    };
   });
+  if (pdb === null) return;
   pdb.onversionchange = () => pdb.close();
   try {
     const reads = [

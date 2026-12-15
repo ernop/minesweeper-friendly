@@ -391,10 +391,51 @@ const screenshots = process.argv[4];
     assert.equal(openErrors.length, 1);
     await failedOpenPage.close();
 
+    // The game's square size differs from the one last seen, so startup saves
+    // it; when that save fails, startup stops there with the reason and a
+    // reload button instead of going on and hiding them.
+    const syncContext = await browser.newContext();
+    const syncErrors = [];
+    const syncPage = await syncContext.newPage();
+    syncPage.on('pageerror', (error) => syncErrors.push(error.message));
+    await syncPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await syncPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('userdata');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const tx = request.result.transaction('userdata', 'readwrite');
+        tx.objectStore('userdata').put(32, ['settings', 'cellSize']);
+        tx.oncomplete = () => { request.result.close(); resolve(); };
+        tx.onabort = () => reject(tx.error);
+      };
+    }));
+    await syncPage.addInitScript(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (this.name === 'minesweeper-problems' && mode === 'readwrite') tx.commit = () => tx.abort();
+        return tx;
+      };
+    });
+    await syncPage.goto(ORIGIN + 'problems.html');
+    await syncPage.locator('#problems-status', { hasText: 'square size not saved' }).waitFor();
+    // A read queued now completes after any read startup still had queued.
+    await syncPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = problemDb.transaction(PREFERENCE_STORE).objectStore(PREFERENCE_STORE).get('skillDrills');
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+    }));
+    assert.equal(await syncPage.locator('#problems-status').isVisible(), true, 'the failure stays in view');
+    assert.equal(await syncPage.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.equal(await syncPage.locator('#problems-start').isVisible(), false, 'startup stopped at the failed save');
+    assert.equal(syncErrors.length, 1);
+    await syncContext.close();
+
     assert.deepEqual(errors, []);
     console.log('problems page: ring, preview and cancel, timed opening, solve, mine, 1.5 click, interruption, Esc, '
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
-      + 'multi-tab import/skill-drills, game database open failure');
+      + 'multi-tab import/skill-drills, game database open failure, failed square-size sync');
   } finally {
     await browser.close();
   }

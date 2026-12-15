@@ -93,7 +93,8 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `gameCellPxSeen`, and `skillDrills`), reads the player's regular game
     `settings.cellSize` from `minesweeper-friendly` (`readGameCellSize`) when
     that database already exists on the origin (syncing `cellPx` whenever the
-    game's `cellSize` changes, and exposing live resizing during play via
+    game's `cellSize` changes, a save startup waits for so a failed one stops
+    it, and exposing live resizing during play via
     `#problems-play-cell-size` and `applyLiveCellSize`), and fetches
     `problems-bank.json` together; any failure (including a game database
     that exists but fails to open or read) shows in the status line with a

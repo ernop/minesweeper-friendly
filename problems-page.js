@@ -203,11 +203,17 @@ async function startProblemsPage() {
     }
     if (gameCellPx !== null && seenGameSize !== gameCellPx) {
       cellPx = gameCellPx;
-      const syncTx = db.transaction(PREFERENCE_STORE, 'readwrite');
-      syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'cellPx');
-      syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'gameCellPxSeen');
-      syncTx.onabort = () => showFailure('square size not saved: ' + syncTx.error);
-      syncTx.commit();
+      // Startup goes on only once the game's size is saved, so a failed save
+      // stops it with its reason like every other startup failure (startup's
+      // end would otherwise hide the message).
+      await new Promise((resolve, reject) => {
+        const syncTx = db.transaction(PREFERENCE_STORE, 'readwrite');
+        syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'cellPx');
+        syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'gameCellPxSeen');
+        syncTx.oncomplete = resolve;
+        syncTx.onabort = () => reject(new Error('square size not saved: ' + syncTx.error));
+        syncTx.commit();
+      });
     } else if (size !== undefined) {
       cellPx = size;
     } else if (gameCellPx !== null) {
