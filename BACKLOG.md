@@ -192,8 +192,9 @@ discovered bug or gap awaiting action.
     toward each adjacent candidate raises held-out top-1 by `+0.27 [+0.11,
     +0.44]` points where it applies, exploratory
     (`reference/landing-cue-2026-12-14.md`). Open: a confirmation on games
-    played after its freeze (about 48,000 held-out moves beside a
-    candidate), and adding it to `next-move.js` once the two-stage
+    played after its freeze (power target and stopping rule fixed in
+    advance; about 48,000 scored moves beside a candidate gave an interval
+    of about 0.17 points either side), and adding it to `next-move.js` once the two-stage
     confirmation is read and that file is no longer frozen.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words

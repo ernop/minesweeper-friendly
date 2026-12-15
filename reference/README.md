@@ -107,7 +107,7 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   fixed in advance but on games the motivating study had read
   (exploratory): held-out top-1 `+0.27 [+0.11, +0.44]` points where a
   candidate is beside the previous square, `+0.18 [+0.06, +0.30]` over all
-  moves; established on Intermediate only, from reveals and flags. Harness:
+  moves; only Intermediate's interval excludes 0; from reveals and flags. Harness:
   `analysis/mentation_eval/landing_cue.py`.
 - `reference/jump-area-2026-12-14.md` — connected work areas, how long ago
   each was worked, and board position added to the next-move model, as

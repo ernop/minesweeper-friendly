@@ -30,14 +30,17 @@ after the design and code were frozen.
   and `+landing` (base plus the four columns), each fit per board size on
   the training games (the earlier 80%; no training game ends after a
   held-out game starts).
-- **Primary test.** The change in held-out top-1 at moves where some
+- **Scored moves.** As in every next-move report, a held-out move is scored
+  only when the actual move is one of the model's candidates; every figure
+  below is over those moves.
+- **Primary test.** The change in held-out top-1 at scored moves where some
   candidate is beside the previous move's square, pooled over the three
   sizes; the model learns the cue if the 95% interval from a paired
   bootstrap over held-out games (1,000 resamples) lies entirely above 0.
 
 ## Results
 
-| Moves (held out) | Top-1 base | With landing | Change (points) |
+| Scored moves (held out) | Top-1 base | With landing | Change (points) |
 | --- | --- | --- | --- |
 | Beside a candidate, pooled (48,416) | 55.20% | 55.47% | +0.27 [+0.11, +0.44] |
 | All moves, pooled (67,666) | 56.19% | 56.38% | +0.18 [+0.06, +0.30] |
@@ -68,13 +71,16 @@ Fitted weights (log-odds per square of offset toward the candidate):
 1. **The cue holds in this data and is small.** Where it can apply, the
    model picks the actual move 0.27 points more often. By the weights, a
    reveal or flag that landed 0.2 of a square toward a neighbor multiplies
-   that neighbor's weight against the other candidates by 1.08 to 1.15
-   (`exp(0.2 x 0.40)` to `exp(0.2 x 0.70)`).
+   that neighbor's unnormalized softmax weight by 1.08 to 1.15
+   (`exp(0.2 x 0.40)` to `exp(0.2 x 0.70)`), and so its odds against a
+   candidate with no landing term, other terms held fixed (a neighbor on
+   the far side loses by the same factor).
 2. **It comes from reveals and flags, as the hand-slip placebo showed;**
    a chord's landing carries almost nothing.
-3. **The gain is established on Intermediate only** (about 60% of the
-   pooled extra correct picks); on Beginner and Expert the intervals
-   include 0.
+3. **Only Intermediate's interval excludes 0** (it gives about 60% of the
+   pooled net extra correct picks); on Beginner and Expert the intervals
+   include 0. This neither confirms the gain on Intermediate nor shows that
+   the sizes differ.
 
 ## Limits and next steps
 
@@ -82,9 +88,11 @@ Fitted weights (log-odds per square of offset toward the candidate):
 - `next-move.js` is frozen for the two-stage confirmation
   ([live-two-stage-2026-12-14.md](live-two-stage-2026-12-14.md)), so the
   app's next-move model cannot take the feature before that confirmation is
-  read. A confirmation of this cue on games played after its freeze would
-  need about as many held-out moves as here (about 48,000 beside a
-  candidate) to see a gain this size.
+  read. As a rough planning figure, a test of this cue on games played
+  after its freeze, with a similar mix of sizes and games and about as many
+  scored moves beside a candidate (about 48,000), would give an interval of
+  about the same width (about 0.17 points either side); a confirmation needs
+  its own power target and stopping rule fixed in advance.
 
 Follow-ups are in [BACKLOG.md](../BACKLOG.md) ("Hand slips in the replay's
 mentation panel").
