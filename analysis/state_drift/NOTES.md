@@ -309,6 +309,30 @@ It reads the git-ignored data folder of
    scaling and loadings, the loss columns, the ridge fit, the pooled
    bootstrap, and the match with step 9.
    Results: [reference/index-targets-2026-12-14.md](../../reference/index-targets-2026-12-14.md).
+11. **Confirming the shrunken first-game index** (`index_confirm.py`,
+   frozen in [reference/live-index-2026-12-15.md](../../reference/live-index-2026-12-15.md)):
+   on sessions that start at or after 2026-12-18 08:00 UTC, does ridge at
+   penalty 100 on the first game's five scaled signals predict the rest
+   of the session's move surprise, detour share, and no-op share better
+   than each one's own first-game value (mean change over the three)?
+   - Step 9's nested cross-fitting becomes one split: the training games'
+     play days form 4 folds, and the confirming games are a fifth fold
+     whose signals come from models fitted on every training game
+     (`replay_index.fold_signals`, which step 9's `nested_signals` also
+     uses). Step 10's `outer_samples` then builds the sessions with the
+     confirming games as its held-out fold.
+   - Eligibility (all five signals) is counted from the replayed moves
+     before any model, so the endpoint (100 sessions over 30 finish days)
+     reads no outcome. The script raises if the computed signals disagree.
+   - It reuses `two_stage_confirm.py`'s closed-extract checks and its
+     run from a checked byte snapshot.
+   - `index_power.py` (exploratory, on step 10's held-out sessions) gives
+     the sample size: power for 40 to 250 sessions at penalties 30 and
+     100, at the exploratory gain and at half of it with the same noise.
+   `test_index_confirm.py` checks the pins and their import closure,
+   eligibility, inputs before T, the cutoff and session rules, the
+   endpoint, training-game selection, that no model fit behind any signal
+   sees a confirming row, the predictors, and the interval.
 
 ## Run
 
@@ -335,6 +359,10 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_replay_index.py
 .venv/bin/python ../state_drift/index_targets.py data data/index-targets.json
 .venv/bin/python ../state_drift/test_index_targets.py
+.venv/bin/python ../state_drift/index_power.py data data/index-power.json   # ~9 min, 11 GB
+.venv/bin/python ../state_drift/test_index_confirm.py
+# index_confirm.py runs once, at the endpoint, from a worktree of its freeze commit:
+# see reference/live-index-2026-12-15.md, "Running it once".
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of

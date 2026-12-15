@@ -1,0 +1,285 @@
+{
+ "definitions": {
+  "targets": [
+   "move surprise",
+   "detour share",
+   "no-op share"
+  ],
+  "penalties": [
+   30.0,
+   100.0
+  ],
+  "prefixGames": 1,
+  "sessionCounts": [
+   40,
+   60,
+   80,
+   100,
+   120,
+   160,
+   200,
+   250
+  ],
+  "effectScales": [
+   1.0,
+   0.5
+  ],
+  "simulations": 400,
+  "bootstrap": 2000,
+  "powerBootstrap": 1000,
+  "seed": 20261230,
+  "interval": "95%, play-day resamples",
+  "source": "index_targets.py held-out sessions, n=1"
+ },
+ "heldOutSessions": 134,
+ "heldOutPlayDays": 57,
+ "trainSessionsByOuterFold": [
+  97,
+  97,
+  116,
+  104,
+  122
+ ],
+ "weeklyQualifyingSessions": [
+  {
+   "weeksBeforeLastDay": 7,
+   "sessions": 15
+  },
+  {
+   "weeksBeforeLastDay": 6,
+   "sessions": 16
+  },
+  {
+   "weeksBeforeLastDay": 5,
+   "sessions": 9
+  },
+  {
+   "weeksBeforeLastDay": 4,
+   "sessions": 8
+  },
+  {
+   "weeksBeforeLastDay": 3,
+   "sessions": 5
+  },
+  {
+   "weeksBeforeLastDay": 2,
+   "sessions": 23
+  },
+  {
+   "weeksBeforeLastDay": 1,
+   "sessions": 7
+  },
+  {
+   "weeksBeforeLastDay": 0,
+   "sessions": 5
+  }
+ ],
+ "byPenalty": {
+  "30.0": {
+   "meanChange": -21.36704776119632,
+   "ci95": [
+    -30.61996553515066,
+    -6.4301195587245354
+   ],
+   "byTarget": {
+    "move surprise": {
+     "change": -22.955432723549308,
+     "interval": [
+      -33.91864203032101,
+      -6.956168754583508
+     ],
+     "level": 0.95
+    },
+    "detour share": {
+     "change": -23.614347787387885,
+     "interval": [
+      -33.863438158836686,
+      -2.432086553045605
+     ],
+     "level": 0.95
+    },
+    "no-op share": {
+     "change": -17.531362772651775,
+     "interval": [
+      -30.883355036147947,
+      -0.39103856715305624
+     ],
+     "level": 0.95
+    }
+   },
+   "power": {
+    "1.0": {
+     "40": {
+      "power": 0.295,
+      "meanDays": 17.4875
+     },
+     "60": {
+      "power": 0.3875,
+      "meanDays": 25.7925
+     },
+     "80": {
+      "power": 0.5075,
+      "meanDays": 34.3725
+     },
+     "100": {
+      "power": 0.5625,
+      "meanDays": 42.7575
+     },
+     "120": {
+      "power": 0.7125,
+      "meanDays": 51.23
+     },
+     "160": {
+      "power": 0.8775,
+      "meanDays": 68.875
+     },
+     "200": {
+      "power": 0.93,
+      "meanDays": 85.58
+     },
+     "250": {
+      "power": 0.9725,
+      "meanDays": 107.2025
+     }
+    },
+    "0.5": {
+     "40": {
+      "power": 0.0625,
+      "meanDays": 17.3125
+     },
+     "60": {
+      "power": 0.0775,
+      "meanDays": 25.8125
+     },
+     "80": {
+      "power": 0.08,
+      "meanDays": 34.5225
+     },
+     "100": {
+      "power": 0.1375,
+      "meanDays": 43.0025
+     },
+     "120": {
+      "power": 0.1625,
+      "meanDays": 51.4
+     },
+     "160": {
+      "power": 0.1725,
+      "meanDays": 68.1525
+     },
+     "200": {
+      "power": 0.2775,
+      "meanDays": 84.9325
+     },
+     "250": {
+      "power": 0.315,
+      "meanDays": 106.905
+     }
+    }
+   }
+  },
+  "100.0": {
+   "meanChange": -15.563160293091409,
+   "ci95": [
+    -20.590974511419667,
+    -8.464688649177617
+   ],
+   "byTarget": {
+    "move surprise": {
+     "change": -12.861608143737296,
+     "interval": [
+      -21.49342687498866,
+      -3.491154699080663
+     ],
+     "level": 0.95
+    },
+    "detour share": {
+     "change": -18.57255094023735,
+     "interval": [
+      -25.31886923274972,
+      -7.065504056649208
+     ],
+     "level": 0.95
+    },
+    "no-op share": {
+     "change": -15.255321795299583,
+     "interval": [
+      -26.06066673614187,
+      -2.290912464433635
+     ],
+     "level": 0.95
+    }
+   },
+   "power": {
+    "1.0": {
+     "40": {
+      "power": 0.4975,
+      "meanDays": 17.735
+     },
+     "60": {
+      "power": 0.6775,
+      "meanDays": 26.1025
+     },
+     "80": {
+      "power": 0.815,
+      "meanDays": 34.275
+     },
+     "100": {
+      "power": 0.915,
+      "meanDays": 43.06
+     },
+     "120": {
+      "power": 0.94,
+      "meanDays": 51.875
+     },
+     "160": {
+      "power": 0.99,
+      "meanDays": 68.5725
+     },
+     "200": {
+      "power": 0.9975,
+      "meanDays": 85.0275
+     },
+     "250": {
+      "power": 1.0,
+      "meanDays": 107.285
+     }
+    },
+    "0.5": {
+     "40": {
+      "power": 0.105,
+      "meanDays": 17.2975
+     },
+     "60": {
+      "power": 0.125,
+      "meanDays": 26.1325
+     },
+     "80": {
+      "power": 0.175,
+      "meanDays": 34.2775
+     },
+     "100": {
+      "power": 0.2675,
+      "meanDays": 43.2675
+     },
+     "120": {
+      "power": 0.3125,
+      "meanDays": 51.52
+     },
+     "160": {
+      "power": 0.4175,
+      "meanDays": 68.075
+     },
+     "200": {
+      "power": 0.475,
+      "meanDays": 85.455
+     },
+     "250": {
+      "power": 0.57,
+      "meanDays": 106.7675
+     }
+    }
+   }
+  }
+ }
+}

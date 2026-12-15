@@ -135,13 +135,15 @@ discovered bug or gap awaiting action.
   (first principal component) index adds no established accuracy over
   each measure's own first-game value across the rest of the session's
   five core signals and loss share (exploratory,
-  `reference/index-targets-2026-12-14.md`). Open: a confirming test, on
-  games not yet used, of a shrunken five-signal index from the first game
-  for the rest of the session's move surprise, detour share, and no-op
-  share (exploratory: 13% to 24% lower held-out error at ridge penalties
-  30 and 100, pointwise intervals below 0, penalties seen before named).
-  Freeze the penalty, the success criterion, the handling of three
-  targets, and the sample endpoint before any new outcome is read.
+  `reference/index-targets-2026-12-14.md`). Waiting for data: the
+  confirming test of a shrunken five-signal index from the first game for
+  the rest of the session's move surprise, detour share, and no-op share
+  (exploratory: 13% to 24% lower held-out error at ridge penalties 30 and
+  100), frozen in `reference/live-index-2026-12-15.md`: ridge penalty
+  100, the mean change over the three targets with a 95% play-day
+  interval below 0, run once there are 100 sessions started at or after
+  2026-12-18 08:00 UTC over 30 finish days, with
+  `analysis/state_drift/index_confirm.py`.
   Connected work areas and board position in the next-move model raise
   held-out top-1 by `+0.16 [+0.05, +0.26]` points, mostly from board
   position, on held-out games already used (exploratory); forced jumps gain

@@ -182,6 +182,16 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   13% to 24% with pointwise intervals below 0; for the rest of a
   session's loss share no predictive gain is established. Harness:
   `analysis/state_drift/index_targets.py`.
+- `reference/live-index-2026-12-15.md` — the frozen confirming test of
+  the shrunken first-game index: on sessions starting at or after
+  2026-12-18 08:00 UTC (run once there are 100 over 30 finish days), does
+  ridge at penalty 100 on the first game's five core signals predict the
+  rest of the session's move surprise, detour share, and no-op share
+  better than each one's own first-game value, with the mean change over
+  the three having a 95% play-day interval entirely below 0? Power from
+  the exploratory sessions: 92% at the exploratory gain, 27% at half of
+  it. Harness: `analysis/state_drift/index_confirm.py`; sample size:
+  `index_power.py`.
 - `reference/live-two-stage-2026-12-14.md` — the frozen confirming test
   of the hybrid two-stage next-move model: on traced Standard games ending
   at or after 2026-12-16 08:00 UTC (run once there are 200 over 7 finish

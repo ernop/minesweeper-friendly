@@ -76,16 +76,25 @@ def nested_signals(rows: ev.Rows, day_of_game: dict[int, str], day_fold: dict[st
     next-move and timing models fitted on the play days outside E."""
     fold = np.array([day_fold[day_of_game[int(g)]] if int(g) in day_of_game else -1 for g in rows.game],
                     dtype=np.int32)
-    has_day = fold >= 0
+    return fold_signals(rows, fold, exclusion_sets(ist.CROSS_FOLDS))
+
+
+def fold_signals(rows: ev.Rows, fold: np.ndarray, exclusions: list[frozenset[int]]
+                 ) -> dict[frozenset[int], dict[int, dict[str, float]]]:
+    """Per exclusion set E: per game whose rows are on a fold in E, its model
+    signals from next-move and timing models fitted only on rows on folds
+    outside E. ``fold`` gives each row its game's fold, -1 for rows used
+    for nothing."""
+    has_fold = fold >= 0
     x, _, _, row_of = ev.logit_features(rows)
     _, tx_move = ist.timing_features_without_prev_gap(rows)
-    valid_gap = has_day & np.isfinite(rows.gap) & (rows.gap >= ev.MIN_GAP_MS) & (rows.gap <= ev.MAX_GAP_MS)
+    valid_gap = has_fold & np.isfinite(rows.gap) & (rows.gap >= ev.MIN_GAP_MS) & (rows.gap <= ev.MAX_GAP_MS)
     log_gap = np.where(valid_gap, np.log(np.where(valid_gap, rows.gap, 1.0)), np.nan)
     detour = ist.detour_flags(rows)
     out: dict[frozenset[int], dict[int, dict[str, float]]] = {}
-    for excl in exclusion_sets(ist.CROSS_FOLDS):
-        held = has_day & np.isin(fold, sorted(excl))
-        train = has_day & ~held
+    for excl in exclusions:
+        held = has_fold & np.isin(fold, sorted(excl))
+        train = has_fold & ~held
         if not train.any():
             raise ValueError(f"{rows.key} folds {sorted(excl)}: nothing left to fit on")
         surprise = np.full(len(rows.k), np.nan, dtype=np.float64)
@@ -96,7 +105,7 @@ def nested_signals(rows: ev.Rows, day_of_game: dict[int, str], day_fold: dict[st
         scored = valid_gap & held
         if scored.any():
             tempo[scored] = ist.ridge_residuals(tx_move, log_gap, valid_gap & train, scored)
-        keep = {g for g, d in day_of_game.items() if day_fold[d] in excl}
+        keep = {int(g) for g in np.unique(rows.game[held])}
         out[excl] = ist.game_signals(rows.game, {"move tempo": tempo, "move surprise": surprise,
                                                  "detour share": detour}, keep)
     return out
