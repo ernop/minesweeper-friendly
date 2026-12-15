@@ -279,6 +279,29 @@ It reads the git-ignored data folder of
    `test_replay_index.py` checks the fold rule, the training-only
    centering, the fit, and the bootstrap.
    Results: [reference/replay-index-2026-12-13.md](../../reference/replay-index-2026-12-13.md).
+10. **A fixed-weight or shrunken index, on more targets**
+   (`index_targets.py`, exploratory: every game was already used by steps
+   1-9): does an index of a session's first games predict the rest of the
+   session better than each measure's own first-game value, for the five
+   core signals and loss share?
+   - Sessions, games, nested signals, and centering are step 9's. Each
+     prefix signal is divided by the training games' standard deviation.
+   - **Predictors:** own (least squares on the target's own prefix value);
+     own + PC1 (adds the first principal component of the training games'
+     scaled signals, loadings fitted without the target, one extra
+     weight); ridge on the five scaled signals (plus own loss for loss
+     share), penalty chosen per outer fold over 4 inner play-day blocks.
+   - **Fixed before it was run:** held-out squared error over the 5 outer
+     folds; change against own as % of own; play-day bootstrap with the
+     same resamples for every target.
+   - **Primary test (n = 1):** the mean over the six targets of own +
+     PC1's change; the fixed-weight index predicts better if the interval
+     lies below 0. Per-target changes, ridge, other prefixes, and the
+     loadings are secondary. Own for move tempo must reproduce step 9's
+     tempo-only error.
+   `test_index_targets.py` checks the fold rule, training-only centering,
+   scaling and loadings, the loss columns, the ridge fit and penalty
+   choice, the pooled bootstrap, and the match with step 9.
 
 ## Run
 
@@ -303,6 +326,8 @@ node ../state_drift/build-style.js data       # ~25 s
 .venv/bin/python ../state_drift/test_guess_levels.py
 .venv/bin/python ../state_drift/replay_index.py data data/replay-index.json
 .venv/bin/python ../state_drift/test_replay_index.py
+.venv/bin/python ../state_drift/index_targets.py data data/index-targets.json
+.venv/bin/python ../state_drift/test_index_targets.py
 ```
 
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of
