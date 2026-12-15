@@ -184,4 +184,34 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertEq('t4 clickless hev', clickless.movementCount, 0);
 }
 
+// ---- Test 5: the side of the task axis at every angle ----
+{
+  // A vertical movement weaving 4 px either side of its axis: signed
+  // deviations alternate, so four swings cross it three times, the sideways
+  // motion turns four times, and the offset is 0.
+  const dev = signedLineDeviation([100, 104, 96, 104, 96, 100], [0, 20, 40, 60, 80, 100]);
+  assertEq('t5 vertical sides', dev.map((d) => Math.sign(d)).join(','), '0,-1,1,-1,1,0');
+  assertClose('t5 vertical magnitude', Math.abs(dev[1]), 4, 1e-12);
+  const t = [0, 10, 20, 30, 40, 50];
+  const h = computeHevelius(t, [100, 104, 96, 104, 96, 100], [0, 20, 40, 60, 80, 100], [
+    LAYOUT,
+    { t: 50, kind: 'ldown', x: 100, y: 100, index: 30 },
+    { t: 50, kind: 'lup', x: 100, y: 100, index: 30 },
+  ]);
+  assertEq('t5 vertical crossings', h.axisCrossings, 3);
+  assertClose('t5 vertical offset', h.movementOffsetPx, 0, 1e-12);
+  assertEq('t5 vertical direction changes', h.directionChanges, 4);
+  // The convention elsewhere: below a level or downward line is positive,
+  // above an upward line is positive, whichever way the movement runs.
+  const side = (x, y) => Math.sign(signedLineDeviation(x, y)[1]);
+  assertEq('t5 rightward, below', side([0, 50, 100], [0, 5, 0]), 1);
+  assertEq('t5 leftward, below', side([100, 50, 0], [0, 5, 0]), 1);
+  assertEq('t5 down-right, below', side([0, 10, 100], [0, 60, 100]), 1);
+  assertEq('t5 down-left, below', side([100, 90, 0], [0, 60, 100]), 1);
+  assertEq('t5 up-right, above', side([0, 60, 100], [100, 10, 0]), 1);
+  assertEq('t5 up-left, above', side([100, 40, 0], [100, 10, 0]), 1);
+  assertEq('t5 vertical down, left', side([100, 96, 100], [0, 50, 100]), 1);
+  assertEq('t5 vertical up, left', side([100, 96, 100], [100, 50, 0]), 1);
+}
+
 console.log(`PASS: ${checks} checks (hevelius-style + waste known answers)`);

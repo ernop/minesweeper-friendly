@@ -11,7 +11,10 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   - `traceSegments`, `signedLineDeviation`, `countDirectionFlips` —
     inter-click segmentation ('lup'/'rdown' events end segments; previous
     click point prepended, click point appended, < 5 points skipped) and
-    axis-deviation / flip helpers used by Hevelius;
+    axis-deviation / flip helpers used by Hevelius (deviation is positive
+    below a level or downward axis, above an upward one, and left of an
+    exactly vertical one; the side comes from the cross product with the
+    axis, so vertical movements keep their crossings and offset);
   - `computeHevelius` — the cursor-only Hevelius features per movement
     (FEATURES.md mapping; 100 Hz linear resample, 7 Hz Kaiser-FIR
     (21 taps, beta 3.3953, unity DC gain, replicate padding) speed/acc/

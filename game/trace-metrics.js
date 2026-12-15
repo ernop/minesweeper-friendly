@@ -317,7 +317,12 @@ function traceSegments(sampleT, sampleX, sampleY, events) {
 }
 
 // Signed orthogonal distance of each point from the straight line connecting
-// the first and last point of a segment.
+// the first and last point of a segment (screen coordinates, y down).
+// Positive is below the line for a downward or level movement and above it
+// for an upward one; on an exactly vertical line, the left side (the limit
+// of a steep line leaning right). The side comes from the cross product with
+// the axis, so it holds at every angle: comparing the point's y with its
+// projection's reads no side at all on a vertical line.
 function signedLineDeviation(x, y) {
   const n = x.length;
   const dev = new Array(n);
@@ -325,15 +330,10 @@ function signedLineDeviation(x, y) {
   const ex = x[n - 1], ey = y[n - 1];
   if (sx === ex && sy === ey) { dev.fill(0); return dev; }
   const dx = ex - sx, dy = ey - sy;
-  const len2 = dx * dx + dy * dy;
+  const orientation = (dx < 0 ? -1 : 1) * (dy < 0 ? -1 : 1) / Math.hypot(dx, dy);
   for (let i = 0; i < n; i++) {
-    const u = ((x[i] - sx) * dx + (y[i] - sy) * dy) / len2;
-    const ix = sx + u * dx, iy = sy + u * dy;
-    let d = Math.hypot(ix - x[i], iy - y[i]);
-    if (iy > y[i]) d = -d;
-    dev[i] = d;
+    dev[i] = orientation * (dx * (y[i] - sy) - dy * (x[i] - sx));
   }
-  if (sy > ey) for (let i = 0; i < n; i++) dev[i] = -dev[i];
   return dev;
 }
 
