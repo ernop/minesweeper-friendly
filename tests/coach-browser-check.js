@@ -22,10 +22,16 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    // The static test server has no co-op API; its 404 is expected.
+    const coopProbe = ORIGIN + 'api/coop/info';
+    page.on('console', (message) => {
+      if (message.type() !== 'error') return;
+      if (message.location().url === coopProbe && message.text().includes('status of 404')) return;
+      errors.push(message.text());
+    });
 
     await page.goto(ORIGIN);
-    await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady, { timeout: 10000 });
+    await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady, null, { timeout: 10000 });
 
     // 1. Preset Standard hides the coach bar completely.
     assert.equal(await page.locator('#coach-bar').isVisible(), false, 'Standard preset hides coach bar');
@@ -106,19 +112,23 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.match(await page.locator('#coach-live-cue').innerText(), /^wrong flag/);
     assert.equal(await page.evaluate(() => coachCounters.wrongFlagWarnings), 1);
 
-    // Unflag it, then win the board by clicking every remaining safe cell (no mines hit),
-    // and verify the saved record, post-game Coach recap, and replay jump!
+    // Unflag it, then win the board without another shield save: each click
+    // is a safe square the shield lets through (proven safe, or a forced
+    // guess when nothing is proven), so the counts above stay at one. Then
+    // verify the saved record, post-game Coach recap, and replay jump!
     await page.locator('#board .cell').nth(targets.safeCell).click({ button: 'right' });
-    const remainingSafe = await page.evaluate(() =>
-      cells.map((c, i) => (!c.revealed && !c.mine ? i : -1)).filter((i) => i >= 0));
-    for (const idx of remainingSafe) {
-      const stillPlaying = await page.evaluate(() => gameState === 'playing');
-      if (!stillPlaying) break;
-      const revealed = await page.evaluate((i) => cells[i].revealed, idx);
-      if (!revealed) await page.locator('#board .cell').nth(idx).click();
+    for (;;) {
+      const next = await page.evaluate(() => {
+        if (gameState !== 'playing') return null;
+        const view = playerView();
+        return cells.findIndex((c, i) => !c.revealed && !c.mine && !Coach.checkScanShield(view, i).block);
+      });
+      if (next === null) break;
+      assert.notEqual(next, -1, 'some safe square is one the shield lets through');
+      await page.locator('#board .cell').nth(next).click();
     }
     await page.waitForFunction(() => gameState === 'won' && document.querySelector('.coach-recap') !== null,
-      { timeout: 10000 });
+      null, { timeout: 10000 });
     const recapText = await page.locator('.coach-recap').innerText();
     assert.match(recapText, /Coach: Scan shield recap/);
     assert.match(recapText, /Shield saves\s+1/);
@@ -180,7 +190,7 @@ const ORIGIN = 'http://127.0.0.1:8099/';
 
     await page.goto(ORIGIN + 'training.html');
     await page.waitForFunction(() => /Computed from/.test(document.getElementById('training-status').textContent),
-      { timeout: 10000 });
+      null, { timeout: 10000 });
     assert.equal(await page.locator('#training-coach').isVisible(), true);
     const coachSectionText = await page.locator('#training-coach').innerText();
     assert.match(coachSectionText, /Recommended next drill:/);
