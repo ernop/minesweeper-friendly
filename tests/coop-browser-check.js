@@ -43,6 +43,10 @@ function startStaticFallbackServer() {
   return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve(srv)));
 }
 
+// The check serves 8099 itself, or uses a co-op server already there. The
+// static test server (python3 -m http.server, docs/implementation/
+// verification.md) has no co-op API, and the co-op steps would time out
+// far from the cause, so it is refused up front.
 async function ensureCoop8099() {
   const { server } = createCoopServer({ bind: '127.0.0.1', port: 8099 });
   const started = await new Promise((resolve, reject) => {
@@ -52,7 +56,18 @@ async function ensureCoop8099() {
     });
     server.listen(8099, '127.0.0.1', () => resolve(true));
   });
-  return started ? server : null;
+  if (started) return server;
+  const status = await new Promise((resolve, reject) => {
+    http.get('http://127.0.0.1:8099/api/coop/info', (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on('error', reject);
+  });
+  if (status !== 200) {
+    throw new Error('127.0.0.1:8099 is served without the co-op API (GET /api/coop/info gave ' + status
+      + '), as by the static test server: stop it, and this check serves 8099 with coop-server.js');
+  }
+  return null;
 }
 
 (async () => {

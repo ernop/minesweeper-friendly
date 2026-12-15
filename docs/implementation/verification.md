@@ -63,6 +63,8 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
   - `tests/trial-opening-browser-check.js`
   - `tests/archive-browser-check.js`
   - *Note:* Playwright request routing does not intercept worker `importScripts` in Firefox; Firefox worker checks require a live `8099` server.
+- **Serves `8099` with `coop-server.js` (`node <check> <playwright-core> <exe> [chromium|firefox]`):**
+  - `tests/coop-browser-check.js` — after changing co-op or board input: it starts `coop-server.js` on `8099` (and on ephemeral ports for the LAN and static-hosting cases), or uses a co-op server already there; it refuses a `8099` server without the co-op API, such as the static test server, which must be stopped first.
 - **Static RAM-only HTML layout fixtures (open on `8099`):**
   - `tests/session-placement-layout-test.html` (board-first layout, adaptive right/left/below dock, overview band, rankings opener, closed-table width lock, replay transport and playback; keeps fixed-height results box above the iframe so Firefox does not throttle off-screen iframe `requestAnimationFrame`).
   - `tests/scroll-position-test.html` (scroll retention across layout and motion-stats updates).
