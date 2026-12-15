@@ -312,7 +312,8 @@ discovered bug or gap awaiting action.
   and trial result when the close lands before the save finishes, which
   is the result deferral (about one frame) plus however long the write
   waits on other transactions (a few milliseconds usually; up to about
-  0.5 s while a Training page loads Patterns, entry below), and up to `PLAY_SPAN_HEARTBEAT_MS` (5 s) of
+  0.5 s while a Training page loads Patterns: worst 0.32–0.53 s since
+  its reads take two slots, docs/implementation/training.md), and up to `PLAY_SPAN_HEARTBEAT_MS` (5 s) of
   play time per tab closed mid-game is missing from the daily play-limit
   count (hiding the tab without closing it saves both). Options: (1) a
   synchronous `localStorage` journal written at `pagehide` and moved into
@@ -326,43 +327,6 @@ discovered bug or gap awaiting action.
   the last click; up to about half a second while Training loads), or
   loses at most 5 s of play time. Codex audits 511 and 513: keeping the
   known loss is Ernest's call.
-- **found** — **The Training page's Patterns load still delays game saves
-  by up to about 0.5 s:** while its eight child workers read the full
-  history (about 27 s after the page opens), a game tab's trace-store
-  write every 50 ms waits a median 30 ms, 99th percentile about 400 ms,
-  worst 0.44–0.55 s (headless Firefox, full history, 3 runs, 2026-12-15);
-  the page's other three readers alone give 1 ms, 70 ms, and 0.18 s. The
-  three options measured the same way (3 interleaved runs each, same
-  Patterns table): 2-trace batches halve the median (17 ms) and cut the
-  99th percentile to about 265 ms for 1.5 s more load, worst 0.45–0.56 s;
-  4 children give an 11 ms median, worst 0.41–0.81 s, for 10 s more load;
-  the parent reading every trace once and passing it on gives a 6 ms
-  median but a worst of 1.3–2.0 s and a 60 s load. None lowers the worst
-  wait. A save waits for the read transactions begun before it: under
-  eight readers a 5-trace read takes a median 61 ms and up to 0.67 s, and
-  every long save overlapped six to eight of them.
-  **Why a read takes that long (2026-12-15, two logged loads, 2,498 trace
-  reads each):** it waits in line. The slow reads (up to 1.3 s) got their
-  first result only near their end. In that window the database served
-  200–300 other requests (40–60 MB) from the page's other 11 readers.
-  Duration correlates 0.93–0.95 with those others' bytes and 0.29–0.33
-  with the read's own bytes. Reading `request.result` took 0–6 ms, and the
-  gap from last result to completion was small, so neither payload size
-  nor a busy worker explains it. The database served about 74 MB/s and
-  stayed busy for almost the whole load, and it does not serve reads in
-  order: one waited while about 50 later reads finished.
-  **Measured fix candidate:** at most 2 Patterns reads in flight across
-  the children (each asks the parent for a slot; 2 interleaved loads each)
-  gave saves a median of 13–15 ms (against 35–37), a 99th percentile of
-  197–211 ms (443–580), and a worst of 330–429 ms (709–751), for about
-  0.5 s more load (30.9–32.5 s against 30.4–31.9 s). The rest of the wait
-  comes from the switch-cost worker's 1,067 single-trace reads, which the
-  cap did not cover. Every reader goes through `readRequests` in
-  `saved-games-read.js` and game tabs do not, so a slot limit there (two
-  Web Locks slots shared by every reader in the origin) would cover them
-  all and leave saves uncapped. Build it once the in-progress edits to
-  `saved-games-read.js` and `pattern-worker.js` (audit 521) are
-  committed; measure the same way.
 - **found (awaiting decision)** — **Settings overwritten after Firefox Back or
   two open tabs:** Firefox bfcache restores stale RAM settings, and a later
   write overwrites changes made on `settings.html` or another tab. Options:

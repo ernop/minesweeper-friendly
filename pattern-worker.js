@@ -7,7 +7,8 @@
 // reads the judged Standard records and splits the games among child copies
 // of this file (one game's replay is about 10 ms in Firefox, so the whole
 // history on one thread takes a minute and a half). Each child reads its
-// games' traces a batch at a time (saved-games-read.js: short read
+// games' traces a batch at a time, each read in one of the parent's
+// PATTERN_READS_IN_FLIGHT slots (saved-games-read.js: short read
 // transactions, so a game tab saving a game hardly waits on this page) and
 // replays them
 // (pattern-finds.js); the parent sums their progress, merges their results in
@@ -31,7 +32,26 @@ const patternDeps = {
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261215-audit-532';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261215-pattern-slots';
+// Trace reads in flight across all children at once; the parent hands out
+// the slots. A game tab's save waits for every read transaction begun before
+// it, and the database serves those reads in no fixed order: with all 8
+// children reading, a save waited up to 0.46-0.85 s, with 2 slots up to
+// 0.32-0.53 s, with no measurable change in load time (headless Firefox,
+// full history; docs/implementation/training.md).
+const PATTERN_READS_IN_FLIGHT = 2;
+
+// A child holds one of the parent's read slots for each read.
+let readSlotGranted = null;
+async function withReadSlot(read) {
+  self.postMessage({ readSlot: 'take' });
+  await new Promise((resolve) => { readSlotGranted = resolve; });
+  try {
+    return await read();
+  } finally {
+    self.postMessage({ readSlot: 'free' });
+  }
+}
 
 // One traced game's drill positions (PatternFinds.missedPositions), or the
 // replay's status when it did not replay.
@@ -52,7 +72,7 @@ async function replayShare(db, database, job, records) {
   let untraced = 0;
   for (let start = 0; start < records.length; start += SAVED_TRACE_BATCH) {
     const batch = records.slice(start, start + SAVED_TRACE_BATCH);
-    const traces = await readTraces(db, database, batch.map((record) => record.endedAt));
+    const traces = await withReadSlot(() => readTraces(db, database, batch.map((record) => record.endedAt)));
     batch.forEach((record, i) => {
       const trace = traces[i];
       if (trace === undefined) {
@@ -95,6 +115,8 @@ function replayInChildren(database, job, records) {
     const parts = [];
     let done = 0;
     let finished = 0;
+    let freeSlots = PATTERN_READS_IN_FLIGHT;
+    const waitingForSlot = [];
     const fail = (message) => {
       children.forEach((child) => child.terminate());
       reject(new Error(message));
@@ -103,7 +125,17 @@ function replayInChildren(database, job, records) {
       const child = new Worker(PATTERN_WORKER_URL);
       children.push(child);
       child.onmessage = ({ data }) => {
-        if (data.progress !== undefined) {
+        if (data.readSlot === 'take') {
+          if (freeSlots === 0) waitingForSlot.push(child);
+          else {
+            freeSlots--;
+            child.postMessage({ readSlot: 'granted' });
+          }
+        } else if (data.readSlot === 'free') {
+          const next = waitingForSlot.shift();
+          if (next === undefined) freeSlots++;
+          else next.postMessage({ readSlot: 'granted' });
+        } else if (data.progress !== undefined) {
           done += data.progress;
           self.postMessage({ progress: { done, total: records.length } });
         } else if (data.error !== undefined) {
@@ -134,6 +166,10 @@ async function withDatabase(database, work) {
 }
 
 self.onmessage = async ({ data }) => {
+  if (data.readSlot === 'granted') {
+    readSlotGranted();
+    return;
+  }
   const { database, job, records } = data;
   try {
     if (job !== 'summary' && job !== 'missed') throw new Error(`unknown pattern job ${job}`);

@@ -170,7 +170,7 @@ function userdataReady() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261215-audit-532');
+  const patternWorker = new Worker('pattern-worker.js?v=20261215-pattern-slots');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

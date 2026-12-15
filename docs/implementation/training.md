@@ -17,7 +17,7 @@ Specification: [docs/product/training.md](../product/training.md).
 | `coach.js` | pure coaching engine (`Coach`): live detectors plus `summarizePractice`, `summarizeTransfer`, `summarizeStateSamples`, and `diagnoseRecommendation` |
 | `switch-cost-worker.js` | reads flagged standard records & traces from IndexedDB, filters short-range `flag`/`chord` pairs (`<= 2` cells), fits latest & earlier 500 windows |
 | `switch-cost.js` | pure switch-cost transition extractor, short-range filter, P1 OLS fit (`msPerSwitchLow`/`High`), and two-sample `compare` (`factorChangePercent` and its interval, all from `deltaBeta`; rejects non-finite inputs or results) |
-| `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces 5 at a time through `readTraces` (`saved-games-read.js`), then runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
+| `pattern-worker.js` | the page's copy reads every judged Standard record (all three sizes) and splits the games among up to 8 child copies of the same file (`navigator.hardwareConcurrency` caps the count; child `i` takes every n-th game from `i`); each child reads its traces 5 at a time through `readTraces` (`saved-games-read.js`), each read inside one of the parent's `PATTERN_READS_IN_FLIGHT` (2) slots (`withReadSlot`: `{ readSlot: 'take' }`, the parent answers `'granted'` at once or when a slot frees, `'free'` after the read), then runs `PatternFinds.gameEpisodes`; the parent sums progress into `{ progress }`, merges the games in finish order, and posts `{ patternFinds }` (summary plus `records`, `untraced`, `notReplayed` by status) |
 | `pattern-finds.js` | pure `PatternFinds`: per-move rows through `NextMove.gameRows` hooks (press-to-press gap; `mindMapClassifyStep` classes only where no counting reveal is on offer), the stuck-episode state machine (`episodes`, port of `analysis/mentation_eval/patterns.py`), and `summary` (per family alone and any pattern: find rate with seeded Poisson game-bootstrap intervals, median find time, lost games; latest `LATEST_GAMES` vs earlier games with the change once each side has `MIN_COMPARE` decided episodes) |
 
 The game page links it from `#site-footer` (2026-10-20; from 2026-10-14
@@ -149,10 +149,20 @@ worker while the page loads: with the committed readers before this
 helper, one wait of 3.6 s at page start (the mind-map worker's analysis
 inside its read of about 340 traces); with it, the training, mind-map, and
 switch-cost workers alone give a median wait of 2 ms and a worst of
-0.2 s, and with the Patterns load a median of 55 ms, 90th percentile
-150–190 ms, worst 0.5–0.8 s (the eight children's queued batches; see
-BACKLOG). Replaying inside the read transaction had held saves for a
-median 612 ms in the Patterns load alone. `openSavedDatabase` closes any
+0.2 s. Replaying inside the read transaction had held saves for a
+median 612 ms in the Patterns load alone. With the Patterns children's
+reads uncapped, a save waited a median 30–37 ms, 99th percentile
+388–602 ms, worst 0.46–0.85 s (headless Firefox 153, 6 loads of a profile seeded
+with the full-history extract, 6,788 traced games, page ready in
+29.3–33.1 s): a read waits for the
+database to serve the page's other readers first (in no fixed order), so
+its time tracked the other readers' bytes served meanwhile (correlation
+0.93–0.95), not its own (0.29–0.33). `PATTERN_READS_IN_FLIGHT` = 2 gives a
+median of 13–15 ms, 99th percentile 198–255 ms, worst 0.32–0.53 s, ready
+in 29.1–32.4 s (5 loads), the switch-cost section finishing about 10 s
+sooner, with an identical table. A cap shared by every reader through
+Web Locks was rejected: it slowed the load to 76–86 s and one save waited
+5 s, and plain-HTTP LAN origins have no Web Locks. `openSavedDatabase` closes any
 read-only worker's connection and fails its in-flight or next read when a game
 tab upgrades the database (`versionchange`), so no reader (`training`,
 `mind-map`, `switch-cost`, or `pattern`) keeps an upgrade waiting past its

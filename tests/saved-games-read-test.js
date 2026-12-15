@@ -35,6 +35,14 @@ for (const name of READERS) {
   }
 }
 
+// Patterns children read traces only inside one of the parent's read slots.
+{
+  const source = fs.readFileSync(path.join(repo, 'pattern-worker.js'), 'utf8');
+  assert.equal((source.match(/readTraces\(/g) || []).length,
+    (source.match(/withReadSlot\(\(\) => readTraces\(/g) || []).length,
+    'pattern-worker.js reads traces only inside withReadSlot');
+}
+
 // Every other worker that touches the saved-game database is one of these.
 for (const name of fs.readdirSync(repo).filter((f) => f.endsWith('-worker.js'))) {
   const source = fs.readFileSync(path.join(repo, name), 'utf8');
