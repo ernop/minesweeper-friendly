@@ -123,4 +123,48 @@ function assertUndefined(name, actual) {
   assertUndefined('recovery: two actions measure nothing', r.measuredMistakes);
 }
 
+// Truncated slow run cut off by game end: still counts in measuredMistakes and
+// postMistakeGapRatio, excluded from recoveryActionsMedian.
+{
+  const action = (t) => ({ t: t, kind: 'lup', x: 0, y: 0, index: 1 });
+  const mistake = (t) => ({
+    t: t, kind: 'decision', x: 0, y: 0,
+    evaluation: { mistakes: ['no-op-click'], result: 'continued' },
+  });
+  // Gaps: [1000, 1000, 1000, 3000, 2500] -> baseline = 1000.
+  // Mistake at t=3000 is followed by 3000 and 2500 (both > 1500) until game end.
+  const rOnlyTruncated = computeRecoveryMetrics([
+    action(0), action(1000), action(2000), action(3000),
+    mistake(3000),
+    action(6000), action(8500),
+  ]);
+  assertEq('recovery: truncated mistake still measured', rOnlyTruncated.measuredMistakes, 1);
+  assertClose('recovery: truncated mistake keeps post-mistake gap ratio', rOnlyTruncated.postMistakeGapRatio, 3.0, 1e-9);
+  assertUndefined('recovery: only truncated run leaves recoveryActionsMedian undefined', rOnlyTruncated.recoveryActionsMedian);
+
+  // Mixed game: mistake 1 recovers in 2 elevated actions (gaps 2000, 2000,
+  // then 1500 which is exactly 1.5x baseline -> recovered); mistake 2 stays
+  // above 1.5x until game end (gap 4000) -> excluded from recovery median.
+  // Gaps: [1000, 1000, 1000, 1000, 2000, 2000, 1500, 1000, 4000] -> sorted 9 gaps, baseline = 1000 (index 4 is 1000).
+  const rMixed = computeRecoveryMetrics([
+    action(0), action(1000), action(2000), action(3000), action(4000),
+    mistake(4000),
+    action(6000), action(8000), action(9500), action(10500),
+    mistake(10500),
+    action(14500),
+  ]);
+  assertEq('recovery: mixed game measures both mistakes', rMixed.measuredMistakes, 2);
+  assertClose('recovery: mixed game next-gap ratio median uses both (2.0 and 4.0)', rMixed.postMistakeGapRatio, 3.0, 1e-9);
+  assertClose('recovery: mixed game recoveryActionsMedian uses only recovered run (2, exact 1.5x boundary)', rMixed.recoveryActionsMedian, 2, 1e-9);
+
+  // Mistake followed immediately by final action within 1.5x baseline IS recovered (0 elevated actions).
+  const rImmediateEnd = computeRecoveryMetrics([
+    action(0), action(1000), action(2000),
+    mistake(2000),
+    action(3500),
+  ]);
+  assertEq('recovery: immediate recovery on final action measured', rImmediateEnd.measuredMistakes, 1);
+  assertClose('recovery: immediate recovery on final action has 0 elevated actions', rImmediateEnd.recoveryActionsMedian, 0, 1e-9);
+}
+
 console.log('metrics queue/recovery tests passed (' + checks + ' checks)');

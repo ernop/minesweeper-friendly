@@ -102,14 +102,18 @@ Spec: [docs/product/measurement-catalog.md](../product/measurement-catalog.md). 
 - Mouse path: `traceMove` (`game/input-trace.js`) keeps every observation a
   sample replaces in the `merged*` arrays; `storedTraceOf` stores them
   (`TRACE_CAPTURE_VERSION` 3). `sampleTravelPx(x, y, merged)`
-  (`game/trace-metrics.js`) is each sample's travel, and every path sum
-  and travel-over-time speed takes it: `computeTraceMetrics` (its total
-  and `strokeMetrics`' bout path and speeds) and `computeWasteMetrics`
-  (through `computeAllTraceMetrics` and `createTraceMetricComputer`, which
-  take `travel` after `x, y`), `cursorPath` in `during-game.js`,
+  (`game/trace-metrics.js`) is each sample's travel, and every whole-trace
+  or clock-window path sum and travel-over-time speed takes it:
+  `computeTraceMetrics` (its total and `strokeMetrics`' bout path and
+  speeds, through `computeAllTraceMetrics` and `createTraceMetricComputer`,
+  which take `travel, merged` after `x, y`), `cursorPath` in `during-game.js`,
   `Trial.runningPath` and `runningSpeed`, the replay's `pathSegments` and
   `pathRoughSegments`, and the offline extractor's `sample_travel_px` and
   `stroke_features` (`analysis/biometrics/extract_features.py`).
+  `computeWasteMetrics` takes `merged` itself: wander walks each span
+  between consecutive clicks (`lup` and `rdown` events) from one click
+  position through the samples and their merged observations to the next,
+  so travel before the first click and after the last stays out.
   `computeHevelius` keeps the
   samples alone, as its reference algorithm does.
   `storedMergedObservations(stored)` reads them from a stored trace (none

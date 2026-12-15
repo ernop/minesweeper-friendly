@@ -438,7 +438,7 @@ discovered bug or gap awaiting action.
   generator, processing-speed task if needed.
 - **creator** — **Gameplay as calibrated passive measure:** provability replay
   (`deducible-since` per cell), per-movement
-  tables, fix wander window mismatch and truncated recovery runs, group local
+  tables, group local
   time using recorded time zone, CHI 2012 deliberate-movement filter, tremor /
   overshoot / Fitts throughput, Hevelius CoV & per-stage display config.
 - **creator** — **Long-horizon in-app analysis views** (building on offline

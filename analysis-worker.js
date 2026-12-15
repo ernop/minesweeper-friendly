@@ -1,14 +1,14 @@
 "use strict";
 
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261215-closed-reads',
-  'game/evaluation.js?v=20261215-closed-reads',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261215-closed-reads',
+  'game/trace-metrics.js?v=20261215-wander-recovery',
+  'game/evaluation.js?v=20261215-wander-recovery',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261215-wander-recovery',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261215-closed-reads',
-  'game/charts.js?v=20261215-closed-reads', 'game/game-data-chart.js?v=20261215-closed-reads',
+  'game/rankings.js?v=20261215-wander-recovery',
+  'game/charts.js?v=20261215-wander-recovery', 'game/game-data-chart.js?v=20261215-wander-recovery',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261215-closed-reads',
+  'game/replay-model.js?v=20261215-wander-recovery',
   'during-game.js?v=20261201-mine-marking');
 
 let config;
@@ -85,7 +85,7 @@ function liveMetricsAt(game, at, travel) {
     ? { ...latest.metrics, wallDurationMs: at, bio: { ...latest.metrics.bio,
       wallDurationMs: at, silenceRatio: traceSilenceRatio(latest.metrics.bio.movementMs, at) } }
     : game.computer(game.t.slice(0, samples), game.x.slice(0, samples), game.y.slice(0, samples),
-      travel.slice(0, samples), game.events.slice(0, events), at);
+      travel.slice(0, samples), game.merged, game.events.slice(0, events), at);
   game.latest = { samples, events, merged, metrics };
   return metrics;
 }
@@ -106,14 +106,14 @@ function metricSeriesAt(source, sampleTimes) {
       includedEvents.push(source.events[eventIndex++]);
     }
     appendMetricSeries(series, computer(t.subarray(0, samples), x.subarray(0, samples),
-      y.subarray(0, samples), travel.subarray(0, samples), includedEvents, at));
+      y.subarray(0, samples), travel.subarray(0, samples), source.merged, includedEvents, at));
   }
   return series;
 }
 
 function analyzeTrace(data) {
   const { t, x, y, merged, events, wallMs } = data;
-  return { metrics: computeAllTraceMetrics(t, x, y, sampleTravelPx(x, y, merged), events, wallMs),
+  return { metrics: computeAllTraceMetrics(t, x, y, sampleTravelPx(x, y, merged), merged, events, wallMs),
     spatial: computeSpatialBias(events) };
 }
 
@@ -185,7 +185,7 @@ function analyze(kind, data) {
       holdDuringGameSource('restored', { id: data.endedAt, width: data.measurementPlan.width, height: data.measurementPlan.height,
         mines: data.measurementPlan.mines, guardianAngelEnabled: data.guardianAngelEnabled, t, x, y, merged, events,
         initialPageState: data.initialPageState, proofs: DuringGame.positionProofs() });
-      const metrics = computeAllTraceMetrics(t, x, y, sampleTravelPx(x, y, merged), events, data.endedAt - data.startedAt);
+      const metrics = computeAllTraceMetrics(t, x, y, sampleTravelPx(x, y, merged), merged, events, data.endedAt - data.startedAt);
       return { metrics, spatial: computeSpatialBias(events),
         measurements: finishedMeasurements(data.measurementPlan, metrics, data.endedAt) };
     }

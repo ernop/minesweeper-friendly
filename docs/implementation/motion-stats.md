@@ -20,8 +20,11 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     (21 taps, beta 3.3953, unity DC gain, replicate padding) speed/acc/
     jerk chain; submovement thresholds 100/500 px/s; documented
     deviation: no Kalman position smoothing, params unpublished);
-  - `computeWasteMetrics` — the survey Tier 1/2 whole-game measures
-    (250 ms pauses, wander ratio, 8 px/90° turnarounds, 300 ms feints
+  - `computeWasteMetrics` — the survey Tier 1/2 measures
+    (250 ms pauses, wander ratio over consecutive `lup`/`rdown` click spans
+    anchored at each click pair through intermediate samples and merged
+    observations so warmup/tail travel stays out and ratio stays `>= 1`,
+    8 px/90° turnarounds, 300 ms feints
     via the layout events' cell mapping: `BoardGrid.cellGrid`
     (`board-grid.js`) finds the grid inside the board's bevel, because
     layout events measure the border box: from the recorded `cellSize`
@@ -35,7 +38,10 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     spread), fastest gap, peak presses in a rolling 1 s window, share of
     gaps under 250 ms, share of presses with a cursor sample within
     100 ms before the press;
-  - `computeQueueMetrics`, `computeRecoveryMetrics`, `computeFittsMetrics`,
+  - `computeQueueMetrics`, `computeRecoveryMetrics` (excludes right-censored
+    runs still above `1.5×` median when the game ends from
+    `recoveryActionsMedian` while still counting them in `measuredMistakes` and
+    `postMistakeGapRatio`), `computeFittsMetrics`,
     `computeSpatialBias`;
   - `computeAllTraceMetrics` — the combined {bio, hev, waste, cad, queue,
     rec, fitts} object the display consumes (the in-page mousetrap / `psych`

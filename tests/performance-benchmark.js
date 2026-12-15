@@ -97,7 +97,7 @@ for (const size of [20, 40, 80]) {
       while (samples < t.length && t[samples] <= at) samples++;
       while (eventCount < events.length && events[eventCount].t <= at) prefix.push(events[eventCount++]);
       last = newMetrics(sampleT.subarray(0, samples), sampleX.subarray(0, samples), sampleY.subarray(0, samples),
-        travel.subarray(0, samples), prefix, at);
+        travel.subarray(0, samples), currentMetrics.NO_MERGED_OBSERVATIONS, prefix, at);
     }
     return last;
   });

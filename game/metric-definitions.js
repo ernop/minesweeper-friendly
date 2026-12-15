@@ -74,13 +74,13 @@ const TRACE_METRIC_GROUPS = [
         of: (m) => m.bio.pauseAndClickMeanMs, fmt: (v) => Math.round(v) + 'ms' },
     ] },
   { key: 'waste', name: 'path and no-action events',
-    help: 'Whole-game cursor travel, pauses, reversals, and cells visited '
+    help: 'Cursor wander between clicks, pauses, reversals, and cells visited '
       + 'without a click.',
     displays: [
       { label: 'wander',
-        help: 'Total cursor travel divided by the straight-line distance '
-          + 'between consecutive clicks. Travel before the first click counts, '
-          + 'so 1.0 does not mean a perfectly direct game.',
+        help: 'Cursor travel from the first click to the last, divided by the '
+          + 'straight-line distance between consecutive clicks. 1.00\u00d7 means '
+          + 'straight lines between every click.',
         of: (m) => m.waste.wanderRatio, fmt: (v) => v.toFixed(2) + '\u00d7' },
       { label: 'pauses',
         help: 'Number of gaps of 250 ms or more between cursor samples.',
@@ -155,8 +155,8 @@ const TRACE_METRIC_GROUPS = [
         of: (m) => m.rec.postMistakeGapRatio, fmt: (v) => v.toFixed(2) + '\u00d7' },
       { label: 'recovery actions',
         help: 'How many following gaps stayed above 1.5\u00d7 the median before '
-          + 'one fell back under it, as a median over mistakes. A slow run '
-          + 'still going when the game ended counts as it stood.',
+          + 'one fell back within it, as a median over recovered mistakes. '
+          + 'Slow runs cut off by the end of the game are left out.',
         of: (m) => m.rec.recoveryActionsMedian, fmt: (v) => String(v) },
     ] },
   { key: 'fitts', name: 'aimed movement (Fitts)',

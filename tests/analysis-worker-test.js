@@ -46,7 +46,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
       const count = reference.sampleT.filter(t => t <= at).length;
       const x = reference.sampleX.slice(0, count), y = reference.sampleY.slice(0, count);
       return computeAllTraceMetrics(reference.sampleT.slice(0, count), x, y,
-        sampleTravelPx(x, y, reference.merged), reference.events.filter(e => e.t <= at), at);
+        sampleTravelPx(x, y, reference.merged), reference.merged, reference.events.filter(e => e.t <= at), at);
     })()`, context));
     assert.deepEqual(actual, expected);
     stored.metricSampleTimes.push(at);
@@ -56,7 +56,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
   const restored = task('restore-trace', stored);
   assert.deepEqual(restored.metrics, structuredClone(vm.runInContext(`computeAllTraceMetrics(reference.sampleT,
     reference.sampleX, reference.sampleY, sampleTravelPx(reference.sampleX, reference.sampleY, reference.merged),
-    reference.events, reference.endedAt - reference.startedAt)`, context)));
+    reference.merged, reference.events, reference.endedAt - reference.startedAt)`, context)));
   // The series comes after, from the game the restore holds, when motion
   // stats asks for it.
   const series = task('motion-series', { gameId: stored.endedAt, sampleTimes: stored.metricSampleTimes });
@@ -66,7 +66,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
       const count = reference.sampleT.filter(t => t <= at).length;
       const x = reference.sampleX.slice(0,count), y = reference.sampleY.slice(0,count);
       appendMetricSeries(result, computeAllTraceMetrics(reference.sampleT.slice(0,count), x, y,
-        sampleTravelPx(x, y, reference.merged), reference.events.filter(e => e.t <= at), at));
+        sampleTravelPx(x, y, reference.merged), reference.merged, reference.events.filter(e => e.t <= at), at));
     }
     return result;
   })()`, context));
@@ -91,7 +91,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
   context.replaced = { t, x: [...x.slice(0, last), 100], y: [...y.slice(0, last), 150],
     merged: { sample: [last], x: [100], y: [135] }, events };
   const expected = structuredClone(vm.runInContext(`computeAllTraceMetrics(replaced.t, replaced.x, replaced.y,
-    sampleTravelPx(replaced.x, replaced.y, replaced.merged), replaced.events, 100)`, context));
+    sampleTravelPx(replaced.x, replaced.y, replaced.merged), replaced.merged, replaced.events, 100)`, context));
   assert.notDeepEqual(expected.hev, task('live-trace', { traceId: 'unreplaced', sampleTimes: [100], fromSample: 0,
     t, x, y, merged: none, events })[0].hev);
   assert.deepEqual(actual, expected);

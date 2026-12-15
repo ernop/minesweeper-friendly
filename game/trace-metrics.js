@@ -42,10 +42,11 @@ function storedMergedObservations(stored) {
 
 // The cursor's travel into each sample, px: straight steps from the sample
 // before through each observation the sample replaced, in the order
-// received (for sample 0, from the first of them). Every sum of cursor
-// travel adds these: the record's path (during-game.js), motion stats' path,
-// wander, and bout path and speeds, the trial review's path and speed, and
-// the replay's movement speed.
+// received (for sample 0, from the first of them). Every whole-trace or
+// clock-window sum of cursor travel adds these: the record's path
+// (during-game.js), motion stats' path and bout path/speeds, the trial
+// review's path and speed, and the replay's movement speed. Wander reads
+// the same merged observations directly across each inter-click span.
 function sampleTravelPx(sampleX, sampleY, merged) {
   const n = sampleX.length;
   const travel = new Float64Array(n);
@@ -810,7 +811,7 @@ const WASTE_PAUSE_MS = 250;      // a whole-game pause: >= 250 ms between sample
 const WASTE_TURN_LEG_PX = 8;     // heading legs must displace this far
 const FEINT_DWELL_MS = 300;      // a feint: dwell this long, then leave clickless
 
-function computeWasteMetrics(sampleT, sampleX, sampleY, travel, events) {
+function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events) {
   const n = sampleT.length;
 
   // Pauses over the whole game (>= 250 ms between consecutive samples):
@@ -828,18 +829,44 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, travel, events) {
     }
   }
 
-  // Wander ratio: total cursor travel over the sum of straight lines
-  // between consecutive clicks (1.0 = perfectly direct all game). The
-  // fruitless travel stays in the numerator — that is the point.
-  let totalPathPx = 0;
-  for (let i = 0; i < n; i++) totalPathPx += travel[i];
+  // Wander ratio: cursor travel from the first click to the last over the sum
+  // of straight lines between consecutive clicks (1.0 = perfectly direct
+  // between every click). Anchoring each span at its consecutive click
+  // positions keeps pre-first-click warmup and post-last-click tail out,
+  // includes merged observations on samples inside each (prevClick.t, ev.t]
+  // window, and guarantees ratio >= 1 even when no sample lands between clicks.
+  const mergedSample = merged.sample;
+  const mergedX = merged.x;
+  const mergedY = merged.y;
+  let interClickPathPx = 0;
   let clickTravelPx = 0;
   let prevClick = null;
+  let si = 0;
+  let mk = 0;
   for (const ev of events) {
     if (ev.kind !== 'lup' && ev.kind !== 'rdown') continue;
-    if (prevClick !== null) {
-      clickTravelPx += Math.hypot(ev.x - prevClick.x, ev.y - prevClick.y);
+    if (prevClick === null) {
+      while (si < n && sampleT[si] <= ev.t) si++;
+      prevClick = ev;
+      continue;
     }
+    clickTravelPx += Math.hypot(ev.x - prevClick.x, ev.y - prevClick.y);
+    let px = prevClick.x;
+    let py = prevClick.y;
+    while (si < n && sampleT[si] <= ev.t) {
+      while (mk < mergedSample.length && mergedSample[mk] < si) mk++;
+      while (mk < mergedSample.length && mergedSample[mk] === si) {
+        interClickPathPx += Math.hypot(mergedX[mk] - px, mergedY[mk] - py);
+        px = mergedX[mk];
+        py = mergedY[mk];
+        mk++;
+      }
+      interClickPathPx += Math.hypot(sampleX[si] - px, sampleY[si] - py);
+      px = sampleX[si];
+      py = sampleY[si];
+      si++;
+    }
+    interClickPathPx += Math.hypot(ev.x - px, ev.y - py);
     prevClick = ev;
   }
 
@@ -903,7 +930,7 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, travel, events) {
     pauseCount: pauseCount,
     pausedMs: pausedMs,
     longestPauseMs: longestPauseMs,
-    wanderRatio: clickTravelPx > 0 ? totalPathPx / clickTravelPx : undefined,
+    wanderRatio: clickTravelPx > 0 ? interClickPathPx / clickTravelPx : undefined,
     dirChanges: dirChanges,
     feintCount: feintCount,
   };
@@ -1067,10 +1094,7 @@ function computeRecoveryMetrics(events) {
   if (actions.length < 3) return m;
   const gaps = [];
   for (let i = 1; i < actions.length; i++) gaps.push(actions[i].t - actions[i - 1].t);
-  const sorted = [...gaps].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  const baseline = sorted.length % 2 === 1
-    ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  const baseline = medianOf(gaps);
   if (!(baseline > 0)) return m;
   const mistakes = events.filter((ev) => ev.kind === 'decision'
     && ev.evaluation && Array.isArray(ev.evaluation.mistakes)
@@ -1088,21 +1112,23 @@ function computeRecoveryMetrics(events) {
     if (k < 0 || k + 1 >= actions.length) continue;
     nextGapRatios.push((actions[k + 1].t - actions[k].t) / baseline);
     let over = 0;
+    let recovered = false;
     for (let i = k + 1; i < actions.length; i++) {
-      if (actions[i].t - actions[i - 1].t <= RECOVERY_PACE_RATIO * baseline) break;
+      if (actions[i].t - actions[i - 1].t <= RECOVERY_PACE_RATIO * baseline) {
+        recovered = true;
+        break;
+      }
       over++;
     }
-    recoveryCounts.push(over);
+    // Exclude right-censored runs still above 1.5x median when the game ended.
+    if (recovered) recoveryCounts.push(over);
   }
   m.measuredMistakes = nextGapRatios.length;
   if (nextGapRatios.length > 0) {
-    const med = (values) => {
-      const s = [...values].sort((a, b) => a - b);
-      const at = Math.floor(s.length / 2);
-      return s.length % 2 === 1 ? s[at] : (s[at - 1] + s[at]) / 2;
-    };
-    m.postMistakeGapRatio = med(nextGapRatios);
-    m.recoveryActionsMedian = med(recoveryCounts);
+    m.postMistakeGapRatio = medianOf(nextGapRatios);
+  }
+  if (recoveryCounts.length > 0) {
+    m.recoveryActionsMedian = medianOf(recoveryCounts);
   }
   return m;
 }
@@ -1232,12 +1258,12 @@ function computeSpatialBias(events) {
 // over the same trace. The clinical system only sees completed inter-click
 // segments, so its values change only when a click lands — the live
 // schedule exploits that (createTraceMetricComputer caches it between clicks).
-function computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDurationMs, segments) {
+function computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, wallDurationMs, segments) {
   return {
     wallDurationMs: wallDurationMs,
     bio: computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDurationMs),
     hev: segments === undefined ? computeHevelius(sampleT, sampleX, sampleY, events) : segments.hev,
-    waste: computeWasteMetrics(sampleT, sampleX, sampleY, travel, events),
+    waste: computeWasteMetrics(sampleT, sampleX, sampleY, merged, events),
     cad: computeClickCadence(sampleT, events),
     queue: computeQueueMetrics(sampleT, sampleX, sampleY, events),
     rec: computeRecoveryMetrics(events),
@@ -1255,7 +1281,7 @@ function computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallD
 function createTraceMetricComputer() {
   let eventIndex = 0, lastClickT = -Infinity;
   let measured = null, segments;
-  return (sampleT, sampleX, sampleY, travel, events, wallDurationMs) => {
+  return (sampleT, sampleX, sampleY, travel, merged, events, wallDurationMs) => {
     while (eventIndex < events.length) {
       const event = events[eventIndex++];
       if (event.kind === 'lup' || event.kind === 'rdown') lastClickT = event.t;
@@ -1272,6 +1298,6 @@ function createTraceMetricComputer() {
       };
       measured = inputs;
     }
-    return computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDurationMs, segments);
+    return computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, wallDurationMs, segments);
   };
 }
