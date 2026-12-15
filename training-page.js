@@ -49,7 +49,8 @@ let storageOpenFailure = null;
 let launching = false;
 // Set once Training has read its data and started its workers. A launch
 // clicked before storage opened goes ahead in place of that, so the page
-// loads Training if it stays (the launch's save failed) or comes back.
+// loads Training when it comes back. If that launch's save fails, its
+// message (which says to reload) stays: the summary would write over it.
 let trainingLoaded = false;
 // Restored from the back-forward cache after its launch opened the game,
 // the page launches again.
@@ -77,10 +78,7 @@ function launchGameMode(playMode, difficulty = 'expert') {
   launching = true;
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
     location.href = 'index.html';
-  }, () => {
-    launching = false;
-    if (!trainingLoaded) loadTraining();
-  });
+  }, () => { launching = false; });
 }
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {

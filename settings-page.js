@@ -218,6 +218,13 @@ function playLimitChangeRefusal(limits, kind, value, use, nowMs) {
     + ' is locked: ' + playLimitLockText(lock) + '.';
 }
 
+// The dialog still shows this edit. Closing clears the edits only in the
+// close event, which comes after the dialog has closed, so a reply arriving
+// in between checks the dialog as well.
+function playLimitEditShown(edit) {
+  return playLimitDialog.open && (playLimitEdit === edit || playLimitPenaltyEdit === edit);
+}
+
 // The lock is checked against the stored limits and play, read now: another
 // tab may have changed them without this page hearing of it.
 function proposePlayLimit(value) {
@@ -235,7 +242,7 @@ function proposePlayLimit(value) {
     return;
   }
   refreshPlayLimits(() => {
-    if (playLimitEdit !== edit) return;
+    if (!playLimitEditShown(edit)) return;
     const refusal = playLimitChangeRefusal(playLimits, kind, value, playDayUseNow(), Date.now());
     if (refusal !== null) {
       refuse(refusal);
@@ -277,7 +284,7 @@ function applyPlayLimit() {
     playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
     renderPlayLimitTable();
     if (refusal === null) playLimitsChannel.postMessage({ limitsStored: true });
-    if (playLimitEdit !== edit) {
+    if (!playLimitEditShown(edit)) {
       if (refusal !== null) {
         sayClosedLimitRefusal(kind.type === 'clock' ? 'The stop time' : 'The daily ' + kind.label + ' limit', refusal);
       }
@@ -442,7 +449,7 @@ function playLimitPenaltyChangeRefusal(limits, penalty, value, use, nowMs) {
 function proposePlayLimitPenalty(value) {
   const edit = playLimitPenaltyEdit;
   refreshPlayLimits(() => {
-    if (playLimitPenaltyEdit !== edit) return;
+    if (!playLimitEditShown(edit)) return;
     const refusal = playLimitPenaltyChangeRefusal(playLimits, playLimitPenalty, value, playDayUseNow(), Date.now());
     playLimitPenaltyEdit = { step: refusal === null ? 'confirm' : 'edit', value, error: refusal };
     renderPlayLimitPenaltyDialog();
@@ -465,7 +472,7 @@ function applyPlayLimitPenalty() {
     playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
     renderPlayLimitTable();
     if (refusal === null) playLimitsChannel.postMessage({ limitsStored: true });
-    if (playLimitPenaltyEdit !== edit) {
+    if (!playLimitEditShown(edit)) {
       if (refusal !== null) sayClosedLimitRefusal('The choice for when a limit is reached', refusal);
       return;
     }

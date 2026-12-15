@@ -61,9 +61,11 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    nothing; a failed save, or the page's return from the back-forward
    cache (`pageshow` with `persisted`), allows another try. A pending
    launch is spent once taken, and since it went ahead in place of
-   `loadTraining` (`trainingLoaded` still false), that failed save or
-   return loads Training (`tests/training-browser-check.js` holds the
-   page's database open back to click first).
+   `loadTraining` (`trainingLoaded` still false), the return loads
+   Training; a failed save instead keeps its message, which says to
+   reload, since the summary's status would write over it
+   (`tests/training-browser-check.js` holds the page's database open back
+   to click first).
 
 ## Replay (`trainingReplay`)
 

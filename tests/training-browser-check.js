@@ -428,6 +428,35 @@ function fixture() {
     await earlyPage.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
     await earlyPage.waitForFunction(() => ['ready', 'empty'].includes(document.getElementById('training-patterns').dataset.status),
       null, { timeout: 30000 });
+    // If that launch's save fails, its message stays (Training does not
+    // load to write its summary over it) and the next click launches. The
+    // page's first read-write transaction aborts in place of its commit.
+    const failPage = await earlyContext.newPage();
+    failPage.on('pageerror', (error) => errors.push(error.message));
+    let gameOpens = 0;
+    failPage.on('request', (request) => { if (new URL(request.url()).pathname === '/index.html') gameOpens++; });
+    await failPage.goto(ORIGIN + 'training.html');
+    await failPage.waitForFunction(() => typeof window.releaseStorageOpen === 'function' && db === null);
+    await failPage.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = transaction;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+      document.querySelector('[data-launch-mode="standard"]').click();
+      releaseStorageOpen();
+    });
+    await failPage.waitForFunction(() => /^settings save failed: .*reload this page$/
+      .test(document.getElementById('training-status').textContent));
+    assert.deepEqual(errors.splice(0).map((message) => /settings save failed/.test(message)), [true]);
+    assert.equal(await failPage.evaluate(() => trainingLoaded), false, 'Training does not load over the message');
+    assert.equal(gameOpens, 0, 'a failed save opens nothing');
+    await Promise.all([failPage.waitForRequest('**/index.html'),
+      failPage.evaluate(() => document.querySelector('[data-launch-mode="standard"]').click())]);
     await earlyContext.close();
 
     // Saved data that failed to open keeps its message when a launch is

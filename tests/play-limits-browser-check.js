@@ -450,6 +450,41 @@ const shots = process.argv[4];
     await dialogShows(/Confirm again[\s\S]*When a limit is reached: closed at once/);
     await holdSaveThenOpen('Change', openGames);
     assert.equal(await quietSettings.evaluate(() => playLimitPenalty), 'closed');
+    // Reopened on the same limit, the dialog keeps the new edit.
+    await proposeGames(15);
+    await dialogShows(/Confirm again[\s\S]*15 games per day/);
+    await holdSaveThenOpen('Set limit', openGames);
+    assert.equal(await quietSettings.evaluate(() => playLimits.games), 15);
+    // A refusal arriving after the dialog closed but before its close event
+    // fires is said on the page too.
+    await quietSettings.evaluate(() => {
+      settingsStatus.hidden = true;
+      settingsStatus.textContent = '';
+      window.heldSave = null;
+    });
+    await proposeGames(12);
+    await dialogShows(/Confirm again[\s\S]*12 games per day/);
+    await storeQuietly(quietGame, { userdata: { playLimits: { games: 10 } } });
+    await quietDialog.getByRole('button', { name: 'Set limit' }).click();
+    await quietSettings.waitForFunction(() => window.heldSave !== null);
+    await quietSettings.evaluate(() => {
+      playLimitDialog.close();
+      window.heldSave();
+    });
+    assert.match(await quietSettings.locator('#settings-status').innerText(),
+      /^The daily games limit was not changed\. Raising is locked/);
+    // A penalty change refused after its dialog closed is said on the page.
+    await storeQuietly(quietGame, { userdata: { playLimitPenalty: 'no-flags-first' } });
+    await post(quietGame, { limitsStored: true });
+    await quietSettings.waitForFunction(() => playLimitPenalty === 'no-flags-first');
+    await openPenalty();
+    await quietDialog.getByLabel(/closed at once/).check();
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await dialogShows(/Confirm again[\s\S]*When a limit is reached: closed at once/);
+    await storeQuietly(quietGame, { userdata: { playLimitPenalty: 'closed' } });
+    await holdSaveThenOpen('Change', openGames);
+    assert.equal(await quietSettings.locator('#settings-status').innerText(),
+      'The choice for when a limit is reached was not changed. That is the current choice.');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day
