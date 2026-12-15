@@ -180,6 +180,15 @@ discovered bug or gap awaiting action.
   games ended at or after 2026-12-16 08:00 UTC over 7 finish days, run once
   with `analysis/mentation_eval/two_stage_confirm.py` (count with
   `two_stage_count.py`).
+  Stalls with a counting move on offer are almost never motionless (3 of
+  785); candidate age adds a small held-out gain in predicting which moves
+  stall, and a counting move after a stall goes to left-behind work far
+  more often (81.1% vs 34.3%), exploratory associations
+  (`reference/stall-motion-2026-12-15.md`). Open: a live next-move
+  prediction 3 s into an interval with no press yet, using the stall
+  itself and the cursor's dwell inside the interval (the model's dwell
+  features stop at the previous move), against the next-move model as of
+  the previous move, with the design fixed first.
 - **mapped** — **Hand slips in the replay's mentation panel**
   (`reference/hand-slips-2026-12-14.md`):
   - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975
