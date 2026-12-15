@@ -21,34 +21,49 @@ press (the events that decide the square).
 at the shared corner for a diagonal C: reaching G's far half takes an aim
 error over one square, about five times the player's spread on correct
 clicks. So a click landing in G's *far region*, more than half a square from
-every possible C, is taken as a decision. The share ``r`` of correct clicks
-of the same button, approached from the same side and distance (where the
-previous move was), that land in that click's far region is the chance a
-decision lands there. Over a class, decisions number ``n_far / sum(r)``, and
-the *raw* slip share is ``1 - n_far / sum(r)``. Slips that reach the far
-half count as decisions, so it errs low there.
+every candidate, is a decision. Its *geometry* is its button, its approach
+(the side and distance of the previous move's square), and the directions
+of its candidates; ``r`` is the share of correct clicks of that button and
+approach that land in that geometry's far region, the chance a decision
+lands there. Each far landing stands for ``1 / r`` decisions of its own
+geometry, so decisions number ``sum(far / r)`` and the rest of the clicks
+are slips: the plain share of clicks, whatever the slip chance of each
+geometry. A geometry with almost no far region (candidates on opposite
+sides, ``r < R_MIN``) cannot tell the two apart; its clicks are counted
+apart as unidentified. A click with no adjacent candidate cannot be a slip
+from one and counts as a decision. Slips that reach the far half count as
+decisions, so shares err low there (*raw* share).
 
 **Placebo and calibration.** Correct clicks beside other candidates of their
-button, with those as the neighbors, are scored the same way. They land
-toward the square the player plays next: their raw share sits above zero
-when the next move is on an adjacent candidate and near zero when it is
-elsewhere. Decisions are assumed to do the same, so the *calibrated* share
-scales each click's ``r`` by its placebo stratum's ratio of far landings to
-``sum(r)``, the stratum being the button and whether the next move is on an
-adjacent candidate (a click that ends its game, as every opened mine does,
-takes its button's whole placebo). A slip from one candidate onto another
-counts as a correct click there, so the calibrated share errs low too.
-Intervals resample games (1,000 times; class and placebo games together;
-offsets of correct clicks stay fixed).
+button, with those as the neighbors, are scored the same way. They lean
+toward the square the player plays next, so the *calibrated* share assumes
+decisions lean the same way: per stratum (button, and whether the next move
+is on an adjacent candidate; a click that ends its game takes its button's
+whole placebo), ``q`` is the placebo's far landings over the sum of their
+``r``, and decisions number ``sum(far / (r q))``. A slip from one candidate
+onto another is a correct click, so the placebo may hold slips.
+
+**The replay's aim-slip label** (``game/replay-model.js``, Hypothesis A)
+fires when the click lands at least ``REPLAY_EDGE`` from the square's
+center, on either axis, toward a candidate, and, for an unproven square,
+when some proven-safe square is left to reveal (its ``isErrorLike``). A
+decision of a geometry fires it with chance ``f`` (from correct clicks,
+scaled per stratum by the placebo's ratio ``k`` as ``r`` by ``q``), so
+decisions firing number ``sum(far * open / (r q) * f k)``; precision is
+``1 - decisions firing / fired`` and recall ``slips firing / slips``.
 
 **Checks beside the share,** each against the placebo of the same button:
 reveals pressed on an adjacent candidate and released on G (the pointer left
 C while the button was down; no landing model needed); whether the very next
 move is on an adjacent candidate; after a wrong flag, whether the next move
-takes it off; the pointer's speed at the press (cells/s over the 100 ms
+takes it off; the pointer's speed at the press (squares/s over the 100 ms
 before it); and the shares by speed and press-to-press gap thirds (placebo
 in the same range), by board size, and over the first and last third of
 games.
+
+Intervals resample games 1,000 times; a drawn game brings its error,
+placebo, and correct clicks together, so the reference chances vary with
+the draws too.
 
 Usage: .venv/bin/python hand_slips.py DATA_DIR OUT_JSON
 """
@@ -56,10 +71,13 @@ Usage: .venv/bin/python hand_slips.py DATA_DIR OUT_JSON
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import pathlib
+from typing import Callable
 
 import numpy as np
+import scipy.sparse as sp
 
 import evaluate as ev
 
@@ -76,6 +94,9 @@ CLASSES = ("open-proven-mine", "guess-beside-safe", "flag-proven-safe", "flag-be
 # candidates a slip could have aimed at.
 CLASS_BUTTON = {"open-proven-mine": KIND_REVEAL, "guess-beside-safe": KIND_REVEAL,
                 "flag-proven-safe": KIND_FLAG, "flag-beside-mine": KIND_FLAG}
+# Classes of proven-wrong moves: the replay judges them whatever else the
+# board offers.
+PROVEN_WRONG = ("open-proven-mine", "flag-proven-safe")
 DIRECTIONS = tuple((dx, dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1) if (dx, dy) != (0, 0))
 THIRDS = 3
 # Fewest correct clicks an approach stratum may hold to serve as a reference.
@@ -84,6 +105,15 @@ MIN_REFERENCE = 200
 # the click lands at least this far from the square's center, on either
 # axis, toward an adjacent candidate of the click's button.
 REPLAY_EDGE = 0.22
+# Below this chance of a decision landing in the far region (candidates on
+# opposite sides leave almost none), a geometry cannot tell slips from
+# decisions.
+R_MIN = 0.1
+# Per axis, where in the square a landing falls, as (side, step): the side
+# of the center decides the far region, the step toward an edge within
+# REPLAY_EDGE the replay label.
+AXIS_BANDS = ((-1, -1), (-1, 0), (0, 0), (1, 0), (1, 1))
+CELLS = len(AXIS_BANDS) ** 2
 
 
 def approach_of(index: int, prev_index: int, width: int) -> tuple[int, int, int]:
@@ -96,46 +126,33 @@ def approach_of(index: int, prev_index: int, width: int) -> tuple[int, int, int]
     return (int(np.sign(dx)), int(np.sign(dy)), 0 if d == 0 else 1 if d == 1 else 2 if d <= 3 else 3)
 
 
-def near_mask(offsets: np.ndarray, directions: frozenset[tuple[int, int]]) -> np.ndarray:
-    """Which offsets (in-square, centered: [-0.5, 0.5)^2) lie within half a
-    square of a neighbor in one of ``directions``: the half facing a side
-    neighbor, the quarter at the corner of a diagonal one."""
-    near = np.zeros(len(offsets), dtype=bool)
-    for dx, dy in directions:
-        hit = np.ones(len(offsets), dtype=bool)
-        if dx != 0:
-            hit &= offsets[:, 0] * dx > 0
-        if dy != 0:
-            hit &= offsets[:, 1] * dy > 0
-        near |= hit
-    return near
+def axis_band(values: np.ndarray) -> np.ndarray:
+    return np.select([values <= -REPLAY_EDGE, values < 0, values == 0, values < REPLAY_EDGE], [0, 1, 2, 3], 4)
 
 
-def replay_label_fires(offsets: np.ndarray, directions: frozenset[tuple[int, int]]) -> np.ndarray:
-    """Whether the replay's aim-slip label fires for each offset: the step
-    toward the edges it is within REPLAY_EDGE of names a candidate."""
-    step = np.where(np.abs(offsets) >= REPLAY_EDGE, np.sign(offsets), 0).astype(int)
-    fires = np.zeros(len(offsets), dtype=bool)
-    for dx, dy in directions:
-        fires |= (step[:, 0] == dx) & (step[:, 1] == dy)
-    return fires
+def landing_cell(offsets: np.ndarray) -> np.ndarray:
+    """Each centered in-square offset's cell: its band on x, then on y."""
+    return axis_band(offsets[:, 0]) * len(AXIS_BANDS) + axis_band(offsets[:, 1])
 
 
-def slip_share(n_far: np.ndarray, r: np.ndarray) -> float:
-    """1 - decisions / clicks, decisions = landings in the far region over the
-    chance a decision lands there."""
-    return float(1 - n_far.sum() / r.sum())
+def cell_bands() -> list[tuple[tuple[int, int], tuple[int, int]]]:
+    return [(bx, by) for bx in AXIS_BANDS for by in AXIS_BANDS]
 
 
-def bootstrap_share(games: np.ndarray, n_far: np.ndarray, r: np.ndarray,
-                    rng: np.random.Generator) -> tuple[float, float]:
-    ids, inverse = np.unique(games, return_inverse=True)
-    far_by_game = np.bincount(inverse, weights=n_far, minlength=len(ids))
-    r_by_game = np.bincount(inverse, weights=r, minlength=len(ids))
-    draws = rng.integers(0, len(ids), size=(BOOTSTRAP, len(ids)))
-    shares = 1 - far_by_game[draws].sum(axis=1) / r_by_game[draws].sum(axis=1)
-    lo, hi = np.percentile(shares, [2.5, 97.5])
-    return float(lo), float(hi)
+@functools.cache
+def far_cells(directions: frozenset[tuple[int, int]]) -> np.ndarray:
+    """Which cells lie more than half a square from every neighbor in
+    ``directions``: a cell is near a side neighbor on the half facing it, near
+    a diagonal one in the quarter at their shared corner."""
+    return np.array([not any((dx == 0 or sx * dx > 0) and (dy == 0 or sy * dy > 0) for dx, dy in directions)
+                     for (sx, _), (sy, _) in cell_bands()])
+
+
+@functools.cache
+def label_cells(directions: frozenset[tuple[int, int]]) -> np.ndarray:
+    """Cells where the replay's aim-slip label fires: the step toward the
+    edges within REPLAY_EDGE names a candidate."""
+    return np.array([(step_x, step_y) in directions for (_, step_x), (_, step_y) in cell_bands()])
 
 
 def directions_to(index: int, others: list[int], width: int) -> frozenset[tuple[int, int]]:
@@ -173,16 +190,18 @@ def pressed_on_of(rows: ev.Rows, i: int, kind: int, index: int, aims: set[int], 
 
 
 def collect(data: dict[str, ev.Rows]) -> dict:
-    """Error clicks and placebo clicks with their landing offsets, neighbor
-    directions, and context; and every correct click's offset by button and
-    approach."""
+    """Error clicks and placebo clicks with their landing cell, geometry, and
+    context; every correct click as (button, approach, game, cell); and the
+    spread of correct clicks' offsets per button."""
     clicks = []
-    reference: dict[int, dict[tuple, list]] = {KIND_REVEAL: {}, KIND_FLAG: {}}
+    reference = []
+    offsets: dict[int, list[np.ndarray]] = {KIND_REVEAL: [], KIND_FLAG: []}
     for key, rows in data.items():
         width = ev.WIDTHS[key]
         n = len(rows.k)
         landing = rows.action_xy
         offset = landing - np.floor(landing) - 0.5
+        cells = landing_cell(offset)
         press = np.where(rows.kind[:, None] == KIND_FLAG, rows.action_xy, rows.press_xy)
         speed = np.hypot(*(press - rows.cursor[:, LEAD_100, :2]).T) / LEAD_S
         for i in range(n):
@@ -191,20 +210,22 @@ def collect(data: dict[str, ev.Rows]) -> dict:
             c_kind = rows.c_kind[s:e]
             kind = int(rows.kind[i])
             index = int(rows.index[i])
-            target = int(rows.target[i])
+            game = int(rows.game[i])
             approach = approach_of(index, int(rows.prev_index[i]), width)
             safe = set(c_index[c_kind == KIND_REVEAL].tolist())
             mines = set(c_index[c_kind == KIND_FLAG].tolist())
             left = safe | set(c_index[c_kind == KIND_CHORD].tolist())
-            if target >= 0:
-                if kind in reference:
-                    reference[kind].setdefault(approach, []).append(offset[i])
+            common = dict(button=kind, key=key, game=game, cell=int(cells[i]), approach=approach,
+                          speed=float(speed[i]), gap=float(rows.gap[i]))
+            if int(rows.target[i]) >= 0:
+                if kind in (KIND_REVEAL, KIND_FLAG):
+                    reference.append((kind, approach, game, int(cells[i])))
+                    offsets[kind].append(offset[i])
                     aims = (left if kind == KIND_REVEAL else mines) - {index}
                     neighbors = directions_to(index, sorted(aims), width)
                     if neighbors:
-                        clicks.append(dict(cls="placebo-" + ("reveal" if kind == KIND_REVEAL else "flag"), button=kind,
-                                           key=key, game=int(rows.game[i]), row=i, offset=offset[i], approach=approach,
-                                           directions=neighbors, speed=float(speed[i]), gap=float(rows.gap[i]),
+                        clicks.append(dict(common, cls="placebo-" + ("reveal" if kind == KIND_REVEAL else "flag"),
+                                           directions=neighbors, open=True,
                                            pressed_on=pressed_on_of(rows, i, kind, index, aims, width),
                                            next_neighbor=next_on_neighbor(rows, i, n, kind, index, aims, width),
                                            next_unflag=None))
@@ -220,38 +241,29 @@ def collect(data: dict[str, ev.Rows]) -> dict:
                 cls = None
             if cls is None:
                 continue
-            neighbors = directions_to(index, sorted(aims), width)
-            pressed_on = pressed_on_of(rows, i, kind, index, aims, width)
             next_neighbor = next_on_neighbor(rows, i, n, kind, index, aims, width)
             next_unflag = None
             if kind == KIND_FLAG and next_neighbor is not None:
                 next_unflag = int(rows.kind[i + 1]) == KIND_UNFLAG and int(rows.index[i + 1]) == index
-            clicks.append(dict(cls=cls, button=kind, key=key, game=int(rows.game[i]), row=i, offset=offset[i],
-                               approach=approach, directions=neighbors, speed=float(speed[i]), gap=float(rows.gap[i]),
-                               pressed_on=pressed_on, next_neighbor=next_neighbor, next_unflag=next_unflag))
-    return {"clicks": clicks,
-            "reference": {k: {a: np.array(v) for a, v in by.items()} for k, by in reference.items()}}
+            clicks.append(dict(common, cls=cls, directions=directions_to(index, sorted(aims), width),
+                               open=cls in PROVEN_WRONG or len(safe) > 0,
+                               pressed_on=pressed_on_of(rows, i, kind, index, aims, width),
+                               next_neighbor=next_neighbor, next_unflag=next_unflag))
+    return {"clicks": clicks, "reference": reference,
+            "spread": {name: [round(float(v), 4) for v in np.std(offsets[k], axis=0)]
+                       for name, k in (("reveal", KIND_REVEAL), ("flag", KIND_FLAG))}}
 
 
-def far_chances(clicks: list[dict], reference: dict[int, dict[tuple, np.ndarray]]) -> None:
-    """Sets each click's ``far`` (landed in its far region) and ``r`` (the share
-    of correct clicks of its button, approached the same way, that land in
-    that region: a pointer arriving from a neighbor's side tends to stop on
-    that side); and ``fires`` (the replay's aim-slip label fires) with ``f``,
-    the share of those correct clicks it would fire for."""
-    cache: dict[tuple, tuple[float, float]] = {}
+def annotate(clicks: list[dict]) -> None:
+    """Sets each click's ``far`` (landed in its far region) and ``fires`` (the
+    replay's aim-slip label fires for it)."""
     for c in clicks:
-        k = (c["button"], c["approach"], c["directions"])
-        if k not in cache:
-            ref = reference[c["button"]].get(c["approach"])
-            if ref is None or len(ref) < MIN_REFERENCE:
-                raise ValueError(f"approach {c['approach']} has {0 if ref is None else len(ref)} reference clicks"
-                                 f" for button {c['button']}, fewer than {MIN_REFERENCE}")
-            cache[k] = (float(1 - near_mask(ref, c["directions"]).mean()),
-                        float(replay_label_fires(ref, c["directions"]).mean()))
-        c["r"], c["f"] = cache[k]
-        c["far"] = not bool(near_mask(c["offset"][None, :], c["directions"])[0])
-        c["fires"] = bool(replay_label_fires(c["offset"][None, :], c["directions"])[0])
+        c["far"] = bool(far_cells(c["directions"])[c["cell"]])
+        c["fires"] = bool(label_cells(c["directions"])[c["cell"]]) and c["open"]
+
+
+def geometry(c: dict) -> tuple:
+    return (c["button"], c["approach"], c["directions"])
 
 
 def calibration_stratum(c: dict) -> tuple:
@@ -266,147 +278,174 @@ def in_stratum(c: dict, stratum: tuple) -> bool:
     return c["button"] == button and (following == "any" or c["next_neighbor"] == following)
 
 
-def game_draws(n_games: int, rng: np.random.Generator) -> np.ndarray:
-    """BOOTSTRAP resamplings of n_games games, as copies drawn per game."""
-    return rng.multinomial(n_games, np.full(n_games, 1 / n_games), size=BOOTSTRAP).astype(float)
+class Draws:
+    """The resamplings every estimate shares: row 0 weighs each game once (the
+    data as observed), rows 1 to BOOTSTRAP are resamplings of the games."""
+
+    def __init__(self, games: list[int], rng: np.random.Generator):
+        self.position = {g: i for i, g in enumerate(games)}
+        n = len(games)
+        self.weights = np.vstack([np.ones(n), rng.multinomial(n, np.full(n, 1 / n), size=BOOTSTRAP)]).astype(float)
+        self.by_game = np.ascontiguousarray(self.weights.T)
+
+    def grouped(self, clicks: list[dict], key: Callable[[dict], object], value: Callable[[dict], float]) -> dict:
+        """Per key, the clicks' summed value under every row."""
+        keys = sorted({key(c) for c in clicks}, key=repr)
+        column = {k: j for j, k in enumerate(keys)}
+        matrix = sp.csr_matrix(([float(value(c)) for c in clicks],
+                                ([self.position[c["game"]] for c in clicks], [column[key(c)] for c in clicks])),
+                               shape=(len(self.position), len(keys)))
+        sums = np.asarray(matrix.T @ self.by_game)
+        return {k: sums[j] for k, j in column.items()}
+
+    def total(self, clicks: list[dict], value: Callable[[dict], float] = lambda c: 1.0) -> np.ndarray:
+        if not clicks:
+            return np.zeros(len(self.weights))
+        return self.grouped(clicks, lambda c: 0, value)[0]
+
+
+class Reference:
+    """Where correct clicks land, per button and approach, under every row of
+    the draws."""
+
+    def __init__(self, reference: list[tuple], draws: Draws):
+        strata = sorted({(b, a) for b, a, _, _ in reference})
+        self.index = {s: i for i, s in enumerate(strata)}
+        matrix = sp.csr_matrix((np.ones(len(reference)),
+                                ([draws.position[g] for _, _, g, _ in reference],
+                                 [self.index[(b, a)] * CELLS + cell for b, a, _, cell in reference])),
+                               shape=(len(draws.position), len(strata) * CELLS))
+        self.counts = np.asarray(matrix.T @ draws.by_game).T.reshape(len(draws.weights), len(strata), CELLS)
+        self.cache: dict[tuple, tuple[np.ndarray, np.ndarray]] = {}
+
+    def clicks(self, button: int, approach: tuple) -> int:
+        stratum = self.index.get((button, approach))
+        return 0 if stratum is None else int(self.counts[0, stratum].sum())
+
+    def chances(self, geometry_key: tuple) -> tuple[np.ndarray, np.ndarray]:
+        """A geometry's ``r`` and ``f`` under every row: the shares of correct
+        clicks of its button and approach that land in its far region and that
+        fire the replay label."""
+        if geometry_key not in self.cache:
+            button, approach, directions = geometry_key
+            if self.clicks(button, approach) < MIN_REFERENCE:
+                raise ValueError(f"approach {approach} has {self.clicks(button, approach)} reference clicks"
+                                 f" for button {button}, fewer than {MIN_REFERENCE}")
+            counts = self.counts[:, self.index[(button, approach)]]
+            total = counts.sum(axis=1)
+            self.cache[geometry_key] = (counts @ far_cells(directions) / total, counts @ label_cells(directions) / total)
+        return self.cache[geometry_key]
 
 
 def interval(values: np.ndarray) -> list[float]:
+    if not np.isfinite(values).all():
+        raise ValueError("a resample leaves the estimate undefined")
     lo, hi = np.percentile(values, [2.5, 97.5])
     return [round(float(lo), 4), round(float(hi), 4)]
 
 
-def raw_summary(group: list[dict], rng: np.random.Generator) -> dict:
-    """The slip share against every correct click of the button: 1 -
-    (landings in the far region) / (sum of each click's chance r to land
-    there as a decision). It is the r-weighted mean of the clicks' slip
-    chances, so clicks with little far region weigh little."""
-    out = {"clicks": len(group), "games": len({c["game"] for c in group})}
-    if not group:
+def point(values: np.ndarray) -> float:
+    return round(float(values[0]), 4)
+
+
+def placebo_ratios(placebo: list[dict], strata: list[tuple], reference: Reference, draws: Draws,
+                   field: str, chance: int) -> dict[tuple, np.ndarray]:
+    """Per stratum, the placebo's landings in the far region (``far``, with
+    ``r``) or label firings (``fires``, with ``f``) over their summed chances:
+    how decisions there differ from the correct clicks behind ``r`` and ``f``."""
+    out = {}
+    for stratum in strata:
+        members = [c for c in placebo if in_stratum(c, stratum)]
+        if not members:
+            raise ValueError(f"no placebo clicks in stratum {stratum}")
+        counts = draws.grouped(members, geometry, lambda c: 1.0)
+        out[stratum] = draws.total(members, lambda c: c[field]) / sum(
+            n * reference.chances(g)[chance] for g, n in counts.items())
+    return out
+
+
+def estimate(group: list[dict], placebo: list[dict] | None, reference: Reference, draws: Draws,
+             label: bool = False) -> dict:
+    """Slip shares of a group: raw without ``placebo``, calibrated with it.
+    With ``label``, how right the replay's aim-slip label is on it, given only
+    where slips are clearly present (with no slips, every firing is a
+    decision)."""
+    without = [c for c in group if not c["directions"]]
+    beside = [c for c in group if c["directions"]]
+    identified = [c for c in beside if reference.chances(geometry(c))[0][0] >= R_MIN]
+    out = {"clicks": len(group), "games": len({c["game"] for c in group}), "noCandidate": len(without),
+           "unidentified": len(beside) - len(identified),
+           "replayLabelFires": sum(c["fires"] for c in identified),
+           "replayLabelFiresUnidentified": sum(c["fires"] for c in beside) - sum(c["fires"] for c in identified)}
+    if not identified:
         return out
-    far = np.array([c["far"] for c in group], dtype=float)
-    r = np.array([c["r"] for c in group])
-    out["landedFar"] = int(far.sum())
-    out["farChanceSum"] = round(float(r.sum()), 2)
-    out["slipShare"] = round(slip_share(far, r), 4)
-    out["slipShare95"] = [round(v, 4) for v in bootstrap_share(np.array([c["game"] for c in group]), far, r, rng)]
+    strata = sorted({calibration_stratum(c) for c in identified}, key=repr)
+    ones = np.ones(len(draws.weights))
+    if placebo is None:
+        q = k = {stratum: ones for stratum in strata}
+    else:
+        placebo = [c for c in placebo if reference.chances(geometry(c))[0][0] >= R_MIN]
+        q = placebo_ratios(placebo, strata, reference, draws, "far", 0)
+        k = placebo_ratios(placebo, strata, reference, draws, "fires", 1)
+    def where(c: dict) -> tuple:
+        return (geometry(c), calibration_stratum(c))
+
+    far = draws.grouped(identified, where, lambda c: c["far"])
+    decisions = sum(n / (reference.chances(g)[0] * q[s]) for (g, s), n in far.items())
+    clicks = draws.total(identified)
+    slips = clicks - decisions
+    of_class = slips / (clicks + draws.total(without))
+    out.update({"landedFar": int(sum(n[0] for n in far.values())),
+                "slipShare": point(slips / clicks), "slipShare95": interval((slips / clicks)[1:]),
+                "slipShareOfClass": point(of_class), "slipShareOfClass95": interval(of_class[1:])})
+    if label and out["slipShare95"][0] > 0 and out["replayLabelFires"] > 0:
+        far_open = draws.grouped(identified, where, lambda c: c["far"] and c["open"])
+        decisions_firing = sum(n * reference.chances(g)[1] * k[s] / (reference.chances(g)[0] * q[s])
+                               for (g, s), n in far_open.items())
+        fired = draws.total(identified, lambda c: c["fires"])
+        precision = 1 - decisions_firing / fired
+        recall = (fired - decisions_firing) / slips
+        out.update({"replayLabelPrecision": point(precision), "replayLabelPrecision95": interval(precision[1:]),
+                    "replayLabelRecall": point(recall), "replayLabelRecall95": interval(recall[1:])})
     return out
 
 
-def calibrated_share(group: list[dict], placebo: list[dict], rng: np.random.Generator, label: bool = False) -> dict:
-    """The slip share with each click's r scaled by how often its placebo
-    stratum lands in the far region against its own r. Correct clicks beside
-    candidates land toward the square played next, and decisions are assumed
-    to do the same; a slip onto a correct square counts as a decision in the
-    placebo, so this share errs low. Class and placebo games are resampled
-    together.
-
-    With ``label``, how right the replay's aim-slip label is on the class: decisions
-    fire it at their f scaled the same way by the placebo, so of the clicks
-    it fires for, ``1 - (1 - share) * sum(f scaled) / fired`` are slips
-    (precision), and of the slips, ``(fired - decisions firing) / (share *
-    clicks)`` get it (recall), taking slips and decisions alike in where
-    their squares sit."""
-    strata = sorted({calibration_stratum(c) for c in group}, key=repr)
-    games = sorted({c["game"] for c in group} | {c["game"] for c in placebo})
-    position = {g: i for i, g in enumerate(games)}
-
-    fields = ("far", "r", "fires", "f")
-
-    def table(clicks: list[dict], member) -> np.ndarray:
-        out = np.zeros((len(fields), len(games), len(strata)))
-        for c in clicks:
-            for j, stratum in enumerate(strata):
-                if member(c, stratum):
-                    for i, field in enumerate(fields):
-                        out[i, position[c["game"]], j] += c[field]
-        return out
-
-    clicks_in = table(group, lambda c, stratum: calibration_stratum(c) == stratum)
-    placebo_in = table(placebo, in_stratum)
-    if (placebo_in[1].sum(axis=0) == 0).any() or (placebo_in[3].sum(axis=0) == 0).any():
-        raise ValueError(f"a calibration stratum has no placebo clicks: {strata}")
-
-    clicks_per_game = np.bincount([position[c["game"]] for c in group], minlength=len(games)).astype(float)
-
-    def share_of(weights: np.ndarray) -> np.ndarray:
-        far, r = weights @ clicks_in[0], weights @ clicks_in[1]
-        return 1 - far.sum(axis=-1) / (r * ((weights @ placebo_in[0]) / (weights @ placebo_in[1]))).sum(axis=-1)
-
-    def label_of(weights: np.ndarray, share: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        fired = (weights @ clicks_in[2]).sum(axis=-1)
-        scaled = (weights @ clicks_in[3]) * ((weights @ placebo_in[2]) / (weights @ placebo_in[3]))
-        decisions_firing = (1 - share) * scaled.sum(axis=-1)
-        return 1 - decisions_firing / fired, (fired - decisions_firing) / (share * (weights @ clicks_per_game))
-
-    draws = game_draws(len(games), rng)
-    share, drawn = share_of(np.ones(len(games))), share_of(draws)
-    names = [f"{'reveal' if b == KIND_REVEAL else 'flag'}/next-{following}" for b, following in strata]
-    out = {"calibratedSlipShare": round(float(share), 4), "calibratedSlipShare95": interval(drawn),
-           "placeboFarRatio": dict(zip(names, np.round(placebo_in[0].sum(axis=0) / placebo_in[1].sum(axis=0), 4).tolist())),
-           "replayLabelFires": int(sum(c["fires"] for c in group))}
-    # Precision and recall of the label are defined only where slips are
-    # clearly present: with no slips, every firing is a decision.
-    if label and out["calibratedSlipShare95"][0] > 0 and out["replayLabelFires"] > 0:
-        precision, recall = label_of(np.ones(len(games)), share)
-        drawn_precision, drawn_recall = label_of(draws, drawn)
-        if not (np.isfinite(drawn_precision).all() and np.isfinite(drawn_recall).all()):
-            raise ValueError(f"a resample of {len(group)} clicks leaves the label undefined")
-        out.update({"replayLabelPrecision": round(float(precision), 4), "replayLabelPrecision95": interval(drawn_precision),
-                    "replayLabelRecall": round(float(recall), 4), "replayLabelRecall95": interval(drawn_recall)})
-    return out
+def both(group: list[dict], placebo: list[dict], reference: Reference, draws: Draws, label: bool = False) -> dict:
+    return {"raw": estimate(group, None, reference, draws, label),
+            "calibrated": estimate(group, placebo, reference, draws, label)}
 
 
-def summarize(group: list[dict], placebo: list[dict], rng: np.random.Generator, label: bool = False) -> dict:
-    """Both shares; with ``label``, also how right the replay's aim-slip label
-    is (whole classes only: a small group's resamples can leave it undefined)."""
-    out = raw_summary(group, rng)
-    if group:
-        out.update(calibrated_share(group, placebo, rng, label))
-    return out
-
-
-def excess_rate(group: list[dict], placebo: list[dict], hit, eligible, rng: np.random.Generator) -> dict:
-    """A rate over a class's eligible clicks, the same rate over the placebo's,
-    and the class's excess, with class and placebo games resampled together."""
+def excess_rate(group: list[dict], placebo: list[dict], hit: Callable[[dict], bool],
+                eligible: Callable[[dict], bool], draws: Draws) -> dict:
+    """A rate over a class's eligible clicks, the same rate over the
+    placebo's, and the class's excess."""
     group = [c for c in group if eligible(c)]
     placebo = [c for c in placebo if eligible(c)]
-    games = sorted({c["game"] for c in group} | {c["game"] for c in placebo})
-    position = {g: i for i, g in enumerate(games)}
-    counts = np.zeros((len(games), 4))
-    for column, clicks in ((0, group), (2, placebo)):
-        for c in clicks:
-            counts[position[c["game"]], column] += float(hit(c))
-            counts[position[c["game"]], column + 1] += 1
-    drawn = game_draws(len(games), rng) @ counts
-    rate = counts[:, 0].sum() / counts[:, 1].sum()
-    base = counts[:, 2].sum() / counts[:, 3].sum()
-    return {"clicks": len(group), "rate": round(float(rate), 4), "rate95": interval(drawn[:, 0] / drawn[:, 1]),
-            "placeboRate": round(float(base), 4), "excess": round(float(rate - base), 4),
-            "excess95": interval(drawn[:, 0] / drawn[:, 1] - drawn[:, 2] / drawn[:, 3])}
+    rate = draws.total(group, hit) / draws.total(group)
+    base = draws.total(placebo, hit) / draws.total(placebo)
+    return {"clicks": len(group), "rate": point(rate), "rate95": interval(rate[1:]),
+            "placeboRate": point(base), "excess": point(rate - base), "excess95": interval((rate - base)[1:])}
 
 
-def describe(group: list[dict], placebo: list[dict], rng: np.random.Generator) -> dict:
-    out = summarize(group, placebo, rng, label=True)
-    speed = np.array([c["speed"] for c in group])
-    gap = np.array([c["gap"] for c in group])
-    out["medianSpeedCellsPerS"] = round(float(np.nanmedian(speed)), 2)
-    out["medianGapMs"] = round(float(np.nanmedian(gap)), 1)
-    out["placeboMedianSpeedCellsPerS"] = round(float(np.nanmedian([c["speed"] for c in placebo])), 2)
+def describe(group: list[dict], placebo: list[dict], reference: Reference, draws: Draws) -> dict:
+    out = both(group, placebo, reference, draws, label=True)
+    out["medianSpeedSquaresPerS"] = round(float(np.nanmedian([c["speed"] for c in group])), 2)
+    out["medianGapMs"] = round(float(np.nanmedian([c["gap"] for c in group])), 1)
+    out["placeboMedianSpeedSquaresPerS"] = round(float(np.nanmedian([c["speed"] for c in placebo])), 2)
     # Opening a mine ends the game, so that class has no next moves.
     if any(c["next_neighbor"] is not None for c in group):
         out["nextMoveOnNeighbor"] = excess_rate(group, placebo, lambda c: c["next_neighbor"],
-                                                lambda c: c["next_neighbor"] is not None, rng)
+                                                lambda c: c["next_neighbor"] is not None, draws)
     if group[0]["button"] == KIND_REVEAL:
         out["pressedOnNeighbor"] = excess_rate(group, placebo, lambda c: c["pressed_on"] == "candidate",
-                                               lambda c: True, rng)
+                                               lambda c: True, draws)
     else:
         took_off = [c["next_unflag"] for c in group if c["next_unflag"] is not None]
         out["nextMoveTakesFlagOff"] = round(float(np.mean(took_off)), 4)
     return out
 
 
-def by_thirds(group: list[dict], placebo: list[dict], field: str, rng: np.random.Generator) -> list[dict]:
+def by_thirds(group: list[dict], placebo: list[dict], field: str, reference: Reference, draws: Draws) -> list[dict]:
     """The class's shares over thirds of one field, each calibrated against
     the placebo clicks in the same range."""
     values = np.array([c[field] for c in group])
@@ -418,25 +457,18 @@ def by_thirds(group: list[dict], placebo: list[dict], field: str, rng: np.random
         inside = [c for c in group if lo <= c[field] < hi]
         inside_placebo = [c for c in placebo if lo <= c[field] < hi]
         out.append({"from": None if t == 0 else round(float(lo), 2), "to": None if t == THIRDS - 1 else round(float(hi), 2),
-                    **summarize(inside, inside_placebo, rng)})
-    return out
-
-
-def placebo_summary(placebo: list[dict], rng: np.random.Generator) -> dict:
-    out = raw_summary(placebo, rng)
-    out["byNextMove"] = {"neighbor": raw_summary([c for c in placebo if c["next_neighbor"] is True], rng),
-                         "elsewhere": raw_summary([c for c in placebo if c["next_neighbor"] is False], rng),
-                         "gameEnded": len([c for c in placebo if c["next_neighbor"] is None])}
+                    **both(inside, inside_placebo, reference, draws)})
     return out
 
 
 def analyze(data_dir: pathlib.Path) -> dict:
     data = ev.load(data_dir)
-    rng = np.random.default_rng(SEED)
     got = collect(data)
-    clicks, reference = got["clicks"], got["reference"]
-    far_chances(clicks, reference)
+    clicks = got["clicks"]
+    annotate(clicks)
     all_games = sorted({int(g) for rows in data.values() for g in np.unique(rows.game)})
+    draws = Draws(all_games, np.random.default_rng(SEED))
+    reference = Reference(got["reference"], draws)
     third = {g: min(THIRDS - 1, i * THIRDS // len(all_games)) for i, g in enumerate(all_games)}
     first = next(iter(data.values()))
     placebo = {KIND_REVEAL: [c for c in clicks if c["cls"] == "placebo-reveal"],
@@ -444,31 +476,36 @@ def analyze(data_dir: pathlib.Path) -> dict:
     result = {
         "source": {"stepsSha256": first.steps_sha256, "historySha256": first.history_sha256,
                    "games": len(all_games), "keys": sorted(data)},
-        "referenceClicks": {name: int(sum(len(v) for v in reference[k].values()))
+        "referenceClicks": {name: sum(1 for b, _, _, _ in got["reference"] if b == k)
                             for name, k in (("reveal", KIND_REVEAL), ("flag", KIND_FLAG))},
-        "smallestApproachStratum": {name: int(min(len(v) for v in reference[k].values()))
+        "referenceSpread": got["spread"],
+        "smallestApproachStratum": {name: min(reference.clicks(b, a) for b, a in reference.index if b == k)
                                     for name, k in (("reveal", KIND_REVEAL), ("flag", KIND_FLAG))},
-        "referenceSpread": {name: [round(float(v), 4) for v in np.concatenate(list(reference[k].values())).std(axis=0)]
-                            for name, k in (("reveal", KIND_REVEAL), ("flag", KIND_FLAG))},
-        "placebo": {name: placebo_summary(placebo[k], rng)
-                    for name, k in (("placebo-reveal", KIND_REVEAL), ("placebo-flag", KIND_FLAG))},
+        "placebo": {},
         "classes": {},
     }
+    for name, k in (("placebo-reveal", KIND_REVEAL), ("placebo-flag", KIND_FLAG)):
+        clicks_k = placebo[k]
+        result["placebo"][name] = {
+            **estimate(clicks_k, None, reference, draws),
+            "byNextMove": {"neighbor": estimate([c for c in clicks_k if c["next_neighbor"] is True], None, reference, draws),
+                           "elsewhere": estimate([c for c in clicks_k if c["next_neighbor"] is False], None, reference, draws),
+                           "gameEnded": sum(c["next_neighbor"] is None for c in clicks_k)}}
     for cls in CLASSES:
         group = [c for c in clicks if c["cls"] == cls]
         base = placebo[CLASS_BUTTON[cls]]
-        entry = describe(group, base, rng)
-        entry["bySize"] = {key: summarize([c for c in group if c["key"] == key], [c for c in base if c["key"] == key], rng)
+        entry = describe(group, base, reference, draws)
+        entry["bySize"] = {key: both([c for c in group if c["key"] == key], [c for c in base if c["key"] == key],
+                                     reference, draws)
                            for key in sorted(data)}
-        entry["bySpeedThird"] = by_thirds(group, base, "speed", rng)
-        entry["byGapThird"] = by_thirds(group, base, "gap", rng)
+        entry["bySpeedThird"] = by_thirds(group, base, "speed", reference, draws)
+        entry["byGapThird"] = by_thirds(group, base, "gap", reference, draws)
         for name, t in (("firstThirdOfGames", 0), ("lastThirdOfGames", THIRDS - 1)):
-            entry[name] = summarize([c for c in group if third[c["game"]] == t],
-                                    [c for c in base if third[c["game"]] == t], rng)
+            entry[name] = both([c for c in group if third[c["game"]] == t], [c for c in base if third[c["game"]] == t],
+                               reference, draws)
         result["classes"][cls] = entry
-    # The label's accuracy assumes one slip share over the group, so it is
-    # given per class, not over the pooled errors.
-    result["allErrors"] = summarize([c for c in clicks if c["cls"] in CLASSES], placebo[KIND_REVEAL] + placebo[KIND_FLAG], rng)
+    result["allErrors"] = both([c for c in clicks if c["cls"] in CLASSES], placebo[KIND_REVEAL] + placebo[KIND_FLAG],
+                               reference, draws)
     return result
 
 
@@ -479,9 +516,8 @@ def main() -> None:
     args = parser.parse_args()
     result = analyze(args.data_dir)
     args.out_json.write_text(json.dumps(result, indent=1) + "\n")
-    print(json.dumps({cls: {k: result["classes"][cls].get(k) for k in
-                            ("clicks", "slipShare", "slipShare95", "calibratedSlipShare", "calibratedSlipShare95")}
-                      for cls in CLASSES}))
+    print(json.dumps({cls: {kind: {k: result["classes"][cls][kind].get(k) for k in ("slipShare", "slipShare95")}
+                            for kind in ("raw", "calibrated")} for cls in CLASSES}))
 
 
 if __name__ == "__main__":

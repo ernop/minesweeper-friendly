@@ -139,14 +139,16 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   jumps. Harness: `analysis/mentation_eval/two_stage_jumps.py`.
 - `reference/hand-slips-2026-12-14.md` — hand slips vs decisions among
   6,147 error clicks, from where in the square each landed (exploratory):
-  about 22% (calibrated) to 26% (raw) are slips from an adjacent candidate;
-  opened proven mines show none; flags beside a proven mine are mostly
-  slips (0.72), flags on a proven-safe square 0.28, rising from 0.16 to
-  0.43 with pointer speed; 11.8% of guesses beside a safe square were
-  pressed on it and released on the guess (2.9% of correct reveals).
-  Correct clicks lean toward the square played next. The replay's
-  misclick label is right 56% to 92% of the time by class and fires on
-  140 opened mines. Harness: `analysis/mentation_eval/hand_slips.py`.
+  0.28 (calibrated) to 0.31 (raw) of the identified ones are slips from an
+  adjacent candidate; opened proven mines show no slip signature; flags
+  beside a proven mine are mostly slips (0.76), flags on a proven-safe
+  square beside a mine 0.40, rising from 0.22 to 0.60 with pointer speed;
+  11.8% of guesses beside a safe square were pressed on it and released on
+  the guess (2.9% of correct reveals). Correct clicks lean toward the
+  square played next. Where slips exist, the replay's misclick label is
+  right 62% to 96% of the time by class; on its 140 firings on opened
+  mines it cannot be judged. Harness:
+  `analysis/mentation_eval/hand_slips.py`.
 - `reference/guess-levels-2026-12-13.md` — the matched top-1 contrast around
   a reveal guess split into the move before and the move after, as
   committed in advance: the move before is predicted `22.9 [19.0, 30.2]`
