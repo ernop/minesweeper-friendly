@@ -105,6 +105,10 @@ game up to the prediction time.
   day to day. The 20 finish days of the endpoint count every candidate
   game, and a day can have no stalled move. Ten is the exploratory
   study's rule for drawing an interval at all.
+- A size with no confirming stalled move adds none to the pooled score;
+  with none in either size both contrasts are inconclusive. A size with
+  no training stalled move stops the run with an error, since its models
+  cannot be fit.
 - **Also reported, descriptive only:**
   - M1 minus M0 with a 95% interval (none below 10 scored finish days);
   - each model's log-loss and top-1 rate, M0's log-loss before its refit,
@@ -206,12 +210,15 @@ Runs confirmed out of 400, at 800 games over 20 finish days:
     2026-12-11), 738 confirming games gave 246 stalled moves on 11 finish
     days, and both contrasts were decided with intervals;
   - every check passed and no private copy was left behind.
+- After re-audit 620 (a size with no stalled move), the script ran again
+  through the launcher at 400 games over 12 finish days with the same
+  result.
 
 Tracked in [BACKLOG.md](../BACKLOG.md) and `STATUS.md`.
 
 ## Frozen code
 
-- `analysis/mentation_eval/stall_confirm.py` `437329ad400d5433438670c762b705da9aa48f25d1dbfe32e52e8acc59ee6599`
+- `analysis/mentation_eval/stall_confirm.py` `6c9466cf8a15ea15ab8557065cc44ecbf7384ee5dd46d2f92568e02651661c23`
 - `analysis/mentation_eval/stall_next_move.py` `f598d9fa758c2d1bd9eec5641526083baa9df3fd25e8804074338a3263f8a1a3`
 - `analysis/mentation_eval/two_stage_confirm.py` `312abb76aa39127c0a3e37ee8209cce2fd7cf97b22029417fa2c2b29f5608d92`
 - `analysis/mentation_eval/two_stage_jumps.py` `0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7`

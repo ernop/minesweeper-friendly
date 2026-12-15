@@ -197,16 +197,21 @@ def build_cursor(data_dir: pathlib.Path, extract: dict, root: pathlib.Path, work
 
 
 def stalled(rows: ev.Rows, base: np.ndarray, cursor: dict[int, list], no_page_state: np.ndarray,
-            train: np.ndarray, test: np.ndarray) -> tuple[dict, dict, dict]:
-    """Training and confirming designs (stall_next_move.design at T_MS) and
-    the stalled moves left out, by reason and set."""
+            train: np.ndarray, test: np.ndarray) -> tuple[dict, dict | None, dict]:
+    """Training and confirming designs (stall_next_move.design at T_MS; the
+    confirming one None when the size has no confirming stalled move) and
+    the stalled moves left out, by reason and set. Raises if the size has
+    no training stalled move, since its models cannot be fit."""
     sel, left = sn.eligible(rows, cursor, T_MS)
     train_sel, test_sel = sel[train[sel]], sel[test[sel]]
+    if len(train_sel) == 0:
+        raise ValueError(f"{rows.key}: no training stalled move, so its models cannot be fit")
     sn.check_chronology(rows, train_sel, test_sel, "confirmation")
     skipped = np.isin(rows.game, no_page_state)
     left = left | {"no page state": {"games": int(len(no_page_state)), "trainingMoves": int((skipped & train).sum()),
                                      "confirmingMoves": int((skipped & test).sum())}}
-    return sn.design(rows, base, train_sel, cursor, T_MS), sn.design(rows, base, test_sel, cursor, T_MS), left
+    test_d = sn.design(rows, base, test_sel, cursor, T_MS) if len(test_sel) else None
+    return sn.design(rows, base, train_sel, cursor, T_MS), test_d, left
 
 
 def score_size(train_d: dict, test_d: dict) -> dict:
@@ -223,8 +228,11 @@ def score_size(train_d: dict, test_d: dict) -> dict:
 
 def interval(days: np.ndarray, diff: np.ndarray, rng: np.random.Generator, level: float) -> dict:
     """Mean change per move with its finish-day interval (stalls.ratio_ci),
-    or without an interval over fewer than MIN_SCORED_DAYS days."""
-    out = {"value": float(diff.mean()), "moves": int(len(diff)), "days": int(len(np.unique(days)))}
+    without an interval over fewer than MIN_SCORED_DAYS days, and without a
+    mean over no move."""
+    out = {"moves": int(len(diff)), "days": int(len(np.unique(days)))}
+    if len(diff):
+        out["value"] = float(diff.mean())
     if out["days"] < MIN_SCORED_DAYS:
         return out
     return sn.sl.ratio_ci(days, diff, np.ones(len(diff)), rng, level) | out
@@ -237,14 +245,17 @@ def decision(c: dict) -> str:
 
 
 def contrasts(parts: dict[str, dict], rng: np.random.Generator) -> dict:
-    """The two tested contrasts and the descriptive ones, pooled over sizes."""
-    days = np.concatenate([p["days"] for p in parts.values()])
-    nll = {m: np.concatenate([p[m]["nll"] for p in parts.values()]) for m in (*sn.MODELS, "M0 before refit", "uniform")}
-    top1 = {m: np.concatenate([p[m]["top1"] for p in parts.values()]) for m in sn.MODELS}
-    horizon = np.concatenate([p["horizonMs"] for p in parts.values()])
+    """The two tested contrasts and the descriptive ones, pooled over the
+    sizes in ``parts`` (those with a confirming stalled move; none leaves
+    every contrast inconclusive)."""
+    days = np.concatenate([np.array([], dtype=object), *(p["days"] for p in parts.values())])
+    nll = {m: np.concatenate([np.zeros(0), *(p[m]["nll"] for p in parts.values())])
+           for m in (*sn.MODELS, "M0 before refit", "uniform")}
+    top1 = {m: np.concatenate([np.zeros(0), *(p[m]["top1"] for p in parts.values())]) for m in sn.MODELS}
+    horizon = np.concatenate([np.zeros(0), *(p["horizonMs"] for p in parts.values())])
     out = {"moves": int(len(days)), "days": int(len(np.unique(days))),
-           "nll": {m: float(v.mean()) for m, v in nll.items()},
-           "top1": {m: float(100.0 * v.mean()) for m, v in top1.items()}, "contrasts": {}}
+           "nll": {m: float(v.mean()) for m, v in nll.items()} if len(days) else {},
+           "top1": {m: float(100.0 * v.mean()) for m, v in top1.items()} if len(days) else {}, "contrasts": {}}
     for a, b in CONTRASTS:
         c = interval(days, nll[a] - nll[b], rng, INTERVAL_LEVEL)
         out["contrasts"][f"{a} - {b}"] = c | {"decision": decision(c)}
@@ -304,16 +315,17 @@ def main(data_dir: pathlib.Path, out_json: pathlib.Path, frozen: dict[str, str],
             del x
             cursor, no_page_state = sn.load_cursor(work, rows)
             train_d, test_d, left_out[key] = stalled(rows, base, cursor, no_page_state, train, test)
-            if len(test_d["target"]) == 0:
-                raise ValueError(f"{key}: no confirming stalled move")
+            per_size[key] = {"trainingGames": int(len(np.unique(rows.game[train]))),
+                             "trainingStalledMoves": int(len(train_d["target"])),
+                             "confirmingGames": int(len(np.unique(rows.game[test]))),
+                             "scoredGames": 0, "scoredMoves": 0, "days": 0}
+            if test_d is None:
+                continue
             part = score_size(train_d, test_d)
             part["days"] = np.array([tsc.finish_day(int(rows.game[i])) for i in test_d["rows"]], dtype=object)
             part["horizonMs"] = np.array([cursor[i][0] - T_MS for i in test_d["rows"]], dtype=np.float64)
             parts[key] = part
-            per_size[key] = {"trainingGames": int(len(np.unique(rows.game[train]))),
-                             "trainingStalledMoves": int(len(train_d["target"])),
-                             "confirmingGames": int(len(np.unique(rows.game[test]))),
-                             "scoredGames": int(len(np.unique(rows.game[test_d["rows"]]))),
+            per_size[key] |= {"scoredGames": int(len(np.unique(rows.game[test_d["rows"]]))),
                              "scoredMoves": int(len(test_d["target"])),
                              "days": int(len(np.unique(part["days"]))),
                              "nll": {m: float(part[m]["nll"].mean()) for m in (*sn.MODELS, "M0 before refit", "uniform")},
@@ -332,7 +344,8 @@ def main(data_dir: pathlib.Path, out_json: pathlib.Path, frozen: dict[str, str],
               "predictMs": T_MS, "bootstrap": BOOTSTRAP, "seed": SEED, "leftOut": left_out, "perSize": per_size} | result
     oj.publish(out_json, json.dumps(report | {"manifest": manifest}, indent=1) + "\n")
     for name, c in report["contrasts"].items():
+        value = f"{c['value']:+.4f} nats/move" if "value" in c else "no stalled move"
         ci = f" [{c['ci'][0]:+.4f}, {c['ci'][1]:+.4f}] ({c['level']:.1%})" if "ci" in c else " (no interval)"
-        print(f"{name}: {c['value']:+.4f} nats/move{ci}; {c['decision']}")
+        print(f"{name}: {value}{ci}; {c['decision']}")
     print(f"{report['confirmingGames']} confirming games, {report['moves']} stalled moves over {report['days']} "
           f"finish days, through {end}")

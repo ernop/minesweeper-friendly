@@ -85,6 +85,11 @@ def test_stalled() -> None:
     assert left == {"not scorable": 2, "unfocused 1 s or more": 1, "off board 1 s or more": 0,
                     "no page state": {"games": 1, "trainingMoves": 1, "confirmingMoves": 0}}
     assert test_d["x"][:, 0].tolist() == [8, 9, 10, 11]
+    # No confirming stalled move: no confirming design; no training stalled move: an error.
+    quiet_test = {i: c for i, c in cursor.items() if i not in (4, 5)}
+    assert sc.stalled(rows, base, quiet_test, np.array([200]), train, test)[1] is None
+    raises(sc.stalled, rows, base, {i: c for i, c in cursor.items() if i != 0}, np.array([200]), train, test,
+           match="no training stalled move")
     rows.start = np.array([50, 50, 150, 99, 99, 350, 350])
     raises(sc.stalled, rows, base, cursor, np.array([200]), train, test, match="ended after a held-out game began")
 
@@ -136,6 +141,14 @@ def test_score_size_and_contrasts() -> None:
     assert few["days"] == sc.MIN_SCORED_DAYS - 1
     assert all(c["decision"] == sc.INCONCLUSIVE and "ci" not in c for c in few["contrasts"].values())
     assert "ci" not in few["descriptive"]["M1 - M0"]
+    # One size alone is pooled as it is; no size with a stalled move leaves every contrast inconclusive.
+    one = sc.contrasts({INT: parts[INT]}, np.random.default_rng(4))
+    assert one["moves"] == 240 and np.isclose(one["nll"]["M2"], parts[INT]["M2"]["nll"].mean())
+    none = sc.contrasts({}, np.random.default_rng(4))
+    assert none["moves"] == 0 and none["days"] == 0 and none["nll"] == {} and none["top1"] == {}
+    assert all(c == {"moves": 0, "days": 0, "decision": sc.INCONCLUSIVE} for c in none["contrasts"].values())
+    assert none["descriptive"]["M1 - M0"] == {"moves": 0, "days": 0}
+    assert [b["moves"] for b in none["byHorizon"]] == [0, 0, 0]
 
 
 def test_power_simulation() -> None:
