@@ -212,11 +212,26 @@ async function nodeExpected(games) {
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +8.3% to +10.5%, so a '
         + 'switched press against a same-button press changed by +2.0% (95% interval \u221211.2% to +17.2%) \u2014 '
         + 'the interval includes zero, so no reliable change yet.'],
-      // An interval end near zero keeps the decimals that show it is not zero.
+      // An interval end near zero keeps the decimals that show it is not zero,
+      // and formats the estimate at the same precision.
       [fitOf(0.128, 0.01, 250), fitOf(0.1, 0.01, 250),
         'Change from earlier 500 to latest 500 games: the relative change per switch went from +10.5% to +13.7%, so a '
-        + 'switched press against a same-button press changed by +2.8% (95% interval +0.03% to +5.73%) \u2014 '
+        + 'switched press against a same-button press changed by +2.84% (95% interval +0.03% to +5.73%) \u2014 '
         + 'the interval excludes zero: switching costs more.'],
+      // A tiny reliable change expands both window percentages and the estimate + interval so none contradict the verdict.
+      [fitOf(0.1001, 0.000001, 250), fitOf(0.1, 0.000001, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +10.52% to +10.53%, so a '
+        + 'switched press against a same-button press changed by +0.01% (95% interval +0.01% to +0.01%) \u2014 '
+        + 'the interval excludes zero: switching costs more.'],
+      // Extreme tiny non-zero changes stay below the 4-decimal cap without throwing RangeError.
+      [fitOf(1e-104, 0, 250), fitOf(0, 0, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +0.0% to +<0.0001%, so a '
+        + 'switched press against a same-button press changed by +<0.0001% (95% interval +<0.0001% to +<0.0001%) \u2014 '
+        + 'the interval excludes zero: switching costs more.'],
+      [fitOf(-1e-104, 0, 250), fitOf(0, 0, 250),
+        'Change from earlier 500 to latest 500 games: the relative change per switch went from +0.0% to \u2212<0.0001%, so a '
+        + 'switched press against a same-button press changed by \u2212<0.0001% (95% interval \u2212<0.0001% to \u2212<0.0001%) \u2014 '
+        + 'the interval excludes zero: switching costs less.'],
     ];
     for (const [latest, earlier, expectedVerdict] of verdictCases) {
       const data = { totalFlaggedGames: 1000, totalStandardGames: 1000, maxCells: SwitchCost.MAX_CELLS,
@@ -234,6 +249,20 @@ async function nodeExpected(games) {
       assert.equal(shown.ms[2].split(' (')[0], signedMs(earlier.msPerSwitch));
       assert.deepEqual(shown.gap.slice(1), [Math.round(latest.medianSwitchMs) + ' ms', Math.round(earlier.medianSwitchMs) + ' ms']);
     }
+    // Non-finite comparison values throw instead of rendering +NaN% or "includes zero".
+    const nanThrew = await page.evaluate((latest) => {
+      try {
+        trainingSwitchCostVerdict({
+          windowGames: 500, minGames: 30, latest, earlier: latest,
+          comparison: { status: 'compared', deltaBeta: NaN, factorChangePercent: NaN,
+            factorChangePercentLow: NaN, factorChangePercentHigh: NaN, changed: false, direction: 'unchanged' },
+        });
+        return false;
+      } catch (error) {
+        return /non-finite/.test(error.message);
+      }
+    }, fitOf(0.1, 0.01, 250));
+    assert.equal(nanThrew, true, 'trainingSwitchCostVerdict rejects non-finite comparison values');
 
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
     await page.goto(ORIGIN + '/index.html');

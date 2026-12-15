@@ -242,6 +242,18 @@ console.log('fit: the independent Python reference on the synthetic fixture');
   check('same switch effect with a longer median gap compares as unchanged',
     agrees(sameEffectNewGap) && sameEffectNewGap.direction === 'unchanged' && sameEffectNewGap.factorChangePercent === 0);
   check('the real fixture fits compare consistently', agrees(sameCompare));
+  const throwsCompare = (latest, earlier) => {
+    try { SwitchCost.compare(latest, earlier); return false; } catch (_) { return true; }
+  };
+  check('compare rejects NaN beta', throwsCompare(fitOf(NaN, 0.01, 250), fitOf(0.1, 0.01, 250)));
+  check('compare rejects NaN se', throwsCompare(fitOf(0.1, NaN, 250), fitOf(0.1, 0.01, 250)));
+  check('compare rejects infinite beta', throwsCompare(fitOf(Infinity, 0.01, 250), fitOf(0.1, 0.01, 250)));
+  check('compare rejects negative se', throwsCompare(fitOf(0.1, -0.01, 250), fitOf(0.1, 0.01, 250)));
+  check('compare rejects overflowed factorChangePercent', throwsCompare(fitOf(1000, 0.01, 250), fitOf(0, 0.01, 250)));
+  const tinyCompare = SwitchCost.compare(fitOf(1e-104, 0, 250), fitOf(0, 0, 250));
+  check('compare keeps tiny finite nonzero differences finite and directional',
+    tinyCompare.status === 'compared' && tinyCompare.changed === true && tinyCompare.direction === 'higher'
+    && tinyCompare.factorChangePercent === 1e-102 && tinyCompare.factorChangePercentLow === 1e-102);
 
   console.log('windows: the latest games first, then the earlier as many, only games with a timed transition');
   const loads = [];

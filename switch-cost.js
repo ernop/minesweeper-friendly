@@ -373,6 +373,7 @@ function switchCostFit(games) {
   if (switchColumn === -1) return { status: 'not-measurable', ...counted };
   const n = rows.length;
   const p = fit.kept.length;
+  if (n <= p) return { status: 'not-measurable', ...counted };
   const residual = Float64Array.from(yd);
   fit.kept.forEach((j, a) => {
     const values = demeaned[j][1];
@@ -394,7 +395,7 @@ function switchCostFit(games) {
   const medianSwitchMs = switchCostMedian(switchIntervals);
   const percent = (b) => 100 * Math.expm1(b);
   const msPer = (b) => medianSwitchMs * -Math.expm1(-b);
-  return {
+  const result = {
     status: 'measured', ...counted, columns: p, beta, se,
     percent: percent(beta),
     percentLow: percent(beta - SWITCH_COST_Z95 * se),
@@ -405,6 +406,11 @@ function switchCostFit(games) {
     msPerSwitchHigh: msPer(beta + SWITCH_COST_Z95 * se),
     switchShare: switchIntervals.length / n,
   };
+  if (![result.beta, result.se, result.percent, result.percentLow, result.percentHigh, result.medianSwitchMs,
+    result.msPerSwitch, result.msPerSwitchLow, result.msPerSwitchHigh, result.switchShare].every(Number.isFinite)) {
+    throw new Error('switchCostFit produced a non-finite result');
+  }
+  return result;
 }
 
 // Two-sample comparison of two disjoint pooled fits (latest vs earlier):
@@ -418,21 +424,33 @@ function switchCostCompare(latest, earlier) {
   if (latest.status !== 'measured' || earlier.status !== 'measured') {
     return { status: 'not-comparable' };
   }
+  if (!Number.isFinite(latest.beta) || !Number.isFinite(earlier.beta)
+    || !Number.isFinite(latest.se) || !Number.isFinite(earlier.se)
+    || latest.se < 0 || earlier.se < 0) {
+    throw new Error('switchCostCompare requires finite beta and non-negative finite se');
+  }
   const deltaBeta = latest.beta - earlier.beta;
   const seDelta = Math.hypot(latest.se, earlier.se);
   const lowBeta = deltaBeta - SWITCH_COST_Z95 * seDelta;
   const highBeta = deltaBeta + SWITCH_COST_Z95 * seDelta;
-  const changed = lowBeta > 0 || highBeta < 0;
   const factorChange = (b) => 100 * Math.expm1(b);
+  const factorChangePercent = factorChange(deltaBeta);
+  const factorChangePercentLow = factorChange(lowBeta);
+  const factorChangePercentHigh = factorChange(highBeta);
+  if (![deltaBeta, seDelta, lowBeta, highBeta, factorChangePercent, factorChangePercentLow, factorChangePercentHigh]
+    .every(Number.isFinite)) {
+    throw new Error('switchCostCompare produced a non-finite result');
+  }
+  const changed = lowBeta > 0 || highBeta < 0;
   return {
     status: 'compared',
     deltaBeta,
     seDelta,
     lowBeta,
     highBeta,
-    factorChangePercent: factorChange(deltaBeta),
-    factorChangePercentLow: factorChange(lowBeta),
-    factorChangePercentHigh: factorChange(highBeta),
+    factorChangePercent,
+    factorChangePercentLow,
+    factorChangePercentHigh,
     changed,
     direction: !changed ? 'unchanged' : deltaBeta < 0 ? 'lower' : 'higher',
   };

@@ -20,10 +20,10 @@ const late = [];
 let routes = 0;
 for (const name of fs.readdirSync(dir).filter((f) => f.endsWith('-browser-check.js'))) {
   const source = fs.readFileSync(path.join(dir, name), 'utf8');
-  for (const match of source.matchAll(/\b(\w+)\s*\.route\s*\(/g)) {
+  for (const match of source.matchAll(/\b(\w+)\s*\.\s*route\s*\(/g)) {
     routes++;
     const before = source.slice(0, match.index);
-    const loaded = new RegExp(`\\b${match[1]}\\s*\\.(goto|reload|setContent)\\s*\\(`).exec(before);
+    const loaded = new RegExp(`\\b${match[1]}\\s*\\.\\s*(goto|reload|setContent)\\s*\\(`).exec(before);
     if (loaded !== null) {
       const line = before.split('\n').length;
       late.push(`${name}:${line} ${match[1]}.route after ${match[1]}.${loaded[1]}`);

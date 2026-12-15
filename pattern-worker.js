@@ -16,7 +16,7 @@
 // and version.
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
-importScripts('saved-games-read.js?v=20261214-read-complete', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261215-audit-521', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap',
   'pattern-finds.js?v=20261214-pattern-proof');
@@ -31,21 +31,7 @@ const patternDeps = {
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261214-read-complete';
-
-// A newer game tab upgrading the database waits for every open connection,
-// and this page's replay keeps one open for its whole length: close it at
-// once and stop with an error, rather than hold the game back until the
-// replay ends.
-async function openWatchedDatabase(database) {
-  const db = await openSavedDatabase(database);
-  db.onversionchange = () => {
-    db.close();
-    self.postMessage({ error: 'a game tab upgraded the saved-game database; reload this page' });
-    self.close();
-  };
-  return db;
-}
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261215-audit-521';
 
 // One traced game's drill positions (PatternFinds.missedPositions), or the
 // replay's status when it did not replay.
@@ -139,7 +125,7 @@ function replayInChildren(database, job, records) {
 
 // Opens the database, runs work(db), and closes it.
 async function withDatabase(database, work) {
-  const db = await openWatchedDatabase(database);
+  const db = await openSavedDatabase(database);
   try {
     return await work(db);
   } finally {

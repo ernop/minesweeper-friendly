@@ -9,7 +9,7 @@
 // On the game page it also computes the replay's next-move readout
 // (next-move.js): action 'next-move'.
 
-importScripts('saved-games-read.js?v=20261214-read-complete', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261215-audit-521', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261127-mentation-nav', 'next-move.js?v=20261213-next-move-overlap');
@@ -87,14 +87,17 @@ let nextMoveRows = new Map();
 // traced games of its board size that ended before it, newest first, up to
 // NextMove.POSITION_CAP positions, so the game is never in its own fit.
 async function nextMoveReadoutOf(database, endedAt) {
+  let spec;
+  let own;
+  let games;
   const db = await openSavedDatabase(database);
   try {
     const [ownTrace] = await readTraces(db, database, [endedAt]);
     if (ownTrace === undefined) throw new Error(`no saved trace for the game that ended at ${endedAt}`);
     const key = ownTrace.mode;
-    const spec = MindMap.KEYS[key];
+    spec = MindMap.KEYS[key];
     if (spec === undefined) return { status: 'other-board' };
-    const own = NextMove.gameRows(ownTrace, spec, mindMapDeps, NextMove.NO_HOOKS);
+    own = NextMove.gameRows(ownTrace, spec, mindMapDeps, NextMove.NO_HOOKS);
     if (own.status !== 'replayed') throw new Error(`this game's saved trace could not be replayed (${own.status})`);
     const cache = nextMoveRows;
     const used = new Map([[endedAt, own]]);
@@ -126,7 +129,7 @@ async function nextMoveReadoutOf(database, endedAt) {
       .filter((r) => r.evaluationPending !== true)
       .map((r) => ({ endedAt: r.endedAt, startedAt: r.endedAt - r.timeMs }))
       .sort((a, b) => b.endedAt - a.endedAt);
-    const games = [];
+    games = [];
     let positions = 0;
     for (let i = 0; i < earlier.length && positions <= NextMove.POSITION_CAP; i += NEXT_MOVE_TRACE_BATCH) {
       const batch = earlier.slice(i, i + NEXT_MOVE_TRACE_BATCH);
@@ -139,16 +142,16 @@ async function nextMoveReadoutOf(database, endedAt) {
       }
     }
     nextMoveRows = used;
-    const model = NextMove.fit(games.reverse(), spec);
-    if (!model.ready) return { status: 'not-ready', level: spec.level, positions: model.positions, needed: NextMove.MIN_POSITIONS };
-    return {
-      status: 'ready', level: spec.level,
-      fit: { games: model.games, positions: model.positions, firstEndedAt: model.firstEndedAt, lastEndedAt: model.lastEndedAt },
-      readout: NextMove.readout(own.rows, spec, model),
-    };
   } finally {
     db.close();
   }
+  const model = NextMove.fit(games.reverse(), spec);
+  if (!model.ready) return { status: 'not-ready', level: spec.level, positions: model.positions, needed: NextMove.MIN_POSITIONS };
+  return {
+    status: 'ready', level: spec.level,
+    fit: { games: model.games, positions: model.positions, firstEndedAt: model.firstEndedAt, lastEndedAt: model.lastEndedAt },
+    readout: NextMove.readout(own.rows, spec, model),
+  };
 }
 
 self.onmessage = async ({ data }) => {
