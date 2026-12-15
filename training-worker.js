@@ -5,9 +5,9 @@
 // posts the summary. It only reads. The page's storage.js owns opening and
 // upgrading the database and sends the names and version it opened.
 
-importScripts('saved-games-read.js?v=20261215-span-ids', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261215-audit-545', 'guardian-angel.js?v=20261210-coop-observe',
   'coach.js?v=20261125-coach-m1', 'solver.js?v=20261123-guardian-angel', 'rng.js',
-  'game/evaluation.js?v=20261215-span-ids', 'game-data.js?v=20261125-rank-r1',
+  'game/evaluation.js?v=20261215-audit-545', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261125-mindmap-1');
 
 // A game whose evaluation is pending (the game page saves it before judging

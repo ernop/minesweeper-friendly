@@ -28,27 +28,43 @@ let flagRefusedTimer = null;
 // (refreshPlayLimits).
 let playLimitReadsSent = 0;
 let playLimitReadApplied = 0;
+// Set when a stored limit or penalty change is announced before the
+// startup reads have loaded: those reads may predate it.
+let playLimitsStoredDuringStartup = false;
 const playLimitsChannel = new BroadcastChannel(PLAY_LIMITS_CHANNEL);
 const playLimitsUse = document.getElementById('play-limits-use');
 const playLimitClosedNotice = document.getElementById('play-limit-closed');
 
-function loadPlayLimits(stored, storedPenalty, spans) {
-  playLimits = playLimitsFrom(stored);
-  playLimitPenalty = playLimitPenaltyFrom(storedPenalty);
-  for (const span of spans) playSpans.set(span.id, span);
-  // Another tab announces a stored span with the span, and a stored limit
-  // or penalty change with a notice that sends this page back to the store,
-  // so a late message cannot undo a newer change.
+// Another tab announces a stored span with the span, and a stored limit or
+// penalty change with a notice that sends this page back to the store, so a
+// late message cannot undo a newer change. Listening starts before the
+// startup reads (main.js), so every change is in them or heard.
+function listenPlayLimits() {
   playLimitsChannel.addEventListener('message', ({ data }) => {
     if (data.span !== undefined) {
       if (playSpanFurtherOn(playSpans.get(data.span.id), data.span)) playSpans.set(data.span.id, data.span);
-      renderPlayLimits();
+      // Spans heard during startup wait for the limits to load to draw.
+      if (playLimits !== null) renderPlayLimits();
     }
-    if (data.limitsStored === true) refreshPlayLimits();
+    if (data.limitsStored === true) {
+      if (playLimits === null) playLimitsStoredDuringStartup = true;
+      else refreshPlayLimits(() => {});
+    }
   });
-  // A change stored and announced after the startup reads began, but before
-  // this page listened, is in this read.
-  refreshPlayLimits();
+}
+
+// Takes the startup reads; resolves once the limits are current. A change
+// announced while those reads ran may postdate them, so the store is read
+// again, and the first board waits for it (main.js): a mode that opens its
+// own board never starts one on limits since tightened.
+function loadPlayLimits(stored, storedPenalty, spans) {
+  playLimits = playLimitsFrom(stored);
+  playLimitPenalty = playLimitPenaltyFrom(storedPenalty);
+  for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
+  return new Promise((resolve) => {
+    if (playLimitsStoredDuringStartup) refreshPlayLimits(resolve);
+    else resolve();
+  });
 }
 
 // Reads the limits, penalty, and spans again: from the day's start, or from
@@ -57,18 +73,21 @@ function loadPlayLimits(stored, storedPenalty, spans) {
 // may have missed messages. A read sees every write committed before it was
 // created, so a later read sees at least what an earlier one did, and an
 // earlier read completing after a later one was applied is dropped. A
-// stored span replaces the one held only when it is further on.
-function refreshPlayLimits() {
+// stored span replaces the one held only when it is further on. then()
+// runs once this page holds what the read found, or newer.
+function refreshPlayLimits(then) {
   const read = ++playLimitReadsSent;
   let from = playDayStart(Date.now());
   for (const span of playSpans.values()) if (span.endedAt === null && span.startedAt < from) from = span.startedAt;
   readPlayLimitState(from, (stored, spans) => {
-    if (read < playLimitReadApplied) return;
-    playLimitReadApplied = read;
-    playLimits = playLimitsFrom(stored.playLimits);
-    playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
-    for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
-    renderPlayLimits();
+    if (read > playLimitReadApplied) {
+      playLimitReadApplied = read;
+      playLimits = playLimitsFrom(stored.playLimits);
+      playLimitPenalty = playLimitPenaltyFrom(stored.playLimitPenalty);
+      for (const span of spans) if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
+      renderPlayLimits();
+    }
+    then();
   });
 }
 

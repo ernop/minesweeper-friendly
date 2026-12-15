@@ -51,7 +51,7 @@ document.addEventListener('visibilitychange', (event) => {
     return;
   }
   // Before startup has loaded the limits there is nothing to refresh.
-  if (playLimits !== null) refreshPlayLimits();
+  if (playLimits !== null) refreshPlayLimits(() => {});
   if (tracing()) scheduleMetricsUpdate({ elapsed: true });
 });
 window.addEventListener('pagehide', (event) => {
@@ -61,7 +61,7 @@ window.addEventListener('pagehide', (event) => {
 });
 window.addEventListener('pageshow', (event) => {
   tracePageEvent(event);
-  if (event.persisted) refreshPlayLimits();
+  if (event.persisted) refreshPlayLimits(() => {});
 });
 window.addEventListener('focus', tracePageEvent);
 window.addEventListener('blur', tracePageEvent);

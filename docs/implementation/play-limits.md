@@ -70,8 +70,15 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   storing a limit or penalty change the settings page posts only
   `{ limitsStored: true }`, and every page that hears it reads the store
   (`refreshPlayLimits` on each page), so a late message cannot undo a
-  newer change. Each page also refreshes once it listens (a change made
-  while its startup read ran is in that read or heard after), when shown
+  newer change. Each page starts listening before its startup read
+  (`listenPlayLimits` first in the game page's `userdataReady`;
+  `startPlayLimits` on the settings page), so every change is in that read
+  or heard. The settings page then reads; the game page reads again only
+  when a notice came during its startup reads
+  (`playLimitsStoredDuringStartup`), and `userdataReady` waits for
+  `loadPlayLimits` before `init` deals the first board, so 3BV countdown
+  never opens a board on limits tightened during startup. Each page also
+  refreshes when shown
   again (`visibilitychange`), and when restored from the back-forward
   cache (`pageshow` with `persisted`). Reads are numbered as created; a
   read sees every write committed before it was created, so a read that

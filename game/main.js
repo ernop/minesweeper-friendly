@@ -51,6 +51,7 @@ function showStartupFailure(text) {
 // finishes startup: init() builds the states panel and the first board, all
 // of which read RAM.
 function userdataReady() {
+  listenPlayLimits();
   readAllUserdata((got) => readGameRecords((storedHistory) => readAllPlaySpans((spans) => {
     completePendingGames(storedHistory, got.trial).then(() => {
       const loaded = normalizeHistory(storedHistory);
@@ -62,10 +63,10 @@ function userdataReady() {
       }
       // An absent kind is a player who never stored it, not an error.
       loadSettings(got);
-      loadPlayLimits(got.playLimits, got.playLimitPenalty, spans);
+      const limitsRead = loadPlayLimits(got.playLimits, got.playLimitPenalty, spans);
       trialSession = got.trial === undefined ? null : got.trial;
       loadReplayFeedback(got.mentationFeedback);
-      return init();
+      return limitsRead.then(() => init());
     }).catch(startupFailure);
   })));
 }
