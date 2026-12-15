@@ -564,10 +564,10 @@ check('replay stays separate from path modes and is available after game end',
   check('the legend lives in the separate game sidebar',
     !nav.includes('id="path-view-legend"')
       && html.indexOf('id="path-view-legend"') > html.indexOf('id="game-sidebar"'));
-  check('the slider runs over time, from the lead-in to the finishing action',
-    /id="replay-slider" min="0" max="0" step="any"/.test(html)
-      && source.includes('replaySlider.min = String(timeline.startT)')
-      && source.includes('replaySlider.max = String(timeline.endT)')
+  check('the slider runs over time, from the lead-in to the finishing action, in whole-number positions',
+    /id="replay-slider" min="0" max="0" step="1"/.test(html)
+      && source.includes('replaySlider.max = String(REPLAY_SLIDER_POSITIONS)')
+      && functionText('replaySliderTime').includes('if (position === REPLAY_SLIDER_POSITIONS) return timeline.endT;')
       && functionText('showReplayTime').includes('const enabled = step < count;'));
   check('analysis off hides its rows and panel; on, the panel heads the details column beside the board',
     ['replayOverlayControl', 'pathViewControl', 'replayMentation']

@@ -91,7 +91,11 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   Review mode
   paints each decision event's saved pre-action position into the real board
   DOM, marks measured choices and selection, and restores the exact finished
-  markup on exit. It adds a time slider (`#replay-slider`, `step="any"`, a
+  markup on exit. It adds a time slider (`#replay-slider`, whole-number
+  positions 0 to `REPLAY_SLIDER_POSITIONS` mapped onto the time line by
+  `replaySliderPosition`/`replaySliderTime`, its ends exactly the start and
+  the last action, because Chromium rounds a range input's value to 15
+  significant digits and a fractional end then fell short; a
   notch per action moment, labels at whole game-clock seconds from
   `replayScaleLabels`) with the game clock in a label riding above its
   thumb (`#replay-slider-value`, `--thumb` 0–1), plus six

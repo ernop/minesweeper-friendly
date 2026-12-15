@@ -12,7 +12,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261214-claim-abort');
+  return new Worker('analysis-worker.js?v=20261215-replay-slider');
 }
 
 async function analysisTask(lane, kind, payload) {

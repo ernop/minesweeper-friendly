@@ -310,6 +310,18 @@ function seedHistory() {
     assert(shown.me.length > 0 && shown.me.every((text) => text === shown.time),
       'the old game is "this" in its tables: ' + JSON.stringify(shown.me) + ' for ' + shown.time);
     assert.equal(shown.replayAtEnd, true, 'the replay waits at the finished board');
+    // A drag to the slider's far end shows the finished board in every
+    // browser (Chromium rounds a range value to 15 significant digits).
+    const dragged = await page.evaluate(() => {
+      replaySlider.value = '0';
+      replaySlider.dispatchEvent(new Event('input'));
+      const start = replayStep;
+      replaySlider.value = replaySlider.max;
+      replaySlider.dispatchEvent(new Event('input'));
+      return { start, step: replayStep, count: replayDecisionCount(), enabled: replayEnabled };
+    });
+    assert.deepEqual(dragged, { start: 0, step: dragged.count, count: dragged.count, enabled: false },
+      'dragging to the far end reaches the finished board');
 
     // Back to the list: its sort, the old game's row focused; Esc returns.
     await page.locator('#result-summary .result-summary-back').click();

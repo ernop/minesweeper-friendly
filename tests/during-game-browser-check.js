@@ -200,7 +200,8 @@ const shotDir = process.argv[4] || null;
     const replayState = async () => {
       await nextFrames();
       return page.evaluate(() => ({ step: replayStep, count: replayDecisionCount(),
-        enabled: replayEnabled, slider: Number(replaySlider.value), time: replayTimeMs,
+        enabled: replayEnabled, slider: Number(replaySlider.value),
+        position: replaySliderPosition(currentReplayTimeline(), replayTimeMs), time: replayTimeMs,
         saved: settings.replayPosition.step }));
     };
     const finishedCells = await boardCells();
@@ -245,8 +246,7 @@ const shotDir = process.argv[4] || null;
     const previewed = await replayState();
     assert(previewed.step > 0 && previewed.step < previewed.count, 'the board shows a mid-game moment: ' + JSON.stringify(previewed));
     assert.equal(previewed.enabled, true);
-    // A range input keeps its value as a string, with fewer digits in Chromium.
-    assert(Math.abs(previewed.slider - previewed.time) < 0.001, 'the transport follows the moment: ' + JSON.stringify(previewed));
+    assert.equal(previewed.slider, previewed.position, 'the transport follows the moment: ' + JSON.stringify(previewed));
     assert.equal(previewed.saved, atEnd.count, 'a preview is not remembered');
     const hovered = await page.evaluate(() => {
       // A string as innerHTML gives it back.

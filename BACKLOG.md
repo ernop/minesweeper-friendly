@@ -252,14 +252,6 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
-- **found** — **Two browser checks fail at `d57b704`:**
-  `tests/coach-browser-check.js` times out waiting for the won practice
-  game's `.coach-recap` (line 120), and `tests/score-list-browser-check.js`
-  finds the opened old game's replay not at its finished board ("the replay
-  waits at the finished board", line 312). Both fail the same way on a
-  clean `d57b704` worktree (Chromium, 2026-12-14), so they predate the
-  stored-writes change; neither is in CI. Find whether the check or the
-  page is wrong, then fix the one that is.
 - **found** — **Two intermittent failures on this PC (2026-12-14):**
   `tests/during-game-browser-check.js` failed 1 run in 5, waiting 30 s at
   line 428 for the `fastclickGap` game data row while the `bvPerSecond`
@@ -267,9 +259,11 @@ discovered bug or gap awaiting action.
   and was not refreshed); and the Firefox latency check's
   `afterWinFreezeMs` (budget 57) measured 38–60 ms on both `66cf5ef` and
   the audit 498 change, alternating runs, over budget about 1 run in 4 on
-  each. Find the during-game race; for the freeze, find whether the
-  machine got noisier or the win path slower before asking the creator
-  about the budget.
+  each. On 2026-12-15 six alternating pairs against `681b38d` gave HEAD
+  39–66 ms and the replay-slider change 38–48 ms (HEAD over budget once),
+  so the code under test is not what moves it. Find the during-game race;
+  for the freeze, find whether the machine got noisier or the win path
+  slower before asking the creator about the budget.
 - **found (awaiting decision)** — **Writes made while a page is discarded
   are aborted:** when a tab is closed, reloaded, or left without the
   back-forward cache, the browser closes its IndexedDB connections by
