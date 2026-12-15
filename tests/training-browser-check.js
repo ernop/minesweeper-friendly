@@ -521,6 +521,44 @@ function fixture() {
     assert.deepEqual(closedErrors, ['database changed in another tab; reload this page']);
     await closedPage.close();
 
+    // A launch's failed save after Training loaded holds the status line: a
+    // summary arriving later neither replaces it nor hides its reload
+    // button. The launch that then saves withdraws it, and the page's own
+    // status returns. The page's next read-write transaction aborts.
+    const heldContext = await browser.newContext();
+    await heldContext.route('**/index.html', (route) => route.fulfill({ status: 204 }));
+    const heldPage = await heldContext.newPage();
+    const heldErrors = [];
+    heldPage.on('pageerror', (error) => heldErrors.push(error.message));
+    await heldPage.goto(ORIGIN + 'training.html');
+    const emptyStatus = 'No saved Expert games in this browser for this site yet.';
+    await heldPage.waitForFunction((text) => document.getElementById('training-status').textContent === text, emptyStatus);
+    await heldPage.evaluate(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode) {
+        const tx = transaction.call(this, stores, mode);
+        if (mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = transaction;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+      document.querySelector('[data-launch-mode="standard"]').click();
+    });
+    const failedSave = /^settings save failed: .*reload this page$/;
+    await heldPage.waitForFunction(() => /^settings save failed: /.test(document.getElementById('training-status').textContent));
+    await heldPage.evaluate((text) => showTrainingStatus(text, false), emptyStatus);
+    assert.match(await heldPage.locator('#training-status').innerText(), failedSave);
+    assert.equal(await heldPage.locator('#training-status-reload').isVisible(), true,
+      'a later summary keeps the failed save and its reload button');
+    await Promise.all([heldPage.waitForRequest('**/index.html'),
+      heldPage.evaluate(() => document.querySelector('[data-launch-mode="standard"]').click())]);
+    assert.equal(await heldPage.locator('#training-status').innerText(), emptyStatus, 'the launch that saved withdraws the failed save');
+    assert.equal(await heldPage.locator('#training-status-reload').isHidden(), true);
+    assert.equal(heldErrors.length, 1);
+    assert.match(heldErrors[0], failedSave);
+    await heldContext.close();
+
     // A blocked open that then succeeds is not a lasting failure: its
     // message gives way to the page's own status. The page's open reports
     // blocked first, then the real open runs.
@@ -559,7 +597,7 @@ function fixture() {
     await blockedContext.close();
 
     assert.deepEqual(errors, []);
-    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails, a late summary after the database closed, and a blocked open that recovers');
+    console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails, a late summary after the database closed or a failed launch save, and a blocked open that recovers');
   } finally {
     await browser.close();
   }

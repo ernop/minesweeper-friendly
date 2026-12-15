@@ -65,15 +65,21 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    cache (`pageshow` with `persisted`), allows another try. A pending
    launch is spent once taken, and since it went ahead in place of
    `loadTraining` (`trainingLoaded` still false), the return loads
-   Training; a failed save instead keeps its message, which says to
-   reload, since the summary's status would write over it
+   Training, which first puts back the reading status; a failed save
+   leaves Training unloaded as well
    (`tests/training-browser-check.js` holds the page's database open back
-   to click first). Once the database has closed
-   (`databaseClosedReason`, `storage.js`), `showTrainingStatus` lets a
-   later error replace the message, keeping the reload button, but not a
-   later success, so a summary arriving then cannot hide the recovery; a
-   recoverable failure (a blocked open that then succeeds) gives way to the
-   status that follows.
+   to click first).
+7. The status line (`renderTrainingStatus`) shows the newest error still
+   held (`heldStatusErrors`), with `#training-status-reload`, else the
+   page's own status (`trainingPageStatus`: reading, waiting to open, or
+   the summary's counts). `showTrainingStatus(text, true)` holds an error
+   until its operation succeeds: `userdataReady` releases those reported
+   while `db` was null (a blocked open, the launch wait), a launch that
+   saves releases its earlier failed saves (`launchSaveFailures`, from the
+   message `persistSettingsEntries` passes to `onFailed`), and the rest (a
+   closed database, a failed read, a failed worker) hold until reload. A
+   summary arriving after any of them changes only the page's own status,
+   so it never hides a failure or its reload button.
 
 ## Replay (`trainingReplay`)
 

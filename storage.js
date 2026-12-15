@@ -60,12 +60,19 @@ let db = null;
 // can be read or saved until this page reloads, and pages say so.
 let databaseClosedReason = null;
 
-// Fails loudly before opening a transaction when the database never opened
-// or was closed for another tab's upgrade, instead of throwing a raw
-// InvalidStateError.
+// The failure an operation meets when the database never opened or was
+// closed (another tab's upgrade, or the browser), or null while it is open.
+function closedDatabaseFailure(what) {
+  if (db === null) return what + ': database is not open';
+  if (databaseClosedReason !== null) return what + ': ' + databaseClosedReason;
+  return null;
+}
+
+// Fails loudly before opening a transaction when the database is not open,
+// instead of throwing a raw InvalidStateError.
 function requireOpenDatabase(what) {
-  if (db === null) storageFailure(what + ': database is not open');
-  if (databaseClosedReason !== null) storageFailure(what + ': ' + databaseClosedReason);
+  const failure = closedDatabaseFailure(what);
+  if (failure !== null) storageFailure(failure);
 }
 
 // Where each userdata kind lived before 2026-08-20. The version-2 upgrade
@@ -318,12 +325,14 @@ function readAllUserdata(onLoaded) {
 
 // Saves settings entries, each [path, value] with path [field] or [field,
 // member], and commits at once; an undefined value deletes the entry.
-// onStored runs once they are stored; onFailed runs before a failure is
-// reported, so the page can keep what did not reach the store.
+// onStored runs once they are stored; onFailed receives a failure's message
+// before it is reported, so the page can keep what did not reach the store
+// and withdraw the message once a later save succeeds.
 function persistSettingsEntries(entries, onStored, onFailed) {
-  if (db === null || databaseClosedReason !== null) {
-    onFailed();
-    requireOpenDatabase('settings not saved');
+  const closed = closedDatabaseFailure('settings not saved');
+  if (closed !== null) {
+    onFailed(closed);
+    storageFailure(closed);
   }
   const tx = db.transaction(USERDATA_STORE, 'readwrite');
   const store = tx.objectStore(USERDATA_STORE);
@@ -333,8 +342,9 @@ function persistSettingsEntries(entries, onStored, onFailed) {
   }
   tx.oncomplete = () => onStored();
   tx.onabort = () => {
-    onFailed();
-    storageFailure('settings save failed: ' + tx.error + '; change a setting to save again, or reload this page');
+    const failure = 'settings save failed: ' + tx.error + '; change a setting to save again, or reload this page';
+    onFailed(failure);
+    storageFailure(failure);
   };
   tx.commit();
 }

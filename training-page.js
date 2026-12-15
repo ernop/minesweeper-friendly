@@ -51,9 +51,11 @@ let storageOpenFailure = null;
 let launching = false;
 // Set once Training has read its data and started its workers. A launch
 // clicked before storage opened goes ahead in place of that, so the page
-// loads Training when it comes back. If that launch's save fails, its
-// message (which says to reload) stays: the summary would write over it.
+// loads Training when it comes back (a failed save leaves it unloaded too).
 let trainingLoaded = false;
+// The launches' failed saves, withdrawn from the status line once a launch
+// saves.
+let launchSaveFailures = [];
 // Restored from the back-forward cache after its launch opened the game,
 // the page launches again.
 window.addEventListener('pageshow', (event) => {
@@ -79,8 +81,14 @@ function launchGameMode(playMode, difficulty = 'expert') {
   }
   launching = true;
   persistSettingsEntries([[['difficulty'], difficulty], [['playMode'], playMode]], () => {
+    const saved = launchSaveFailures;
+    launchSaveFailures = [];
+    releaseTrainingStatusErrors((held) => saved.includes(held.text));
     location.href = 'index.html';
-  }, () => { launching = false; });
+  }, (failure) => {
+    launching = false;
+    launchSaveFailures.push(failure);
+  });
 }
 
 for (const btn of document.querySelectorAll('[data-launch-mode]')) {
@@ -96,16 +104,33 @@ function trainingReloadButton() {
   return reload;
 }
 
-// After the database closed (storage.js) the page must reload: a later error
-// may replace that message, keeping the reload button, but a later success
-// may not. Other storage failures can recover (a blocked open that then
-// succeeds), so a later status replaces theirs.
-function showTrainingStatus(text, isError) {
-  if (databaseClosedReason !== null && !isError) return;
-  trainingStatus.textContent = text;
+// The status line shows the newest error that still holds, with the reload
+// button, else the page's own status (what it is reading or waiting for, or
+// the summary's counts). An error holds until its operation succeeds: one
+// reported while the database opened (a blocked open, a launch still
+// waiting) until the open succeeds, a launch's failed save until a launch
+// saves, any other (a closed database, a failed read, a failed worker) until
+// the page reloads. So a summary arriving late never hides a failure.
+const trainingReadingStatus = trainingStatus.textContent;
+let trainingPageStatus = trainingReadingStatus;
+let heldStatusErrors = [];
+
+function renderTrainingStatus() {
+  const isError = heldStatusErrors.length > 0;
+  trainingStatus.textContent = isError ? heldStatusErrors.at(-1).text : trainingPageStatus;
   trainingStatus.classList.toggle('training-error', isError);
-  trainingStatus.hidden = false;
   trainingStatusReload.hidden = !isError;
+}
+
+function showTrainingStatus(text, isError) {
+  if (isError) heldStatusErrors.push({ text, whileOpening: db === null });
+  else trainingPageStatus = text;
+  renderTrainingStatus();
+}
+
+function releaseTrainingStatusErrors(released) {
+  heldStatusErrors = heldStatusErrors.filter((held) => !released(held));
+  renderTrainingStatus();
 }
 
 function storageFailure(what) {
@@ -167,6 +192,7 @@ async function loadProblemsDrillProgress() {
 }
 
 function userdataReady() {
+  releaseTrainingStatusErrors((held) => held.whileOpening);
   if (pendingLaunch !== null) {
     clearTimeout(launchWaitTimer);
     const [playMode, difficulty] = pendingLaunch;
@@ -179,6 +205,8 @@ function userdataReady() {
 
 function loadTraining() {
   trainingLoaded = true;
+  // Returning from the game, the page last said it was opening saved data.
+  showTrainingStatus(trainingReadingStatus, false);
   const database = { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE };
   activeDatabaseInfo = database;
 

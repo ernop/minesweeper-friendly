@@ -149,8 +149,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `InvalidStateError`. A forced close by the browser (site data cleared, a
   storage failure) sets the same reason from the connection's `close`
   event; it aborts open transactions before that event, so no `onabort`
-  handler starts another transaction (`persistSettingsEntries` calls `onFailed` first so
-  `settingsUnsaved` and the Training launch guard stay accurate). The game
+  handler starts another transaction (`persistSettingsEntries` passes the
+  failure's message to `onFailed` before `storageFailure` shows it, so
+  `settingsUnsaved`, the Training launch guard and Training's held status
+  stay accurate; `closedDatabaseFailure` gives the message
+  `requireOpenDatabase` would fail with, or null). The game
   page's `storageFailure` announces in `#backup-status` (and, while booting,
   as "Could not load your saved game." on `#startup-status`) with a reload
   button; the settings page's does the same in `#settings-status` and in
