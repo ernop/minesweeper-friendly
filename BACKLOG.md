@@ -188,8 +188,13 @@ discovered bug or gap awaiting action.
     the label's wording should carry its confidence by class (Ernest's
     call on copy).
   - Correct clicks beside a candidate land toward it far more often when it
-    is played next: the previous click's landing offset toward each
-    candidate is an untested next-move feature.
+    is played next. As a next-move feature, the previous click's landing
+    toward each adjacent candidate raises held-out top-1 by `+0.27 [+0.11,
+    +0.44]` points where it applies, exploratory
+    (`reference/landing-cue-2026-12-14.md`). Open: a confirmation on games
+    played after its freeze (about 48,000 held-out moves beside a
+    candidate), and adding it to `next-move.js` once the two-stage
+    confirmation is read and that file is no longer frozen.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

@@ -160,7 +160,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_state_terms.py   # ~1 s; session-so-far counts only games finished before the start
 .venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
 .venv/bin/python test_prev_guess.py   # <1 s
-.venv/bin/python landing_cue.py data data/landing-cue.json   # previous click's landing toward each candidate as a next-move cue, held out
+.venv/bin/python landing_cue.py data landing-cue-2026-12-14.json   # ~3 min, ~12 GB peak; previous click's landing toward each candidate as a next-move cue, held out
 .venv/bin/python test_landing_cue.py   # <1 s
 .venv/bin/python jump_area.py data data/jump-area.json   # frontier-cluster + board-scan jump-area features, held out
 .venv/bin/python test_jump_area.py   # <1 s
@@ -264,7 +264,10 @@ snapshot `hand-slips-2026-12-14.json`.
 before any result was read. It asks whether the previous click's landing
 point (`actionXY`, measured from the center of that move's own square),
 as it lies toward each candidate beside that square, lets the next-move
-model predict held-out moves better. `test_landing_cue.py` checks the
+model predict held-out moves better. It is exploratory: the hand-slip study
+that suggested it had read the held-out games. Results:
+[reference/landing-cue-2026-12-14.md](../../reference/landing-cue-2026-12-14.md);
+snapshot `landing-cue-2026-12-14.json`. `test_landing_cue.py` checks the
 columns on hand-built rows (including a landing past its square's edge)
 and the row-order checks.
 
