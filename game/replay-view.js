@@ -1498,7 +1498,7 @@ function paintPathCanvas() {
     // abandoned frontier check ring, and misclick intended-aim arrow.
     if (lastReplayToM !== null && config.width > 0 && config.height > 0) {
       const grid = BoardGrid.cellGrid({ left: 0, top: 0, width: state.width, height: state.height,
-        boardWidth: config.width, boardHeight: config.height });
+        boardWidth: config.width, boardHeight: config.height, cellSize: settings.cellSize });
       const cellW = grid.cellW;
       const cellH = grid.cellH;
       const cellToPx = (cx, cy) => [grid.left + cx * cellW, grid.top + cy * cellH];

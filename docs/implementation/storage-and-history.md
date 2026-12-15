@@ -250,7 +250,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `positionOpenCount`, `squareList`, and `positionView` read them, on the
   page, in the workers, and in the offline tools alike. No reader decodes a
   board it does not show, so loading the history decodes none.
-  `TRACE_CAPTURE_VERSION` (3 since 2026-10-27, the merged observations; 2
+  `TRACE_CAPTURE_VERSION` (4 since 2026-12-15, layout events' `cellSize`
+  for `board-grid.js`; 3 since 2026-10-27, the merged observations; 2
   brought these strings) stamps new traces. Step 1 of the conversion is
   `stringFormatEvaluation` (returns the evaluation itself when it is already
   strings, and throws on a board no string can hold). `normalizeGameRecord`

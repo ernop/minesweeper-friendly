@@ -90,7 +90,11 @@ const { chromium } = require(process.argv[2]);
         mergedOwners: Array.from(saved.mergedSample),
         events: saved.events, enriched, original };
     });
-    assert.equal(captured.version, 3);
+    assert.equal(captured.version, 4);
+    const layouts = captured.events.filter((event) => event.kind === 'layout');
+    const drawnCellSize = await page.evaluate(() => settings.cellSize);
+    assert(layouts.length > 0 && layouts.every((event) => event.cellSize === drawnCellSize),
+      'every layout event records the cell size the board is drawn at');
     assert(Number.isFinite(captured.clock.timeOriginMs));
     assert(Number.isFinite(captured.clock.traceStartMs));
     assert.equal(typeof captured.initialPageState.hasFocus, 'boolean');

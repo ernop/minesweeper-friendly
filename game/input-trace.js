@@ -131,15 +131,16 @@ function traceMove(event) {
   scheduleMetricsUpdate({ trace: true });
 }
 
-// Board geometry snapshot: with the rect and the board's cell dimensions,
-// any sample (x,y) maps to a cell index offline.
+// Board geometry snapshot: with the rect, the board's dimensions, and the
+// cell size the grid is drawn at, any sample (x,y) maps to a cell index
+// offline (board-grid.js), whatever the browser rounded the bevel to.
 function recordLayout() {
   const rect = boardElement.getBoundingClientRect();
   trace.events.push({
     t: performance.now() - trace.t0,
     kind: 'layout',
     left: rect.left, top: rect.top, width: rect.width, height: rect.height,
-    boardWidth: config.width, boardHeight: config.height,
+    boardWidth: config.width, boardHeight: config.height, cellSize: settings.cellSize,
   });
   scheduleMetricsUpdate({ trace: true });
 }
@@ -230,8 +231,9 @@ function traceDecision(evaluation) {
 // Capture version 2 (2026-10-26) saves each decision's board and square
 // lists as strings (positionNumbers in game/evaluation.js). Version 3
 // (2026-10-27) keeps the cursor observations a sample replaced (`merged*`)
-// in place of how many it replaced (`sampleMergeCount`).
-const TRACE_CAPTURE_VERSION = 3;
+// in place of how many it replaced (`sampleMergeCount`). Version 4
+// (2026-12-15) records each layout's `cellSize`.
+const TRACE_CAPTURE_VERSION = 4;
 
 // Traces saved before capture version 2 keep their decisions' boards and
 // square lists as arrays. Temporary, with stringFormatEvaluation (BACKLOG.md,

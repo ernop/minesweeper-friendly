@@ -24,7 +24,10 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
     (250 ms pauses, wander ratio, 8 px/90° turnarounds, 300 ms feints
     via the layout events' cell mapping: `BoardGrid.cellGrid`
     (`board-grid.js`) finds the grid inside the board's bevel, because
-    layout events measure the border box; before 2026-09-26 the border box
+    layout events measure the border box: from the recorded `cellSize`
+    (trace capture version 4), or for older layouts the whole-pixel cell
+    size the rect implies, refusing one whose border passes an eighth of a
+    cell; before 2026-09-26 the border box
     itself was treated as the grid, which put 3.25% of recorded clicks in a
     neighboring cell);
   - `computeClickCadence` — press-to-press click timing over 'ldown' +

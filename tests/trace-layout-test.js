@@ -23,6 +23,7 @@ const span = source.slice(start, end);
 let boardRect = { left: 100, top: 50, width: 200, height: 200 };
 global.boardElement = { getBoundingClientRect: () => ({ ...boardRect }) };
 global.config = { width: 9, height: 9 };
+global.settings = { cellSize: 20 };
 global.gameState = 'ready';
 let nowMs = 1000;
 global.performance = { now: () => nowMs, timeOrigin: 1699999999000 };
@@ -53,6 +54,8 @@ check('beginTrace captures the observed environment',
 check('initial layout carries the board rect',
   layouts()[0].left === 100 && layouts()[0].top === 50
   && layouts()[0].width === 200 && layouts()[0].height === 200);
+check('initial layout carries the board size and the cell size it is drawn at',
+  layouts()[0].boardWidth === 9 && layouts()[0].boardHeight === 9 && layouts()[0].cellSize === 20);
 
 nowMs = 1010;
 recordLayoutIfMoved();
