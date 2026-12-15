@@ -145,6 +145,14 @@ def test_stall_design_and_chronology() -> None:
     # Game 200 ended after game 300 began (at 250) would be fine; game 300 ending after 200 began is not.
     raises(lambda: sn.check_chronology(rows, np.array([2]), np.array([1]), "staggered"), "ended after a held-out game began")
     sn.check_chronology(rows, np.array([], dtype=np.int64), np.array([1]), "empty")
+    # In order by end time but overlapping: training ends at 200, the held-out game ran 150-300.
+    overlap = fake_rows([[1, 2], [3, 4]], [0, 0], [200, 300], [1, 1], [0, 0])
+    overlap.start = np.array([120, 150])
+    raises(lambda: sn.check_chronology(overlap, np.array([0]), np.array([1]), "overlap"), "ended after a held-out game began")
+    overlap.start = np.array([120, 200])
+    raises(lambda: sn.check_chronology(overlap, np.array([0]), np.array([1]), "touching"), "ended after a held-out game began")
+    overlap.start = np.array([120, 201])
+    sn.check_chronology(overlap, np.array([0]), np.array([1]), "after")
 
 
 def test_contrast_needs_days() -> None:
