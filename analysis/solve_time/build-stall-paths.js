@@ -8,11 +8,13 @@
 //     row's cands order (next-move.js: moves since the square was first
 //     proven, 0 when the previous move proved it).
 //   - paths: for every gap longer than PATH_FLOOR_MS, [gapIndex, points],
-//     where points are [t, x, y] cursor positions in board-cell units
-//     (mind-map.js layout mapping; 0..width across the grid): the position
-//     at the gap's start, then every cursor sample and every layout change
-//     inside the gap (a layout change moves the board under a still
-//     cursor), each mapped through the layout in force at its time.
+//     where points are [t, x, y, layoutChange] cursor positions in
+//     board-cell units (mind-map.js layout mapping; 0..width across the
+//     grid): the position at the gap's start, then every cursor sample and
+//     every layout change inside the gap, each mapped through the layout in
+//     force at its time. layoutChange is 1 for a point added because the
+//     board moved under a still cursor (scroll or resize), 0 otherwise, so
+//     the analysis can tell board movement from hand movement.
 // No shipped or pinned file is edited. A path point before the first cursor
 // sample or layout throws.
 //
@@ -40,17 +42,17 @@ function cursorPath(trace, layouts, a, b) {
   const ts = trace.sampleT;
   let i = lastAtOrBefore(ts, a);
   if (i < 0) throw new Error(`trace ${trace.endedAt}: no cursor sample at or before t=${a}`);
-  const times = [a];
-  for (let j = i + 1; j < ts.length && ts[j] < b; j++) if (ts[j] > a) times.push(ts[j]);
-  for (const l of layouts) if (l.t > a && l.t < b) times.push(l.t);
-  times.sort((x, y) => x - y);
+  const times = [[a, 0]];
+  for (let j = i + 1; j < ts.length && ts[j] < b; j++) if (ts[j] > a) times.push([ts[j], 0]);
+  for (const l of layouts) if (l.t > a && l.t < b) times.push([l.t, 1]);
+  times.sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   const points = [];
-  for (const t of times) {
+  for (const [t, layoutChange] of times) {
     // mindMapLayoutAt answers the first layout even before it was recorded.
     if (layouts.length === 0 || layouts[0].t > t) throw new Error(`trace ${trace.endedAt}: no layout at t=${t}`);
     i = lastAtOrBefore(ts, t);
     const [x, y] = mindMapToCell(mindMapLayoutAt(layouts, t), trace.sampleX[i], trace.sampleY[i]); // eslint-disable-line no-undef
-    points.push([t, x, y]);
+    points.push([t, x, y, layoutChange]);
   }
   return points;
 }

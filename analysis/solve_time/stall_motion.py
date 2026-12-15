@@ -20,24 +20,35 @@ was first proven; 0 when the previous move proved it) and, per gap over
   offer, and the move played 3 or more squares from the previous move
   (area switch) or within 2 (local).
 - **Search window:** from the stall's start to APPROACH_MS before its end,
-  leaving out the final aimed movement to the square pressed.
+  leaving out most of the final aimed movement to the square pressed (an
+  aimed movement can start earlier; the approach cut is varied below).
 - **Motion over the window:**
   - path: the cursor's travel, in cells;
   - excursion: the farthest the cursor went from the straight segment
     joining its position at the stall's start to the centre of the square
     of the move played. Direct travel toward that square adds nothing, so
-    the measure does not credit an area switch for its longer trip.
+    an area switch gets no credit for its longer trip. The measure leans
+    the other way too: movement along a long segment adds nothing, while
+    the same movement beside a short one does, so it can understate search
+    before area switches, never overstate it.
+  - radius (secondary): the farthest the cursor went from its start,
+    which leans toward area switches.
 - **Motion types:** motionless (path under STILL_CELLS); a sweep
   (excursion over SWEEP_CELLS); localized otherwise.
+- **Board movement:** a path point added because the board moved under a
+  still cursor (scroll or resize) is not hand movement. Stalls whose window
+  holds one are left out of every motion measure and counted.
 - **Left behind:** a counting candidate of age LEFT_BEHIND_AGE or more.
 
 Primary tests, fixed before any run on these games; each interval is
 two-sided at PRIMARY_LEVEL (Bonferroni over three) from BOOTSTRAP play-day
 resamples, seed SEED, both sizes pooled:
-- **P1 (search before area switches):** among easy stalls, the share that
-  are sweeps before an area switch minus the share before a local move.
-  Searching for where to go next predicts a positive difference; it is
-  established if the interval lies above 0, reversed if below.
+- **P1 (search before area switches):** among easy stalls without board
+  movement, the share that are sweeps before an area switch minus the
+  share before a local move. Searching for where to go next predicts a
+  positive difference; it is established if the interval lies above 0.
+  Because the excursion can understate search before area switches, an
+  interval below 0 is reported as not established, not as less search.
 - **P2 (age and stall occurrence):** among move rows with a counting move
   on offer, the held-out log-loss of whether the move holds a stall, with
   AGE_FEATURES added to stalls.py's position model, minus the position
@@ -46,15 +57,18 @@ resamples, seed SEED, both sizes pooled:
   are 0 by construction once a counting move is on offer. Age adds if the
   interval lies below 0.
 - **P3 (left-behind choice after stalls):** among moves in easy positions
-  (counting move on offer, the interval focused and on the board) whose
-  played move was a counting candidate, the share played on a left-behind
-  candidate after an easy stall minus the share after no stall. Returning
-  to left-behind work after stalls predicts a positive difference;
-  established if the interval lies above 0, reversed if below.
+  whose played move was a counting candidate, the share played on a
+  left-behind candidate after a stall minus the share with no stall. A
+  move counts when a counting move was on offer, its interval was focused
+  and on the board (unfocused and off-board time each under 1 s), and every
+  stall assigned to it is an easy stall; a move with any other stall is
+  left out. Returning to left-behind work after stalls predicts a positive
+  difference; established if the interval lies above 0, reversed if below.
 
 Secondary or descriptive (95% intervals, no multiplicity control): each
 primary per size and at 2 s and 5 s; P1 at sweep thresholds 2 and 5
-cells; motion-type shares per size and category; per motion type the
+cells, at approach cuts of 500 and 2000 ms, and with the radius in place
+of the excursion; motion-type shares per size and category; per motion type the
 share ending on a counting move and the median stall length; the stall
 rate by the youngest counting candidate's age band (next-move.js bands);
 the left-behind share after each motion type; and the next-move model's
@@ -89,9 +103,11 @@ KEYS = sl.KEYS
 CUTS_MS = sl.CUTS_MS
 PATH_FLOOR_MS = 2000  # build-stall-paths.js PATH_FLOOR_MS: paths exist for gaps longer than this
 APPROACH_MS = 1000
+APPROACH_SENSITIVITY_MS = (500, 2000)
 STILL_CELLS = 1.0
 SWEEP_CELLS = 3.0
 SWEEP_SENSITIVITY = (2.0, 5.0)
+METRICS = ("excursion", "radius")
 EASY = ("area switch", "local, counting on offer")
 AREA_SWITCH = EASY[0]
 MOTIONS = ("motionless", "localized", "sweep")
@@ -124,22 +140,29 @@ def segment_distance(points: np.ndarray, a: np.ndarray, b: np.ndarray) -> np.nda
     return np.linalg.norm(points - (a + t[:, None] * ab), axis=1)
 
 
-def window_motion(points: list[list[float]], start: float, end: float, target: tuple[float, float]) -> dict:
-    """Path length and excursion (cells) over the search window [start, end - APPROACH_MS)."""
-    if end - start <= APPROACH_MS:
+def window_motion(points: list[list[float]], start: float, end: float, target: tuple[float, float],
+                  approach_ms: int = APPROACH_MS) -> dict:
+    """Path length, excursion, and radius (cells) over the search window
+    [start, end - approach_ms), and whether the board moved under the cursor in it."""
+    if end - start <= approach_ms:
         raise ValueError(f"a {end - start} ms stall has no search window")
     if points[0][0] != start:
         raise ValueError(f"the path starts at {points[0][0]}, not at the stall's start {start}")
-    xy = np.array([p[1:] for p in points if p[0] < end - APPROACH_MS], dtype=np.float64)
+    window = [p for p in points if p[0] < end - approach_ms]
+    xy = np.array([p[1:3] for p in window], dtype=np.float64)
     path = float(np.linalg.norm(np.diff(xy, axis=0), axis=1).sum())
-    excursion = float(segment_distance(xy, xy[0], np.array(target)).max())
-    return {"path": path, "excursion": excursion}
+    return {"path": path, "excursion": float(segment_distance(xy, xy[0], np.array(target)).max()),
+            "radius": float(np.linalg.norm(xy - xy[0], axis=1).max()),
+            "layoutChanged": any(p[3] == 1 for p in window)}
 
 
-def motion_type(m: dict, sweep_cells: float = SWEEP_CELLS) -> str:
+def motion_type(m: dict, sweep_cells: float = SWEEP_CELLS, metric: str = "excursion") -> str:
+    """Motionless, sweep, or localized; raises for a window with board movement."""
+    if m["layoutChanged"]:
+        raise ValueError("a window with board movement has no motion type")
     if m["path"] < STILL_CELLS:
         return "motionless"
-    return "sweep" if m["excursion"] > sweep_cells else "localized"
+    return "sweep" if m[metric] > sweep_cells else "localized"
 
 
 def counting_ages(row: list, ages: list[int]) -> list[int]:
@@ -191,7 +214,7 @@ def load(data_dir: pathlib.Path, history: dict) -> tuple[list[dict], dict]:
     return games, left_out
 
 
-def easy_stalls(games: list[dict], cut_ms: int) -> list[dict]:
+def easy_stalls(games: list[dict], cut_ms: int, approach_ms: int = APPROACH_MS) -> list[dict]:
     """Every easy stall over ``cut_ms``: size, play day, category, motion, length, and the move after it."""
     out = []
     for g in games:
@@ -207,7 +230,8 @@ def easy_stalls(games: list[dict], cut_ms: int) -> list[dict]:
             cat = sl.category(gap[sl.G_UNFOCUSED], gap[sl.G_OFF_BOARD], pos)
             if cat not in EASY:
                 continue
-            m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END], target_xy(row[sl.R_INDEX], width))
+            m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END], target_xy(row[sl.R_INDEX], width),
+                              approach_ms)
             out.append({"key": g["key"], "day": g["day"], "category": cat, "ms": ms, "motion": m,
                         "playedCounting": pos["playedCounting"], "playedAge": played_age(row, g["ages"][j])})
     return out
@@ -233,12 +257,15 @@ def share_difference(days: np.ndarray, group: np.ndarray, hit: np.ndarray, rng: 
             "shareInGroup": float(100.0 * total[0] / total[1]), "shareInRest": float(100.0 * total[2] / total[3])}
 
 
-def sweep_difference(stalls: list[dict], rng: np.random.Generator, level: float, sweep_cells: float = SWEEP_CELLS) -> dict:
-    """P1: sweep share before area switches minus before local moves."""
-    days = np.array([s["day"] for s in stalls], dtype=object)
-    group = np.array([s["category"] == AREA_SWITCH for s in stalls], dtype=bool)
-    hit = np.array([motion_type(s["motion"], sweep_cells) == "sweep" for s in stalls], dtype=bool)
-    return share_difference(days, group, hit, rng, level)
+def sweep_difference(stalls: list[dict], rng: np.random.Generator, level: float, sweep_cells: float = SWEEP_CELLS,
+                     metric: str = "excursion") -> dict:
+    """P1: among stalls without board movement, sweep share before area
+    switches minus before local moves."""
+    kept = [s for s in stalls if not s["motion"]["layoutChanged"]]
+    days = np.array([s["day"] for s in kept], dtype=object)
+    group = np.array([s["category"] == AREA_SWITCH for s in kept], dtype=bool)
+    hit = np.array([motion_type(s["motion"], sweep_cells, metric) == "sweep" for s in kept], dtype=bool)
+    return share_difference(days, group, hit, rng, level) | {"boardMovedStalls": len(stalls) - len(kept)}
 
 
 def age_occurrence(games: list[dict], keys: tuple[str, ...], cut_ms: int, rng: np.random.Generator,
@@ -278,34 +305,34 @@ def age_occurrence(games: list[dict], keys: tuple[str, ...], cut_ms: int, rng: n
 
 
 def choice_rows(games: list[dict], cut_ms: int) -> dict[str, np.ndarray]:
-    """Moves in easy positions whose played move was a counting candidate:
-    play day, size, whether an easy stall preceded it (and its motion), and
-    whether the played candidate was left behind."""
+    """Moves in easy positions (counting move on offer, interval focused and
+    on the board, every assigned stall easy) whose played move was a
+    counting candidate: play day, size, whether a stall preceded it (and
+    the motion of its longest one), and whether the played candidate was
+    left behind."""
     out = {"day": [], "key": [], "stalled": [], "motion": [], "leftBehind": []}
     for g in games:
         width = sl.DIMS[g["key"]][0]
-        easy_gap = {}
+        stalls_of = {}
         for k, gap in enumerate(g["gaps"]):
             if gap[sl.G_END] - gap[sl.G_START] > cut_ms and gap[sl.G_ROW_K] >= 1:
-                easy_gap.setdefault(gap[sl.G_ROW_K], []).append((k, gap))
+                stalls_of.setdefault(gap[sl.G_ROW_K], []).append((k, gap))
         for j, r in enumerate(g["rows"]):
             pos = sl.position(r, width)
-            if pos["easiest"] != sl.COUNTING:
+            if pos["easiest"] != sl.COUNTING or sl.category(r[sl.R_UNFOCUSED], r[sl.R_OFF_BOARD], pos) not in EASY:
                 continue
             age = played_age(r, g["ages"][j])
             if age is None:
                 continue
-            held = easy_gap.get(r[sl.R_K], [])
+            held = stalls_of.get(r[sl.R_K], [])
+            if any(sl.category(gap[sl.G_UNFOCUSED], gap[sl.G_OFF_BOARD], pos) not in EASY for _, gap in held):
+                continue
             if held:
-                # The move's longest stall decides its category and motion.
+                # The move's longest stall gives its motion.
                 k, gap = max(held, key=lambda kg_: kg_[1][sl.G_END] - kg_[1][sl.G_START])
-                if sl.category(gap[sl.G_UNFOCUSED], gap[sl.G_OFF_BOARD], pos) not in EASY:
-                    continue
-                motion = motion_type(window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END],
-                                                   target_xy(r[sl.R_INDEX], width)))
+                m = window_motion(g["paths"][k], gap[sl.G_START], gap[sl.G_END], target_xy(r[sl.R_INDEX], width))
+                motion = "board moved" if m["layoutChanged"] else motion_type(m)
             else:
-                if sl.category(r[sl.R_UNFOCUSED], r[sl.R_OFF_BOARD], pos) not in EASY:
-                    continue
                 motion = "no stall"
             out["day"].append(g["day"])
             out["key"].append(g["key"])
@@ -345,11 +372,14 @@ def rate_by_youngest_age(games: list[dict], key: str, cut_ms: int, rng: np.rando
 
 
 def motion_summary(stalls: list[dict], rng: np.random.Generator) -> dict:
-    """Motion-type shares by category, and per type the share ending on a counting move and the median length."""
+    """Among stalls without board movement: motion-type shares by category,
+    and per type the share ending on a counting move and the median length."""
+    moved = sum(s["motion"]["layoutChanged"] for s in stalls)
+    stalls = [s for s in stalls if not s["motion"]["layoutChanged"]]
     days = np.array([s["day"] for s in stalls], dtype=object)
     cats = np.array([s["category"] for s in stalls])
     types = np.array([motion_type(s["motion"]) for s in stalls])
-    out = {"stalls": len(stalls), "byCategory": {}, "byMotion": {}}
+    out = {"stalls": len(stalls), "boardMovedStalls": moved, "byCategory": {}, "byMotion": {}}
     for c in EASY:
         in_c = cats == c
         out["byCategory"][c] = {"stalls": int(in_c.sum()), "share": {
@@ -430,6 +460,7 @@ def main() -> None:
     c3 = choice[sl.PRIMARY_CUT_MS]
     report = {
         "definitions": {"approachMs": APPROACH_MS, "stillCells": STILL_CELLS, "sweepCells": SWEEP_CELLS,
+                        "approachSensitivityMs": list(APPROACH_SENSITIVITY_MS), "metrics": list(METRICS),
                         "leftBehindAge": LEFT_BEHIND_AGE, "ageFeatures": list(AGE_FEATURES), "easy": list(EASY),
                         "bootstrap": BOOTSTRAP, "seed": SEED, "primaryLevel": PRIMARY_LEVEL},
         "leftOut": left_out,
@@ -438,7 +469,7 @@ def main() -> None:
             "P2 age features and stall occurrence": age_occurrence(games, KEYS, sl.PRIMARY_CUT_MS, rng, PRIMARY_LEVEL),
             "P3 left-behind share, after an easy stall minus no stall": left_behind_difference(c3, rng, PRIMARY_LEVEL),
         },
-        "bySize": {}, "byCut": {}, "sweepSensitivity": {},
+        "bySize": {}, "byCut": {}, "p1Sensitivity": {},
     }
     for key in KEYS:
         ks = [s for s in primary if s["key"] == key]
@@ -451,7 +482,7 @@ def main() -> None:
             "leftBehindAfter": {m: sl.ratio_ci(kc["day"][kc["motion"] == m], kc["leftBehind"][kc["motion"] == m]
                                                .astype(np.float64), np.ones(int((kc["motion"] == m).sum())), rng,
                                                SECONDARY_LEVEL, 100.0)
-                                for m in MOTIONS + ("no stall",) if (kc["motion"] == m).any()},
+                                for m in MOTIONS + ("board moved", "no stall") if (kc["motion"] == m).any()},
             "stallRateByYoungestCountingAge": rate_by_youngest_age(games, key, sl.PRIMARY_CUT_MS, rng)}
     for cut in CUTS_MS:
         if cut == sl.PRIMARY_CUT_MS:
@@ -462,7 +493,12 @@ def main() -> None:
             "P2": age_occurrence(games, KEYS, cut, rng, SECONDARY_LEVEL),
             "P3": left_behind_difference(choice[cut], rng, SECONDARY_LEVEL)}
     for cells in SWEEP_SENSITIVITY:
-        report["sweepSensitivity"][str(cells)] = sweep_difference(primary, rng, SECONDARY_LEVEL, cells)
+        report["p1Sensitivity"][f"sweep over {cells:g} cells"] = sweep_difference(primary, rng, SECONDARY_LEVEL, cells)
+    for approach in APPROACH_SENSITIVITY_MS:
+        report["p1Sensitivity"][f"approach {approach} ms"] = sweep_difference(
+            easy_stalls(games, sl.PRIMARY_CUT_MS, approach), rng, SECONDARY_LEVEL)
+    report["p1Sensitivity"]["radius in place of excursion"] = sweep_difference(primary, rng, SECONDARY_LEVEL,
+                                                                             SWEEP_CELLS, "radius")
     report["nextMoveWithoutAge"] = next_move_age_ablation(args.data_dir, history, rng)
     args.out_json.write_text(json.dumps(report, indent=1) + "\n")
     for name, r in report["primary"].items():

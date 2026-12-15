@@ -27,8 +27,8 @@ const close = (got, want) => {
 {
   const tr = trace([layout(0, 0)], [[0, at(1.5, 1.5)], [500, at(2.5, 0.5)], [900, at(3.5, 2.5)], [1000, at(0.5, 0.5)]]);
   const layouts = mindMapLayoutsOf(tr, board); // eslint-disable-line no-undef
-  close(bp.cursorPath(tr, layouts, 100, 1000), [[100, 1.5, 1.5], [500, 2.5, 0.5], [900, 3.5, 2.5]]);
-  close(bp.cursorPath(tr, layouts, 500, 900), [[500, 2.5, 0.5]]);
+  close(bp.cursorPath(tr, layouts, 100, 1000), [[100, 1.5, 1.5, 0], [500, 2.5, 0.5, 0], [900, 3.5, 2.5, 0]]);
+  close(bp.cursorPath(tr, layouts, 500, 900), [[500, 2.5, 0.5, 0]]);
   assert.throws(() => bp.cursorPath(trace([layout(0, 0)], [[50, at(1, 1)]]), layouts, 10, 60),
     /no cursor sample at or before t=10/);
 }
@@ -36,7 +36,7 @@ const close = (got, want) => {
 // A layout change moves the board under a still cursor: a point at that time.
 {
   const tr = trace([layout(0, 0), layout(300, 2 * CELL)], [[0, at(1.5, 1.5)]]);
-  close(bp.cursorPath(tr, mindMapLayoutsOf(tr, board), 100, 600), [[100, 1.5, 1.5], [300, -0.5, 1.5]]); // eslint-disable-line no-undef
+  close(bp.cursorPath(tr, mindMapLayoutsOf(tr, board), 100, 600), [[100, 1.5, 1.5, 0], [300, -0.5, 1.5, 1]]); // eslint-disable-line no-undef
   const late = trace([layout(200, 0)], [[0, at(1, 1)]]);
   assert.throws(() => bp.cursorPath(late, mindMapLayoutsOf(late, board), 100, 600), /no layout at t=100/); // eslint-disable-line no-undef
 }

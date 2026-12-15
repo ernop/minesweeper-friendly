@@ -116,7 +116,9 @@ fixed before the run, is the docstring of `stall_motion.py`.
    `buildGame` on the same games (so rows and gaps match `stall-moves`
    line for line) and writes `stall-paths.jsonl.gz`: per move row, each
    candidate's age; per gap over 2 s, the cursor path in board-cell units,
-   with a point at every sample and every layout change. `build-stalls.js`
+   with a point at every sample and every layout change, the latter
+   flagged so board movement (scroll, resize) is not read as hand
+   movement. `build-stalls.js`
    shares its forked-child runner (`run`, `childLoop`) and now returns
    each candidate's age from `buildGame`. Its own output is unchanged:
    the rebuilt `stall-moves.jsonl.gz` matched the earlier one line for
@@ -125,14 +127,19 @@ fixed before the run, is the docstring of `stall_motion.py`.
    (area switch and local, counting move on offer):
    - motion over the stall less its last second: motionless (path under
      1 cell), sweep (more than 3 cells from the straight line between the
-     cursor's start and the square played), or localized;
+     cursor's start and the square played), or localized; stalls whose
+     window holds board movement are counted and left out;
    - primary P1: sweep share before area switches minus before local
-     moves (search for where to go next predicts more);
+     moves (search for where to go next predicts more). The line-based
+     measure can only understate search before area switches, so a
+     negative result reads as not established; sensitivity runs vary the
+     approach cut (0.5 s, 2 s) and use the distance from the start instead;
    - primary P2: whether age features lower the held-out log-loss of
      stall occurrence beyond the position model, on positions with a
      counting move on offer;
    - primary P3: whether moves after a stall are more often played on a
-     left-behind candidate (age 4 or more) than moves with no stall;
+     left-behind candidate (age 4 or more) than moves with no stall,
+     counting only moves whose every stall is easy;
    - secondary: sizes, cuts, sweep thresholds, motion shares, stall rate
      by youngest counting age, and the next-move model without its age
      features.
