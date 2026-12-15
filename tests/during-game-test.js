@@ -685,6 +685,26 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
   assert.equal(series.tMs.length, 2);
   assert.throws(() => task('motion-series', { gameId: gameId + 1, sampleTimes: [1] }),
     /is not the latest finished or restored game/);
+  // An old game restored, then a later game judged (opened while it was
+  // being judged): the worker holds both, and the later game replaces only
+  // the earlier finished one.
+  const oldId = gameId - 86400000;
+  const laterId = gameId + 60000;
+  task('restore-trace', { sampleT: game.t, sampleX: game.x, sampleY: game.y, merged: game.merged, events: game.events,
+    endedAt: oldId, startedAt: oldId - 2000, guardianAngelEnabled: false, initialPageState: game.initialPageState,
+    measurementPlan: { width, height: 3, mines: game.mines, drill: true, needCadence: false, needMoveHabits: false,
+      needFastclickGap: false, needFlagChordGap: false, needGivenOpeningBv3: false, timeMs: game.timeMs, outcome: game.outcome } });
+  task('finished-game', { width, height: 3, mines: game.mines, drill: true, needCadence: false,
+    needMoveHabits: false, needFastclickGap: false, gameId: laterId, timeMs: game.timeMs, outcome: game.outcome,
+    guardianAngelEnabled: false, guessLedger: false,
+    trace: { t: game.t, x: game.x, y: game.y, merged: game.merged, events: game.events, wallMs: 2000,
+      initialPageState: game.initialPageState } });
+  for (const id of [oldId, laterId]) {
+    assert.equal(task('during-game', { gameId: id, timeMs: game.timeMs, outcome: game.outcome, rows, average: 'raw' })
+      .actions.length, 7, 'game ' + id + ' is held');
+  }
+  assert.throws(() => task('motion-series', { gameId, sampleTimes: [1] }),
+    /is not the latest finished or restored game/, 'the later finished game replaced the earlier one');
 }
 
 // Each sample's travel counts the cursor observations merged into it, in

@@ -75,7 +75,14 @@ Spec: [docs/product/results.md](../product/results.md). Index: [AGENTS.md](../..
   older renders on restart or selection changes. `reportResult`
   captures primary facts synchronously, persists them, and delegates heavy
   measurements to the report worker. Replies can enrich their saved record
-  after a restart but cannot overwrite a newer game or score view.
+  after a restart but cannot overwrite a newer game or score view. When the
+  reply puts the game in history while another view is shown,
+  `refreshHistoryViewWith(key)` draws that view again if it reads this
+  board type's history: High scores (`settings.resultView === 'scores'`,
+  through `showScoresForCurrentMode`, which picks the latest win anew) or a
+  rendered result whose `modeRecords` is `history[key]` (an old game).
+  `tests/judging-views-browser-check.js` holds the judgment back to open
+  both views during it.
 - Progressive results (2026-11-03,
   [spec](../product/results.md#progressive-delivery)):
   the collector's `append(sectionId, part)` takes a node or a promise of

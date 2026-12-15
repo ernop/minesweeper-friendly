@@ -144,7 +144,10 @@ function reportResult(outcome, endedAt = Date.now()) {
     boardState.status = 'done';
     renderPregenCharts();
     if (trace !== finishedTrace || resultViewRevision !== resultRevision
-        || !['won', 'lost'].includes(gameState)) return;
+        || !['won', 'lost'].includes(gameState)) {
+      refreshHistoryViewWith(key);
+      return;
+    }
     guardianAngelDetails = result.evaluation.guardianAngelDetails;
     showGuardianAngelSurvivals(record.guardianAngel);
     // The path's less useful actions are the ones the judgment found mistakes in.
@@ -163,6 +166,16 @@ function reportResult(outcome, endedAt = Date.now()) {
   // included; the summary files what is left.
   if (settings.shownThings.sessionSummary && settings.shownThings.sessionEndings && key in history) {
     fileSessionGameResults(history[key], () => resultViewRevision === resultRevision);
+  }
+}
+
+// A view of this board type's history drawn while the finished game was
+// still being judged left the game out: High scores, or an old game ranked
+// against the history. Now that the game is in history, draw it again.
+function refreshHistoryViewWith(key) {
+  if (settings.resultView === 'scores' && modeKey() === key) showScoresForCurrentMode();
+  else if (renderedResult !== null && renderedResult.modeRecords === history[key]) {
+    renderResult(renderedResult.record, renderedResult.modeRecords, renderedResult.options);
   }
 }
 

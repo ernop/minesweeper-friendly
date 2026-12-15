@@ -1,42 +1,46 @@
 "use strict";
 
-importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-unseen-release',
-  'game/trace-metrics.js?v=20261215-unseen-release',
-  'game/evaluation.js?v=20261215-unseen-release',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261215-unseen-release',
+importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-judging-views',
+  'game/trace-metrics.js?v=20261215-judging-views',
+  'game/evaluation.js?v=20261215-judging-views',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261215-judging-views',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261215-unseen-release',
-  'game/charts.js?v=20261215-unseen-release', 'game/game-data-chart.js?v=20261215-unseen-release',
+  'game/rankings.js?v=20261215-judging-views',
+  'game/charts.js?v=20261215-judging-views', 'game/game-data-chart.js?v=20261215-judging-views',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261215-unseen-release',
+  'game/replay-model.js?v=20261215-judging-views',
   'during-game.js?v=20261201-mine-marking');
 
 let config;
 
-// The latest finished or restored game's trace and final board, and the
-// during-the-game model built from them on first request: the rows read the
-// game by its endedAt, so the after-game window clones the trace only once.
-let duringGameSource = null;
-let duringGameModel = null;
+// The latest finished game's and the latest restored game's traces and
+// final boards, each with the during-the-game model built from it on first
+// request: the rows read a game by its endedAt, so the after-game window
+// clones a trace only once. Held apart, a game judged late while an old
+// game is shown leaves the old game's in place.
+const duringGameHeld = { finished: null, restored: null };
 
-function holdDuringGameSource(source) {
-  duringGameSource = source;
-  duringGameModel = null;
+function holdDuringGameSource(origin, source) {
+  duringGameHeld[origin] = { source, model: null };
+}
+
+function heldDuringGame(gameId) {
+  for (const held of [duringGameHeld.finished, duringGameHeld.restored]) {
+    if (held !== null && held.source.id === gameId) return held;
+  }
+  throw new Error('game ' + gameId + ' is not the latest finished or restored game');
 }
 
 function heldDuringGameSource(gameId) {
-  if (duringGameSource === null || duringGameSource.id !== gameId) {
-    throw new Error('game ' + gameId + ' is not the latest finished or restored game');
-  }
-  return duringGameSource;
+  return heldDuringGame(gameId).source;
 }
 
 function heldDuringGameModel(data) {
-  const source = heldDuringGameSource(data.gameId);
-  if (duringGameModel === null) {
-    duringGameModel = DuringGame.model({ ...source, timeMs: data.timeMs, outcome: data.outcome });
+  const held = heldDuringGame(data.gameId);
+  if (held.model === null) {
+    held.model = DuringGame.model({ ...held.source, timeMs: data.timeMs, outcome: data.outcome });
   }
-  return duringGameModel;
+  return held.model;
 }
 
 // The flags standing when the game ended: the last decision's board and that
@@ -135,7 +139,7 @@ function finishedMeasurements(plan, metrics, gameId) {
     Object.assign(measurements, DuringGame.flagChordGap(heldDuringGameModel({ gameId, timeMs: plan.timeMs, outcome: plan.outcome })));
   }
   if (plan.needGivenOpeningBv3) {
-    const solved = DuringGame.bv3SolvedAtStart(plan.width, plan.height, plan.mines, duringGameSource.events);
+    const solved = DuringGame.bv3SolvedAtStart(plan.width, plan.height, plan.mines, heldDuringGameSource(gameId).events);
     if (solved !== undefined) measurements.givenOpeningBv3 = solved;
   }
   return measurements;
@@ -153,7 +157,7 @@ function analyze(kind, data) {
       const proofs = DuringGame.positionProofs();
       const evaluation = completeGameEvaluations({ events: data.trace.events,
         guardianAngelEnabled: data.guardianAngelEnabled, guessLedger: data.guessLedger }, proofs);
-      holdDuringGameSource({ id: data.gameId, width: data.width, height: data.height, mines: data.mines,
+      holdDuringGameSource('finished', { id: data.gameId, width: data.width, height: data.height, mines: data.mines,
         guardianAngelEnabled: data.guardianAngelEnabled, t: data.trace.t, x: data.trace.x, y: data.trace.y,
         merged: data.trace.merged, events: data.trace.events,
         initialPageState: data.trace.initialPageState, proofs });
@@ -178,7 +182,7 @@ function analyze(kind, data) {
     case 'motion-series': return metricSeriesAt(heldDuringGameSource(data.gameId), data.sampleTimes);
     case 'restore-trace': {
       const { sampleT: t, sampleX: x, sampleY: y, merged, events } = data;
-      holdDuringGameSource({ id: data.endedAt, width: data.measurementPlan.width, height: data.measurementPlan.height,
+      holdDuringGameSource('restored', { id: data.endedAt, width: data.measurementPlan.width, height: data.measurementPlan.height,
         mines: data.measurementPlan.mines, guardianAngelEnabled: data.guardianAngelEnabled, t, x, y, merged, events,
         initialPageState: data.initialPageState, proofs: DuringGame.positionProofs() });
       const metrics = computeAllTraceMetrics(t, x, y, sampleTravelPx(x, y, merged), events, data.endedAt - data.startedAt);
@@ -188,7 +192,7 @@ function analyze(kind, data) {
     case 'during-game': return DuringGame.view(heldDuringGameModel(data), data.rows, data.average);
     case 'game-data-examples': {
       const m = heldDuringGameModel(data);
-      const { width, height, mines, events } = duringGameSource;
+      const { width, height, mines, events } = heldDuringGameSource(data.gameId);
       return GameData.examples(width, height, mines, m.recorded ? { events: m.events, flagged: standingFlags(events) } : null);
     }
     case 'ranks': {

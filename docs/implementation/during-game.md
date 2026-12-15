@@ -51,7 +51,8 @@ The trace is cloned to the reports worker once. `finished-game` (with
 `gameId: record.endedAt`, and the trace's `initialPageState`) and
 `restore-trace` (with the stored trace) each keep `{id, width, height,
 mines, guardianAngelEnabled, t, x, y, merged, events, initialPageState}` as the
-worker's `duringGameSource` and drop the cached model (`merged`: the cursor
+worker's held finished or held restored game (`duringGameHeld.finished` /
+`.restored`), replacing that slot's source and cached model (`merged`: the cursor
 observations the samples replaced, `storedMergedObservations` of a stored
 trace, empty before capture version 3; the path rows add `sampleTravelPx`
 of them through `cursorPath`, as the record's `mousePathPx` does). `guardianAngelEnabled` is the
@@ -64,10 +65,12 @@ it, so a record rendered without its trace in the worker (tests, the score
 viewer) shows none.
 
 `during-game` takes `{gameId, timeMs, outcome, rows, average}`. A `gameId`
-other than the held source's throws. The first request builds
+held in neither slot throws. The first request builds that game's
 `DuringGame.model` and keeps it; changing rows or averaging only reruns
-`DuringGame.view`. Both tasks run on the same `reports` lane, so the held
-source is always the latest finished or restored game.
+`DuringGame.view`. Both tasks run on the same `reports` lane, so the slots
+hold the latest finished and the latest restored game; kept apart, a game
+judged late, after the player opened an old game, leaves the old game's in
+place.
 
 Positions are proved after the game, never during play (since 2026-11-03;
 from 2026-10-26 the worker proved each new position between the motion

@@ -179,8 +179,8 @@ Spec: [docs/product/game-data.md](../product/game-data.md). Index: [AGENTS.md](.
   `buildBoardTimeRankProfile` builds a win's panel, sets `gameDataGameId`
   and, when `duringGameAvailable(record)` and the game is not an Endgame
   drill, asks the reports worker's `game-data-examples` task once per game
-  (`{gameId, timeMs, outcome}`; the worker reads its held
-  `duringGameSource` and model, as the live perf charts do, and returns
+  (`{gameId, timeMs, outcome}`; the worker reads the source and model it
+  holds for that game, as the live perf charts do, and returns
   `GameData.examples(width, height, mines, play)`). `GameData.examples`
   (game-data.js) measures the board with `BoardMetrics.board`,
   `BoardShape.islands`, and `Zini.ziniActions`/`hziniActions` (each

@@ -41,6 +41,7 @@ For losses and trial runs (which have no winning Game Data percentile band), sca
 ## Views: Score viewer vs. Post-game vs. Old game
 
 - **High scores (`see scores`):** compares against the latest win (header names the win and timestamp; no `"this game"` row/dot highlights), omits after-game report, live perf charts, and motion stats; rolling rank windows evaluate as of now while Game Data pools end at the latest win.
+- **Views opened while a game is being judged:** High scores, or an old game opened from it, opened before the just-finished game is judged leave that game out until it is; then the open view is drawn again with it.
 - **Old game (opened from a full score list):** renders the complete post-game view (finished board, replay, report, live perf charts, Game Data, rankings, charts, motion stats) evaluated **as of now** against current history/session, headed by `"Old game"`, timestamp, and `"back to list"` ([Rank tables](rankings.md#full-score-lists-and-old-game-review)).
 
 ## Progressive delivery
