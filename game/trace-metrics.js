@@ -1130,8 +1130,12 @@ const QUEUE_LEAD_MS = 500; // dwell must end this long before the click
 // neither set the layout nor click (a left press, a page-state change) still
 // fix where the uncounted events before them fall; a decision is left out,
 // as it takes its input's time and count after later events were logged.
-// Every allowed order is walked, merging orders that reach the same state,
-// so the work stays linear in the samples. Returns the fewest and most
+// Every allowed order is walked, merging orders that reach the same state:
+// layout, cell, clicked, and the stay's start, which stops mattering once
+// the stay has lasted FEINT_DWELL_MS (it then ends as a dwell whenever it
+// ends unclicked). So the states number at most a few per sample in the
+// last FEINT_DWELL_MS, and the work is linear in the samples. Returns the
+// fewest and most
 // feints any order gives, and each cell over which some order completes a
 // dwell at a sample {cell, exitT, certain}, certain when every order
 // completes one over that cell there (the stay may have begun at different
@@ -1220,7 +1224,8 @@ function clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events) {
           if (seen === undefined) completed.set(step.dwell.cell, { dwell: step.dwell, paths: 1 });
           else seen.paths++;
         }
-        const key = reached.layout + '|' + reached.cell + '|' + reached.enterT + '|' + reached.clicked;
+        const stayStart = sampleT[i] - reached.enterT >= FEINT_DWELL_MS ? 'long enough' : reached.enterT;
+        const key = reached.layout + '|' + reached.cell + '|' + stayStart + '|' + reached.clicked;
         const prior = next.get(key);
         if (prior === undefined) next.set(key, reached);
         else next.set(key, { ...prior, lo: Math.min(prior.lo, reached.lo), hi: Math.max(prior.hi, reached.hi) });

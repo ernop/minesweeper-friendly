@@ -141,7 +141,27 @@ for (let trial = 0; trial < 4000; trial++) {
   if (outcomes.length === 0) throw new Error('trial ' + trial + ': no order fits the counts');
 
   const label = 'trial ' + trial + ' (counts mode ' + mode + ')';
-  const feints = new Set(outcomes.map((dwells) => dwells.length));
+  // The walk itself: the fewest and most feints, and each (cell, exit)
+  // some order completes a dwell at, certain exactly when every order does.
+  const walked = clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events);
+  const lengths = outcomes.map((dwells) => dwells.length);
+  checks++;
+  if (walked.feintCountLo !== Math.min(...lengths) || walked.feintCountHi !== Math.max(...lengths)) {
+    throw new Error(label + ': feints ' + walked.feintCountLo + '-' + walked.feintCountHi
+      + ', want ' + Math.min(...lengths) + '-' + Math.max(...lengths));
+  }
+  const completedBy = outcomes.map((dwells) => new Set(dwells.map((dwell) => dwell.cell + '@' + dwell.exitT)));
+  const wantDwells = new Map();
+  for (const completed of completedBy) {
+    for (const key of completed) wantDwells.set(key, completedBy.every((other) => other.has(key)));
+  }
+  const gotDwells = new Map(walked.dwells.map((dwell) => [dwell.cell + '@' + dwell.exitT, dwell.certain]));
+  checks++;
+  if (gotDwells.size !== walked.dwells.length
+    || JSON.stringify([...gotDwells].sort()) !== JSON.stringify([...wantDwells].sort())) {
+    throw new Error(label + ': dwells ' + JSON.stringify([...gotDwells]) + ', want ' + JSON.stringify([...wantDwells]));
+  }
+  const feints = new Set(lengths);
   const feintCount = waste(sampleT, sampleX, sampleY, merged, events).feintCount;
   const wantFeints = feints.size === 1 ? [...feints][0] : undefined;
   checks++;
@@ -218,8 +238,8 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
 }
 
 // Forty uncounted ties, each choosing which of two neighboring 400 ms stays
-// is clickless: the walk stays linear (two states at a time) and the feint
-// count, one per tie, agrees.
+// is clickless: the walk keeps two states at a time and the feint count,
+// one per tie, agrees.
 {
   const sampleT = [], sampleX = [], events = [{ ...layoutAt(0, false), cursorObservationsBefore: 0 }];
   for (let k = 0; k <= 80; k++) {
@@ -236,6 +256,25 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
   if (Date.now() - started > 1000 || walk.dwells.length > 2 * sampleT.length) {
     throw new Error('forty ties: the walk grew with the number of orders');
   }
+}
+
+// An uncounted layout at every sample's instant, alternating between two
+// positions 10 px apart under a still cursor: each sample's cell depends on
+// its own tie, so orders leave many stay starts open. Stays that have
+// lasted FEINT_DWELL_MS merge, so the walk stays linear: 20,000 samples
+// 16 ms apart (a 60 Hz mouse over 320 s) inside a second.
+{
+  const sampleT = [], events = [{ ...layoutAt(0, false), cursorObservationsBefore: 0 }];
+  for (let k = 0; k < 20000; k++) {
+    sampleT.push(16 * (k + 1));
+    events.push(layoutAt(16 * (k + 1), k % 2 === 0));
+  }
+  const started = Date.now();
+  const walk = clicklessDwellWalk(sampleT, sampleT.map(() => 15), sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, events);
+  const elapsedMs = Date.now() - started;
+  checks++;
+  if (elapsedMs > 1000) throw new Error('alternating layout ties: ' + elapsedMs + ' ms for 20,000 samples');
+  if (!(walk.feintCountLo <= walk.feintCountHi)) throw new Error('alternating layout ties: no feint bounds');
 }
 
 // A count that disagrees with receipt times stops the walk loudly.
