@@ -20,6 +20,13 @@ a candidate adjacent to that square (Chebyshev distance 1), else 0. One
 column per previous move kind (reveal, flag, chord, unflag), since a
 reveal lands at its release and a flag at its press.
 
+**Exploratory on this extraction.** The hand-slip study that suggested
+the cue read every game of the 2026-12-11 extraction, the held-out ones
+included, so a gain here is exploratory, not a confirmation (Codex audit
+560). A confirmation needs games played after this design and the code
+were frozen: train on every game before the freeze, test on games that
+ended after it, with this script's models and primary test unchanged.
+
 Fixed before any result was read:
 - Models: ``base`` (evaluate.logit_features) and ``+landing`` (base plus
   the four columns), each fit on the training games of its size.
