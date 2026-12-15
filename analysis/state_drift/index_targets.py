@@ -13,7 +13,8 @@ new games, not a confirmation.
 Sessions, games, and signals are replay_index.py's, unchanged: its 5 outer
 play-day folds, its nested cross-fitting (no signal used for outer fold k
 comes from a model that saw fold k), its games carrying all five core
-signals, centered per board size by the outer fold's training games, and
+signals (so a session's "first game" is its first game carrying them),
+centered per board size by the outer fold's training games, and
 its sessions with at least n + 3 such games, each in one play day.
 
 - Targets (rest-of-session means): move tempo, tempo spread, move
@@ -25,7 +26,7 @@ its sessions with at least n + 3 such games, each in one play day.
   divided by the training games' standard deviation of that centered
   signal (all sizes pooled). Loss is not a core signal: its own prefix
   value is the first n games' loss share, unscaled.
-- Three predictors per target, each fitted on the outer fold's training
+- Predictors per target, each fitted on the outer fold's training
   sessions and predicting its held-out sessions:
   - own: least squares with an intercept on the target's own prefix value.
   - own + PC1 (fixed weights): least squares with an intercept on the own
@@ -34,11 +35,13 @@ its sessions with at least n + 3 such games, each in one play day.
     matrix (unsupervised: they never see a target), sign set so that move
     tempo loads positively; the score is the loadings applied to the
     scaled prefix means. One extra fitted weight.
-  - ridge (shrunken): ridge regression with an unpenalized intercept on the
-    five scaled prefix means (plus the own prefix value for loss share).
-    The penalty is chosen per outer fold from RIDGE_PENALTIES by the least
-    summed squared error over 4 inner folds of contiguous training play
-    days (ties go to the larger penalty).
+  - ridge path (shrunken): ridge regression with an unpenalized intercept
+    on the five scaled prefix means (plus the own prefix value for loss
+    share), at each penalty in RIDGE_PENALTIES. No penalty is chosen from
+    the data: every one is scored on the outer held-out sessions and
+    reported, so no inner validation shares centering, scaling, or model
+    fits with the days it validates on. The best point of the path is
+    picked after seeing it and is optimistic.
 - Score: the held-out sum of squared errors over all 5 outer folds; a
   change is a predictor's sum minus own's, as % of own's.
 - Intervals: 2000 play-day resamples of the held-out sessions, the same
@@ -49,8 +52,8 @@ Fixed before any result was read: the above, and one primary test. With the
 first game (n = 1), the mean over the six targets of own + PC1's change
 against own: the fixed-weight index predicts better if its 95% interval
 lies entirely below 0, worse if entirely above. Every per-target change,
-ridge, n = 2, 3, 5, own against the training mean, and the loadings and
-penalties are secondary or descriptive. Reproduction check: own's held-out
+the ridge path, n = 2, 3, 5, own against the training mean, and the
+loadings are secondary or descriptive. Reproduction check: own's held-out
 squared error for move tempo must equal replay_index.py's tempo-only
 (0.2919 with n = 1 on the 2026-12-11 data), since scaling a single input
 leaves least-squares predictions unchanged.
@@ -81,8 +84,7 @@ PRIMARY_PREFIX = 1
 PREFIXES = ist.PREFIX_GAME_COUNTS
 MIN_REST = ist.MIN_REST_SESSION
 RIDGE_PENALTIES = (0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1000.0)
-INNER_FOLDS = 4
-PREDICTORS = ("own", "own+pc1", "ridge")
+PREDICTORS = ("own", "own+pc1", "ridge path")
 
 
 def training_scale(train_rows: np.ndarray) -> np.ndarray:
@@ -165,30 +167,6 @@ def ridge_fit_predict(x_train: np.ndarray, y_train: np.ndarray, x_test: np.ndarr
     return my + (x_test - mx) @ beta
 
 
-def inner_blocks(days: np.ndarray, n_blocks: int = INNER_FOLDS) -> np.ndarray:
-    """Per training session, its inner fold: contiguous blocks of its sorted play days."""
-    uniq = sorted(set(days))
-    if len(uniq) < n_blocks:
-        raise ValueError(f"{len(uniq)} training play days for {n_blocks} inner folds")
-    block_of = {d: i * n_blocks // len(uniq) for i, d in enumerate(uniq)}
-    return np.array([block_of[d] for d in days])
-
-
-def choose_penalty(x: np.ndarray, y: np.ndarray, days: np.ndarray) -> float:
-    """The penalty with the least inner held-out squared error (ties: the larger)."""
-    blocks = inner_blocks(days)
-    best, best_sse = None, np.inf
-    for penalty in RIDGE_PENALTIES:
-        sse = 0.0
-        for b in range(INNER_FOLDS):
-            held = blocks == b
-            pred = ridge_fit_predict(x[~held], y[~held], x[held], penalty)
-            sse += float(np.sum((y[held] - pred) ** 2))
-        if sse <= best_sse:
-            best, best_sse = penalty, sse
-    return best
-
-
 def pooled_changes(days: np.ndarray, y: np.ndarray, base: np.ndarray, new: np.ndarray,
                    rng: np.random.Generator) -> dict:
     """Per target and averaged over targets: ``new``'s held-out sum of squared
@@ -218,7 +196,8 @@ def pooled_changes(days: np.ndarray, y: np.ndarray, base: np.ndarray, new: np.nd
 
 def evaluate(games: list[dict], signals: dict, n_prefix: int, rng: np.random.Generator) -> dict:
     y, days = [], []
-    preds = {name: [] for name in PREDICTORS + ("trainingMean",)}
+    preds = {name: [] for name in ("trainingMean", "own", "own+pc1")}
+    ridge = {penalty: [] for penalty in RIDGE_PENALTIES}
     folds = []
     for outer in range(ist.CROSS_FOLDS):
         s = outer_samples(games, signals, outer, n_prefix)
@@ -227,32 +206,33 @@ def evaluate(games: list[dict], signals: dict, n_prefix: int, rng: np.random.Gen
             raise ValueError(f"n={n_prefix} outer fold {outer}: no held-out session")
         pc_train, pc_test = tr["x"] @ s["loadings"], te["x"] @ s["loadings"]
         fold_pred = {name: np.empty_like(te["y"]) for name in preds}
-        penalties = {}
-        for t, target in enumerate(TARGETS):
+        fold_ridge = {penalty: np.empty_like(te["y"]) for penalty in RIDGE_PENALTIES}
+        for t in range(len(TARGETS)):
             fold_pred["trainingMean"][:, t] = float(np.mean(tr["y"][:, t]))
             fold_pred["own"][:, t], _ = ri.ols_predict(own_column(tr, t)[:, None], tr["y"][:, t],
                                                        own_column(te, t)[:, None])
             fold_pred["own+pc1"][:, t], _ = ri.ols_predict(np.column_stack([own_column(tr, t), pc_train]),
                                                            tr["y"][:, t],
                                                            np.column_stack([own_column(te, t), pc_test]))
-            penalty = choose_penalty(ridge_columns(tr, t), tr["y"][:, t], tr["day"])
-            penalties[target] = penalty
-            fold_pred["ridge"][:, t] = ridge_fit_predict(ridge_columns(tr, t), tr["y"][:, t],
-                                                         ridge_columns(te, t), penalty)
+            for penalty in RIDGE_PENALTIES:
+                fold_ridge[penalty][:, t] = ridge_fit_predict(ridge_columns(tr, t), tr["y"][:, t],
+                                                              ridge_columns(te, t), penalty)
         for name in preds:
             preds[name].append(fold_pred[name])
+        for penalty in RIDGE_PENALTIES:
+            ridge[penalty].append(fold_ridge[penalty])
         y.append(te["y"])
         days.append(te["day"])
         folds.append({"trainSessions": int(len(tr["y"])), "heldOutSessions": int(len(te["y"])),
-                      "pc1Loadings": dict(zip(FEATURES, map(float, s["loadings"]))),
-                      "ridgePenalty": penalties})
+                      "pc1Loadings": dict(zip(FEATURES, map(float, s["loadings"])))})
     y, days = np.concatenate(y), np.concatenate(days)
     preds = {name: np.concatenate(p) for name, p in preds.items()}
     return {
         "sessions": int(len(y)), "playDays": int(len(set(days))),
         "pc1VsOwn": pooled_changes(days, y, preds["own"], preds["own+pc1"], rng),
-        "ridgeVsOwn": pooled_changes(days, y, preds["own"], preds["ridge"], rng),
         "ownVsTrainingMean": pooled_changes(days, y, preds["trainingMean"], preds["own"], rng),
+        "ridgePathVsOwn": {str(penalty): pooled_changes(days, y, preds["own"], np.concatenate(ridge[penalty]), rng)
+                           for penalty in RIDGE_PENALTIES},
         "byOuterFold": folds,
     }
 
@@ -276,8 +256,9 @@ def main() -> None:
     rng = np.random.default_rng(SEED)
     report = {"definitions": {"features": list(FEATURES), "targets": list(TARGETS), "predictors": list(PREDICTORS),
                               "primaryPrefixGames": PRIMARY_PREFIX, "primaryTest": "n=1 mean over targets, own+pc1 vs own",
-                              "minRestGames": MIN_REST, "outerFolds": ist.CROSS_FOLDS, "innerFolds": INNER_FOLDS,
+                              "minRestGames": MIN_REST, "outerFolds": ist.CROSS_FOLDS,
                               "ridgePenalties": list(RIDGE_PENALTIES), "foldUnit": "playDay",
+                              "eligibleGames": "carrying all five core signals; prefix and rest count only these",
                               "bootstrap": ist.BOOTSTRAP, "bootstrapUnit": "playDay", "seed": SEED,
                               "minScoredMoves": ist.MIN_SCORED_MOVES},
               "playDays": len(day_fold),
@@ -286,15 +267,15 @@ def main() -> None:
     for n in PREFIXES:
         r = report["byPrefix"][str(n)]
         line = [f"n={n}: {r['sessions']} sessions over {r['playDays']} days"]
-        for name in ("pc1VsOwn", "ridgeVsOwn", "ownVsTrainingMean"):
+        for name in ("pc1VsOwn", "ownVsTrainingMean"):
             m = r[name]["mean"]
             line.append(f"{name} {m['change']:+.1f}% [{m['ci95'][0]:+.1f}, {m['ci95'][1]:+.1f}]")
         print("; ".join(line))
+        print("   ridge path mean: " + ", ".join(f"{p} {c['mean']['change']:+.1f}%"
+                                                 for p, c in r["ridgePathVsOwn"].items()))
         for t in TARGETS:
             c = r["pc1VsOwn"]["byTarget"][t]
-            d = r["ridgeVsOwn"]["byTarget"][t]
-            print(f"   {t:<13} pc1 {c['change']:+6.1f}% [{c['ci95'][0]:+.1f}, {c['ci95'][1]:+.1f}]"
-                  f"  ridge {d['change']:+6.1f}% [{d['ci95'][0]:+.1f}, {d['ci95'][1]:+.1f}]")
+            print(f"   {t:<13} pc1 {c['change']:+6.1f}% [{c['ci95'][0]:+.1f}, {c['ci95'][1]:+.1f}]")
 
 
 if __name__ == "__main__":

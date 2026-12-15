@@ -135,30 +135,6 @@ def test_ridge() -> None:
     assert np.allclose(flat, np.mean(y[:40]), atol=1e-6)  # the intercept is not shrunk
 
 
-def test_inner_blocks() -> None:
-    days = np.array(["d3", "d1", "d2", "d1", "d5", "d4", "d6", "d8", "d7"], dtype=object)
-    blocks = it.inner_blocks(days)
-    order = {d: b for d, b in zip(days, blocks)}
-    assert [order[f"d{i}"] for i in range(1, 9)] == [0, 0, 1, 1, 2, 2, 3, 3]
-    try:
-        it.inner_blocks(np.array(["a", "b", "c"], dtype=object))
-    except ValueError as e:
-        assert "3 training play days for 4 inner folds" in str(e), e
-    else:
-        raise AssertionError("expected ValueError with fewer play days than inner folds")
-
-
-def test_choose_penalty() -> None:
-    rng = np.random.default_rng(7)
-    days = np.array([f"d{i // 5:02d}" for i in range(80)], dtype=object)
-    x = rng.normal(size=(80, 4))
-    assert it.choose_penalty(x, np.full(80, 2.0), days) == max(it.RIDGE_PENALTIES)  # all tie
-    exact = x @ np.array([3.0, -1.0, 2.0, 0.5])
-    assert it.choose_penalty(x, exact, days) == min(it.RIDGE_PENALTIES)
-    noise = rng.normal(size=80)
-    assert it.choose_penalty(x, noise, days) > min(it.RIDGE_PENALTIES)
-
-
 def test_pooled_changes() -> None:
     days = np.array(["a", "a", "b", "c"], dtype=object)
     c0, n0 = np.array([1.0, 2.0, 3.0, 4.0]), np.array([1.0, 2.0, 3.0, 0.0])
@@ -190,10 +166,13 @@ def test_evaluate_and_own_matches_tempo_only() -> None:
     got = it.evaluate(games, signals, 1, np.random.default_rng(10))
     assert got["sessions"] == ist.CROSS_FOLDS * DAYS_PER_FOLD * len(ist.KEYS)
     assert got["playDays"] == ist.CROSS_FOLDS * DAYS_PER_FOLD
-    for name in ("pc1VsOwn", "ridgeVsOwn", "ownVsTrainingMean"):
-        assert set(got[name]["byTarget"]) == set(it.TARGETS)
-        assert all(math.isfinite(v["change"]) for v in got[name]["byTarget"].values())
-    assert all(f["ridgePenalty"][t] in it.RIDGE_PENALTIES for f in got["byOuterFold"] for t in it.TARGETS)
+    assert set(got["ridgePathVsOwn"]) == {str(p) for p in it.RIDGE_PENALTIES}
+    for comparison in [got["pc1VsOwn"], got["ownVsTrainingMean"], *got["ridgePathVsOwn"].values()]:
+        assert set(comparison["byTarget"]) == set(it.TARGETS)
+        assert all(math.isfinite(v["change"]) for v in comparison["byTarget"].values())
+    # A penalty near zero is least squares on the five signals; a huge one predicts the training mean.
+    assert got["ridgePathVsOwn"][str(max(it.RIDGE_PENALTIES))]["mean"]["change"] > \
+        got["ridgePathVsOwn"][str(min(it.RIDGE_PENALTIES))]["mean"]["change"]
     tempo = it.TARGETS.index(ri.TARGET)
     own_sse, ref_sse = 0.0, 0.0
     for outer in range(ist.CROSS_FOLDS):
@@ -215,8 +194,6 @@ def main() -> None:
     test_scaled_prefix()
     test_first_component()
     test_ridge()
-    test_inner_blocks()
-    test_choose_penalty()
     test_pooled_changes()
     test_evaluate_and_own_matches_tempo_only()
     print("test_index_targets: ok")

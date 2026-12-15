@@ -290,18 +290,24 @@ It reads the git-ignored data folder of
      own + PC1 (adds the first principal component of the training games'
      scaled signals, loadings fitted without the target, one extra
      weight); ridge on the five scaled signals (plus own loss for loss
-     share), penalty chosen per outer fold over 4 inner play-day blocks.
+     share) at each of 9 fixed penalties, every one scored on the outer
+     held-out sessions and reported as a path (no penalty is chosen from
+     the data, so no inner validation shares preprocessing or model fits
+     with the days it validates on).
+   - A session's "first game" is its first game carrying all five
+     signals; loss share counts only such games, so a game too short to
+     carry them (often an early loss) is in no session.
    - **Fixed before it was run:** held-out squared error over the 5 outer
      folds; change against own as % of own; play-day bootstrap with the
      same resamples for every target.
    - **Primary test (n = 1):** the mean over the six targets of own +
      PC1's change; the fixed-weight index predicts better if the interval
-     lies below 0. Per-target changes, ridge, other prefixes, and the
-     loadings are secondary. Own for move tempo must reproduce step 9's
+     lies below 0. Per-target changes, the ridge path, other prefixes,
+     and the loadings are secondary. Own for move tempo must reproduce step 9's
      tempo-only error.
    `test_index_targets.py` checks the fold rule, training-only centering,
-   scaling and loadings, the loss columns, the ridge fit and penalty
-   choice, the pooled bootstrap, and the match with step 9.
+   scaling and loadings, the loss columns, the ridge fit, the pooled
+   bootstrap, and the match with step 9.
 
 ## Run
 
