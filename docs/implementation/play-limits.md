@@ -126,7 +126,10 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   edits comes after the dialog has closed): saved after the dialog was
   closed (and perhaps another opened), the change updates the table, and a
   refusal it met is said in `#settings-status` (`sayClosedLimitRefusal`)
-  instead. The proposal replies check the same. Esc closes
+  instead. The proposal replies check the same. Each submission is its own
+  edit object, so of two Continues sent before either reply only the later
+  one answers, and a second click on the confirm button while its change
+  saves starts nothing (`applying`). Esc closes
   only the dialog while it is open. The penalty line `#play-limit-penalty`
   (`renderPlayLimitPenaltyLine`, from `renderPlayLimitTable`) opens the same
   `<dialog>`, drawn by `renderPlayLimitPenaltyDialog` from

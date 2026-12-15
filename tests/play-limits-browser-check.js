@@ -515,6 +515,46 @@ const shots = process.argv[4];
     await quietSettings.evaluate(() => window.closeFired);
     assert.equal(await quietSettings.evaluate(() => [playLimits.games, playLimitPenaltyEdit !== null].join()), '9,true');
     await quietSettings.keyboard.press('Escape');
+    // Two submissions before either reply: only the later one answers, even
+    // when the earlier one's reply, a refusal, comes first.
+    await quietSettings.evaluate(() => {
+      const read = readPlayLimitState;
+      window.heldReads = [];
+      window.holdReads = true;
+      readPlayLimitState = (from, onLoaded) => read(from, (stored, spans) => {
+        if (window.holdReads) window.heldReads.push(() => onLoaded(stored, spans));
+        else onLoaded(stored, spans);
+      });
+    });
+    await openGames();
+    await quietDialog.locator('input').fill('9');
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await quietDialog.locator('input').fill('8');
+    await quietDialog.getByRole('button', { name: 'Continue' }).click();
+    await quietSettings.waitForFunction(() => window.heldReads.length === 2);
+    await quietSettings.evaluate(() => {
+      window.holdReads = false;
+      for (const release of window.heldReads) release();
+    });
+    await dialogShows(/Confirm again[\s\S]*8 games per day/);
+    // A second click on the confirm button while the change saves starts
+    // nothing, so nothing says the stored change was refused.
+    await quietSettings.evaluate(() => {
+      const update = updatePlayLimitKinds;
+      window.saves = 0;
+      window.heldSave = null;
+      settingsStatus.hidden = true;
+      settingsStatus.textContent = '';
+      updatePlayLimitKinds = (...args) => {
+        window.saves++;
+        return update(...args);
+      };
+    });
+    await quietDialog.getByRole('button', { name: 'Set limit' }).dblclick();
+    await quietSettings.waitForFunction(() => window.heldSave !== null);
+    await quietSettings.evaluate(() => window.heldSave());
+    await quietDialog.waitFor({ state: 'hidden' });
+    assert.equal(await quietSettings.evaluate(() => [window.saves, playLimits.games, settingsStatus.hidden].join()), '1,8,true');
     await quiet.close();
 
     // Limits another tab stores while the game page starts close the day

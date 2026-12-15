@@ -233,8 +233,10 @@ function playLimitEditShown(edit) {
 
 // The lock is checked against the stored limits and play, read now: another
 // tab may have changed them without this page hearing of it.
+// Each submission is its own edit, so only the latest one's reply answers.
 function proposePlayLimit(value) {
-  const edit = playLimitEdit;
+  const edit = { ...playLimitEdit };
+  playLimitEdit = edit;
   const { kind } = edit;
   const refuse = (refusal) => {
     playLimitEdit = { kind, step: 'edit', value: value === null || value === undefined ? edit.value : value,
@@ -271,9 +273,12 @@ function sayClosedLimitRefusal(what, refusal) {
 // the day's stored play spans in the transaction that writes them: another
 // tab may have changed a limit, or played, since this page heard of it.
 // Other tabs hear of the change only once it is stored. Only the edit
-// still shown in the dialog takes the outcome there.
+// still shown in the dialog takes the outcome there; a second click while
+// it saves starts nothing (it would store nothing, then say so).
 function applyPlayLimit() {
-  const edit = playLimitEdit;
+  if (playLimitEdit.applying) return;
+  const edit = { ...playLimitEdit, applying: true };
+  playLimitEdit = edit;
   const { kind, value } = edit;
   let refusal = null;
   updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
@@ -454,7 +459,8 @@ function playLimitPenaltyChangeRefusal(limits, penalty, value, use, nowMs) {
 
 // As proposePlayLimit: the lock is checked against what is stored now.
 function proposePlayLimitPenalty(value) {
-  const edit = playLimitPenaltyEdit;
+  const edit = { ...playLimitPenaltyEdit };
+  playLimitPenaltyEdit = edit;
   refreshPlayLimits(() => {
     if (!playLimitEditShown(edit)) return;
     const refusal = playLimitPenaltyChangeRefusal(playLimits, playLimitPenalty, value, playDayUseNow(), Date.now());
@@ -466,7 +472,9 @@ function proposePlayLimitPenalty(value) {
 // As applyPlayLimit: the lock is checked against the stored limits,
 // penalty, and play spans in the transaction that writes the penalty.
 function applyPlayLimitPenalty() {
-  const edit = playLimitPenaltyEdit;
+  if (playLimitPenaltyEdit.applying) return;
+  const edit = { ...playLimitPenaltyEdit, applying: true };
+  playLimitPenaltyEdit = edit;
   const { value } = edit;
   let refusal = null;
   updatePlayLimitKinds(playDayStart(Date.now()), (stored, spans) => {
