@@ -9,12 +9,14 @@
 // V8 itself collects the declarations, so no pattern can miss one:
 // - each script runs with `throw 0;` placed after its directive prologue,
 //   which stops it before any statement executes but after its functions
-//   and vars are bound on a fresh global; a name counts as declared when it
-//   is new there or its value changed (a function named like a built-in);
+//   and vars are bound on a fresh global cleared of its configurable
+//   built-ins, so a var or function named like one (Map) is new there too;
 // - a shared context per scope rejects a repeated let/const/class the way
 //   the browser would;
 // - each script compiled (not run) inside a strict block rejects a function
-//   declared twice in it, or a function and a var of one name.
+//   declared twice in it, or a function and a var of one name. A var
+//   declared twice in one script is one binding assigned twice in that file,
+//   not a silent replacement, and is left alone.
 // Script discovery refuses forms it cannot read rather than skipping them.
 //
 // Usage: node tests/global-names-test.js
@@ -39,18 +41,17 @@ function declare(context, script) {
   }
 }
 
+// The non-configurable globals (NaN, Infinity, undefined, globalThis) stay;
+// a declaration of one of them is a load error in strict code.
 function globalNames(script) {
   const context = vm.createContext({});
   const global = vm.runInContext('this', context);
-  const before = new Map(Object.getOwnPropertyNames(global)
-    .map((name) => [name, Object.getOwnPropertyDescriptor(global, name)]));
+  for (const name of Object.getOwnPropertyNames(global)) {
+    if (Object.getOwnPropertyDescriptor(global, name).configurable) delete global[name];
+  }
+  const kept = new Set(Object.getOwnPropertyNames(global));
   declare(context, script);
-  return Object.getOwnPropertyNames(global).filter((name) => {
-    if (!before.has(name)) return true;
-    const was = before.get(name);
-    const now = Object.getOwnPropertyDescriptor(global, name);
-    return !Object.is(was.value, now.value) || was.get !== now.get || was.set !== now.set;
-  });
+  return Object.getOwnPropertyNames(global).filter((name) => !kept.has(name));
 }
 
 // Inside a strict block a function declaration is lexical, so declaring one
@@ -132,7 +133,11 @@ const shipped = JSON.parse(fs.readFileSync(path.join(repo, 'deploy/runtime-files
 const workers = new Set();
 for (const file of shipped) {
   const source = fs.readFileSync(path.join(repo, file), 'utf8');
-  for (const m of source.matchAll(/new\s+(?:Shared)?Worker\(\s*([^,)]+)/g)) {
+  const starts = [...source.matchAll(/new\s+(?:Shared)?Worker\s*\(\s*([^,)]+)/g)];
+  if (starts.length !== (source.match(/\bnew\s+(?:Shared)?Worker\b/g) || []).length) {
+    throw new Error(file + ': a new Worker call this test cannot read');
+  }
+  for (const m of starts) {
     let arg = m[1].trim();
     if (/^[A-Za-z_$][\w$]*$/.test(arg)) {
       const constant = source.match(new RegExp('^const ' + arg + ' = ([^;]+);', 'm'));
@@ -145,10 +150,14 @@ for (const file of shipped) {
 for (const worker of [...workers].sort()) {
   const source = fs.readFileSync(path.join(repo, worker), 'utf8');
   const scripts = [];
-  for (const call of source.matchAll(/importScripts\(([^)]*)\)/g)) {
+  const calls = [...source.matchAll(/\bimportScripts\s*\(([^)]*)\)/g)];
+  if (calls.length !== (source.match(/\bimportScripts\b/g) || []).length) {
+    throw new Error(worker + ': an importScripts call this test cannot read');
+  }
+  for (const call of calls) {
     for (const file of literalList(call[1], worker + ' importScripts')) {
       const script = readScript(path.join(repo, file));
-      if (/importScripts\(/.test(script.source)) throw new Error(worker + ': imported ' + file + ' imports scripts too');
+      if (/\bimportScripts\b/.test(script.source)) throw new Error(worker + ': imported ' + file + ' imports scripts too');
       scripts.push(script);
     }
   }
@@ -168,7 +177,8 @@ const expectEqual = (label, actual, want) => {
 };
 expectEqual('control script', globalNames({ name: 'control', source: "// a comment first\n'use strict';\n"
   + 'var a = 1, b = 2;\n  function c() {}\nif (a) { var d; }\nconst e = 3;\nclass F {}\n' }).sort().join(','), 'a,b,c,d');
-expectEqual('built-in name', globalNames({ name: 'builtin', source: 'function Map() {}\n' }).join(','), 'Map');
+expectEqual('built-in names', globalNames({ name: 'builtin', source: 'function Map() {}\nvar Set = 1;\n' })
+  .sort().join(','), 'Map,Set');
 expectEqual('repeat within one script',
   /already been declared/.test(repeatsWithin({ name: 'twice', source: 'function f() {}\nfunction f() {}\n' })), true);
 expectEqual('function and var of one name',
