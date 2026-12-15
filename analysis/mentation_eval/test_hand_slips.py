@@ -145,15 +145,14 @@ def check_estimators() -> None:
     assert abs(raw["replayLabelRecall"] - known["recall"]) < 2 * TOLERANCE, (raw, known)
     # Decisions followed by a move to the neighbor lean toward it, in the
     # placebo as in the class: the raw share overstates, the calibrated share
-    # recovers it, and so do the label's precision and recall.
-    # The lean differs by geometry (none beside one neighbor, strong beside
-    # two), and the class holds the geometries in another mix than the
-    # placebo: a lean pooled over geometries would miss, the per-cell one
-    # does not. Clicks that ended the game are counted apart.
+    # recovers it, and so do the label's precision and recall. The lean
+    # differs by geometry (none beside one neighbor, strong beside two), and
+    # the class holds the geometries in another mix than the placebo (4 to 1
+    # against 1 to 1). Clicks that ended the game are counted apart.
     lean = {RIGHT: 0.0, RIGHT_DOWN: 0.2}
     placebo = synthetic(rng, 40000, {RIGHT: 0.0, RIGHT_DOWN: 0.0}, lean)
-    errors = synthetic(rng, 30000, {RIGHT: 0.2, RIGHT_DOWN: 0.6, RIGHT_DOWN | RIGHT: 0.6}, lean, open_share=0.7,
-                       ended_share=0.1)
+    errors = (synthetic(rng, 24000, {RIGHT_DOWN: 0.6}, lean, open_share=0.7, ended_share=0.1) +
+              synthetic(rng, 6000, {RIGHT: 0.2}, lean, open_share=0.7, ended_share=0.1))
     known = truth(errors)
     assert hs.estimate(errors, None, reference, draws)["slipShare"] > known["share"] + 2 * TOLERANCE
     calibrated = hs.estimate(errors, placebo, reference, draws, label=True)
@@ -161,23 +160,36 @@ def check_estimators() -> None:
     assert calibrated["slipShare95"][0] < known["share"] < calibrated["slipShare95"][1], (calibrated, known)
     assert abs(calibrated["replayLabelPrecision"] - known["precision"]) < TOLERANCE, (calibrated, known)
     assert abs(calibrated["replayLabelRecall"] - known["recall"]) < 2 * TOLERANCE, (calibrated, known)
+    assert not calibrated["replayLabelRecallOutsideUnitRange"], calibrated
     assert calibrated["sameClicksRaw"]["identified"] == calibrated["identified"]
     assert calibrated["sameClicksRaw"]["slipShare"] > known["share"] + 2 * TOLERANCE
     assert calibrated["gameEnded"] == sum(c["next_neighbor"] is None for c in errors)
     assert calibrated["identified"] + calibrated["gameEnded"] == len(errors)
-    assert 0 <= calibrated["replayLabelRecall95"][0] <= calibrated["replayLabelRecall95"][1] <= 1
     assert abs(hs.estimate(placebo, placebo, reference, draws)["slipShare"]) < TOLERANCE
-    slip_free = synthetic(rng, 20000, {RIGHT: 0.0, RIGHT_DOWN: 0.0, RIGHT_DOWN | RIGHT: 0.0}, lean)
+    # Slip-free clicks in the class's mix: the per-cell lean gives zero, a
+    # lean pooled over directions (kept apart by kind of next move) does not.
+    slip_free = (synthetic(rng, 16000, {RIGHT_DOWN: 0.0}, lean) + synthetic(rng, 4000, {RIGHT: 0.0}, lean))
     assert abs(hs.estimate(slip_free, placebo, reference, draws)["slipShare"]) < TOLERANCE
-    pooled_q = sum(c["far"] for c in placebo) / sum(reference.chances(hs.geometry(c))[0][0] for c in placebo)
-    pooled = 1 - sum(c["far"] / (reference.chances(hs.geometry(c))[0][0] * pooled_q) for c in slip_free) / len(slip_free)
-    assert abs(pooled) > 2 * TOLERANCE, 'the test must tell a per-cell lean from a pooled one'
+    r = lambda c: reference.chances(hs.geometry(c))[0][0]
+    pooled_q = {following: sum(c["far"] for c in placebo if c["next_neighbor"] == following) /
+                sum(r(c) for c in placebo if c["next_neighbor"] == following) for following in (False, True)}
+    pooled = 1 - sum(c["far"] / (r(c) * pooled_q[c["next_neighbor"]]) for c in slip_free) / len(slip_free)
+    assert abs(pooled) > 2 * TOLERANCE, ('the test must tell a per-cell lean from one pooled over directions', pooled)
     # Within one cell, the lean differs between two approaches whose
-    # decisions land differently: calibrating the placebo against itself
-    # shows it.
+    # decisions land differently, and the class holds the approaches in
+    # another mix than the placebo: the estimate misses, the approach check
+    # shows by how much, and the lean taken per approach gives zero.
     mixed = (synthetic(rng, 20000, {RIGHT: 0.0}, 0.0) +
              synthetic(rng, 20000, {RIGHT: 0.0}, 0.4, approach=APPROACH_LEFT))
-    assert abs(hs.estimate(mixed, mixed, reference, draws)["slipShare"]) > 2 * TOLERANCE
+    tilted = (synthetic(rng, 4000, {RIGHT: 0.0}, 0.0) +
+              synthetic(rng, 16000, {RIGHT: 0.0}, 0.4, approach=APPROACH_LEFT))
+    checked = hs.approach_check(tilted, mixed, reference, draws)
+    assert checked["identified"] == len(tilted)
+    assert abs(checked["slipShareByApproach"]) < TOLERANCE, checked
+    assert abs(checked["slipShare"]) > 2 * TOLERANCE, checked
+    assert checked["slipShare"] == hs.estimate(tilted, mixed, reference, draws)["slipShare"], checked
+    assert checked["difference95"][0] <= checked["difference"] <= checked["difference95"][1], checked
+    assert not (checked["difference95"][0] < 0 < checked["difference95"][1]), checked
     # A cell with too few placebo clicks leaves its clicks uncalibrated.
     thin = synthetic(rng, 2 * hs.MIN_PLACEBO - 2, {RIGHT: 0.0}, 0.0)
     got = hs.estimate(errors[:1000], thin, reference, draws)
@@ -193,8 +205,10 @@ def check_estimators() -> None:
     placebos = (synthetic(rng, 20000, {RIGHT: 0.0}, 0.1, games=early), synthetic(rng, 20000, {RIGHT: 0.0}, 0.1, games=late))
     moved = hs.change(first, last, placebos, reference, draws)
     known_change = truth(last)["share"] - truth(first)["share"]
+    # One draw's interval misses its truth 1 time in 20, so this checks the
+    # error and that the change is told from none.
     assert abs(moved["change"] - known_change) < 2 * TOLERANCE, (moved, known_change)
-    assert moved["change95"][0] < known_change < moved["change95"][1], (moved, known_change)
+    assert 0 < moved["change95"][0] <= moved["change"] <= moved["change95"][1], moved
     # Row 0 of the draws is the data as observed.
     assert draws.total(plain)[0] == len(plain)
     try:
@@ -203,6 +217,16 @@ def check_estimators() -> None:
         assert "fewer than" in str(error)
     else:
         raise AssertionError("an approach with too few reference clicks must be refused")
+
+
+def check_proportion() -> None:
+    half = np.array([0.5] + [0.4, 0.6] * 500)
+    assert hs.proportion("x", half) == {"x": 0.5, "x95": [0.4, 0.6], "xOutsideUnitRange": False}
+    # Wholly above 1: kept as estimated (not cut into a reversed interval) and flagged.
+    above = hs.proportion("x", np.array([1.2] + [1.1, 1.3] * 500))
+    assert above == {"x": 1.2, "x95": [1.1, 1.3], "xOutsideUnitRange": True}, above
+    assert hs.proportion("x", np.array([-0.1] + [0.2] * 1000))["xOutsideUnitRange"]
+    assert hs.proportion("x", np.array([0.9] + [0.8, 1.05] * 500))["xOutsideUnitRange"]
 
 
 def check_excess() -> None:
@@ -217,5 +241,6 @@ if __name__ == "__main__":
     check_geometry()
     check_rows_helpers()
     check_estimators()
+    check_proportion()
     check_excess()
     print("test_hand_slips: all checks passed")

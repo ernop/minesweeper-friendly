@@ -83,46 +83,6 @@
      ]
     },
     "gameEnded": 170
-   },
-   "calibratedAgainstItself": {
-    "clicks": 41180,
-    "games": 4336,
-    "unidentified": 9959,
-    "gameEnded": 119,
-    "uncalibrated": 4117,
-    "noCandidate": 0,
-    "identified": 26985,
-    "replayLabelFires": 3637,
-    "slipShare": -0.0014,
-    "slipShare95": [
-     -0.0032,
-     0.0005
-    ],
-    "slipShareOfClass": -0.0014,
-    "slipShareOfClass95": [
-     -0.0032,
-     0.0005
-    ],
-    "sameClicksRaw": {
-     "clicks": 41180,
-     "games": 4336,
-     "unidentified": 9959,
-     "gameEnded": 119,
-     "uncalibrated": 4117,
-     "noCandidate": 0,
-     "identified": 26985,
-     "replayLabelFires": 3637,
-     "slipShare": 0.1383,
-     "slipShare95": [
-      0.1255,
-      0.1507
-     ],
-     "slipShareOfClass": 0.1383,
-     "slipShareOfClass95": [
-      0.1255,
-      0.1507
-     ]
-    }
    }
   },
   "placebo-flag": {
@@ -180,46 +140,6 @@
      ]
     },
     "gameEnded": 0
-   },
-   "calibratedAgainstItself": {
-    "clicks": 47648,
-    "games": 3726,
-    "unidentified": 818,
-    "gameEnded": 0,
-    "uncalibrated": 1851,
-    "noCandidate": 0,
-    "identified": 44979,
-    "replayLabelFires": 4519,
-    "slipShare": -0.0009,
-    "slipShare95": [
-     -0.0021,
-     0.0002
-    ],
-    "slipShareOfClass": -0.0009,
-    "slipShareOfClass95": [
-     -0.0021,
-     0.0002
-    ],
-    "sameClicksRaw": {
-     "clicks": 47648,
-     "games": 3726,
-     "unidentified": 818,
-     "gameEnded": 0,
-     "uncalibrated": 1851,
-     "noCandidate": 0,
-     "identified": 44979,
-     "replayLabelFires": 4519,
-     "slipShare": 0.0616,
-     "slipShare95": [
-      0.053,
-      0.0707
-     ],
-     "slipShareOfClass": 0.0616,
-     "slipShareOfClass95": [
-      0.053,
-      0.0707
-     ]
-    }
    }
   }
  },
@@ -246,7 +166,8 @@
     "replayLabelPrecision95": [
      0.0575,
      0.4327
-    ]
+    ],
+    "replayLabelPrecisionOutsideUnitRange": false
    },
    "calibrated": {
     "clicks": 975,
@@ -284,6 +205,9 @@
      -0.0095,
      0.0123
     ]
+   },
+   "approachCheck": {
+    "identified": 0
    },
    "bySize": {
     "16x16/40@standard": {
@@ -782,11 +706,13 @@
      0.7409,
      0.8136
     ],
+    "replayLabelPrecisionOutsideUnitRange": false,
     "replayLabelRecall": 0.7378,
     "replayLabelRecall95": [
      0.643,
      0.854
-    ]
+    ],
+    "replayLabelRecallOutsideUnitRange": false
    },
    "calibrated": {
     "clicks": 1227,
@@ -812,11 +738,13 @@
      0.3458,
      0.5896
     ],
+    "replayLabelPrecisionOutsideUnitRange": false,
     "replayLabelRecall": 0.9903,
     "replayLabelRecall95": [
      0.6625,
-     1.0
+     2.666
     ],
+    "replayLabelRecallOutsideUnitRange": true,
     "sameClicksRaw": {
      "clicks": 1227,
      "games": 1039,
@@ -841,11 +769,13 @@
       0.7072,
       0.8048
      ],
+     "replayLabelPrecisionOutsideUnitRange": false,
      "replayLabelRecall": 0.7309,
      "replayLabelRecall95": [
       0.609,
       0.9247
-     ]
+     ],
+     "replayLabelRecallOutsideUnitRange": false
     }
    },
    "medianSpeedSquaresPerS": 7.63,
@@ -877,6 +807,16 @@
     "excess95": [
      0.0717,
      0.1083
+    ]
+   },
+   "approachCheck": {
+    "identified": 330,
+    "slipShare": -0.1646,
+    "slipShareByApproach": -0.2558,
+    "difference": -0.0912,
+    "difference95": [
+     -0.4037,
+     0.0689
     ]
    },
    "bySize": {
@@ -1601,11 +1541,13 @@
      0.7765,
      0.8195
     ],
+    "replayLabelPrecisionOutsideUnitRange": false,
     "replayLabelRecall": 0.6789,
     "replayLabelRecall95": [
      0.6269,
      0.7361
-    ]
+    ],
+    "replayLabelRecallOutsideUnitRange": false
    },
    "calibrated": {
     "clicks": 3548,
@@ -1631,11 +1573,13 @@
      0.8092,
      0.8518
     ],
+    "replayLabelPrecisionOutsideUnitRange": false,
     "replayLabelRecall": 0.6338,
     "replayLabelRecall95": [
      0.5906,
      0.6783
     ],
+    "replayLabelRecallOutsideUnitRange": false,
     "sameClicksRaw": {
      "clicks": 3548,
      "games": 2087,
@@ -1660,11 +1604,13 @@
       0.837,
       0.8687
      ],
+     "replayLabelPrecisionOutsideUnitRange": false,
      "replayLabelRecall": 0.6651,
      "replayLabelRecall95": [
       0.6206,
       0.7121
-     ]
+     ],
+     "replayLabelRecallOutsideUnitRange": false
     }
    },
    "medianSpeedSquaresPerS": 6.33,
@@ -1685,6 +1631,16 @@
     ]
    },
    "nextMoveTakesFlagOff": 0.4259,
+   "approachCheck": {
+    "identified": 1057,
+    "slipShare": 0.4421,
+    "slipShareByApproach": 0.4309,
+    "difference": -0.0112,
+    "difference95": [
+     -0.0268,
+     -0.0015
+    ]
+   },
    "bySize": {
     "16x16/40@standard": {
      "raw": {
@@ -2387,11 +2343,13 @@
      0.95,
      0.9775
     ],
+    "replayLabelPrecisionOutsideUnitRange": false,
     "replayLabelRecall": 0.6425,
     "replayLabelRecall95": [
      0.5837,
      0.7076
-    ]
+    ],
+    "replayLabelRecallOutsideUnitRange": false
    },
    "calibrated": {
     "clicks": 397,
@@ -2417,11 +2375,13 @@
      0.9114,
      0.9655
     ],
+    "replayLabelPrecisionOutsideUnitRange": false,
     "replayLabelRecall": 0.6194,
     "replayLabelRecall95": [
      0.5598,
      0.69
     ],
+    "replayLabelRecallOutsideUnitRange": false,
     "sameClicksRaw": {
      "clicks": 397,
      "games": 360,
@@ -2446,11 +2406,13 @@
       0.947,
       0.9772
      ],
+     "replayLabelPrecisionOutsideUnitRange": false,
      "replayLabelRecall": 0.6213,
      "replayLabelRecall95": [
       0.5621,
       0.6884
-     ]
+     ],
+     "replayLabelRecallOutsideUnitRange": false
     }
    },
    "medianSpeedSquaresPerS": 7.5,
@@ -2471,6 +2433,16 @@
     ]
    },
    "nextMoveTakesFlagOff": 0.1587,
+   "approachCheck": {
+    "identified": 160,
+    "slipShare": 0.6499,
+    "slipShareByApproach": 0.655,
+    "difference": 0.0051,
+    "difference95": [
+     -0.0166,
+     0.0238
+    ]
+   },
    "bySize": {
     "16x16/40@standard": {
      "raw": {
@@ -3199,6 +3171,16 @@
      0.4228
     ]
    }
+  },
+  "approachCheck": {
+   "identified": 1547,
+   "slipShare": 0.3342,
+   "slipShareByApproach": 0.3076,
+   "difference": -0.0266,
+   "difference95": [
+    -0.0942,
+    0.0072
+   ]
   }
  }
 }

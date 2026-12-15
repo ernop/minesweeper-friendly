@@ -229,15 +229,17 @@ so the *calibrated* share scales r by the placebo of the same cell
 (button, candidate directions, kind of next move); clicks that ended the
 game, or whose cell holds fewer than `MIN_PLACEBO` placebo clicks, get no
 calibrated share, and the raw share of the same clicks is reported beside
-it. The placebo calibrated against itself measures how far the lean varies
-by approach within a cell. Beside the shares: reveals pressed on an
+it. `approach_check` measures how far taking the lean per approach moves
+each group's calibrated share, on the clicks whose cell split by approach
+holds enough placebo clicks. Beside the shares: reveals pressed on an
 adjacent candidate and released on the error square (`pressXY`) against
 the placebo's rate, the next move's square, speed and gap thirds, board
 sizes, the first and last third of games and the change between them
 (each subgroup against the placebo of the same subgroup), and the
 precision and recall of the replay's aim-slip label (`game/replay-model.js`
 Hypothesis A with its `isErrorLike` condition; `REPLAY_EDGE` here) per
-class, estimated per click the same way, their intervals cut to [0, 1].
+class, estimated per click the same way (flagged, not cut, where they
+fall outside [0, 1]).
 Groups below `MIN_IDENTIFIED` identified clicks get no share. Games are
 resampled 1,000 times, a drawn game's error, placebo, and correct clicks
 together (`Draws`, `Reference`). `test_hand_slips.py` checks the cell
@@ -248,8 +250,10 @@ and the change between two groups of games recover known values from
 synthetic landings: geometries of different slip rates and leans mixed
 unlike the placebo, clicks with no candidate, unidentified clicks, clicks
 that ended the game, and a label shut for some clicks. It also checks that
-a far-chance-weighted rate and a lean pooled over geometries would miss,
-and that the self-calibration shows a lean varying by approach. Results:
+a far-chance-weighted rate and a lean pooled over directions would miss,
+that the approach check shows a lean varying by approach (and taking it
+per approach recovers zero), and that estimates outside [0, 1] are
+flagged with their interval kept as estimated. Results:
 [reference/hand-slips-2026-12-14.md](../../reference/hand-slips-2026-12-14.md);
 snapshot `hand-slips-2026-12-14.json`.
 

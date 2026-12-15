@@ -41,12 +41,13 @@ decisions lean the same way: per cell (button, candidate directions, and
 whether the next move is on an adjacent candidate), ``q`` is the placebo's
 far landings over the sum of their ``r``, and decisions number
 ``sum(far / (r q))``. That is exact when the lean is the same for every
-approach within a cell; the placebo calibrated against itself measures how
-far it is from that. Calibration needs a next move, so clicks that ended
-the game are counted apart, as are clicks whose cell holds fewer than
-MIN_PLACEBO placebo clicks; the raw share of the same clicks is reported
-beside it. A slip from one candidate onto another is a correct click, so
-the placebo may hold slips.
+approach within a cell; ``approach_check`` measures how far splitting the
+cell by approach moves each group's estimate, on the clicks whose split
+cells hold enough placebo clicks. Calibration needs a next move, so clicks
+that ended the game are counted apart, as are clicks whose cell holds fewer
+than MIN_PLACEBO placebo clicks; the raw share of the same clicks is
+reported beside it. A slip from one candidate onto another is a correct
+click, so the placebo may hold slips.
 
 **The replay's aim-slip label** (``game/replay-model.js``, Hypothesis A)
 fires when the click lands at least ``REPLAY_EDGE`` from the square's
@@ -56,8 +57,8 @@ decision of a geometry fires it with chance ``f`` (from correct clicks,
 scaled per cell by the placebo's ratio ``k`` as ``r`` by ``q``), so
 decisions firing number ``sum(far * open / (r q) * f k)``; precision is
 ``1 - decisions firing / fired`` and recall ``slips firing / slips`` (only
-where the share's interval lies above 0); their intervals are cut to
-[0, 1].
+where the share's interval lies above 0); estimates outside [0, 1] are
+flagged, not cut.
 
 **Checks beside the share,** each against the placebo of the same button:
 reveals pressed on an adjacent candidate and released on G (the pointer left
@@ -285,6 +286,11 @@ def calibration_cell(c: dict) -> tuple:
     return (c["button"], c["next_neighbor"], c["directions"])
 
 
+def approach_cell(c: dict) -> tuple:
+    """A calibration cell split further by approach, for ``approach_check``."""
+    return calibration_cell(c) + (c["approach"],)
+
+
 class Draws:
     """The resamplings every estimate shares: row 0 weighs each game once (the
     data as observed), rows 1 to BOOTSTRAP are resamplings of the games."""
@@ -356,14 +362,14 @@ def point(values: np.ndarray) -> float:
 
 
 def placebo_ratios(placebo: list[dict], cells: list[tuple], reference: Reference, draws: Draws,
-                   field: str, chance: int) -> dict[tuple, np.ndarray]:
+                   field: str, chance: int, cell_of: Callable[[dict], tuple]) -> dict[tuple, np.ndarray]:
     """Per calibration cell, the placebo's landings in the far region (``far``,
     with ``r``) or label firings (``fires``, with ``f``) over their summed
     chances: how decisions there differ from the correct clicks behind ``r``
     and ``f``."""
     by_cell: dict[tuple, list[dict]] = {}
     for c in placebo:
-        by_cell.setdefault(calibration_cell(c), []).append(c)
+        by_cell.setdefault(cell_of(c), []).append(c)
     out = {}
     for cell in cells:
         members = by_cell[cell]
@@ -373,20 +379,21 @@ def placebo_ratios(placebo: list[dict], cells: list[tuple], reference: Reference
     return out
 
 
-def calibratable(identified: list[dict], placebo: list[dict], reference: Reference) -> tuple[list[dict], list[dict]]:
+def calibratable(identified: list[dict], placebo: list[dict], reference: Reference,
+                 cell_of: Callable[[dict], tuple] = calibration_cell) -> tuple[list[dict], list[dict]]:
     """The identified clicks that can be calibrated (a next move to lean
     toward, and at least MIN_PLACEBO identified placebo clicks with a next
     move in their cell), and those placebo clicks."""
     placebo = [c for c in placebo if c["next_neighbor"] is not None and reference.chances(geometry(c))[0][0] >= R_MIN]
     held: dict[tuple, int] = {}
     for c in placebo:
-        held[calibration_cell(c)] = held.get(calibration_cell(c), 0) + 1
-    kept = [c for c in identified if c["next_neighbor"] is not None and held.get(calibration_cell(c), 0) >= MIN_PLACEBO]
+        held[cell_of(c)] = held.get(cell_of(c), 0) + 1
+    kept = [c for c in identified if c["next_neighbor"] is not None and held.get(cell_of(c), 0) >= MIN_PLACEBO]
     return kept, placebo
 
 
 def fit(group: list[dict], placebo: list[dict] | None, reference: Reference, draws: Draws,
-        calibrate: bool = True) -> dict:
+        calibrate: bool = True, cell_of: Callable[[dict], tuple] = calibration_cell) -> dict:
     """Counts and, over the rows of the draws, the identified clicks, their
     estimated slips, the clicks with no candidate, and what the replay label
     fired on: raw over every click without ``placebo``; with it, over the
@@ -403,22 +410,22 @@ def fit(group: list[dict], placebo: list[dict] | None, reference: Reference, dra
         # A click that ended its game has no next move to lean toward.
         counts["gameEnded"] = sum(c["next_neighbor"] is None for c in identified + without)
         without = [c for c in without if c["next_neighbor"] is not None]
-        kept, placebo = calibratable(identified, placebo, reference)
+        kept, placebo = calibratable(identified, placebo, reference, cell_of)
         counts["uncalibrated"] = len(identified) - len(kept) - sum(c["next_neighbor"] is None for c in identified)
         identified = kept
         if calibrate:
-            cells = sorted({calibration_cell(c) for c in identified}, key=repr)
-            q = placebo_ratios(placebo, cells, reference, draws, "far", 0)
-            k = placebo_ratios(placebo, cells, reference, draws, "fires", 1)
+            cells = sorted({cell_of(c) for c in identified}, key=repr)
+            q = placebo_ratios(placebo, cells, reference, draws, "far", 0, cell_of)
+            k = placebo_ratios(placebo, cells, reference, draws, "fires", 1, cell_of)
     if q is None:
-        q = k = {calibration_cell(c): ones for c in identified}
+        q = k = {cell_of(c): ones for c in identified}
     counts["noCandidate"] = len(without)
     counts["identified"] = len(identified)
     counts["replayLabelFires"] = sum(c["fires"] for c in identified)
     out = {"counts": counts, "clicks": draws.total(identified), "noCandidate": draws.total(without)}
 
     def where(c: dict) -> tuple:
-        return (geometry(c), calibration_cell(c))
+        return (geometry(c), cell_of(c))
 
     far = draws.grouped(identified, where, lambda c: c["far"])
     out["slips"] = out["clicks"] - sum((n / (reference.chances(g)[0] * q[cell]) for (g, cell), n in far.items()),
@@ -430,10 +437,12 @@ def fit(group: list[dict], placebo: list[dict] | None, reference: Reference, dra
     return out
 
 
-def unit_interval(values: np.ndarray) -> list[float]:
-    """A 95% interval for a quantity that lies in [0, 1], cut to that range."""
-    lo, hi = interval(values)
-    return [max(lo, 0.0), min(hi, 1.0)]
+def proportion(name: str, values: np.ndarray) -> dict:
+    """A quantity that lies in [0, 1] as estimated (point and 95% interval,
+    not cut), flagged when the point or an end of the interval falls
+    outside that range: the estimator does not fit there."""
+    value, ci = point(values), interval(values[1:])
+    return {name: value, name + "95": ci, name + "OutsideUnitRange": not (0 <= value <= 1 and 0 <= ci[0] and ci[1] <= 1)}
 
 
 def shares(got: dict, label: bool) -> dict:
@@ -441,7 +450,7 @@ def shares(got: dict, label: bool) -> dict:
     those plus the clicks with no candidate (from MIN_IDENTIFIED identified
     clicks up), and with ``label`` how right the replay's aim-slip label is
     where it fires (precision) and, where slips are clearly present, how many
-    of them it catches (recall), both intervals cut to [0, 1]."""
+    of them it catches (recall), as ``proportion`` gives them."""
     out = dict(got["counts"])
     if out["identified"] < MIN_IDENTIFIED:
         return out
@@ -451,10 +460,10 @@ def shares(got: dict, label: bool) -> dict:
                 "slipShareOfClass": point(of_class), "slipShareOfClass95": interval(of_class[1:])})
     if label and out["replayLabelFires"] > 0:
         precision = 1 - got["decisionsFiring"] / got["fired"]
-        out.update({"replayLabelPrecision": point(precision), "replayLabelPrecision95": unit_interval(precision[1:])})
+        out.update(proportion("replayLabelPrecision", precision))
         if out["slipShare95"][0] > 0:
             recall = (got["fired"] - got["decisionsFiring"]) / got["slips"]
-            out.update({"replayLabelRecall": point(recall), "replayLabelRecall95": unit_interval(recall[1:])})
+            out.update(proportion("replayLabelRecall", recall))
     return out
 
 
@@ -466,6 +475,22 @@ def estimate(group: list[dict], placebo: list[dict] | None, reference: Reference
     if placebo is not None:
         out["sameClicksRaw"] = shares(fit(group, placebo, reference, draws, calibrate=False), label)
     return out
+
+
+def approach_check(group: list[dict], placebo: list[dict], reference: Reference, draws: Draws) -> dict:
+    """On the clicks whose cell split by approach holds at least MIN_PLACEBO
+    placebo clicks, the calibrated share with the lean taken per approach
+    minus the share with it pooled over approaches as the estimate does:
+    how far a lean that differs by approach moves this group's estimate."""
+    identified = [c for c in group if c["directions"] and reference.chances(geometry(c))[0][0] >= R_MIN]
+    kept, _ = calibratable(identified, placebo, reference, approach_cell)
+    out = {"identified": len(kept)}
+    if len(kept) < MIN_IDENTIFIED:
+        return out
+    pooled, split = (fit(kept, placebo, reference, draws, cell_of=cell) for cell in (calibration_cell, approach_cell))
+    a, b = pooled["slips"] / pooled["clicks"], split["slips"] / split["clicks"]
+    return out | {"slipShare": point(a), "slipShareByApproach": point(b),
+                  "difference": point(b - a), "difference95": interval((b - a)[1:])}
 
 
 def change(first: list[dict], last: list[dict], placebos: tuple[list[dict], list[dict]] | None,
@@ -561,13 +586,12 @@ def analyze(data_dir: pathlib.Path) -> dict:
             **estimate(clicks_k, None, reference, draws),
             "byNextMove": {"neighbor": estimate([c for c in clicks_k if c["next_neighbor"] is True], None, reference, draws),
                            "elsewhere": estimate([c for c in clicks_k if c["next_neighbor"] is False], None, reference, draws),
-                           "gameEnded": sum(c["next_neighbor"] is None for c in clicks_k)},
-            # Zero where the lean is the same for every approach within a cell.
-            "calibratedAgainstItself": estimate(clicks_k, clicks_k, reference, draws)}
+                           "gameEnded": sum(c["next_neighbor"] is None for c in clicks_k)}}
     for cls in CLASSES:
         group = [c for c in clicks if c["cls"] == cls]
         base = placebo[CLASS_BUTTON[cls]]
         entry = describe(group, base, reference, draws)
+        entry["approachCheck"] = approach_check(group, base, reference, draws)
         # Each subgroup is calibrated against the placebo of the same subgroup.
         entry["bySize"] = {key: both([c for c in group if c["key"] == key], [c for c in base if c["key"] == key],
                                      reference, draws)
@@ -582,8 +606,9 @@ def analyze(data_dir: pathlib.Path) -> dict:
             "raw": change(first_games, last_games, None, reference, draws),
             "calibrated": change(first_games, last_games, (first_placebo, last_placebo), reference, draws)}
         result["classes"][cls] = entry
-    result["allErrors"] = both([c for c in clicks if c["cls"] in CLASSES], placebo[KIND_REVEAL] + placebo[KIND_FLAG],
-                               reference, draws)
+    errors = [c for c in clicks if c["cls"] in CLASSES]
+    result["allErrors"] = both(errors, placebo[KIND_REVEAL] + placebo[KIND_FLAG], reference, draws)
+    result["allErrors"]["approachCheck"] = approach_check(errors, placebo[KIND_REVEAL] + placebo[KIND_FLAG], reference, draws)
     return result
 
 
