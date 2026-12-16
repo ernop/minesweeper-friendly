@@ -262,7 +262,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261216-history-import-ownership');
+  const worker = new Worker('training-worker.js?v=20261216-audit-736-import-writes');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

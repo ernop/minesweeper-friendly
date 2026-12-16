@@ -357,17 +357,26 @@ function readAllUserdata(onLoaded) {
 // store and know which save the report belongs to.
 function persistSettingsEntries(entries, onStored, onFailed) {
   const tx = storageTransaction('settings not saved', USERDATA_STORE, 'readwrite', onFailed);
-  const store = tx.objectStore(USERDATA_STORE);
-  for (const [path, value] of entries) {
-    if (value === undefined) store.delete(['settings', ...path]);
-    else store.put(value, ['settings', ...path]);
-  }
   tx.oncomplete = () => onStored();
   tx.onabort = () => {
     onFailed();
     storageFailure('settings save failed: ' + transactionAbortError(tx) + '; change a setting to save again, or reload this page');
   };
-  tx.commit();
+  try {
+    const store = tx.objectStore(USERDATA_STORE);
+    for (const [path, value] of entries) {
+      if (value === undefined) store.delete(['settings', ...path]);
+      else store.put(value, ['settings', ...path]);
+    }
+    tx.commit();
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      onFailed();
+      storageFailure('settings save failed: ' + failure.message + '; change a setting to save again, or reload this page');
+    }
+  }
 }
 
 // Reads every saved game record into the RAM history shape: history key to
@@ -494,10 +503,18 @@ function moveGameRecords(moves) {
 // onStored runs once it is stored.
 function persistPlaySpan(span, onStored) {
   const tx = storageTransaction('play time not saved', PLAY_SPAN_STORE, 'readwrite');
-  tx.objectStore(PLAY_SPAN_STORE).put(span);
   tx.oncomplete = () => onStored();
   tx.onabort = () => storageFailure('play time save failed: ' + transactionAbortError(tx));
-  tx.commit();
+  try {
+    tx.objectStore(PLAY_SPAN_STORE).put(span);
+    tx.commit();
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      storageFailure('play time save failed: ' + failure.message);
+    }
+  }
 }
 
 const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
@@ -527,22 +544,30 @@ function readPlayLimitState(spansFrom, onLoaded) {
 // readPlayLimitState does.
 function updatePlayLimitKinds(spansFrom, change, onStored) {
   const tx = storageTransaction('daily limits not saved', [USERDATA_STORE, PLAY_SPAN_STORE], 'readwrite');
-  const store = tx.objectStore(USERDATA_STORE);
-  const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => store.get(kind));
-  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(IDBKeyRange.lowerBound(spansFrom));
   let stored;
-  // Requests complete in order, so every read is done when the last one is.
-  spans.onsuccess = () => {
-    stored = Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result]));
-    for (const [kind, value] of Object.entries(change(stored, spans.result))) {
-      if (!PLAY_LIMIT_KINDS_STORED.includes(kind)) throw new Error('userdata ' + kind + ' written as a daily limit');
-      store.put(value, kind);
-      stored[kind] = value;
-    }
-    tx.commit();
-  };
   tx.oncomplete = () => onStored(stored);
   tx.onabort = () => storageFailure('daily limits save failed: ' + transactionAbortError(tx) + '; try again, or reload this page');
+  try {
+    const store = tx.objectStore(USERDATA_STORE);
+    const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => store.get(kind));
+    const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(IDBKeyRange.lowerBound(spansFrom));
+    // Requests complete in order, so every read is done when the last one is.
+    spans.onsuccess = () => {
+      stored = Object.fromEntries(PLAY_LIMIT_KINDS_STORED.map((kind, i) => [kind, requests[i].result]));
+      for (const [kind, value] of Object.entries(change(stored, spans.result))) {
+        if (!PLAY_LIMIT_KINDS_STORED.includes(kind)) throw new Error('userdata ' + kind + ' written as a daily limit');
+        store.put(value, kind);
+        stored[kind] = value;
+      }
+      tx.commit();
+    };
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      storageFailure('daily limits save failed: ' + failure.message + '; try again, or reload this page');
+    }
+  }
   return tx;
 }
 
@@ -558,26 +583,35 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
 // the page knows which save the report belongs to.
 function updateUserdataKinds(kinds, change, onStored, onFailed) {
   const tx = storageTransaction(kinds.join(', ') + ' not saved', USERDATA_STORE, 'readwrite', onFailed);
-  const store = tx.objectStore(USERDATA_STORE);
-  const requests = kinds.map((kind) => store.get(kind));
   let stored;
-  // Requests complete in order, so every read is done when the last one is.
-  requests[requests.length - 1].onsuccess = () => {
-    stored = Object.fromEntries(kinds.map((kind, i) => [kind, requests[i].result]));
-    const writes = change(stored);
-    for (const [kind, value] of Object.entries(writes)) {
-      if (!kinds.includes(kind)) throw new Error('userdata ' + kind + ' written without being read');
-      store.put(value, kind);
-      stored[kind] = value;
-    }
-    // Commit now, so an edit just before navigating away is not lost.
-    tx.commit();
-  };
   tx.oncomplete = () => onStored(stored);
   tx.onabort = () => {
     if (onFailed !== undefined) onFailed();
     storageFailure(kinds.join(', ') + ' save failed: ' + transactionAbortError(tx));
   };
+  try {
+    const store = tx.objectStore(USERDATA_STORE);
+    const requests = kinds.map((kind) => store.get(kind));
+    // Requests complete in order, so every read is done when the last one is.
+    requests[requests.length - 1].onsuccess = () => {
+      stored = Object.fromEntries(kinds.map((kind, i) => [kind, requests[i].result]));
+      const writes = change(stored);
+      for (const [kind, value] of Object.entries(writes)) {
+        if (!kinds.includes(kind)) throw new Error('userdata ' + kind + ' written without being read');
+        store.put(value, kind);
+        stored[kind] = value;
+      }
+      // Commit now, so an edit just before navigating away is not lost.
+      tx.commit();
+    };
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      if (onFailed !== undefined) onFailed();
+      storageFailure(kinds.join(', ') + ' save failed: ' + failure.message);
+    }
+  }
 }
 
 // Saves kind's new value as one move of a state that open tabs share: the
@@ -637,8 +671,11 @@ function sendClaim(kind, chain) {
     store.put(value, kind);
   } catch (error) {
     // A request already queued (the claim's add) must not commit alone.
-    if (tx !== undefined) tx.abort();
-    failClaims(kind, chain, 'save failed: ' + error);
+    try {
+      if (tx !== undefined) tx.abort();
+    } finally {
+      failClaims(kind, chain, 'save failed: ' + error);
+    }
   }
   tx.oncomplete = () => {
     chain.state = 'idle';
@@ -695,43 +732,50 @@ function mentationFeedbackWith(stored, entries) {
 // "Single settings entry").
 function moveLegacySettings(memberFields) {
   const tx = storageTransaction('settings migration failed', USERDATA_STORE, 'readwrite');
-  const store = tx.objectStore(USERDATA_STORE);
-  const legacy = store.get('settings');
-  const states = store.get('states');
-  const entryKeys = store.getAllKeys(settingsEntryKeys());
-  const entryValues = store.getAll(settingsEntryKeys());
-  entryValues.onsuccess = () => {
-    const saved = new Set(entryKeys.result.map((key) => JSON.stringify(key.slice(1))));
-    const put = (path, value) => {
-      if (saved.has(JSON.stringify(path))) return;
-      store.put(value, ['settings', ...path]);
-      saved.add(JSON.stringify(path));
-    };
-    const split = (field, value) => {
-      if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
-      for (const [member, chosen] of Object.entries(value)) put([field, member], chosen);
-    };
-    // A whole entry holds every member as of its save, so the older single
-    // entry adds nothing to that field (not even a member it lacks).
-    const wholeSaved = new Set();
-    entryKeys.result.forEach((key, i) => {
-      if (key.length !== 2 || !memberFields.has(key[1])) return;
-      split(key[1], entryValues.result[i]);
-      wholeSaved.add(key[1]);
-      store.delete(key);
-    });
-    if (legacy.result !== undefined) {
-      for (const [field, value] of Object.entries(legacy.result)) {
-        if (wholeSaved.has(field)) continue;
-        if (memberFields.has(field)) split(field, value);
-        else put([field], value);
-      }
-      store.delete('settings');
-    }
-    if (states.result !== undefined) {
-      put(['playerStates'], states.result);
-      store.delete('states');
-    }
-  };
   tx.onabort = () => storageFailure('settings move to field entries failed: ' + transactionAbortError(tx));
+  try {
+    const store = tx.objectStore(USERDATA_STORE);
+    const legacy = store.get('settings');
+    const states = store.get('states');
+    const entryKeys = store.getAllKeys(settingsEntryKeys());
+    const entryValues = store.getAll(settingsEntryKeys());
+    entryValues.onsuccess = () => {
+      const saved = new Set(entryKeys.result.map((key) => JSON.stringify(key.slice(1))));
+      const put = (path, value) => {
+        if (saved.has(JSON.stringify(path))) return;
+        store.put(value, ['settings', ...path]);
+        saved.add(JSON.stringify(path));
+      };
+      const split = (field, value) => {
+        if (value === null || typeof value !== 'object' || Array.isArray(value)) return;
+        for (const [member, chosen] of Object.entries(value)) put([field, member], chosen);
+      };
+      // A whole entry holds every member as of its save, so the older single
+      // entry adds nothing to that field (not even a member it lacks).
+      const wholeSaved = new Set();
+      entryKeys.result.forEach((key, i) => {
+        if (key.length !== 2 || !memberFields.has(key[1])) return;
+        split(key[1], entryValues.result[i]);
+        wholeSaved.add(key[1]);
+        store.delete(key);
+      });
+      if (legacy.result !== undefined) {
+        for (const [field, value] of Object.entries(legacy.result)) {
+          if (wholeSaved.has(field)) continue;
+          if (memberFields.has(field)) split(field, value);
+          else put([field], value);
+        }
+        store.delete('settings');
+      }
+      if (states.result !== undefined) {
+        put(['playerStates'], states.result);
+        store.delete('states');
+      }
+    };
+  } catch (failure) {
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      storageFailure('settings move to field entries failed: ' + failure.message);
+    }
+  }
 }

@@ -179,11 +179,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `#backup-status` intact, and reports each error instance at most once;
   `worker.onerror` rejects pending requests for their callers to report and
   calls `analysisFailure` directly only when the worker dies idle.
-  `storeGame`, `storeCompletedGame`, `addGameRecords`, `updateGameRecords`, and
-  `moveGameRecords` install transaction handlers before queuing requests and
-  abort the transaction on any synchronous setup throw (reporting via
-  `onAborted`/`storageFailure` in a `finally` block even if `abort()` itself
-  throws), so a failing setup step never leaves earlier requests committed alone.
+  `storeGame`, `storeCompletedGame`, `addGameRecords`, `updateGameRecords`,
+  `moveGameRecords`, `persistSettingsEntries`, `persistPlaySpan`,
+  `updatePlayLimitKinds`, `updateUserdataKinds`, and `moveLegacySettings`
+  install transaction handlers before queuing requests and abort the
+  transaction on any synchronous setup throw (reporting via
+  `onAborted`/`onFailed`/`storageFailure` in a `finally` block even if
+  `abort()` itself throws), so a failing setup step never leaves earlier
+  requests committed alone or bypasses storage failure reporting; `sendClaim`
+  likewise finalizes `failClaims` in a `finally` block around `tx.abort()`.
   `reportResult` files a judged game in RAM
   (`complete`, `addGameRecord`, the result view) only once
   `storeCompletedGame` commits, so history, its exports and the archive
@@ -392,8 +396,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   state transitions and stop boundaries; `tests/trace-capture-browser-check.js`
   checks real right-click events, queued source time, listener wiring, IndexedDB,
   export, and worker equality with/without added non-action observations.
-- Backup: `#backup` controls; `importHistory` checks `requireOpenDatabase`,
-  tracks ownership with `historyImportsStarted`, validates the whole blob
+- Backup: `#backup` controls; `importHistory` and `#import-file-input` check
+  `requireOpenDatabase` and assign ownership (`historyImportsStarted`) at click
+  or file selection so an older file read that resolves or rejects after a newer
+  import started does nothing and two pending file reads never share an id.
+  `importHistory` validates the whole blob
   before writing (arrays of well-formed records only, loud error naming the
   offending mode otherwise), dedupes by `endedAt` within each mode, and
   re-sorts each mode chronologically after a merge. Every committed import

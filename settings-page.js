@@ -911,9 +911,9 @@ function initPreferencesTransfer() {
     download.click();
   });
   let importsStarted = 0;
-  const apply = (text) => {
+  const apply = (text, importNumber) => {
+    if (importNumber !== importsStarted) return;
     requireOpenDatabase('preferences not imported');
-    const importNumber = ++importsStarted;
     let source;
     try {
       source = preferencesFromText(text);
@@ -924,11 +924,11 @@ function initPreferencesTransfer() {
     }
     // The text and its saved draft stay until the import is stored: a failed
     // save (storageFailure shows why, with its reload button) leaves them
-    // for another try. Only the newest import clears anything, and then
-    // only the box or draft still holding the imported text: never text
-    // entered since, or a draft a newer import set.
+    // for another try. Only the newest import clears anything (while the
+    // database stays open), and then only the box or draft still holding the
+    // imported text: never text entered since, or a draft a newer import set.
     importPreferences(source, (stored) => {
-      if (!stored || importNumber !== importsStarted) return;
+      if (!stored || importNumber !== importsStarted || databaseClosedReason !== null) return;
       if (input.value === text) input.value = '';
       if (settings.drafts.preferencesImport === text) {
         updateSettings({ drafts: { ...settings.drafts, preferencesImport: '' } });
@@ -940,16 +940,23 @@ function initPreferencesTransfer() {
   };
   document.getElementById('preferences-import-form').addEventListener('submit', (event) => {
     event.preventDefault();
-    apply(input.value);
+    requireOpenDatabase('preferences not imported');
+    apply(input.value, ++importsStarted);
   });
   document.getElementById('preferences-import-file').addEventListener('change', (event) => {
     const file = event.target.files[0];
     event.target.value = '';
     if (file === undefined) return;
-    file.text().then(apply, (error) => {
-      settingsStatus.hidden = false;
-      settingsStatus.textContent = 'Preferences import failed: could not read ' + file.name + ' (' + error.message
-        + '); choose the file again.';
-    });
+    requireOpenDatabase('preferences not imported');
+    const importNumber = ++importsStarted;
+    file.text().then(
+      (text) => apply(text, importNumber),
+      (error) => {
+        if (importNumber !== importsStarted || databaseClosedReason !== null) return;
+        settingsStatus.hidden = false;
+        settingsStatus.textContent = 'Preferences import failed: could not read ' + file.name + ' (' + error.message
+          + '); choose the file again.';
+      },
+    );
   });
 }

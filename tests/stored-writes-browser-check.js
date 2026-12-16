@@ -302,12 +302,77 @@ async function openSettings(context, errors) {
     await a.locator('#import-btn').click();
     await readSettings(a);
 
-    // Closed database: an invalid history import keeps the closed-DB reload
-    // notice instead of replacing it with a parse error.
+    // History file ownership: an older file read resolving after a newer text
+    // import is ignored, and an older pending file rejection never suppresses
+    // a newer pending file read's error.
+    await a.locator('#import-btn').click();
+    await a.evaluate(() => {
+      const origText = File.prototype.text;
+      window.pendingHistoryReads = [];
+      File.prototype.text = function () {
+        if (this.name === 'hist-a.json' || this.name === 'hist-b.json') {
+          return new Promise((resolve, reject) => {
+            window.pendingHistoryReads.push({ name: this.name, resolve, reject });
+          });
+        }
+        return origText.call(this);
+      };
+      window.restoreHistoryFileText = () => { File.prototype.text = origText; };
+    });
+    const staleFileGame = JSON.stringify({ [mode]: [game(1700000000700)] });
+    await a.locator('#import-file-input').setInputFiles({ name: 'hist-a.json', mimeType: 'application/json',
+      buffer: Buffer.from(staleFileGame) });
+    await a.waitForFunction(() => window.pendingHistoryReads.length === 1);
+    await a.locator('#import-text').fill('{newer invalid');
+    await a.locator('#import-apply').click();
+    await a.waitForFunction(() => backupStatus.textContent.startsWith('import failed:'));
+    await a.evaluate((text) => {
+      window.pendingHistoryReads.shift().resolve(text);
+      return Promise.resolve().then(() => Promise.resolve());
+    }, staleFileGame);
+    assert.match(await a.locator('#backup-status').textContent(), /^import failed:/,
+      'older history file read must not overwrite newer import failure');
+    assert.equal(await a.evaluate((m) => history[m].some((r) => r.endedAt === 1700000000700), mode), false,
+      'older history file read must not import after a newer import started');
+
+    await a.locator('#import-file-input').setInputFiles({ name: 'hist-a.json', mimeType: 'application/json',
+      buffer: Buffer.from('{}') });
+    await a.locator('#import-file-input').setInputFiles({ name: 'hist-b.json', mimeType: 'application/json',
+      buffer: Buffer.from('{}') });
+    await a.waitForFunction(() => window.pendingHistoryReads.length === 2);
+    await a.evaluate(() => {
+      window.pendingHistoryReads[0].reject(new Error('first read error'));
+      window.pendingHistoryReads[1].reject(new Error('second read error'));
+      window.pendingHistoryReads.length = 0;
+      window.restoreHistoryFileText();
+    });
+    await a.waitForFunction(() => backupStatus.textContent.includes('hist-b.json (second read error)'));
+    await a.locator('#import-text').fill('');
+    await a.locator('#import-btn').click();
+    await readSettings(a);
+
+    // Closed database: an invalid history import and a delayed unreadable file
+    // callback both keep the closed-DB reload notice in #backup-status.
     const closedTab = await openGame(context, errors);
+    await closedTab.locator('#import-btn').click();
+    await closedTab.evaluate(() => {
+      const origText = File.prototype.text;
+      File.prototype.text = function () {
+        return new Promise((resolve, reject) => {
+          window.rejectClosedHistoryFile = () => reject(new Error('late read failure'));
+        });
+      };
+      window.restoreClosedHistoryFileText = () => { File.prototype.text = origText; };
+    });
+    await closedTab.locator('#import-file-input').setInputFiles({ name: 'late-hist.json', mimeType: 'application/json',
+      buffer: Buffer.from('{}') });
+    await closedTab.waitForFunction(() => typeof window.rejectClosedHistoryFile === 'function');
     await closedTab.evaluate(() => {
       try { db.onversionchange(); } catch (error) { /* expected storageFailure throw */ }
+      window.rejectClosedHistoryFile();
+      window.restoreClosedHistoryFileText();
       try { importHistory('{'); } catch (error) { window.closedImportErr = error.message; }
+      return Promise.resolve().then(() => Promise.resolve());
     });
     assert.equal(await closedTab.evaluate(() => window.closedImportErr),
       'games not imported: database changed in another tab; reload this page');

@@ -358,6 +358,52 @@ const { chromium } = require(process.argv[2]);
     'the older import, no longer the newest, clears nothing');
   await page.locator('#preferences-import-text').fill('');
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
+
+  // An older file read that resolves after a newer text import must not
+  // overwrite the newer import's settings or status.
+  await page.evaluate(() => {
+    const origText = File.prototype.text;
+    window.pendingFileReads = [];
+    File.prototype.text = function () {
+      if (this.name === 'slow-a.json' || this.name === 'slow-b.json') {
+        return new Promise((resolve, reject) => {
+          window.pendingFileReads.push({ name: this.name, resolve, reject });
+        });
+      }
+      return origText.call(this);
+    };
+    window.restoreFileText = () => { File.prototype.text = origText; };
+  });
+  await page.locator('#preferences-import-file').setInputFiles({ name: 'slow-a.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ cellSize: 20 })) });
+  await page.waitForFunction(() => window.pendingFileReads.length === 1);
+  await page.locator('#preferences-import-text').fill(JSON.stringify({ cellSize: 48 }));
+  await page.locator('#preferences-import-form button').click();
+  await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
+  assert.equal(await storedSetting(['cellSize']), 48);
+  await page.evaluate(() => {
+    window.pendingFileReads.shift().resolve(JSON.stringify({ cellSize: 20 }));
+    return Promise.resolve().then(() => Promise.resolve());
+  });
+  assert.equal(await page.evaluate(() => settings.cellSize), 48, 'older file import must not replace newer text import');
+  assert.equal(await storedSetting(['cellSize']), 48);
+
+  // Two pending file reads: the older rejection must not suppress or replace
+  // the newer file read's error.
+  await page.locator('#preferences-import-file').setInputFiles({ name: 'slow-a.json', mimeType: 'application/json',
+    buffer: Buffer.from('{}') });
+  await page.locator('#preferences-import-file').setInputFiles({ name: 'slow-b.json', mimeType: 'application/json',
+    buffer: Buffer.from('{}') });
+  await page.waitForFunction(() => window.pendingFileReads.length === 2);
+  await page.evaluate(() => {
+    window.pendingFileReads[0].reject(new Error('older failure'));
+    window.pendingFileReads[1].reject(new Error('newer failure'));
+    window.pendingFileReads.length = 0;
+    window.restoreFileText();
+  });
+  await page.locator('#settings-status', { hasText: 'could not read slow-b.json (newer failure)' }).waitFor();
+  console.log('Preferences file ownership blocks older resolutions and preserves newer file errors');
+
   await page.evaluate(() => new Promise((resolve, reject) => {
     const tx = db.transaction('userdata', 'readwrite');
     const store = tx.objectStore('userdata');
@@ -437,7 +483,77 @@ const { chromium } = require(process.argv[2]);
     'settings not saved: database changed in another tab; reload this page',
   ]);
   await closedPage.close();
-  console.log('Closed database on Settings shows reload recovery on import and switch edits');
+
+  // Delayed preferences callbacks after database closure (file read rejection
+  // and a save completing with no draft cleanup) must keep the reload notice.
+  const closedRaceErrors = [];
+  const closedRacePage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  closedRacePage.on('pageerror', (error) => closedRaceErrors.push(error.message));
+  await closedRacePage.goto('http://127.0.0.1:8099/settings.html');
+  await closedRacePage.waitForFunction(() => settings !== null);
+  await closedRacePage.locator('#preferences-import-text').fill('');
+  await closedRacePage.evaluate(() => {
+    const origText = File.prototype.text;
+    File.prototype.text = function () {
+      return new Promise((resolve, reject) => { window.rejectClosedFile = () => reject(new Error('late disk error')); });
+    };
+    window.restoreClosedFileText = () => { File.prototype.text = origText; };
+  });
+  await closedRacePage.locator('#preferences-import-file').setInputFiles({ name: 'late.json', mimeType: 'application/json',
+    buffer: Buffer.from('{}') });
+  await closedRacePage.waitForFunction(() => typeof window.rejectClosedFile === 'function');
+  await closedRacePage.evaluate(() => setTimeout(() => db.onversionchange()));
+  await closedRacePage.waitForFunction(() => databaseClosedReason !== null);
+  await closedRacePage.locator('#settings-status button', { hasText: 'Reload the page' }).waitFor();
+  await closedRacePage.evaluate(() => {
+    window.rejectClosedFile();
+    window.restoreClosedFileText();
+    return Promise.resolve().then(() => Promise.resolve());
+  });
+  assert.equal(await closedRacePage.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1,
+    'delayed file rejection keeps the closed-database reload button');
+  assert.match(await closedRacePage.locator('#settings-status').textContent(), /database changed in another tab; reload this page/);
+  await closedRacePage.close();
+
+  const closedCommitErrors = [];
+  const closedCommitPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  closedCommitPage.on('pageerror', (error) => closedCommitErrors.push(error.message));
+  await closedCommitPage.goto('http://127.0.0.1:8099/settings.html');
+  await closedCommitPage.waitForFunction(() => settings !== null);
+  await closedCommitPage.locator('#preferences-import-text').fill('');
+  await closedCommitPage.evaluate(() => {
+    const original = db.transaction;
+    window.closedCommitSettled = false;
+    db.transaction = function (stores, mode, ...rest) {
+      const tx = original.call(this, stores, mode, ...rest);
+      if (mode === 'readwrite') {
+        db.transaction = original;
+        let held = true;
+        window.releaseClosedCommit = () => { held = false; };
+        tx.commit = () => {};
+        tx.addEventListener('complete', () => { window.closedCommitSettled = true; });
+        const store = tx.objectStore('userdata');
+        const keep = () => { if (held) store.get('hold').onsuccess = keep; };
+        keep();
+      }
+      return tx;
+    };
+  });
+  await closedCommitPage.locator('#preferences-import-file').setInputFiles({ name: 'ok.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ cellSize: 56 })) });
+  await closedCommitPage.waitForFunction(() => typeof window.releaseClosedCommit === 'function');
+  await closedCommitPage.evaluate(() => setTimeout(() => db.onversionchange()));
+  await closedCommitPage.waitForFunction(() => databaseClosedReason !== null);
+  await closedCommitPage.locator('#settings-status button', { hasText: 'Reload the page' }).waitFor();
+  await closedCommitPage.evaluate(() => window.releaseClosedCommit());
+  await closedCommitPage.waitForFunction(() => window.closedCommitSettled === true);
+  assert.equal(await closedCommitPage.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1,
+    'import completion after database closure keeps the reload button');
+  assert.match(await closedCommitPage.locator('#settings-status').textContent(), /database changed in another tab; reload this page/);
+  assert.deepEqual(closedRaceErrors, ['database changed in another tab; reload this page']);
+  assert.deepEqual(closedCommitErrors, ['database changed in another tab; reload this page']);
+  await closedCommitPage.close();
+  console.log('Closed database on Settings shows reload recovery on import, switch edits, and delayed callbacks');
   assert.deepEqual(errors, []);
 
   // A tab of an older build holds the database open, so the settings page's

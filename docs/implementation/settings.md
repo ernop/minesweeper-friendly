@@ -122,10 +122,14 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   before a failure's `storageFailure`) or, with nothing new to write, as the
   newest save in flight settles (`newestSettingsSave`); `stored` is true only
   when `settingsUnsaved` is then empty, since an earlier failed save may have
-  carried a value this one left out. In `initPreferencesTransfer` only the
-  newest import (`importsStarted`) acts on `true`: it clears the box and the
-  draft, each only while it still holds the imported text, and shows
-  `Preferences imported.`. `importHistory` ignores
+  carried a value this one left out. In `initPreferencesTransfer` ownership
+  (`importsStarted`) is assigned at submit or file selection (after
+  `requireOpenDatabase`), so an older file read that resolves or rejects after
+  a newer import started does nothing, and a delayed rejection or completion
+  after `databaseClosedReason !== null` leaves the reload notice intact. Only
+  the newest import (while the database stays open) acts on `true`: it clears
+  the box and the draft, each only while it still holds the imported text, and
+  shows `Preferences imported.`. `importHistory` ignores
   old embedded settings.
   `reportScopeFromStored` maps the retired `shownThings.endVerdict` /
   `reportCategories` forms to the nearest tier; explicit modern

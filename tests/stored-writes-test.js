@@ -547,6 +547,106 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(failures.splice(0), ['game record move failed: deliberate key error']);
   }
 
+  // persistSettingsEntries aborts and runs onFailed + storageFailure on a
+  // synchronous setup throw (even when tx.abort() throws), so an earlier
+  // queued put never commits partially.
+  for (const abortThrows of [false, true]) {
+    data = new Map();
+    const backing = fakeDb(data);
+    let putCount = 0;
+    context.db = {
+      transaction: (...args) => {
+        const tx = backing.transaction(...args);
+        const origStore = tx.objectStore.bind(tx);
+        tx.objectStore = (name) => {
+          const s = origStore(name);
+          const origPut = s.put.bind(s);
+          s.put = (value, key) => {
+            if (++putCount === 2) throw new Error('deliberate put error');
+            return origPut(value, key);
+          };
+          return s;
+        };
+        if (abortThrows) {
+          const origAbort = tx.abort.bind(tx);
+          tx.abort = () => { origAbort(); throw new Error('deliberate abort error'); };
+        }
+        return tx;
+      },
+    };
+    context.settingsSetupEvents = [];
+    assert.throws(() => run(`db = globalThis.db; persistSettingsEntries([[['cellSize'], 40], [['coopStatus'], 'private']],
+      () => settingsSetupEvents.push('stored'), () => settingsSetupEvents.push('failed'))`),
+      /settings save failed: deliberate put error/);
+    await settle();
+    assert.equal(data.has('["settings","cellSize"]'), false, 'earlier queued settings entry does not commit after sync throw');
+    assert.deepEqual(context.settingsSetupEvents, ['failed']);
+    assert.deepEqual(failures.splice(0), ['settings save failed: deliberate put error; change a setting to save again, or reload this page']);
+  }
+
+  // sendClaim still transitions the chain to failed and reports via
+  // storageFailure when tx.abort() throws after a setup error.
+  data = new Map([['trial', { nextIndex: 5 }]]);
+  const abortThrowingClaim = fakeDb(data);
+  context.db = { transaction: (...args) => {
+    const tx = abortThrowingClaim.transaction(...args);
+    const origStore = tx.objectStore.bind(tx);
+    tx.objectStore = (name) => ({ ...origStore(name), put: () => { throw new Error('DataCloneError: bad value'); } });
+    const origAbort = tx.abort.bind(tx);
+    tx.abort = () => { origAbort(); throw new Error('deliberate abort error'); };
+    return tx;
+  } };
+  run("db = globalThis.db; claimChains.clear(); claimUserdata('trial', 's:5:null', { nextIndex: 6 }, () => {}, () => {})");
+  await settle();
+  assert.deepEqual(failures.splice(0), ['trial save failed: Error: DataCloneError: bad value']);
+  reported.splice(-1);
+  assert.deepEqual(Object.fromEntries(data), { trial: { nextIndex: 5 } }, 'aborted claim writes nothing');
+  assert.throws(() => run("claimUserdata('trial', 's:5:null', { nextIndex: 6 }, () => {}, () => {})"),
+    /trial not saved: an earlier save failed; reload the page/);
+  assert.deepEqual(failures.splice(0), ['trial not saved: an earlier save failed; reload the page']);
+  run('claimChains.clear()');
+
+  // Setup throws in persistPlaySpan, updatePlayLimitKinds, updateUserdataKinds,
+  // and moveLegacySettings abort and report through storageFailure (and onFailed).
+  for (const abortThrows of [false, true]) {
+    data = new Map();
+    const backing = fakeDb(data);
+    context.db = {
+      transaction: (...args) => {
+        const tx = backing.transaction(...args);
+        const origStore = tx.objectStore.bind(tx);
+        tx.objectStore = (name) => {
+          const s = origStore(name);
+          s.put = () => { throw new Error('deliberate setup error'); };
+          s.get = () => { throw new Error('deliberate setup error'); };
+          return s;
+        };
+        if (abortThrows) {
+          const origAbort = tx.abort.bind(tx);
+          tx.abort = () => { origAbort(); throw new Error('deliberate abort error'); };
+        }
+        return tx;
+      },
+    };
+    context.otherSetupEvents = [];
+    assert.throws(() => run(`db = globalThis.db; persistPlaySpan({ id: 'p1', startedAt: 1, endedAt: 2 },
+      () => otherSetupEvents.push('span'))`), /play time save failed: deliberate setup error/);
+    assert.throws(() => run(`updatePlayLimitKinds(0, () => ({}), () => otherSetupEvents.push('limits'))`),
+      /daily limits save failed: deliberate setup error/);
+    assert.throws(() => run(`updateUserdataKinds(['archive'], () => ({}), () => otherSetupEvents.push('userdata'),
+      () => otherSetupEvents.push('userdata-failed'))`), /archive save failed: deliberate setup error/);
+    assert.throws(() => run(`moveLegacySettings(new Set(['panels']))`),
+      /settings move to field entries failed: deliberate setup error/);
+    await settle();
+    assert.deepEqual(context.otherSetupEvents, ['userdata-failed']);
+    assert.deepEqual(failures.splice(0), [
+      'play time save failed: deliberate setup error',
+      'daily limits save failed: deliberate setup error; try again, or reload this page',
+      'archive save failed: deliberate setup error',
+      'settings move to field entries failed: deliberate setup error',
+    ]);
+  }
+
   assert.deepEqual(failures, []);
   assert.deepEqual(reported, ['settings save failed: QuotaExceededError: the quota was exceeded',
     'settings save failed: AbortError: userdata trial written without being read']);

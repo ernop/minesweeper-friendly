@@ -80,9 +80,10 @@ document.getElementById('export-traces-btn').addEventListener('click', () => {
 // of a backup from being recovered.
 let historyImportsStarted = 0;
 
-function importHistory(text) {
+function importHistory(text, importNumber = undefined) {
+  if (importNumber !== undefined && importNumber !== historyImportsStarted) return;
   requireOpenDatabase('games not imported');
-  const importNumber = ++historyImportsStarted;
+  if (importNumber === undefined) importNumber = ++historyImportsStarted;
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -162,16 +163,18 @@ document.getElementById('import-open').addEventListener('click', () => importFil
 
 importFileInput.addEventListener('change', () => {
   const file = importFileInput.files[0];
-  if (file) {
-    const readStarted = historyImportsStarted;
-    file.text().then(importHistory, (error) => {
-      if (readStarted !== historyImportsStarted || databaseClosedReason !== null) return;
-      historyImportsStarted++;
+  importFileInput.value = '';
+  if (file === undefined) return;
+  requireOpenDatabase('games not imported');
+  const importNumber = ++historyImportsStarted;
+  file.text().then(
+    (text) => importHistory(text, importNumber),
+    (error) => {
+      if (importNumber !== historyImportsStarted || databaseClosedReason !== null) return;
       backupStatus.textContent = 'import failed: could not read ' + file.name + ' (' + error.message
         + '); choose the file again';
-    });
-  }
-  importFileInput.value = '';
+    },
+  );
 });
 
 //-------ARCHIVE CHIP (paused or failing archive folder, see archive.js)-------
