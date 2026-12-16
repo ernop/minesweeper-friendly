@@ -5,7 +5,7 @@
 // write written again, files another tab archived found rather than
 // rewritten through a cached listing, the paused-permission chip and resume,
 // a stalled database open waited out without the lock, a visible failure when
-// the folder disappears, suspension during a self-check test and the write
+// the folder disappears or its stored entry fails to load, suspension during a self-check test and the write
 // after it, the settings page status, a real upgrade from another tab
 // during a sync, and the browser closing the database itself.
 //
@@ -483,6 +483,45 @@ function storedGames(page) {
     });
     assert.deepEqual(unsavedNames, [], 'an unstored folder is never synced');
     await abortPage.close();
+
+    // A folder read that aborts shows the archive failed, with the page's
+    // retry, on Settings and the game page; the retry reads the folder again
+    // and syncs.
+    const abortFolderRead = () => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        const request = get.call(this, key);
+        if (key === 'archive') {
+          IDBObjectStore.prototype.get = get;
+          request.addEventListener('success', () => request.transaction.abort());
+        }
+        return request;
+      };
+    };
+    const folderFailure = 'archive folder failed to load: transaction aborted';
+    const readSettings = await context.newPage();
+    const readErrors = [];
+    readSettings.on('pageerror', (error) => readErrors.push(error.message));
+    await readSettings.addInitScript(abortFolderRead);
+    await readSettings.goto(ORIGIN + '/settings.html');
+    await readSettings.locator('#archive-status-text', { hasText: 'Archive failed: ' + folderFailure }).waitFor();
+    assert.equal(await readSettings.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1);
+    await readSettings.locator('#archive-now').click();
+    await waitForStatus(readSettings, 'up-to-date', '(0 newly archived)');
+    assert.equal(await readSettings.evaluate(() => archiveState.folder.handle.name), 'archive-stale-resume');
+    await readSettings.close();
+    const readGame = await context.newPage();
+    readGame.on('pageerror', (error) => readErrors.push(error.message));
+    await readGame.addInitScript(abortFolderRead);
+    await readGame.goto(ORIGIN + '/');
+    await waitForGame(readGame);
+    await readGame.locator('#archive-chip', { hasText: 'archive failed' }).waitFor();
+    assert.equal(await readGame.locator('#archive-status').innerText(), 'Archive failed: ' + folderFailure);
+    await readGame.locator('#archive-chip').click();
+    await waitForStatus(readGame, 'up-to-date', '(0 newly archived)');
+    assert.equal(await readGame.locator('#archive-chip').isHidden(), true);
+    await readGame.close();
+    assert.deepEqual(readErrors, [folderFailure, folderFailure]);
 
     // A queued sync during a failing sync is cleared instead of immediately
     // rerunning over the error, automatic saves while failed stay on the error,

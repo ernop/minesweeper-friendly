@@ -900,6 +900,9 @@ let settingsSaved = null;
 // that commits clears the paths it carried: any mark on them came from an
 // earlier save, whose value this one replaced.
 const settingsUnsaved = new Set();
+// The newest save sent ({ settled, waiters }), which a save with nothing new
+// to write waits for: the saves before it carry its values.
+let newestSettingsSave = null;
 
 // Migration/defaulting is read-only: visiting either page never rewrites a
 // stored value (loadSettings only splits the older single settings entry
@@ -927,17 +930,21 @@ function settingsFrom(stored) {
   return filled;
 }
 
-function saveSettings() {
+function saveSettings(onSettled = undefined) {
   settings = settingsFrom(settings);
-  saveSettingsFields(settings);
+  saveSettingsFields(settings, onSettled);
 }
 
 // Writes the fields and members of values (a whole settings object) that
 // differ from settingsSaved, the values of the last save sent (saves commit
 // in the order sent, so a later one never undoes an earlier one), together
 // with any path a failed save carried; every other stored entry stays as
-// stored. A member values no longer holds is deleted.
-function saveSettingsFields(values) {
+// stored. A member values no longer holds is deleted. onSettled(stored), when
+// given, runs once this save settles (just before a failure is reported),
+// or with nothing new to write once the newest save in flight does; stored
+// is true only when every change sent so far is stored, since an earlier
+// save that failed may have carried values this one then left out.
+function saveSettingsFields(values, onSettled = undefined) {
   const entries = [];
   const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
   const unsaved = (path) => settingsUnsaved.has(JSON.stringify(path));
@@ -959,13 +966,28 @@ function saveSettingsFields(values) {
       }
     }
   }
-  if (entries.length === 0) return;
+  const report = () => {
+    if (onSettled !== undefined) onSettled(settingsUnsaved.size === 0);
+  };
+  if (entries.length === 0) {
+    if (newestSettingsSave === null || newestSettingsSave.settled) report();
+    else newestSettingsSave.waiters.push(report);
+    return;
+  }
   for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
   settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
+  const save = { settled: false, waiters: [report] };
+  newestSettingsSave = save;
+  const settle = () => {
+    save.settled = true;
+    for (const waiter of save.waiters) waiter();
+  };
   persistSettingsEntries(entries, () => {
     for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
+    settle();
   }, () => {
     for (const [path] of entries) settingsUnsaved.add(JSON.stringify(path));
+    settle();
   });
 }
 
@@ -1012,7 +1034,9 @@ function exportPreferences() {
   return JSON.stringify(settingsFrom(settings), null, 2);
 }
 
-function importPreferences(text) {
+// The preferences a transferred text sets; it throws on anything that is
+// not a JSON object of known, valid preferences.
+function preferencesFromText(text) {
   const source = JSON.parse(text);
   if (!preferenceObject(source)) throw new Error('preferences must be a JSON object');
   for (const [field, value] of Object.entries(source)) {
@@ -1020,8 +1044,13 @@ function importPreferences(text) {
     if (!definition) throw new Error('unknown preference: ' + field);
     if (!definition.valid(value)) throw new Error('invalid preference: ' + field);
   }
+  return source;
+}
+
+// Applies preferences from preferencesFromText; onSettled as saveSettingsFields.
+function importPreferences(source, onSettled = undefined) {
   settings = settingsFrom({ ...settings, ...source });
-  saveSettings();
+  saveSettings(onSettled);
 }
 
 //-------CELL NUMBERS-------

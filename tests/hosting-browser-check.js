@@ -40,7 +40,7 @@ const origin = 'http://127.0.0.1:8099/';
     assert.equal(await page.evaluate(() => renderedResult.record.endedAt), endedAt);
     await Promise.all([page.waitForURL('**/settings.html'), page.locator('#settings-btn').click()]);
     await page.waitForFunction(() => typeof settings !== 'undefined' && settings !== null);
-    await page.evaluate(() => importPreferences(JSON.stringify({ cellSize: 40 })));
+    await page.evaluate(() => importPreferences({ cellSize: 40 }));
     assert.equal(await page.evaluate(() => JSON.parse(exportPreferences()).cellSize), 40);
     await Promise.all([page.waitForURL('**/index.html'), page.locator('.return-to-game').first().click()]);
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);

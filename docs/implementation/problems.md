@@ -109,8 +109,13 @@ Spec: [docs/product/problems.md](../product/problems.md).
     transaction goes through `openProblemTransaction`, and writes report
     through `onabort` (`showTransactionAbort`, commit-time failures included),
     so operations after close fail with that reason instead of a raw
-    `InvalidStateError`; `saveCellSize` puts the size controls back
-    (`showCellSizeControls(cellPx)`) when the database has closed.
+    `InvalidStateError`. Startup reads resolve through `requestResult` on
+    their own transaction's `oncomplete` and reject on its `onabort`, so a
+    read whose transaction aborts after the request succeeded stops startup.
+    `saveCellSize` shows the choice in both controls at once but sets
+    `cellPx` and resizes a live board (`applyLiveCellSize`) only in
+    `oncomplete`; on abort, or when the database has closed, it puts the
+    controls back (`showCellSizeControls(cellPx)`).
     `loadMissedPositions` sets `missed.status` to `waiting` (a
     close-other-tabs notice with a reload button) while `readGameDatabase`
     is still open after `PROBLEMS_OPEN_NOTICE_MS`, and back to `loading`

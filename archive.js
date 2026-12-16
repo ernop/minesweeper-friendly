@@ -80,7 +80,13 @@ function loadArchive(render) {
   const folderGen = archiveState.folderGeneration;
   const tx = storageTransaction('archive folder failed to load', USERDATA_STORE);
   const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
-  tx.onabort = () => storageFailure('archive folder failed to load: ' + transactionAbortError(tx));
+  // A failed read leaves no folder known: the archive shows the failure, and
+  // retryArchive reads the folder again.
+  tx.onabort = () => {
+    const reason = 'archive folder failed to load: ' + transactionAbortError(tx);
+    if (archiveState.folderGeneration === folderGen) setArchiveStatus('error', reason);
+    storageFailure(reason);
+  };
   tx.oncomplete = () => {
     if (archiveState.folderGeneration !== folderGen) return;
     archiveState.folder = request.result === undefined ? null : request.result;
@@ -116,6 +122,17 @@ function stopArchiveWorker() {
 
 function showArchiveError(error) {
   setArchiveStatus('error', error.name + ': ' + error.message);
+}
+
+// A failed archive's retry: a folder that failed to load is read again, and
+// a failed sync runs again.
+function retryArchive() {
+  if (archiveState.folder !== null) {
+    runArchiveSync();
+    return;
+  }
+  setArchiveStatus('loading', '');
+  loadArchive(archiveState.render);
 }
 
 // New data was saved: archive it if writing is active now. A paused or

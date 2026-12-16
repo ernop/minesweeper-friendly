@@ -103,10 +103,15 @@ function showTransactionAbort(what, tx) {
   showFailure(what + ': ' + (problemDbClosedReason !== null ? problemDbClosedReason : (tx.error || 'transaction aborted')));
 }
 
+// A startup read's result once its transaction has completed: one that
+// aborts after the request succeeded rejects too (a failed request aborts
+// its transaction). Each read has a transaction of its own.
 function requestResult(request, what) {
+  const tx = request.transaction;
   return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new Error(what + ': ' + (problemDbClosedReason !== null ? problemDbClosedReason : request.error)));
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(new Error(what + ': '
+      + (problemDbClosedReason !== null ? problemDbClosedReason : (tx.error || 'transaction aborted'))));
   });
 }
 
@@ -519,18 +524,32 @@ function showCellSizeControls(size) {
   if (playSelect) playSelect.value = String(size);
 }
 
+let cellSizeSavesSent = 0;
+
 function saveCellSize(size) {
   // A closed database refuses the change: the controls go back to the size
   // still in use.
   if (problemDbClosedReason !== null) showCellSizeControls(cellPx);
   const tx = openProblemTransaction(PREFERENCE_STORE, 'square size not saved', 'readwrite');
-  cellPx = size;
+  const saveNumber = ++cellSizeSavesSent;
+  // Both controls show the choice at once; the size itself applies once
+  // stored, so a failed save leaves the size in use, and the controls go
+  // back to it. Saves commit in the order sent; the newest one's commit
+  // shows its size again, after an earlier save's failure put the controls
+  // back.
   showCellSizeControls(size);
-  if (!byId('problems-play').hidden) applyLiveCellSize();
   const store = tx.objectStore(PREFERENCE_STORE);
   store.put(size, 'cellPx');
   if (gameCellPx !== null) store.put(gameCellPx, 'gameCellPxSeen');
-  tx.onabort = () => showTransactionAbort('square size not saved', tx);
+  tx.oncomplete = () => {
+    cellPx = size;
+    if (saveNumber === cellSizeSavesSent) showCellSizeControls(size);
+    if (!byId('problems-play').hidden) applyLiveCellSize();
+  };
+  tx.onabort = () => {
+    showCellSizeControls(cellPx);
+    showTransactionAbort('square size not saved', tx);
+  };
   tx.commit();
 }
 

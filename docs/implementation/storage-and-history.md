@@ -398,12 +398,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       suspended flags, and `folderGeneration`.
     - `loadArchive(render)` reads userdata kind `archive` (`{ handle,
       chosenAt }`) on transaction completion and calls `queryPermission`,
-      ignoring replies from an earlier `folderGeneration`.
+      ignoring replies from an earlier `folderGeneration`. A read that
+      aborts sets status `error` (folder still `null`) before
+      `storageFailure`. `retryArchive`, behind every page's retry control
+      (game chip, Settings' `#archive-now`, which shows on `error` even
+      without a folder, and self-check's button), reads the folder again
+      when none is loaded and otherwise calls `runArchiveSync`.
     - `requestArchiveSync` is called after saves when status is `syncing` or
       `up-to-date` (not `needs-permission` or `error`). `runArchiveSync`
       queues exactly one more sync while one runs; any failed or
       permission-blocked sync clears `syncAgain` so the failure stays visible
-      until explicit recovery (`runArchiveSync` from the retry chip/button,
+      until explicit recovery (`retryArchive` from the retry chip/button,
       `resumeArchive`, or `chooseArchiveFolder`). Once `databaseClosedReason`
       is set after another tab's upgrade, `runArchiveSync` starts no sync and
       drops any queued one, reporting `error` with that reason unless a sync

@@ -332,7 +332,7 @@ for (const [key, value] of Object.entries(choices)) assert.deepEqual(savedChoice
 const preferenceFile = run('exportPreferences()');
 run('settings = settingsFrom({})');
 context.preferenceFile = preferenceFile;
-run('importPreferences(preferenceFile)');
+run('importPreferences(preferencesFromText(preferenceFile))');
 context.storedChoices = saved.get('settings');
 assert.deepEqual(plain(run('settings')), plain(run('settingsFrom(storedChoices)')));
 
@@ -395,9 +395,34 @@ saved.set('settings', { ...saved.get('settings'), boardOffsetX: 2 });
 run('settings.coopStatus = "private"; saveSettings()');
 assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [2, 'private'],
   'a path a later save stored is not written again');
+// An import reports stored only once every change it relies on is: its own
+// save, and any earlier save in flight carrying a value it then left out.
+const importSettled = (source, outcomes) => {
+  heldSaves = [];
+  run('importSettled = []; importPreferences(' + JSON.stringify(source) + ', (stored) => importSettled.push(stored))');
+  const before = plain(run('importSettled'));
+  releaseSaves(outcomes);
+  return [before, plain(run('importSettled'))];
+};
+assert.deepEqual(importSettled({ boardOffsetX: 3 }, [true]), [[], [true]], 'a committed import is stored');
+assert.deepEqual(importSettled({ boardOffsetX: 4 }, [false]), [[], [false]], 'a failed import is not');
+run('saveSettings()');
+heldSaves = [];
+run('settings.boardOffsetX = 5; saveSettings(); importSettled = []; importPreferences({ boardOffsetX: 5 }, (stored) => importSettled.push(stored))');
+assert.deepEqual(plain(run('importSettled')), [], 'with nothing new to write, an import waits for the save carrying it');
+releaseSaves([false]);
+assert.deepEqual(plain(run('importSettled')), [false]);
+run('saveSettings()');
+heldSaves = [];
+run('settings.boardOffsetX = 6; saveSettings(); importSettled = []; importPreferences({ boardOffsetX: 6, coopStatus: "open" }, (stored) => importSettled.push(stored))');
+releaseSaves([false, true]);
+assert.deepEqual(plain(run('importSettled')), [false], 'an earlier save that failed leaves the import unstored');
+run('saveSettings()');
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [6, 'open']);
+assert.deepEqual(importSettled({ boardOffsetX: 6 }, []), [[true], [true]], 'nothing new and nothing in flight is stored');
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
 const beforeBadImport = run('exportPreferences()');
-assert.throws(() => run(`importPreferences('{"difficulty":"not-a-preset"}')`), /invalid preference/);
-assert.throws(() => run(`importPreferences('{"history":{}}')`), /unknown preference/);
+assert.throws(() => run(`preferencesFromText('{"difficulty":"not-a-preset"}')`), /invalid preference/);
+assert.throws(() => run(`preferencesFromText('{"history":{}}')`), /unknown preference/);
 assert.equal(run('exportPreferences()'), beforeBadImport, 'invalid imports are atomic');
 console.log('settings-state: all board, view, draft, tag, and independent preference-transfer choices passed');

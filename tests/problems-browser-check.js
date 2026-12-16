@@ -505,6 +505,88 @@ const screenshots = process.argv[4];
     assert.deepEqual(clearedErrors, [forcedReason, 'square size not saved: ' + forcedReason]);
     await clearContext.close();
 
+    // A square-size save that aborts leaves the size in use, and the
+    // controls go back to it.
+    const abortSizeContext = await browser.newContext();
+    const abortSizeErrors = [];
+    const abortSizePage = await abortSizeContext.newPage();
+    abortSizePage.on('pageerror', (error) => abortSizeErrors.push(error.message));
+    await abortSizePage.goto(ORIGIN + 'problems.html');
+    await abortSizePage.waitForSelector('#problems-start:not([hidden])');
+    await abortSizePage.evaluate(() => {
+      const original = problemDb.transaction;
+      problemDb.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        // saveCellSize commits at once, so the abort takes its place.
+        if (mode === 'readwrite') {
+          problemDb.transaction = original;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+    });
+    await abortSizePage.click('#problems-cell-size input[value="16"]');
+    await abortSizePage.locator('#problems-status', { hasText: 'square size not saved: transaction aborted' }).waitFor();
+    assert.deepEqual(await abortSizePage.evaluate(() => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction(PREFERENCE_STORE);
+      const request = tx.objectStore(PREFERENCE_STORE).get('cellPx');
+      tx.oncomplete = () => resolve({ cellPx, stored: request.result ?? null,
+        checked: document.querySelector('#problems-cell-size input:checked')?.value ?? null,
+        reload: document.querySelector('#problems-status button')?.textContent ?? null });
+      tx.onabort = () => reject(tx.error);
+    })), { cellPx: 24, stored: null, checked: '24', reload: 'Reload the page' });
+    // A later choice sent while the failing save is pending applies once it
+    // commits, and the controls show it again.
+    await abortSizePage.evaluate(() => {
+      const original = problemDb.transaction;
+      problemDb.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        if (mode === 'readwrite') {
+          problemDb.transaction = original;
+          tx.commit = () => tx.abort();
+        }
+        return tx;
+      };
+      document.querySelector('#problems-cell-size input[value="16"]').click();
+      document.querySelector('#problems-cell-size input[value="20"]').click();
+    });
+    await abortSizePage.waitForFunction(() => cellPx === 20);
+    assert.deepEqual(await abortSizePage.evaluate(() => new Promise((resolve, reject) => {
+      const tx = problemDb.transaction(PREFERENCE_STORE);
+      const request = tx.objectStore(PREFERENCE_STORE).get('cellPx');
+      tx.oncomplete = () => resolve({ stored: request.result,
+        checked: document.querySelector('#problems-cell-size input:checked').value });
+      tx.onabort = () => reject(tx.error);
+    })), { stored: 20, checked: '20' });
+    assert.deepEqual(abortSizeErrors, ['square size not saved: transaction aborted', 'square size not saved: transaction aborted']);
+    await abortSizeContext.close();
+
+    // A startup read whose transaction aborts after its request succeeded
+    // stops startup with its reason, never going on with that read.
+    const abortReadContext = await browser.newContext();
+    await abortReadContext.addInitScript(() => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        const request = get.call(this, key);
+        if (key === 'skillDrills') {
+          IDBObjectStore.prototype.get = get;
+          request.addEventListener('success', () => request.transaction.abort());
+        }
+        return request;
+      };
+    });
+    const abortReadErrors = [];
+    const abortReadPage = await abortReadContext.newPage();
+    abortReadPage.on('pageerror', (error) => abortReadErrors.push(error.message));
+    await abortReadPage.goto(ORIGIN + 'problems.html');
+    await abortReadPage.locator('#problems-status', { hasText: 'skill drills failed to load: transaction aborted' }).waitFor();
+    assert.deepEqual(await abortReadPage.evaluate(() => ({
+      reload: document.querySelector('#problems-status button')?.textContent ?? null,
+      home: !byId('problems-start').hidden,
+    })), { reload: 'Reload the page', home: false });
+    assert.deepEqual(abortReadErrors, ['skill drills failed to load: transaction aborted']);
+    await abortReadContext.close();
+
     // Another tab upgrades the problem database: this tab closes its handle,
     // shows the reload prompt, and guards later saves with the same reason.
     const upgradeContext = await browser.newContext();

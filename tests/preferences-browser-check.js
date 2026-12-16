@@ -133,7 +133,7 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.locator('[data-setting="guardianAngel"]').count(), 1, 'global gameplay setting stays on settings.html');
   assert.equal(await page.locator('[data-setting="reportScope"]').count(), 1, 'global reportScope stays on settings.html');
   assert.equal(await page.locator('.setting-option').count(), 0, 'result-section switches live on the game page, not settings.html');
-  await page.evaluate(()=>importPreferences(JSON.stringify({pathView:'progress',replayOverlays:{moves:false,mines:false,probs:true,pointless:true,purposeful:true,movement:true},trialSpeedBucketMs:375,resultView:'scores'})));
+  await page.evaluate(()=>importPreferences(preferencesFromText(JSON.stringify({pathView:'progress',replayOverlays:{moves:false,mines:false,probs:true,pointless:true,purposeful:true,movement:true},trialSpeedBucketMs:375,resultView:'scores'}))));
   const prefs=await page.evaluate(()=>JSON.parse(exportPreferences()));
   // Wait for the navigation itself: evaluated on the settings page, the name is undefined.
   await Promise.all([page.waitForURL('**/index.html'),page.locator('.return-to-game').first().click()]);
@@ -153,11 +153,11 @@ const { chromium } = require(process.argv[2]);
   assert(!('settings' in exported));
   assert(!('history' in prefs));
   console.log('History import/export do not transfer preferences');
-  await page.evaluate(() => importPreferences(JSON.stringify({
+  await page.evaluate(() => importPreferences(preferencesFromText(JSON.stringify({
     difficulty: 'beginner', cellSize: 28, resultView: 'game', guardianAngel: false,
     replayPosition: { endedAt: null, step: 0 },
     panels: { ...PANEL_OPEN_DEFAULTS, motionStats: true }, pathView: 'off', replayOverlays: { ...REPLAY_OVERLAY_DEFAULTS },
-  })));
+  }))));
   await page.reload(); await page.waitForFunction(() => preferenceUIReady);
   await page.evaluate(() => restoredAnalysisReady);
   await page.waitForFunction(() => !waitingForRestoredLayout);
@@ -255,7 +255,48 @@ const { chromium } = require(process.argv[2]);
   await page.locator('#preferences-import-file').setInputFiles(preferenceFile);
   await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
   assert.equal(await page.evaluate(() => settings.cellSize), 40);
-  console.log('Preferences-only import/export UI leaves game history untouched; an unreadable file can be chosen again');
+  console.log('Preferences-only import/export UI leaves game history untouched; an unreadable file can be chosen again; an import whose save fails keeps its text');
+  // An import whose save aborts keeps its text and saved draft for another
+  // try, with the storage failure's reload button; after a reload the draft
+  // is still there, and importing it again stores it and clears it.
+  const storedSetting = (path) => page.evaluate((key) => new Promise((resolve, reject) => {
+    const tx = db.transaction('userdata');
+    const request = tx.objectStore('userdata').get(key);
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
+  }), ['settings', ...path]);
+  const importText = JSON.stringify({ cellSize: 36 });
+  await page.locator('#preferences-import-text').fill(importText);
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), importText, 'the typed draft is stored');
+  await page.evaluate(() => {
+    const original = db.transaction;
+    db.transaction = function (stores, mode, ...rest) {
+      const tx = original.call(this, stores, mode, ...rest);
+      // persistSettingsEntries commits at once, so the abort takes its place.
+      if (mode === 'readwrite') {
+        db.transaction = original;
+        tx.commit = () => tx.abort();
+      }
+      return tx;
+    };
+  });
+  await page.locator('#preferences-import-form button').click();
+  await page.locator('#settings-status', { hasText: 'settings save failed: transaction aborted' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => ({
+    text: document.getElementById('preferences-import-text').value,
+    draft: settings.drafts.preferencesImport,
+    reload: document.querySelector('#settings-status button')?.textContent ?? null,
+  })), { text: importText, draft: importText, reload: 'Reload the page' });
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), importText, 'the draft stays stored');
+  assert.notEqual(await storedSetting(['cellSize']), 36);
+  assert.deepEqual(errors.splice(0).map((message) => /^settings save failed: transaction aborted/.test(message)), [true]);
+  await page.reload(); await page.waitForFunction(() => settings !== null);
+  assert.equal(await page.locator('#preferences-import-text').inputValue(), importText);
+  await page.locator('#preferences-import-form button').click();
+  await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
+  assert.equal(await page.locator('#preferences-import-text').inputValue(), '');
+  assert.equal(await storedSetting(['cellSize']), 36);
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
   await page.evaluate(() => new Promise((resolve, reject) => {
     const tx = db.transaction('userdata', 'readwrite');
     const store = tx.objectStore('userdata');

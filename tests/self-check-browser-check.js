@@ -365,6 +365,36 @@ async function answerStimulus(page, at) {
     assert.equal(abortErrors.length, 1);
     await abortContext.close();
 
+    // A failed archive-folder read shows the archive failed, with its retry,
+    // instead of checking the folder for good; the retry reads it again.
+    const folderErrors = [];
+    const folderContext = await browser.newContext();
+    await serveWorkingTree(folderContext);
+    await folderContext.addInitScript(() => {
+      const get = IDBObjectStore.prototype.get;
+      IDBObjectStore.prototype.get = function (key) {
+        const request = get.call(this, key);
+        if (key === 'archive') {
+          IDBObjectStore.prototype.get = get;
+          request.addEventListener('success', () => request.transaction.abort());
+        }
+        return request;
+      };
+    });
+    const folderPage = await folderContext.newPage();
+    folderPage.on('pageerror', (error) => folderErrors.push(error.message));
+    await folderPage.goto(ORIGIN + '/self-check.html');
+    const folderFailure = 'archive folder failed to load: transaction aborted';
+    await folderPage.locator('#self-check-archive-status', { hasText: 'Archive: Archive failed: ' + folderFailure }).waitFor();
+    assert.equal(await folderPage.locator('#self-check-archive-now').innerText(), 'Try the archive again');
+    assert.equal(await folderPage.locator('#self-check-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.deepEqual(folderErrors.splice(0), [folderFailure]);
+    await folderPage.locator('#self-check-archive-now').click();
+    await folderPage.locator('#self-check-archive-status', { hasText: 'Archive: no folder chosen. Choose one on the settings page.' }).waitFor();
+    assert.equal(await folderPage.locator('#self-check-archive-now').isHidden(), true);
+    assert.deepEqual(folderErrors, []);
+    await folderContext.close();
+
     // Another tab upgrades the database while a check runs: the page reports
     // the closed connection at once (storage.js), and the check's end says it
     // was not saved and why, rather than failing to open a transaction on a

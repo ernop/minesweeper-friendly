@@ -646,13 +646,14 @@ function renderArchiveSettings() {
         + (chosen ? 'the archive folder keeps a copy.' : 'choose an archive folder to keep a copy.');
   archiveChooseButton.textContent = chosen ? 'Change folder' : 'Choose folder';
   archiveChooseButton.hidden = !archiveCanChooseFolder();
-  archiveNowButton.hidden = !chosen || archiveState.status === 'loading';
+  // A folder that failed to load is retried from here too.
+  archiveNowButton.hidden = archiveState.status !== 'error' && (!chosen || archiveState.status === 'loading');
 }
 
 archiveChooseButton.addEventListener('click', chooseArchiveFolder);
 archiveNowButton.addEventListener('click', () => {
   if (archiveState.status === 'needs-permission') resumeArchive();
-  else runArchiveSync();
+  else retryArchive();
 });
 
 // Esc returns to the game, like the ×/Esc on the old drawer did.
@@ -911,18 +912,25 @@ function initPreferencesTransfer() {
   });
   const apply = (text) => {
     requireOpenDatabase('preferences not imported');
+    let source;
     try {
-      importPreferences(text);
+      source = preferencesFromText(text);
     } catch (error) {
       settingsStatus.hidden = false;
       settingsStatus.textContent = 'Preferences import failed: ' + error.message;
       return;
     }
-    updateSettings({ drafts: { ...settings.drafts, preferencesImport: '' } });
-    input.value = '';
+    // The text and its saved draft stay until the import is stored: a failed
+    // save (storageFailure shows why, with its reload button) leaves them
+    // for another try.
+    importPreferences(source, (stored) => {
+      if (!stored) return;
+      updateSettings({ drafts: { ...settings.drafts, preferencesImport: '' } });
+      input.value = '';
+      settingsStatus.hidden = false;
+      settingsStatus.textContent = 'Preferences imported.';
+    });
     buildSettingsColumn();
-    settingsStatus.hidden = false;
-    settingsStatus.textContent = 'Preferences imported.';
   };
   document.getElementById('preferences-import-form').addEventListener('submit', (event) => {
     event.preventDefault();

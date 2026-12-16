@@ -113,8 +113,16 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `paintCellGlyph`) repaints in place on settings import
   (`repaintRevealedCells`). The raw scatter block is gated by
   shownThings.relationshipCharts since 2026-08-23. Preferences transfer as
-  a separate plain JSON object through `exportPreferences`/`importPreferences`
-  on the Settings page; `importHistory` ignores old embedded settings.
+  a separate plain JSON object through `exportPreferences`,
+  `preferencesFromText` (validation, which throws on any invalid or unknown
+  field), and `importPreferences(source, onSettled)` on the Settings page;
+  `saveSettingsFields`' `onSettled(stored)` runs as its save settles (just
+  before a failure's `storageFailure`) or, with nothing new to write, as the
+  newest save in flight settles (`newestSettingsSave`); `stored` is true only
+  when `settingsUnsaved` is then empty, since an earlier failed save may have
+  carried a value this one left out. `initPreferencesTransfer` clears the
+  text and its draft and shows `Preferences imported.` only on `true`. `importHistory` ignores
+  old embedded settings.
   `reportScopeFromStored` maps the retired `shownThings.endVerdict` /
   `reportCategories` forms to the nearest tier; explicit modern
   `reportScope` always wins. `gameDataMetricsFromStored` merges the retired

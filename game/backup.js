@@ -187,7 +187,7 @@ function renderArchiveChip() {
 archiveChip.addEventListener('click', () => {
   if (archiveState.status === 'needs-permission') resumeArchive();
   else if (archiveState.status === 'syncing') archiveLine.scrollIntoView({ block: 'center' });
-  else runArchiveSync();
+  else retryArchive();
 });
 
 const formatPanel = document.getElementById('format-panel');

@@ -492,7 +492,7 @@ function renderSelfCheckArchive() {
 
 selfCheckArchiveNow.addEventListener('click', () => {
   if (archiveState.status === 'needs-permission') resumeArchive();
-  else runArchiveSync();
+  else retryArchive();
 });
 
 const transferStatus = document.getElementById('self-check-transfer-status');
