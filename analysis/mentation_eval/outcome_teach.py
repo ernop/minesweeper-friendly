@@ -1,21 +1,23 @@
-"""Exploratory outcome-learning study on repeated top-left corner C1 clicks (design fixed before running).
+"""Exploratory association study on repeated top-left corner C1 clicks (design fixed before running).
 
 Answers the observational half of BACKLOG "What did the last outcome teach?":
 for the exact same visible board position (``A1=1, A2=1`` with ``A3/B3`` in
 ``{1/1, 1/2, 2/2, 2/3}``, zero flags, zero zeros) and the exact same risky
-open-field move-5 click (``C1``), compares repeating ``C1`` and move-5 timing at
-the next opportunity after ``C1`` hit a mine (``move5Survived == False``) versus
-survived (``move5Survived == True``), while counting missing returns on each
-side.
+open-field move-5 click (``C1``), compares what happens at the next
+opportunity (no return, ``C1`` again, or another move 5) after ``C1`` hit a
+mine (``move5Survived == False``) versus survived (``move5Survived == True``).
 
-Why this is a natural experiment within ``(size, pair)``:
+What the data can and cannot show:
 - ``build-corner-clue.js`` replays every traced Standard game through
   ``TrainingCore.replay`` and verifies the solver proof for all four target
   pairs (``1/1``, ``1/2``, ``2/2``, ``2/3``).
 - ``C1`` touches no revealed square, so it is an open-field guess that never
-  qualifies for Guardian Angel (``docs/product/guardian-angel.md``). Conditional
-  on board size, the exact four revealed digits, and clicking ``C1``, whether
-  ``C1`` holds a hidden mine is randomized by the hidden mine layout.
+  qualifies for Guardian Angel (``docs/product/guardian-angel.md``). At the
+  click, within board size and the four digits, whether ``C1`` holds a mine
+  is set by the uniform hidden layout.
+- The recorded games are selected after that click (finished, traced games;
+  see below), so the contrasts are associations among those games, not causal
+  effects of the outcome.
 
 Interpretation limit (stated before any real run):
 - In live Standard play, hitting a mine on ``C1`` ends the game immediately
@@ -25,6 +27,12 @@ Interpretation limit (stated before any real run):
   (seeing the mine + immediate game end + shorter elapsed duration) versus
   surviving ``C1``; isolating the effect of *seeing* the outcome alone requires
   the separate randomized-feedback practice experiment in BACKLOG.
+- Only finished games are recorded. A mine on ``C1`` always finishes the game;
+  a survivor that is then restarted or closed leaves no record, so the
+  survived arm can miss exposures. Conclusions hold for finished games; the
+  output counts abandoned Standard boards of the corner sizes (play spans
+  ending in a restart or a closed page, with how many safe squares were open
+  where recorded) as the bound on those missing exposures.
 
 Next opportunities and missing returns:
 - The next opportunity is the earliest later game in the same research sitting
@@ -33,36 +41,48 @@ Next opportunities and missing returns:
   ``analysis/state_drift/drift.py`` (``> 15 min`` idle break across all
   finished games and all boards put into play).
 - Games are ordered by ``(startedAt, endedAt, key)`` with
-  ``startedAt = endedAt - timeMs`` from ``history.json``. A next opportunity
+  ``startedAt = endedAt - timeMs`` from ``history.json`` (the game clock, so
+  the first reveal, not the moment the board appeared). A next opportunity
   must start at or after the index game ended; a game started while the index
   game ran (a second tab) is skipped and counted.
-- Only traced games show their route, so a sitting holding an untraced game of
-  the index game's size could hide the true next opportunity. Index games in
-  such sittings are excluded and counted per arm (in the 2026-12-11 export,
-  789 untraced Standard games fall inside the traced period; 646 of them share
-  17 sittings with traced games, in blocks). The rule depends on capture
-  alone, never on what happened after the index game.
+- The export's final sitting may have continued after the export, so its
+  index games are excluded and counted per arm.
+- Only traced games show their route, so the outcome is the next *observed*
+  opportunity among traced games: an untraced game of the same size could
+  have been the true next opportunity (in the 2026-12-11 export, 789 untraced
+  Standard games fall inside the traced period; 646 of them share 17 sittings
+  with traced games, in blocks). The output counts, per arm, index games with
+  an untraced game of their size after them and before their next observed
+  opportunity (or the sitting's end). Excluding sittings that hold such a
+  game would select on whether play continued, which a mine can change, so
+  that exclusion is a robustness view only (``excludeUntracedSittings``).
 
-Primary contrasts (fixed before any run on real traces): the family is these 3
-same-sitting exact-``(size, pair)`` contrasts (``mine - survived``, CMH
-harmonic-weighted across ``(size, pair)``, sitting-cluster bootstrap with
-``corner_clue.stratified_contrast`` support and zero-width gates). Each gets a
-98.33% (alpha ``0.05 / 3``) interval targeting 95% simultaneous coverage plus a
-nominal 95% interval:
-1. ``missingReturn`` — no next opportunity in the sitting (defined for every
-   index game; directly tests differential missing returns).
-2. ``repeatC1`` — among index games with a next opportunity, opening ``C1`` on
-   move 5 there.
-3. ``logPressGap`` — among those, ``log(next.gapMs)`` for move-5 press gaps in
-   ``[35, 15000] ms`` (with ratio).
+Primary contrasts (fixed before any run on real traces): the next
+opportunity has three outcomes for every index game — no return, a return
+whose move 5 opens ``C1`` again, a return whose move 5 is anything else. The
+family is the two return outcomes, each defined for every index game and so
+free of selection by returning (``mine - survived``, CMH harmonic-weighted
+across ``(size, pair)``, sitting-cluster bootstrap with
+``corner_clue.stratified_contrast`` support and zero-width gates; each gets a
+97.5% (alpha ``0.05 / 2``) interval targeting 95% simultaneous coverage plus a
+nominal 95% interval):
+1. ``returnedAndRepeatedC1`` — a next opportunity in the sitting whose move 5
+   opens ``C1``.
+2. ``returnedNotC1`` — a next opportunity whose move 5 is anything else.
 
-Tests 2 and 3 compare the games that returned, so whenever test 1 differs they
-compare different sets of moments. The selection-free composite
-``returnedAndRepeatedC1`` (defined for every index game) is reported beside
-them. Bounds that trim the arm returning more often (Lee bounds) are not used:
-they assume a mine moves every moment's return the same way, and here it can
-go either way (a mine ends the game sooner, leaving more of the sitting, but
-may also end the sitting).
+A shift away from ``C1`` shows as test 1 below zero with test 2 at or above
+zero; a mine that changes only how often the player returns, not what they
+click, moves both the same way. No return is ``1 - (1) - (2)`` and is
+reported with its own nominal interval. Repeating ``C1`` and the move-5
+press gap *among returns* are descriptive (nominal intervals): even with
+equal return rates a mine can change which moments return, and the gap also
+requires a gap in ``[35, 15000] ms``. Timing has no version defined for
+every index game, so the share of index games with a return and a valid
+press gap is reported beside it.
+Bounds that trim the arm returning more often (Lee bounds) are not used: they
+assume a mine moves every moment's return the same way, and here it can go
+either way (a mine ends the game sooner, leaving more of the sitting, but may
+also end the sitting).
 
 Outside the primary family (nominal 95% CIs only):
 - Pre-treatment balance checks (``index.preGapMs``, ``index.gapMs``,
@@ -71,14 +91,17 @@ Outside the primary family (nominal 95% CIs only):
 - Sitting-continuation diagnostics from ``history.json``: whether any later
   finished game, or a later finished game of the same size, starts in the
   sitting, and whether the next finished game keeps the size.
-- Secondary outcomes and subsets: ``returnedAndRepeatedC1``, ``C2..C4`` and
-  proven-safe move-5 openings, ``log1p(next.revealToPressMs)``, ``1/1`` alone,
-  ``A3=1`` (``1/1`` + ``1/2``), ``A3=2`` (``2/2`` + ``2/3``).
-- Robustness: ``firstPerSitting`` (the earliest index game per sitting: one
-  observation per sitting, no chains), ``withinSizePairSitting``
-  (``within_sitting=True``), ``noNoop`` (no no-op clicks before move 5 in the
-  index and next games), and ``noInterveningTarget`` (no other corner game of
-  the same size between index and next).
+- Among returns (descriptive): ``C2..C4`` and proven-safe move-5 openings,
+  ``log1p(next.revealToPressMs)``.
+- Subsets: ``1/1`` alone, ``A3=1`` (``1/1`` + ``1/2``), ``A3=2``
+  (``2/2`` + ``2/3``).
+- Robustness: ``excludeUntracedSittings`` (index games in sittings holding
+  an untraced game of their size removed), ``firstPerSitting`` (the earliest
+  index game per sitting: one observation per sitting, no chains),
+  ``withinSizePairSitting``
+  (``within_sitting=True``), ``noNoop`` (index games with no no-op click
+  before move 5, a pre-treatment filter), and ``noInterveningTarget`` (among
+  returns, no other corner game of the same size between index and next).
 
 Returns in later sittings are not analyzed: each index game's next same
 position in a later sitting links the two sittings, the links chain most
@@ -114,7 +137,7 @@ if str(REPO / "analysis" / "state_drift") not in sys.path:
 import corner_clue as cc  # noqa: E402
 import drift as dr  # noqa: E402
 
-PRIMARY_TESTS = 3
+PRIMARY_TESTS = 2
 FAMILY_ALPHA = 0.05 / PRIMARY_TESTS
 NOMINAL_ALPHA = 0.05
 SEED = 20261217
@@ -122,6 +145,9 @@ TARGET_PAIR_SET = frozenset(cc.TARGET_PAIRS)
 A3_1_PAIRS = frozenset(("1/1", "1/2"))
 A3_2_PAIRS = frozenset(("2/2", "2/3"))
 BUILD_STATUSES = frozenset(("matched", "other-prefix", "loss-on-prefix", "other-digits"))
+# Move 5 opens a fifth safe square, so a board abandoned with fewer open
+# could not have survived a C1 index click.
+MIN_SAFE_AFTER_MOVE5 = 5
 
 
 def _finite_number(value: Any, label: str) -> float:
@@ -156,6 +182,46 @@ def traced_game_ids(traces_path: pathlib.Path, expected_sha256: str) -> set[tupl
             if trace["mode"] in cc.WIDTHS:
                 traced.add((trace["mode"], int(trace["endedAt"])))
     return traced
+
+
+def abandoned_board_counts(spans: list[dict[str, Any]], since_ms: float) -> dict[str, dict[str, int]]:
+    """Standard boards of the corner sizes put into play since since_ms, by how they ended.
+
+    'endingNotRecorded' boards predate recorded endings (2026-10-20); among
+    abandoned boards, 'safeRevealedNotRecorded' predate safeRevealed (2026-11-25).
+    """
+    out: dict[str, dict[str, int]] = {}
+    for mode in cc.MODES:
+        out[mode] = {"finished": 0, "restarted": 0, "pageClosed": 0, "endingNotRecorded": 0,
+                     f"abandonedSafeRevealedAtLeast{MIN_SAFE_AFTER_MOVE5}": 0,
+                     f"abandonedSafeRevealedUnder{MIN_SAFE_AFTER_MOVE5}": 0,
+                     "abandonedSafeRevealedNotRecorded": 0}
+    for sp in spans:
+        if sp.get("playMode") != "standard" or "generator" in sp or float(sp["startedAt"]) < since_ms:
+            continue
+        mode = f"{sp['width']}x{sp['height']}/{sp['mines']}@standard"
+        if mode not in out:
+            continue
+        counts = out[mode]
+        if "ending" not in sp:
+            counts["endingNotRecorded"] += 1
+            continue
+        if sp["ending"] == "finished":
+            counts["finished"] += 1
+            continue
+        if sp["ending"] == "restarted":
+            counts["restarted"] += 1
+        elif sp["ending"] is None:
+            counts["pageClosed"] += 1
+        else:
+            raise ValueError(f"unexpected Standard play-span ending {sp['ending']!r}")
+        if "safeRevealed" not in sp:
+            counts["abandonedSafeRevealedNotRecorded"] += 1
+        elif sp["safeRevealed"] >= MIN_SAFE_AFTER_MOVE5:
+            counts[f"abandonedSafeRevealedAtLeast{MIN_SAFE_AFTER_MOVE5}"] += 1
+        else:
+            counts[f"abandonedSafeRevealedUnder{MIN_SAFE_AFTER_MOVE5}"] += 1
+    return out
 
 
 def load_study_data(
@@ -208,14 +274,24 @@ def load_study_data(
                 f"play-spans[{idx}] end {sp_end} exceeds --max-ended-at {max_ended_at}"
             )
 
+    rows_digest = hashlib.sha256((data_dir / "corner-clue.jsonl.gz").read_bytes()).hexdigest()
+    if rows_digest != meta["outputSha256"]:
+        raise ValueError(f"corner-clue.jsonl.gz SHA-256 {rows_digest} != corner-clue-meta outputSha256 {meta['outputSha256']}")
+    if len(rows) != meta["matched"]:
+        raise ValueError(f"{len(rows)} corner-clue rows != meta matched {meta['matched']}")
     traced = traced_game_ids(data_dir / "traces.jsonl.gz", meta["tracesSha256"])
     if len(traced) != meta["standardTraces"]:
         raise ValueError(f"{len(traced)} traced corner-clue-mode games != meta standardTraces {meta['standardTraces']}")
+    untraced_rows = {(r["key"], int(r["endedAt"])) for r in rows} - traced
+    if untraced_rows:
+        raise ValueError(f"{len(untraced_rows)} corner-clue rows are not traced games, e.g. {sorted(untraced_rows)[0]}")
     not_in_history = traced - set(hist_by_id)
     if not_in_history:
         raise KeyError(f"{len(not_in_history)} traced games missing from history.json, e.g. {sorted(not_in_history)[0]}")
 
     sessions = dr.session_table(history, spans)
+    final_sitting = int(sessions[max(hist_by_id, key=lambda gid: (gid[1], gid[0]))]["session"])
+    first_traced_start = min(hist_by_id[gid]["startedAt"] for gid in traced)
 
     history_by_sitting: dict[int, list[dict[str, Any]]] = defaultdict(list)
     untraced_sitting_modes: set[tuple[int, str]] = set()
@@ -223,6 +299,7 @@ def load_study_data(
     for gid, hrec in hist_by_id.items():
         enriched = dict(hrec)
         enriched["sitting"] = int(sessions[gid]["session"])
+        enriched["traced"] = gid in traced
         history_by_sitting[enriched["sitting"]].append(enriched)
         if gid[0] in cc.WIDTHS and gid not in traced:
             untraced_sitting_modes.add((enriched["sitting"], gid[0]))
@@ -259,6 +336,8 @@ def load_study_data(
         "meta": meta,
         "historyBySitting": history_by_sitting,
         "untracedSittingModes": untraced_sitting_modes,
+        "finalSitting": final_sitting,
+        "abandonedBoards": abandoned_board_counts(spans, first_traced_start),
         "historyTotalGames": len(hist_by_id),
         "untracedCornerModeGames": untraced_games,
         "playSpansCount": len(spans),
@@ -291,8 +370,8 @@ def _find_next_opportunity(
     return None, started_during
 
 
-def build_index_records(study_data: dict[str, Any]) -> dict[str, Any]:
-    """Build index-to-next-opportunity records for every observable target-pair C1 click."""
+def build_index_records(study_data: dict[str, Any], *, exclude_untraced_sittings: bool) -> dict[str, Any]:
+    """Build index-to-next-opportunity records for every included target-pair C1 click."""
     target_rows = [r for r in study_data["rows"] if r["pair"] in TARGET_PAIR_SET]
 
     by_sitting_mode_pair: dict[tuple[int, str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -307,15 +386,18 @@ def build_index_records(study_data: dict[str, Any]) -> dict[str, Any]:
     all_index = [r for r in target_rows if r["isC1Reveal"]]
     if not all_index:
         raise ValueError("no target-pair C1 index games found")
-    excluded = {"mine": 0, "survived": 0}
+    excluded = {"untraced": {"mine": 0, "survived": 0}, "finalSitting": {"mine": 0, "survived": 0}}
     index_games = []
     for r in all_index:
-        if (int(r["sitting"]), r["key"]) in untraced:
-            excluded["survived" if r["move5Survived"] else "mine"] += 1
+        arm = "survived" if r["move5Survived"] else "mine"
+        if int(r["sitting"]) == study_data["finalSitting"]:
+            excluded["finalSitting"][arm] += 1
+        elif exclude_untraced_sittings and (int(r["sitting"]), r["key"]) in untraced:
+            excluded["untraced"][arm] += 1
         else:
             index_games.append(r)
     if not index_games:
-        raise ValueError("every target-pair C1 index game sits beside an untraced game of its size")
+        raise ValueError("every target-pair C1 index game is excluded")
 
     first_seen_sittings: set[int] = set()
     records: list[dict[str, Any]] = []
@@ -340,6 +422,14 @@ def build_index_records(study_data: dict[str, Any]) -> dict[str, Any]:
         later_hist = [h for h in sitting_hist if h["gameId"] != idx_id and float(h["startedAt"]) >= idx_end]
         next_hist_any = later_hist[0] if later_hist else None
         has_later_same_mode = any(h["key"] == mode for h in later_hist)
+        # Untraced games of this size that could have been the true next opportunity.
+        hidden_candidates = sum(
+            1 for h in later_hist
+            if h["key"] == mode and not h["traced"] and (
+                nxt is None or (float(h["startedAt"]), float(h["endedAt"]), h["key"])
+                < (float(nxt["startedAt"]), float(nxt["endedAt"]), nxt["key"])
+            )
+        )
 
         next_record = None
         if nxt is not None:
@@ -355,7 +445,6 @@ def build_index_records(study_data: dict[str, Any]) -> dict[str, Any]:
                 "isProvenSafeReveal": bool(nxt["isProvenSafeReveal"]),
                 "gapMs": nxt["gapMs"],
                 "revealToPressMs": nxt["revealToPressMs"],
-                "cleanNoNoop": nxt["noopsInPrefix"] == 0 and nxt["noopsBefore5"] == 0,
                 "gapFromEndMs": nxt_start - idx_end,
                 "interveningHistoryGames": sum(1 for h in sitting_hist if between(h)),
                 "interveningSameModeGames": sum(1 for h in sitting_hist if h["key"] == mode and between(h)),
@@ -379,13 +468,14 @@ def build_index_records(study_data: dict[str, Any]) -> dict[str, Any]:
             "hasNextHistoryGameInSitting": next_hist_any is not None,
             "hasNextSameModeHistoryGameInSitting": has_later_same_mode,
             "nextHistoryGameSameMode": None if next_hist_any is None else (next_hist_any["key"] == mode),
+            "untracedSameSizeBeforeNext": hidden_candidates,
             "next": next_record,
         })
 
     return {
         "records": records,
         "targetRowsCount": len(target_rows),
-        "excludedUntraced": excluded,
+        "excluded": excluded,
         "startedDuringIndexSkipped": started_during_total,
     }
 
@@ -482,35 +572,43 @@ def _run_balance_suite(
     }
 
 
-def _run_return_suite(
+def _run_outcome_suite(
     records: list[dict[str, Any]],
     stratum_fn,
     rng: np.random.Generator,
     within_sitting: bool = False,
     family_alpha: float | None = None,
 ) -> dict[str, Any]:
-    """The three primary outcomes: missing return, and C1 repeat and press gap among returns."""
+    """The two primary outcomes (family_alpha applies to these only), no return, and the among-returns views."""
     mines, survived = _split_arms(records)
     ret_m, ret_s = _returned(mines), _returned(survived)
+    unconditional = lambda fn, alpha: cc.stratified_contrast(
+        mines, survived, _binary(fn), stratum_fn, rng, within_sitting, alpha, binary=True,
+    )
     return {
-        "missingReturn": cc.stratified_contrast(
-            mines, survived, _binary(lambda r: r["next"] is None),
-            stratum_fn, rng, within_sitting, family_alpha, binary=True,
+        "returnedAndRepeatedC1": unconditional(lambda r: r["next"] is not None and r["next"]["isC1Reveal"], family_alpha),
+        "returnedNotC1": unconditional(lambda r: r["next"] is not None and not r["next"]["isC1Reveal"], family_alpha),
+        "missingReturn": unconditional(lambda r: r["next"] is None, None),
+        "returnedWithValidPressGap": unconditional(
+            lambda r: r["next"] is not None and cc.valid_press_gap(r["next"]["gapMs"]), None,
         ),
-        "repeatC1": cc.stratified_contrast(
-            ret_m, ret_s, _binary(lambda r: r["next"]["isC1Reveal"]),
-            stratum_fn, rng, within_sitting, family_alpha, binary=True,
-        ),
-        "logPressGap": cc.add_ratio_fields(cc.stratified_contrast(
-            _valid_next_gap(ret_m), _valid_next_gap(ret_s), _log_gap,
-            stratum_fn, rng, within_sitting, family_alpha, binary=False,
-        )),
+        "amongReturns": {
+            "repeatC1": cc.stratified_contrast(
+                ret_m, ret_s, _binary(lambda r: r["next"]["isC1Reveal"]),
+                stratum_fn, rng, within_sitting, None, binary=True,
+            ),
+            "logPressGap": cc.add_ratio_fields(cc.stratified_contrast(
+                _valid_next_gap(ret_m), _valid_next_gap(ret_s), _log_gap,
+                stratum_fn, rng, within_sitting, None, binary=False,
+            )),
+        },
     }
 
 
 def analyze(study_data: dict[str, Any]) -> dict[str, Any]:
     rng = np.random.default_rng(SEED)
-    built = build_index_records(study_data)
+    built = build_index_records(study_data, exclude_untraced_sittings=False)
+    untraced_view = build_index_records(study_data, exclude_untraced_sittings=True)
     records = built["records"]
     mines, survived = _split_arms(records)
     ret_m, ret_s = _returned(mines), _returned(survived)
@@ -519,7 +617,7 @@ def analyze(study_data: dict[str, Any]) -> dict[str, Any]:
     size_only = lambda r: (r["key"],)
     size_pair_sitting = lambda r: (r["key"], r["pair"], int(r["sitting"]))
 
-    primary = _run_return_suite(records, size_pair, rng, within_sitting=False, family_alpha=FAMILY_ALPHA)
+    primary = _run_outcome_suite(records, size_pair, rng, within_sitting=False, family_alpha=FAMILY_ALPHA)
 
     balance = {
         "allIndexGames": _run_balance_suite(records, size_pair, rng),
@@ -530,11 +628,7 @@ def analyze(study_data: dict[str, Any]) -> dict[str, Any]:
     proven_s = [r for r in ret_s if r["pair"] in cc.PROVEN_PAIRS]
     rtp_m = [r for r in ret_m if cc.valid_reveal_to_press(r["next"]["revealToPressMs"])]
     rtp_s = [r for r in ret_s if cc.valid_reveal_to_press(r["next"]["revealToPressMs"])]
-    outcomes = {
-        "returnedAndRepeatedC1": cc.stratified_contrast(
-            mines, survived, _binary(lambda r: r["next"] is not None and r["next"]["isC1Reveal"]),
-            size_pair, rng, False, None, binary=True,
-        ),
+    among_returns = {
         "c234Reveal": cc.stratified_contrast(
             ret_m, ret_s, _binary(lambda r: r["next"]["isC234Reveal"]), size_pair, rng, False, None, binary=True,
         ),
@@ -566,35 +660,20 @@ def analyze(study_data: dict[str, Any]) -> dict[str, Any]:
     }
 
     by_pair_subset = {
-        "1/1": _run_return_suite([r for r in records if r["pair"] == "1/1"], size_only, rng),
-        "A3=1": _run_return_suite([r for r in records if r["pair"] in A3_1_PAIRS], size_pair, rng),
-        "A3=2": _run_return_suite([r for r in records if r["pair"] in A3_2_PAIRS], size_pair, rng),
+        "1/1": _run_outcome_suite([r for r in records if r["pair"] == "1/1"], size_only, rng),
+        "A3=1": _run_outcome_suite([r for r in records if r["pair"] in A3_1_PAIRS], size_pair, rng),
+        "A3=2": _run_outcome_suite([r for r in records if r["pair"] in A3_2_PAIRS], size_pair, rng),
     }
 
-    # No-noop sensitivity: a missing return needs only a clean index game; a return needs both clean.
-    clean_index = [r for r in records if r["indexCleanNoNoop"]]
-    clean_m, clean_s = _split_arms(clean_index)
-    clean_ret_m = [r for r in _returned(clean_m) if r["next"]["cleanNoNoop"]]
-    clean_ret_s = [r for r in _returned(clean_s) if r["next"]["cleanNoNoop"]]
     no_interv_m = [r for r in ret_m if r["next"]["interveningTargetCornerGames"] == 0]
     no_interv_s = [r for r in ret_s if r["next"]["interveningTargetCornerGames"] == 0]
 
     robustness = {
-        "firstPerSitting": _run_return_suite([r for r in records if r["isFirstInSitting"]], size_pair, rng),
-        "withinSizePairSitting": _run_return_suite(records, size_pair_sitting, rng, within_sitting=True),
-        "noNoop": {
-            "missingReturn": cc.stratified_contrast(
-                clean_m, clean_s, _binary(lambda r: r["next"] is None), size_pair, rng, False, None, binary=True,
-            ),
-            "repeatC1": cc.stratified_contrast(
-                clean_ret_m, clean_ret_s, _binary(lambda r: r["next"]["isC1Reveal"]),
-                size_pair, rng, False, None, binary=True,
-            ),
-            "logPressGap": cc.add_ratio_fields(cc.stratified_contrast(
-                _valid_next_gap(clean_ret_m), _valid_next_gap(clean_ret_s), _log_gap,
-                size_pair, rng, False, None, binary=False,
-            )),
-        },
+        "excludeUntracedSittings": _run_outcome_suite(untraced_view["records"], size_pair, rng),
+        "firstPerSitting": _run_outcome_suite([r for r in records if r["isFirstInSitting"]], size_pair, rng),
+        "withinSizePairSitting": _run_outcome_suite(records, size_pair_sitting, rng, within_sitting=True),
+        # Filters on the index game only, which precedes the outcome.
+        "noNoop": _run_outcome_suite([r for r in records if r["indexCleanNoNoop"]], size_pair, rng),
         "noInterveningTarget": {
             "repeatC1": cc.stratified_contrast(
                 no_interv_m, no_interv_s, _binary(lambda r: r["next"]["isC1Reveal"]),
@@ -640,17 +719,23 @@ def analyze(study_data: dict[str, Any]) -> dict[str, Any]:
             "untracedCornerModeGames": study_data["untracedCornerModeGames"],
             "playSpansCount": study_data["playSpansCount"],
             "targetRows": built["targetRowsCount"],
-            "excludedUntraced": built["excludedUntraced"],
+            "excludedFinalSitting": built["excluded"]["finalSitting"],
+            "excludedUntracedSittingsInRobustnessView": untraced_view["excluded"]["untraced"],
+            "abandonedBoards": study_data["abandonedBoards"],
             "c1IndexGames": len(records),
             "mineIndexGames": len(mines),
             "survivedIndexGames": len(survived),
             "startedDuringIndexSkipped": built["startedDuringIndexSkipped"],
+            "indexGamesWithUntracedSameSizeBeforeNext": {
+                "mine": sum(1 for r in mines if r["untracedSameSizeBeforeNext"] > 0),
+                "survived": sum(1 for r in survived if r["untracedSameSizeBeforeNext"] > 0),
+            },
         },
         "summary": summary,
         "primary": primary,
         "balance": balance,
         "secondary": {
-            "outcomes": outcomes,
+            "amongReturns": among_returns,
             "continuationDiagnostics": continuation,
             "byPairSubset": by_pair_subset,
         },
@@ -679,7 +764,8 @@ def main() -> None:
         "c1IndexGames": result["dataset"]["c1IndexGames"],
         "mineIndexGames": result["dataset"]["mineIndexGames"],
         "survivedIndexGames": result["dataset"]["survivedIndexGames"],
-        "excludedUntraced": result["dataset"]["excludedUntraced"],
+        "excludedFinalSitting": result["dataset"]["excludedFinalSitting"],
+        "indexGamesWithUntracedSameSizeBeforeNext": result["dataset"]["indexGamesWithUntracedSameSizeBeforeNext"],
         "startedDuringIndexSkipped": result["dataset"]["startedDuringIndexSkipped"],
     }))
 

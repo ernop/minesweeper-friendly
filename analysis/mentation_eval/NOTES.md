@@ -581,26 +581,34 @@ in [reference/corner-clue-2026-12-16.md](../../reference/corner-clue-2026-12-16.
 `outcome_teach.py` holds the observational half of BACKLOG "What did the
 last outcome teach?", committed before any run on real traces (tested only
 on synthetic data in `test_outcome_teach.py`). Its index games are the
-corner-clue games whose move 5 opened `C1` in a target pair; whether `C1`
-held a mine is set by the hidden layout, so within `(size, pair)` it is as
-good as random. The next opportunity is the earliest later game in the same
-research sitting reaching the same position (size, route and pair) that
-started at or after the index game ended; games started while it ran
-(second tabs) are skipped and counted. Untraced games cannot show their
-route, so index games in a sitting holding an untraced game of their size
-are excluded and counted per arm (the traced set is read from
-`traces.jsonl.gz`, checked against the builder's SHA-256 and game count).
-Three primary tests (mine minus survived, within `(size, pair)`,
-sitting bootstrap, 98.33% intervals targeting 95% together, with the
-corner-clue support and zero-width rules): no next opportunity in the
-sitting; among returns, opening `C1` again; among returns, `log` press gap.
-The two return-only tests compare different moments whenever returns
-differ, so the selection-free composite "returned and opened `C1` again" is
-reported beside them; Lee bounds are not used because a mine can move a
-return either way. Returns in later sittings are not analyzed (the links
-between sittings chain most of them together, so sitting clustering cannot
-keep dependent observations apart), nor are next games with a different
-pair (a different position).
+corner-clue games whose move 5 opened `C1` in a target pair. At the click,
+whether `C1` held a mine is set by the hidden layout, but only finished
+games are recorded: a mine always finishes the game, while a survivor that
+is restarted or closed leaves no record. The contrasts are therefore
+associations among finished games, not causal effects; the output counts
+abandoned Standard boards of the corner sizes as the bound on missing
+survivors. The next opportunity is the earliest later traced game in the
+same research sitting reaching the same position (size, route and pair)
+that started at or after the index game ended; games started while it ran
+(second tabs) are skipped and counted. The export's final sitting may have
+continued after the export, so its index games are excluded. Untraced games
+cannot show their route, so the outcome is the next *observed* opportunity;
+index games with an untraced game of their size before it are counted per
+arm, and excluding sittings that hold such games (which selects on whether
+play continued) is only a robustness view. The loader checks the trace
+file's and the corner-clue file's SHA-256 and counts against the builder's
+metadata, and that every corner-clue row is a traced game. The next
+opportunity has three outcomes for every index game: no return, a return
+opening `C1` again, a return opening something else. The two return
+outcomes are the primary tests (mine minus survived, within `(size, pair)`,
+sitting bootstrap, 97.5% intervals targeting 95% together, with the
+corner-clue support and zero-width rules); being defined for every index
+game, they do not select on returning. Repeating `C1` and the press gap
+among returns are descriptive. Lee bounds are not used because a mine can
+move a return either way. Returns in later sittings are not analyzed (the
+links between sittings chain most of them together, so sitting clustering
+cannot keep dependent observations apart), nor are next games with a
+different pair (a different position).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
