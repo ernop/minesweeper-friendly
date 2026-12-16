@@ -103,7 +103,7 @@ def test_cmh_weighting_and_sparse_clusters() -> None:
     rows_a = [{"key": MODE_B, "sitting": 1, "isC1Reveal": True}]
     rows_b = [{"key": MODE_B, "sitting": 1, "isC1Reveal": False}]
     res = cc.stratified_contrast(
-        rows_a, rows_b, lambda r: float(r["isC1Reveal"]), lambda r: r["key"], np.random.default_rng(1)
+        rows_a, rows_b, lambda r: float(r["isC1Reveal"]), lambda r: r["key"], np.random.default_rng(1), binary=True
     )
     assert math.isclose(res["estimate"], 1.0)
     assert res["ci95"] is None and res["ciFamily"] is None
@@ -199,7 +199,7 @@ def test_family_intervals() -> None:
         base = t0 + s * hour
         mode = MODE_B if s < 7 else MODE_I
         proof_target = "c1" if s % 3 == 0 else "c2"
-        control_target = "c2" if s % 4 == 1 else "c1"
+        control_target = "c2" if s % 3 == 1 else "c1"
         rows.append(make_row(mode, base + 10_000, "1/1", proof_target, gap_ms=500 + 13 * s))
         rows.append(make_row(mode, base + 20_000, "1/2", control_target, gap_ms=300 + 11 * s))
         rows.append(make_row(mode, base + 30_000, "2/2", proof_target, gap_ms=520 + 9 * s))
@@ -226,10 +226,51 @@ def test_family_intervals() -> None:
         assert res["secondary"][pair]["withinSize"]["c1Reveal"]["ciFamily"] is None
 
 
+def sitting_rows(values_by_sitting: list[list[int]]) -> list[dict]:
+    return [{"key": MODE_B, "sitting": sid, "v": v} for sid, values in enumerate(values_by_sitting) for v in values]
+
+
+def test_unsupported_intervals() -> None:
+    value = lambda r: float(r["v"])
+    stratum = lambda r: (r["key"],)
+    sitting_stratum = lambda r: (r["key"], r["sitting"])
+    varied = sitting_rows([[1, 0, 0, 0] if sid % 2 else [1, 1, 0, 0] for sid in range(10)])
+
+    # 1 C1 reveal in 40 games varies, but from one sitting only.
+    one_in_forty = sitting_rows([[1, 0, 0, 0] if sid == 0 else [0, 0, 0, 0] for sid in range(10)])
+    res = cc.stratified_contrast(one_in_forty, varied, value, stratum, np.random.default_rng(1),
+                                 False, cc.FAMILY_ALPHA, binary=True)
+    assert math.isclose(res["estimate"], 1 / 40 - 15 / 40)
+    assert res["ci95"] is None and res["ciFamily"] is None
+    assert res["note"] == "arm A: value 1 appears in 1 sittings, fewer than 5"
+
+    # Both arms vary, but every sitting is alike, so every resample gives 0.5.
+    for within_sitting, stratum_fn in ((False, stratum), (True, sitting_stratum)):
+        res = cc.stratified_contrast(sitting_rows([[0, 1, 1, 1]] * 10), sitting_rows([[0, 0, 0, 1]] * 10), value,
+                                     stratum_fn, np.random.default_rng(1), within_sitting, cc.FAMILY_ALPHA, binary=True)
+        assert math.isclose(res["estimate"], 0.5)
+        assert res["ci95"] is None and res["ciFamily"] is None
+        assert "zero width" in res["note"]
+
+    # An arm from fewer than 10 sittings has no interval even when the total reaches 10.
+    res = cc.stratified_contrast(sitting_rows([[0, 1]] * 9), varied, value, stratum, np.random.default_rng(1),
+                                 False, None, binary=True)
+    assert res["sittings"] == 10 and res["note"] == "arm A spans 9 sittings, fewer than 10"
+
+    # A 0/1 outcome holding another value is a caller error.
+    try:
+        cc.stratified_contrast(sitting_rows([[0, 2]] * 10), varied, value, stratum, np.random.default_rng(1),
+                               binary=True)
+        raise AssertionError("expected ValueError on a non-0/1 binary outcome")
+    except ValueError as exc:
+        assert "other than 0 and 1" in str(exc)
+
+
 def main() -> None:
     test_cmh_weighting_and_sparse_clusters()
     test_end_to_end_analysis_and_validation()
     test_family_intervals()
+    test_unsupported_intervals()
     print("test_corner_clue: ok")
 
 

@@ -564,9 +564,13 @@ matched within-`(size, sitting)` versions are a robustness check outside the
 family with nominal 95% CIs, as are the secondary `1/1 vs 2/2` and
 `(size, A3)`-stratified pooled contrasts, `revealToPressMs`, pre-`B3`
 `preGapMs` randomization balance checks, and no-noop sensitivity checks.
-Every interval is withheld below 10 contributing sittings, or when an arm
-holds one value throughout (every resample would repeat it, giving an
-interval such as `[1, 1]`). The proof-vs-control contrasts hold size, `A3` and
+Rules fixed before any run withhold an interval when an arm spans fewer than
+10 sittings, when an arm holds one value throughout, when a 0/1 outcome's
+value appears in fewer than 5 sittings of an arm (the usual five successes
+and five failures, counted in independent sittings; 1 reveal in 40 games
+from one sitting fails), or when every sitting resample gives the same
+difference (a zero-width interval such as `[1, 1]`, or `[0.5, 0.5]` from ten
+identical sittings in which both arms vary). The proof-vs-control contrasts hold size, `A3` and
 the board before move 4 fixed, so they measure the response to two clue
 configurations; they cannot separate seeing the proof from reacting to the
 `B3` digit or to the changed risk (in the controls one of `C2..C4` holds a

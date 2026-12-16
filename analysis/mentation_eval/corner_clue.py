@@ -34,10 +34,12 @@ nominal 95% CI:
 Every contrast is also computed within ``(size, sitting)`` using research
 sittings from ``analysis/state_drift/drift.py`` (``> 15 min`` idle break) as a
 robustness check outside the family, with nominal 95% CIs only. Every
-bootstrap resamples by sitting and withholds intervals whenever fewer than
-``MIN_BOOT_CLUSTERS`` (10) sittings contribute, or when either arm holds one
-value throughout (every resample then repeats it, so the interval would show
-no uncertainty for that arm, e.g. ``[1, 1]``). Secondary outputs:
+bootstrap resamples by sitting. Rules fixed before any run withhold an
+interval when an arm spans fewer than ``MIN_BOOT_CLUSTERS`` (10) sittings,
+when an arm holds one value throughout, when a 0/1 outcome's value appears in
+fewer than ``MIN_OUTCOME_SITTINGS`` (5) sittings of an arm (1 C1 reveal in 40
+games, say), or when every resample gives the same difference (a zero-width
+interval such as ``[1, 1]`` or ``[0.5, 0.5]``). Secondary outputs:
 ``1/1 vs 2/2`` (digit contrast with identical proof), pooled ``{1/1, 2/2} vs
 {1/2, 2/3}`` stratified by ``(size, A3)`` and ``(size, sitting, A3)``, per-size
 tables, move-5 action breakdown, ``revealToPressMs``, pre-B3 ``preGapMs``
@@ -71,6 +73,12 @@ PROVEN_PAIRS = frozenset(("1/1", "2/2"))
 MIN_GAP_MS = 35  # evaluate.py MIN_GAP_MS
 MAX_GAP_MS = 15000  # evaluate.py MAX_GAP_MS
 MIN_BOOT_CLUSTERS = 10  # stall_next_move.py minimum clusters for an interval
+# A 0/1 outcome needs each value in this many sittings of each arm: the usual
+# five successes and five failures, counted in independent sittings.
+MIN_OUTCOME_SITTINGS = 5
+# Resampled differences can disagree only in float rounding when every
+# resample holds the same difference; any real spread is far wider.
+ZERO_WIDTH_TOLERANCE = 1e-9
 BOOT_DRAWS = 4000
 PRIMARY_TESTS = 6
 FAMILY_ALPHA = 0.05 / PRIMARY_TESTS
@@ -191,6 +199,30 @@ def _percentile_ci(draws: np.ndarray, alpha: float) -> list[float]:
     return [lo, hi]
 
 
+def _support_note(obs_by_sitting: dict[int, list[tuple[Any, int, float]]], binary: bool) -> str | None:
+    """Why one arm cannot support a sitting-bootstrap interval, or None."""
+    for name, arm in (("A", 1), ("B", 0)):
+        sittings_with: dict[float, set[int]] = defaultdict(set)
+        for sid, obs in obs_by_sitting.items():
+            for _, obs_arm, val in obs:
+                if obs_arm == arm:
+                    sittings_with[val].add(sid)
+        arm_sittings = set().union(*sittings_with.values())
+        if len(arm_sittings) < MIN_BOOT_CLUSTERS:
+            return f"arm {name} spans {len(arm_sittings)} sittings, fewer than {MIN_BOOT_CLUSTERS}"
+        if len(sittings_with) == 1:
+            return f"arm {name} holds one value throughout; a sitting bootstrap cannot show its sampling uncertainty"
+        if binary:
+            if set(sittings_with) - {0.0, 1.0}:
+                raise ValueError(f"binary outcome holds values other than 0 and 1: {sorted(sittings_with)}")
+            for value in (0.0, 1.0):
+                count = len(sittings_with[value])
+                if count < MIN_OUTCOME_SITTINGS:
+                    return (f"arm {name}: value {int(value)} appears in {count} sittings, "
+                            f"fewer than {MIN_OUTCOME_SITTINGS}")
+    return None
+
+
 def stratified_contrast(
     rows_a: list[dict[str, Any]],
     rows_b: list[dict[str, Any]],
@@ -199,6 +231,8 @@ def stratified_contrast(
     rng: np.random.Generator,
     within_sitting: bool = False,
     family_alpha: float | None = None,
+    *,
+    binary: bool,
 ) -> dict[str, Any]:
     """CMH-weighted difference A - B with sitting-cluster bootstrap CIs."""
     by_stratum_a: dict[Any, list[float]] = defaultdict(list)
@@ -242,14 +276,9 @@ def stratified_contrast(
     if est is None or n_sittings < MIN_BOOT_CLUSTERS:
         out["note"] = "insufficient matched observations or sittings for interval"
         return out
-    arm_values: dict[int, set[float]] = {1: set(), 0: set()}
-    for obs in obs_by_sitting.values():
-        for _, arm, val in obs:
-            arm_values[arm].add(val)
-    constant = [name for name, arm in (("A", 1), ("B", 0)) if len(arm_values[arm]) == 1]
-    if constant:
-        out["note"] = (f"arm {' and '.join(constant)} holds one value throughout; "
-                       "a sitting bootstrap cannot show its sampling uncertainty")
+    support_note = _support_note(obs_by_sitting, binary)
+    if support_note is not None:
+        out["note"] = support_note
         return out
 
     # Pre-aggregate per sitting:
@@ -318,7 +347,12 @@ def stratified_contrast(
         out["note"] = f"only {valid.size}/{BOOT_DRAWS} bootstrap draws retained both arms"
         return out
 
-    out["ci95"] = _percentile_ci(valid, NOMINAL_ALPHA)
+    ci95 = _percentile_ci(valid, NOMINAL_ALPHA)
+    # The family interval contains the 95% one, so this covers both.
+    if ci95[1] - ci95[0] <= ZERO_WIDTH_TOLERANCE:
+        out["note"] = "every sitting resample gives the same difference; the interval would have zero width"
+        return out
+    out["ci95"] = ci95
     if family_alpha is not None:
         out["ciFamily"] = _percentile_ci(valid, family_alpha)
         out["familyIntervalLevel"] = 1.0 - family_alpha
@@ -422,25 +456,25 @@ def run_pair_suite(
 
     return {
         "withinSize": {
-            "c1Reveal": stratified_contrast(rows_a, rows_b, c1_val, base_stratum_fn, rng, False, family_alpha),
-            "c234Reveal": stratified_contrast(rows_a, rows_b, c234_val, base_stratum_fn, rng, False, family_alpha),
+            "c1Reveal": stratified_contrast(rows_a, rows_b, c1_val, base_stratum_fn, rng, False, family_alpha, binary=True),
+            "c234Reveal": stratified_contrast(rows_a, rows_b, c234_val, base_stratum_fn, rng, False, family_alpha, binary=True),
             "logPressGap": add_ratio_fields(
-                stratified_contrast(gap_a, gap_b, log_gap, base_stratum_fn, rng, False, family_alpha)
+                stratified_contrast(gap_a, gap_b, log_gap, base_stratum_fn, rng, False, family_alpha, binary=False)
             ),
-            "log1pRevealToPress": stratified_contrast(rtp_a, rtp_b, log_rtp, base_stratum_fn, rng, False, None),
+            "log1pRevealToPress": stratified_contrast(rtp_a, rtp_b, log_rtp, base_stratum_fn, rng, False, None, binary=False),
             "balanceLogPreGap": add_ratio_fields(
-                stratified_contrast(pre_a, pre_b, log_pre, base_stratum_fn, rng, False, None)
+                stratified_contrast(pre_a, pre_b, log_pre, base_stratum_fn, rng, False, None, binary=False)
             ),
         },
         "withinSizeSitting": {
-            "c1Reveal": stratified_contrast(rows_a, rows_b, c1_val, sitting_stratum_fn, rng, True, None),
-            "c234Reveal": stratified_contrast(rows_a, rows_b, c234_val, sitting_stratum_fn, rng, True, None),
+            "c1Reveal": stratified_contrast(rows_a, rows_b, c1_val, sitting_stratum_fn, rng, True, None, binary=True),
+            "c234Reveal": stratified_contrast(rows_a, rows_b, c234_val, sitting_stratum_fn, rng, True, None, binary=True),
             "logPressGap": add_ratio_fields(
-                stratified_contrast(gap_a, gap_b, log_gap, sitting_stratum_fn, rng, True, None)
+                stratified_contrast(gap_a, gap_b, log_gap, sitting_stratum_fn, rng, True, None, binary=False)
             ),
-            "log1pRevealToPress": stratified_contrast(rtp_a, rtp_b, log_rtp, sitting_stratum_fn, rng, True, None),
+            "log1pRevealToPress": stratified_contrast(rtp_a, rtp_b, log_rtp, sitting_stratum_fn, rng, True, None, binary=False),
             "balanceLogPreGap": add_ratio_fields(
-                stratified_contrast(pre_a, pre_b, log_pre, sitting_stratum_fn, rng, True, None)
+                stratified_contrast(pre_a, pre_b, log_pre, sitting_stratum_fn, rng, True, None, binary=False)
             ),
         },
     }
