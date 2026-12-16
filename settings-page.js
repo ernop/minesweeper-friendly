@@ -924,15 +924,15 @@ function initPreferencesTransfer() {
     }
     // The text and its saved draft stay until the import is stored: a failed
     // save (storageFailure shows why, with its reload button) leaves them
-    // for another try. Only the imported text clears, never text entered
-    // since, and only the newest import reports.
+    // for another try. Only the newest import clears anything, and then
+    // only the box or draft still holding the imported text: never text
+    // entered since, or a draft a newer import set.
     importPreferences(source, (stored) => {
-      if (!stored) return;
-      if (input.value === text) {
-        input.value = '';
+      if (!stored || importNumber !== importsStarted) return;
+      if (input.value === text) input.value = '';
+      if (settings.drafts.preferencesImport === text) {
         updateSettings({ drafts: { ...settings.drafts, preferencesImport: '' } });
       }
-      if (importNumber !== importsStarted) return;
       settingsStatus.hidden = false;
       settingsStatus.textContent = 'Preferences imported.';
     });

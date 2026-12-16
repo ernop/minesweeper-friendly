@@ -297,9 +297,8 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.locator('#preferences-import-text').inputValue(), '');
   assert.equal(await storedSetting(['cellSize']), 36);
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
-  // Text entered while an import's save is pending stays, draft included,
-  // when that import commits.
-  await page.evaluate(() => {
+  // The next write's transaction stays open until releaseImportSave().
+  const holdNextWrite = () => page.evaluate(() => {
     const original = db.transaction;
     db.transaction = function (stores, mode, ...rest) {
       const tx = original.call(this, stores, mode, ...rest);
@@ -317,6 +316,9 @@ const { chromium } = require(process.argv[2]);
       return tx;
     };
   });
+  // Text entered while an import's save is pending stays, draft included,
+  // when that import commits.
+  await holdNextWrite();
   const firstImport = JSON.stringify({ cellSize: 32 });
   const laterText = JSON.stringify({ cellSize: 48 });
   await page.evaluate((text) => {
@@ -332,6 +334,28 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.locator('#preferences-import-text').inputValue(), laterText);
   assert.equal(await storedSetting(['cellSize']), 32);
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), laterText);
+  await page.locator('#preferences-import-text').fill('');
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
+  // A file import made while a text import's save is pending, which itself
+  // sets the import draft, keeps that draft when the older import commits.
+  await holdNextWrite();
+  const textImport = JSON.stringify({ cellSize: 24 });
+  await page.evaluate((text) => {
+    document.getElementById('preferences-import-text').value = text;
+    settingsStatus.hidden = true;
+    settingsStatus.textContent = '';
+    document.querySelector('#preferences-import-form button').click();
+  }, textImport);
+  const fileDrafts = await page.evaluate(() => ({ ...settings.drafts, preferencesImport: 'keep' }));
+  await page.locator('#preferences-import-file').setInputFiles({ name: 'drafts.json', mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify({ drafts: fileDrafts })) });
+  await page.waitForFunction(() => settings.drafts.preferencesImport === 'keep');
+  await page.evaluate(() => window.releaseImportSave());
+  await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), 'keep');
+  assert.equal(await storedSetting(['cellSize']), 24);
+  assert.equal(await page.locator('#preferences-import-text').inputValue(), textImport,
+    'the older import, no longer the newest, clears nothing');
   await page.locator('#preferences-import-text').fill('');
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
   await page.evaluate(() => new Promise((resolve, reject) => {
