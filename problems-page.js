@@ -7,6 +7,7 @@
 // and shows the ladders, the history, and the backup.
 
 const PROBLEM_DB_VERSION = 3;
+const PROBLEMS_OPEN_NOTICE_MS = 10000;
 const PROBLEM_BANK_URL = 'problems-bank.json?v=20260927-bank-3498';
 // The game's database, read here and never created or upgraded: its stores
 // are named as in storage.js (tests/problems-game-db-test.js keeps them equal).
@@ -37,6 +38,7 @@ setMineSize(OWN_SIZE_PERCENT);
 setNumberSize(OWN_SIZE_PERCENT);
 
 let problemDb = null;
+let problemDbClosedReason = null;
 let bank = null;
 let attempts = [];
 let cellPx = PROBLEM_DEFAULT_CELL_PX;
@@ -92,17 +94,31 @@ function reportPlayStatistics(mode, outcome, startT, endT) {
   }
 }
 
+function openProblemTransaction(storeNames, what, mode = 'readonly') {
+  if (problemDbClosedReason !== null) showFailure(what + ': ' + problemDbClosedReason);
+  return problemDb.transaction(storeNames, mode);
+}
+
+function showTransactionAbort(what, tx) {
+  showFailure(what + ': ' + (problemDbClosedReason !== null ? problemDbClosedReason : tx.error));
+}
+
 function requestResult(request, what) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(new Error(what + ': ' + request.error));
+    request.onerror = () => reject(new Error(what + ': ' + (problemDbClosedReason !== null ? problemDbClosedReason : request.error)));
   });
 }
 
 function openProblemDb() {
   return new Promise((resolve, reject) => {
+    let settled = false;
     const request = indexedDB.open(PROBLEM_DB_NAME, PROBLEM_DB_VERSION);
     request.onupgradeneeded = (event) => {
+      if (settled) {
+        event.target.transaction.abort();
+        return;
+      }
       if (event.oldVersion < 1) {
         request.result.createObjectStore(ATTEMPT_STORE, { keyPath: 'startedAt' });
         request.result.createObjectStore(PREFERENCE_STORE);
@@ -114,14 +130,33 @@ function openProblemDb() {
     // the bank still loads would leave this connection blocking the upgrade
     // and every open queued behind it (the archive sync's among them).
     request.onsuccess = () => {
-      request.result.onversionchange = () => {
-        request.result.close();
-        showFailure('the problem database changed in another tab; reload this page');
+      const db = request.result;
+      if (settled) {
+        db.close();
+        return;
+      }
+      settled = true;
+      db.onversionchange = () => {
+        db.close();
+        problemDbClosedReason = 'the problem database changed in another tab; reload this page';
+        showFailure(problemDbClosedReason);
       };
-      resolve(request.result);
+      db.onclose = () => {
+        problemDbClosedReason = 'the browser closed the problem database (site data cleared or a storage failure); reload this page';
+        showFailure(problemDbClosedReason);
+      };
+      resolve(db);
     };
-    request.onerror = () => reject(new Error('problem database failed to open: ' + request.error));
-    request.onblocked = () => reject(new Error('problem database update blocked; close other problem tabs and reload'));
+    request.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('problem database failed to open: ' + request.error));
+    };
+    request.onblocked = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('problem database update blocked; close the other tabs of this site and reload'));
+    };
   });
 }
 
@@ -176,28 +211,61 @@ function readGameCellSize() {
 }
 
 async function startProblemsPage() {
+  // An open never reports being blocked when it only queues behind another
+  // tab's pending upgrade (a game tab's upgrade held by a third tab), so a
+  // wait this long says what can hold it up; a failure shown meanwhile stays.
+  const status = byId('problems-status');
+  const loadingText = status.textContent;
+  const openWait = setTimeout(() => {
+    if (status.classList.contains('problems-error')) return;
+    status.replaceChildren('Saved data has not opened after ' + PROBLEMS_OPEN_NOTICE_MS / 1000
+      + ' s: another tab of this site may be holding it. Close the other tabs of this site, then reload this page. ',
+    reloadButton());
+  }, PROBLEMS_OPEN_NOTICE_MS);
+  let opensPending = 2;
+  const opened = (promise) => promise.finally(() => {
+    opensPending -= 1;
+    if (opensPending > 0) return;
+    clearTimeout(openWait);
+    if (!status.classList.contains('problems-error')) status.textContent = loadingText;
+  });
   try {
-    const [db, loaded, detectedGameCellPx] = await Promise.all([openProblemDb(), loadBank(), readGameCellSize()]);
+    const [db, loaded, detectedGameCellPx] = await Promise.all([opened(openProblemDb()), loadBank(), opened(readGameCellSize())]);
     problemDb = db;
     gameCellPx = detectedGameCellPx;
     bank = loaded;
-    const stored = await requestResult(db.transaction(ATTEMPT_STORE).objectStore(ATTEMPT_STORE).getAll(), 'attempts failed to load');
+    const stored = await requestResult(
+      openProblemTransaction(ATTEMPT_STORE, 'attempts failed to load').objectStore(ATTEMPT_STORE).getAll(),
+      'attempts failed to load',
+    );
     for (const attempt of stored) {
       if (!validProblemAttempt(attempt)) throw new Error('stored attempt ' + attempt.startedAt + ' is malformed');
     }
     attempts = stored;
-    const runs = await requestResult(db.transaction(POINTING_STORE).objectStore(POINTING_STORE).getAll(), 'pointing runs failed to load');
+    const runs = await requestResult(
+      openProblemTransaction(POINTING_STORE, 'pointing runs failed to load').objectStore(POINTING_STORE).getAll(),
+      'pointing runs failed to load',
+    );
     for (const saved of runs) {
       if (!validPointingRun(saved, bank.width, bank.height)) throw new Error('stored pointing run ' + saved.startedAt + ' is malformed');
     }
     pointingRuns = runs;
-    const drills = await requestResult(db.transaction(DRILL_STORE).objectStore(DRILL_STORE).getAll(), 'drill attempts failed to load');
+    const drills = await requestResult(
+      openProblemTransaction(DRILL_STORE, 'drill attempts failed to load').objectStore(DRILL_STORE).getAll(),
+      'drill attempts failed to load',
+    );
     for (const saved of drills) {
       if (!validDrillAttempt(saved)) throw new Error('stored drill attempt ' + saved.startedAt + ' is malformed');
     }
     drillAttempts = drills;
-    const size = await requestResult(db.transaction(PREFERENCE_STORE).objectStore(PREFERENCE_STORE).get('cellPx'), 'preferences failed to load');
-    const seenGameSize = await requestResult(db.transaction(PREFERENCE_STORE).objectStore(PREFERENCE_STORE).get('gameCellPxSeen'), 'preferences failed to load');
+    const size = await requestResult(
+      openProblemTransaction(PREFERENCE_STORE, 'preferences failed to load').objectStore(PREFERENCE_STORE).get('cellPx'),
+      'preferences failed to load',
+    );
+    const seenGameSize = await requestResult(
+      openProblemTransaction(PREFERENCE_STORE, 'preferences failed to load').objectStore(PREFERENCE_STORE).get('gameCellPxSeen'),
+      'preferences failed to load',
+    );
     if (size !== undefined && !PROBLEM_CELL_SIZES.includes(size)) {
       throw new Error('stored square size ' + size + ' is not offered');
     }
@@ -207,11 +275,13 @@ async function startProblemsPage() {
       // stops it with its reason like every other startup failure (startup's
       // end would otherwise hide the message).
       await new Promise((resolve, reject) => {
-        const syncTx = db.transaction(PREFERENCE_STORE, 'readwrite');
+        const syncTx = openProblemTransaction(PREFERENCE_STORE, 'square size not saved', 'readwrite');
         syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'cellPx');
         syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'gameCellPxSeen');
         syncTx.oncomplete = resolve;
-        syncTx.onabort = () => reject(new Error('square size not saved: ' + syncTx.error));
+        syncTx.onabort = () => reject(new Error(
+          'square size not saved: ' + (problemDbClosedReason !== null ? problemDbClosedReason : syncTx.error),
+        ));
         syncTx.commit();
       });
     } else if (size !== undefined) {
@@ -219,10 +289,14 @@ async function startProblemsPage() {
     } else if (gameCellPx !== null) {
       cellPx = gameCellPx;
     }
-    const storedSkills = await requestResult(db.transaction(PREFERENCE_STORE).objectStore(PREFERENCE_STORE).get('skillDrills'), 'skill drills failed to load');
+    const storedSkills = await requestResult(
+      openProblemTransaction(PREFERENCE_STORE, 'skill drills failed to load').objectStore(PREFERENCE_STORE).get('skillDrills'),
+      'skill drills failed to load',
+    );
     if (storedSkills && typeof storedSkills === 'object') {
       skillDrillStats = storedSkills;
     }
+    if (problemDbClosedReason !== null) throw new Error(problemDbClosedReason);
   } catch (error) {
     showFailure(error.message);
   }
@@ -421,19 +495,26 @@ function applyLiveCellSize() {
   }
 }
 
-function saveCellSize(size) {
-  cellPx = size;
+function showCellSizeControls(size) {
   for (const input of byId('problems-cell-size').querySelectorAll('input[name="problems-cell-size"]')) {
     input.checked = Number(input.value) === size;
   }
   const playSelect = byId('problems-play-cell-size');
   if (playSelect) playSelect.value = String(size);
+}
+
+function saveCellSize(size) {
+  // A closed database refuses the change: the controls go back to the size
+  // still in use.
+  if (problemDbClosedReason !== null) showCellSizeControls(cellPx);
+  const tx = openProblemTransaction(PREFERENCE_STORE, 'square size not saved', 'readwrite');
+  cellPx = size;
+  showCellSizeControls(size);
   if (!byId('problems-play').hidden) applyLiveCellSize();
-  const tx = problemDb.transaction(PREFERENCE_STORE, 'readwrite');
   const store = tx.objectStore(PREFERENCE_STORE);
   store.put(size, 'cellPx');
   if (gameCellPx !== null) store.put(gameCellPx, 'gameCellPxSeen');
-  tx.onabort = () => showFailure('square size not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('square size not saved', tx);
   tx.commit();
 }
 
@@ -640,7 +721,7 @@ async function importAttempts(fileInput) {
   const incomingAttempts = uniqueIncoming(read.valid);
   const incomingRuns = uniqueIncoming(read.validRuns);
   const incomingDrills = uniqueIncoming(read.validDrills);
-  const tx = problemDb.transaction([ATTEMPT_STORE, POINTING_STORE, DRILL_STORE], 'readwrite');
+  const tx = openProblemTransaction([ATTEMPT_STORE, POINTING_STORE, DRILL_STORE], 'import not saved', 'readwrite');
   const added = { attempts: [], runs: [], drills: [] };
   const kept = { attempts: [], runs: [], drills: [] };
   const mergeStore = (storeName, items, addedList, keptList) => {
@@ -660,7 +741,7 @@ async function importAttempts(fileInput) {
   mergeStore(ATTEMPT_STORE, incomingAttempts, added.attempts, kept.attempts);
   mergeStore(POINTING_STORE, incomingRuns, added.runs, kept.runs);
   mergeStore(DRILL_STORE, incomingDrills, added.drills, kept.drills);
-  tx.onabort = () => showFailure('import not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('import not saved', tx);
   tx.oncomplete = () => {
     const syncRam = (list, items) => {
       const known = new Set(list.map((item) => item.startedAt));
@@ -1110,9 +1191,9 @@ function finishAttempt(outcome, endT) {
     },
   };
   if (!validProblemAttempt(attempt)) showFailure('attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
-  const tx = problemDb.transaction(ATTEMPT_STORE, 'readwrite');
+  const tx = openProblemTransaction(ATTEMPT_STORE, 'attempt not saved', 'readwrite');
   tx.objectStore(ATTEMPT_STORE).add(attempt);
-  tx.onabort = () => showFailure('attempt not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('attempt not saved', tx);
   tx.oncomplete = () => {
     attempts.push(attempt);
     run.results.push(attempt);
@@ -1260,7 +1341,7 @@ function recordSkillDrillStat(id, passedRule, firstMs, playedAt) {
   // so another open tab's skill drills are never overwritten, and update RAM
   // only once committed.
   const seq = ++skillDrillWriteSeq;
-  const tx = problemDb.transaction(PREFERENCE_STORE, 'readwrite');
+  const tx = openProblemTransaction(PREFERENCE_STORE, 'skill drill progress not saved', 'readwrite');
   const store = tx.objectStore(PREFERENCE_STORE);
   const req = store.get('skillDrills');
   let storedNext = null;
@@ -1287,7 +1368,7 @@ function recordSkillDrillStat(id, passedRule, firstMs, playedAt) {
       if (!byId('problems-start').hidden) renderSkillDrillsHome();
     }
   };
-  tx.onabort = () => showFailure('skill drill progress not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('skill drill progress not saved', tx);
 }
 
 function finishSkillDrillAttempt(outcome, endT) {
@@ -1406,9 +1487,9 @@ function finishDrillAttempt(outcome, endT) {
     samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
   };
   if (!validDrillAttempt(attempt)) showFailure('drill attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
-  const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
+  const tx = openProblemTransaction(DRILL_STORE, 'drill attempt not saved', 'readwrite');
   tx.objectStore(DRILL_STORE).add(attempt);
-  tx.onabort = () => showFailure('drill attempt not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('drill attempt not saved', tx);
   tx.oncomplete = () => {
     drillAttempts.push(attempt);
     run.results.push(attempt);
@@ -1512,9 +1593,9 @@ function finishMissedPatternAttempt(outcome, endT) {
     samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
   };
   if (!validDrillAttempt(attempt)) showFailure('missed-pattern attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
-  const tx = problemDb.transaction(DRILL_STORE, 'readwrite');
+  const tx = openProblemTransaction(DRILL_STORE, 'missed-pattern attempt not saved', 'readwrite');
   tx.objectStore(DRILL_STORE).add(attempt);
-  tx.onabort = () => showFailure('missed-pattern attempt not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('missed-pattern attempt not saved', tx);
   tx.oncomplete = () => {
     drillAttempts.push(attempt);
     run.results.push(attempt);
@@ -1654,9 +1735,9 @@ function finishPointing(outcome, endT) {
   if (!validPointingRun(record, bank.width, bank.height)) {
     showFailure('pointing run ' + record.startedAt + ' could not be recorded: its record is malformed');
   }
-  const tx = problemDb.transaction(POINTING_STORE, 'readwrite');
+  const tx = openProblemTransaction(POINTING_STORE, 'pointing run not saved', 'readwrite');
   tx.objectStore(POINTING_STORE).add(record);
-  tx.onabort = () => showFailure('pointing run not saved: ' + tx.error);
+  tx.onabort = () => showTransactionAbort('pointing run not saved', tx);
   tx.oncomplete = () => {
     pointingRuns.push(record);
     reportPlayStatistics('pointing-test', outcome, record.startT, endT);

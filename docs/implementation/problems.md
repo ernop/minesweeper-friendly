@@ -96,10 +96,21 @@ Spec: [docs/product/problems.md](../product/problems.md).
     game's `cellSize` changes, a save startup waits for so a failed one stops
     it, and exposing live resizing during play via
     `#problems-play-cell-size` and `applyLiveCellSize`), and fetches
-    `problems-bank.json` together; any failure (including a game database
-    that exists but fails to open or read) shows in the status line with a
-    reload button and throws. Writes report through `onabort` (commit-time
-    failures included). `importAttempts` merges by `startedAt` inside one
+    `problems-bank.json` together (both database opens past
+    `PROBLEMS_OPEN_NOTICE_MS`, 10 s, show a close-other-tabs notice with a
+    reload button, unless a failure is already shown, and restore the
+    loading text once both settle); any failure (including a game database
+    that exists but fails to open or read, or a blocked problem-database
+    upgrade asking to close the other tabs of this site) shows in the status
+    line with a reload button and throws (a blocked open that later unblocks
+    aborts any pending upgrade and closes its handle). Both `onversionchange`
+    and `onclose` (forced browser close on site-data clear or storage failure)
+    record `problemDbClosedReason` and surface the reload button; every
+    transaction goes through `openProblemTransaction`, and writes report
+    through `onabort` (`showTransactionAbort`, commit-time failures included),
+    so operations after close fail with that reason instead of a raw
+    `InvalidStateError`; `saveCellSize` puts the size controls back
+    (`showCellSizeControls(cellPx)`) when the database has closed. `importAttempts` merges by `startedAt` inside one
     readwrite transaction (each item read by key, stored only when absent),
     so items another tab saved count as already here; `recordSkillDrillStat`
     applies one attempt to the stored `skillDrills` value in one

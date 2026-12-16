@@ -432,10 +432,173 @@ const screenshots = process.argv[4];
     assert.equal(syncErrors.length, 1);
     await syncContext.close();
 
+    // A blocked problem-database upgrade asks to close the other tabs of this
+    // site (Training and archive sync can hold it too) and, if the blocker
+    // closes before reload, neither upgrades in the background nor leaks an
+    // open handle that blocks a later upgrade.
+    const blockedContext = await browser.newContext();
+    const holderPage = await blockedContext.newPage();
+    await holderPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await holderPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-problems', 2);
+      request.onupgradeneeded = () => {
+        if (!request.result.objectStoreNames.contains('attempts')) {
+          request.result.createObjectStore('attempts', { keyPath: 'startedAt' });
+          request.result.createObjectStore('preferences');
+        }
+        if (!request.result.objectStoreNames.contains('pointingRuns')) {
+          request.result.createObjectStore('pointingRuns', { keyPath: 'startedAt' });
+        }
+      };
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        window.heldProblemDb = request.result;
+        resolve();
+      };
+    }));
+    const blockedErrors = [];
+    const blockedPage = await blockedContext.newPage();
+    blockedPage.on('pageerror', (error) => blockedErrors.push(error.message));
+    await blockedPage.goto(ORIGIN + 'problems.html');
+    const blockedMessage = 'problem database update blocked; close the other tabs of this site and reload';
+    await blockedPage.locator('#problems-status', { hasText: blockedMessage }).waitFor();
+    assert.equal(await blockedPage.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.equal(await blockedPage.locator('#problems-start').isVisible(), false, 'blocked startup stays stopped');
+    assert.deepEqual(blockedErrors, [blockedMessage]);
+    await holderPage.close();
+    const probePage = await blockedContext.newPage();
+    await probePage.goto(ORIGIN + 'guardian-angel-help.html');
+    const postUnblock = await probePage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-problems', 4);
+      setTimeout(() => reject(new Error('the version-4 probe did not reach its upgrade in 5 s')), 5000);
+      request.onblocked = () => reject(new Error('the blocked page left a connection open after the unblock'));
+      request.onupgradeneeded = (event) => {
+        resolve(event.oldVersion);
+        event.target.transaction.abort();
+      };
+      request.onerror = () => {
+        if (request.error.name !== 'AbortError') reject(request.error);
+      };
+    }));
+    assert.equal(postUnblock, 2, 'blocked page did not run its upgrade in the background');
+    await blockedContext.close();
+
+    // Forced close by the browser (site data cleared via DevTools): the page
+    // reports it immediately with a reload button, and a later save fails with
+    // that reason instead of a raw InvalidStateError or changing cellPx.
+    const clearContext = await browser.newContext();
+    const clearedErrors = [];
+    const clearedPage = await clearContext.newPage();
+    clearedPage.on('pageerror', (error) => clearedErrors.push(error.message));
+    await clearedPage.goto(ORIGIN + 'problems.html');
+    await clearedPage.waitForSelector('#problems-start:not([hidden])');
+    const devtools = await clearContext.newCDPSession(clearedPage);
+    await devtools.send('Storage.clearDataForOrigin', { origin: ORIGIN.slice(0, -1), storageTypes: 'indexeddb' });
+    const forcedReason = 'the browser closed the problem database (site data cleared or a storage failure); reload this page';
+    await clearedPage.locator('#problems-status', { hasText: forcedReason }).waitFor();
+    assert.equal(await clearedPage.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
+    await clearedPage.click('#problems-cell-size input[value="16"]');
+    await clearedPage.locator('#problems-status', { hasText: 'square size not saved: ' + forcedReason }).waitFor();
+    assert.equal(await clearedPage.evaluate(() => cellPx), 24, 'closed database save does not mutate cellPx');
+    assert.equal(await clearedPage.locator('#problems-cell-size input[value="24"]').isChecked(), true,
+      'the size controls go back to the size in use');
+    assert.deepEqual(clearedErrors, [forcedReason, 'square size not saved: ' + forcedReason]);
+    await clearContext.close();
+
+    // Another tab upgrades the problem database: this tab closes its handle,
+    // shows the reload prompt, and guards later saves with the same reason.
+    const upgradeContext = await browser.newContext();
+    const upgradeErrors = [];
+    const upgradePage = await upgradeContext.newPage();
+    upgradePage.on('pageerror', (error) => upgradeErrors.push(error.message));
+    await upgradePage.goto(ORIGIN + 'problems.html');
+    await upgradePage.waitForSelector('#problems-start:not([hidden])');
+    const upgraderPage = await upgradeContext.newPage();
+    await upgraderPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await upgraderPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-problems', 4);
+      setTimeout(() => reject(new Error('the version-4 upgrade did not finish in 5 s')), 5000);
+      request.onblocked = () => reject(new Error('the problems tab kept its connection open on versionchange'));
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => { request.result.close(); resolve(); };
+    }));
+    const versionReason = 'the problem database changed in another tab; reload this page';
+    await upgradePage.locator('#problems-status', { hasText: versionReason }).waitFor();
+    assert.equal(await upgradePage.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
+    await upgradePage.click('#problems-cell-size input[value="16"]');
+    await upgradePage.locator('#problems-status', { hasText: 'square size not saved: ' + versionReason }).waitFor();
+    assert.equal(await upgradePage.evaluate(() => cellPx), 24, 'versionchange-closed save does not mutate cellPx');
+    assert.equal(await upgradePage.locator('#problems-cell-size input[value="24"]').isChecked(), true,
+      'the size controls go back to the size in use');
+    assert.deepEqual(upgradeErrors, [versionReason, 'square size not saved: ' + versionReason]);
+    await upgradeContext.close();
+
+    // Another tab's game-database upgrade is held up by a third tab, so the
+    // page's game-database read queues behind it and no blocked event fires:
+    // after 10 s startup says what can hold it up, and the notice goes once
+    // the upgrade lets the read through. In the second page another tab
+    // upgrades the problem database meanwhile, closing the connection before
+    // startup has kept it; startup then stops with that reason.
+    const queuedBehindGameUpgrade = async () => {
+      const queuedContext = await browser.newContext();
+      const holder = await queuedContext.newPage();
+      // The game page creates its database; leaving it closes its connection.
+      await holder.goto(ORIGIN);
+      await holder.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      await holder.goto(ORIGIN + 'guardian-angel-help.html');
+      const gameVersion = await holder.evaluate(() => new Promise((resolve, reject) => {
+        const request = indexedDB.open('minesweeper-friendly');
+        request.onsuccess = () => { window.heldGameDb = request.result; resolve(request.result.version); };
+        request.onerror = () => reject(request.error);
+      }));
+      const upgrader = await queuedContext.newPage();
+      await upgrader.goto(ORIGIN + 'guardian-angel-help.html');
+      await upgrader.evaluate((version) => new Promise((resolve) => {
+        const request = indexedDB.open('minesweeper-friendly', version);
+        request.onblocked = resolve;
+        // Aborted so the database the queued read finally opens is unchanged.
+        request.onupgradeneeded = (event) => event.target.transaction.abort();
+        request.onerror = () => {};
+      }), gameVersion + 1);
+      const queuedErrors = [];
+      const queued = await queuedContext.newPage();
+      queued.on('pageerror', (error) => queuedErrors.push(error.message));
+      await queued.goto(ORIGIN + 'problems.html');
+      return { queuedContext, holder, queued, queuedErrors };
+    };
+    const recovering = await queuedBehindGameUpgrade();
+    const closing = await queuedBehindGameUpgrade();
+    const waitText = 'Saved data has not opened after 10 s: another tab of this site may be holding it. '
+      + 'Close the other tabs of this site, then reload this page.';
+    await recovering.queued.locator('#problems-status', { hasText: waitText }).waitFor();
+    assert.equal(await recovering.queued.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
+    await recovering.holder.close();
+    await recovering.queued.waitForSelector('#problems-start:not([hidden])');
+    assert.equal(await recovering.queued.locator('#problems-status').isHidden(), true);
+    assert.equal(await recovering.queued.locator('#problems-status').textContent(), 'Loading the problems\u2026');
+    assert.deepEqual(recovering.queuedErrors, []);
+    await recovering.queuedContext.close();
+    await closing.queued.locator('#problems-status', { hasText: waitText }).waitFor();
+    await closing.holder.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-problems', 4);
+      setTimeout(() => reject(new Error('the version-4 upgrade did not finish in 5 s')), 5000);
+      request.onblocked = () => reject(new Error('the problems tab kept its connection open on versionchange'));
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => { request.result.close(); resolve(); };
+    }));
+    await closing.queued.locator('#problems-status', { hasText: versionReason }).waitFor();
+    await closing.holder.close();
+    await closing.queued.locator('#problems-status', { hasText: 'attempts failed to load: ' + versionReason }).waitFor();
+    assert.equal(await closing.queued.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.equal(await closing.queued.locator('#problems-start').isVisible(), false, 'startup stays stopped');
+    assert.deepEqual(closing.queuedErrors, [versionReason, 'attempts failed to load: ' + versionReason]);
+    await closing.queuedContext.close();
+
     assert.deepEqual(errors, []);
     console.log('problems page: ring, preview and cancel, timed opening, solve, mine, 1.5 click, interruption, Esc, '
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
-      + 'multi-tab import/skill-drills, game database open failure, failed square-size sync');
+      + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '
+      + 'blocked upgrade, forced close, versionchange recovery, and a startup read queued behind another tab\'s upgrade');
   } finally {
     await browser.close();
   }

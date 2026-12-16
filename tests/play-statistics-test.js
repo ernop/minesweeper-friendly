@@ -340,6 +340,7 @@ const eventUrl = (n, fields) => '/_event?v=1&e=game&p=abababababababab&s=abababa
     performance: { timeOrigin: 1.7e12 },
     clearTimeout: () => {},
     problemDb: problemTx.db,
+    problemDbClosedReason: null,
     bank: { bankId: 'bank-test', width: 30, height: 16 },
     cellPx: 28,
     PROBLEM_PROTOCOL: 'problem-test',
@@ -360,7 +361,8 @@ const eventUrl = (n, fields) => '/_event?v=1&e=game&p=abababababababab&s=abababa
     problems[name] = () => {};
   }
   vm.runInContext(read('problems-storage.js'), problems, { filename: 'problems-storage.js' });
-  vm.runInContext("'use strict';\n" + ['reportPlayStatistics', 'finishAttempt', 'finishDrillAttempt', 'finishPointing']
+  vm.runInContext("'use strict';\n" + ['reportPlayStatistics', 'openProblemTransaction', 'showTransactionAbort',
+    'finishAttempt', 'finishDrillAttempt', 'finishPointing']
     .map((name) => functionSource(problemsSource, name)).join(''), problems);
   const live = (startT) => ({ startT, previewT: startT - 1000, timeoutTimer: 0, actions: [],
     samples: { t: [], x: [], y: [] }, problem: { id: 'problem-1', classId: 'class-1' } });
