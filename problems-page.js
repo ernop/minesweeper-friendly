@@ -14,6 +14,7 @@ const PROBLEM_BANK_URL = 'problems-bank.json?v=20260927-bank-3498';
 const GAME_DB_NAME = 'minesweeper-friendly';
 const GAME_RECORD_STORE = 'records';
 const GAME_TRACE_STORE = 'traces';
+const OLDEST_GAME_DB_VERSION = 8;
 // Replays the player's games for the missed-pattern drill's positions.
 const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261216-abort-and-result-errors';
 // The start ring's dot in a missed-pattern position: the middle of the square.
@@ -317,7 +318,9 @@ async function startProblemsPage() {
 //-------MISSED-PATTERN POSITIONS (from the player's own games)-------
 
 // The game database as pattern-worker.js opens it, at its current version, or
-// null when this site has none (opening never creates it).
+// null when this site has none (opening never creates it). Below
+// OLDEST_GAME_DB_VERSION (storage.js's OLDEST_DB_VERSION) its records use
+// retired field names, so it is refused here as the game page refuses it.
 function readGameDatabase() {
   return new Promise((resolve, reject) => {
     let existed = true;
@@ -337,6 +340,10 @@ function readGameDatabase() {
       gameDb.onversionchange = () => gameDb.close();
       const database = { name: GAME_DB_NAME, version: gameDb.version, recordStore: GAME_RECORD_STORE, traceStore: GAME_TRACE_STORE };
       gameDb.close();
+      if (database.version < OLDEST_GAME_DB_VERSION) {
+        reject(new Error('saved games from before 2026-11-23 use field names this version no longer converts; they were not read'));
+        return;
+      }
       resolve(database);
     };
   });

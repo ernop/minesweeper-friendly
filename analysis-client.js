@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261216-step2-shims');
+  return new Worker('analysis-worker.js?v=20261216-step2-refusals');
 }
 
 async function analysisTask(lane, kind, payload) {

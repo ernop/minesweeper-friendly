@@ -212,8 +212,39 @@ const screenshots = process.argv[4];
       'the linked card is in view');
     assert.match(await page.textContent('#missed-stats'), /^4 positions tried, 2 found/);
     assert.deepEqual(errors, []);
+
+    // A game database below version 8 holds records under retired field
+    // names: the drill refuses it with the reason, as the game page does,
+    // and leaves it at its version.
+    const oldContext = await browser.newContext();
+    const oldPage = await oldContext.newPage();
+    const oldErrors = [];
+    oldPage.on('pageerror', (error) => oldErrors.push(error.message));
+    await oldPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await oldPage.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly', 7);
+      request.onupgradeneeded = () => {
+        const old = request.result;
+        old.createObjectStore('traces', { keyPath: 'endedAt' });
+        old.createObjectStore('userdata');
+        old.createObjectStore('records').put({ endedAt: 1, outcome: 'loss', clicks: 3 }, ['9x9/10@standard', 1]);
+        old.createObjectStore('selfChecks', { keyPath: 'startedAt' });
+        old.createObjectStore('playSpans', { keyPath: 'startedAt' });
+      };
+      request.onsuccess = () => { request.result.close(); resolve(); };
+      request.onerror = () => reject(request.error);
+    }));
+    await oldPage.goto(ORIGIN + 'problems.html');
+    const refused = 'Your games could not be read: saved games from before 2026-11-23 use field names this version '
+      + 'no longer converts; they were not read';
+    await oldPage.locator('#missed-status', { hasText: refused }).waitFor();
+    assert.equal(await oldPage.locator('#missed-start').isVisible(), false);
+    assert.equal(await oldPage.evaluate(async () =>
+      (await indexedDB.databases()).find((d) => d.name === GAME_DB_NAME).version), 7);
+    assert.deepEqual(oldErrors, [refused]);
+    await oldContext.close();
     console.log('missed-pattern drill: no games, positions from own games, own board size, found, guessed, saved, summary, '
-      + 'home figures, Expert board, late click, backup import');
+      + 'home figures, Expert board, late click, backup import, a database below version 8 refused');
   } finally {
     await browser.close();
   }

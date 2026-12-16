@@ -558,18 +558,6 @@ a fresh decision.
   `stringFormatEvaluation` and array branches once active browsers load Step 1
   (decide whether `stringFormatTraceEvents` stays for pre-v2 traces or traces
   are rewritten once).
-- **found (awaiting decision)** — **The localStorage move now only feeds a
-  refusal:** with databases below version 8 refused, the version-2 move of
-  `localStorage` history (`LEGACY_LOCALSTORAGE_KEYS`, data from before
-  2026-08-20) and the version-5 move of that history into `records` run only
-  for a new database on a browser that still holds such history. Those
-  records carry the retired names, so the next load stops on them, and the
-  move has already removed the `localStorage` copy. Options: refuse the
-  upgrade when legacy history is present, with the same visible reason
-  (loud, and the `localStorage` copy stays for an older build); or delete
-  both moves with `LEGACY_LOCALSTORAGE_KEYS` (the copy stays in
-  `localStorage`, unused and unmentioned). Recommended: refuse, matching how
-  decision 13 treats databases below version 8.
 
 ---
 

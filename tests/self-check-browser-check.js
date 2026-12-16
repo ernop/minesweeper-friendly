@@ -40,6 +40,8 @@ async function serveWorkingTree(context) {
 // Angel). All hold the retired names; version 8 holds the current ones.
 const RETIRED_DATABASE_TEXT = 'saved games from before 2026-11-23 use field names this version no longer converts; '
   + 'they were left unopened and unchanged';
+const LEGACY_HISTORY_TEXT = 'saved games from before 2026-08-20, kept in this browser\'s older storage, '
+  + 'are no longer converted by this version; they were left where they are';
 const SEEDED_RECORD = {
   endedAt: 1, outcome: 'win', clicks: 3, wastedClicks: 1, movesRanOut: 2,
   justice: 1, justiceEnabled: true, justiceVersion: 'guardian-angel-v4',
@@ -224,6 +226,34 @@ async function answerStimulus(page, at) {
       assert.deepEqual(before.trial, SEEDED_TRIAL, layout);
       assert.deepEqual(before.records ?? before.history['9x9/10@standard'], [SEEDED_RECORD], layout);
       assert.deepEqual(pageErrors, [RETIRED_DATABASE_TEXT], layout);
+    }
+
+    // History still in localStorage (before 2026-08-20) is refused on the
+    // self-check and game pages; it stays there and no database is created.
+    {
+      const context = await browser.newContext();
+      await serveWorkingTree(context);
+      const legacyPage = await context.newPage();
+      const pageErrors = [];
+      legacyPage.on('pageerror', (error) => pageErrors.push(error.message));
+      await legacyPage.goto(ORIGIN + '/__seed.html');
+      const legacy = { history: JSON.stringify({ '9x9/10': [{ endedAt: 1, outcome: 'win', clicks: 3 }] }),
+        settings: JSON.stringify({ cellSize: 30 }) };
+      await legacyPage.evaluate((stored) => {
+        localStorage.setItem('minesweeper-friendly.history', stored.history);
+        localStorage.setItem('minesweeper-friendly.settings', stored.settings);
+      }, legacy);
+      await legacyPage.goto(ORIGIN + '/self-check.html');
+      await legacyPage.locator('#self-check-status', { hasText: LEGACY_HISTORY_TEXT }).waitFor();
+      await legacyPage.goto(ORIGIN + '/index.html');
+      await legacyPage.locator('#startup-status', { hasText: LEGACY_HISTORY_TEXT }).waitFor();
+      assert.deepEqual(await legacyPage.evaluate(async () => ({
+        history: localStorage.getItem('minesweeper-friendly.history'),
+        settings: localStorage.getItem('minesweeper-friendly.settings'),
+        databases: (await indexedDB.databases()).map(({ name }) => name),
+      })), { ...legacy, databases: [] });
+      assert.deepEqual(pageErrors, [LEGACY_HISTORY_TEXT, LEGACY_HISTORY_TEXT]);
+      await context.close();
     }
 
     // Version 8 ends with the same five stores: its record and trial session
@@ -530,7 +560,7 @@ async function answerStimulus(page, at) {
     await blockedContext.close();
 
     assert.deepEqual(errors, []);
-    console.log('self-check browser check: refusal below version 8, upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
+    console.log('self-check browser check: refusal below version 8 and of localStorage history, upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
       + 'history, backup, multi-tab import, abort recovery, an upgrade during a check, and a blocked upgrade that goes '
       + 'through passed');
   } finally {

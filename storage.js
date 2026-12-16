@@ -96,31 +96,39 @@ function transactionAbortError(tx) {
   return tx.error || 'transaction aborted';
 }
 
-// Where each userdata kind lived before 2026-08-20. The version-2 upgrade
-// below carries the data over exactly once (the upgrade only ever runs
-// once per origin); deletable once every player's origin has upgraded.
+// Where each preference kind lived before 2026-08-20. The version-2 upgrade
+// below carries them over exactly once (the upgrade only ever runs once per
+// origin); deletable once every player's origin has upgraded.
 const LEGACY_LOCALSTORAGE_KEYS = {
-  history: 'minesweeper-friendly.history',
   settings: 'minesweeper-friendly.settings',
   rankavgSort: 'minesweeper-friendly.rankavgSort',
   states: 'minesweeper-friendly.states',
 };
 
-// Databases below version 8 hold game records under the names retired on
-// 2026-10-27 and 2026-11-23 (clicks, justice, ...). The upgrade that renamed
-// them is gone, so such a database is left unopened and untouched: an
-// earlier build can still convert it, and nothing reads it under the wrong
-// names.
+// Game records in a database below version 8 use field names retired on
+// 2026-10-27 and 2026-11-23 (clicks, justice, ...), and the upgrade that
+// renamed them is gone; history still in localStorage (from before
+// 2026-08-20) is older yet. Either is refused and left untouched, so an
+// earlier build can still convert it and nothing reads it under the wrong
+// names. problems-page.js holds the same minimum version.
+const OLDEST_DB_VERSION = 8;
+const LEGACY_LOCALSTORAGE_HISTORY_KEY = 'minesweeper-friendly.history';
 const RETIRED_DATABASE_FAILURE = 'saved games from before 2026-11-23 use field names this version no longer converts; they were left unopened and unchanged';
-let retiredDatabaseRefused = false;
+const LEGACY_HISTORY_FAILURE = 'saved games from before 2026-08-20, kept in this browser\'s older storage, are no longer converted by this version; they were left where they are';
+let refusedOpenFailure = null;
 
 const dbRequest = indexedDB.open(DB_NAME, 9);
 dbRequest.onupgradeneeded = (event) => {
-  if (event.oldVersion > 0 && event.oldVersion < 8) {
-    retiredDatabaseRefused = true;
+  if (event.oldVersion > 0 && event.oldVersion < OLDEST_DB_VERSION) refusedOpenFailure = RETIRED_DATABASE_FAILURE;
+  if (event.oldVersion === 0 && localStorage.getItem(LEGACY_LOCALSTORAGE_HISTORY_KEY) !== null) {
+    refusedOpenFailure = LEGACY_HISTORY_FAILURE;
+  }
+  if (refusedOpenFailure !== null) {
     event.target.transaction.abort();
     return;
   }
+  // Every older database was refused above, so each step below runs either
+  // on a new database (version 0) or, for version 9 alone, on version 8.
   const upgraded = event.target.result;
   if (event.oldVersion < 1) upgraded.createObjectStore(TRACE_STORE, { keyPath: 'endedAt' });
   if (event.oldVersion < 2) {
@@ -143,35 +151,9 @@ dbRequest.onupgradeneeded = (event) => {
     event.target.transaction.objectStore(TRACE_STORE)
       .createIndex(TRACE_BOARD_INDEX, ['mode', 'finalBoard.cells.length']);
   }
-  // Version 4 shipped twice on 2026-09-26 with different contents: the public
-  // build moved history into 'records', and the local player origin's build
-  // added 'selfChecks'. Version 5 completes whichever of the two a database
-  // lacks, so every database ends with both, whichever path it took.
   if (event.oldVersion < 5) {
-    if (!upgraded.objectStoreNames.contains(RECORD_STORE)) {
-      // The whole history was one userdata value, so every finished game
-      // rewrote all of it (160 MB of structured clone for 6,400 games). Each
-      // record moves to its own key, in stored order; the first of two
-      // records sharing a key is kept, as history normalization always did.
-      const records = upgraded.createObjectStore(RECORD_STORE);
-      const userdata = event.target.transaction.objectStore(USERDATA_STORE);
-      const stored = userdata.get('history');
-      stored.onsuccess = () => {
-        if (stored.result === undefined) return;
-        for (const [historyKey, list] of Object.entries(stored.result)) {
-          const seen = new Set();
-          for (const record of list) {
-            if (seen.has(record.endedAt)) continue;
-            seen.add(record.endedAt);
-            records.add(record, [historyKey, record.endedAt]);
-          }
-        }
-        userdata.delete('history');
-      };
-    }
-    if (!upgraded.objectStoreNames.contains(SELF_CHECK_STORE)) {
-      upgraded.createObjectStore(SELF_CHECK_STORE, { keyPath: 'startedAt' });
-    }
+    upgraded.createObjectStore(RECORD_STORE);
+    upgraded.createObjectStore(SELF_CHECK_STORE, { keyPath: 'startedAt' });
   }
   if (event.oldVersion < 6) upgraded.createObjectStore(PLAY_SPAN_STORE, { keyPath: 'startedAt' });
   if (event.oldVersion < 9) {
@@ -247,9 +229,8 @@ dbRequest.onsuccess = (event) => {
   }
   maybeAnnounceReady();
 };
-dbRequest.onerror = () => reportStorageOpenFailure(retiredDatabaseRefused
-  ? RETIRED_DATABASE_FAILURE
-  : 'database failed to open: ' + dbRequest.error + '; reload this page');
+dbRequest.onerror = () => reportStorageOpenFailure(refusedOpenFailure
+  ?? 'database failed to open: ' + dbRequest.error + '; reload this page');
 dbRequest.onblocked = () => reportStorageOpenFailure(BLOCKED_UPGRADE_FAILURE);
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);

@@ -159,13 +159,16 @@ Spec: [docs/product/problems.md](../product/problems.md).
   - the missed-pattern drill (`run.mode` / `live.mode` `missed-pattern`):
     `loadMissedPositions` (after the home renders) opens the game database
     with `readGameDatabase` (current version, never created: an aborted
-    first upgrade means no database), starts `pattern-worker.js` with job
+    first upgrade means no database; a version below
+    `OLDEST_GAME_DB_VERSION` is refused with the game page's reason, since
+    its records use retired field names), starts `pattern-worker.js` with job
     `missed`, and keeps `missed` (`loading` with progress, `none`, `ready`
     with `positions`, `games`, `from`, `notReplayed`, or `error` via
     `missedFailed`, which renders a reload and throws for the error bar);
     every position is checked with `missedPatternPositionProblem`.
-    `GAME_DB_NAME`, `GAME_RECORD_STORE`, `GAME_TRACE_STORE` repeat
-    `storage.js`'s names (`tests/problems-game-db-test.js`).
+    `GAME_DB_NAME`, `GAME_RECORD_STORE`, `GAME_TRACE_STORE` and
+    `OLDEST_GAME_DB_VERSION` repeat `storage.js`'s names and minimum
+    (`tests/problems-game-db-test.js`).
     `beginMissedDrill`, `showProblem` (`missedPatternBoard`, a board of the
     position's size via `buildBoard(width, height)`, ring at
     `MISSED_RING_AT`, no focus box), `startDrillPosition` (time zero,

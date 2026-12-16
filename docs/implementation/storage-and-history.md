@@ -12,24 +12,27 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   goes through; the store keeps its name, so readers that take every value
   of `playSpans` (`analysis/mentation_eval/extract_idb.py`, pinned copies
   included) see the same spans with one more field. A database below
-  version 8 still holds the field names retired on 2026-10-27 and
-  2026-11-23 (`clicks`, `justice*`, ...; the upgrade that renamed them was
-  removed on 2026-12-16, Overseer decision 13), so `onupgradeneeded` aborts
-  for `0 < oldVersion < 8`: the database stays at its version, unchanged,
-  and the open fails with `RETIRED_DATABASE_FAILURE` through
-  `reportStorageOpenFailure`. A record holding a retired name
+  `OLDEST_DB_VERSION` (8) still holds the field names retired on 2026-10-27
+  and 2026-11-23 (`clicks`, `justice*`, ...; the upgrade that renamed them
+  was removed on 2026-12-16, Overseer decision 13), and history still in
+  `localStorage` (`LEGACY_LOCALSTORAGE_HISTORY_KEY`, before 2026-08-20) is
+  older yet. `onupgradeneeded` aborts for `0 < oldVersion < 8`
+  (`RETIRED_DATABASE_FAILURE`) and for a new database while that
+  `localStorage` history exists (`LEGACY_HISTORY_FAILURE`); either stays as
+  it was, and the open fails with the reason through
+  `reportStorageOpenFailure`. Every remaining step therefore runs on a new
+  database, except the version-9 move from version 8. The problems page,
+  which reads the game database without `storage.js`, refuses the same
+  versions (`OLDEST_GAME_DB_VERSION`). An opened database (version 8
+  or later) holds no retired name, so only imports are checked:
+  `cleanTransferredGameRecord` refuses a record holding one
   (`RETIRED_RECORD_FIELDS`, `retiredRecordFieldsIn` in `game/history.js`)
-  makes `normalizeGameRecord` throw on load (only pre-2026-08-20
-  localStorage history moved into a new database can hold one), and
-  `cleanTransferredGameRecord` refuses it on import (`retiredRecords`,
-  reported by the import status). The version-6 upgrade
+  and counts it (`retiredRecords`, reported by the import status). The version-6 upgrade
   creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt` until version
   9; read with `readPlayLimitState` on both pages, written with `persistPlaySpan`;
   [play limits implementation](play-limits.md)). The version-5 upgrade
-  checks `objectStoreNames` and creates `records` (moving userdata `history`,
-  which only the version-2 localStorage move can supply, into it) and/or `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
-  [self-check implementation](self-check.md)), because each of the two
-  version-4 builds created only one of them. The open, upgrade,
+  creates `records` and `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
+  [self-check implementation](self-check.md)). The open, upgrade,
   `readAllUserdata`, `updateUserdataKinds`/`updateUserdata`, `claimUserdata`,
   `readGameRecords`, `addGameRecords`, `updateGameRecords`, and
   `moveGameRecords` live in `storage.js`
