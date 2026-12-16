@@ -452,11 +452,11 @@ and possible explanations distinct.
   ([corner-clue-2026-12-16.md](reference/corner-clue-2026-12-16.md); pre-`B3`
   pace imbalance noted as a limitation). Test whether that observed contrast
   follows the digits or the route on new, reflected practice positions.
-- **What did the last outcome teach?** For the same visible position and
-  same risky click, compare repeating it at the next opportunity after a
-  mine versus a survival. Count missing returns on each side. To test the
-  effect of *seeing* the outcome, randomize showing or withholding it
-  before a later practice choice. Keep the original click and odds fixed.
+- **What did the last outcome teach?** In play, no shift away from `C1`
+  is detected at the next same `1-1-1` corner after a `C1` mine
+  (`reference/outcome-teach-2026-12-16.md`). Open: test the effect
+  of *seeing* the outcome by randomly showing or withholding it before a
+  later practice choice, keeping the original click and odds fixed.
 - **Two routes to one board.** In practice, show two legal orders of
   independent reveals that converge to the same visible cells, flags,
   final input and cursor location. Randomize which route leads in, then

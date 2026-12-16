@@ -35,6 +35,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   difference is detected. In `1/1` the `C1` click hit a mine in
   42 of 206 games. Harness: `analysis/mentation_eval/build-corner-clue.js`,
   `corner_clue.py`.
+- `reference/outcome-teach-2026-12-16.md` — what the last outcome taught
+  at the `1-1-1` corner, as committed in advance: at the next same position
+  in the sitting, returning and opening `C1` again differs by `+6.7
+  [-5.0, +19.8]` points after a `C1` mine against a safe `C1` (97.5%; `C1`
+  again in 36 of 40 and 110 of 125 returns), so no shift away from `C1` is
+  detected; associations among finished games, since a restarted survivor
+  leaves no record. Script: `analysis/mentation_eval/outcome_teach.py`.
 - `reference/replay-compare-2026-12-12/` — the live game and the replay
   captured at the same moments of one game: the replay's counters show the
   finished game, default analysis marks cover the board (a guess rings every

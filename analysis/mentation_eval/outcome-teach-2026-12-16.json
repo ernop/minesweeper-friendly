@@ -1,0 +1,1885 @@
+{
+  "design": {
+    "study": "outcome-teach",
+    "contrastDirection": "mine - survived",
+    "primaryTests": 2,
+    "familyIntervalLevel": 0.975,
+    "familyWiseTarget": 0.95,
+    "nominalLevel": 0.95,
+    "minGapMs": 35,
+    "maxGapMs": 15000,
+    "minBootClusters": 10,
+    "minOutcomeSittings": 5,
+    "zeroWidthTolerance": 1e-09,
+    "bootDraws": 4000,
+    "seed": 20261217
+  },
+  "dataset": {
+    "meta": {
+      "standardTraces": 6788,
+      "matched": 538,
+      "statusCounts": {
+        "other-prefix": 4928,
+        "loss-on-prefix": 1315,
+        "matched": 538,
+        "other-digits": 7
+      },
+      "pairCounts": {
+        "1/2": 141,
+        "1/1": 240,
+        "2/2": 65,
+        "2/3": 54,
+        "1/3": 13,
+        "3/3": 10,
+        "2/5": 1,
+        "1/4": 2,
+        "2/4": 6,
+        "3/4": 5,
+        "3/5": 1
+      },
+      "tracesSha256": "e39fa5a5d8e4302e0295a2ad241ebc47c082d0816cca3c3f287e723b99907732",
+      "outputSha256": "45f8ca7e5187fcd1eef5d7206395d81d2de601649479a1f80d13da69f78f5154"
+    },
+    "historyTotalGames": 14639,
+    "untracedCornerModeGames": 6991,
+    "playSpansCount": 4882,
+    "targetRows": 500,
+    "excludedFinalSitting": {
+      "mine": 0,
+      "survived": 0
+    },
+    "excludedUntracedSittingsInRobustnessView": {
+      "mine": 5,
+      "survived": 51
+    },
+    "abandonedBoards": {
+      "9x9/10@standard": {
+        "finished": 260,
+        "restarted": 1,
+        "restartedSafeRevealedAtLeast5": 0,
+        "restartedSafeRevealedUnder5": 0,
+        "restartedSafeRevealedNotRecorded": 1,
+        "noEnding": 1,
+        "endingNotRecorded": 342,
+        "possibleMissingSurvivors": 2
+      },
+      "16x16/40@standard": {
+        "finished": 1065,
+        "restarted": 10,
+        "restartedSafeRevealedAtLeast5": 2,
+        "restartedSafeRevealedUnder5": 0,
+        "restartedSafeRevealedNotRecorded": 8,
+        "noEnding": 10,
+        "endingNotRecorded": 408,
+        "possibleMissingSurvivors": 20
+      },
+      "30x16/99@standard": {
+        "finished": 1909,
+        "restarted": 42,
+        "restartedSafeRevealedAtLeast5": 9,
+        "restartedSafeRevealedUnder5": 6,
+        "restartedSafeRevealedNotRecorded": 27,
+        "noEnding": 13,
+        "endingNotRecorded": 330,
+        "possibleMissingSurvivors": 49
+      }
+    },
+    "c1IndexGames": 400,
+    "mineIndexGames": 79,
+    "survivedIndexGames": 321,
+    "startedDuringIndexSkipped": 0,
+    "indexGamesWithUntracedSameSizeBeforeNext": {
+      "mine": 2,
+      "survived": 30
+    }
+  },
+  "summary": {
+    "overall": {
+      "mine": {
+        "n": 79,
+        "sittings": 44,
+        "returned": 40,
+        "missing": 39,
+        "missingRate": 0.4936708860759494,
+        "repeatC1": {
+          "count": 36,
+          "rate": 0.9
+        },
+        "c234Reveal": {
+          "count": 3,
+          "rate": 0.075
+        },
+        "validPressGapN": 40,
+        "medianPressGapMs": 282.0,
+        "medianGapFromEndMs": 438965.5,
+        "medianInterveningSameModeGames": 8.0,
+        "continuation": {
+          "hasNextHistoryGame": {
+            "count": 79,
+            "rate": 1.0
+          },
+          "hasNextSameModeHistoryGame": {
+            "count": 79,
+            "rate": 1.0
+          },
+          "nextHistoryGameSameMode": {
+            "count": 79,
+            "n": 79,
+            "rate": 1.0
+          }
+        }
+      },
+      "survived": {
+        "n": 321,
+        "sittings": 105,
+        "returned": 125,
+        "missing": 196,
+        "missingRate": 0.6105919003115264,
+        "repeatC1": {
+          "count": 110,
+          "rate": 0.88
+        },
+        "c234Reveal": {
+          "count": 13,
+          "rate": 0.104
+        },
+        "validPressGapN": 125,
+        "medianPressGapMs": 292.0,
+        "medianGapFromEndMs": 470657.0,
+        "medianInterveningSameModeGames": 12.0,
+        "continuation": {
+          "hasNextHistoryGame": {
+            "count": 312,
+            "rate": 0.9719626168224299
+          },
+          "hasNextSameModeHistoryGame": {
+            "count": 307,
+            "rate": 0.956386292834891
+          },
+          "nextHistoryGameSameMode": {
+            "count": 302,
+            "n": 312,
+            "rate": 0.967948717948718
+          }
+        }
+      }
+    },
+    "byModePair": {
+      "9x9/10@standard 1/1": {
+        "mine": {
+          "n": 5,
+          "sittings": 3,
+          "returned": 3,
+          "missing": 2,
+          "missingRate": 0.4,
+          "repeatC1": {
+            "count": 2,
+            "rate": 0.6666666666666666
+          },
+          "c234Reveal": {
+            "count": 1,
+            "rate": 0.3333333333333333
+          },
+          "validPressGapN": 3,
+          "medianPressGapMs": 292.0,
+          "medianGapFromEndMs": 42749.0,
+          "medianInterveningSameModeGames": 6.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 5,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 5,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 5,
+              "n": 5,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 30,
+          "sittings": 17,
+          "returned": 16,
+          "missing": 14,
+          "missingRate": 0.4666666666666667,
+          "repeatC1": {
+            "count": 13,
+            "rate": 0.8125
+          },
+          "c234Reveal": {
+            "count": 3,
+            "rate": 0.1875
+          },
+          "validPressGapN": 16,
+          "medianPressGapMs": 302.0,
+          "medianGapFromEndMs": 195123.5,
+          "medianInterveningSameModeGames": 4.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 28,
+              "rate": 0.9333333333333333
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 27,
+              "rate": 0.9
+            },
+            "nextHistoryGameSameMode": {
+              "count": 27,
+              "n": 28,
+              "rate": 0.9642857142857143
+            }
+          }
+        }
+      },
+      "9x9/10@standard 1/2": {
+        "mine": {
+          "n": 2,
+          "sittings": 2,
+          "returned": 1,
+          "missing": 1,
+          "missingRate": 0.5,
+          "repeatC1": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "c234Reveal": {
+            "count": 1,
+            "rate": 1.0
+          },
+          "validPressGapN": 1,
+          "medianPressGapMs": 223.0,
+          "medianGapFromEndMs": 2221663.0,
+          "medianInterveningSameModeGames": 6.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 2,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 2,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 2,
+              "n": 2,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 12,
+          "sittings": 12,
+          "returned": 0,
+          "missing": 12,
+          "missingRate": 1.0,
+          "repeatC1": {
+            "count": 0,
+            "rate": null
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": null
+          },
+          "validPressGapN": 0,
+          "medianPressGapMs": null,
+          "medianGapFromEndMs": null,
+          "medianInterveningSameModeGames": null,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 12,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 11,
+              "rate": 0.9166666666666666
+            },
+            "nextHistoryGameSameMode": {
+              "count": 11,
+              "n": 12,
+              "rate": 0.9166666666666666
+            }
+          }
+        }
+      },
+      "9x9/10@standard 2/2": {
+        "mine": {
+          "n": 0
+        },
+        "survived": {
+          "n": 1,
+          "sittings": 1,
+          "returned": 0,
+          "missing": 1,
+          "missingRate": 1.0,
+          "repeatC1": {
+            "count": 0,
+            "rate": null
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": null
+          },
+          "validPressGapN": 0,
+          "medianPressGapMs": null,
+          "medianGapFromEndMs": null,
+          "medianInterveningSameModeGames": null,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 1,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 1,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 1,
+              "n": 1,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "9x9/10@standard 2/3": {
+        "mine": {
+          "n": 0
+        },
+        "survived": {
+          "n": 4,
+          "sittings": 4,
+          "returned": 0,
+          "missing": 4,
+          "missingRate": 1.0,
+          "repeatC1": {
+            "count": 0,
+            "rate": null
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": null
+          },
+          "validPressGapN": 0,
+          "medianPressGapMs": null,
+          "medianGapFromEndMs": null,
+          "medianInterveningSameModeGames": null,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 4,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 4,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 3,
+              "n": 4,
+              "rate": 0.75
+            }
+          }
+        }
+      },
+      "16x16/40@standard 1/1": {
+        "mine": {
+          "n": 10,
+          "sittings": 9,
+          "returned": 4,
+          "missing": 6,
+          "missingRate": 0.6,
+          "repeatC1": {
+            "count": 4,
+            "rate": 1.0
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "validPressGapN": 4,
+          "medianPressGapMs": 306.5,
+          "medianGapFromEndMs": 111412.0,
+          "medianInterveningSameModeGames": 2.5,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 10,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 10,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 10,
+              "n": 10,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 61,
+          "sittings": 44,
+          "returned": 21,
+          "missing": 40,
+          "missingRate": 0.6557377049180327,
+          "repeatC1": {
+            "count": 19,
+            "rate": 0.9047619047619048
+          },
+          "c234Reveal": {
+            "count": 1,
+            "rate": 0.047619047619047616
+          },
+          "validPressGapN": 21,
+          "medianPressGapMs": 292.0,
+          "medianGapFromEndMs": 440778.0,
+          "medianInterveningSameModeGames": 7.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 60,
+              "rate": 0.9836065573770492
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 58,
+              "rate": 0.9508196721311475
+            },
+            "nextHistoryGameSameMode": {
+              "count": 58,
+              "n": 60,
+              "rate": 0.9666666666666667
+            }
+          }
+        }
+      },
+      "16x16/40@standard 1/2": {
+        "mine": {
+          "n": 4,
+          "sittings": 4,
+          "returned": 1,
+          "missing": 3,
+          "missingRate": 0.75,
+          "repeatC1": {
+            "count": 1,
+            "rate": 1.0
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "validPressGapN": 1,
+          "medianPressGapMs": 281.0,
+          "medianGapFromEndMs": 100017.0,
+          "medianInterveningSameModeGames": 3.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 4,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 4,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 4,
+              "n": 4,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 37,
+          "sittings": 28,
+          "returned": 11,
+          "missing": 26,
+          "missingRate": 0.7027027027027027,
+          "repeatC1": {
+            "count": 10,
+            "rate": 0.9090909090909091
+          },
+          "c234Reveal": {
+            "count": 1,
+            "rate": 0.09090909090909091
+          },
+          "validPressGapN": 11,
+          "medianPressGapMs": 292.0,
+          "medianGapFromEndMs": 189894.0,
+          "medianInterveningSameModeGames": 6.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 36,
+              "rate": 0.972972972972973
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 36,
+              "rate": 0.972972972972973
+            },
+            "nextHistoryGameSameMode": {
+              "count": 35,
+              "n": 36,
+              "rate": 0.9722222222222222
+            }
+          }
+        }
+      },
+      "16x16/40@standard 2/2": {
+        "mine": {
+          "n": 2,
+          "sittings": 2,
+          "returned": 0,
+          "missing": 2,
+          "missingRate": 1.0,
+          "repeatC1": {
+            "count": 0,
+            "rate": null
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": null
+          },
+          "validPressGapN": 0,
+          "medianPressGapMs": null,
+          "medianGapFromEndMs": null,
+          "medianInterveningSameModeGames": null,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 2,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 2,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 2,
+              "n": 2,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 7,
+          "sittings": 7,
+          "returned": 0,
+          "missing": 7,
+          "missingRate": 1.0,
+          "repeatC1": {
+            "count": 0,
+            "rate": null
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": null
+          },
+          "validPressGapN": 0,
+          "medianPressGapMs": null,
+          "medianGapFromEndMs": null,
+          "medianInterveningSameModeGames": null,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 6,
+              "rate": 0.8571428571428571
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 6,
+              "rate": 0.8571428571428571
+            },
+            "nextHistoryGameSameMode": {
+              "count": 6,
+              "n": 6,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "16x16/40@standard 2/3": {
+        "mine": {
+          "n": 0
+        },
+        "survived": {
+          "n": 7,
+          "sittings": 7,
+          "returned": 0,
+          "missing": 7,
+          "missingRate": 1.0,
+          "repeatC1": {
+            "count": 0,
+            "rate": null
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": null
+          },
+          "validPressGapN": 0,
+          "medianPressGapMs": null,
+          "medianGapFromEndMs": null,
+          "medianInterveningSameModeGames": null,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 7,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 7,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 7,
+              "n": 7,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "30x16/99@standard 1/1": {
+        "mine": {
+          "n": 27,
+          "sittings": 20,
+          "returned": 17,
+          "missing": 10,
+          "missingRate": 0.37037037037037035,
+          "repeatC1": {
+            "count": 17,
+            "rate": 1.0
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "validPressGapN": 17,
+          "medianPressGapMs": 282.0,
+          "medianGapFromEndMs": 524446.0,
+          "medianInterveningSameModeGames": 12.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 27,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 27,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 27,
+              "n": 27,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 73,
+          "sittings": 43,
+          "returned": 38,
+          "missing": 35,
+          "missingRate": 0.4794520547945205,
+          "repeatC1": {
+            "count": 34,
+            "rate": 0.8947368421052632
+          },
+          "c234Reveal": {
+            "count": 3,
+            "rate": 0.07894736842105263
+          },
+          "validPressGapN": 38,
+          "medianPressGapMs": 297.5,
+          "medianGapFromEndMs": 660732.0,
+          "medianInterveningSameModeGames": 15.5,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 71,
+              "rate": 0.9726027397260274
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 70,
+              "rate": 0.958904109589041
+            },
+            "nextHistoryGameSameMode": {
+              "count": 69,
+              "n": 71,
+              "rate": 0.971830985915493
+            }
+          }
+        }
+      },
+      "30x16/99@standard 1/2": {
+        "mine": {
+          "n": 18,
+          "sittings": 15,
+          "returned": 12,
+          "missing": 6,
+          "missingRate": 0.3333333333333333,
+          "repeatC1": {
+            "count": 10,
+            "rate": 0.8333333333333334
+          },
+          "c234Reveal": {
+            "count": 1,
+            "rate": 0.08333333333333333
+          },
+          "validPressGapN": 12,
+          "medianPressGapMs": 282.0,
+          "medianGapFromEndMs": 979596.0,
+          "medianInterveningSameModeGames": 27.5,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 18,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 18,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 18,
+              "n": 18,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 50,
+          "sittings": 29,
+          "returned": 25,
+          "missing": 25,
+          "missingRate": 0.5,
+          "repeatC1": {
+            "count": 23,
+            "rate": 0.92
+          },
+          "c234Reveal": {
+            "count": 2,
+            "rate": 0.08
+          },
+          "validPressGapN": 25,
+          "medianPressGapMs": 282.0,
+          "medianGapFromEndMs": 854855.0,
+          "medianInterveningSameModeGames": 22.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 49,
+              "rate": 0.98
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 49,
+              "rate": 0.98
+            },
+            "nextHistoryGameSameMode": {
+              "count": 47,
+              "n": 49,
+              "rate": 0.9591836734693877
+            }
+          }
+        }
+      },
+      "30x16/99@standard 2/2": {
+        "mine": {
+          "n": 2,
+          "sittings": 2,
+          "returned": 1,
+          "missing": 1,
+          "missingRate": 0.5,
+          "repeatC1": {
+            "count": 1,
+            "rate": 1.0
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "validPressGapN": 1,
+          "medianPressGapMs": 351.0,
+          "medianGapFromEndMs": 2064.0,
+          "medianInterveningSameModeGames": 1.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 2,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 2,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 2,
+              "n": 2,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 13,
+          "sittings": 11,
+          "returned": 4,
+          "missing": 9,
+          "missingRate": 0.6923076923076923,
+          "repeatC1": {
+            "count": 2,
+            "rate": 0.5
+          },
+          "c234Reveal": {
+            "count": 2,
+            "rate": 0.5
+          },
+          "validPressGapN": 4,
+          "medianPressGapMs": 444.0,
+          "medianGapFromEndMs": 641660.0,
+          "medianInterveningSameModeGames": 8.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 13,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 13,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 13,
+              "n": 13,
+              "rate": 1.0
+            }
+          }
+        }
+      },
+      "30x16/99@standard 2/3": {
+        "mine": {
+          "n": 9,
+          "sittings": 9,
+          "returned": 1,
+          "missing": 8,
+          "missingRate": 0.8888888888888888,
+          "repeatC1": {
+            "count": 1,
+            "rate": 1.0
+          },
+          "c234Reveal": {
+            "count": 0,
+            "rate": 0.0
+          },
+          "validPressGapN": 1,
+          "medianPressGapMs": 271.0,
+          "medianGapFromEndMs": 454945.0,
+          "medianInterveningSameModeGames": 24.0,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 9,
+              "rate": 1.0
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 9,
+              "rate": 1.0
+            },
+            "nextHistoryGameSameMode": {
+              "count": 9,
+              "n": 9,
+              "rate": 1.0
+            }
+          }
+        },
+        "survived": {
+          "n": 26,
+          "sittings": 18,
+          "returned": 10,
+          "missing": 16,
+          "missingRate": 0.6153846153846154,
+          "repeatC1": {
+            "count": 9,
+            "rate": 0.9
+          },
+          "c234Reveal": {
+            "count": 1,
+            "rate": 0.1
+          },
+          "validPressGapN": 10,
+          "medianPressGapMs": 360.0,
+          "medianGapFromEndMs": 447943.0,
+          "medianInterveningSameModeGames": 13.5,
+          "continuation": {
+            "hasNextHistoryGame": {
+              "count": 25,
+              "rate": 0.9615384615384616
+            },
+            "hasNextSameModeHistoryGame": {
+              "count": 25,
+              "rate": 0.9615384615384616
+            },
+            "nextHistoryGameSameMode": {
+              "count": 25,
+              "n": 25,
+              "rate": 1.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "primary": {
+    "returnedAndRepeatedC1": {
+      "estimate": 0.06655321947061274,
+      "nA": 79,
+      "nB": 309,
+      "strata": 9,
+      "sittings": 107,
+      "weightSum": 61.12120268558586,
+      "ci95": [
+        -0.0383050498854525,
+        0.18170931374640953
+      ],
+      "ciFamily": [
+        -0.049575033749243526,
+        0.19810714101415008
+      ],
+      "validBootDraws": 4000,
+      "familyIntervalLevel": 0.975
+    },
+    "returnedNotC1": {
+      "estimate": 0.003989288582760046,
+      "nA": 79,
+      "nB": 309,
+      "strata": 9,
+      "sittings": 107,
+      "weightSum": 61.12120268558586,
+      "ci95": null,
+      "ciFamily": null,
+      "validBootDraws": 0,
+      "note": "arm A: value 1 appears in 4 sittings, fewer than 5"
+    },
+    "missingReturn": {
+      "estimate": -0.07054250805337277,
+      "nA": 79,
+      "nB": 309,
+      "strata": 9,
+      "sittings": 107,
+      "weightSum": 61.12120268558586,
+      "ci95": [
+        -0.16771226427837996,
+        0.026214694189460732
+      ],
+      "ciFamily": null,
+      "validBootDraws": 4000
+    },
+    "returnedWithValidPressGap": {
+      "estimate": 0.07054250805337278,
+      "nA": 79,
+      "nB": 309,
+      "strata": 9,
+      "sittings": 107,
+      "weightSum": 61.12120268558586,
+      "ci95": [
+        -0.029602313983140314,
+        0.16973006577379146
+      ],
+      "ciFamily": null,
+      "validBootDraws": 4000
+    },
+    "amongReturns": {
+      "repeatC1": {
+        "estimate": 0.0373509095501969,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 0 appears in 3 sittings, fewer than 5"
+      },
+      "logPressGap": {
+        "estimate": -0.046063151238534494,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": [
+          -0.11298061478012346,
+          0.007951493105249159
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000,
+        "ratio": 0.9549816520123011,
+        "ratioCi95": [
+          0.8931679742057629,
+          1.007983190183886
+        ],
+        "ratioCiFamily": null
+      }
+    }
+  },
+  "balance": {
+    "allIndexGames": {
+      "indexLogPreGap": {
+        "estimate": 0.0011483896792603807,
+        "nA": 79,
+        "nB": 309,
+        "strata": 9,
+        "sittings": 107,
+        "weightSum": 61.12120268558586,
+        "ci95": [
+          -0.051349131412888625,
+          0.06602597058284225
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000,
+        "ratio": 1.0011490493311763,
+        "ratioCi95": [
+          0.9499469563068436,
+          1.068254459996693
+        ],
+        "ratioCiFamily": null
+      },
+      "indexLogGap": {
+        "estimate": -0.0010931365958629176,
+        "nA": 79,
+        "nB": 309,
+        "strata": 9,
+        "sittings": 107,
+        "weightSum": 61.12120268558586,
+        "ci95": [
+          -0.047816062773911754,
+          0.051410163243629355
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000,
+        "ratio": 0.9989074606602983,
+        "ratioCi95": [
+          0.953309119987021,
+          1.052754605984747
+        ],
+        "ratioCiFamily": null
+      },
+      "indexMinutesIn": {
+        "estimate": 3.613363317349114,
+        "nA": 79,
+        "nB": 309,
+        "strata": 9,
+        "sittings": 107,
+        "weightSum": 61.12120268558586,
+        "ci95": [
+          -3.173338060105922,
+          11.392629677239642
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "indexFinishedBefore": {
+        "estimate": 9.888736032584893,
+        "nA": 79,
+        "nB": 309,
+        "strata": 9,
+        "sittings": 107,
+        "weightSum": 61.12120268558586,
+        "ci95": [
+          -3.700737831640681,
+          24.111053044189045
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      }
+    },
+    "returnedIndexGames": {
+      "indexLogPreGap": {
+        "estimate": -0.013550922334898198,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": [
+          -0.08937871720875702,
+          0.0711459563276302
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000,
+        "ratio": 0.9865404780940036,
+        "ratioCi95": [
+          0.9144991714107548,
+          1.0737379332774386
+        ],
+        "ratioCiFamily": null
+      },
+      "indexLogGap": {
+        "estimate": -0.004009008413021972,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": [
+          -0.069673399875899,
+          0.07148639486560084
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000,
+        "ratio": 0.9959990169330639,
+        "ratioCi95": [
+          0.9326983895767793,
+          1.074103537278922
+        ],
+        "ratioCiFamily": null
+      },
+      "indexMinutesIn": {
+        "estimate": 1.862412536098016,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": [
+          -7.824163278895967,
+          11.191183290946865
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "indexFinishedBefore": {
+        "estimate": 12.687981353638564,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": [
+          -7.828345252139102,
+          30.48415626365072
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      }
+    }
+  },
+  "secondary": {
+    "amongReturns": {
+      "c234Reveal": {
+        "estimate": -0.04463383338267829,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 1 appears in 2 sittings, fewer than 5"
+      },
+      "provenSafeReveal": {
+        "estimate": -0.06070234460988932,
+        "nA": 25,
+        "nB": 79,
+        "strata": 4,
+        "sittings": 43,
+        "weightSum": 18.43177033492823,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 1 appears in 1 sittings, fewer than 5"
+      },
+      "log1pRevealToPress": {
+        "estimate": -0.04634720934927383,
+        "nA": 39,
+        "nB": 125,
+        "strata": 7,
+        "sittings": 52,
+        "weightSum": 28.365636018793918,
+        "ci95": [
+          -0.12583623677586658,
+          0.025314260012116015
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      }
+    },
+    "continuationDiagnostics": {
+      "hasNextHistoryGameInSitting": {
+        "estimate": 0.029583699502219073,
+        "nA": 79,
+        "nB": 309,
+        "strata": 9,
+        "sittings": 107,
+        "weightSum": 61.12120268558586,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A holds one value throughout; a sitting bootstrap cannot show its sampling uncertainty"
+      },
+      "hasNextSameModeHistoryGameInSitting": {
+        "estimate": 0.04328441856148002,
+        "nA": 79,
+        "nB": 309,
+        "strata": 9,
+        "sittings": 107,
+        "weightSum": 61.12120268558586,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A holds one value throughout; a sitting bootstrap cannot show its sampling uncertainty"
+      },
+      "nextHistoryGameSameMode": {
+        "estimate": 0.0291316091097043,
+        "nA": 79,
+        "nB": 300,
+        "strata": 9,
+        "sittings": 103,
+        "weightSum": 60.70452251456892,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A holds one value throughout; a sitting bootstrap cannot show its sampling uncertainty"
+      }
+    },
+    "byPairSubset": {
+      "1/1": {
+        "returnedAndRepeatedC1": {
+          "estimate": 0.11807392872380432,
+          "nA": 42,
+          "nB": 164,
+          "strata": 3,
+          "sittings": 88,
+          "weightSum": 32.58726358148893,
+          "ci95": [
+            -0.05005195863720793,
+            0.2849308068249857
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "returnedNotC1": {
+          "estimate": -0.028634460513698865,
+          "nA": 42,
+          "nB": 164,
+          "strata": 3,
+          "sittings": 88,
+          "weightSum": 32.58726358148893,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 1 appears in 1 sittings, fewer than 5"
+        },
+        "missingReturn": {
+          "estimate": -0.0894394682101054,
+          "nA": 42,
+          "nB": 164,
+          "strata": 3,
+          "sittings": 88,
+          "weightSum": 32.58726358148893,
+          "ci95": [
+            -0.24613576770337434,
+            0.0707368807987686
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "returnedWithValidPressGap": {
+          "estimate": 0.08943946821010546,
+          "nA": 42,
+          "nB": 164,
+          "strata": 3,
+          "sittings": 88,
+          "weightSum": 32.58726358148893,
+          "ci95": [
+            -0.0657211728511606,
+            0.23689941107428125
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "amongReturns": {
+          "repeatC1": {
+            "estimate": 0.06737511668801423,
+            "nA": 24,
+            "nB": 75,
+            "strata": 3,
+            "sittings": 42,
+            "weightSum": 17.63177033492823,
+            "ci95": null,
+            "ciFamily": null,
+            "validBootDraws": 0,
+            "note": "arm A: value 0 appears in 1 sittings, fewer than 5"
+          },
+          "logPressGap": {
+            "estimate": -0.055867602920047145,
+            "nA": 24,
+            "nB": 75,
+            "strata": 3,
+            "sittings": 42,
+            "weightSum": 17.63177033492823,
+            "ci95": [
+              -0.13826542287201382,
+              0.01101180715362531
+            ],
+            "ciFamily": null,
+            "validBootDraws": 4000,
+            "ratio": 0.9456643307985065,
+            "ratioCi95": [
+              0.8708675129106601,
+              1.0110726602644697
+            ],
+            "ratioCiFamily": null
+          }
+        }
+      },
+      "A3=1": {
+        "returnedAndRepeatedC1": {
+          "estimate": 0.0985254432601741,
+          "nA": 66,
+          "nB": 263,
+          "strata": 6,
+          "sittings": 102,
+          "weightSum": 51.14659951098268,
+          "ci95": [
+            -0.025971982473919915,
+            0.22233340448589317
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "returnedNotC1": {
+          "estimate": 0.01500861537594223,
+          "nA": 66,
+          "nB": 263,
+          "strata": 6,
+          "sittings": 102,
+          "weightSum": 51.14659951098268,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 1 appears in 4 sittings, fewer than 5"
+        },
+        "missingReturn": {
+          "estimate": -0.1135340586361163,
+          "nA": 66,
+          "nB": 263,
+          "strata": 6,
+          "sittings": 102,
+          "weightSum": 51.14659951098268,
+          "ci95": [
+            -0.23485414124999424,
+            0.016585610725358118
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "returnedWithValidPressGap": {
+          "estimate": 0.11353405863611632,
+          "nA": 66,
+          "nB": 263,
+          "strata": 6,
+          "sittings": 102,
+          "weightSum": 51.14659951098268,
+          "ci95": [
+            -0.012971079445955885,
+            0.22922850017982477
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "amongReturns": {
+          "repeatC1": {
+            "estimate": 0.021329591363875834,
+            "nA": 37,
+            "nB": 111,
+            "strata": 5,
+            "sittings": 49,
+            "weightSum": 26.656545109703007,
+            "ci95": null,
+            "ciFamily": null,
+            "validBootDraws": 0,
+            "note": "arm A: value 0 appears in 3 sittings, fewer than 5"
+          },
+          "logPressGap": {
+            "estimate": -0.03452418930571192,
+            "nA": 37,
+            "nB": 111,
+            "strata": 5,
+            "sittings": 49,
+            "weightSum": 26.656545109703007,
+            "ci95": [
+              -0.10246812608299134,
+              0.020285809040797215
+            ],
+            "ciFamily": null,
+            "validBootDraws": 4000,
+            "ratio": 0.966064970962936,
+            "ratioCi95": [
+              0.9026069189124551,
+              1.0204929644656342
+            ],
+            "ratioCiFamily": null
+          }
+        }
+      },
+      "A3=2": {
+        "returnedAndRepeatedC1": {
+          "estimate": -0.0973901973265436,
+          "nA": 13,
+          "nB": 46,
+          "strata": 3,
+          "sittings": 39,
+          "weightSum": 9.974603174603175,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 1 appears in 2 sittings, fewer than 5"
+        },
+        "returnedNotC1": {
+          "estimate": -0.05251432208784214,
+          "nA": 13,
+          "nB": 46,
+          "strata": 3,
+          "sittings": 39,
+          "weightSum": 9.974603174603175,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A holds one value throughout; a sitting bootstrap cannot show its sampling uncertainty"
+        },
+        "missingReturn": {
+          "estimate": 0.1499045194143857,
+          "nA": 13,
+          "nB": 46,
+          "strata": 3,
+          "sittings": 39,
+          "weightSum": 9.974603174603175,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 0 appears in 2 sittings, fewer than 5"
+        },
+        "returnedWithValidPressGap": {
+          "estimate": -0.14990451941438576,
+          "nA": 13,
+          "nB": 46,
+          "strata": 3,
+          "sittings": 39,
+          "weightSum": 9.974603174603175,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 1 appears in 2 sittings, fewer than 5"
+        },
+        "amongReturns": {
+          "repeatC1": {
+            "estimate": 0.2872340425531915,
+            "nA": 2,
+            "nB": 14,
+            "strata": 2,
+            "sittings": 10,
+            "weightSum": 1.709090909090909,
+            "ci95": null,
+            "ciFamily": null,
+            "validBootDraws": 0,
+            "note": "arm A spans 2 sittings, fewer than 10"
+          },
+          "logPressGap": {
+            "estimate": -0.22603535613724413,
+            "nA": 2,
+            "nB": 14,
+            "strata": 2,
+            "sittings": 10,
+            "weightSum": 1.709090909090909,
+            "ci95": null,
+            "ciFamily": null,
+            "validBootDraws": 0,
+            "note": "arm A spans 2 sittings, fewer than 10",
+            "ratio": 0.7976898979335801,
+            "ratioCi95": null,
+            "ratioCiFamily": null
+          }
+        }
+      }
+    }
+  },
+  "robustness": {
+    "excludeUntracedSittings": {
+      "returnedAndRepeatedC1": {
+        "estimate": 0.06449410884462055,
+        "nA": 74,
+        "nB": 262,
+        "strata": 9,
+        "sittings": 98,
+        "weightSum": 55.56646894771894,
+        "ci95": [
+          -0.04510232276690895,
+          0.1832621201868326
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedNotC1": {
+        "estimate": 0.012861100011641721,
+        "nA": 74,
+        "nB": 262,
+        "strata": 9,
+        "sittings": 98,
+        "weightSum": 55.56646894771894,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 1 appears in 4 sittings, fewer than 5"
+      },
+      "missingReturn": {
+        "estimate": -0.07735520885626228,
+        "nA": 74,
+        "nB": 262,
+        "strata": 9,
+        "sittings": 98,
+        "weightSum": 55.56646894771894,
+        "ci95": [
+          -0.1878027803305081,
+          0.028022557804803578
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedWithValidPressGap": {
+        "estimate": 0.07735520885626229,
+        "nA": 74,
+        "nB": 262,
+        "strata": 9,
+        "sittings": 98,
+        "weightSum": 55.56646894771894,
+        "ci95": [
+          -0.024545606050776474,
+          0.18314107523125617
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "amongReturns": {
+        "repeatC1": {
+          "estimate": 0.02040931928311626,
+          "nA": 37,
+          "nB": 97,
+          "strata": 6,
+          "sittings": 44,
+          "weightSum": 25.56844415185429,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 0 appears in 3 sittings, fewer than 5"
+        },
+        "logPressGap": {
+          "estimate": -0.04465502248624321,
+          "nA": 37,
+          "nB": 97,
+          "strata": 6,
+          "sittings": 44,
+          "weightSum": 25.56844415185429,
+          "ci95": [
+            -0.11776604504973036,
+            0.012826552230972047
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9563273363604665,
+          "ratioCi95": [
+            0.8889039917786615,
+            1.0129091652877362
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "firstPerSitting": {
+      "returnedAndRepeatedC1": {
+        "estimate": 0.18552043754352696,
+        "nA": 18,
+        "nB": 78,
+        "strata": 8,
+        "sittings": 96,
+        "weightSum": 12.959707292102937,
+        "ci95": [
+          -0.07910601139159136,
+          0.44469861933940236
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedNotC1": {
+        "estimate": -0.058387492744383436,
+        "nA": 18,
+        "nB": 78,
+        "strata": 8,
+        "sittings": 96,
+        "weightSum": 12.959707292102937,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A holds one value throughout; a sitting bootstrap cannot show its sampling uncertainty"
+      },
+      "missingReturn": {
+        "estimate": -0.12713294479914353,
+        "nA": 18,
+        "nB": 78,
+        "strata": 8,
+        "sittings": 96,
+        "weightSum": 12.959707292102937,
+        "ci95": [
+          -0.3813819416915159,
+          0.13878965942323404
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedWithValidPressGap": {
+        "estimate": 0.12713294479914353,
+        "nA": 18,
+        "nB": 78,
+        "strata": 8,
+        "sittings": 96,
+        "weightSum": 12.959707292102937,
+        "ci95": [
+          -0.13127129569686333,
+          0.3814121904289481
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "amongReturns": {
+        "repeatC1": {
+          "estimate": 0.1787282254638153,
+          "nA": 7,
+          "nB": 22,
+          "strata": 4,
+          "sittings": 29,
+          "weightSum": 5.094516594516595,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A spans 7 sittings, fewer than 10"
+        },
+        "logPressGap": {
+          "estimate": -0.09178892563257246,
+          "nA": 7,
+          "nB": 22,
+          "strata": 4,
+          "sittings": 29,
+          "weightSum": 5.094516594516595,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A spans 7 sittings, fewer than 10",
+          "ratio": 0.9122976918822192,
+          "ratioCi95": null,
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "withinSizePairSitting": {
+      "returnedAndRepeatedC1": {
+        "estimate": 0.11335784313725492,
+        "nA": 49,
+        "nB": 71,
+        "strata": 38,
+        "sittings": 29,
+        "weightSum": 27.2,
+        "ci95": [
+          -0.07191697964908098,
+          0.30333028294420256
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedNotC1": {
+        "estimate": -0.012254901960784312,
+        "nA": 49,
+        "nB": 71,
+        "strata": 38,
+        "sittings": 29,
+        "weightSum": 27.2,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 1 appears in 2 sittings, fewer than 5"
+      },
+      "missingReturn": {
+        "estimate": -0.10110294117647059,
+        "nA": 49,
+        "nB": 71,
+        "strata": 38,
+        "sittings": 29,
+        "weightSum": 27.2,
+        "ci95": [
+          -0.286822600510249,
+          0.10117530505873729
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedWithValidPressGap": {
+        "estimate": 0.10110294117647059,
+        "nA": 49,
+        "nB": 71,
+        "strata": 38,
+        "sittings": 29,
+        "weightSum": 27.2,
+        "ci95": [
+          -0.1035106988731719,
+          0.29374078977665213
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "amongReturns": {
+        "repeatC1": {
+          "estimate": 0.02342786683107275,
+          "nA": 24,
+          "nB": 36,
+          "strata": 18,
+          "sittings": 14,
+          "weightSum": 13.516666666666666,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 0 appears in 1 sittings, fewer than 5"
+        },
+        "logPressGap": {
+          "estimate": -0.01601905812752569,
+          "nA": 24,
+          "nB": 36,
+          "strata": 18,
+          "sittings": 14,
+          "weightSum": 13.516666666666666,
+          "ci95": [
+            -0.14676255702522922,
+            0.07146679461000513
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9841085646100404,
+          "ratioCi95": [
+            0.8634989848442425,
+            1.074082484781373
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "noNoop": {
+      "returnedAndRepeatedC1": {
+        "estimate": 0.06122066160306451,
+        "nA": 79,
+        "nB": 302,
+        "strata": 9,
+        "sittings": 106,
+        "weightSum": 60.79791916766707,
+        "ci95": [
+          -0.04270401182737344,
+          0.17169083174776828
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedNotC1": {
+        "estimate": 0.0031408374689009676,
+        "nA": 79,
+        "nB": 302,
+        "strata": 9,
+        "sittings": 106,
+        "weightSum": 60.79791916766707,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 1 appears in 4 sittings, fewer than 5"
+      },
+      "missingReturn": {
+        "estimate": -0.06436149907196546,
+        "nA": 79,
+        "nB": 302,
+        "strata": 9,
+        "sittings": 106,
+        "weightSum": 60.79791916766707,
+        "ci95": [
+          -0.16455692089987686,
+          0.03345936279629593
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "returnedWithValidPressGap": {
+        "estimate": 0.06436149907196546,
+        "nA": 79,
+        "nB": 302,
+        "strata": 9,
+        "sittings": 106,
+        "weightSum": 60.79791916766707,
+        "ci95": [
+          -0.0360851380523544,
+          0.16638385365809133
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000
+      },
+      "amongReturns": {
+        "repeatC1": {
+          "estimate": 0.03862372194226338,
+          "nA": 39,
+          "nB": 124,
+          "strata": 7,
+          "sittings": 51,
+          "weightSum": 28.339320229320233,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 0 appears in 3 sittings, fewer than 5"
+        },
+        "logPressGap": {
+          "estimate": -0.0467121035933553,
+          "nA": 39,
+          "nB": 124,
+          "strata": 7,
+          "sittings": 51,
+          "weightSum": 28.339320229320233,
+          "ci95": [
+            -0.11240038207037438,
+            0.0077606115430559975
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9543621154670097,
+          "ratioCi95": [
+            0.8936863698602111,
+            1.007790803140033
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "noInterveningTarget": {
+      "repeatC1": {
+        "estimate": 0.07077473474041171,
+        "nA": 21,
+        "nB": 68,
+        "strata": 7,
+        "sittings": 43,
+        "weightSum": 15.716514041514042,
+        "ci95": null,
+        "ciFamily": null,
+        "validBootDraws": 0,
+        "note": "arm A: value 0 appears in 1 sittings, fewer than 5"
+      },
+      "logPressGap": {
+        "estimate": -0.08083208222868851,
+        "nA": 21,
+        "nB": 68,
+        "strata": 7,
+        "sittings": 43,
+        "weightSum": 15.716514041514042,
+        "ci95": [
+          -0.17107234610740135,
+          -0.010397918181283605
+        ],
+        "ciFamily": null,
+        "validBootDraws": 4000,
+        "ratio": 0.9223485571559816,
+        "ratioCi95": [
+          0.8427606008171391,
+          0.9896559532912373
+        ],
+        "ratioCiFamily": null
+      }
+    }
+  }
+}

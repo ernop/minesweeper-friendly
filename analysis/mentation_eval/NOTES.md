@@ -613,7 +613,9 @@ than stopping the run, when it excludes every index game. Lee bounds are not use
 move a return either way. Returns in later sittings are not analyzed (the
 links between sittings chain most of them together, so sitting clustering
 cannot keep dependent observations apart), nor are next games with a
-different pair (a different position).
+different pair (a different position). First run (2026-12-11 export, after
+Codex audit 763 cleared `301143c`) written up in
+`reference/outcome-teach-2026-12-16.md`.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
