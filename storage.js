@@ -106,53 +106,21 @@ const LEGACY_LOCALSTORAGE_KEYS = {
   states: 'minesweeper-friendly.states',
 };
 
-// Game record fields renamed on 2026-10-27 to the measurements' names
-// (docs/product/measurement-catalog.md) and on 2026-11-23 when "A Just
-// Universe" became "Guardian Angel" (docs/product/guardian-angel.md), old
-// name first. The version-8 upgrade renames them in saved records (plus
-// actionEvaluations[].evidence.justiceProtected -> guardianAngelProtected)
-// and the trial session's attempts, and importing an earlier backup renames
-// them in its records. Temporary: delete with that upgrade step and the
-// import conversion (BACKLOG.md, "Record field names: step 2" and
-// "Guardian Angel rename: step 2").
-const RENAMED_RECORD_FIELDS = [
-  ['clicks', 'boardChangingClicks'],
-  ['wastedClicks', 'noOpClicks'],
-  ['movesRanOut', 'movesMovedOn'],
-  ['justice', 'guardianAngel'],
-  ['justiceEnabled', 'guardianAngelEnabled'],
-  ['justiceVersion', 'guardianAngelVersion'],
-];
-
-// Renames the fields in place; true when the record changed.
-function renameRecordFields(record) {
-  let changed = false;
-  for (const [oldName, newName] of RENAMED_RECORD_FIELDS) {
-    if (!(oldName in record)) continue;
-    record[newName] = record[oldName];
-    delete record[oldName];
-    changed = true;
-  }
-  if (Array.isArray(record.actionEvaluations)) {
-    let evalsChanged = false;
-    const renamedEvals = record.actionEvaluations.map((evaluation) => {
-      const evidence = evaluation && evaluation.evidence;
-      if (!evidence || typeof evidence !== 'object' || !('justiceProtected' in evidence)) return evaluation;
-      evalsChanged = true;
-      const nextEvidence = { ...evidence, guardianAngelProtected: evidence.justiceProtected };
-      delete nextEvidence.justiceProtected;
-      return { ...evaluation, evidence: nextEvidence };
-    });
-    if (evalsChanged) {
-      record.actionEvaluations = renamedEvals;
-      changed = true;
-    }
-  }
-  return changed;
-}
+// Databases below version 8 hold game records under the names retired on
+// 2026-10-27 and 2026-11-23 (clicks, justice, ...). The upgrade that renamed
+// them is gone, so such a database is left unopened and untouched: an
+// earlier build can still convert it, and nothing reads it under the wrong
+// names.
+const RETIRED_DATABASE_FAILURE = 'saved games from before 2026-11-23 use field names this version no longer converts; they were left unopened and unchanged';
+let retiredDatabaseRefused = false;
 
 const dbRequest = indexedDB.open(DB_NAME, 9);
 dbRequest.onupgradeneeded = (event) => {
+  if (event.oldVersion > 0 && event.oldVersion < 8) {
+    retiredDatabaseRefused = true;
+    event.target.transaction.abort();
+    return;
+  }
   const upgraded = event.target.result;
   if (event.oldVersion < 1) upgraded.createObjectStore(TRACE_STORE, { keyPath: 'endedAt' });
   if (event.oldVersion < 2) {
@@ -195,8 +163,6 @@ dbRequest.onupgradeneeded = (event) => {
           for (const record of list) {
             if (seen.has(record.endedAt)) continue;
             seen.add(record.endedAt);
-            // The version-8 step below runs before these adds.
-            renameRecordFields(record);
             records.add(record, [historyKey, record.endedAt]);
           }
         }
@@ -208,23 +174,6 @@ dbRequest.onupgradeneeded = (event) => {
     }
   }
   if (event.oldVersion < 6) upgraded.createObjectStore(PLAY_SPAN_STORE, { keyPath: 'startedAt' });
-  if (event.oldVersion < 8) {
-    const transaction = event.target.transaction;
-    transaction.objectStore(RECORD_STORE).openCursor().onsuccess = (cursorEvent) => {
-      const cursor = cursorEvent.target.result;
-      if (cursor === null) return;
-      const record = cursor.value;
-      if (renameRecordFields(record)) cursor.update(record);
-      cursor.continue();
-    };
-    const userdata = transaction.objectStore(USERDATA_STORE);
-    const trial = userdata.get('trial');
-    trial.onsuccess = () => {
-      const session = trial.result;
-      if (session === undefined) return;
-      if (session.results.map(renameRecordFields).some(Boolean)) userdata.put(session, 'trial');
-    };
-  }
   if (event.oldVersion < 9) {
     // Spans were keyed by startedAt, so a second board started in the same
     // millisecond (tabs dealing boards that reopened at the play day's start
@@ -298,7 +247,9 @@ dbRequest.onsuccess = (event) => {
   }
   maybeAnnounceReady();
 };
-dbRequest.onerror = () => reportStorageOpenFailure('database failed to open: ' + dbRequest.error + '; reload this page');
+dbRequest.onerror = () => reportStorageOpenFailure(retiredDatabaseRefused
+  ? RETIRED_DATABASE_FAILURE
+  : 'database failed to open: ' + dbRequest.error + '; reload this page');
 dbRequest.onblocked = () => reportStorageOpenFailure(BLOCKED_UPGRADE_FAILURE);
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);

@@ -142,16 +142,15 @@ assert.equal(run('settingsFrom({ gameDataMetrics: { time: false } }).gameDataMet
 const beforeRemoval = plain(run('settingsFrom({ gameDataMetrics: { time: false, flagsWithoutMultiCellChord: true } }).gameDataMetrics'));
 assert.equal(beforeRemoval.time, false, 'the removed measurement does not discard the saved selection');
 assert(!('flagsWithoutMultiCellChord' in beforeRemoval));
-// Panel states saved while the Replay game disclosure existed keep the rest.
+// A member of a removed panel (Replay game, Overlays, Game details) never
+// reaches RAM (knownMembers), and the rest of the saved panel states stay.
 const panelsBeforeRemoval = plain(run('settingsFrom({ panels: { states: true, replay: true, duringGame: false } }).panels'));
 assert.equal(panelsBeforeRemoval.states, true, 'the removed replay panel does not discard the saved panel states');
 assert.equal(panelsBeforeRemoval.duringGame, false);
 assert(!('replay' in panelsBeforeRemoval));
-// Panel states saved while the Overlays panel existed keep the rest.
 const panelsBeforeOverlaysRemoval = plain(run('settingsFrom({ panels: { states: true, reviewOptions: true } }).panels'));
 assert.equal(panelsBeforeOverlaysRemoval.states, true, 'the removed Overlays panel does not discard the saved panel states');
 assert(!('reviewOptions' in panelsBeforeOverlaysRemoval));
-// Panel states saved while the Game details popover existed keep the rest.
 const panelsBeforeDetailsRemoval = plain(run('settingsFrom({ panels: { states: true, gameDetails: true } }).panels'));
 assert.equal(panelsBeforeDetailsRemoval.states, true, 'the removed Game details popover does not discard the saved panel states');
 assert(!('gameDetails' in panelsBeforeDetailsRemoval));

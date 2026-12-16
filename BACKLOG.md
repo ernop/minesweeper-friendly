@@ -535,6 +535,11 @@ errors, even if performance on the exercise improves.
 
 ## Pending Step-2 cleanups (delete once active browsers have loaded Step 1)
 
+Ernest's decision 13 (2026-12-16): the fastclick-gap, record-rename,
+Guardian Angel rename and panel-strip shims were deleted that day; the three
+below are held for one month (to 2027-01-16), and deleting them then needs
+a fresh decision.
+
 - **Single settings entry:** once every active browser has loaded the
   per-field and per-member settings save (2026-12-14) and opened the game
   or Settings page once, delete `moveLegacySettings` and its `loadSettings`
@@ -543,27 +548,28 @@ errors, even if performance on the exercise improves.
   `problems-page.js`, `'states'` from `USERDATA_KINDS`, the `carryStates`
   step in `loadSettings`, and their cases in `tests/stored-writes-test.js`
   and `tests/preferences-browser-check.js`.
-- **Fastclick gap (old definition):** delete legacy `fastclickGapMs` deletion
-  block in `normalizeGameRecord` and its test.
-- **Record field rename (`clicks`/`wastedClicks`/`movesRanOut`):** delete
-  DB v7 rename step, `RENAMED_RECORD_FIELDS` entries, import renaming, and old
-  tests (eligible since `2026-11-05` after exporting fresh backups).
-- **Guardian Angel record rename (`justice*` -> `guardianAngel*`):** delete
-  DB v8 rename shim and old-name migration tests (setting shim already removed;
-  historical `guardianAngelVersion` stamps in `game/history.js` and
-  `justiceSaves` stay accepted unless rewritten in a one-time upgrade).
-- **Legacy panels strip:** delete retired `panels.gameDetails`, `replay`, and
-  `reviewOptions` strips in `panelsFromStored` (`settings-core.js`).
 - **Play span key (DB v9, 2026-12-15):** once no active browser's
   database is below version 9, create `playSpans` keyed by `id` with its
   `startedAt` index in the version-6 step and delete the version-9 move
-  (until then a database at version 6 to 8 needs the move), and drop the
-  `version-6` to `version-8` span cases in
+  (until then a database at version 8 needs the move; older ones are
+  refused), and drop the `version-8` span case in
   `tests/self-check-browser-check.js` that only the move needs.
 - **Board strings (array -> string evaluations):** delete
   `stringFormatEvaluation` and array branches once active browsers load Step 1
   (decide whether `stringFormatTraceEvents` stays for pre-v2 traces or traces
   are rewritten once).
+- **found (awaiting decision)** — **The localStorage move now only feeds a
+  refusal:** with databases below version 8 refused, the version-2 move of
+  `localStorage` history (`LEGACY_LOCALSTORAGE_KEYS`, data from before
+  2026-08-20) and the version-5 move of that history into `records` run only
+  for a new database on a browser that still holds such history. Those
+  records carry the retired names, so the next load stops on them, and the
+  move has already removed the `localStorage` copy. Options: refuse the
+  upgrade when legacy history is present, with the same visible reason
+  (loud, and the `localStorage` copy stays for an older build); or delete
+  both moves with `LEGACY_LOCALSTORAGE_KEYS` (the copy stays in
+  `localStorage`, unused and unmentioned). Recommended: refuse, matching how
+  decision 13 treats databases below version 8.
 
 ---
 

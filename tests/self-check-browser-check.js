@@ -1,9 +1,8 @@
 'use strict';
-// Self-check page in a real browser: the version-5 upgrade from version 3 and
-// from both version-4 builds keeps history and self-checks, the version-8
-// upgrade renames saved record fields from each and from versions 6 and 7,
+// Self-check page in a real browser: a database below version 8 (records
+// under field names retired in 2026) is refused and left exactly as it was,
 // the version-9 upgrade moves play spans to a store keyed by id (two boards
-// started in one millisecond included) from versions 6, 7, and 8, check-in answers,
+// started in one millisecond included) from version 8, check-in answers,
 // frame-timed stimuli with event-timed responses, early presses, a stop, one
 // complete 10-counter test, storage, history, and backup round trip.
 //
@@ -37,7 +36,10 @@ async function serveWorkingTree(context) {
 // The databases that exist in the wild before version 8: version 3,
 // the two different version-4 builds of 2026-09-26 (the local player
 // origin's added selfChecks; the public one moved history into records),
-// version 6 (before measurement renames), and version 7 (before Guardian Angel).
+// version 6 (before measurement renames), and version 7 (before Guardian
+// Angel). All hold the retired names; version 8 holds the current ones.
+const RETIRED_DATABASE_TEXT = 'saved games from before 2026-11-23 use field names this version no longer converts; '
+  + 'they were left unopened and unchanged';
 const SEEDED_RECORD = {
   endedAt: 1, outcome: 'win', clicks: 3, wastedClicks: 1, movesRanOut: 2,
   justice: 1, justiceEnabled: true, justiceVersion: 'guardian-angel-v4',
@@ -123,6 +125,43 @@ function databaseState(page) {
   }));
 }
 
+// The seeded database as it stands, opened without a version so nothing upgrades.
+function seededState(page) {
+  return page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('minesweeper-friendly');
+    request.onsuccess = () => {
+      const seeded = request.result;
+      const stores = [...seeded.objectStoreNames].sort();
+      const tx = seeded.transaction(stores);
+      const trial = tx.objectStore('userdata').get('trial');
+      const records = stores.includes('records') ? tx.objectStore('records').getAll() : null;
+      const history = tx.objectStore('userdata').get('history');
+      tx.oncomplete = () => {
+        resolve({ version: seeded.version, stores, trial: trial.result, history: history.result,
+          records: records === null ? null : records.result });
+        seeded.close();
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+    request.onerror = () => reject(request.error);
+  }));
+}
+
+async function refusedFrom(browser, layout) {
+  const context = await browser.newContext();
+  await serveWorkingTree(context);
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await seedDatabase(page, layout);
+  const before = await seededState(page);
+  await page.goto(ORIGIN + '/self-check.html');
+  await page.locator('#self-check-status', { hasText: RETIRED_DATABASE_TEXT }).waitFor();
+  const after = await seededState(page);
+  await context.close();
+  return { before, after, pageErrors };
+}
+
 async function upgradedFrom(browser, layout) {
   const context = await browser.newContext();
   await serveWorkingTree(context);
@@ -176,24 +215,32 @@ async function answerStimulus(page, at) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    // Every earlier database ends with the same five stores: history in
-    // records under the current field names, the trial session's attempts
-    // renamed too, self-checks kept, play spans keyed by id with each one's
+    // A database below version 8 is refused with the reason, and stays at its
+    // version with its records and trial session under the names it had.
+    for (const layout of ['version-3', 'local-version-4', 'public-version-4', 'version-6', 'version-7']) {
+      const { before, after, pageErrors } = await refusedFrom(browser, layout);
+      assert.deepEqual(after, before, layout + ': left unchanged');
+      assert.ok(before.version < 8, layout);
+      assert.deepEqual(before.trial, SEEDED_TRIAL, layout);
+      assert.deepEqual(before.records ?? before.history['9x9/10@standard'], [SEEDED_RECORD], layout);
+      assert.deepEqual(pageErrors, [RETIRED_DATABASE_TEXT], layout);
+    }
+
+    // Version 8 ends with the same five stores: its record and trial session
+    // as they were, self-checks kept, play spans keyed by id with each one's
     // fields as they were, nothing lost or duplicated.
-    for (const layout of ['version-3', 'local-version-4', 'public-version-4', 'version-6', 'version-7', 'version-8']) {
-      const state = await upgradedFrom(browser, layout);
-      assert.equal(state.version, 9, layout);
-      assert.deepEqual(state.spanStore, { keyPath: 'id', indexes: ['startedAt'] }, layout);
-      const since6 = ['version-6', 'version-7', 'version-8'].includes(layout);
-      assert.deepEqual(state.spans.map(({ id, ...span }) => span), since6 ? SEEDED_SPANS : [], layout);
-      assert.equal(state.spans.every(({ id }) => /^[0-9a-f]{32}$/.test(id)), true, layout);
-      assert.equal(new Set(state.spans.map(({ id }) => id)).size, state.spans.length, layout);
-      assert.deepEqual(state.stores, ['playSpans', 'records', 'selfChecks', 'traces', 'userdata'], layout);
-      assert.equal(state.userdataHistory, undefined, layout + ': history left userdata');
-      assert.deepEqual(state.recordKeys, [['9x9/10@standard', 1]], layout);
-      assert.deepEqual(state.records, [RENAMED_RECORD], layout);
-      assert.deepEqual(state.trial, RENAMED_TRIAL, layout);
-      assert.deepEqual(state.checks, layout === 'local-version-4' || since6 ? [SEEDED_CHECK] : [], layout);
+    {
+      const state = await upgradedFrom(browser, 'version-8');
+      assert.equal(state.version, 9);
+      assert.deepEqual(state.spanStore, { keyPath: 'id', indexes: ['startedAt'] });
+      assert.deepEqual(state.spans.map(({ id, ...span }) => span), SEEDED_SPANS);
+      assert.equal(state.spans.every(({ id }) => /^[0-9a-f]{32}$/.test(id)), true);
+      assert.equal(new Set(state.spans.map(({ id }) => id)).size, state.spans.length);
+      assert.deepEqual(state.stores, ['playSpans', 'records', 'selfChecks', 'traces', 'userdata']);
+      assert.deepEqual(state.recordKeys, [['9x9/10@standard', 1]]);
+      assert.deepEqual(state.records, [RENAMED_RECORD]);
+      assert.deepEqual(state.trial, RENAMED_TRIAL);
+      assert.deepEqual(state.checks, [SEEDED_CHECK]);
     }
 
     await page.goto(ORIGIN + '/self-check.html');
@@ -483,7 +530,7 @@ async function answerStimulus(page, at) {
     await blockedContext.close();
 
     assert.deepEqual(errors, []);
-    console.log('self-check browser check: upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
+    console.log('self-check browser check: refusal below version 8, upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
       + 'history, backup, multi-tab import, abort recovery, an upgrade during a check, and a blocked upgrade that goes '
       + 'through passed');
   } finally {

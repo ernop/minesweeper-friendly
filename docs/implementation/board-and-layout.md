@@ -78,8 +78,8 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `#result-stats` has at least two children (live perf charts + game data
   side by side in CSS Grid), else `'1'`. The former `#game-sidebar-button`,
   `#game-sidebar-close`, `.compact-sidebar` popover mode, `placeBoardSides`,
-  `.beside-board`, and `resultLayoutObserver` are removed; `panelsFromStored`
-  in `settings-core.js` strips legacy `panels.gameDetails`.
+  `.beside-board`, and `resultLayoutObserver` are removed; a stored
+  `panels.gameDetails` never reaches RAM (`knownMembers` in `settings-core.js`).
   `#details-resize` sits on the board-facing edge of the docked sidebar
   (`right: calc(var(--details-dock-width) + 5.5px)` when docked right,
   `left: ...` when docked left), hidden when docked `below`; dragging or

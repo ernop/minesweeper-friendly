@@ -358,21 +358,6 @@ const PANEL_OPEN_DEFAULTS = {
   sessionSummary: true, recentPlacements: true, gameStats: true, rankTables: true,
   boardTables: true, perfCharts: true, boardCharts: true, relationships: true,
 };
-// Three panels were removed: the Replay game disclosure on 2026-10-20 (the
-// transport now sits under the board), the Overlays panel on 2026-10-21 (its
-// toggles now end the transport), and the Game details popover on 2026-11-19
-// (the details column docks beside the board or flows below it). Panel states
-// saved before then still name them, and preferenceBooleans rejects any
-// unknown entry.
-function panelsFromStored(stored) {
-  if (!Object.hasOwn(stored, 'panels')) return PANEL_OPEN_DEFAULTS;
-  if (!preferenceObject(stored.panels)) return stored.panels;
-  const kept = { ...stored.panels };
-  delete kept.replay;
-  delete kept.reviewOptions;
-  delete kept.gameDetails;
-  return kept;
-}
 // The left work event row split into left hard work and left easy work on
 // 2026-10-20; row choices saved before then still name it, and
 // preferenceBooleans rejects any unknown entry. Both new rows take its choice.
@@ -563,7 +548,6 @@ const SETTINGS_SCHEMA = [
     field: 'panels',
     default: PANEL_OPEN_DEFAULTS,
     valid: preferenceBooleans(PANEL_OPEN_DEFAULTS),
-    migrate: panelsFromStored,
     independentMembers: true,
     group: 'gameplay',
     label: 'open panels',

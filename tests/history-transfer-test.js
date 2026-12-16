@@ -30,11 +30,6 @@ globalThis.normalizeGameRecord = (record) => ({
 });
 
 vm.runInThisContext(source.slice(start, end));
-const storageSource = fs.readFileSync(path.join(__dirname, '..', 'storage.js'), 'utf8');
-const renameStart = storageSource.indexOf('const RENAMED_RECORD_FIELDS');
-const renameEnd = storageSource.indexOf('const dbRequest');
-if (renameStart < 0 || renameEnd < renameStart) throw new Error('storage.js record renames missing');
-vm.runInThisContext(storageSource.slice(renameStart, renameEnd));
 
 let checks = 0;
 function check(name, condition) {
@@ -85,27 +80,29 @@ function check(name, condition) {
 }
 
 {
-  // A backup from before 2026-10-27 or 2026-11-23 carries the old field names.
-  const source = {
-    endedAt: 3, outcome: 'win', clicks: 12, wastedClicks: 1, movesRanOut: 2,
-    justice: 1, justiceEnabled: true, justiceVersion: 'guardian-angel-v4',
-    actionEvaluations: [{ version: 'action-evaluation-v1', action: 'reveal', result: 'continued',
-      mistakes: [], evidence: { justiceProtected: true } }],
-  };
-  const transfer = cleanTransferredHistory({
-    '9x9/10@standard': [source],
-  });
-  const record = transfer.history['9x9/10@standard'][0];
-  check('old field names import under the current ones',
-    record.boardChangingClicks === 12 && record.noOpClicks === 1 && record.movesMovedOn === 2
-    && record.guardianAngel === 1 && record.guardianAngelEnabled === true
-    && record.guardianAngelVersion === 'guardian-angel-v4'
-    && record.actionEvaluations[0].evidence.guardianAngelProtected === true);
-  check('old field names are gone', !('clicks' in record || 'wastedClicks' in record || 'movesRanOut' in record
-    || 'justice' in record || 'justiceEnabled' in record || 'justiceVersion' in record
-    || 'justiceProtected' in record.actionEvaluations[0].evidence));
-  check('source actionEvaluations are not mutated', source.actionEvaluations[0].evidence.justiceProtected === true);
-  check('renaming is not a repair', transfer.repairedFields === 0);
+  // A backup from before 2026-10-27 or 2026-11-23 carries retired field
+  // names: each such record is refused and counted, never stored with fields
+  // nothing reads; its siblings still import.
+  const evaluation = (evidence) => [{ version: 'action-evaluation-v1', action: 'reveal', result: 'continued',
+    mistakes: [], evidence }];
+  const retired = [
+    { endedAt: 3, outcome: 'win', clicks: 12 },
+    { endedAt: 4, outcome: 'win', wastedClicks: 1 },
+    { endedAt: 5, outcome: 'win', movesRanOut: 2 },
+    { endedAt: 6, outcome: 'win', justice: 1 },
+    { endedAt: 7, outcome: 'win', justiceEnabled: true },
+    { endedAt: 8, outcome: 'win', justiceVersion: 'guardian-angel-v4' },
+    { endedAt: 9, outcome: 'win', actionEvaluations: evaluation({ justiceProtected: true }) },
+  ];
+  const current = { endedAt: 10, outcome: 'win', actionEvaluations: evaluation({ guardianAngelProtected: true }) };
+  const transfer = cleanTransferredHistory({ '9x9/10@standard': [...retired, current] });
+  check('each record with a retired name refused and counted', transfer.retiredRecords === retired.length);
+  check('refused records are not malformed ones', transfer.skippedRecords === 0);
+  check('the current sibling imports', transfer.gameCount === 1
+    && transfer.history['9x9/10@standard'][0].endedAt === 10);
+  check('retired names listed', retiredRecordFieldsIn({ clicks: 1, justice: 0, actionEvaluations: evaluation({ justiceProtected: false }) })
+    .join() === 'clicks,justice,actionEvaluations[].evidence.justiceProtected');
+  check('current names hold none', retiredRecordFieldsIn(current).length === 0);
 }
 
 {

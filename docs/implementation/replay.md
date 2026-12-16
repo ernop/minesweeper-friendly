@@ -210,8 +210,8 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   while no finished board is shown. Until 2026-10-21 they sat in `#review-options`,
   an auto popover headed Overlays opened by `#review-options-button` in
   `#scores-nav` (inline at the end of the Game details popover when
-  compact), whose open state `panels.reviewOptions` saved; `panelsFromStored`
-  drops that key now. Until that morning `#review-display` followed them
+  compact), whose open state `panels.reviewOptions` saved; `knownMembers` keeps
+  that stored member out of RAM now. Until that morning `#review-display` followed them
   there, the report-scope select and `RESULT_SECTION_GROUPS` rendered by
   `renderReviewDisplay` as copies of the settings page's.
   The transport `#replay-controls` (2026-10-20) is inside `#game-area`
@@ -225,7 +225,7 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   row 2, `#replay-status` spanning row 3, `#replay-analysis-control` in row
   4, and the analysis rows (overlays, path, Mentation) in rows 5–7. The former `#replay-review`
   disclosure and its remembered `settings.panels.replay` are removed
-  (`panelsFromStored` in `settings-core.js` drops the stored key). Keyboard
+  (`knownMembers` in `settings-core.js` keeps the stored member out of RAM). Keyboard
   replay shortcuts apply while `replayControls.checkVisibility()`.
   Playback ("PATH REPLAY: PLAYBACK" in `game/replay-view.js`): `setReplayTime`, the
   entry point of every user move, clears `replayPreviewReturnTime`, calls

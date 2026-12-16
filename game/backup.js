@@ -134,6 +134,9 @@ function importHistory(text, importNumber = undefined) {
     if (transfer.unjudgedRecords > 0) {
       skipped.push(transfer.unjudgedRecords + ' games saved before they were judged (no replay came with them)');
     }
+    if (transfer.retiredRecords > 0) {
+      skipped.push(transfer.retiredRecords + ' games from a backup made before 2026-11-23 (field names this version no longer converts)');
+    }
     if (transfer.skippedLists > 0) skipped.push(transfer.skippedLists + ' malformed lists');
     if (transfer.repairedFields > 0) {
       skipped.push(transfer.repairedFields + ' invalid fields');

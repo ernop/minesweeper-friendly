@@ -86,19 +86,13 @@ Spec: [docs/product/measurement-catalog.md](../product/measurement-catalog.md). 
 
 ## Divergences resolved 2026-10-27
 
-- Record field names: `RENAMED_RECORD_FIELDS` and `renameRecordFields`
-  (`storage.js`). The version-7 upgrade walks the records store with a
-  cursor and rewrites each record that held an old name, then the trial
-  session's attempts (userdata `trial`); the version-5 step renames each
-  record before adding it, because its adds run after the version-7
-  cursor's request. `cleanTransferredGameRecord` (`game/history.js`)
-  renames before the schema check, so an earlier backup imports. The
-  page's counters carry the field names (`boardChangingClicks`,
-  `noOpClicks` in `game/core.js`). `ARCHIVE_FORMAT_VERSION` is 2, with a
-  README paragraph on the renames. The offline history summary reads the
-  new names; its output keys say `noOpClicksPerGame`. The rename map, the
-  upgrade step, and the import call are step 1 of 2 ([BACKLOG.md](../../BACKLOG.md),
-  "Record field names: step 2").
+- Record field names: the page's counters carry the field names
+  (`boardChangingClicks`, `noOpClicks` in `game/core.js`); the archive
+  README describes the renames for archives written before them. The
+  offline history summary reads the new names; its output keys say
+  `noOpClicksPerGame`. The renaming upgrade and import conversion were
+  removed on 2026-12-16; a database or backup still holding the old names
+  is refused ([storage implementation](storage-and-history.md)).
 - Mouse path: `traceMove` (`game/input-trace.js`) keeps every observation a
   sample replaces in the `merged*` arrays; `storedTraceOf` stores them
   (`TRACE_CAPTURE_VERSION` 3). `sampleTravelPx(x, y, merged)`

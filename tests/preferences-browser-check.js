@@ -563,10 +563,16 @@ const { chromium } = require(process.argv[2]);
   const holder = await blockedContext.newPage();
   await holder.goto('http://127.0.0.1:8099/tests/');
   await holder.evaluate(() => new Promise((resolve, reject) => {
-    const request = indexedDB.open('minesweeper-friendly', 2);
+    // Version 8 is the oldest database still upgraded (older ones are refused).
+    const request = indexedDB.open('minesweeper-friendly', 8);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore('userdata');
-      request.result.createObjectStore('traces', { keyPath: 'endedAt' });
+      const held = request.result;
+      held.createObjectStore('traces', { keyPath: 'endedAt' })
+        .createIndex('boardsByModeAndSize', ['mode', 'finalBoard.cells.length']);
+      held.createObjectStore('userdata');
+      held.createObjectStore('records');
+      held.createObjectStore('selfChecks', { keyPath: 'startedAt' });
+      held.createObjectStore('playSpans', { keyPath: 'startedAt' });
     };
     request.onsuccess = () => { window.heldDb = request.result; resolve(); };
     request.onerror = () => reject(request.error);

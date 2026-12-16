@@ -34,6 +34,7 @@ All persistent game-page data lives in one IndexedDB database (`minesweeper-frie
 | `2026-11-03` | Pending save | Finished record + trace save atomically marked `evaluationPending`, then re-save complete after worker judgment; pending games stay excluded from UI, archive, training, and exports until the complete save commits (a page files a judged game in history only then, and startup waits for each pending game's). |
 | `2026-11-23` | DB v8, Archive v3 | Renamed `justice*` → `guardianAngel*` (`justice`, `justiceEnabled`, `justiceVersion`, `justiceProtected`). |
 | `2026-12-15` | DB v9 | Play spans carry their own random `id` as key. Before it, a span was keyed by its start time, so of two boards started in the same millisecond (in two tabs) only one was kept. |
+| `2026-12-16` | Oldest DB read: v8 | The v7 and v8 renames are no longer applied: a database below version 8 is left unopened and unchanged with a visible reason, and an imported record holding a retired name (`clicks`, `wastedClicks`, `movesRanOut`, `justice*`) is refused and counted. An unversioned `fastclickGapMs` is no longer deleted on load; it is never shown. |
 | `2026-12-15` | Capture v4, v5 | Layout snapshots record the `cellSize` the grid is drawn at (v4); a left release no page saw is marked by a `left-release-unseen` event at the first later mouse event showing the button up, or at a new left press (v5). |
 
 ## Raw input traces

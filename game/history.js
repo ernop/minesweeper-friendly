@@ -260,6 +260,10 @@ function legacyCoverageEvaluation(record) {
 // Legacy fields are accepted only at the storage/import boundary, converted
 // once, deleted, and persisted back so the rest of the app has one model.
 function normalizeGameRecord(record) {
+  const retired = retiredRecordFieldsIn(record);
+  if (retired.length > 0) {
+    throw new Error('game record ' + record.endedAt + ' uses field names this version no longer converts: ' + retired.join(', '));
+  }
   const normalized = { ...record };
   let changed = false;
   if (!Array.isArray(normalized.actionEvaluations)) {
@@ -292,14 +296,6 @@ function normalizeGameRecord(record) {
       delete normalized[field];
       changed = true;
     }
-  }
-  // A fastclick gap without its version follows the definition before
-  // planned pairs and is read nowhere. Temporary: delete this block once every
-  // active player's history has loaded it (BACKLOG.md, "Fastclick gap:
-  // planned pairs").
-  if ('fastclickGapMs' in normalized && !('fastclickGapVersion' in normalized)) {
-    delete normalized.fastclickGapMs;
-    changed = true;
   }
   return { record: normalized, changed };
 }
@@ -338,6 +334,23 @@ function normalizeHistory(raw) {
 
 //-------PLAY HISTORY: TRANSFER CLEANING (pure)-------
 
+// Field names retired on 2026-10-27 (measurement names) and 2026-11-23
+// (Guardian Angel). The conversions were removed once every active browser
+// had run them; a record still holding one (an old backup) is refused rather
+// than stored with fields nothing reads.
+const RETIRED_RECORD_FIELDS = ['clicks', 'wastedClicks', 'movesRanOut', 'justice', 'justiceEnabled', 'justiceVersion'];
+const RETIRED_EVIDENCE_FIELD = 'justiceProtected';
+
+function retiredRecordFieldsIn(record) {
+  const found = RETIRED_RECORD_FIELDS.filter((field) => field in record);
+  if (Array.isArray(record.actionEvaluations) && record.actionEvaluations.some((evaluation) =>
+    evaluation && typeof evaluation.evidence === 'object' && evaluation.evidence !== null
+    && RETIRED_EVIDENCE_FIELD in evaluation.evidence)) {
+    found.push('actionEvaluations[].evidence.' + RETIRED_EVIDENCE_FIELD);
+  }
+  return found;
+}
+
 // Preserve every usable measurement in a record. An invalid optional field
 // can be dropped without changing the primary game result; an invalid
 // required field makes the record unusable. Normalization then upgrades any
@@ -349,23 +362,23 @@ function normalizeHistory(raw) {
 // could never be judged and would stop every startup. It is refused.
 function cleanTransferredGameRecord(source) {
   if (source === null || typeof source !== 'object' || Array.isArray(source)) {
-    return { record: null, repairedFields: 0, unjudged: false };
+    return { record: null, repairedFields: 0, unjudged: false, retired: false };
   }
-  if (source.evaluationPending === true) return { record: null, repairedFields: 0, unjudged: true };
+  if (source.evaluationPending === true) return { record: null, repairedFields: 0, unjudged: true, retired: false };
+  if (retiredRecordFieldsIn(source).length > 0) return { record: null, repairedFields: 0, unjudged: false, retired: true };
   const cleaned = { ...source };
-  renameRecordFields(cleaned);
   let repairedFields = 0;
   for (const field of GAME_RECORD_SCHEMA) {
     if (field.valid(cleaned[field.field])) continue;
-    if (!field.valid(undefined)) return { record: null, repairedFields: 0, unjudged: false };
+    if (!field.valid(undefined)) return { record: null, repairedFields: 0, unjudged: false, retired: false };
     delete cleaned[field.field];
     repairedFields++;
   }
   const normalized = normalizeGameRecord(cleaned).record;
   if (GAME_RECORD_SCHEMA.some((field) => !field.valid(normalized[field.field]))) {
-    return { record: null, repairedFields: 0, unjudged: false };
+    return { record: null, repairedFields: 0, unjudged: false, retired: false };
   }
-  return { record: normalized, repairedFields, unjudged: false };
+  return { record: normalized, repairedFields, unjudged: false, retired: false };
 }
 
 // Used in both directions so an export never contains a record this build
@@ -375,6 +388,7 @@ function cleanTransferredHistory(raw) {
   let gameCount = 0;
   let skippedRecords = 0;
   let unjudgedRecords = 0;
+  let retiredRecords = 0;
   let skippedLists = 0;
   let repairedFields = 0;
   for (const [mode, list] of Object.entries(raw)) {
@@ -391,6 +405,10 @@ function cleanTransferredHistory(raw) {
         unjudgedRecords++;
         continue;
       }
+      if (result.retired) {
+        retiredRecords++;
+        continue;
+      }
       if (result.record === null) {
         skippedRecords++;
         continue;
@@ -400,7 +418,7 @@ function cleanTransferredHistory(raw) {
       repairedFields += result.repairedFields;
     }
   }
-  return { history: cleaned, gameCount, skippedRecords, unjudgedRecords, skippedLists, repairedFields };
+  return { history: cleaned, gameCount, skippedRecords, unjudgedRecords, retiredRecords, skippedLists, repairedFields };
 }
 
 //-------PLAY HISTORY: TRANSFER CLEANING END-------

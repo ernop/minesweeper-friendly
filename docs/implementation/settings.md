@@ -138,9 +138,9 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `gameDataMetrics` (shown in either stays shown); a stored
   `gameDataMetrics` always wins. It and `duringGameRowsFromStored` rename
   the measurement ids of 2026-10-26 (`RENAMED_MEASUREMENT_IDS`,
-  `withCurrentMeasurementIds`; [measurement catalog](measurement-catalog.md)). `panelsFromStored` (the `panels` field's
-  `migrate`) copies the stored panels without the retired `replay` key
-  (2026-10-20, with the replay disclosure). `difficulty` and `playMode` are
+  `withCurrentMeasurementIds`; [measurement catalog](measurement-catalog.md)). Retired
+  `panels` members (`replay`, `reviewOptions`, `gameDetails`) stay stored
+  but never reach RAM (`knownMembers`). `difficulty` and `playMode` are
   independent preferences (decoupled 2026-12-01; previously `saveSettings`
   restricted preset difficulties to `standard` via `presetModeAsCustom`).
   `guardianAngel` is frozen into `guardianAngelEnabledForGame` at first reveal —

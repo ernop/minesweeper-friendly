@@ -11,23 +11,27 @@ const { chromium } = require(process.argv[2]);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    // Upgrade a real v2 database containing old traces and a whole-history
-    // value. The index must find boards without loading trace payloads or
-    // depending on new writes; every record moves to its own key, keeping the
-    // first of two records that share one.
+    // Upgrade a real version-8 database (the oldest still upgraded; older ones
+    // are refused) holding records and traces. The board index finds boards
+    // without loading trace payloads, and records lacking action evidence
+    // are normalized on load.
     const oldPage = await page.context().newPage();
     await oldPage.goto('http://127.0.0.1:8099/tests/');
     await oldPage.evaluate(async () => {
       await new Promise((resolve, reject) => {
-        const request = indexedDB.open('minesweeper-friendly', 2);
+        const request = indexedDB.open('minesweeper-friendly', 8);
         request.onupgradeneeded = () => {
           const oldDb = request.result;
-          oldDb.createObjectStore('userdata').put({ '3x3/1@angelic': [
-            { endedAt: 10, outcome: 'win', timeMs: 900, bv3: 2, clicks: 2, mousePathPx: 40 },
-            { endedAt: 10, outcome: 'loss', timeMs: 500, bv3: 2, clicks: 1, mousePathPx: 20 },
-            { endedAt: 11, outcome: 'loss', timeMs: 700, bv3: 2, clicks: 1, mousePathPx: 30 },
-          ] }, 'history');
+          oldDb.createObjectStore('userdata');
+          const records = oldDb.createObjectStore('records');
+          records.put({ endedAt: 10, outcome: 'win', timeMs: 900, bv3: 2, boardChangingClicks: 2, mousePathPx: 40 },
+            ['3x3/1@angelic', 10]);
+          records.put({ endedAt: 11, outcome: 'loss', timeMs: 700, bv3: 2, boardChangingClicks: 1, mousePathPx: 30 },
+            ['3x3/1@angelic', 11]);
+          oldDb.createObjectStore('selfChecks', { keyPath: 'startedAt' });
+          oldDb.createObjectStore('playSpans', { keyPath: 'startedAt' });
           const traces = oldDb.createObjectStore('traces', { keyPath: 'endedAt' });
+          traces.createIndex('boardsByModeAndSize', ['mode', 'finalBoard.cells.length']);
           traces.put({ endedAt: 1, mode: '3x3/1@standard', finalBoard: { cells: Array(9).fill({ mine: false }) } });
           traces.put({ endedAt: 2, mode: '3x3/1@standard' });
           traces.put({ endedAt: 3, mode: '3x3/1@standard', finalBoard: { cells: [] } });
@@ -85,13 +89,12 @@ const { chromium } = require(process.argv[2]);
         request.onerror = () => reject(request.error);
       });
       return { version: db.version, keys: boards,
-        userdataHistory: await read(USERDATA_STORE, 'get', 'history'),
         recordKeys: await read(RECORD_STORE, 'getAllKeys'),
         recordOutcomes: (await read(RECORD_STORE, 'getAll')).map((r) => r.outcome),
         normalized: (await read(RECORD_STORE, 'getAll')).every((r) => Array.isArray(r.actionEvaluations)),
         clicks: (await read(RECORD_STORE, 'getAll')).map((r) => [r.boardChangingClicks, 'clicks' in r]),
         ram: history['3x3/1@angelic'].map((r) => [r.endedAt, r.outcome]) };
-    }), { version: 9, keys: [1], userdataHistory: undefined,
+    }), { version: 9, keys: [1],
       recordKeys: [['3x3/1@angelic', 10], ['3x3/1@angelic', 11]], recordOutcomes: ['win', 'loss'],
       normalized: true, clicks: [[2, false], [1, false]], ram: [[10, 'win'], [11, 'loss']] });
     await page.locator('#board .cell').first().click();
@@ -825,6 +828,6 @@ const { chromium } = require(process.argv[2]);
       boardAlert: 'Board measurement failed: game records not saved: ' + forcedReason + ' Reload the page',
     });
     assert.deepEqual(errors.splice(0), ['game records not saved: ' + forcedReason]);
-    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read and write failures, a restored win saved behind another saved game, a backfill resumed when a restored win commits, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
+    console.log('Board metrics browser: version-8 upgrade, source availability, completed-batch reloads, restored boards, visible read and write failures, a restored win saved behind another saved game, a backfill resumed when a restored win commits, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

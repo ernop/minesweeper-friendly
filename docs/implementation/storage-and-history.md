@@ -11,20 +11,23 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `PLAY_SPAN_START_INDEX` index on `startedAt`, which every span read
   goes through; the store keeps its name, so readers that take every value
   of `playSpans` (`analysis/mentation_eval/extract_idb.py`, pinned copies
-  included) see the same spans with one more field. The version-8 upgrade
-  renames record fields in place (`renameRecordFields` over the records
-  store's cursor and the userdata `trial` session's attempts — both the
-  2026-10-27 measurement renames and the 2026-11-23 Guardian Angel renames,
-  including `actionEvaluations[].evidence.justiceProtected` ->
-  `guardianAngelProtected`;
-  [measurement catalog implementation](measurement-catalog.md),
-  "Divergences resolved 2026-10-27", and
-  [Guardian Angel implementation](guardian-angel.md)). The version-6 upgrade
+  included) see the same spans with one more field. A database below
+  version 8 still holds the field names retired on 2026-10-27 and
+  2026-11-23 (`clicks`, `justice*`, ...; the upgrade that renamed them was
+  removed on 2026-12-16, Overseer decision 13), so `onupgradeneeded` aborts
+  for `0 < oldVersion < 8`: the database stays at its version, unchanged,
+  and the open fails with `RETIRED_DATABASE_FAILURE` through
+  `reportStorageOpenFailure`. A record holding a retired name
+  (`RETIRED_RECORD_FIELDS`, `retiredRecordFieldsIn` in `game/history.js`)
+  makes `normalizeGameRecord` throw on load (only pre-2026-08-20
+  localStorage history moved into a new database can hold one), and
+  `cleanTransferredGameRecord` refuses it on import (`retiredRecords`,
+  reported by the import status). The version-6 upgrade
   creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt` until version
   9; read with `readPlayLimitState` on both pages, written with `persistPlaySpan`;
   [play limits implementation](play-limits.md)). The version-5 upgrade
-  checks `objectStoreNames` and creates `records` (moving userdata `history`
-  into it) and/or `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
+  checks `objectStoreNames` and creates `records` (moving userdata `history`,
+  which only the version-2 localStorage move can supply, into it) and/or `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
   [self-check implementation](self-check.md)), because each of the two
   version-4 builds created only one of them. The open, upgrade,
   `readAllUserdata`, `updateUserdataKinds`/`updateUserdata`, `claimUserdata`,
