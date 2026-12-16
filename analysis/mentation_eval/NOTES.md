@@ -578,6 +578,30 @@ mine), and `1/1 vs 2/2` already differs before `B3` opens. The first run (2026-1
 the 2026-12-11 export; snapshot `corner-clue-2026-12-16.json`) is written up
 in [reference/corner-clue-2026-12-16.md](../../reference/corner-clue-2026-12-16.md).
 
+`outcome_teach.py` holds the observational half of BACKLOG "What did the
+last outcome teach?", committed before any run on real traces (tested only
+on synthetic data in `test_outcome_teach.py`). Its index games are the
+corner-clue games whose move 5 opened `C1` in a target pair; whether `C1`
+held a mine is set by the hidden layout, so within `(size, pair)` it is as
+good as random. The next opportunity is the earliest later game in the same
+research sitting reaching the same position (size, route and pair) that
+started at or after the index game ended; games started while it ran
+(second tabs) are skipped and counted. Untraced games cannot show their
+route, so index games in a sitting holding an untraced game of their size
+are excluded and counted per arm (the traced set is read from
+`traces.jsonl.gz`, checked against the builder's SHA-256 and game count).
+Three primary tests (mine minus survived, within `(size, pair)`,
+sitting bootstrap, 98.33% intervals targeting 95% together, with the
+corner-clue support and zero-width rules): no next opportunity in the
+sitting; among returns, opening `C1` again; among returns, `log` press gap.
+The two return-only tests compare different moments whenever returns
+differ, so the selection-free composite "returned and opened `C1` again" is
+reported beside them; Lee bounds are not used because a mine can move a
+return either way. Returns in later sittings are not analyzed (the links
+between sittings chain most of them together, so sitting clustering cannot
+keep dependent observations apart), nor are next games with a different
+pair (a different position).
+
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
 stand out from the other candidates in that position (cells as `c<column>
