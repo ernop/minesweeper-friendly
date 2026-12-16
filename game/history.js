@@ -260,6 +260,10 @@ function legacyCoverageEvaluation(record) {
 // Legacy fields are accepted only at the storage/import boundary, converted
 // once, deleted, and persisted back so the rest of the app has one model.
 function normalizeGameRecord(record) {
+  const retired = retiredRecordFieldsIn(record);
+  if (retired.length > 0) {
+    throw new Error('game record ' + record.endedAt + ' uses field names this version no longer converts: ' + retired.join(', '));
+  }
   const normalized = { ...record };
   let changed = false;
   if (!Array.isArray(normalized.actionEvaluations)) {
@@ -332,9 +336,11 @@ function normalizeHistory(raw) {
 
 // Field names retired on 2026-10-27 (measurement names) and 2026-11-23
 // (Guardian Angel). The conversions were removed once every active browser
-// had run them, and storage.js refuses databases that still hold them; a
+// had run them, and storage.js refuses databases that still hold them. A
 // backup record still holding one is refused rather than stored with fields
-// nothing reads.
+// nothing reads; a stored one stops the load: the unpushed build 6e739f4,
+// served on the player origin on 2026-12-16, could move localStorage history
+// into a new database without converting it.
 const RETIRED_RECORD_FIELDS = ['clicks', 'wastedClicks', 'movesRanOut', 'justice', 'justiceEnabled', 'justiceVersion'];
 const RETIRED_EVIDENCE_FIELD = 'justiceProtected';
 

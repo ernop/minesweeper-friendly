@@ -23,11 +23,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `reportStorageOpenFailure`. Every remaining step therefore runs on a new
   database, except the version-9 move from version 8. The problems page,
   which reads the game database without `storage.js`, refuses the same
-  versions (`OLDEST_GAME_DB_VERSION`). An opened database (version 8
-  or later) holds no retired name, so only imports are checked:
-  `cleanTransferredGameRecord` refuses a record holding one
+  versions (`OLDEST_GAME_DB_VERSION`). A record holding a retired name
   (`RETIRED_RECORD_FIELDS`, `retiredRecordFieldsIn` in `game/history.js`)
-  and counts it (`retiredRecords`, reported by the import status). The version-6 upgrade
+  is refused on import by `cleanTransferredGameRecord` (counted as
+  `retiredRecords`, reported by the import status), and makes
+  `normalizeGameRecord` throw on load. The load check covers the one way a
+  version-9 database can hold such a record: the unpushed build 6e739f4,
+  served on the player origin on 2026-12-16, moved `localStorage` history
+  into a new database unconverted
+  (`tests/self-check-browser-check.js` seeds that database). The version-6 upgrade
   creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt` until version
   9; read with `readPlayLimitState` on both pages, written with `persistPlaySpan`;
   [play limits implementation](play-limits.md)). The version-5 upgrade

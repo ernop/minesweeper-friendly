@@ -16,6 +16,8 @@ runSection('//-------GAME-END EVALUATION: VERDICT',
   '//-------GAME-END EVALUATION: CAPTURE');
 runSection('//-------ACTION EVALUATION: HISTORY NORMALIZATION (pure)',
   '//-------ACTION EVALUATION: HISTORY NORMALIZATION END');
+runSection('//-------PLAY HISTORY: TRANSFER CLEANING (pure)-------',
+  '//-------PLAY HISTORY: TRANSFER CLEANING END-------');
 
 let checks = 0;
 const pendingChecks = [];
@@ -63,6 +65,23 @@ const base = {
   check('fastclick gap with its version kept', !kept.changed && kept.record.fastclickGapMs === 142);
   const noPairs = { ...win, fastclickGapVersion: 'planned-pairs-v1' };
   check('version without a gap unchanged', !normalizeGameRecord(noPairs).changed);
+}
+
+{
+  // A stored record under a retired field name (a database never upgraded
+  // through the removed renames) stops loading instead of losing the field.
+  for (const retired of [{ clicks: 3 }, { justiceEnabled: true },
+    { actionEvaluations: [{ version: 'action-evaluation-v1', action: 'reveal', result: 'continued',
+      mistakes: [], evidence: { justiceProtected: true } }] }]) {
+    let message = '';
+    try {
+      normalizeGameRecord({ ...base, outcome: 'win', ...retired });
+    } catch (error) {
+      message = error.message;
+    }
+    check('retired name ' + Object.keys(retired)[0] + ' stops the load',
+      message.startsWith('game record 1 uses field names this version no longer converts: '));
+  }
 }
 
 {

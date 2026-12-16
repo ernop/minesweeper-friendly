@@ -256,6 +256,41 @@ async function answerStimulus(page, at) {
       await context.close();
     }
 
+    // A version-9 database holding a record under retired names (what
+    // 6e739f4 left after moving localStorage history unconverted) stops the
+    // game page's load with the record and its names, and stays as it was.
+    {
+      const context = await browser.newContext();
+      await serveWorkingTree(context);
+      const retiredPage = await context.newPage();
+      const pageErrors = [];
+      retiredPage.on('pageerror', (error) => pageErrors.push(error.message));
+      await retiredPage.goto(ORIGIN + '/__seed.html');
+      await retiredPage.evaluate((record) => new Promise((resolve, reject) => {
+        const request = indexedDB.open('minesweeper-friendly', 9);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          db.createObjectStore('traces', { keyPath: 'endedAt' })
+            .createIndex('boardsByModeAndSize', ['mode', 'finalBoard.cells.length']);
+          db.createObjectStore('userdata');
+          db.createObjectStore('records').put(record, ['9x9/10@standard', record.endedAt]);
+          db.createObjectStore('selfChecks', { keyPath: 'startedAt' });
+          db.createObjectStore('playSpans', { keyPath: 'id' }).createIndex('startedAt', 'startedAt');
+        };
+        request.onsuccess = () => { request.result.close(); resolve(); };
+        request.onerror = () => reject(request.error);
+      }), SEEDED_RECORD);
+      const before = await seededState(retiredPage);
+      await retiredPage.goto(ORIGIN + '/index.html');
+      const stopped = 'game record 1 uses field names this version no longer converts: '
+        + 'clicks, wastedClicks, movesRanOut, justice, justiceEnabled, justiceVersion, actionEvaluations[].evidence.justiceProtected';
+      await retiredPage.locator('#startup-status', { hasText: 'The game failed to start: ' + stopped }).waitFor();
+      assert.deepEqual(await seededState(retiredPage), before, 'version 9 with retired names: left unchanged');
+      assert.deepEqual(before.records, [SEEDED_RECORD]);
+      assert.deepEqual(pageErrors, [stopped]);
+      await context.close();
+    }
+
     // Version 8 ends with the same five stores: its record and trial session
     // as they were, self-checks kept, play spans keyed by id with each one's
     // fields as they were, nothing lost or duplicated.
@@ -560,7 +595,7 @@ async function answerStimulus(page, at) {
     await blockedContext.close();
 
     assert.deepEqual(errors, []);
-    console.log('self-check browser check: refusal below version 8 and of localStorage history, upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
+    console.log('self-check browser check: refusal below version 8 and of localStorage history, retired names in version 9 stopping the load, upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
       + 'history, backup, multi-tab import, abort recovery, an upgrade during a check, and a blocked upgrade that goes '
       + 'through passed');
   } finally {
