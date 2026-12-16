@@ -179,9 +179,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `#backup-status` intact, and reports each error instance at most once;
   `worker.onerror` rejects pending requests for their callers to report and
   calls `analysisFailure` directly only when the worker dies idle.
-  `storeGame` and `storeCompletedGame` install transaction handlers before
-  queuing requests and abort the transaction on any synchronous write throw,
-  so a failing trace `put()` never leaves the game record committed alone.
+  `storeGame`, `storeCompletedGame`, `addGameRecords`, `updateGameRecords`, and
+  `moveGameRecords` install transaction handlers before queuing requests and
+  abort the transaction on any synchronous setup throw (reporting via
+  `onAborted`/`storageFailure` in a `finally` block even if `abort()` itself
+  throws), so a failing setup step never leaves earlier requests committed alone.
   `reportResult` files a judged game in RAM
   (`complete`, `addGameRecord`, the result view) only once
   `storeCompletedGame` commits, so history, its exports and the archive
@@ -390,10 +392,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   state transitions and stop boundaries; `tests/trace-capture-browser-check.js`
   checks real right-click events, queued source time, listener wiring, IndexedDB,
   export, and worker equality with/without added non-action observations.
-- Backup: `#backup` controls; `importHistory` validates the whole blob
+- Backup: `#backup` controls; `importHistory` checks `requireOpenDatabase`,
+  tracks ownership with `historyImportsStarted`, validates the whole blob
   before writing (arrays of well-formed records only, loud error naming the
   offending mode otherwise), dedupes by `endedAt` within each mode, and
-  re-sorts each mode chronologically after a merge. Export writes with
+  re-sorts each mode chronologically after a merge. Every committed import
+  merges its stored records into RAM history and triggers `requestArchiveSync`,
+  while only the newest import (while the database remains open) clears the
+  saved `historyImport` draft and `#import-text` (each only while still holding
+  the imported text), closes `#import-panel` when `#import-text` is empty, and
+  writes `#backup-status`; unreadable file rejections likewise leave newer
+  imports and closed-database notices intact. Export writes with
   `navigator.clipboard` only; a rejection surfaces its error message.
   `#format-panel` (toggled by `#format-btn`) is the data-format reference
   card, generated at init by `buildFormatPanel` from `GAME_RECORD_SCHEMA`

@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261216-audit-726-save-render-errors');
+  return new Worker('analysis-worker.js?v=20261216-history-import-ownership');
 }
 
 async function analysisTask(lane, kind, payload) {

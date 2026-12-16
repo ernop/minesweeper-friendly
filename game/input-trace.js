@@ -331,10 +331,11 @@ function storeGame(key, record, stored, onStored, onAborted = undefined) {
   } catch (failure) {
     tx.oncomplete = null;
     tx.onabort = null;
-    tx.abort();
     const reason = 'game save failed: ' + failure.message;
-    if (onAborted !== undefined) onAborted(reason);
-    storageFailure(reason);
+    try { tx.abort(); } finally {
+      if (onAborted !== undefined) onAborted(reason);
+      storageFailure(reason);
+    }
   }
 }
 
@@ -362,10 +363,11 @@ function storeCompletedGame(key, endedAt, complete, stored, onStored, onAborted 
   } catch (failure) {
     tx.oncomplete = null;
     tx.onabort = null;
-    tx.abort();
     const reason = 'game save failed: ' + failure.message;
-    if (onAborted !== undefined) onAborted(reason);
-    storageFailure(reason);
+    try { tx.abort(); } finally {
+      if (onAborted !== undefined) onAborted(reason);
+      storageFailure(reason);
+    }
   }
 }
 

@@ -78,7 +78,11 @@ document.getElementById('export-traces-btn').addEventListener('click', () => {
 // game history never changes personal preferences. Malformed optional fields are discarded and malformed
 // records or lists are skipped, so one damaged item never prevents the rest
 // of a backup from being recovered.
+let historyImportsStarted = 0;
+
 function importHistory(text) {
+  requireOpenDatabase('games not imported');
+  const importNumber = ++historyImportsStarted;
   let parsed;
   try {
     parsed = JSON.parse(text);
@@ -106,7 +110,10 @@ function importHistory(text) {
   }
   backupStatus.textContent = 'importing ' + incoming.length + ' games...';
   // History takes what storage holds once the import is stored: a game
-  // another tab saved meanwhile stays as that tab saved it.
+  // another tab saved meanwhile stays as that tab saved it. Only the newest
+  // import updates #backup-status, clears the box or draft (each only while
+  // it still holds the imported text), and closes the import panel when no
+  // newer or unrelated draft sits in the box.
   addGameRecords(incoming, (added, kept) => {
     // Another import may have added the same games to history meanwhile.
     const held = new Map();
@@ -120,6 +127,7 @@ function importHistory(text) {
     // Merged-in records restore the chronological-order invariant.
     for (const mode of new Set(incoming.map(([mode]) => mode))) history[mode].sort((a, b) => a.endedAt - b.endedAt);
     requestArchiveSync();
+    if (importNumber !== historyImportsStarted || databaseClosedReason !== null) return;
     const skipped = [];
     if (transfer.skippedRecords > 0) skipped.push(transfer.skippedRecords + ' malformed games');
     if (transfer.unjudgedRecords > 0) {
@@ -129,12 +137,17 @@ function importHistory(text) {
     if (transfer.repairedFields > 0) {
       skipped.push(transfer.repairedFields + ' invalid fields');
     }
+    const clearBox = importText.value === text;
+    if (settings.drafts.historyImport === text) {
+      rememberPreference('drafts', { ...settings.drafts, historyImport: '' });
+    }
+    if (clearBox) importText.value = '';
+    if (importText.value === '') {
+      rememberPanel('importHistory', false);
+      showBackupPanel(importPanel, importButton, false);
+    }
     backupStatus.textContent = 'imported ' + added.length + ' new games, skipped ' + (dups + kept.length) + ' duplicates'
       + (skipped.length > 0 ? ', ' + skipped.join(', ') : '');
-    showBackupPanel(importPanel, importButton, false);
-    importText.value = '';
-    rememberPanel('importHistory', false);
-    rememberPreference('drafts', { ...settings.drafts, historyImport: '' });
   });
 }
 
@@ -150,7 +163,10 @@ document.getElementById('import-open').addEventListener('click', () => importFil
 importFileInput.addEventListener('change', () => {
   const file = importFileInput.files[0];
   if (file) {
+    const readStarted = historyImportsStarted;
     file.text().then(importHistory, (error) => {
+      if (readStarted !== historyImportsStarted || databaseClosedReason !== null) return;
+      historyImportsStarted++;
       backupStatus.textContent = 'import failed: could not read ' + file.name + ' (' + error.message
         + '); choose the file again';
     });

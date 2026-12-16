@@ -399,19 +399,27 @@ function addGameRecords(entries, onStored) {
   const store = tx.objectStore(RECORD_STORE);
   const added = [];
   const kept = [];
-  for (const [historyKey, record] of entries) {
-    const request = store.get([historyKey, record.endedAt]);
-    request.onsuccess = () => {
-      if (request.result !== undefined) {
-        kept.push([historyKey, request.result]);
-        return;
-      }
-      store.put(record, [historyKey, record.endedAt]);
-      added.push([historyKey, record]);
-    };
-  }
   tx.oncomplete = () => onStored(added, kept);
   tx.onabort = () => storageFailure('game import failed: ' + transactionAbortError(tx));
+  try {
+    for (const [historyKey, record] of entries) {
+      const request = store.get([historyKey, record.endedAt]);
+      request.onsuccess = () => {
+        if (request.result !== undefined) {
+          kept.push([historyKey, request.result]);
+          return;
+        }
+        store.put(record, [historyKey, record.endedAt]);
+        added.push([historyKey, record]);
+      };
+    }
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      storageFailure('game import failed: ' + failure.message);
+    }
+  }
 }
 
 // Rewrites saved game records in one transaction from what is stored at
@@ -419,23 +427,33 @@ function addGameRecords(entries, onStored) {
 // added measurements to the same record since this page read it. Each
 // update is [historyKey, endedAt, change]; change(stored) returns the
 // record to put back. onStored runs once committed; onAborted(reason),
-// when given, runs just before storageFailure reports an abort.
+// when given, runs just before storageFailure reports an abort or setup failure.
 function updateGameRecords(updates, onStored = undefined, onAborted = undefined) {
   const tx = storageTransaction('game records not saved', RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
-  for (const [historyKey, endedAt, change] of updates) {
-    const request = store.get([historyKey, endedAt]);
-    request.onsuccess = () => {
-      if (request.result === undefined) throw new Error('game record ' + historyKey + ' ' + endedAt + ' is not stored');
-      store.put(change(request.result), [historyKey, endedAt]);
-    };
-  }
   if (onStored !== undefined) tx.oncomplete = () => onStored();
   tx.onabort = () => {
     const reason = 'game record update failed: ' + transactionAbortError(tx);
     if (onAborted !== undefined) onAborted(reason);
     storageFailure(reason);
   };
+  try {
+    for (const [historyKey, endedAt, change] of updates) {
+      const request = store.get([historyKey, endedAt]);
+      request.onsuccess = () => {
+        if (request.result === undefined) throw new Error('game record ' + historyKey + ' ' + endedAt + ' is not stored');
+        store.put(change(request.result), [historyKey, endedAt]);
+      };
+    }
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    const reason = 'game record update failed: ' + failure.message;
+    try { tx.abort(); } finally {
+      if (onAborted !== undefined) onAborted(reason);
+      storageFailure(reason);
+    }
+  }
 }
 
 function updateGameRecord(historyKey, endedAt, change, onStored = undefined, onAborted = undefined) {
@@ -450,16 +468,23 @@ function updateGameRecord(historyKey, endedAt, change, onStored = undefined, onA
 function moveGameRecords(moves) {
   const tx = storageTransaction('game records not moved', RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
-  for (const [fromKey, toKey, endedAt, change] of moves) {
-    const source = store.get([fromKey, endedAt]);
-    const destination = store.get([toKey, endedAt]);
-    destination.onsuccess = () => {
-      if (source.result === undefined) return;
-      if (destination.result === undefined) store.put(change(source.result), [toKey, endedAt]);
-      store.delete([fromKey, endedAt]);
-    };
-  }
   tx.onabort = () => storageFailure('game record move failed: ' + transactionAbortError(tx));
+  try {
+    for (const [fromKey, toKey, endedAt, change] of moves) {
+      const source = store.get([fromKey, endedAt]);
+      const destination = store.get([toKey, endedAt]);
+      destination.onsuccess = () => {
+        if (source.result === undefined) return;
+        if (destination.result === undefined) store.put(change(source.result), [toKey, endedAt]);
+        store.delete([fromKey, endedAt]);
+      };
+    }
+  } catch (failure) {
+    tx.onabort = null;
+    try { tx.abort(); } finally {
+      storageFailure('game record move failed: ' + failure.message);
+    }
+  }
 }
 
 // Reads every play span: the game page counts abandoned boards over the

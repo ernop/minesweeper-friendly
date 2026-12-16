@@ -495,6 +495,58 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   reported.splice(-11);
   run('claimChains.clear()');
 
+  // Synchronous setup throws in addGameRecords, updateGameRecords, and
+  // moveGameRecords abort the transaction so earlier queued requests never
+  // commit partial writes, and still report via storageFailure (and onAborted)
+  // even when tx.abort() itself throws.
+  for (const abortThrows of [false, true]) {
+    data = new Map([['["9x9/10@standard",1]', { endedAt: 1, outcome: 'win', hzini: 5 }]]);
+    const backing = fakeDb(data);
+    let getCount = 0;
+    context.db = {
+      transaction: (...args) => {
+        const tx = backing.transaction(...args);
+        const origStore = tx.objectStore.bind(tx);
+        tx.objectStore = (name) => {
+          const s = origStore(name);
+          const origGet = s.get.bind(s);
+          s.get = (key) => {
+            if (++getCount === 2) throw new Error('deliberate key error');
+            return origGet(key);
+          };
+          return s;
+        };
+        if (abortThrows) {
+          const origAbort = tx.abort.bind(tx);
+          tx.abort = () => { origAbort(); throw new Error('deliberate abort error'); };
+        }
+        return tx;
+      },
+    };
+    context.syncEvents = [];
+    getCount = 0;
+    assert.throws(() => run(`db = globalThis.db; addGameRecords([['9x9/10@standard', { endedAt: 2 }], ['9x9/10@standard', { endedAt: 3 }]],
+      () => syncEvents.push('added'))`), /game import failed: deliberate key error/);
+    await settle();
+    assert.equal(data.has('["9x9/10@standard",2]'), false, 'earlier queued import entry does not commit after sync throw');
+    assert.deepEqual(context.syncEvents.splice(0), []);
+    assert.deepEqual(failures.splice(0), ['game import failed: deliberate key error']);
+    getCount = 0;
+    assert.throws(() => run(`updateGameRecords([['9x9/10@standard', 1, (s) => ({ ...s, hzini: 99 })], ['9x9/10@standard', 2, (s) => s]],
+      () => syncEvents.push('updated'), (reason) => syncEvents.push(reason))`), /game record update failed: deliberate key error/);
+    await settle();
+    assert.equal(data.get('["9x9/10@standard",1]').hzini, 5, 'earlier queued update does not commit after sync throw');
+    assert.deepEqual(context.syncEvents.splice(0), ['game record update failed: deliberate key error']);
+    assert.deepEqual(failures.splice(0), ['game record update failed: deliberate key error']);
+    getCount = 0;
+    assert.throws(() => run(`moveGameRecords([['9x9/10@standard', '9x9/10@angelic', 1, (s) => s]])`),
+      /game record move failed: deliberate key error/);
+    await settle();
+    assert.equal(data.has('["9x9/10@standard",1]'), true, 'source record survives when move setup throws');
+    assert.equal(data.has('["9x9/10@angelic",1]'), false, 'destination record not written when move setup throws');
+    assert.deepEqual(failures.splice(0), ['game record move failed: deliberate key error']);
+  }
+
   assert.deepEqual(failures, []);
   assert.deepEqual(reported, ['settings save failed: QuotaExceededError: the quota was exceeded',
     'settings save failed: AbortError: userdata trial written without being read']);

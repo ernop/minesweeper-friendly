@@ -234,6 +234,88 @@ async function openSettings(context, errors) {
     }), mode);
     assert.equal(storedCopy, 7, 'an import never replaces a stored game');
 
+    // History import UI ownership: text entered while an import commits, an
+    // unrelated draft during a file import, and a newer import's error and
+    // draft all survive when an earlier import commits; a closed database
+    // keeps its reload notice on an invalid history import.
+    const holdNextRecordWrite = (page) => page.evaluate(() => {
+      const original = db.transaction;
+      db.transaction = function (stores, modeArg, ...rest) {
+        const tx = original.call(this, stores, modeArg, ...rest);
+        if (stores === RECORD_STORE && modeArg === 'readwrite') {
+          db.transaction = original;
+          let held = true;
+          window.releaseRecordWrite = () => { held = false; };
+          const store = tx.objectStore(RECORD_STORE);
+          const keep = () => { if (held) store.get(['hold', 0]).onsuccess = keep; };
+          keep();
+        }
+        return tx;
+      };
+    });
+    await a.locator('#import-btn').click();
+    await holdNextRecordWrite(a);
+    const firstHistoryImport = JSON.stringify({ [mode]: [game(1700000000400)] });
+    const laterHistoryDraft = JSON.stringify({ [mode]: [game(1700000000450)] });
+    await a.locator('#import-text').fill(firstHistoryImport);
+    await a.locator('#import-apply').click();
+    await a.locator('#import-text').fill(laterHistoryDraft);
+    await a.evaluate(() => window.releaseRecordWrite());
+    await a.waitForFunction(() => backupStatus.textContent.startsWith('imported 1 new games'));
+    assert.equal(await a.locator('#import-text').inputValue(), laterHistoryDraft,
+      'text typed while a history import is pending stays');
+    assert.equal((await readSettings(a)).drafts.historyImport, laterHistoryDraft,
+      'the newer history import draft stays stored');
+    assert.equal(await a.locator('#import-panel').isVisible(), true,
+      'the import panel stays open when newer text sits in the box');
+
+    // A file import leaves an unrelated draft in #import-text intact.
+    const fileImport = JSON.stringify({ [mode]: [game(1700000000500)] });
+    await a.locator('#import-file-input').setInputFiles({ name: 'history.json', mimeType: 'application/json',
+      buffer: Buffer.from(fileImport) });
+    await a.waitForFunction((m) => history[m].some((r) => r.endedAt === 1700000000500), mode);
+    assert.equal(await a.locator('#import-text').inputValue(), laterHistoryDraft,
+      'a file import preserves an unrelated draft in the import box');
+    assert.equal((await readSettings(a)).drafts.historyImport, laterHistoryDraft,
+      'a file import preserves the stored draft');
+    assert.equal(await a.locator('#import-panel').isVisible(), true,
+      'a file import keeps the panel open while a draft sits in the box');
+
+    // An older pending import committing after a newer import fails validation
+    // still merges its committed games into history, without overwriting the
+    // newer error, draft, or open panel.
+    await holdNextRecordWrite(a);
+    const olderHistoryImport = JSON.stringify({ [mode]: [game(1700000000600)] });
+    await a.locator('#import-text').fill(olderHistoryImport);
+    await a.locator('#import-apply').click();
+    await a.locator('#import-text').fill('{not valid json');
+    await a.locator('#import-apply').click();
+    await a.waitForFunction(() => backupStatus.textContent.startsWith('import failed:'));
+    await a.evaluate(() => window.releaseRecordWrite());
+    await a.waitForFunction((m) => history[m].some((r) => r.endedAt === 1700000000600), mode);
+    assert.match(await a.locator('#backup-status').textContent(), /^import failed:/,
+      'an older import never overwrites a newer import failure');
+    assert.equal(await a.locator('#import-text').inputValue(), '{not valid json');
+    assert.equal((await readSettings(a)).drafts.historyImport, '{not valid json');
+    assert.equal(await a.locator('#import-panel').isVisible(), true);
+    await a.locator('#import-text').fill('');
+    await a.locator('#import-btn').click();
+    await readSettings(a);
+
+    // Closed database: an invalid history import keeps the closed-DB reload
+    // notice instead of replacing it with a parse error.
+    const closedTab = await openGame(context, errors);
+    await closedTab.evaluate(() => {
+      try { db.onversionchange(); } catch (error) { /* expected storageFailure throw */ }
+      try { importHistory('{'); } catch (error) { window.closedImportErr = error.message; }
+    });
+    assert.equal(await closedTab.evaluate(() => window.closedImportErr),
+      'games not imported: database changed in another tab; reload this page');
+    assert.equal(await closedTab.locator('#backup-status button').textContent(), 'Reload the page',
+      'closed-DB history import keeps the reload button in #backup-status');
+    await closedTab.close();
+    assert.deepEqual(errors, [], 'both closed-database throws were caught in the page');
+
     // Play limits: two settings tabs confirm different limits.
     const c = await openSettings(context, errors);
     const d = await openSettings(context, errors);
