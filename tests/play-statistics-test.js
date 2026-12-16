@@ -114,7 +114,10 @@ Object.assign(game, {
   modeKey: () => 'finished-board-key',
   storedTraceOf: () => ({ events: [], evaluationPending: true }),
   // The record is saved pending at the game's end and again once judged.
-  storeGame: (key, record) => log.push(record.evaluationPending ? 'saved' : 'judged'),
+  storeGame: (key, record, stored, onStored) => {
+    log.push(record.evaluationPending ? 'saved' : 'judged');
+    if (onStored) onStored();
+  },
   storeCompletedGame: (key, endedAt, complete) => log.push(complete({ evaluationPending: true }).evaluationPending ? 'saved' : 'judged'),
   addGameRecord: (key, record) => [record],
   applyCompletedEvaluations: () => {},
@@ -124,7 +127,7 @@ Object.assign(game, {
 });
 for (const name of ['renderImmediateGameEnd', 'renderPregenCharts', 'endTrial', 'saveTrialStep',
   'renderMotionStats', 'updateSettings', 'showReplayStep', 'renderPathView', 'scheduleMetricsUpdate', 'renderResult',
-  'showGuardianAngelSurvivals', 'renderTrialReview', 'requestArchiveSync']) {
+  'showGuardianAngelSurvivals', 'renderTrialReview', 'requestArchiveSync', 'boardMetricSourceSaved']) {
   game[name] = () => {};
 }
 

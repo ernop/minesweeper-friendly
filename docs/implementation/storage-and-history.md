@@ -177,19 +177,26 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `#backup-status` intact. `reportResult` files a judged game in RAM
   (`complete`, `addGameRecord`, the result view) only once
   `storeCompletedGame` commits, so history, its exports and the archive
-  agree with the disk. A completion that cannot start (its synchronous
+  agree with the disk. If the initial pending save (`storeGame`) cannot start
+  or aborts, `reportResult` replaces the shown game's `.result-loading` line
+  at once and skips `storeCompletedGame` instead of failing a second time on
+  a missing stored record. A completion that cannot start (its synchronous
   throw reaches the error bar without passing through `analysisFailure`,
   which would relabel it) or that aborts leaves the game out of history
   and `evaluationPending` on disk, so the next load judges it again; any
   other error in the filing still goes through `analysisFailure`. Each of
-  these failures replaces the shown game's `.result-loading` line with
-  "Results not shown: …" and a reload button (`failResult`; the abort
-  reaches it through `storeCompletedGame`'s `onAborted`).
+  these failures — and a failed saved-game restore in `showSavedGame` (whose
+  rejection `initGamePreferences` clears `waitingForRestoredLayout` on without
+  calling `analysisFailure` a second time) — replaces the shown game's
+  `.result-loading` line with "Results not shown: …" and a reload button
+  (`showResultLoadingFailure`; aborts reach it through `storeGame`'s and
+  `storeCompletedGame`'s `onAborted`).
   `completePendingGames` likewise waits for each completion's commit, so an
   aborted one stops startup on the failure, as an aborted read does.
-  Transaction abort handlers fall back to
-  `"transaction aborted"` when `tx.error` is `null` (`transactionAbortError`;
-  `readStoredTrace` rejects with an `Error`, never `null`). Any other error in
+  Every transaction abort handler across all pages and workers falls back to
+  `"transaction aborted"` when `tx.error` is `null` (`transactionAbortError`,
+  enforced by `tests/storage-transaction-test.js`; `readStoredTrace` rejects
+  with an `Error`, never `null`). Any other error in
   `init()` goes to `startupFailure`: "The game failed to start: …" on
   `#startup-status` with a reload button (a storage failure shown first
   stays), then the original error is rethrown so the error bar names where

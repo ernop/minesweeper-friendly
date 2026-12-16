@@ -84,10 +84,14 @@ function initGamePreferences() {
     if (focused && focused.checkVisibility()) focused.focus({ preventScroll: true });
     window.scrollTo(saved.pageX, saved.pageY);
   };
-  restoredAnalysisReady.then(() => new Promise(requestAnimationFrame)).then(() => {
-    if (waitingForRestoredLayout) restoreScroll();
-    cancelSavedScroll();
-  }).catch(analysisFailure);
+  restoredAnalysisReady.then(
+    () => new Promise(requestAnimationFrame).then(() => {
+      if (waitingForRestoredLayout) restoreScroll();
+      cancelSavedScroll();
+    }),
+    // showSavedGame already reported its failure through analysisFailure.
+    () => { cancelSavedScroll(); },
+  );
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => {
     restoringPreferenceView = false;
     preferenceUIReady = true;
@@ -308,6 +312,7 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
     boardState.status = 'error'; boardState.error = error.message;
     continueBoardMetricBackfill(key);
     refreshBoardMetricStatus();
+    if (trace === restoredTrace && resultViewRevision === revision) showResultLoadingFailure(error.message);
     analysisFailure(error);
   });
   showReplayStep(step);

@@ -15,7 +15,7 @@ const GAME_DB_NAME = 'minesweeper-friendly';
 const GAME_RECORD_STORE = 'records';
 const GAME_TRACE_STORE = 'traces';
 // Replays the player's games for the missed-pattern drill's positions.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261215-audit-549';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261216-abort-and-result-errors';
 // The start ring's dot in a missed-pattern position: the middle of the square.
 const MISSED_RING_AT = Object.freeze([0.5, 0.5]);
 const HISTORY_ROWS = 30;
@@ -100,7 +100,7 @@ function openProblemTransaction(storeNames, what, mode = 'readonly') {
 }
 
 function showTransactionAbort(what, tx) {
-  showFailure(what + ': ' + (problemDbClosedReason !== null ? problemDbClosedReason : tx.error));
+  showFailure(what + ': ' + (problemDbClosedReason !== null ? problemDbClosedReason : (tx.error || 'transaction aborted')));
 }
 
 function requestResult(request, what) {
@@ -204,7 +204,7 @@ function readGameCellSize() {
       };
       tx.onabort = () => {
         gameDb.close();
-        reject(new Error('the game square size failed to load: ' + tx.error));
+        reject(new Error('the game square size failed to load: ' + (tx.error || 'transaction aborted')));
       };
     };
   });
@@ -280,7 +280,7 @@ async function startProblemsPage() {
         syncTx.objectStore(PREFERENCE_STORE).put(gameCellPx, 'gameCellPxSeen');
         syncTx.oncomplete = resolve;
         syncTx.onabort = () => reject(new Error(
-          'square size not saved: ' + (problemDbClosedReason !== null ? problemDbClosedReason : syncTx.error),
+          'square size not saved: ' + (problemDbClosedReason !== null ? problemDbClosedReason : (syncTx.error || 'transaction aborted')),
         ));
         syncTx.commit();
       });

@@ -419,7 +419,7 @@ const screenshots = process.argv[4];
       };
     });
     await syncPage.goto(ORIGIN + 'problems.html');
-    await syncPage.locator('#problems-status', { hasText: 'square size not saved' }).waitFor();
+    await syncPage.locator('#problems-status', { hasText: 'square size not saved: transaction aborted' }).waitFor();
     // A read queued now completes after any read startup still had queued.
     await syncPage.evaluate(() => new Promise((resolve, reject) => {
       const request = problemDb.transaction(PREFERENCE_STORE).objectStore(PREFERENCE_STORE).get('skillDrills');

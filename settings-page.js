@@ -287,7 +287,7 @@ function proposePlayLimit(value) {
     renderPlayLimitDialog();
   });
   read.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
-    'The limits could not be read (' + read.error + '). Continue tries again.'));
+    'The limits could not be read (' + transactionAbortError(read) + '). Continue tries again.'));
 }
 
 // The limit dialog's problem line. The page's status line is behind the
@@ -365,7 +365,7 @@ function applyPlayLimit() {
     playLimitDialog.close();
   });
   save.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
-    'Not saved (' + save.error + '). ' + (value === undefined ? 'Remove limit' : 'Set limit') + ' tries again.'));
+    'Not saved (' + transactionAbortError(save) + '). ' + (value === undefined ? 'Remove limit' : 'Set limit') + ' tries again.'));
 }
 
 function renderPlayLimitDialog() {
@@ -520,7 +520,7 @@ function proposePlayLimitPenalty(value) {
     renderPlayLimitPenaltyDialog();
   });
   read.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
-    'The limits could not be read (' + read.error + '). Continue tries again.'));
+    'The limits could not be read (' + transactionAbortError(read) + '). Continue tries again.'));
 }
 
 // As applyPlayLimit: the lock is checked against the stored limits,
@@ -553,7 +553,7 @@ function applyPlayLimitPenalty() {
     playLimitDialog.close();
   });
   save.addEventListener('abort', () => showPlayLimitOperationFailure(edit,
-    'Not saved (' + save.error + '). Change tries again.'));
+    'Not saved (' + transactionAbortError(save) + '). Change tries again.'));
 }
 
 function renderPlayLimitPenaltyDialog() {

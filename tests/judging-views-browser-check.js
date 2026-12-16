@@ -47,23 +47,39 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     });
     await holdJudgments();
     // While sessionStorage asks for it, the next load aborts its first write
-    // to the records and traces stores (a pending game's completion).
+    // to the records and traces stores (a pending game's completion), or fails
+    // the first restore-trace worker request.
     await page.addInitScript(() => {
-      if (sessionStorage.getItem('abortCompletionSave') !== '1') return;
-      sessionStorage.removeItem('abortCompletionSave');
-      const original = IDBDatabase.prototype.transaction;
-      IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
-        const tx = original.call(this, stores, mode, ...rest);
-        if (Array.isArray(stores) && stores.includes('traces') && mode === 'readwrite') {
-          IDBDatabase.prototype.transaction = original;
-          queueMicrotask(() => tx.abort());
-        }
-        return tx;
-      };
+      if (sessionStorage.getItem('abortCompletionSave') === '1') {
+        sessionStorage.removeItem('abortCompletionSave');
+        const original = IDBDatabase.prototype.transaction;
+        IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
+          const tx = original.call(this, stores, mode, ...rest);
+          if (Array.isArray(stores) && stores.includes('traces') && mode === 'readwrite') {
+            IDBDatabase.prototype.transaction = original;
+            queueMicrotask(() => tx.abort());
+          }
+          return tx;
+        };
+      }
+      if (sessionStorage.getItem('failNextRestore') === '1') {
+        sessionStorage.removeItem('failNextRestore');
+        const post = Worker.prototype.postMessage;
+        Worker.prototype.postMessage = function (message, ...rest) {
+          if (message && message.kind === 'restore-trace') {
+            Worker.prototype.postMessage = post;
+            queueMicrotask(() => this.onmessage({
+              data: { id: message.id, error: 'deliberate restore failure', stack: new Error('deliberate restore failure').stack },
+            }));
+            return;
+          }
+          return post.call(this, message, ...rest);
+        };
+      }
     });
 
-    // A Beginner win with the mouse, left waiting for its judgment.
-    const winHeld = async () => {
+    // A Beginner win with the mouse.
+    const playWin = async () => {
       await page.locator('#face-button').click();
       const press = async (index, button = 'left') => {
         const [x, y] = await page.evaluate((i) => {
@@ -79,6 +95,10 @@ const ORIGIN = 'http://127.0.0.1:8099/';
         if (next !== -1) await press(next);
       }
       assert.equal(await page.evaluate(() => gameState), 'won');
+    };
+    // A win left waiting for its judgment.
+    const winHeld = async () => {
+      await playWin();
       await page.waitForFunction(() => heldJudgments.length === 1);
       return page.evaluate(() => duringGameSourceId);
     };
@@ -245,6 +265,32 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')),
       ['deliberate filing failure']);
 
+    // If the initial pending save (storeGame) aborts, the waiting result line
+    // is replaced at once, the game stays out of history and off disk, and the
+    // returning judgment skips storeCompletedGame instead of failing a second
+    // time on a missing stored record.
+    await page.evaluate(() => {
+      const original = db.transaction;
+      db.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        if (Array.isArray(stores) && stores.includes(TRACE_STORE) && mode === 'readwrite') {
+          db.transaction = original;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+    });
+    const abortedInitialWin = await winHeld();
+    await page.waitForFunction((text) => backupStatus.textContent.includes(text), abortedSave, { timeout: 15000 });
+    assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: ' + abortedSave + ' Reload the page',
+      reload: 'Reload the page' });
+    await page.evaluate(() => heldJudgments.shift()());
+    await page.waitForFunction(() => analysisLanes.get('reports').pending.size === 0);
+    assert.equal(await page.evaluate((ended) => (history[modeKey()] || []).some((r) => r.endedAt === ended),
+      abortedInitialWin), false);
+    assert.equal(await storedRecord(abortedInitialWin), undefined);
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [abortedSave]);
+
     // If another tab's upgrade closes the database while a finished game is
     // being judged, storeCompletedGame's failure stays a storage failure with
     // its reload button in #backup-status (never overwritten by analysisFailure),
@@ -266,14 +312,57 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     });
     assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: ' + notSaved + ' Reload the page',
       reload: 'Reload the page' });
-    assert.deepEqual(errors.map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [
       'database changed in another tab; reload this page',
       notSaved,
     ]);
+
+    // Reloading onto a saved game whose restore-trace fails replaces its
+    // waiting result line with its reason, releases the restored-layout scroll
+    // lock, and reports the failure once (never duplicated by initGamePreferences).
+    // The load first judges fourthWin (still pending), then restores the
+    // shown game.
+    await page.evaluate(() => sessionStorage.setItem('failNextRestore', '1'));
+    await page.reload();
+    await ready();
+    await page.waitForFunction(() => backupStatus.textContent.includes('deliberate restore failure'), null, { timeout: 15000 });
+    assert.deepEqual(await resultLine(), {
+      loading: 0,
+      alert: 'Results not shown: deliberate restore failure Reload the page',
+      reload: 'Reload the page',
+    });
+    assert.equal(await page.evaluate(() => waitingForRestoredLayout), false);
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')),
+      ['deliberate restore failure']);
+
+    // If the database closes between painting the waiting result line and
+    // storeGame starting, storeGame's synchronous failure replaces the waiting
+    // result line immediately.
+    await page.evaluate(() => {
+      const original = reportResult;
+      reportResult = function (...args) {
+        reportResult = original;
+        try {
+          db.onversionchange();
+        } catch (error) {
+          window.versionChangeFailure = error.message;
+        }
+        return original.apply(this, args);
+      };
+    });
+    await playWin();
+    // reportResult runs after the ending click's paint (reportResultAfterPaint).
+    await page.waitForFunction(() => window.versionChangeFailure !== undefined);
+    assert.equal(await page.evaluate(() => window.versionChangeFailure), 'database changed in another tab; reload this page');
+    await page.waitForFunction((text) => backupStatus.textContent.includes(text), notSaved, { timeout: 15000 });
+    assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: ' + notSaved + ' Reload the page',
+      reload: 'Reload the page' });
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [notSaved]);
     console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win, `
-      + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats; a judged game\u2019s '
-      + 'save failures (aborted, other filing errors, a closed database) show with their reload buttons, and an aborted '
-      + 'completion of a pending game stops startup until the next load judges it');
+      + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats; a judged or '
+      + 'restored game\u2019s save and analysis failures (initial abort, closed DB before/during judgment, completion abort, '
+      + 'filing error, restore failure) replace the waiting line with reload buttons, and an aborted completion of a pending '
+      + 'game stops startup until the next load judges it');
   } finally {
     await browser.close();
   }

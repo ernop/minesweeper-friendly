@@ -58,7 +58,7 @@ function userdataReady() {
   }
   const tx = storageTransaction('self-checks failed to load', SELF_CHECK_STORE);
   const request = tx.objectStore(SELF_CHECK_STORE).getAll();
-  tx.onabort = () => storageFailure('self-checks failed to load: ' + tx.error);
+  tx.onabort = () => storageFailure('self-checks failed to load: ' + transactionAbortError(tx));
   tx.oncomplete = () => {
     const malformed = request.result.find((check) => !validSelfCheck(check));
     if (malformed !== undefined) {
@@ -325,7 +325,7 @@ function finishVigilance(status, endT) {
   tx.objectStore(SELF_CHECK_STORE).add(check);
   tx.onabort = () => {
     releaseArchiveSync();
-    storageFailure('self-check not saved: ' + tx.error);
+    storageFailure('self-check not saved: ' + transactionAbortError(tx));
   };
   tx.oncomplete = () => {
     selfChecks.push(check);
@@ -555,7 +555,7 @@ function importSelfChecks(text) {
       added.push(check);
     };
   }
-  tx.onabort = () => storageFailure('self-check import failed: ' + tx.error);
+  tx.onabort = () => storageFailure('self-check import failed: ' + transactionAbortError(tx));
   tx.oncomplete = () => {
     const known = new Set(selfChecks.map((check) => check.startedAt));
     for (const check of [...added, ...kept]) {

@@ -80,7 +80,7 @@ function loadArchive(render) {
   const folderGen = archiveState.folderGeneration;
   const tx = storageTransaction('archive folder failed to load', USERDATA_STORE);
   const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
-  tx.onabort = () => storageFailure('archive folder failed to load: ' + tx.error);
+  tx.onabort = () => storageFailure('archive folder failed to load: ' + transactionAbortError(tx));
   tx.oncomplete = () => {
     if (archiveState.folderGeneration !== folderGen) return;
     archiveState.folder = request.result === undefined ? null : request.result;
@@ -145,7 +145,7 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261215-archive-switch');
+    archiveState.worker = new Worker('archive-worker.js?v=20261216-abort-and-result-errors');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();

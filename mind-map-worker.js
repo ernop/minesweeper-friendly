@@ -9,7 +9,7 @@
 // On the game page it also computes the replay's next-move readout
 // (next-move.js): action 'next-move'.
 
-importScripts('saved-games-read.js?v=20261215-audit-549', 'guardian-angel.js?v=20261210-coop-observe',
+importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'coach.js?v=20261125-coach-m1',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261215-audit-549', 'next-move.js?v=20261213-next-move-overlap');

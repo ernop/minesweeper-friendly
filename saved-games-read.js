@@ -30,7 +30,7 @@ function readRequests(db, storeNames, issue) {
       else resolve(requests.map((request) => request.result));
     };
     tx.onabort = () => reject(new Error(
-      versionChangedDbs.has(db) ? VERSION_CHANGE_ERROR : 'reading saved games failed: ' + tx.error));
+      versionChangedDbs.has(db) ? VERSION_CHANGE_ERROR : 'reading saved games failed: ' + (tx.error || 'transaction aborted')));
   });
 }
 

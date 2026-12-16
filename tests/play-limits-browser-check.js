@@ -579,7 +579,7 @@ const shots = process.argv[4];
     await dialogShows(/Confirm again[\s\S]*7 games per day/);
     await failNextTransaction('readwrite');
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
-    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*Not saved \(.*\)\. Set limit tries again\./);
+    await dialogShows(/Confirm again[\s\S]*7 games per day[\s\S]*Not saved \(transaction aborted\)\. Set limit tries again\./);
     assert.deepEqual(errors.splice(0).map((message) => /^daily limits save failed/.test(message)), [true]);
     await quietSettings.evaluate(() => { window.heldSave = null; });
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
@@ -593,7 +593,7 @@ const shots = process.argv[4];
     await quietDialog.locator('input').fill('6');
     await failNextTransaction('readonly');
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
-    await dialogShows(/The limits could not be read \(.*\)\. Continue tries again\./);
+    await dialogShows(/The limits could not be read \(transaction aborted\)\. Continue tries again\./);
     assert.deepEqual(errors.splice(0).map((message) => /^daily limits load failed/.test(message)), [true]);
     assert.equal(await quietDialog.locator('input').inputValue(), '6', 'the value entered stays');
     await quietDialog.getByRole('button', { name: 'Continue' }).click();
@@ -686,7 +686,8 @@ const shots = process.argv[4];
         window.releaseStartupRead = null;
         IDBDatabase.prototype.transaction = function (stores, mode) {
           const tx = transaction.call(this, stores, mode);
-          if (!held && mode === undefined && [stores].flat().join() === hold) {
+          // storageTransaction passes readonly explicitly.
+          if (!held && mode === 'readonly' && [stores].flat().join() === hold) {
             held = true;
             let onComplete = null;
             Object.defineProperty(tx, 'oncomplete', { get: () => onComplete, set: (handler) => { onComplete = handler; } });

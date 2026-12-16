@@ -204,7 +204,7 @@ async function loadProblemsDrillProgress() {
       const tx = pdb.transaction(reads.map(([name]) => name));
       const requests = reads.map(([name, read]) => [name, read(tx.objectStore(name))]);
       tx.oncomplete = () => resolve(new Map(requests.map(([name, request]) => [name, request.result])));
-      tx.onabort = () => reject(new Error('reading the problems page\u2019s drills failed: ' + tx.error));
+      tx.onabort = () => reject(new Error('reading the problems page\u2019s drills failed: ' + transactionAbortError(tx)));
     });
     if (results.has(ATTEMPT_STORE)) problemsDrillSummary.attempts = results.get(ATTEMPT_STORE);
     if (results.has(POINTING_STORE)) problemsDrillSummary.pointingRuns = results.get(POINTING_STORE);
@@ -262,7 +262,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261216-results-failure');
+  const worker = new Worker('training-worker.js?v=20261216-abort-and-result-errors');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -278,7 +278,7 @@ function loadTraining() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261215-audit-549');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261216-abort-and-result-errors');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
@@ -294,7 +294,7 @@ function loadTraining() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261215-closed-reads');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261216-abort-and-result-errors');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -306,7 +306,7 @@ function loadTraining() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261215-audit-549');
+  const patternWorker = new Worker('pattern-worker.js?v=20261216-abort-and-result-errors');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

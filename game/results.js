@@ -13,6 +13,18 @@ function computeBoardShape() {
   return BoardShape.of(config.width, config.height, cells.map((c) => c.mine));
 }
 
+// Replaces a still-shown waiting result line with the failure that stopped
+// its results and a reload button (a failure while drawing results finds the
+// line already gone and leaves it so).
+function showResultLoadingFailure(reason) {
+  const loading = resultRanks.querySelector(':scope > .result-loading');
+  if (loading === null) return;
+  const failure = document.createElement('div');
+  failure.setAttribute('role', 'alert');
+  failure.replaceChildren('Results not shown: ' + reason + ' ', gameReloadButton());
+  loading.replaceWith(failure);
+}
+
 //-------GAME RECORD (the finished game's saved record)-------
 
 function reportResult(outcome, endedAt = Date.now()) {
@@ -83,9 +95,30 @@ function reportResult(outcome, endedAt = Date.now()) {
   }
   const key = modeKey();
   const stored = storedTraceOf(record, key);
+  // Capture this game's identity before any save or worker boundary, and
+  // replace its waiting result line if saving, judging or filing fails while
+  // it is still the game shown.
+  const resultRevision = resultViewRevision;
+  const finishedTrace = trace;
+  const failResult = (reason) => {
+    if (trace === finishedTrace && resultViewRevision === resultRevision) showResultLoadingFailure(reason);
+  };
   // Saved before the worker judges the game, so a page closed meanwhile
   // loses nothing: the next load completes it (completePendingGames).
-  storeGame(key, record, stored, () => boardMetricSourceSaved(key, record.endedAt));
+  let initialSaveSettled;
+  const initialSave = new Promise((resolve) => { initialSaveSettled = resolve; });
+  try {
+    storeGame(key, record, stored, () => {
+      boardMetricSourceSaved(key, record.endedAt);
+      initialSaveSettled(true);
+    }, (reason) => {
+      failResult(reason);
+      initialSaveSettled(false);
+    });
+  } catch (failure) {
+    failResult(failure.message);
+    throw failure;
+  }
   // Play statistics must never interrupt a game's end (creator decision
   // 2026-10-11): a failure is logged, never raised.
   try {
@@ -114,8 +147,6 @@ function reportResult(outcome, endedAt = Date.now()) {
   }
   // Capture and persist primary facts before returning to input. Everything
   // below the worker boundary uses this game's snapshot, not mutable globals.
-  const resultRevision = resultViewRevision;
-  const finishedTrace = trace;
   const sampleTimes = metricSampleTimes;
   const boardState = { status: 'running' };
   if (!endgameDrillActive()) boardMetricJobs.set(record, boardState);
@@ -124,18 +155,6 @@ function reportResult(outcome, endedAt = Date.now()) {
     replayPosition: { endedAt: record.endedAt, step: replayDecisionCount() } });
   showReplayStep(replayDecisionCount());
   duringGameSourceId = record.endedAt;
-  // While this game is still the one shown, its waiting result line gives
-  // way to the failure that stopped its results, with a reload button (a
-  // failure while drawing them finds the line already gone).
-  const failResult = (reason) => {
-    if (trace !== finishedTrace || resultViewRevision !== resultRevision) return;
-    const loading = resultRanks.querySelector(':scope > .result-loading');
-    if (loading === null) return;
-    const failure = document.createElement('div');
-    failure.setAttribute('role', 'alert');
-    failure.replaceChildren('Results not shown: ' + reason + ' ', gameReloadButton());
-    loading.replaceWith(failure);
-  };
   analysisTask('reports', 'finished-game', {
     width: config.width, height: config.height, mines: mineAt, drill: endgameDrillActive(),
     needZini: true, needBoardMetrics: true, needCadence: true, needMoveHabits: true, needFastclickGap: true,
@@ -146,6 +165,7 @@ function reportResult(outcome, endedAt = Date.now()) {
       events: finishedTrace.events, wallMs: record.endedAt - finishedTrace.startedAt,
       initialPageState: finishedTrace.initialPageState },
   }).then(async (result) => {
+    if (!(await initialSave)) return;
     const complete = completionOf(stored, result);
     // RAM takes the judged game only once its completion is stored, so
     // history, its exports and the archive agree with the disk. A save that

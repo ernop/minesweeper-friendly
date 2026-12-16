@@ -315,13 +315,18 @@ function storedTraceOf(record, key) {
 }
 
 // Saves a game's record and its stored trace in one transaction, so neither
-// is ever stored without the other.
-function storeGame(key, record, stored, onStored) {
+// is ever stored without the other. onAborted(reason), when given, runs just
+// before storageFailure reports an abort.
+function storeGame(key, record, stored, onStored, onAborted = undefined) {
   const tx = storageTransaction('game not saved', [RECORD_STORE, TRACE_STORE], 'readwrite');
   tx.objectStore(RECORD_STORE).put(record, [key, record.endedAt]);
   tx.objectStore(TRACE_STORE).put(stored);
   tx.oncomplete = onStored;
-  tx.onabort = () => storageFailure('game save failed: ' + transactionAbortError(tx));
+  tx.onabort = () => {
+    const reason = 'game save failed: ' + transactionAbortError(tx);
+    if (onAborted !== undefined) onAborted(reason);
+    storageFailure(reason);
+  };
 }
 
 // Saves a pending game's completion and its completed trace in one

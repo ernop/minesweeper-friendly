@@ -69,7 +69,7 @@ function loadHelper(indexedDB = null) {
 }
 const { readRequests, readTraces, SAVED_TRACE_BATCH } = loadHelper();
 
-function fakeDb(stores, { abort = false, failKey, onTransaction } = {}) {
+function fakeDb(stores, { abort = false, abortError = 'AbortError: the transaction was aborted', failKey, onTransaction } = {}) {
   const log = [];
   let open = 0;
   let count = 0;
@@ -133,7 +133,7 @@ function fakeDb(stores, { abort = false, failKey, onTransaction } = {}) {
         setTimeout(() => {
           open--;
           if (abort || failed !== null) {
-            tx.error = failed !== null ? failed : 'AbortError: the transaction was aborted';
+            tx.error = failed !== null ? failed : abortError;
             log.push('abort ' + id);
             tx.onabort();
           } else {
@@ -175,9 +175,11 @@ process.exitCode = 1;
   assert.deepEqual(Array.from(await readTraces(edb, database, [])), []);
   assert.deepEqual(edb.log, []);
 
-  // A transaction that aborts after its requests succeeded rejects.
+  // A transaction that aborts after its requests succeeded rejects (including when tx.error is null).
   await assert.rejects(readRequests(fakeDb({ records }, { abort: true }), 'records', (tx) => [tx.objectStore('records').get(7)]),
     /^Error: reading saved games failed: AbortError: the transaction was aborted$/);
+  await assert.rejects(readRequests(fakeDb({ records }, { abort: true, abortError: null }), 'records', (tx) => [tx.objectStore('records').get(7)]),
+    /^Error: reading saved games failed: transaction aborted$/);
   await assert.rejects(readTraces(fakeDb({ traces }, { abort: true }), database, [1000]), /reading saved games failed/);
   // A failed request is never cancelled, so it aborts its transaction and the read rejects.
   await assert.rejects(readTraces(fakeDb({ traces }, { failKey: 1007 }), database, [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007]),

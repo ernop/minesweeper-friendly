@@ -360,7 +360,7 @@ async function answerStimulus(page, at) {
       window.dispatchEvent(new FocusEvent('blur'));
     });
     await abortPage.locator('#self-check-status button', { hasText: 'Reload the page' }).waitFor();
-    assert.match(await abortPage.locator('#self-check-status').innerText(), /self-check not saved:/);
+    assert.match(await abortPage.locator('#self-check-status').innerText(), /self-check not saved: transaction aborted/);
     assert.equal(await abortPage.evaluate(() => window.releasedAfterAbort), true, 'archive sync released on abort');
     assert.equal(abortErrors.length, 1);
     await abortContext.close();
