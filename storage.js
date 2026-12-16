@@ -407,8 +407,9 @@ function addGameRecords(entries, onStored) {
 // that moment, never this page's copy, because another open tab may have
 // added measurements to the same record since this page read it. Each
 // update is [historyKey, endedAt, change]; change(stored) returns the
-// record to put back.
-function updateGameRecords(updates) {
+// record to put back. onStored runs once committed; onAborted(reason),
+// when given, runs just before storageFailure reports an abort.
+function updateGameRecords(updates, onStored = undefined, onAborted = undefined) {
   const tx = storageTransaction('game records not saved', RECORD_STORE, 'readwrite');
   const store = tx.objectStore(RECORD_STORE);
   for (const [historyKey, endedAt, change] of updates) {
@@ -418,11 +419,16 @@ function updateGameRecords(updates) {
       store.put(change(request.result), [historyKey, endedAt]);
     };
   }
-  tx.onabort = () => storageFailure('game record update failed: ' + tx.error);
+  if (onStored !== undefined) tx.oncomplete = () => onStored();
+  tx.onabort = () => {
+    const reason = 'game record update failed: ' + (tx.error || 'transaction aborted');
+    if (onAborted !== undefined) onAborted(reason);
+    storageFailure(reason);
+  };
 }
 
-function updateGameRecord(historyKey, endedAt, change) {
-  updateGameRecords([[historyKey, endedAt, change]]);
+function updateGameRecord(historyKey, endedAt, change, onStored = undefined, onAborted = undefined) {
+  updateGameRecords([[historyKey, endedAt, change]], onStored, onAborted);
 }
 
 // Moves saved game records off legacy history keys in one transaction.

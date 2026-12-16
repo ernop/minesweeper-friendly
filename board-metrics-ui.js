@@ -161,33 +161,44 @@ function runBoardMetricQueue() {
     if (finished) return;
     finished = true;
     if (worker) worker.terminate();
+    const failSave = (reason) => {
+      job.state.status = 'error'; job.state.error = reason;
+      boardMetricBackfills.delete(job.key);
+      refreshBoardMetricStatus();
+    };
     let saveFailure = null;
     if (result) {
       // Preserve previously recorded research measurements in exports, but
       // only the selected board characteristics drive the live display.
       const measure = (target) => Object.assign(target,
         { boardMetrics: { ...target.boardMetrics, ...result.boardMetrics }, hzini: result.hzini });
-      measure(job.record);
-      job.state.status = 'done';
+      const apply = () => {
+        measure(job.record);
+        job.state.status = 'done';
+        continueBoardMetricBackfill(job.key);
+        refreshBoardMetricView(job.record);
+      };
       if (history[job.key] && history[job.key].includes(job.record)) {
-        // A closed database throws here (storageFailure has shown why). The
-        // queue still frees the worker and the backfill stops on this win,
-        // and the failure is thrown again afterwards for the error bar.
+        // Apply measurements to RAM only once the write commits, so a failed
+        // or aborted save never counts the win as measured or hides the
+        // backfill alert. A closed database throws here (storageFailure has
+        // shown why); the worker is still freed for the queue before throwing
+        // again for the error bar.
         try {
-          updateGameRecord(job.key, job.record.endedAt, measure);
+          updateGameRecord(job.key, job.record.endedAt, measure, apply, failSave);
         } catch (failure) {
           saveFailure = failure;
-          job.state.status = 'error'; job.state.error = failure.message;
-          boardMetricBackfills.delete(job.key);
+          failSave(failure.message);
         }
+      } else {
+        apply();
       }
     } else {
       job.state.status = 'error'; job.state.error = error;
+      continueBoardMetricBackfill(job.key);
+      refreshBoardMetricStatus();
     }
     boardMetricWorkerBusy = false;
-    continueBoardMetricBackfill(job.key);
-    if (job.state.status === 'done') refreshBoardMetricView(job.record);
-    else refreshBoardMetricStatus();
     runBoardMetricQueue();
     if (saveFailure !== null) throw saveFailure;
   };

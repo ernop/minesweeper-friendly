@@ -238,6 +238,8 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
       needGivenOpeningBv3: hadGivenOpening(record) && record.givenOpeningBv3 === undefined,
       timeMs: record.timeMs, outcome: record.outcome },
   }).then(async (restored) => {
+    let saved = true;
+    let measured = false;
     if (Object.entries(restored.measurements).some(([field, value]) => record[field] !== value)) {
       // A value of the earlier definition gives way to this one's, which a
       // game without a planned pair leaves absent.
@@ -245,11 +247,43 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
         if ('fastclickGapVersion' in restored.measurements) delete target.fastclickGapMs;
         return Object.assign(target, restored.measurements);
       };
-      measure(record);
-      if (history[key]?.includes(record)) updateGameRecord(key, record.endedAt, measure);
+      if (history[key]?.includes(record)) {
+        // Wait for the write to commit before mutating RAM, and report storage
+        // failures through storageFailure alone (never analysisFailure, which
+        // would overwrite #backup-status's reload button).
+        saved = await new Promise((resolve) => {
+          const failSave = (reason) => {
+            boardState.status = 'error'; boardState.error = reason;
+            boardMetricBackfills.delete(key);
+            resolve(false);
+          };
+          try {
+            updateGameRecord(key, record.endedAt, measure,
+              () => { measure(record); measured = true; resolve(true); },
+              failSave);
+          } catch (failure) {
+            failSave(failure.message);
+            queueMicrotask(() => { throw failure; });
+          }
+        });
+      } else {
+        measure(record);
+        measured = true;
+      }
     }
-    boardState.status = 'done';
-    if (trace !== restoredTrace) return;
+    if (saved) boardState.status = 'done';
+    // Another view drawn meanwhile (the player opened another saved game of
+    // this mode while the write committed) counts this game in its charts and
+    // backfill progress: new measurements draw it again, and otherwise its
+    // status box drops this game's finished or failed job.
+    const refreshOtherView = () => {
+      if (measured) refreshBoardMetricView(record);
+      else refreshBoardMetricStatus();
+    };
+    if (trace !== restoredTrace) {
+      refreshOtherView();
+      return;
+    }
     // The saved sample times end with the game's end, the whole trace's.
     finalMotion = { gameId: record.endedAt, metrics: restored.metrics, spatial: restored.spatial,
       sampleTimes: stored.metricSampleTimes.slice(0, -1), series: null };
@@ -259,10 +293,13 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
     // refreshHistoryViewWith in game/results.js) lacked these measurements.
     else if (renderedResult !== null && renderedResult.record === record) {
       await renderResult(renderedResult.record, renderedResult.modeRecords, renderedResult.options);
+    } else {
+      refreshOtherView();
     }
   });
   analysisReady.catch((error) => {
     boardState.status = 'error'; boardState.error = error.message;
+    refreshBoardMetricStatus();
     analysisFailure(error);
   });
   showReplayStep(step);

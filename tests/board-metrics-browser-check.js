@@ -537,18 +537,146 @@ const { chromium } = require(process.argv[2]);
       errorText: 'Board measurement failed: deliberate fixture failure Reload the page' });
     assert.deepEqual(errors, []);
 
+    // A restored win whose measurement write commits after the player opened
+    // another saved game of the same mode: that game's view is drawn again
+    // and counts the restored win measured.
+    await page.evaluate(async ({ key }) => {
+      const wins = history[key].filter((r) => r.outcome === 'win');
+      for (const win of wins.slice(1)) {
+        delete win.boardMetrics;
+        boardMetricJobs.delete(win);
+      }
+      window.otherRestoreTrace = await readStoredTrace(wins[0].endedAt);
+      const restoreTrace = await readStoredTrace(wins[2].endedAt);
+      const original = updateGameRecord;
+      updateGameRecord = (historyKey, endedAt, change, onStored, onAborted) => {
+        if (endedAt !== wins[2].endedAt) return original(historyKey, endedAt, change, onStored, onAborted);
+        updateGameRecord = original;
+        return original(historyKey, endedAt, change, () => { window.releaseRestoreCommit = onStored; }, onAborted);
+      };
+      window.pendingRestore = showSavedGame(wins[2], history[key], restoreTrace, Infinity);
+    }, saved);
+    await page.waitForFunction(() => window.releaseRestoreCommit !== undefined);
+    await page.evaluate(async ({ key }) => {
+      const wins = history[key].filter((r) => r.outcome === 'win');
+      await showSavedGame(wins[0], history[key], window.otherRestoreTrace, Infinity);
+    }, saved);
+    const otherView = () => page.evaluate(({ key }) => ({
+      shown: renderedResult.record === history[key].filter((r) => r.outcome === 'win')[0],
+      summary: document.querySelector('.board-metric-backfill-summary')?.textContent ?? null,
+    }), saved);
+    assert.deepEqual(await otherView(), { shown: true, summary: '1/3 checked · 1 measured · 2 remaining' });
+    await page.evaluate(async () => {
+      window.releaseRestoreCommit();
+      await window.pendingRestore;
+    });
+    // refreshBoardMetricView draws the view again without awaiting it.
+    await page.waitForFunction(() => document.querySelector('.board-metric-backfill-summary')?.textContent
+      === '2/3 checked · 2 measured · 1 remaining', null, { timeout: 5000 });
+    assert.deepEqual(await otherView(), { shown: true, summary: '2/3 checked · 2 measured · 1 remaining' });
+    assert.deepEqual(errors, []);
+
+    // An aborted record write (transaction aborted asynchronously after opening)
+    // must leave the win unmeasured in RAM, count it as failed, stop backfill,
+    // and show the backfill error with its reload button even when the failing
+    // win is not the one displayed.
+    await page.evaluate(async ({ key }) => {
+      const wins = history[key].filter((r) => r.outcome === 'win');
+      for (const win of wins.slice(1)) {
+        delete win.boardMetrics;
+        boardMetricJobs.delete(win);
+      }
+      await renderResult(wins[0], history[key]);
+      const original = db.transaction;
+      db.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        if (stores === RECORD_STORE && mode === 'readwrite') {
+          db.transaction = original;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+    }, saved);
+    assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (2)');
+    await page.locator('.board-metric-backfill').click();
+    await page.waitForFunction(({ key }) => {
+      const target = history[key].filter((r) => r.outcome === 'win')[1];
+      return !boardMetricWorkerBusy && !boardMetricBackfills.has(key)
+        && boardMetricJobs.get(target)?.status === 'error';
+    }, saved, { timeout: 5000 });
+    assert.deepEqual(await page.evaluate(({ key }) => {
+      const wins = history[key].filter((r) => r.outcome === 'win');
+      const alert = document.querySelector('.board-metric-backfill-error');
+      return {
+        measuredInRam: hasBoardMeasurements(wins[1]),
+        secondQueued: boardMetricJobs.has(wins[2]),
+        progress: boardMetricBackfillProgress(key),
+        alert: alert?.textContent ?? null,
+        button: alert?.querySelector('button')?.textContent ?? null,
+      };
+    }, saved), {
+      measuredInRam: false,
+      secondQueued: false,
+      progress: { total: 3, measured: 1, unavailable: 0, failed: 1, active: 0, checked: 2, remaining: 1 },
+      alert: 'Backfill failed: game record update failed: transaction aborted Reload the page',
+      button: 'Reload the page',
+    });
+    assert.deepEqual(errors.splice(0), ['game record update failed: transaction aborted']);
+
+    // Restoring an old unmeasured win whose record write aborts leaves RAM
+    // unmeasured, marks the measurement failed with its reload button, and
+    // keeps storageFailure's reload button in #backup-status.
+    await page.evaluate(async ({ key }) => {
+      const target = history[key].filter((r) => r.outcome === 'win')[2];
+      const stored = await readStoredTrace(target.endedAt);
+      window.cachedRestoreTrace = stored;
+      const original = db.transaction;
+      db.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        if (stores === RECORD_STORE && mode === 'readwrite') {
+          db.transaction = original;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+      await showSavedGame(target, history[key], stored, Infinity);
+    }, saved);
+    assert.deepEqual(await page.evaluate(({ key }) => {
+      const target = history[key].filter((r) => r.outcome === 'win')[2];
+      return {
+        measuredInRam: hasBoardMeasurements(target),
+        job: boardMetricJobs.get(target),
+        progress: boardMetricBackfillProgress(key),
+        backupText: backupStatus.textContent,
+        backupReload: backupStatus.querySelector('button')?.textContent ?? null,
+        boardAlert: document.querySelector('.board-metric-status [role=alert]')?.textContent ?? null,
+        backfillAlert: document.querySelector('.board-metric-backfill-error')?.textContent ?? null,
+      };
+    }, saved), {
+      measuredInRam: false,
+      job: { status: 'error', error: 'game record update failed: transaction aborted' },
+      progress: { total: 3, measured: 1, unavailable: 0, failed: 2, active: 0, checked: 3, remaining: 0 },
+      backupText: 'game record update failed: transaction aborted Reload the page',
+      backupReload: 'Reload the page',
+      boardAlert: 'Board measurement failed: game record update failed: transaction aborted Reload the page',
+      backfillAlert: 'Backfill failed: game record update failed: transaction aborted Reload the page',
+    });
+    assert.deepEqual(errors.splice(0), ['game record update failed: transaction aborted']);
+
     // A measurement whose reply arrives after the database closed (site data
-    // cleared): its save fails visibly, the worker is freed, and the backfill
-    // stops instead of stalling on a busy flag.
+    // cleared): its save fails visibly without mutating RAM, counts as failed
+    // in backfill progress, frees the worker, and stops the backfill instead
+    // of stalling on a busy flag.
     await page.waitForFunction(() => !boardMetricWorkerBusy);
     let releaseWorker;
     let workerRequested;
     const workerHeld = new Promise((resolve) => { workerRequested = resolve; });
     workerHold = { requested: workerRequested, gate: new Promise((resolve) => { releaseWorker = resolve; }) };
-    await page.evaluate(({ key, endedAt }) => {
-      const record = history[key].find((r) => r.endedAt === endedAt);
+    await page.evaluate(async ({ key }) => {
+      const record = history[key].filter((r) => r.outcome === 'win')[0];
       delete record.boardMetrics;
       boardMetricJobs.delete(record);
+      await renderResult(record, history[key]);
       boardMetricBackfills.add(key);
       requestBoardMetrics(record);
     }, saved);
@@ -558,17 +686,58 @@ const { chromium } = require(process.argv[2]);
     const forcedReason = 'the browser closed the saved-game database (site data cleared or a storage failure); reload this page';
     await page.waitForFunction(() => databaseClosedReason !== null);
     releaseWorker();
-    await page.waitForFunction(({ key, endedAt }) => !boardMetricWorkerBusy
-      && boardMetricJobs.get(history[key].find((r) => r.endedAt === endedAt))?.status === 'error', saved);
-    assert.deepEqual(await page.evaluate(({ key, endedAt }) => {
-      const record = history[key].find((r) => r.endedAt === endedAt);
-      const alert = boardMetricStatusBox(record).querySelector('[role=alert]');
-      return { error: boardMetricJobs.get(record).error, backfill: boardMetricBackfills.has(key),
-        alert: alert.textContent, button: alert.querySelector('button')?.textContent };
-    }, saved), { error: 'game records not saved: ' + forcedReason, backfill: false,
+    await page.waitForFunction(({ key }) => !boardMetricWorkerBusy
+      && boardMetricJobs.get(history[key].filter((r) => r.outcome === 'win')[0])?.status === 'error', saved);
+    assert.deepEqual(await page.evaluate(({ key }) => {
+      const record = history[key].filter((r) => r.outcome === 'win')[0];
+      const alert = document.querySelector('.board-metric-status [role=alert]');
+      const backfillAlert = document.querySelector('.board-metric-backfill-error');
+      return {
+        measuredInRam: hasBoardMeasurements(record),
+        error: boardMetricJobs.get(record).error,
+        backfill: boardMetricBackfills.has(key),
+        progress: boardMetricBackfillProgress(key),
+        alert: alert?.textContent ?? null,
+        button: alert?.querySelector('button')?.textContent ?? null,
+        backfillAlert: backfillAlert?.textContent ?? null,
+        backfillButton: backfillAlert?.querySelector('button')?.textContent ?? null,
+      };
+    }, saved), {
+      measuredInRam: false,
+      error: 'game records not saved: ' + forcedReason,
+      backfill: false,
+      progress: { total: 3, measured: 0, unavailable: 0, failed: 3, active: 0, checked: 3, remaining: 0 },
       alert: 'Board measurement failed: game records not saved: ' + forcedReason + ' Reload the page',
-      button: 'Reload the page' });
+      button: 'Reload the page',
+      backfillAlert: 'Backfill failed: game records not saved: ' + forcedReason + '; game record update failed: transaction aborted Reload the page',
+      backfillButton: 'Reload the page',
+    });
     assert.deepEqual(errors.splice(0), [forcedReason, 'game records not saved: ' + forcedReason]);
-    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read failures, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
+
+    // Restoring an old unmeasured win after the database closed (synchronous
+    // updateGameRecord throw): RAM stays unmeasured, #backup-status keeps its
+    // reload button, and the error surfaces once for the error bar.
+    await page.evaluate(async ({ key }) => {
+      const target = history[key].filter((r) => r.outcome === 'win')[2];
+      await showSavedGame(target, history[key], window.cachedRestoreTrace, Infinity);
+    }, saved);
+    assert.deepEqual(await page.evaluate(({ key }) => {
+      const target = history[key].filter((r) => r.outcome === 'win')[2];
+      return {
+        measuredInRam: hasBoardMeasurements(target),
+        job: boardMetricJobs.get(target),
+        backupText: backupStatus.textContent,
+        backupReload: backupStatus.querySelector('button')?.textContent ?? null,
+        boardAlert: document.querySelector('.board-metric-status [role=alert]')?.textContent ?? null,
+      };
+    }, saved), {
+      measuredInRam: false,
+      job: { status: 'error', error: 'game records not saved: ' + forcedReason },
+      backupText: 'game records not saved: ' + forcedReason + ' Reload the page',
+      backupReload: 'Reload the page',
+      boardAlert: 'Board measurement failed: game records not saved: ' + forcedReason + ' Reload the page',
+    });
+    assert.deepEqual(errors.splice(0), ['game records not saved: ' + forcedReason]);
+    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read and write failures, a restored win saved behind another saved game, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

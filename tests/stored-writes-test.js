@@ -392,15 +392,33 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   // A record change applies to the stored record, so a measurement another tab added stays.
   data = new Map([['["9x9/10@standard",5]', { endedAt: 5, timeMs: 900, hzini: 12 }]]);
   context.db = fakeDb(data);
-  run('db = globalThis.db; updateGameRecord("9x9/10@standard", 5, (stored) => Object.assign(stored, { movesMovedOn: 3 }))');
+  context.recordEvents = [];
+  run('db = globalThis.db; updateGameRecord("9x9/10@standard", 5, (stored) => Object.assign(stored, { movesMovedOn: 3 }), () => recordEvents.push("stored"), (reason) => recordEvents.push(reason))');
   await settle();
   assert.deepEqual(data.get('["9x9/10@standard",5]'), { endedAt: 5, timeMs: 900, hzini: 12, movesMovedOn: 3 });
-  // A record that is not stored is a loud failure, and nothing is written.
+  assert.deepEqual(context.recordEvents.splice(0), ['stored']);
+  // A record that is not stored is a loud failure, and nothing is written;
+  // onAborted runs before storageFailure reports the abort.
   context.db = fakeDb(data);
-  run('db = globalThis.db; updateGameRecords([["9x9/10@standard", 5, (stored) => Object.assign(stored, { hzini: 13 })], ["9x9/10@standard", 6, (stored) => stored]])');
+  context.failureCount = () => failures.length;
+  run('db = globalThis.db; updateGameRecords([["9x9/10@standard", 5, (stored) => Object.assign(stored, { hzini: 13 })], ["9x9/10@standard", 6, (stored) => stored]], () => recordEvents.push("stored"), (reason) => recordEvents.push("aborted:" + failureCount() + ":" + reason))');
   await settle();
   assert.equal(data.get('["9x9/10@standard",5]').hzini, 12);
+  assert.deepEqual(context.recordEvents.splice(0), ['aborted:0:game record update failed: AbortError: game record 9x9/10@standard 6 is not stored']);
   assert.deepEqual(failures.splice(0), ['game record update failed: AbortError: game record 9x9/10@standard 6 is not stored']);
+  reported.splice(-1);
+  // A transaction aborted with a null error reports "transaction aborted", never "null".
+  const abortingDb = fakeDb(data);
+  context.db = { transaction: (...args) => {
+    const tx = abortingDb.transaction(...args);
+    queueMicrotask(() => tx.abort());
+    return tx;
+  } };
+  run('db = globalThis.db; updateGameRecord("9x9/10@standard", 5, (stored) => Object.assign(stored, { hzini: 14 }), () => recordEvents.push("stored"), (reason) => recordEvents.push(reason))');
+  await settle();
+  assert.equal(data.get('["9x9/10@standard",5]').hzini, 12);
+  assert.deepEqual(context.recordEvents.splice(0), ['game record update failed: transaction aborted']);
+  assert.deepEqual(failures.splice(0), ['game record update failed: transaction aborted']);
   reported.splice(-1);
 
   // Moves: an absent destination takes the changed record; a stored one stays; an already-moved record is skipped.

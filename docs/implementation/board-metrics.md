@@ -57,10 +57,16 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md), [docs/prod
   failure shows a reload button beside its message. A transaction that
   cannot be created (the browser closing the connection before its close
   event) fails the same way as an abort in `loadBoardMetricSources` and
-  `requestBoardMetrics`. A measurement whose save throws (the database
-  closed while the worker ran) marks its win failed, stops the backfill,
-  frees `boardMetricWorkerBusy` for the queue, and throws again for the
-  error bar.
+  `requestBoardMetrics`. A measurement applies to RAM only once
+  `updateGameRecord` commits; a save that throws (the database closed while the
+  worker ran) or aborts asynchronously leaves the win unmeasured in RAM so
+  backfill progress counts it as failed and shows its backfill alert, marks the
+  win failed with its reload button, stops the backfill, frees
+  `boardMetricWorkerBusy` for the queue, and reports the failure for the error
+  bar (restored-game saves in `preferences-game.js` follow the same commit-first
+  rule without overwriting `#backup-status`'s reload button; one that commits
+  after the player opened another saved game of the same mode draws that
+  game's view again with `refreshBoardMetricView`).
   `boardMetricBackfillProgress` derives
   checked/total, measured, unavailable, failed, active, and remaining counts
   from history, the source catalog, and session-local jobs. The v3 traces index
