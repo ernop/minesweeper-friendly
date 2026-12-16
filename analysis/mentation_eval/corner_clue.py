@@ -38,8 +38,8 @@ bootstrap resamples by sitting. Rules fixed before any run withhold an
 interval when an arm spans fewer than ``MIN_BOOT_CLUSTERS`` (10) sittings,
 when an arm holds one value throughout, when a 0/1 outcome's value appears in
 fewer than ``MIN_OUTCOME_SITTINGS`` (5) sittings of an arm (1 C1 reveal in 40
-games, say), or when every resample gives the same difference (a zero-width
-interval such as ``[1, 1]`` or ``[0.5, 0.5]``). Secondary outputs:
+games, say), or when the 95% bootstrap interval is at most 1e-9 wide (such as
+``[1, 1]`` or ``[0.5, 0.5]``). Secondary outputs:
 ``1/1 vs 2/2`` (digit contrast with identical proof), pooled ``{1/1, 2/2} vs
 {1/2, 2/3}`` stratified by ``(size, A3)`` and ``(size, sitting, A3)``, per-size
 tables, move-5 action breakdown, ``revealToPressMs``, pre-B3 ``preGapMs``
@@ -76,8 +76,8 @@ MIN_BOOT_CLUSTERS = 10  # stall_next_move.py minimum clusters for an interval
 # A 0/1 outcome needs each value in this many sittings of each arm: the usual
 # five successes and five failures, counted in independent sittings.
 MIN_OUTCOME_SITTINGS = 5
-# Resampled differences can disagree only in float rounding when every
-# resample holds the same difference; any real spread is far wider.
+# A 95% interval this narrow is zero width up to float rounding; any real
+# spread is far wider.
 ZERO_WIDTH_TOLERANCE = 1e-9
 BOOT_DRAWS = 4000
 PRIMARY_TESTS = 6
@@ -350,7 +350,7 @@ def stratified_contrast(
     ci95 = _percentile_ci(valid, NOMINAL_ALPHA)
     # The family interval contains the 95% one, so this covers both.
     if ci95[1] - ci95[0] <= ZERO_WIDTH_TOLERANCE:
-        out["note"] = "every sitting resample gives the same difference; the interval would have zero width"
+        out["note"] = "95% bootstrap interval width is at most 1e-9; intervals withheld"
         return out
     out["ci95"] = ci95
     if family_alpha is not None:

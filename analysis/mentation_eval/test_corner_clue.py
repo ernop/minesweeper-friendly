@@ -238,11 +238,12 @@ def test_unsupported_intervals() -> None:
 
     # 1 C1 reveal in 40 games varies, but from one sitting only.
     one_in_forty = sitting_rows([[1, 0, 0, 0] if sid == 0 else [0, 0, 0, 0] for sid in range(10)])
-    res = cc.stratified_contrast(one_in_forty, varied, value, stratum, np.random.default_rng(1),
-                                 False, cc.FAMILY_ALPHA, binary=True)
-    assert math.isclose(res["estimate"], 1 / 40 - 15 / 40)
-    assert res["ci95"] is None and res["ciFamily"] is None
-    assert res["note"] == "arm A: value 1 appears in 1 sittings, fewer than 5"
+    for within_sitting, stratum_fn in ((False, stratum), (True, sitting_stratum)):
+        res = cc.stratified_contrast(one_in_forty, varied, value, stratum_fn, np.random.default_rng(1),
+                                     within_sitting, cc.FAMILY_ALPHA, binary=True)
+        assert math.isclose(res["estimate"], 1 / 40 - 15 / 40)
+        assert res["ci95"] is None and res["ciFamily"] is None
+        assert res["note"] == "arm A: value 1 appears in 1 sittings, fewer than 5"
 
     # Both arms vary, but every sitting is alike, so every resample gives 0.5.
     for within_sitting, stratum_fn in ((False, stratum), (True, sitting_stratum)):
@@ -250,7 +251,7 @@ def test_unsupported_intervals() -> None:
                                      stratum_fn, np.random.default_rng(1), within_sitting, cc.FAMILY_ALPHA, binary=True)
         assert math.isclose(res["estimate"], 0.5)
         assert res["ci95"] is None and res["ciFamily"] is None
-        assert "zero width" in res["note"]
+        assert res["note"] == "95% bootstrap interval width is at most 1e-9; intervals withheld"
 
     # An arm from fewer than 10 sittings has no interval even when the total reaches 10.
     res = cc.stratified_contrast(sitting_rows([[0, 1]] * 9), varied, value, stratum, np.random.default_rng(1),

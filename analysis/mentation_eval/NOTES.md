@@ -568,9 +568,9 @@ Rules fixed before any run withhold an interval when an arm spans fewer than
 10 sittings, when an arm holds one value throughout, when a 0/1 outcome's
 value appears in fewer than 5 sittings of an arm (the usual five successes
 and five failures, counted in independent sittings; 1 reveal in 40 games
-from one sitting fails), or when every sitting resample gives the same
-difference (a zero-width interval such as `[1, 1]`, or `[0.5, 0.5]` from ten
-identical sittings in which both arms vary). The proof-vs-control contrasts hold size, `A3` and
+from one sitting fails), or when the 95% bootstrap interval is at most 1e-9
+wide (such as `[1, 1]`, or `[0.5, 0.5]` from ten identical sittings in which
+both arms vary). The proof-vs-control contrasts hold size, `A3` and
 the board before move 4 fixed, so they measure the response to two clue
 configurations; they cannot separate seeing the proof from reacting to the
 `B3` digit or to the changed risk (in the controls one of `C2..C4` holds a
