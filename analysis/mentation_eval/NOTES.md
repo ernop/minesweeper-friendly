@@ -530,6 +530,32 @@ split, that fitting and scoring match `stall_next_move.evaluate_cut` on the
 same designs, the builder's binding to the checked traces bytes, the
 frozen-code check, and the snapshot run.
 
+`build-corner-clue.js` and `corner_clue.py` hold the exploratory design
+for BACKLOG "Which clue changes the next click?", committed before any run
+on real player traces (tested only on synthetic boards and sittings in
+`test-build-corner-clue.js` and `test_corner_clue.py`). `build-corner-clue.js`
+replays Standard traces through `TrainingCore.replay` and verifies the
+exact move-5 solver proof through `GuardianAngel.proveLevels` without
+editing any shipped or pinned file, extracting games whose first four
+effective moves reveal `A1=(0,0) -> A2=(0,1) -> A3=(0,2) -> B3=(1,2)`
+single cells with `A1=1, A2=1` and zero flags (status `other-digits` counts
+games reaching the prefix with other `A1`/`A2` digits). It parses every trace
+line rather than text-matching `"mode"`, and stops on a broken invariant
+instead of dropping the game: its noop rules disagreeing with
+`TrainingCore.replay` (checked on every game), a left release before its
+press, a move 5 other than a reveal or flag, a game-ending move 5 that is not
+the last input, or a mine on a proven-safe square. `corner_clue.py` joins each
+game to its research sitting (`drift.session_table`, `> 15 min` idle break)
+and fixes six primary proof-vs-control contrasts, the whole Bonferroni family
+(within-size CMH-weighted, sitting-cluster bootstrap, 99.17% family CIs
+alongside 95% CIs): `1/1 vs 1/2` and `2/2 vs 2/3` on move-5 `C1` reveal rate,
+`{C2, C3, C4}` (proven-safe in `1/1` and `2/2`) reveal rate, and
+`log(pressGapMs)` over `[35, 15000] ms`. The matched within-`(size, sitting)`
+versions are a robustness check outside the family with nominal 95% CIs
+(intervals withheld below 10 sittings), as are the secondary `1/1 vs 2/2` and
+`(size, A3)`-stratified pooled contrasts, `revealToPressMs`, pre-`B3`
+`preGapMs` randomization balance checks, and no-noop sensitivity checks.
+
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each
 stand out from the other candidates in that position (cells as `c<column>
