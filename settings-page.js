@@ -910,8 +910,10 @@ function initPreferencesTransfer() {
     download.hidden = false;
     download.click();
   });
+  let importsStarted = 0;
   const apply = (text) => {
     requireOpenDatabase('preferences not imported');
+    const importNumber = ++importsStarted;
     let source;
     try {
       source = preferencesFromText(text);
@@ -922,11 +924,15 @@ function initPreferencesTransfer() {
     }
     // The text and its saved draft stay until the import is stored: a failed
     // save (storageFailure shows why, with its reload button) leaves them
-    // for another try.
+    // for another try. Only the imported text clears, never text entered
+    // since, and only the newest import reports.
     importPreferences(source, (stored) => {
       if (!stored) return;
-      updateSettings({ drafts: { ...settings.drafts, preferencesImport: '' } });
-      input.value = '';
+      if (input.value === text) {
+        input.value = '';
+        updateSettings({ drafts: { ...settings.drafts, preferencesImport: '' } });
+      }
+      if (importNumber !== importsStarted) return;
       settingsStatus.hidden = false;
       settingsStatus.textContent = 'Preferences imported.';
     });

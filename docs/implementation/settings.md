@@ -28,8 +28,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   the values of the last save sent (saves commit in the order sent, so
   overlapping saves end as the page shows); a failed save's paths go into
   `settingsUnsaved` (from `persistSettingsEntries`' `onFailed`), and the
-  next save writes them whatever `settingsSaved` says; a save that commits
-  clears the paths it carried, since saves settle in send order; loading
+  next save writes them whatever `settingsSaved` says; they stay marked
+  until a save carrying them commits (sending one clears nothing, since it
+  can fail too), and a save that commits clears the paths it carried, since
+  saves settle in send order; loading
   writes only
   to split the older single settings entry. `cellSize` defaults to 28 and permits 16–96 px through
   the schema's choices. `initCellSizeControl` builds Zoom from those choices;
@@ -120,8 +122,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   before a failure's `storageFailure`) or, with nothing new to write, as the
   newest save in flight settles (`newestSettingsSave`); `stored` is true only
   when `settingsUnsaved` is then empty, since an earlier failed save may have
-  carried a value this one left out. `initPreferencesTransfer` clears the
-  text and its draft and shows `Preferences imported.` only on `true`. `importHistory` ignores
+  carried a value this one left out. `initPreferencesTransfer`, on `true`,
+  clears the text and its draft only while the text is still the one
+  imported, and shows `Preferences imported.` only for the newest import
+  (`importsStarted`). `importHistory` ignores
   old embedded settings.
   `reportScopeFromStored` maps the retired `shownThings.endVerdict` /
   `reportCategories` forms to the nearest tier; explicit modern

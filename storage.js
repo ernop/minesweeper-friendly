@@ -64,25 +64,32 @@ let databaseClosedReason = null;
 // or was closed (another tab's upgrade, or the browser), instead of throwing
 // a raw InvalidStateError.
 function requireOpenDatabase(what) {
-  if (db === null) storageFailure(what + ': database is not open');
-  if (databaseClosedReason !== null) storageFailure(what + ': ' + databaseClosedReason);
+  const failure = closedDatabaseFailure(what);
+  if (failure !== null) storageFailure(failure);
+}
+
+function closedDatabaseFailure(what) {
+  if (db === null) return what + ': database is not open';
+  if (databaseClosedReason !== null) return what + ': ' + databaseClosedReason;
+  return null;
 }
 
 // Every transaction on this database starts here (tests/storage-transaction-test.js).
 // The browser can be closing the connection before its close event arrives
 // (site data cleared, a storage failure); creating a transaction then
-// throws, and that failure is reported like any other, onFailed first.
+// throws, and that failure is reported like any other, onFailed(message)
+// first.
 function storageTransaction(what, storeNames, mode = 'readonly', onFailed = undefined) {
-  if (db === null || databaseClosedReason !== null) {
-    if (onFailed !== undefined) onFailed();
-    requireOpenDatabase(what);
+  let failure = closedDatabaseFailure(what);
+  if (failure === null) {
+    try {
+      return db.transaction(storeNames, mode);
+    } catch (error) {
+      failure = what + ': ' + error + '; reload this page';
+    }
   }
-  try {
-    return db.transaction(storeNames, mode);
-  } catch (error) {
-    if (onFailed !== undefined) onFailed();
-    storageFailure(what + ': ' + error + '; reload this page');
-  }
+  if (onFailed !== undefined) onFailed(failure);
+  storageFailure(failure);
 }
 
 function transactionAbortError(tx) {

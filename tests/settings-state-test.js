@@ -24,6 +24,15 @@ function commitSettingsEntries(entries) {
   }
   saved.set('settings', settings);
 }
+function releaseFirstSave(outcome) {
+  const [{ entries, onStored, onFailed }] = heldSaves.splice(0, 1);
+  if (outcome) {
+    commitSettingsEntries(entries);
+    onStored();
+  } else {
+    onFailed();
+  }
+}
 function releaseSaves(outcomes) {
   assert.equal(heldSaves.length, outcomes.length, 'saves sent');
   const saves = heldSaves;
@@ -420,6 +429,16 @@ assert.deepEqual(plain(run('importSettled')), [false], 'an earlier save that fai
 run('saveSettings()');
 assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [6, 'open']);
 assert.deepEqual(importSettled({ boardOffsetX: 6 }, []), [[true], [true]], 'nothing new and nothing in flight is stored');
+// A retry of the failed value still in flight when the import commits
+// leaves the import unstored, and the retry failing too keeps it marked.
+heldSaves = [];
+run('settings.boardOffsetX = 8; saveSettings(); importSettled = []; importPreferences({ boardOffsetX: 8, coopStatus: "private" }, (stored) => importSettled.push(stored))');
+releaseFirstSave(false);
+run('saveSettings()');
+releaseSaves([true, false]);
+assert.deepEqual(plain(run('importSettled')), [false], 'a pending retry does not count as stored');
+run('saveSettings()');
+assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [8, 'private']);
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`preferencesFromText('{"difficulty":"not-a-preset"}')`), /invalid preference/);

@@ -50,9 +50,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   Every transaction on the game database starts in
   `storageTransaction(what, storeNames, mode, onFailed)`: once the browser
   has begun closing the connection and before its close event, the spec
-  makes `transaction()` throw, and the helper reports that through
-  `storageFailure` after `onFailed` (so a settings save stays in
-  `settingsUnsaved`). `tests/storage-transaction-test.js` allows a raw
+  makes `transaction()` throw, and the helper reports that, or a database
+  already closed or never opened (`closedDatabaseFailure`, the wording
+  `requireOpenDatabase` also uses), through `storageFailure` after
+  `onFailed(message)` (so a settings save stays in `settingsUnsaved`, and
+  `loadArchive` shows the archive failed). `tests/storage-transaction-test.js` allows a raw
   `db.transaction(` only in functions that handle the throw themselves (the
   claims chain, the board-metrics backfill, `saved-games-read.js`). `userdata` holds one
   entry per kind — 'trial', 'playLimits', 'playLimitPenalty',

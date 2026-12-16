@@ -896,8 +896,10 @@ let settings = null;
 let settingsSaved = null;
 // The paths ([field] or [field, member]) a failed save carried, as JSON:
 // the store may still hold their older values, so the next save writes them
-// whatever settingsSaved says. Saves settle in the order sent, so a save
-// that commits clears the paths it carried: any mark on them came from an
+// whatever settingsSaved says. A path stays marked until a save carrying it
+// commits (a retry still in flight can fail too), so while any is marked
+// some change is not stored. Saves settle in the order sent, so a save that
+// commits clears the paths it carried: any mark on them came from an
 // earlier save, whose value this one replaced.
 const settingsUnsaved = new Set();
 // The newest save sent ({ settled, waiters }), which a save with nothing new
@@ -974,7 +976,6 @@ function saveSettingsFields(values, onSettled = undefined) {
     else newestSettingsSave.waiters.push(report);
     return;
   }
-  for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
   settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
   const save = { settled: false, waiters: [report] };
   newestSettingsSave = save;

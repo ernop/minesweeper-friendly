@@ -78,13 +78,16 @@ function describeArchiveCounts(counts) {
 function loadArchive(render) {
   archiveState.render = render;
   const folderGen = archiveState.folderGeneration;
-  const tx = storageTransaction('archive folder failed to load', USERDATA_STORE);
-  const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
   // A failed read leaves no folder known: the archive shows the failure, and
   // retryArchive reads the folder again.
+  const showFailure = (reason) => {
+    if (archiveState.folderGeneration === folderGen) setArchiveStatus('error', reason);
+  };
+  const tx = storageTransaction('archive folder failed to load', USERDATA_STORE, 'readonly', showFailure);
+  const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
   tx.onabort = () => {
     const reason = 'archive folder failed to load: ' + transactionAbortError(tx);
-    if (archiveState.folderGeneration === folderGen) setArchiveStatus('error', reason);
+    showFailure(reason);
     storageFailure(reason);
   };
   tx.oncomplete = () => {

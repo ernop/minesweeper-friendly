@@ -297,6 +297,43 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.locator('#preferences-import-text').inputValue(), '');
   assert.equal(await storedSetting(['cellSize']), 36);
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
+  // Text entered while an import's save is pending stays, draft included,
+  // when that import commits.
+  await page.evaluate(() => {
+    const original = db.transaction;
+    db.transaction = function (stores, mode, ...rest) {
+      const tx = original.call(this, stores, mode, ...rest);
+      if (mode === 'readwrite') {
+        db.transaction = original;
+        // Requests in a chain keep the transaction from committing until
+        // released; persistSettingsEntries' own commit would end the chain.
+        let held = true;
+        window.releaseImportSave = () => { held = false; };
+        tx.commit = () => {};
+        const store = tx.objectStore('userdata');
+        const keep = () => { if (held) store.get('hold').onsuccess = keep; };
+        keep();
+      }
+      return tx;
+    };
+  });
+  const firstImport = JSON.stringify({ cellSize: 32 });
+  const laterText = JSON.stringify({ cellSize: 48 });
+  await page.evaluate((text) => {
+    const input = document.getElementById('preferences-import-text');
+    input.value = text;
+    settingsStatus.hidden = true;
+    settingsStatus.textContent = '';
+    document.querySelector('#preferences-import-form button').click();
+  }, firstImport);
+  await page.locator('#preferences-import-text').fill(laterText);
+  await page.evaluate(() => window.releaseImportSave());
+  await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
+  assert.equal(await page.locator('#preferences-import-text').inputValue(), laterText);
+  assert.equal(await storedSetting(['cellSize']), 32);
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), laterText);
+  await page.locator('#preferences-import-text').fill('');
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
   await page.evaluate(() => new Promise((resolve, reject) => {
     const tx = db.transaction('userdata', 'readwrite');
     const store = tx.objectStore('userdata');

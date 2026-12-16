@@ -393,6 +393,26 @@ async function answerStimulus(page, at) {
     await folderPage.locator('#self-check-archive-status', { hasText: 'Archive: no folder chosen. Choose one on the settings page.' }).waitFor();
     assert.equal(await folderPage.locator('#self-check-archive-now').isHidden(), true);
     assert.deepEqual(folderErrors, []);
+    await folderPage.close();
+    // A retry after the database closed fails at once and says why, with its
+    // retry still offered, instead of checking the folder for good.
+    const closedFolderPage = await folderContext.newPage();
+    closedFolderPage.on('pageerror', (error) => folderErrors.push(error.message));
+    await closedFolderPage.goto(ORIGIN + '/self-check.html');
+    await closedFolderPage.locator('#self-check-archive-status', { hasText: 'Archive: Archive failed: ' + folderFailure }).waitFor();
+    const upgradeTab = await folderContext.newPage();
+    await upgradeTab.goto(ORIGIN + '/guardian-angel-help.html');
+    await upgradeTab.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly', 100);
+      request.onsuccess = () => { request.result.close(); resolve(); };
+      request.onerror = () => reject(request.error);
+    }));
+    await closedFolderPage.waitForFunction(() => databaseClosedReason !== null);
+    await closedFolderPage.locator('#self-check-archive-now').click();
+    const closedFailure = 'archive folder failed to load: database changed in another tab; reload this page';
+    await closedFolderPage.locator('#self-check-archive-status', { hasText: 'Archive: Archive failed: ' + closedFailure }).waitFor();
+    assert.equal(await closedFolderPage.locator('#self-check-archive-now').innerText(), 'Try the archive again');
+    assert.deepEqual(folderErrors, [folderFailure, 'database changed in another tab; reload this page', closedFailure]);
     await folderContext.close();
 
     // Another tab upgrades the database while a check runs: the page reports
