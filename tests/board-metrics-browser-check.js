@@ -267,7 +267,7 @@ const { chromium } = require(process.argv[2]);
     await page.locator('.board-metric-backfill').click();
     await page.waitForFunction((key) => !boardMetricBackfills.has(key), saved.key);
     assert.equal(await page.evaluate(() => window.traceReadsAfterAbort), 0, 'no read starts after the aborted one');
-    assert.match(await page.locator('.board-metric-backfill-error').innerText(), /^Backfill failed: Could not read the saved board: /);
+    assert.match(await page.locator('.board-metric-backfill-error').innerText(), /^Backfill failed: Could not read the saved board: transaction aborted/);
     assert.equal(await page.evaluate((key) => boardMetricBackfillProgress(key).failed, saved.key), 1);
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)',
       'the failed win leaves the backfill count');
@@ -350,11 +350,25 @@ const { chromium } = require(process.argv[2]);
 
     // A transaction that cannot open (the browser is closing the connection
     // before its close event) fails each read visibly too, with its reload
-    // button, instead of staying at loading.
-    await page.evaluate(({ key, endedAt }) => {
+    // button, instead of staying at loading. A synchronous failure inside
+    // loadBoardMetricSources must not re-enter refreshBoardMetricStatus and
+    // duplicate the alert.
+    await page.evaluate(({ key }) => {
       const original = db.transaction;
       db.transaction = () => { throw new DOMException('The database connection is closing.', 'InvalidStateError'); };
       boardMetricSourcesChanged(key);
+      db.transaction = original;
+    }, saved);
+    const sourceAlert = page.locator('.board-metric-status [role=alert]', {
+      hasText: 'Could not check saved boards: InvalidStateError',
+    });
+    assert.equal(await sourceAlert.count(), 1, 'synchronous source-check failure renders one alert');
+    assert.equal(await sourceAlert.locator('button', { hasText: 'Reload the page' }).count(), 1,
+      'source-check alert has its reload button');
+
+    await page.evaluate(({ key, endedAt }) => {
+      const original = db.transaction;
+      db.transaction = () => { throw new DOMException('The database connection is closing.', 'InvalidStateError'); };
       const record = history[key].find((r) => r.endedAt === endedAt);
       delete record.boardMetrics;
       boardMetricJobs.delete(record);

@@ -14,21 +14,21 @@ function loadBoardMetricSources(key) {
   const shape = /^(\d+)x(\d+)\//.exec(key);
   const state = { status: 'loading' };
   boardMetricSources.set(key, state);
-  const fail = (why) => {
+  const fail = (why, refresh) => {
     state.status = 'error';
     state.error = 'Could not check saved boards: ' + why;
     boardMetricBackfills.delete(key);
-    refreshBoardMetricStatus();
+    if (refresh) refreshBoardMetricStatus();
     return state;
   };
-  if (db === null || databaseClosedReason !== null) return fail(databaseClosedReason ?? 'database is not open');
+  if (db === null || databaseClosedReason !== null) return fail(databaseClosedReason ?? 'database is not open', false);
   let tx;
   try {
     tx = db.transaction(TRACE_STORE);
   } catch (error) {
     // The browser is closing the connection before its close event
     // (storage.js, storageTransaction).
-    return fail(error);
+    return fail(error, false);
   }
   const request = tx.objectStore(TRACE_STORE).index(TRACE_BOARD_INDEX)
     .getAllKeys([key, Number(shape[1]) * Number(shape[2])]);
@@ -44,7 +44,7 @@ function loadBoardMetricSources(key) {
     refreshBoardMetricStatus();
   };
   tx.onabort = () => {
-    if (boardMetricSources.get(key) === state) fail(tx.error || 'transaction aborted');
+    if (boardMetricSources.get(key) === state) fail(tx.error || 'transaction aborted', true);
   };
   return state;
 }
@@ -236,7 +236,7 @@ function requestBoardMetrics(record, snapshot) {
   // after a forced close (storage.js) a new transaction throws until the
   // close event arrives: the backfill stops here. Its button starts the
   // other wins again; the failed one is tried again after a reload.
-  tx.onabort = () => fail(tx.error);
+  tx.onabort = () => fail(tx.error || 'transaction aborted');
 }
 
 // The result's board measurements status box, hidden while it has nothing to
