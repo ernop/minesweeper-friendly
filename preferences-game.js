@@ -272,6 +272,9 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
       }
     }
     if (saved) boardState.status = 'done';
+    // A backfill that finished a win while this one was measuring waited for
+    // it (continueBoardMetricBackfill runs one job per mode at a time).
+    continueBoardMetricBackfill(key);
     // Another view drawn meanwhile (the player opened another saved game of
     // this mode while the write committed) counts this game in its charts and
     // backfill progress: new measurements draw it again, and otherwise its
@@ -299,6 +302,7 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
   });
   analysisReady.catch((error) => {
     boardState.status = 'error'; boardState.error = error.message;
+    continueBoardMetricBackfill(key);
     refreshBoardMetricStatus();
     analysisFailure(error);
   });

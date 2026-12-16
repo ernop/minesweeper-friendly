@@ -66,7 +66,10 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md), [docs/prod
   bar (restored-game saves in `preferences-game.js` follow the same commit-first
   rule without overwriting `#backup-status`'s reload button; one that commits
   after the player opened another saved game of the same mode draws that
-  game's view again with `refreshBoardMetricView`).
+  game's view again with `refreshBoardMetricView`). A restored win's
+  measurement ending (saved, failed, or its analysis failing) calls
+  `continueBoardMetricBackfill`, because a backfill job that finished while it
+  was measuring found that mode busy and waited.
   `boardMetricBackfillProgress` derives
   checked/total, measured, unavailable, failed, active, and remaining counts
   from history, the source catalog, and session-local jobs. The v3 traces index

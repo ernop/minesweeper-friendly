@@ -576,6 +576,56 @@ const { chromium } = require(process.argv[2]);
     assert.deepEqual(await otherView(), { shown: true, summary: '2/3 checked · 2 measured · 1 remaining' });
     assert.deepEqual(errors, []);
 
+    // A backfill win that finishes while a restored win is still measuring
+    // waits for it (one job per mode); the restored win's commit resumes the
+    // backfill, so the last win is measured and the backfill completes.
+    let releaseBackfillWorker;
+    let backfillWorkerRequested;
+    const backfillWorkerHeld = new Promise((resolve) => { backfillWorkerRequested = resolve; });
+    workerHold = { requested: backfillWorkerRequested, gate: new Promise((resolve) => { releaseBackfillWorker = resolve; }) };
+    await page.evaluate(({ key }) => {
+      for (const win of history[key].filter((r) => r.outcome === 'win')) {
+        delete win.boardMetrics;
+        boardMetricJobs.delete(win);
+      }
+      window.releaseRestoreCommit = undefined;
+      boardMetricBackfills.add(key);
+      continueBoardMetricBackfill(key);
+    }, saved);
+    await backfillWorkerHeld;
+    await page.evaluate(async ({ key }) => {
+      const wins = history[key].filter((r) => r.outcome === 'win');
+      const backfilled = wins.find((win) => boardMetricJobs.get(win)?.status === 'running');
+      const others = wins.filter((win) => win !== backfilled);
+      window.backfillWins = { backfilled, restored: others[0], last: others[1] };
+      const restoreTrace = await readStoredTrace(others[0].endedAt);
+      const original = updateGameRecord;
+      updateGameRecord = (historyKey, endedAt, change, onStored, onAborted) => {
+        if (endedAt !== others[0].endedAt) return original(historyKey, endedAt, change, onStored, onAborted);
+        updateGameRecord = original;
+        return original(historyKey, endedAt, change, () => { window.releaseRestoreCommit = onStored; }, onAborted);
+      };
+      window.pendingRestore = showSavedGame(others[0], history[key], restoreTrace, Infinity);
+    }, saved);
+    await page.waitForFunction(() => window.releaseRestoreCommit !== undefined);
+    workerHold = null;
+    releaseBackfillWorker();
+    await page.waitForFunction(() => boardMetricJobs.get(window.backfillWins.backfilled)?.status === 'done'
+      && !boardMetricWorkerBusy, null, { timeout: 5000 });
+    assert.deepEqual(await page.evaluate(() => ({
+      restored: boardMetricJobs.get(window.backfillWins.restored)?.status,
+      last: boardMetricJobs.get(window.backfillWins.last)?.status ?? null,
+    })), { restored: 'running', last: null });
+    await page.evaluate(async () => {
+      window.releaseRestoreCommit();
+      await window.pendingRestore;
+    });
+    await page.waitForFunction(({ key }) => hasBoardMeasurements(window.backfillWins.last)
+      && !boardMetricBackfills.has(key) && !boardMetricWorkerBusy, saved, { timeout: 5000 });
+    assert.deepEqual(await page.evaluate(({ key }) => boardMetricBackfillProgress(key), saved),
+      { total: 3, measured: 3, unavailable: 0, failed: 0, active: 0, checked: 3, remaining: 0 });
+    assert.deepEqual(errors, []);
+
     // An aborted record write (transaction aborted asynchronously after opening)
     // must leave the win unmeasured in RAM, count it as failed, stop backfill,
     // and show the backfill error with its reload button even when the failing
@@ -738,6 +788,6 @@ const { chromium } = require(process.argv[2]);
       boardAlert: 'Board measurement failed: game records not saved: ' + forcedReason + ' Reload the page',
     });
     assert.deepEqual(errors.splice(0), ['game records not saved: ' + forcedReason]);
-    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read and write failures, a restored win saved behind another saved game, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
+    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read and write failures, a restored win saved behind another saved game, a backfill resumed when a restored win commits, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });
