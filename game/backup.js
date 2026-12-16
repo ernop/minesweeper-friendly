@@ -55,8 +55,7 @@ document.getElementById('export-btn').addEventListener('click', () => {
 const exportTracesLink = document.getElementById('export-traces-file');
 
 document.getElementById('export-traces-btn').addEventListener('click', () => {
-  requireOpenDatabase('trace export failed');
-  const tx = db.transaction(TRACE_STORE);
+  const tx = storageTransaction('trace export failed', TRACE_STORE);
   const request = tx.objectStore(TRACE_STORE).getAll();
   tx.onabort = () => storageFailure('trace export failed: ' + tx.error);
   tx.oncomplete = () => {

@@ -390,6 +390,7 @@ const eventUrl = (n, fields) => '/_event?v=1&e=game&p=abababababababab&s=abababa
     cancelAnimationFrame: () => {},
     performance: { timeOrigin: 1.7e12 },
     db: checkTx.db,
+    databaseClosedReason: null,
     requireOpenDatabase: () => {},
     SELF_CHECK_STORE: 'selfChecks',
     vigilanceCounter: { textContent: '' },
@@ -410,7 +411,8 @@ const eventUrl = (n, fields) => '/_event?v=1&e=game&p=abababababababab&s=abababa
     'showSelfCheckResult', 'requestArchiveSync', 'releaseArchiveSync']) {
     selfCheck[name] = () => {};
   }
-  vm.runInContext("'use strict';\n" + functionSource(selfCheckSource, 'finishVigilance'), selfCheck);
+  vm.runInContext("'use strict';\n" + functionSource(read('storage.js'), 'storageTransaction')
+    + functionSource(selfCheckSource, 'finishVigilance'), selfCheck);
   vm.runInContext("finishVigilance('complete', 31000)", selfCheck);
   assert.equal(checkSent.length, 0, 'a self-check sends nothing before it is saved');
   checkTx.pending.shift().oncomplete();

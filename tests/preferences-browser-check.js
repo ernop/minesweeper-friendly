@@ -366,5 +366,27 @@ const { chromium } = require(process.argv[2]);
   assert.deepEqual(blockedErrors, [blockedText]);
   await blockedContext.close();
   console.log('Settings page: a blocked upgrade that goes through clears its notice');
+
+  // Once the browser has begun closing the connection (site data cleared),
+  // the spec makes creating a transaction throw until the close event
+  // arrives (Chromium still opens one there). A save then fails through the
+  // settings page's own report and keeps its setting marked unsaved. The
+  // page's own db.close() stands in: it leaves databaseClosedReason unset.
+  const closingContext = await browser.newContext();
+  const closingPage = await closingContext.newPage();
+  const closingErrors = [];
+  closingPage.on('pageerror', (e) => closingErrors.push(e.message));
+  await closingPage.goto('http://127.0.0.1:8099/settings.html');
+  await closingPage.waitForFunction(() => settings !== null);
+  await closingPage.evaluate(() => db.close());
+  await closingPage.locator('[data-setting="guardianAngel"] input[type="checkbox"]').click();
+  await closingPage.locator('#settings-status', { hasText: 'settings not saved: InvalidStateError' }).waitFor();
+  assert.equal(await closingPage.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1);
+  assert.equal(await closingPage.evaluate(() => settingsUnsaved.has(JSON.stringify(['guardianAngel']))), true,
+    'the save that could not open stays marked unsaved');
+  assert.equal(closingErrors.length, 1, closingErrors.join(' | '));
+  assert.match(closingErrors[0], /^settings not saved: InvalidStateError: .+; reload this page$/);
+  await closingContext.close();
+  console.log('Settings page: a save that cannot open its transaction keeps its setting unsaved');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

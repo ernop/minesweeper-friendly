@@ -44,7 +44,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   each page's `userdataReady` clears that notice when it is set (the game
   page also frees `#startup-status` for a later failure;
   `tests/board-metrics-browser-check.js`, `tests/preferences-browser-check.js`
-  and `tests/self-check-browser-check.js` cover the three pages). `userdata` holds one
+  and `tests/self-check-browser-check.js` cover the three pages).
+  Every transaction on the game database starts in
+  `storageTransaction(what, storeNames, mode, onFailed)`: once the browser
+  has begun closing the connection and before its close event, the spec
+  makes `transaction()` throw, and the helper reports that through
+  `storageFailure` after `onFailed` (so a settings save stays in
+  `settingsUnsaved`). `tests/storage-transaction-test.js` allows a raw
+  `db.transaction(` only in functions that handle the throw themselves (the
+  claims chain, the board-metrics backfill, `saved-games-read.js`). `userdata` holds one
   entry per kind — 'trial', 'playLimits', 'playLimitPenalty',
   and 'mentationFeedback' (replay calibration ratings, read at startup by
   the game and Training pages)

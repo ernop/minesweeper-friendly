@@ -77,9 +77,8 @@ function describeArchiveCounts(counts) {
 // the database: the stored folder is read from userdata.
 function loadArchive(render) {
   archiveState.render = render;
-  requireOpenDatabase('archive folder failed to load');
   const folderGen = archiveState.folderGeneration;
-  const tx = db.transaction(USERDATA_STORE);
+  const tx = storageTransaction('archive folder failed to load', USERDATA_STORE);
   const request = tx.objectStore(USERDATA_STORE).get(ARCHIVE_USERDATA_KIND);
   tx.onabort = () => storageFailure('archive folder failed to load: ' + tx.error);
   tx.oncomplete = () => {

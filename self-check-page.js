@@ -56,8 +56,7 @@ function userdataReady() {
     selfCheckStatus.hidden = true;
     selfCheckStatus.replaceChildren();
   }
-  requireOpenDatabase('self-checks failed to load');
-  const tx = db.transaction(SELF_CHECK_STORE);
+  const tx = storageTransaction('self-checks failed to load', SELF_CHECK_STORE);
   const request = tx.objectStore(SELF_CHECK_STORE).getAll();
   tx.onabort = () => storageFailure('self-checks failed to load: ' + tx.error);
   tx.oncomplete = () => {
@@ -322,8 +321,7 @@ function finishVigilance(status, endT) {
   // Another tab's upgrade closed the connection (storage.js), so no
   // transaction can open. The page must reload, and archive work stays
   // stopped: a sync from here would ask for the replaced database version.
-  requireOpenDatabase('self-check not saved');
-  const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
+  const tx = storageTransaction('self-check not saved', SELF_CHECK_STORE, 'readwrite');
   tx.objectStore(SELF_CHECK_STORE).add(check);
   tx.onabort = () => {
     releaseArchiveSync();
@@ -542,8 +540,7 @@ function importSelfChecks(text) {
   // transaction so a check saved in another tab never aborts the import.
   const fileSeen = new Set();
   const incoming = read.selfChecks.filter((check) => !fileSeen.has(check.startedAt) && fileSeen.add(check.startedAt));
-  requireOpenDatabase('self-check import failed');
-  const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
+  const tx = storageTransaction('self-check import failed', SELF_CHECK_STORE, 'readwrite');
   const store = tx.objectStore(SELF_CHECK_STORE);
   const added = [];
   const kept = [];
