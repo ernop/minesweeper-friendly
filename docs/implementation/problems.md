@@ -110,7 +110,11 @@ Spec: [docs/product/problems.md](../product/problems.md).
     through `onabort` (`showTransactionAbort`, commit-time failures included),
     so operations after close fail with that reason instead of a raw
     `InvalidStateError`; `saveCellSize` puts the size controls back
-    (`showCellSizeControls(cellPx)`) when the database has closed. `importAttempts` merges by `startedAt` inside one
+    (`showCellSizeControls(cellPx)`) when the database has closed.
+    `loadMissedPositions` sets `missed.status` to `waiting` (a
+    close-other-tabs notice with a reload button) while `readGameDatabase`
+    is still open after `PROBLEMS_OPEN_NOTICE_MS`, and back to `loading`
+    once it settles. `importAttempts` merges by `startedAt` inside one
     readwrite transaction (each item read by key, stored only when absent),
     so items another tab saved count as already here; `recordSkillDrillStat`
     applies one attempt to the stored `skillDrills` value in one

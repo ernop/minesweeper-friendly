@@ -345,11 +345,23 @@ function missedFailed(message) {
 }
 
 async function loadMissedPositions() {
+  // Like startup's reads, this open can queue behind another tab's pending
+  // upgrade without a blocked event.
+  const openWait = setTimeout(() => {
+    missed = { status: 'waiting' };
+    renderMissedHome();
+  }, PROBLEMS_OPEN_NOTICE_MS);
   let database;
   try {
     database = await readGameDatabase();
   } catch (error) {
     missedFailed('Your games could not be read: ' + error.message);
+  } finally {
+    clearTimeout(openWait);
+  }
+  if (missed.status === 'waiting') {
+    missed = { status: 'loading', progress: null };
+    renderMissedHome();
   }
   if (database === null) {
     missed = { status: 'none' };
@@ -389,6 +401,10 @@ function renderMissedHome() {
     status.replaceChildren(missed.progress === null ? 'Reading your latest games\u2026'
       : 'Reading your latest traced games: ' + missed.progress.done.toLocaleString() + ' of '
         + missed.progress.total.toLocaleString() + '\u2026');
+  } else if (missed.status === 'waiting') {
+    status.replaceChildren('Your games have not opened after ' + PROBLEMS_OPEN_NOTICE_MS / 1000
+      + ' s: another tab of this site may be holding them. Close the other tabs of this site, then reload this page. ',
+    reloadButton());
   } else if (missed.status === 'none') {
     status.replaceChildren('No games saved on this site yet: the positions come from your own Standard games.');
   } else if (missed.status === 'error') {

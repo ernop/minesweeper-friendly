@@ -594,11 +594,48 @@ const screenshots = process.argv[4];
     assert.deepEqual(closing.queuedErrors, [versionReason, 'attempts failed to load: ' + versionReason]);
     await closing.queuedContext.close();
 
+    // The missed-pattern loader's game-database open queues the same way:
+    // its card says so after 10 s and goes on once the upgrade lets it through.
+    const missedContext = await browser.newContext();
+    const missedPage = await missedContext.newPage();
+    const missedErrors = [];
+    missedPage.on('pageerror', (error) => missedErrors.push(error.message));
+    await missedPage.goto(ORIGIN);
+    await missedPage.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+    await missedPage.goto(ORIGIN + 'problems.html');
+    await missedPage.waitForSelector('#problems-start:not([hidden])');
+    await missedPage.waitForFunction(() => missed.status !== 'loading');
+    const missedHolder = await missedContext.newPage();
+    await missedHolder.goto(ORIGIN + 'guardian-angel-help.html');
+    const missedGameVersion = await missedHolder.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly');
+      request.onsuccess = () => { window.heldGameDb = request.result; resolve(request.result.version); };
+      request.onerror = () => reject(request.error);
+    }));
+    const missedUpgrader = await missedContext.newPage();
+    await missedUpgrader.goto(ORIGIN + 'guardian-angel-help.html');
+    await missedUpgrader.evaluate((version) => new Promise((resolve) => {
+      const request = indexedDB.open('minesweeper-friendly', version);
+      request.onblocked = resolve;
+      request.onupgradeneeded = (event) => event.target.transaction.abort();
+      request.onerror = () => {};
+    }), missedGameVersion + 1);
+    await missedPage.evaluate(() => { loadMissedPositions(); });
+    const missedWait = 'Your games have not opened after 10 s: another tab of this site may be holding them. '
+      + 'Close the other tabs of this site, then reload this page.';
+    await missedPage.locator('#missed-status', { hasText: missedWait }).waitFor();
+    assert.equal(await missedPage.locator('#missed-status button', { hasText: 'Reload the page' }).count(), 1);
+    await missedHolder.close();
+    await missedPage.waitForFunction(() => missed.status !== 'waiting' && missed.status !== 'loading');
+    assert.doesNotMatch(await missedPage.locator('#missed-status').innerText(), /have not opened/);
+    assert.deepEqual(missedErrors, []);
+    await missedContext.close();
+
     assert.deepEqual(errors, []);
     console.log('problems page: ring, preview and cancel, timed opening, solve, mine, 1.5 click, interruption, Esc, '
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
       + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '
-      + 'blocked upgrade, forced close, versionchange recovery, and a startup read queued behind another tab\'s upgrade');
+      + 'blocked upgrade, forced close, versionchange recovery, and startup and missed-pattern reads queued behind another tab\'s upgrade');
   } finally {
     await browser.close();
   }
