@@ -447,11 +447,11 @@ including mistakes that survived. Keep measured actions, player reports
 and possible explanations distinct.
 
 - **Which clue changes the next click: digits or route?** In existing
-  traces, after the corner sequence the `2/2` proof moves move 5 off `C1`
-  but the `1/1` proof does not
-  ([corner-clue-2026-12-16.md](reference/corner-clue-2026-12-16.md)). Test
-  whether that contrast follows the digits or the route on new, reflected
-  practice positions.
+  traces, after the corner sequence the `2/2` proof is associated with a
+  large shift off `C1` whereas no shift is detected for the `1/1` proof
+  ([corner-clue-2026-12-16.md](reference/corner-clue-2026-12-16.md); pre-`B3`
+  pace imbalance noted as a limitation). Test whether that observed contrast
+  follows the digits or the route on new, reflected practice positions.
 - **What did the last outcome teach?** For the same visible position and
   same risky click, compare repeating it at the next opportunity after a
   mine versus a survival. Count missing returns on each side. To test the

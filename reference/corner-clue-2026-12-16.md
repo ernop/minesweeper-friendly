@@ -1,4 +1,4 @@
-# Which clue changes the next click: B3 matters after A3 = 2, not after A3 = 1 (2026-12-16)
+# Which clue changes the next click: observed B3 shift after A3 = 2, no detected shift after A3 = 1 (2026-12-16)
 
 The [corner sequence](pattern-knowledge-2026-12-12.md) opens `A1`, `A2`,
 `A3`, `B3` in order (columns A, B, C = x 0, 1, 2 from the left; rows 1 to
@@ -48,20 +48,21 @@ any move-5 outcome was examined.
 | 1/1 (proof) | 206 of 240 | 30 | 293 ms |
 | 1/2 (control) | 123 of 141 | 15 | 292 ms |
 | 2/2 (proof) | 25 of 65 | 35 | 361 ms |
-| 2/3 (control) | 46 of 54 | 8 | 402 ms |
+| 2/3 (control) | 46 of 54 | 8 | 402.5 ms |
 
-- **After `A3 = 1`, `B3`'s digit does not change move 5.** The player
-  opens `C1` about 86% of the time whether or not `C2` to `C4` are proven
-  safe, at the same speed. The interval rules out a shift larger than
-  about 10 points either way.
-- **After `A3 = 2`, it does.** In `2/2` the player opens `C1` 48 points
-  less often and a proven-safe `C2` to `C4` 41 points more often than in
-  `2/3`. The press gap does not differ.
+- **After `A3 = 1`, no move-5 difference is detected between `B3 = 1` and `B3 = 2`.** The player
+  opens `C1` about 86% of the time in both positions, with no detected speed
+  difference; the 99.17% interval still allows roughly a 10-point shift either way.
+- **After `A3 = 2`, `B3` is associated with a large move-5 shift.** In `2/2` the player opens `C1` 48.1 points
+  less often and a proven-safe `C2` to `C4` 40.8 points more often than in
+  `2/3`. No press-gap difference is detected.
 
-A reaction to `B3`'s digit alone (a 2 meaning caution, say) would also
-shift move 5 between `1/1` and `1/2`; it does not. The design cannot
-separate seeing the proof from reacting to the `2/2` pair itself or to the
-changed risk (in the controls one of `C2` to `C4` holds a mine).
+Because `1/1` vs `1/2` compares `B3 = 1` against `2` while `2/2` vs `2/3`
+compares `B3 = 2` against `3`, these contrasts do not exclude digit-specific
+reactions in general. The design also cannot separate seeing the proof from
+reacting to the `2/2` pair itself or to the changed risk (in the controls one
+of `C2` to `C4` holds a mine); treat those mechanisms as hypotheses for
+validation.
 
 ## Robustness
 
@@ -80,9 +81,10 @@ changed risk (in the controls one of `C2` to `C4` holds a mine).
   (`0.97 [0.93, 1.01]`). At `A3 = 2` that gap was longer in `2/2` games,
   ratio `1.10 [1.02, 1.17]` (nominal 95%; within sitting
   `1.08 [0.96, 1.23]`).
-  The board shown is identical, so this is chance or a difference in which
-  sittings the games came from; it concerns pace before `B3`, not the move-5
-  choice.
+  Identical visible boards do not establish that the pre-`B3` pace imbalance
+  is unrelated to subsequent choices; this remains an unresolved limitation
+  of the observational contrast, so the `2/2` vs `2/3` shift is an observed
+  association rather than an isolated causal proof.
 
 ## Secondary and descriptive
 
@@ -98,9 +100,10 @@ changed risk (in the controls one of `C2` to `C4` holds a mine).
 
 ## What it means
 
-- **For next-move prediction:** at the `1-1-1` corner the player's move 5
-  follows the sweep (`C1`), not the proof; a model should not move
-  probability from `C1` to `C2` because `B3 = 1` proves `C2` safe. At
-  `2/2` the proof square is the more likely move.
+- **Hypothesis for next-move prediction (to validate):** in these traces, at
+  the `1-1-1` corner move 5 overwhelmingly follows the `C1` sweep with no
+  detected shift when `B3 = 1` proves `C2`–`C4` safe, whereas at `2/2` a
+  proven-safe square is more common. Whether conditioning next-move features on
+  `A3`/`B3` improves held-out prediction needs separate validation.
 - **Still open:** whether the `A3 = 2` contrast follows the digits or the
   route, tested on new reflected practice positions (BACKLOG).

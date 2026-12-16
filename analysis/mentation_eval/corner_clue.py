@@ -535,7 +535,6 @@ def analyze(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
             for pair in TARGET_PAIRS
         }
 
-    ended_values = [int(r["endedAt"]) for r in rows]
     other_pairs = {p: len(v) for p, v in sorted(by_pair.items()) if p not in TARGET_PAIRS}
 
     return {
@@ -555,8 +554,6 @@ def analyze(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
             "meta": meta,
             "matchedRows": len(rows),
             "targetRows": sum(len(by_pair[p]) for p in TARGET_PAIRS),
-            "minEndedAt": min(ended_values),
-            "maxEndedAt": max(ended_values),
             "otherPairs": other_pairs,
         },
         "cells": {pair: describe_cell(by_pair[pair]) for pair in TARGET_PAIRS},
