@@ -133,26 +133,26 @@ function reportResult(outcome, endedAt = Date.now()) {
     trace: { t: finishedTrace.t, x: finishedTrace.x, y: finishedTrace.y, merged: liveMergedObservations(),
       events: finishedTrace.events, wallMs: record.endedAt - finishedTrace.startedAt,
       initialPageState: finishedTrace.initialPageState },
-  }).then((result) => {
+  }).then(async (result) => {
     const complete = completionOf(stored, result);
-    const failSave = (reason) => {
-      boardState.status = 'error'; boardState.error = reason;
-      refreshBoardMetricStatus();
-    };
-    // The write starts before RAM changes. A database closed while the
-    // worker judged the game makes storageTransaction announce the failure
-    // with its reload button in #backup-status and throw: the unsaved game
-    // stays out of history, and the throw reaches the error bar directly,
-    // never relabeled by analysisFailure below. A write that aborts later
-    // leaves RAM completed, but the stored game stays pending, so the next
-    // load judges it again (completePendingGames).
+    // RAM takes the judged game only once its completion is stored, so
+    // history, its exports and the archive agree with the disk. A save that
+    // cannot start (the database closed while the worker judged the game) or
+    // that aborts is announced by storageFailure with its reload button in
+    // #backup-status; the game stays out of history and pending on disk, and
+    // the next load judges it again (completePendingGames). The synchronous
+    // throw reaches the error bar directly, never relabeled by
+    // analysisFailure below.
+    let committed;
+    const commit = new Promise((resolve) => { committed = resolve; });
     try {
-      storeCompletedGame(key, record.endedAt, complete, stored, requestArchiveSync, failSave);
+      storeCompletedGame(key, record.endedAt, complete, stored, committed);
     } catch (failure) {
-      failSave(failure.message);
       queueMicrotask(() => { throw failure; });
       return;
     }
+    await commit;
+    requestArchiveSync();
     complete(record);
     const modeRecords = addGameRecord(key, record);
     // The trial review reads the game's move evaluations from its record,
@@ -174,7 +174,7 @@ function reportResult(outcome, endedAt = Date.now()) {
     renderMotionStats();
     renderResult(record, modeRecords);
   }).catch((error) => {
-    // A failure after the board's measurements were filed leaves them done.
+    // A failure after the game was filed with its measurements leaves them done.
     if (boardState.status === 'running') {
       boardState.status = 'error'; boardState.error = error.message;
       refreshBoardMetricStatus();

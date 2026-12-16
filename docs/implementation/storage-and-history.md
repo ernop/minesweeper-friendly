@@ -174,15 +174,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   button; the settings page's does the same in `#settings-status` and in
   any open daily-limit dialog — no silent storage loss. `analysisFailure`
   adds a reload button too and leaves an existing closed-database notice in
-  `#backup-status` intact. `reportResult` starts `storeCompletedGame` before
-  changing RAM: a transaction that cannot be created keeps the game out of
-  history and reaches the error bar without passing through
-  `analysisFailure` (which would relabel it), while any other error in the
-  judged game's filing still goes through `analysisFailure`. A completion
-  that aborts later leaves RAM completed and marks the game's board
-  measurement failed (`onAborted`); the stored game stays
-  `evaluationPending`, so the next load judges it again
-  (`completePendingGames`). Transaction abort handlers fall back to
+  `#backup-status` intact. `reportResult` files a judged game in RAM
+  (`complete`, `addGameRecord`, the result view) only once
+  `storeCompletedGame` commits, so history, its exports and the archive
+  agree with the disk. A completion that cannot start (its synchronous
+  throw reaches the error bar without passing through `analysisFailure`,
+  which would relabel it) or that aborts leaves the game out of history
+  and `evaluationPending` on disk, so the next load judges it again; any
+  other error in the filing still goes through `analysisFailure`.
+  `completePendingGames` likewise waits for each completion's commit, so an
+  aborted one stops startup on the failure, as an aborted read does.
+  Transaction abort handlers fall back to
   `"transaction aborted"` when `tx.error` is `null` (`transactionAbortError`;
   `readStoredTrace` rejects with an `Error`, never `null`). Any other error in
   `init()` goes to `startupFailure`: "The game failed to start: …" on

@@ -121,8 +121,12 @@ async function completePendingGames(storedHistory) {
           initialPageState: stored.initialPageState },
       });
       const complete = completionOf(stored, result);
+      // Startup goes on only once the completion is stored. An abort is
+      // announced by storageFailure on the startup line and leaves startup
+      // stopped there, as an aborted read before it does.
+      await new Promise((resolve) => storeCompletedGame(key, record.endedAt, complete, stored, resolve));
+      requestArchiveSync();
       complete(record);
-      storeCompletedGame(key, record.endedAt, complete, stored, requestArchiveSync);
     }
   }
 }

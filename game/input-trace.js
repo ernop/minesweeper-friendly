@@ -327,9 +327,7 @@ function storeGame(key, record, stored, onStored) {
 // Saves a pending game's completion and its completed trace in one
 // transaction: complete (completionOf) is applied to the stored record, not
 // this page's copy, because another tab may have added to it meanwhile.
-// onAborted(reason), when given, runs just before storageFailure reports an
-// abort.
-function storeCompletedGame(key, endedAt, complete, stored, onStored, onAborted = undefined) {
+function storeCompletedGame(key, endedAt, complete, stored, onStored) {
   const tx = storageTransaction('game not saved', [RECORD_STORE, TRACE_STORE], 'readwrite');
   const records = tx.objectStore(RECORD_STORE);
   const request = records.get([key, endedAt]);
@@ -339,11 +337,7 @@ function storeCompletedGame(key, endedAt, complete, stored, onStored, onAborted 
   };
   tx.objectStore(TRACE_STORE).put(stored);
   tx.oncomplete = onStored;
-  tx.onabort = () => {
-    const reason = 'game save failed: ' + transactionAbortError(tx);
-    if (onAborted !== undefined) onAborted(reason);
-    storageFailure(reason);
-  };
+  tx.onabort = () => storageFailure('game save failed: ' + transactionAbortError(tx));
 }
 
 // The stored trace of the game that ended at endedAt.

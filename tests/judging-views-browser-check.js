@@ -34,7 +34,7 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     // and while holdRestores is set, each old game's restore reply waits in
     // heldRestores: the restore itself reaches the worker in order, ahead of
     // the old game's later requests, as in play.
-    await page.evaluate(() => {
+    const holdJudgments = () => page.evaluate(() => {
       const judge = analysisTask;
       window.heldJudgments = [];
       window.heldRestores = [];
@@ -44,6 +44,22 @@ const ORIGIN = 'http://127.0.0.1:8099/';
         : kind === 'restore-trace' && holdRestores
           ? judge(lane, kind, payload).then((reply) => new Promise((resolve) => heldRestores.push(() => resolve(reply))))
           : judge(lane, kind, payload));
+    });
+    await holdJudgments();
+    // While sessionStorage asks for it, the next load aborts its first write
+    // to the records and traces stores (a pending game's completion).
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('abortCompletionSave') !== '1') return;
+      sessionStorage.removeItem('abortCompletionSave');
+      const original = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        if (Array.isArray(stores) && stores.includes('traces') && mode === 'readwrite') {
+          IDBDatabase.prototype.transaction = original;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
     });
 
     // A Beginner win with the mouse, left waiting for its judgment.
@@ -133,9 +149,9 @@ const ORIGIN = 'http://127.0.0.1:8099/';
 
     assert.deepEqual(errors, []);
 
-    // A judged game's save that aborts after it started leaves the game
-    // completed in RAM, marks its board measurement failed with the reload
-    // button, and keeps the stored game pending for the next load to judge.
+    // A judged game's save that aborts keeps the game out of history (so
+    // history, exports and the archive agree with the disk) and pending on
+    // disk, announced with its reload button.
     const abortedWin = await winHeld();
     await page.evaluate(() => {
       const original = db.transaction;
@@ -151,29 +167,47 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     });
     const abortedSave = 'game save failed: transaction aborted';
     await page.waitForFunction((text) => backupStatus.textContent.includes(text), abortedSave, { timeout: 15000 });
-    assert.deepEqual(await page.evaluate(async (ended) => {
-      const record = (history[modeKey()] || []).find((r) => r.endedAt === ended);
-      const stored = await new Promise((resolve, reject) => {
-        const tx = db.transaction(RECORD_STORE);
-        const request = tx.objectStore(RECORD_STORE).get([modeKey(), ended]);
-        tx.oncomplete = () => resolve(request.result);
-        tx.onabort = () => reject(tx.error);
-      });
-      return {
-        inHistory: record !== undefined,
-        job: boardMetricJobs.get(record),
-        boardAlert: boardMetricStatusBox(record).querySelector('[role=alert]')?.textContent ?? null,
-        storedPending: stored.evaluationPending,
-        backupText: backupStatus.textContent,
-      };
-    }, abortedWin), {
-      inHistory: true,
-      job: { status: 'error', error: abortedSave },
-      boardAlert: 'Board measurement failed: ' + abortedSave + ' Reload the page',
-      storedPending: true,
-      backupText: abortedSave + ' Reload the page',
-    });
+    // Read by key: a stopped startup never loads the settings modeKey reads.
+    const abortedKey = await page.evaluate(() => modeKey());
+    const storedRecord = (ended) => page.evaluate(({ key, endedAt }) => new Promise((resolve, reject) => {
+      const tx = db.transaction(RECORD_STORE);
+      const request = tx.objectStore(RECORD_STORE).get([key, endedAt]);
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    }), { key: abortedKey, endedAt: ended });
+    assert.deepEqual(await page.evaluate((ended) => ({
+      inHistory: (history[modeKey()] || []).some((r) => r.endedAt === ended),
+      backupText: backupStatus.textContent,
+    }), abortedWin), { inHistory: false, backupText: abortedSave + ' Reload the page' });
+    assert.equal((await storedRecord(abortedWin)).evaluationPending, true);
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [abortedSave]);
+
+    // The next load judges that pending game again; if that completion
+    // aborts too, startup stops on the failure with its reload button and
+    // never reaches play with the game in history.
+    await page.evaluate(() => sessionStorage.setItem('abortCompletionSave', '1'));
+    await page.reload();
+    await page.locator('#startup-status.startup-error').waitFor({ timeout: 20000 });
+    assert.deepEqual(await page.evaluate(() => ({
+      booting: document.documentElement.classList.contains('game-booting'),
+      startup: document.getElementById('startup-status').textContent,
+      reload: document.querySelector('#startup-status button')?.textContent ?? null,
+      history,
+    })), {
+      booting: true,
+      startup: 'Could not load your saved game. ' + abortedSave + ' Reload the page',
+      reload: 'Reload the page',
+      history: null,
+    });
+    assert.equal((await storedRecord(abortedWin)).evaluationPending, true);
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [abortedSave]);
+    await page.reload();
+    await ready();
+    assert.equal(await page.evaluate((ended) => (history[modeKey()] || []).some((r) => r.endedAt === ended
+      && r.evaluationPending === undefined), abortedWin), true);
+    assert.equal((await storedRecord(abortedWin)).evaluationPending, undefined);
+    assert.deepEqual(errors, []);
+    await holdJudgments();
 
     // Any other failure while filing the judged game still reports through
     // analysisFailure with its reload button, and fails the board measurement
@@ -226,7 +260,8 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     ]);
     console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win, `
       + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats; a judged game\u2019s '
-      + 'save failures (aborted, other filing errors, a closed database) show with their reload buttons');
+      + 'save failures (aborted, other filing errors, a closed database) show with their reload buttons, and an aborted '
+      + 'completion of a pending game stops startup until the next load judges it');
   } finally {
     await browser.close();
   }
