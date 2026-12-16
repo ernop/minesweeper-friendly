@@ -39,8 +39,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   at the `1-1-1` corner, as committed in advance: at the next same position
   in the sitting, returning and opening `C1` again differs by `+6.7
   [-5.0, +19.8]` points after a `C1` mine against a safe `C1` (97.5%; `C1`
-  again in 36 of 40 and 110 of 125 returns), so no shift away from `C1` is
-  detected; associations among finished games, since a restarted survivor
+  again in 36 of 40 and 110 of 125 returns), so no decrease in returning
+  and opening `C1` is detected; associations among finished games, since a restarted survivor
   leaves no record. Script: `analysis/mentation_eval/outcome_teach.py`.
 - `reference/replay-compare-2026-12-12/` — the live game and the replay
   captured at the same moments of one game: the replay's counters show the

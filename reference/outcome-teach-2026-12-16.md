@@ -1,4 +1,4 @@
-# What did the last outcome teach? No detected shift away from C1 after a mine (2026-12-16)
+# What did the last outcome teach? No decrease detected in returning to open C1 after a C1 mine (2026-12-16)
 
 At the `1-1-1` corner (`A1 = A2 = 1`, then `A3` and `B3`; see
 [corner-clue-2026-12-16.md](corner-clue-2026-12-16.md)), the player usually
@@ -22,9 +22,10 @@ any next-opportunity outcome was examined.
   (105 sittings). None fell in the export's final sitting.
 - **Next opportunity:** the earliest later traced game in the same research
   sitting (no idle break over 15 minutes) with the same size, route and
-  `A3/B3` pair, starting after the index game ended. It came a median 7.3
-  minutes after a mine and 7.8 after a survival, with a median 8 and 12
-  games of that size in between.
+  `A3/B3` pair, starting after the index game ended. From the index game's
+  end to the next opportunity's first reveal: a median 7.3 minutes after a
+  mine and 7.8 after a survival, with a median 8 and 12 games of that size
+  in between.
 - **Outcomes:** every index game has one of three: no return in the
   sitting, a return whose move 5 opens `C1` again, or a return whose move 5
   is something else. The two return outcomes are the primary tests (mine
@@ -45,8 +46,8 @@ any next-opportunity outcome was examined.
 | Survived (321) | 196 | 110 | 15 |
 
 - **Returned and opened `C1` again:** `+6.7` points after a mine,
-  `[-5.0, +19.8]` (97.5%, 107 sittings). No shift away from `C1` is
-  detected; the interval's lower end is a 5.0-point drop.
+  `[-5.0, +19.8]` (97.5%, 107 sittings). No decrease is detected; the
+  interval's lower end is a 5.0-point drop.
 - **Returned and did something else:** `+0.4` points; interval withheld,
   because only 4 sittings in the mine arm hold such a return (the rules
   need 5).
@@ -66,7 +67,7 @@ any next-opportunity outcome was examined.
   `+11.8 [-5.0, +28.5]`. At `A3 = 2` (13 mine games) the intervals are
   withheld.
 - **Balance before the click:** the press gaps before `B3` and before move
-  5 do not differ (ratios `1.00 [0.95, 1.07]` and `1.00 [0.95, 1.05]`);
+  5 show no detected difference (ratios `1.00 [0.95, 1.07]` and `1.00 [0.95, 1.05]`);
   mine index games came `3.6 [-3.2, 11.4]` minutes and `9.9 [-3.7, 24.1]`
   games later in their sittings.
 - **Play went on:** a later game followed in the same sitting after 79 of
@@ -77,20 +78,22 @@ any next-opportunity outcome was examined.
 - **Missing survivors:** since endings were recorded (2026-10-20), 71
   corner-size Standard boards were restarted with five or more safe
   squares open, restarted without a count, or have no ending; each could
-  hide a surviving `C1` click, against 321 recorded survivors, though most
-  are other positions (400 of 6,788 traced games are index games). 1,080
-  boards from before 2026-10-20 have no ending recorded.
+  hide a surviving `C1` click, against 321 recorded survivors; their
+  positions are unknown. 1,080 boards from before 2026-10-20 have no
+  ending recorded.
 - One nominal view out of many, with no other corner game between index and
   next, gives a press gap ratio of `0.92 [0.84, 0.99]`; it is not a
   finding.
 
 ## What it means
 
-- **No detected learning from a `C1` mine at this corner.** At the next
-  same position (a median 7.3 to 7.8 minutes and 8 to 12 same-size games
-  later), the player opens `C1` again after a mine in 36 of 40 returns and
-  after a safe `C1` in 110 of 125. A short-lived reaction that fades before the next
-  opportunity would not show here.
+- **No decrease detected in returning and opening `C1` at the next
+  observed traced opportunity after a `C1` mine.** That opportunity's
+  first reveal came a median 7.3 to 7.8 minutes after the index game ended,
+  with 8 to 12 same-size games between; among returns, `C1` again after a
+  mine in 36 of 40 and after a safe `C1` in 110 of 125. This pooled joint
+  outcome does not isolate a change of choice, and a short-lived reaction
+  that fades before the next opportunity would not show here.
 - **Hypothesis for next-move prediction (to validate):** a next-move model
   may not need the previous same-corner outcome as a feature for `C1` at
   this corner; checking that needs held-out prediction.
