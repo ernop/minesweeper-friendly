@@ -52,7 +52,7 @@ const { chromium } = require(process.argv[2]);
     releaseGameScript();
     await navigation;
     assert.match(await page.locator('#startup-status').innerText(), /database update blocked/);
-    assert.deepEqual(errors.splice(0), ['database update blocked; close other game/settings tabs and reload this page']);
+    assert.deepEqual(errors.splice(0), ['database update blocked; close the other tabs of this site and reload this page']);
     await oldPage.close();
     await page.waitForFunction(() => preferenceUIReady);
     assert.deepEqual(await page.evaluate(async () => {

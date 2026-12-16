@@ -264,7 +264,7 @@ dbRequest.onsuccess = (event) => {
   maybeAnnounceReady();
 };
 dbRequest.onerror = () => reportStorageOpenFailure('database failed to open: ' + dbRequest.error + '; reload this page');
-dbRequest.onblocked = () => reportStorageOpenFailure('database update blocked; close other game/settings tabs and reload this page');
+dbRequest.onblocked = () => reportStorageOpenFailure('database update blocked; close the other tabs of this site and reload this page');
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);
 

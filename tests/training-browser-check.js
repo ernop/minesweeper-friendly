@@ -721,7 +721,7 @@ function fixture() {
     await blockedPage.evaluate(() => blockThenOpen());
     await blockedPage.waitForFunction(() => /No saved Expert games/.test(document.getElementById('training-status').textContent));
     assert.equal(await blockedPage.locator('#training-status-reload').isHidden(), true, 'the recovered page offers no reload');
-    assert.deepEqual(blockedErrors, ['database update blocked; close other game/settings tabs and reload this page']);
+    assert.deepEqual(blockedErrors, ['database update blocked; close the other tabs of this site and reload this page']);
     await blockedContext.close();
 
     assert.deepEqual(errors, []);
