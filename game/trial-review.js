@@ -289,7 +289,7 @@ function trialAttemptRecord(session, endedAt) {
 
 function loadTracesByEndedAt(endedAts, done) {
   const tx = storageTransaction('trial overlays failed', TRACE_STORE);
-  tx.onabort = () => storageFailure('trial overlay load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('trial overlay load failed: ' + transactionAbortError(tx));
   const store = tx.objectStore(TRACE_STORE);
   const traces = new Map();
   for (const endedAt of endedAts) {

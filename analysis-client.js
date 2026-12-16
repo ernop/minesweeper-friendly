@@ -5,14 +5,17 @@ let analysisRequestId = 0;
 
 function analysisFailure(error) {
   const message = 'Analysis failed: ' + error.message;
-  backupStatus.textContent = message;
-  backupStatus.setAttribute('role', 'alert');
+  // A closed-database notice already owns #backup-status with its reload button.
+  if (databaseClosedReason === null) {
+    backupStatus.replaceChildren(message + ' ', gameReloadButton());
+    backupStatus.setAttribute('role', 'alert');
+  }
   throw error;
 }
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261216-closing-saves');
+  return new Worker('analysis-worker.js?v=20261216-finish-save-recovery');
 }
 
 async function analysisTask(lane, kind, payload) {

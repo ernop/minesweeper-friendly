@@ -85,6 +85,10 @@ function storageTransaction(what, storeNames, mode = 'readonly', onFailed = unde
   }
 }
 
+function transactionAbortError(tx) {
+  return tx.error || 'transaction aborted';
+}
+
 // Where each userdata kind lived before 2026-08-20. The version-2 upgrade
 // below carries the data over exactly once (the upgrade only ever runs
 // once per origin); deletable once every player's origin has upgraded.
@@ -312,7 +316,7 @@ function settingsEntryKeys() {
 // error.
 function readAllUserdata(onLoaded) {
   const tx = storageTransaction('userdata load failed', USERDATA_STORE);
-  tx.onabort = () => storageFailure('userdata load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('userdata load failed: ' + transactionAbortError(tx));
   const store = tx.objectStore(USERDATA_STORE);
   const got = {};
   for (const kind of USERDATA_KINDS) {
@@ -354,7 +358,7 @@ function persistSettingsEntries(entries, onStored, onFailed) {
   tx.oncomplete = () => onStored();
   tx.onabort = () => {
     onFailed();
-    storageFailure('settings save failed: ' + tx.error + '; change a setting to save again, or reload this page');
+    storageFailure('settings save failed: ' + transactionAbortError(tx) + '; change a setting to save again, or reload this page');
   };
   tx.commit();
 }
@@ -364,7 +368,7 @@ function persistSettingsEntries(entries, onStored, onFailed) {
 // list arrives chronological.
 function readGameRecords(onLoaded) {
   const tx = storageTransaction('game history load failed', RECORD_STORE);
-  tx.onabort = () => storageFailure('game history load failed: ' + tx.error);
+  tx.onabort = () => storageFailure('game history load failed: ' + transactionAbortError(tx));
   const store = tx.objectStore(RECORD_STORE);
   const keys = store.getAllKeys();
   const records = store.getAll();
@@ -400,7 +404,7 @@ function addGameRecords(entries, onStored) {
     };
   }
   tx.oncomplete = () => onStored(added, kept);
-  tx.onabort = () => storageFailure('game import failed: ' + tx.error);
+  tx.onabort = () => storageFailure('game import failed: ' + transactionAbortError(tx));
 }
 
 // Rewrites saved game records in one transaction from what is stored at
@@ -421,7 +425,7 @@ function updateGameRecords(updates, onStored = undefined, onAborted = undefined)
   }
   if (onStored !== undefined) tx.oncomplete = () => onStored();
   tx.onabort = () => {
-    const reason = 'game record update failed: ' + (tx.error || 'transaction aborted');
+    const reason = 'game record update failed: ' + transactionAbortError(tx);
     if (onAborted !== undefined) onAborted(reason);
     storageFailure(reason);
   };
@@ -448,7 +452,7 @@ function moveGameRecords(moves) {
       store.delete([fromKey, endedAt]);
     };
   }
-  tx.onabort = () => storageFailure('game record move failed: ' + tx.error);
+  tx.onabort = () => storageFailure('game record move failed: ' + transactionAbortError(tx));
 }
 
 // Reads every play span: the game page counts abandoned boards over the
@@ -460,7 +464,7 @@ function persistPlaySpan(span, onStored) {
   const tx = storageTransaction('play time not saved', PLAY_SPAN_STORE, 'readwrite');
   tx.objectStore(PLAY_SPAN_STORE).put(span);
   tx.oncomplete = () => onStored();
-  tx.onabort = () => storageFailure('play time save failed: ' + tx.error);
+  tx.onabort = () => storageFailure('play time save failed: ' + transactionAbortError(tx));
   tx.commit();
 }
 
@@ -472,7 +476,7 @@ const PLAY_LIMIT_KINDS_STORED = ['playLimits', 'playLimitPenalty'];
 // others'.
 function readPlayLimitState(spansFrom, onLoaded) {
   const tx = storageTransaction('daily limits load failed', [USERDATA_STORE, PLAY_SPAN_STORE]);
-  tx.onabort = () => storageFailure('daily limits load failed: ' + tx.error + '; reload this page');
+  tx.onabort = () => storageFailure('daily limits load failed: ' + transactionAbortError(tx) + '; reload this page');
   const requests = PLAY_LIMIT_KINDS_STORED.map((kind) => tx.objectStore(USERDATA_STORE).get(kind));
   const range = spansFrom === null ? null : IDBKeyRange.lowerBound(spansFrom);
   const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(range);
@@ -506,7 +510,7 @@ function updatePlayLimitKinds(spansFrom, change, onStored) {
     tx.commit();
   };
   tx.oncomplete = () => onStored(stored);
-  tx.onabort = () => storageFailure('daily limits save failed: ' + tx.error + '; try again, or reload this page');
+  tx.onabort = () => storageFailure('daily limits save failed: ' + transactionAbortError(tx) + '; try again, or reload this page');
   return tx;
 }
 
@@ -540,7 +544,7 @@ function updateUserdataKinds(kinds, change, onStored, onFailed) {
   tx.oncomplete = () => onStored(stored);
   tx.onabort = () => {
     if (onFailed !== undefined) onFailed();
-    storageFailure(kinds.join(', ') + ' save failed: ' + tx.error);
+    storageFailure(kinds.join(', ') + ' save failed: ' + transactionAbortError(tx));
   };
 }
 
@@ -613,7 +617,7 @@ function sendClaim(kind, chain) {
     // Moves waiting on this one start from a state that was not stored.
     chain.next = null;
     if (tx.error === null || tx.error.name !== 'ConstraintError') {
-      failClaims(kind, chain, 'save failed: ' + tx.error);
+      failClaims(kind, chain, 'save failed: ' + transactionAbortError(tx));
     }
     chain.state = 'resyncing';
     if (databaseClosedReason !== null) failClaims(kind, chain, 'load failed: ' + databaseClosedReason);
@@ -624,7 +628,7 @@ function sendClaim(kind, chain) {
         chain.state = 'idle';
         onTaken(request.result);
       };
-      read.onabort = () => failClaims(kind, chain, 'load failed: ' + read.error);
+      read.onabort = () => failClaims(kind, chain, 'load failed: ' + transactionAbortError(read));
     } catch (error) {
       failClaims(kind, chain, 'load failed: ' + error);
     }
@@ -697,5 +701,5 @@ function moveLegacySettings(memberFields) {
       store.delete('states');
     }
   };
-  tx.onabort = () => storageFailure('settings move to field entries failed: ' + tx.error);
+  tx.onabort = () => storageFailure('settings move to field entries failed: ' + transactionAbortError(tx));
 }

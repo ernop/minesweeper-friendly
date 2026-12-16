@@ -64,7 +64,8 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md), [docs/prod
   win failed with its reload button, stops the backfill, frees
   `boardMetricWorkerBusy` for the queue, and reports the failure for the error
   bar (restored-game saves in `preferences-game.js` follow the same commit-first
-  rule without overwriting `#backup-status`'s reload button; one that commits
+  rule without overwriting `#backup-status`'s reload button, preserve existing
+  historical fields inside `boardMetrics`, and one that commits
   after the player opened another saved game of the same mode draws that
   game's view again with `refreshBoardMetricView`). A restored win's
   measurement ending (saved, failed, or its analysis failing) calls

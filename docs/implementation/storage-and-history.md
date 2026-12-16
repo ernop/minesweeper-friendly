@@ -172,7 +172,19 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   page's `storageFailure` announces in `#backup-status` (and, while booting,
   as "Could not load your saved game." on `#startup-status`) with a reload
   button; the settings page's does the same in `#settings-status` and in
-  any open daily-limit dialog — no silent storage loss. Any other error in
+  any open daily-limit dialog — no silent storage loss. `analysisFailure`
+  adds a reload button too and leaves an existing closed-database notice in
+  `#backup-status` intact. `reportResult` starts `storeCompletedGame` before
+  changing RAM: a transaction that cannot be created keeps the game out of
+  history and reaches the error bar without passing through
+  `analysisFailure` (which would relabel it), while any other error in the
+  judged game's filing still goes through `analysisFailure`. A completion
+  that aborts later leaves RAM completed and marks the game's board
+  measurement failed (`onAborted`); the stored game stays
+  `evaluationPending`, so the next load judges it again
+  (`completePendingGames`). Transaction abort handlers fall back to
+  `"transaction aborted"` when `tx.error` is `null` (`transactionAbortError`;
+  `readStoredTrace` rejects with an `Error`, never `null`). Any other error in
   `init()` goes to `startupFailure`: "The game failed to start: …" on
   `#startup-status` with a reload button (a storage failure shown first
   stays), then the original error is rethrown so the error bar names where

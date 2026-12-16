@@ -382,13 +382,35 @@ function seedHistory() {
     await page.keyboard.press('Escape');
     assert.deepEqual(errors, []);
 
-    // After another tab's upgrade closes the database, opening a row fails
-    // inside the window, whose modal makes the page's own recovery
-    // unreachable: the reason and a reload button show in the window.
+    // A trace read whose transaction aborts with a null error rejects with a
+    // real Error instead of null, so the window still shows the reason and its
+    // reload button instead of throwing TypeError.
     await page.locator('#see-scores-btn').click();
     await settled(latestWin);
     await page.locator('#result-ranks .rank-list.opens-list .rank-list-open', { hasText: /^lifetime$/ }).click();
     await page.waitForFunction(() => document.getElementById('score-list').open);
+    await page.evaluate(() => {
+      const original = db.transaction;
+      db.transaction = function (stores, ...rest) {
+        const tx = original.call(this, stores, ...rest);
+        if (stores === TRACE_STORE) {
+          db.transaction = original;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+    });
+    await page.locator('#score-list-scroll tbody tr').first().click();
+    const abortedText = 'Could not open this game: saved trace read failed: transaction aborted';
+    await page.locator('#score-list-status', { hasText: abortedText }).waitFor();
+    assert.equal(await page.locator('#score-list-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [
+      'saved trace read failed: transaction aborted',
+    ]);
+
+    // After another tab's upgrade closes the database, opening a row fails
+    // inside the window, whose modal makes the page's own recovery
+    // unreachable: the reason and a reload button show in the window.
     await page.evaluate(() => setTimeout(() => db.onversionchange()));
     await page.waitForFunction(() => databaseClosedReason !== null);
     await page.locator('#score-list-scroll tbody tr').first().click();

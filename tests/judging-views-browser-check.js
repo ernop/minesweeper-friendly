@@ -132,8 +132,101 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.equal(await page.evaluate(() => renderedResult.record.endedAt), secondWin, 'the old game stays shown');
 
     assert.deepEqual(errors, []);
+
+    // A judged game's save that aborts after it started leaves the game
+    // completed in RAM, marks its board measurement failed with the reload
+    // button, and keeps the stored game pending for the next load to judge.
+    const abortedWin = await winHeld();
+    await page.evaluate(() => {
+      const original = db.transaction;
+      db.transaction = function (stores, mode, ...rest) {
+        const tx = original.call(this, stores, mode, ...rest);
+        if (Array.isArray(stores) && stores.includes(TRACE_STORE) && mode === 'readwrite') {
+          db.transaction = original;
+          queueMicrotask(() => tx.abort());
+        }
+        return tx;
+      };
+      heldJudgments.shift()();
+    });
+    const abortedSave = 'game save failed: transaction aborted';
+    await page.waitForFunction((text) => backupStatus.textContent.includes(text), abortedSave, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(async (ended) => {
+      const record = (history[modeKey()] || []).find((r) => r.endedAt === ended);
+      const stored = await new Promise((resolve, reject) => {
+        const tx = db.transaction(RECORD_STORE);
+        const request = tx.objectStore(RECORD_STORE).get([modeKey(), ended]);
+        tx.oncomplete = () => resolve(request.result);
+        tx.onabort = () => reject(tx.error);
+      });
+      return {
+        inHistory: record !== undefined,
+        job: boardMetricJobs.get(record),
+        boardAlert: boardMetricStatusBox(record).querySelector('[role=alert]')?.textContent ?? null,
+        storedPending: stored.evaluationPending,
+        backupText: backupStatus.textContent,
+      };
+    }, abortedWin), {
+      inHistory: true,
+      job: { status: 'error', error: abortedSave },
+      boardAlert: 'Board measurement failed: ' + abortedSave + ' Reload the page',
+      storedPending: true,
+      backupText: abortedSave + ' Reload the page',
+    });
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [abortedSave]);
+
+    // Any other failure while filing the judged game still reports through
+    // analysisFailure with its reload button, and fails the board measurement
+    // the game was waiting for.
+    await winHeld();
+    await page.evaluate(() => {
+      const file = addGameRecord;
+      addGameRecord = (key, record) => {
+        addGameRecord = file;
+        window.unfiledRecord = record;
+        throw new Error('deliberate filing failure');
+      };
+      heldJudgments.shift()();
+    });
+    await page.waitForFunction(() => backupStatus.textContent.includes('deliberate filing failure'), null, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate(() => ({
+      job: boardMetricJobs.get(window.unfiledRecord),
+      backupText: backupStatus.textContent,
+      backupReload: backupStatus.querySelector('button')?.textContent ?? null,
+    })), {
+      job: { status: 'error', error: 'deliberate filing failure' },
+      backupText: 'Analysis failed: deliberate filing failure Reload the page',
+      backupReload: 'Reload the page',
+    });
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')),
+      ['deliberate filing failure']);
+
+    // If another tab's upgrade closes the database while a finished game is
+    // being judged, storeCompletedGame's failure stays a storage failure with
+    // its reload button in #backup-status (never overwritten by analysisFailure),
+    // and the unstored game is not added to RAM history.
+    const fourthWin = await winHeld();
+    await page.evaluate(() => setTimeout(() => db.onversionchange()));
+    await page.waitForFunction(() => databaseClosedReason !== null);
+    await page.evaluate(() => heldJudgments.shift()());
+    const notSaved = 'game not saved: database changed in another tab; reload this page';
+    await page.waitForFunction((text) => backupStatus.textContent.includes(text), notSaved, { timeout: 15000 });
+    assert.deepEqual(await page.evaluate((ended) => ({
+      inHistory: (history[modeKey()] || []).some((r) => r.endedAt === ended),
+      backupText: backupStatus.textContent,
+      backupReload: backupStatus.querySelector('button')?.textContent ?? null,
+    }), fourthWin), {
+      inHistory: false,
+      backupText: notSaved + ' Reload the page',
+      backupReload: 'Reload the page',
+    });
+    assert.deepEqual(errors.map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [
+      'database changed in another tab; reload this page',
+      notSaved,
+    ]);
     console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win, `
-      + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats');
+      + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats; a judged game\u2019s '
+      + 'save failures (aborted, other filing errors, a closed database) show with their reload buttons');
   } finally {
     await browser.close();
   }

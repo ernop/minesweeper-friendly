@@ -28,8 +28,9 @@ const context = vm.createContext({
   queueMicrotask: (task) => queueMicrotask(() => {
     try { task(); } catch (thrown) { reported.push(thrown.message); }
   }),
-  // The one range storage.js asks for: every ['settings', ...] key.
-  IDBKeyRange: { bound: (lower) => ({ arrayKeysUnder: lower[0] }) },
+  // The ranges storage.js asks for: every ['settings', ...] key, and play
+  // spans from a start time (play spans are not modeled).
+  IDBKeyRange: { bound: (lower) => ({ arrayKeysUnder: lower[0] }), lowerBound: (lower) => ({ lowerBound: lower }) },
   Error,
 });
 // Fake store keys: strings as they are, array keys as their JSON.
@@ -135,6 +136,8 @@ function fakeDb(data, { failCommit = () => false, afterError = () => {} } = {}) 
           return key;
         }),
         delete: (key) => { writes.push(() => data.delete(keyOf(key))); return request('delete', key, () => undefined); },
+        // Play spans are not modeled: an index read finds none.
+        index: () => ({ getAll: (range) => request('getAll', range, () => []) }),
       });
       return tx;
     },
@@ -461,6 +464,36 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
   reported.splice(-1);
   assert.equal(closedTxCalls, 0, 'closed database operations never call db.transaction');
   run('databaseClosedReason = null; claimChains.clear()');
+
+  // Every storage.js abort handler falls back to "transaction aborted" when
+  // tx.error is null (never surfacing raw "null").
+  const nullAbortBacking = fakeDb(data);
+  context.db = { transaction: (...args) => {
+    const tx = nullAbortBacking.transaction(...args);
+    queueMicrotask(() => tx.abort());
+    return tx;
+  } };
+  run(`db = globalThis.db;
+    readAllUserdata(() => {});
+    persistSettingsEntries([[['cellSize'], 40]], () => {}, () => {});
+    readGameRecords(() => {});
+    addGameRecords([['9x9/10@standard', { endedAt: 9 }]], () => {});
+    moveGameRecords([['9x9/10', '9x9/10@standard', 5, (s) => s]]);
+    persistPlaySpan({ id: 'p1', startedAt: 1, endedAt: 2 }, () => {});
+    readPlayLimitState(null, () => {});
+    updatePlayLimitKinds(0, () => ({}), () => {});
+    updateUserdataKinds(['archive'], () => ({}), () => {});
+    claimUserdata('trial', 's:0:null', { nextIndex: 1 }, () => {}, () => {});
+    moveLegacySettings(new Set(['panels']));`);
+  await settle();
+  const nullAbortFailures = failures.splice(0);
+  assert.equal(nullAbortFailures.length, 11);
+  for (const message of nullAbortFailures) {
+    assert.ok(message.includes('transaction aborted'), 'expected transaction aborted in: ' + message);
+    assert.ok(!message.includes(': null'), 'raw null surfaced in: ' + message);
+  }
+  reported.splice(-11);
+  run('claimChains.clear()');
 
   assert.deepEqual(failures, []);
   assert.deepEqual(reported, ['settings save failed: QuotaExceededError: the quota was exceeded',

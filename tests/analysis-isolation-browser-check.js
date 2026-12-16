@@ -125,7 +125,30 @@ const origin = 'http://127.0.0.1:8099/';
     });
     await page.waitForFunction(() => backupStatus.textContent.includes('deliberate-unknown-task'));
     assert.equal(await page.locator('#backup-status').getAttribute('role'), 'alert');
+    assert.equal(await page.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1,
+      'analysisFailure includes a reload button in #backup-status');
     assert(errors.some((message) => message.includes('Unknown analysis task')));
+    errors.length = 0;
+
+    // A later analysis failure must not overwrite a closed-database notice and
+    // its reload button in #backup-status.
+    await page.evaluate(() => setTimeout(() => db.onversionchange()));
+    await page.waitForFunction(() => databaseClosedReason !== null);
+    const closedStatus = await page.locator('#backup-status').innerText();
+    const closedError = new Promise((resolve) => {
+      const onError = (error) => {
+        if (error.message.includes('deliberate-closed-task')) { page.off('pageerror', onError); resolve(); }
+      };
+      page.on('pageerror', onError);
+    });
+    await page.evaluate(() => {
+      analysisTask('errors-closed', 'deliberate-closed-task', {}).catch(analysisFailure);
+    });
+    await closedError;
+    assert.equal(await page.locator('#backup-status').innerText(), closedStatus,
+      'closed-database notice stays intact after a late analysis failure');
+    assert.equal(await page.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1);
+    assert(errors.some((message) => message.includes('deliberate-closed-task')));
     console.log('analysis isolation: input and persistence during blocked workers, immutable results, restart during restoration, and visible worker errors passed');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

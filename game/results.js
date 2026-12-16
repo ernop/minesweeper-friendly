@@ -135,8 +135,25 @@ function reportResult(outcome, endedAt = Date.now()) {
       initialPageState: finishedTrace.initialPageState },
   }).then((result) => {
     const complete = completionOf(stored, result);
+    const failSave = (reason) => {
+      boardState.status = 'error'; boardState.error = reason;
+      refreshBoardMetricStatus();
+    };
+    // The write starts before RAM changes. A database closed while the
+    // worker judged the game makes storageTransaction announce the failure
+    // with its reload button in #backup-status and throw: the unsaved game
+    // stays out of history, and the throw reaches the error bar directly,
+    // never relabeled by analysisFailure below. A write that aborts later
+    // leaves RAM completed, but the stored game stays pending, so the next
+    // load judges it again (completePendingGames).
+    try {
+      storeCompletedGame(key, record.endedAt, complete, stored, requestArchiveSync, failSave);
+    } catch (failure) {
+      failSave(failure.message);
+      queueMicrotask(() => { throw failure; });
+      return;
+    }
     complete(record);
-    storeCompletedGame(key, record.endedAt, complete, stored, requestArchiveSync);
     const modeRecords = addGameRecord(key, record);
     // The trial review reads the game's move evaluations from its record,
     // which addGameRecord has just put in history.
@@ -157,7 +174,11 @@ function reportResult(outcome, endedAt = Date.now()) {
     renderMotionStats();
     renderResult(record, modeRecords);
   }).catch((error) => {
-    boardState.status = 'error'; boardState.error = error.message;
+    // A failure after the board's measurements were filed leaves them done.
+    if (boardState.status === 'running') {
+      boardState.status = 'error'; boardState.error = error.message;
+      refreshBoardMetricStatus();
+    }
     analysisFailure(error);
   });
   // The session results' lifetime column reads every earlier game of this

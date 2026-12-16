@@ -242,10 +242,14 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
     let measured = false;
     if (Object.entries(restored.measurements).some(([field, value]) => record[field] !== value)) {
       // A value of the earlier definition gives way to this one's, which a
-      // game without a planned pair leaves absent.
+      // game without a planned pair leaves absent; preserve historical
+      // research fields inside boardMetrics, matching board-metrics-ui.js.
       const measure = (target) => {
         if ('fastclickGapVersion' in restored.measurements) delete target.fastclickGapMs;
-        return Object.assign(target, restored.measurements);
+        return Object.assign(target, restored.measurements,
+          'boardMetrics' in restored.measurements
+            ? { boardMetrics: { ...target.boardMetrics, ...restored.measurements.boardMetrics } }
+            : null);
       };
       if (history[key]?.includes(record)) {
         // Wait for the write to commit before mutating RAM, and report storage

@@ -539,13 +539,23 @@ const { chromium } = require(process.argv[2]);
 
     // A restored win whose measurement write commits after the player opened
     // another saved game of the same mode: that game's view is drawn again
-    // and counts the restored win measured.
+    // and counts the restored win measured; historical research fields inside
+    // boardMetrics (e.g. zeroOneCells) are preserved in both RAM and IndexedDB.
     await page.evaluate(async ({ key }) => {
       const wins = history[key].filter((r) => r.outcome === 'win');
-      for (const win of wins.slice(1)) {
-        delete win.boardMetrics;
-        boardMetricJobs.delete(win);
-      }
+      delete wins[1].boardMetrics;
+      boardMetricJobs.delete(wins[1]);
+      // Legacy partial boardMetrics carrying a retired research field.
+      const legacyBoardMetrics = { version: 1, workSpread: 1.5, zeroOneCells: 9 };
+      wins[2].boardMetrics = { ...legacyBoardMetrics };
+      boardMetricJobs.delete(wins[2]);
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(RECORD_STORE, 'readwrite');
+        const store = tx.objectStore(RECORD_STORE);
+        const req = store.get([key, wins[2].endedAt]);
+        req.onsuccess = () => store.put({ ...req.result, boardMetrics: { ...legacyBoardMetrics } }, [key, wins[2].endedAt]);
+        tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
+      });
       window.otherRestoreTrace = await readStoredTrace(wins[0].endedAt);
       const restoreTrace = await readStoredTrace(wins[2].endedAt);
       const original = updateGameRecord;
@@ -574,6 +584,33 @@ const { chromium } = require(process.argv[2]);
     await page.waitForFunction(() => document.querySelector('.board-metric-backfill-summary')?.textContent
       === '2/3 checked · 2 measured · 1 remaining', null, { timeout: 5000 });
     assert.deepEqual(await otherView(), { shown: true, summary: '2/3 checked · 2 measured · 1 remaining' });
+    assert.deepEqual(await page.evaluate(async ({ key }) => {
+      const win = history[key].filter((r) => r.outcome === 'win')[2];
+      const stored = await new Promise((resolve, reject) => {
+        const tx = db.transaction(RECORD_STORE);
+        const req = tx.objectStore(RECORD_STORE).get([key, win.endedAt]);
+        tx.oncomplete = () => resolve(req.result);
+        tx.onabort = () => reject(tx.error);
+      });
+      return {
+        ramLegacy: win.boardMetrics.zeroOneCells,
+        storedLegacy: stored.boardMetrics.zeroOneCells,
+        ramComplete: hasBoardMeasurements(win),
+        storedComplete: hasBoardMeasurements(stored),
+      };
+    }, saved), { ramLegacy: 9, storedLegacy: 9, ramComplete: true, storedComplete: true });
+    // Opening that win again finds every measurement stored, so nothing is
+    // written again (boardMetrics, the one object-valued measurement, is
+    // planned only while the record lacks current board measurements).
+    assert.deepEqual(await page.evaluate(async ({ key }) => {
+      const win = history[key].filter((r) => r.outcome === 'win')[2];
+      const original = updateGameRecord;
+      const writes = [];
+      updateGameRecord = (...args) => { writes.push(args[1]); return original(...args); };
+      await showSavedGame(win, history[key], await readStoredTrace(win.endedAt), Infinity);
+      updateGameRecord = original;
+      return writes;
+    }, saved), []);
     assert.deepEqual(errors, []);
 
     // A backfill win that finishes while a restored win is still measuring

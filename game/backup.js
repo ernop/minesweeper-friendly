@@ -57,7 +57,7 @@ const exportTracesLink = document.getElementById('export-traces-file');
 document.getElementById('export-traces-btn').addEventListener('click', () => {
   const tx = storageTransaction('trace export failed', TRACE_STORE);
   const request = tx.objectStore(TRACE_STORE).getAll();
-  tx.onabort = () => storageFailure('trace export failed: ' + tx.error);
+  tx.onabort = () => storageFailure('trace export failed: ' + transactionAbortError(tx));
   tx.oncomplete = () => {
     const games = request.result.filter((s) => s.evaluationPending !== true)
       .map((s) => Object.fromEntries(Object.entries(s).map(([field, value]) =>
