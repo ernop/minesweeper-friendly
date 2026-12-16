@@ -137,18 +137,16 @@ def test_end_to_end_analysis_and_validation() -> None:
         assert math.isclose(p11["c1Reveal"]["estimate"], -1.0)
         assert math.isclose(p11["c234Reveal"]["estimate"], 1.0)
         assert math.isclose(p11["logPressGap"]["ratio"], 2.0, rel_tol=1e-12)
-        assert p11["c1Reveal"]["ciFamily"] is not None
         assert p11["c1Reveal"]["sittings"] == 15
+        # Every 1/1 game opens C2 and every 1/2 game opens C1: one value per
+        # arm, so every resample would give -1 and the interval is withheld.
+        assert p11["c1Reveal"]["ci95"] is None and p11["c1Reveal"]["ciFamily"] is None
+        assert "holds one value throughout" in p11["c1Reveal"]["note"]
+        assert p11["logPressGap"]["ciFamily"] is None
 
         # Within-(size, sitting) matches the 14 sittings holding both arms.
         ps11 = res["primary"]["1/1_vs_1/2"]["withinSizeSitting"]
         assert ps11["c1Reveal"]["sittings"] == 14
-        # The family is the six within-size contrasts; the sitting view is nominal only.
-        assert ps11["c1Reveal"]["ci95"] is not None and ps11["c1Reveal"]["ciFamily"] is None
-        assert ps11["logPressGap"]["ciFamily"] is None
-        family = [res["primary"][pair]["withinSize"][m]["ciFamily"]
-                  for pair in ("1/1_vs_1/2", "2/2_vs_2/3") for m in ("c1Reveal", "c234Reveal", "logPressGap")]
-        assert all(ci is not None for ci in family) and len(family) == cc.PRIMARY_TESTS
         assert math.isclose(ps11["c1Reveal"]["estimate"], -1.0)
         assert math.isclose(ps11["logPressGap"]["ratio"], 2.0, rel_tol=1e-12)
 
@@ -192,9 +190,46 @@ def test_end_to_end_analysis_and_validation() -> None:
             assert "proof mismatch" in str(exc)
 
 
+def test_family_intervals() -> None:
+    # 14 sittings whose move-5 choices and gaps vary within each arm.
+    rows: list[dict] = []
+    t0 = 1700000000000
+    hour = 3600_000
+    for s in range(14):
+        base = t0 + s * hour
+        mode = MODE_B if s < 7 else MODE_I
+        proof_target = "c1" if s % 3 == 0 else "c2"
+        control_target = "c2" if s % 4 == 1 else "c1"
+        rows.append(make_row(mode, base + 10_000, "1/1", proof_target, gap_ms=500 + 13 * s))
+        rows.append(make_row(mode, base + 20_000, "1/2", control_target, gap_ms=300 + 11 * s))
+        rows.append(make_row(mode, base + 30_000, "2/2", proof_target, gap_ms=520 + 9 * s))
+        rows.append(make_row(mode, base + 40_000, "2/3", control_target, gap_ms=310 + 5 * s))
+    with tempfile.TemporaryDirectory() as td:
+        tmp = pathlib.Path(td)
+        write_synthetic_dir(tmp, rows)
+        res = cc.analyze(*cc.load_rows(tmp))
+    assert math.isclose(res["design"]["familyIntervalLevel"], 1 - 0.05 / 6)
+    assert math.isclose(res["design"]["familyWiseTarget"], 0.95)
+    family = 0
+    for pair in ("1/1_vs_1/2", "2/2_vs_2/3"):
+        for metric in ("c1Reveal", "c234Reveal", "logPressGap"):
+            entry = res["primary"][pair]["withinSize"][metric]
+            lo, hi = entry["ciFamily"]
+            lo95, hi95 = entry["ci95"]
+            assert lo <= lo95 <= hi95 <= hi
+            family += 1
+            # The within-(size, sitting) view is a nominal robustness check.
+            sitting = res["primary"][pair]["withinSizeSitting"][metric]
+            assert sitting["ci95"] is not None and sitting["ciFamily"] is None
+    assert family == cc.PRIMARY_TESTS
+    for pair in ("1/1_vs_2/2", "pooled_proof_vs_control"):
+        assert res["secondary"][pair]["withinSize"]["c1Reveal"]["ciFamily"] is None
+
+
 def main() -> None:
     test_cmh_weighting_and_sparse_clusters()
     test_end_to_end_analysis_and_validation()
+    test_family_intervals()
     print("test_corner_clue: ok")
 
 

@@ -11,6 +11,7 @@ const zlib = require('zlib');
 
 const { BOARDS } = require('./build-steps.js');
 const cc = require('./build-corner-clue.js');
+const TrainingCore = require(path.join(__dirname, '..', '..', 'training-core.js'));
 
 const deps = cc.REPLAY_DEPS;
 const MODE = '9x9/10@standard';
@@ -62,7 +63,7 @@ function makeTrace(mines, extraEvents, mineIdx, endedAt = 1700000000000) {
     mode: MODE,
     endedAt,
     outcome: 'loss',
-    justiceEnabled: false,
+    guardianAngelEnabled: true,
     finalBoard: { cells: mines, hitIndices: [mineIdx] },
     sampleT: [0],
     sampleX: [10],
@@ -126,7 +127,7 @@ function testProvenSafeMove5AndLossOnMove5() {
     mode: MODE,
     endedAt: 1700000000001,
     outcome: 'loss',
-    justiceEnabled: false,
+    guardianAngelEnabled: true,
     finalBoard: { cells: cells12, hitIndices: [C.c2] },
     sampleT: [0],
     sampleX: [10],
@@ -155,7 +156,7 @@ function testRejectsFlagInPrefixAndZeroCascadeAndMissingLdown() {
     mode: MODE,
     endedAt: 1700000000002,
     outcome: 'loss',
-    justiceEnabled: false,
+    guardianAngelEnabled: true,
     finalBoard: { cells: cells11, hitIndices: [80] },
     sampleT: [0],
     sampleX: [10],
@@ -208,9 +209,66 @@ function testRejectsFlagInPrefixAndZeroCascadeAndMissingLdown() {
   ], 80);
   assert.throws(() => cc.extractCornerGame(trBackwards, BOARD, deps), /precedes its press/);
 
-  // Guardian Angel trace in @standard throws loudly.
-  const trGA = { ...makeTrace(cells11, makeReveal(1000, 1040, C.c1), 80), justiceEnabled: true };
-  assert.throws(() => cc.extractCornerGame(trGA, BOARD, deps), /Guardian Angel/);
+  // Traces stored before 2026-11-23 name the Guardian Angel setting
+  // justiceEnabled; Guardian Angel was on in every stored Standard game.
+  const { guardianAngelEnabled, ...newFormat } = makeTrace(cells11, makeReveal(1000, 1040, C.c1), 80);
+  assert.strictEqual(guardianAngelEnabled, true);
+  assert.strictEqual(cc.extractCornerGame({ ...newFormat, justiceEnabled: true }, BOARD, deps).status, 'matched');
+}
+
+function testRightPressTiming() {
+  const cells11 = layoutForPair('1/1');
+  // A flag timed from its own right press, even when rdown came at release
+  // (the context-menu event before 2026-09-26).
+  const trRelease = makeTrace(cells11, [
+    { t: 1000, kind: 'right-button-down', x: 10, y: 10, index: C.c1 },
+    { t: 1080, kind: 'right-button-up', x: 10, y: 10, index: C.c1 },
+    { t: 1080, kind: 'rdown', x: 10, y: 10, index: C.c1 },
+  ], 80);
+  const rRelease = cc.extractCornerGame(trRelease, BOARD, deps).record;
+  assert.strictEqual(rRelease.move5Kind, 'flag');
+  assert.strictEqual(rRelease.gapMs, 280); // 1000 - 720
+  assert.strictEqual(rRelease.revealToPressMs, 240); // 1000 - 760
+  assert.strictEqual(rRelease.triggerGapMs, 320); // 1080 - 760
+
+  // No recorded right press: no press time, never the rdown time.
+  const trNoPress = makeTrace(cells11, [{ t: 1000, kind: 'rdown', x: 10, y: 10, index: C.c1 }], 80);
+  const rNoPress = cc.extractCornerGame(trNoPress, BOARD, deps).record;
+  assert.strictEqual(rNoPress.move5Kind, 'flag');
+  assert.strictEqual(rNoPress.gapMs, null);
+  assert.strictEqual(rNoPress.revealToPressMs, null);
+
+  // A both-button chord's right press is consumed by its own rdown, so a
+  // later flag without a press of its own does not borrow it.
+  const trChord = makeTrace(cells11, [
+    { t: 900, kind: 'right-button-down', x: 10, y: 10, index: C.a1 },
+    { t: 900, kind: 'rdown', x: 10, y: 10, index: C.a1, chordGesture: true },
+    { t: 1000, kind: 'rdown', x: 10, y: 10, index: C.c1 },
+  ], 80);
+  assert.strictEqual(cc.extractCornerGame(trChord, BOARD, deps).record.gapMs, null);
+}
+
+function testNoopParityPerStep() {
+  // Move 5 opens C1, then a click on open A1 does nothing, then the loss.
+  const trace = makeTrace(layoutForPair('1/1'), [
+    ...makeReveal(1000, 1040, C.c1),
+    ...makeReveal(1500, 1540, C.a1),
+  ], 80);
+  assert.strictEqual(cc.extractCornerGame(trace, BOARD, deps).status, 'matched');
+  // Two opposite misclassifications after move 5 keep the count of moves and
+  // the fifth move unchanged; the per-step check still stops.
+  const replay = TrainingCore.replay;
+  TrainingCore.replay = (...args) => {
+    const result = replay(...args);
+    result.steps[5] = { ...result.steps[5], kind: 'reveal' };
+    result.steps[6] = { ...result.steps[6], kind: 'noop-blank' };
+    return result;
+  };
+  try {
+    assert.throws(() => cc.extractCornerGame(trace, BOARD, deps), /input 5 \(reveal\) noop classification disagrees/);
+  } finally {
+    TrainingCore.replay = replay;
+  }
 }
 
 async function testBuildDatasetEndToEnd() {
@@ -218,7 +276,7 @@ async function testBuildDatasetEndToEnd() {
   try {
     const t1 = makeTrace(layoutForPair('1/1'), makeReveal(1000, 1040, C.c2), 80, 1700000001000);
     const t2 = makeTrace(layoutForPair('1/2'), makeReveal(1000, 1040, C.c1), 80, 1700000002000);
-    const t3 = { ...t1, mode: '9x9/10@guardian-angel', endedAt: 1700000003000 };
+    const t3 = { ...t1, mode: '9x9/10@mine-marking', endedAt: 1700000003000 };
     // A nested "mode" key serialized before the trace's own: still read as Standard.
     const t4 = { note: { mode: 'other' }, ...makeTrace(layoutForPair('2/2'), makeReveal(1000, 1040, C.c1), 80, 1700000004000) };
     fs.writeFileSync(
@@ -240,6 +298,8 @@ async function main() {
   testTargetPairsAndProofs();
   testProvenSafeMove5AndLossOnMove5();
   testRejectsFlagInPrefixAndZeroCascadeAndMissingLdown();
+  testRightPressTiming();
+  testNoopParityPerStep();
   await testBuildDatasetEndToEnd();
   console.log('test-build-corner-clue: ok');
 }

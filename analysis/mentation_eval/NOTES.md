@@ -542,19 +542,35 @@ single cells with `A1=1, A2=1` and zero flags (status `other-digits` counts
 games reaching the prefix with other `A1`/`A2` digits). It parses every trace
 line rather than text-matching `"mode"`, and stops on a broken invariant
 instead of dropping the game: its noop rules disagreeing with
-`TrainingCore.replay` (checked on every game), a left release before its
-press, a move 5 other than a reveal or flag, a game-ending move 5 that is not
-the last input, or a mine on a proven-safe square. `corner_clue.py` joins each
-game to its research sitting (`drift.session_table`, `> 15 min` idle break)
-and fixes six primary proof-vs-control contrasts, the whole Bonferroni family
-(within-size CMH-weighted, sitting-cluster bootstrap, 99.17% family CIs
-alongside 95% CIs): `1/1 vs 1/2` and `2/2 vs 2/3` on move-5 `C1` reveal rate,
-`{C2, C3, C4}` (proven-safe in `1/1` and `2/2`) reveal rate, and
-`log(pressGapMs)` over `[35, 15000] ms`. The matched within-`(size, sitting)`
-versions are a robustness check outside the family with nominal 95% CIs
-(intervals withheld below 10 sittings), as are the secondary `1/1 vs 2/2` and
+`TrainingCore.replay` on any input, an input recorded before its press, a
+move 5 other than a reveal or flag, a game-ending move 5 that is not the last
+input, or a mine on a proven-safe square. A flag's press time is its own
+`right-button-down`, never its `rdown` time: before 2026-09-26 `rdown` was the
+context-menu event, which Windows fires on release, and the 11 traces from
+before `right-button-down` was recorded get no flag press time (in all later
+traces `rdown` follows its press by 0 to 4 ms). Guardian Angel was on in every
+stored Standard game (4,981 traces name it `justiceEnabled`, 1,807
+`guardianAngelEnabled`); it moves hidden mines only on a click into a guess
+nothing else could settle and keeps every shown number, so the replay shows
+what the player saw and the study does not filter on it. `corner_clue.py`
+joins each game to its research sitting (`drift.session_table`, `> 15 min`
+idle break) and fixes six primary proof-vs-control contrasts, the whole
+Bonferroni family (within-size CMH-weighted, sitting-cluster bootstrap):
+`1/1 vs 1/2` and `2/2 vs 2/3` on move-5 `C1` reveal rate, `{C2, C3, C4}`
+(proven-safe in `1/1` and `2/2`) reveal rate, and `log(pressGapMs)` over
+`[35, 15000] ms`. Each gets a 99.17% interval (alpha 0.05 / 6), so the six
+target 95% simultaneous coverage, alongside a nominal 95% interval. The
+matched within-`(size, sitting)` versions are a robustness check outside the
+family with nominal 95% CIs, as are the secondary `1/1 vs 2/2` and
 `(size, A3)`-stratified pooled contrasts, `revealToPressMs`, pre-`B3`
 `preGapMs` randomization balance checks, and no-noop sensitivity checks.
+Every interval is withheld below 10 contributing sittings, or when an arm
+holds one value throughout (every resample would repeat it, giving an
+interval such as `[1, 1]`). The proof-vs-control contrasts hold size, `A3` and
+the board before move 4 fixed, so they measure the response to two clue
+configurations; they cannot separate seeing the proof from reacting to the
+`B3` digit or to the changed risk (in the controls one of `C2..C4` holds a
+mine), and `1/1 vs 2/2` already differs before `B3` opens.
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

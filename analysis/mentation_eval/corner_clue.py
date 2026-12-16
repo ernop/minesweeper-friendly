@@ -12,9 +12,18 @@ withholds the overlap proof that ``{C2, C3, C4}`` are safe:
 - ``1/1`` vs ``2/2``: both prove the exact same three squares ``{C2, C3, C4}``
   safe, with different digits.
 
+``1/1 vs 1/2`` and ``2/2 vs 2/3`` hold the board size, ``A3`` and the
+visible board before move 4 fixed, so they measure how move 5 responds to the
+two clue configurations. They cannot separate seeing the proof from a
+reaction to the ``B3`` digit itself or to the changed risk (in the controls
+one of ``C2..C4`` holds a mine). ``1/1 vs 2/2`` also differs before ``B3``
+opens, since ``A3`` differs.
+
 Primary contrasts (fixed before any run on real traces): the family is these
-6 within-size proof-vs-control tests, each with a Bonferroni family-wise
-99.17% (95% / 6) sitting-cluster bootstrap CI plus a nominal 95% CI:
+6 within-size proof-vs-control tests. Each gets a 99.17% (alpha 0.05 / 6)
+sitting-cluster bootstrap CI, so the six together target 95% simultaneous
+coverage (Bonferroni, as accurate as the bootstrap's own coverage), plus a
+nominal 95% CI:
 1. ``1/1 vs 1/2`` — C1 reveal rate on move 5 (within-size CMH-weighted)
 2. ``1/1 vs 1/2`` — ``{C2, C3, C4}`` (proven-safe in ``1/1``) reveal rate on move 5
 3. ``1/1 vs 1/2`` — ``log(pressGapMs)`` on move 5 (valid gaps in ``[35, 15000] ms``)
@@ -26,7 +35,9 @@ Every contrast is also computed within ``(size, sitting)`` using research
 sittings from ``analysis/state_drift/drift.py`` (``> 15 min`` idle break) as a
 robustness check outside the family, with nominal 95% CIs only. Every
 bootstrap resamples by sitting and withholds intervals whenever fewer than
-``MIN_BOOT_CLUSTERS`` (10) sittings contribute. Secondary outputs:
+``MIN_BOOT_CLUSTERS`` (10) sittings contribute, or when either arm holds one
+value throughout (every resample then repeats it, so the interval would show
+no uncertainty for that arm, e.g. ``[1, 1]``). Secondary outputs:
 ``1/1 vs 2/2`` (digit contrast with identical proof), pooled ``{1/1, 2/2} vs
 {1/2, 2/3}`` stratified by ``(size, A3)`` and ``(size, sitting, A3)``, per-size
 tables, move-5 action breakdown, ``revealToPressMs``, pre-B3 ``preGapMs``
@@ -231,6 +242,15 @@ def stratified_contrast(
     if est is None or n_sittings < MIN_BOOT_CLUSTERS:
         out["note"] = "insufficient matched observations or sittings for interval"
         return out
+    arm_values: dict[int, set[float]] = {1: set(), 0: set()}
+    for obs in obs_by_sitting.values():
+        for _, arm, val in obs:
+            arm_values[arm].add(val)
+    constant = [name for name, arm in (("A", 1), ("B", 0)) if len(arm_values[arm]) == 1]
+    if constant:
+        out["note"] = (f"arm {' and '.join(constant)} holds one value throughout; "
+                       "a sitting bootstrap cannot show its sampling uncertainty")
+        return out
 
     # Pre-aggregate per sitting:
     # - When within_sitting is True, each stratum lives inside one sitting, so
@@ -301,7 +321,7 @@ def stratified_contrast(
     out["ci95"] = _percentile_ci(valid, NOMINAL_ALPHA)
     if family_alpha is not None:
         out["ciFamily"] = _percentile_ci(valid, family_alpha)
-        out["familyLevel"] = 1.0 - family_alpha
+        out["familyIntervalLevel"] = 1.0 - family_alpha
     return out
 
 
@@ -488,7 +508,8 @@ def analyze(rows: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, Any]:
         "design": {
             "study": "corner-clue",
             "primaryTests": PRIMARY_TESTS,
-            "familyLevel": 1.0 - FAMILY_ALPHA,
+            "familyIntervalLevel": 1.0 - FAMILY_ALPHA,
+            "familyWiseTarget": 1.0 - NOMINAL_ALPHA,
             "nominalLevel": 1.0 - NOMINAL_ALPHA,
             "minGapMs": MIN_GAP_MS,
             "maxGapMs": MAX_GAP_MS,

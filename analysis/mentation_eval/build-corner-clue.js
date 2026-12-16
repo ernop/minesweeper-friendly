@@ -42,31 +42,41 @@ function cornerCells(width) {
   };
 }
 
-// Pair each lup event in trace order with the immediately preceding unconsumed
-// ldown within PRESS_MATCH_MS, so neither a noop release nor an earlier move
-// can share its ldown with a later release that lacked a press event. A right
-// press is its own press. Both-button chords never reach the measured moves:
-// the prefix is four reveals, and with no flag standing a move-5 chord is a
+// Pair each board input with its own physical press: an lup with the
+// immediately preceding unconsumed ldown, an rdown with the immediately
+// preceding unconsumed right-button-down, each within PRESS_MATCH_MS, so no
+// input can borrow another's press. A flag cannot use its rdown time: before
+// 2026-09-26 rdown was the context-menu event, which Windows fires on
+// release. Traces from before right-button-down was recorded (11 of them)
+// get no flag press time; in every later trace rdown follows its own right
+// press by 0 to 4 ms. Both-button chords never reach the measured moves: the
+// prefix is four reveals, and with no flag standing a move-5 chord is a
 // noop. Board input events are recorded in time order (only 'decision'
-// events run backwards in stored traces), so a release before its press is
-// a broken trace.
+// events run backwards in stored traces), so an input before its press is a
+// broken trace.
 function buildPressMap(trace) {
   const pressByEvent = new WeakMap();
-  let pendingLdownT = null;
+  let pendingLeftT = null;
+  let pendingRightT = null;
+  const pair = (e, pendingT) => {
+    if (pendingT !== null && e.t < pendingT) {
+      throw new Error(`trace ${trace.endedAt}: ${e.kind} at ${e.t} precedes its press at ${pendingT}`);
+    }
+    pressByEvent.set(e, pendingT !== null && e.t - pendingT <= PRESS_MATCH_MS ? pendingT : null);
+  };
   for (const e of trace.events) {
     if (e.kind === 'ldown') {
-      pendingLdownT = e.t;
+      pendingLeftT = e.t;
     } else if (e.kind === 'left-release-unseen') {
-      pendingLdownT = null;
+      pendingLeftT = null;
     } else if (e.kind === 'lup') {
-      if (pendingLdownT !== null && e.t < pendingLdownT) {
-        throw new Error(`trace ${trace.endedAt}: left release at ${e.t} precedes its press at ${pendingLdownT}`);
-      }
-      const matched = pendingLdownT !== null && e.t - pendingLdownT <= PRESS_MATCH_MS ? pendingLdownT : null;
-      pressByEvent.set(e, matched);
-      pendingLdownT = null;
-    } else if (e.kind === 'rdown' && e.chordGesture !== true) {
-      pressByEvent.set(e, e.t);
+      pair(e, pendingLeftT);
+      pendingLeftT = null;
+    } else if (e.kind === 'right-button-down') {
+      pendingRightT = e.t;
+    } else if (e.kind === 'rdown') {
+      if (e.chordGesture !== true) pair(e, pendingRightT);
+      pendingRightT = null;
     }
   }
   return pressByEvent;
@@ -79,15 +89,16 @@ function buildPressMap(trace) {
 //   'loss-on-prefix' - replayed cleanly, matched prefix cells so far, and ended by move 4
 //   or TrainingCore.replay's non-'replayed' status ('no-reveal', 'no-layout', 'diverged').
 // isNoop below repeats TrainingCore.replay's noop rules, because move 5's
-// board must be read inside the replay; every game checks that both agree.
+// board must be read inside the replay; every step checks that both agree.
+// Guardian Angel was on in every stored Standard game. It moves hidden mines
+// only when a click enters a guess nothing else could settle, and keeps every
+// shown number, so replaying against the final board shows what the player
+// saw; the measures here (shown digits, the move-5 choice, its timing) do
+// not depend on it.
 function extractCornerGame(trace, board, deps = REPLAY_DEPS) {
-  if (trace.justiceEnabled === true) {
-    throw new Error(`trace ${trace.endedAt}: Guardian Angel trace in Standard mode ${trace.mode}`);
-  }
   const cells = cornerCells(board.width);
   const pressByEvent = buildPressMap(trace);
   let move5State = null;
-  let fifthInput = null;
   let effectiveSeen = 0;
 
   const replay = TrainingCore.replay(trace, trace.outcome, board, deps, (event, view) => {
@@ -108,10 +119,10 @@ function extractCornerGame(trace, board, deps = REPLAY_DEPS) {
       return Boolean(view.revealed[event.index]);
     })();
 
-    if (isNoop) return { pressT };
+    const before = { pressT, noop: isNoop };
+    if (isNoop) return before;
     const effIdx = effectiveSeen++;
-    if (effIdx !== 4) return { pressT };
-    fifthInput = { t: event.t, index: event.index };
+    if (effIdx !== 4) return before;
 
     // Capture the exact visible digits, flags, and solver proof right before move 5.
     let flagCount = 0;
@@ -121,7 +132,7 @@ function extractCornerGame(trace, board, deps = REPLAY_DEPS) {
     const a3Rev = Boolean(view.revealed[cells.a3]);
     const b3Rev = Boolean(view.revealed[cells.b3]);
     const exactFour = view.revealedCount === 4 && flagCount === 0 && a1Rev && a2Rev && a3Rev && b3Rev;
-    if (!exactFour) return { pressT };
+    if (!exactFour) return before;
 
     const a1 = view.adjacent[cells.a1];
     const a2 = view.adjacent[cells.a2];
@@ -129,7 +140,7 @@ function extractCornerGame(trace, board, deps = REPLAY_DEPS) {
     const b3 = view.adjacent[cells.b3];
     if (a1 !== 1 || a2 !== 1) {
       move5State = { a1, a2, a3, b3, provenSafe: null, provenMine: null };
-      return { pressT };
+      return before;
     }
 
     const proofView = {
@@ -150,7 +161,7 @@ function extractCornerGame(trace, board, deps = REPLAY_DEPS) {
     provenSafe.sort((u, v) => u - v);
     provenMine.sort((u, v) => u - v);
     move5State = { a1, a2, a3, b3, provenSafe, provenMine };
-    return { pressT };
+    return before;
   });
 
   if (replay.status !== 'replayed') return { status: replay.status, record: null };
@@ -168,11 +179,11 @@ function extractCornerGame(trace, board, deps = REPLAY_DEPS) {
     effective.push(s);
   }
 
-  const fifthAgrees = effective.length < 5 ? fifthInput === null
-    : fifthInput !== null && fifthInput.t === effective[4].t && fifthInput.index === effective[4].index;
-  if (effectiveSeen !== effective.length || !fifthAgrees) {
-    throw new Error(`trace ${trace.endedAt}: noop classification disagrees with TrainingCore.replay`);
-  }
+  replay.steps.forEach((step, i) => {
+    if (step.before.noop !== step.kind.startsWith('noop-')) {
+      throw new Error(`trace ${trace.endedAt}: input ${i} (${step.kind}) noop classification disagrees with TrainingCore.replay`);
+    }
+  });
 
   const prefixTargets = [cells.a1, cells.a2, cells.a3, cells.b3];
   const expectedKinds = ['first-reveal', 'reveal', 'reveal', 'reveal'];
