@@ -161,6 +161,7 @@ function runBoardMetricQueue() {
     if (finished) return;
     finished = true;
     if (worker) worker.terminate();
+    let saveFailure = null;
     if (result) {
       // Preserve previously recorded research measurements in exports, but
       // only the selected board characteristics drive the live display.
@@ -168,15 +169,27 @@ function runBoardMetricQueue() {
         { boardMetrics: { ...target.boardMetrics, ...result.boardMetrics }, hzini: result.hzini });
       measure(job.record);
       job.state.status = 'done';
-      if (history[job.key] && history[job.key].includes(job.record)) updateGameRecord(job.key, job.record.endedAt, measure);
+      if (history[job.key] && history[job.key].includes(job.record)) {
+        // A closed database throws here (storageFailure has shown why). The
+        // queue still frees the worker and the backfill stops on this win,
+        // and the failure is thrown again afterwards for the error bar.
+        try {
+          updateGameRecord(job.key, job.record.endedAt, measure);
+        } catch (failure) {
+          saveFailure = failure;
+          job.state.status = 'error'; job.state.error = failure.message;
+          boardMetricBackfills.delete(job.key);
+        }
+      }
     } else {
       job.state.status = 'error'; job.state.error = error;
     }
     boardMetricWorkerBusy = false;
     continueBoardMetricBackfill(job.key);
-    if (result) refreshBoardMetricView(job.record);
+    if (job.state.status === 'done') refreshBoardMetricView(job.record);
     else refreshBoardMetricStatus();
     runBoardMetricQueue();
+    if (saveFailure !== null) throw saveFailure;
   };
   try {
     worker = new Worker('board-metrics-worker.js?v=20261020-no-left-panel');

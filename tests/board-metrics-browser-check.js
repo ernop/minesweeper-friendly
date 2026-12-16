@@ -46,6 +46,16 @@ const { chromium } = require(process.argv[2]);
       await gameScriptGate;
       await route.continue();
     });
+    // Holds the board-metrics worker's script while armed (a measurement
+    // whose reply arrives after the database closed, near the end).
+    let workerHold = null;
+    await page.route('**/board-metrics-worker.js*', async (route) => {
+      if (workerHold !== null) {
+        workerHold.requested();
+        await workerHold.gate;
+      }
+      await route.continue();
+    });
     const navigation = page.goto('http://127.0.0.1:8099/');
     await page.waitForFunction(() => typeof pendingStorageOpenFailure !== 'undefined'
       && pendingStorageOpenFailure?.includes('database update blocked'));
@@ -526,6 +536,39 @@ const { chromium } = require(process.argv[2]);
     assert.deepEqual(edgeCases, { above100: 120, noIdleStatus: true, lossHasEfficiency: false,
       errorText: 'Board measurement failed: deliberate fixture failure Reload the page' });
     assert.deepEqual(errors, []);
-    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read failures, stop/resume, persisted measurements, worker isolation, rounded cohorts and accessible tooltips passed.');
+
+    // A measurement whose reply arrives after the database closed (site data
+    // cleared): its save fails visibly, the worker is freed, and the backfill
+    // stops instead of stalling on a busy flag.
+    await page.waitForFunction(() => !boardMetricWorkerBusy);
+    let releaseWorker;
+    let workerRequested;
+    const workerHeld = new Promise((resolve) => { workerRequested = resolve; });
+    workerHold = { requested: workerRequested, gate: new Promise((resolve) => { releaseWorker = resolve; }) };
+    await page.evaluate(({ key, endedAt }) => {
+      const record = history[key].find((r) => r.endedAt === endedAt);
+      delete record.boardMetrics;
+      boardMetricJobs.delete(record);
+      boardMetricBackfills.add(key);
+      requestBoardMetrics(record);
+    }, saved);
+    await workerHeld;
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Storage.clearDataForOrigin', { origin: 'http://127.0.0.1:8099', storageTypes: 'indexeddb' });
+    const forcedReason = 'the browser closed the saved-game database (site data cleared or a storage failure); reload this page';
+    await page.waitForFunction(() => databaseClosedReason !== null);
+    releaseWorker();
+    await page.waitForFunction(({ key, endedAt }) => !boardMetricWorkerBusy
+      && boardMetricJobs.get(history[key].find((r) => r.endedAt === endedAt))?.status === 'error', saved);
+    assert.deepEqual(await page.evaluate(({ key, endedAt }) => {
+      const record = history[key].find((r) => r.endedAt === endedAt);
+      const alert = boardMetricStatusBox(record).querySelector('[role=alert]');
+      return { error: boardMetricJobs.get(record).error, backfill: boardMetricBackfills.has(key),
+        alert: alert.textContent, button: alert.querySelector('button')?.textContent };
+    }, saved), { error: 'game records not saved: ' + forcedReason, backfill: false,
+      alert: 'Board measurement failed: game records not saved: ' + forcedReason + ' Reload the page',
+      button: 'Reload the page' });
+    assert.deepEqual(errors.splice(0), [forcedReason, 'game records not saved: ' + forcedReason]);
+    console.log('Board metrics browser: v2 index upgrade, source availability, completed-batch reloads, restored boards, visible read failures, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

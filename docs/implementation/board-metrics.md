@@ -57,7 +57,10 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md), [docs/prod
   failure shows a reload button beside its message. A transaction that
   cannot be created (the browser closing the connection before its close
   event) fails the same way as an abort in `loadBoardMetricSources` and
-  `requestBoardMetrics`.
+  `requestBoardMetrics`. A measurement whose save throws (the database
+  closed while the worker ran) marks its win failed, stops the backfill,
+  frees `boardMetricWorkerBusy` for the queue, and throws again for the
+  error bar.
   `boardMetricBackfillProgress` derives
   checked/total, measured, unavailable, failed, active, and remaining counts
   from history, the source catalog, and session-local jobs. The v3 traces index
