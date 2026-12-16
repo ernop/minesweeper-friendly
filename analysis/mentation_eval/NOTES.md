@@ -585,9 +585,11 @@ corner-clue games whose move 5 opened `C1` in a target pair. At the click,
 whether `C1` held a mine is set by the hidden layout, but only finished
 games are recorded: a mine always finishes the game, while a survivor that
 is restarted or closed leaves no record. The contrasts are therefore
-associations among finished games, not causal effects; the output counts
-abandoned Standard boards of the corner sizes as the bound on missing
-survivors. The next opportunity is the earliest later traced game in the
+associations among finished games, not causal effects. The output bounds
+the missing survivors by counting corner-size Standard boards restarted with
+five or more safe squares open (or no count recorded) and boards with no
+ending (closed in play or still in play at export; their last saved count
+can predate move 5, so all count). The next opportunity is the earliest later traced game in the
 same research sitting reaching the same position (size, route and pair)
 that started at or after the index game ended; games started while it ran
 (second tabs) are skipped and counted. The export's final sitting may have
@@ -603,8 +605,11 @@ opening `C1` again, a return opening something else. The two return
 outcomes are the primary tests (mine minus survived, within `(size, pair)`,
 sitting bootstrap, 97.5% intervals targeting 95% together, with the
 corner-clue support and zero-width rules); being defined for every index
-game, they do not select on returning. Repeating `C1` and the press gap
-among returns are descriptive. Lee bounds are not used because a mine can
+game, they do not select on returning, but pooled across strata their signs
+cannot separate a change of choice from return rates that change differently
+by stratum. Repeating `C1` and the press gap among returns are descriptive;
+the robustness view excluding untraced sittings reports no estimate, rather
+than stopping the run, when it excludes every index game. Lee bounds are not used because a mine can
 move a return either way. Returns in later sittings are not analyzed (the
 links between sittings chain most of them together, so sitting clustering
 cannot keep dependent observations apart), nor are next games with a

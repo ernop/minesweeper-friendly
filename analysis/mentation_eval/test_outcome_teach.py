@@ -249,6 +249,25 @@ def test_untraced_same_size_game_is_counted_and_excluded_only_in_robustness() ->
     assert {o["gameId"] for o in second_sitting} <= kept
 
 
+def test_all_sittings_untraced_leaves_primary_and_empties_robustness_view() -> None:
+    games, oracle = synthetic_study(seed=7, sittings=60)
+    for sitting in range(60):
+        ends = [g["endedAt"] for g in games if T0 + sitting * HOUR <= g["endedAt"] < T0 + (sitting + 1) * HOUR]
+        games.append(plain_game(MODE, max(ends) + 5_000, traced=False))
+    kept = [o for o in oracle if not o["finalSitting"]]
+    with tempfile.TemporaryDirectory() as td:
+        tmp = pathlib.Path(td)
+        write_dir(tmp, games)
+        res = ot.analyze(ot.load_study_data(tmp))
+    assert res["dataset"]["c1IndexGames"] == len(kept)
+    assert res["primary"]["returnedAndRepeatedC1"]["ciFamily"] is not None
+    assert res["dataset"]["excludedUntracedSittingsInRobustnessView"] == {
+        "mine": sum(1 for o in kept if o["mine"]), "survived": sum(1 for o in kept if not o["mine"]),
+    }
+    view = res["robustness"]["excludeUntracedSittings"]["returnedAndRepeatedC1"]
+    assert view["estimate"] is None and view["nA"] == 0 and view["nB"] == 0
+
+
 def test_untraced_game_between_index_and_next_is_counted() -> None:
     idx = corner_game(MODE, "1/1", "c1", False, 300, T0)
     hidden = plain_game(MODE, idx["endedAt"] + 5_000, traced=False)
@@ -288,6 +307,9 @@ def test_abandoned_board_counts() -> None:
         span(T0 + 70_000, ending="restarted", safeRevealed=7),
         span(T0 + 80_000, ending="restarted", safeRevealed=2),
         span(T0 + 90_000, ending=None),
+        # Survived C1, then the page died before the next heartbeat saved the count.
+        span(T0 + 95_000, ending=None, safeRevealed=2),
+        span(T0 + 97_000, ending="restarted"),  # before safeRevealed was recorded
         span(T0 + 100_000),  # saved before endings were recorded
         span(T0 + 110_000, ending="restarted", generator="pregen"),  # another score key
         {**span(T0 + 120_000, ending="restarted"), "width": 16, "height": 16, "mines": 40},
@@ -297,10 +319,11 @@ def test_abandoned_board_counts() -> None:
         tmp = pathlib.Path(td)
         write_dir(tmp, games, spans=spans)
         counts = ot.load_study_data(tmp)["abandonedBoards"]
-    assert counts[MODE] == {"finished": 1, "restarted": 2, "pageClosed": 1, "endingNotRecorded": 1,
-                            "abandonedSafeRevealedAtLeast5": 1, "abandonedSafeRevealedUnder5": 1,
-                            "abandonedSafeRevealedNotRecorded": 1}
-    assert counts[MODE_I]["restarted"] == 1 and counts["30x16/99@standard"]["restarted"] == 0
+    assert counts[MODE] == {"finished": 1, "restarted": 3, "restartedSafeRevealedAtLeast5": 1,
+                            "restartedSafeRevealedUnder5": 1, "restartedSafeRevealedNotRecorded": 1,
+                            "noEnding": 2, "endingNotRecorded": 1, "possibleMissingSurvivors": 4}
+    assert counts[MODE_I]["restarted"] == 1 and counts[MODE_I]["possibleMissingSurvivors"] == 1
+    assert counts["30x16/99@standard"]["restarted"] == 0
     expect_failure(games, ValueError, "unexpected Standard play-span ending",
                    spans=[span(T0 + 60_000, ending="trial-ended")])
 
@@ -345,6 +368,7 @@ def main() -> None:
     test_end_to_end_matches_oracle()
     test_untraced_same_size_game_is_counted_and_excluded_only_in_robustness()
     test_untraced_game_between_index_and_next_is_counted()
+    test_all_sittings_untraced_leaves_primary_and_empties_robustness_view()
     test_game_started_during_index_is_skipped()
     test_abandoned_board_counts()
     test_loader_failures()

@@ -30,9 +30,10 @@ Interpretation limit (stated before any real run):
 - Only finished games are recorded. A mine on ``C1`` always finishes the game;
   a survivor that is then restarted or closed leaves no record, so the
   survived arm can miss exposures. Conclusions hold for finished games; the
-  output counts abandoned Standard boards of the corner sizes (play spans
-  ending in a restart or a closed page, with how many safe squares were open
-  where recorded) as the bound on those missing exposures.
+  output bounds the missing exposures by counting Standard boards of the
+  corner sizes that were restarted with five or more safe squares open (or
+  no count recorded) or have no ending (closed in play, or still in play at
+  export), plus boards from before endings were recorded.
 
 Next opportunities and missing returns:
 - The next opportunity is the earliest later game in the same research sitting
@@ -70,10 +71,12 @@ nominal 95% interval):
    opens ``C1``.
 2. ``returnedNotC1`` — a next opportunity whose move 5 is anything else.
 
-A shift away from ``C1`` shows as test 1 below zero with test 2 at or above
-zero; a mine that changes only how often the player returns, not what they
-click, moves both the same way. No return is ``1 - (1) - (2)`` and is
-reported with its own nominal interval. Repeating ``C1`` and the move-5
+The two contrasts describe how the whole next-opportunity outcome differs
+between arms. Pooled across strata, their signs cannot separate a change in
+what the player clicks from return rates that change differently by stratum
+(a stratum that mostly repeats ``C1`` returning less and one that mostly
+avoids it returning more gives the same signs as a change of choice). No
+return is ``1 - (1) - (2)`` and is reported with its own nominal interval. Repeating ``C1`` and the move-5
 press gap *among returns* are descriptive (nominal intervals): even with
 equal return rates a mine can change which moments return, and the gap also
 requires a gap in ``[35, 15000] ms``. Timing has no version defined for
@@ -187,15 +190,20 @@ def traced_game_ids(traces_path: pathlib.Path, expected_sha256: str) -> set[tupl
 def abandoned_board_counts(spans: list[dict[str, Any]], since_ms: float) -> dict[str, dict[str, int]]:
     """Standard boards of the corner sizes put into play since since_ms, by how they ended.
 
-    'endingNotRecorded' boards predate recorded endings (2026-10-20); among
-    abandoned boards, 'safeRevealedNotRecorded' predate safeRevealed (2026-11-25).
+    A restart saves safeRevealed at the moment it ends, so restarted boards
+    with fewer than MIN_SAFE_AFTER_MOVE5 open never reached a C1 index click.
+    A board with no ending was closed in play or was still in play at export;
+    its safeRevealed is the last heartbeat's, so all of them count.
+    'possibleMissingSurvivors' adds those that could hide a surviving C1 click
+    among boards with recorded endings (since 2026-10-20); 'endingNotRecorded'
+    boards predate endings and mix finished and abandoned boards.
     """
+    at_least = f"restartedSafeRevealedAtLeast{MIN_SAFE_AFTER_MOVE5}"
+    under = f"restartedSafeRevealedUnder{MIN_SAFE_AFTER_MOVE5}"
     out: dict[str, dict[str, int]] = {}
     for mode in cc.MODES:
-        out[mode] = {"finished": 0, "restarted": 0, "pageClosed": 0, "endingNotRecorded": 0,
-                     f"abandonedSafeRevealedAtLeast{MIN_SAFE_AFTER_MOVE5}": 0,
-                     f"abandonedSafeRevealedUnder{MIN_SAFE_AFTER_MOVE5}": 0,
-                     "abandonedSafeRevealedNotRecorded": 0}
+        out[mode] = {"finished": 0, "restarted": 0, at_least: 0, under: 0, "restartedSafeRevealedNotRecorded": 0,
+                     "noEnding": 0, "endingNotRecorded": 0}
     for sp in spans:
         if sp.get("playMode") != "standard" or "generator" in sp or float(sp["startedAt"]) < since_ms:
             continue
@@ -205,22 +213,24 @@ def abandoned_board_counts(spans: list[dict[str, Any]], since_ms: float) -> dict
         counts = out[mode]
         if "ending" not in sp:
             counts["endingNotRecorded"] += 1
-            continue
-        if sp["ending"] == "finished":
+        elif sp["ending"] == "finished":
             counts["finished"] += 1
-            continue
-        if sp["ending"] == "restarted":
-            counts["restarted"] += 1
         elif sp["ending"] is None:
-            counts["pageClosed"] += 1
+            counts["noEnding"] += 1
+        elif sp["ending"] == "restarted":
+            counts["restarted"] += 1
+            if "safeRevealed" not in sp:
+                counts["restartedSafeRevealedNotRecorded"] += 1
+            elif sp["safeRevealed"] >= MIN_SAFE_AFTER_MOVE5:
+                counts[at_least] += 1
+            else:
+                counts[under] += 1
         else:
             raise ValueError(f"unexpected Standard play-span ending {sp['ending']!r}")
-        if "safeRevealed" not in sp:
-            counts["abandonedSafeRevealedNotRecorded"] += 1
-        elif sp["safeRevealed"] >= MIN_SAFE_AFTER_MOVE5:
-            counts[f"abandonedSafeRevealedAtLeast{MIN_SAFE_AFTER_MOVE5}"] += 1
-        else:
-            counts[f"abandonedSafeRevealedUnder{MIN_SAFE_AFTER_MOVE5}"] += 1
+    for counts in out.values():
+        counts["possibleMissingSurvivors"] = (
+            counts[at_least] + counts["restartedSafeRevealedNotRecorded"] + counts["noEnding"]
+        )
     return out
 
 
@@ -396,8 +406,6 @@ def build_index_records(study_data: dict[str, Any], *, exclude_untraced_sittings
             excluded["untraced"][arm] += 1
         else:
             index_games.append(r)
-    if not index_games:
-        raise ValueError("every target-pair C1 index game is excluded")
 
     first_seen_sittings: set[int] = set()
     records: list[dict[str, Any]] = []
@@ -610,6 +618,8 @@ def analyze(study_data: dict[str, Any]) -> dict[str, Any]:
     built = build_index_records(study_data, exclude_untraced_sittings=False)
     untraced_view = build_index_records(study_data, exclude_untraced_sittings=True)
     records = built["records"]
+    if not records:
+        raise ValueError("every target-pair C1 index game is in the export's final sitting")
     mines, survived = _split_arms(records)
     ret_m, ret_s = _returned(mines), _returned(survived)
 
