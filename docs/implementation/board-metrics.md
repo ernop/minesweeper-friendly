@@ -53,8 +53,11 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md), [docs/prod
   (the next read would meet the same storage failure, and after a forced
   close no transaction can be created); the backfill button starts the
   other wins again, and the failed win is tried again after a reload (jobs
-  are session-local), so every measurement or backfill failure shows a
-  reload button beside its message.
+  are session-local), so every measurement, backfill, or saved-board check
+  failure shows a reload button beside its message. A transaction that
+  cannot be created (the browser closing the connection before its close
+  event) fails the same way as an abort in `loadBoardMetricSources` and
+  `requestBoardMetrics`.
   `boardMetricBackfillProgress` derives
   checked/total, measured, unavailable, failed, active, and remaining counts
   from history, the source catalog, and session-local jobs. The v3 traces index

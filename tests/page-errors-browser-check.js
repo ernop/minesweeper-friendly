@@ -4,7 +4,8 @@
 // (twice), a rejected promise, and a script that fails to load each show as
 // one line naming the file and line, dismiss hides the bar, and the next error
 // shows it again. An error the browser raises itself (a ResizeObserver loop)
-// has no file and shows its message alone. On the game page an analysis
+// has no file and shows its message alone. Withdrawing an error removes only
+// its lines. On the game page an analysis
 // worker's error names the worker's own line, not the page code that relayed
 // it.
 //
@@ -95,6 +96,16 @@ const barLines = (page) => page.locator('.page-errors li').allTextContents();
       const lines = await barLines(page);
       assert.ok(lines.includes(RESIZE_LOOP_REPORT),
         file + ': an error the browser raises shows its message alone: ' + JSON.stringify(lines));
+
+      // An error whose cause ended by itself is withdrawn: only its lines go
+      // (the bar hiding once empty is checked where storage.js withdraws).
+      await page.evaluate(() => {
+        withdrawPageError('probe thrown');
+        withdrawPageError('probe rejected');
+      });
+      assert.deepEqual((await barLines(page)).sort(), ['Could not load no-such-file.js', RESIZE_LOOP_REPORT].sort(),
+        file + ': withdrawing removes only that error\'s lines');
+      assert.equal(await page.locator('.page-errors').isVisible(), true, file + ': the bar stays while lines are left');
 
       if (file === 'index.html') {
         await page.evaluate(() => { analysisTask('reports', 'probe-kind', {}); });

@@ -41,7 +41,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `readyState` cannot signal this because it is already interactive during
   defer execution). `storageOpenFailureShown` is set when an open failure
   reaches `storageFailure`; only a blocked upgrade can open after that, so
-  each page's `userdataReady` clears that notice when it is set (the game
+  the open's success withdraws `BLOCKED_UPGRADE_FAILURE` from the error bar
+  (`withdrawPageError`, `page-errors.js`) and each page's `userdataReady`
+  clears that notice when it is set (the game
   page also frees `#startup-status` for a later failure;
   `tests/board-metrics-browser-check.js`, `tests/preferences-browser-check.js`
   and `tests/self-check-browser-check.js` cover the three pages).

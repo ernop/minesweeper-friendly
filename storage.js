@@ -237,9 +237,10 @@ dbRequest.onupgradeneeded = (event) => {
 let readyAnnounced = false;
 let pendingStorageOpenFailure = null;
 // Set once the page has shown an open failure. Only a blocked upgrade can
-// still open afterwards (when the other tab closes), so a page's
-// userdataReady clears that notice when this is set.
+// still open afterwards (when the other tab closes), so the error bar drops
+// its line and a page's userdataReady clears its notice when this is set.
 let storageOpenFailureShown = false;
+const BLOCKED_UPGRADE_FAILURE = 'database update blocked; close the other tabs of this site and reload this page';
 function maybeAnnounceReady() {
   if (pendingStorageOpenFailure !== null && typeof storageFailure === 'function') {
     const failure = pendingStorageOpenFailure;
@@ -262,6 +263,7 @@ function reportStorageOpenFailure(what) {
 dbRequest.onsuccess = (event) => {
   db = event.target.result;
   pendingStorageOpenFailure = null;
+  if (storageOpenFailureShown) withdrawPageError(BLOCKED_UPGRADE_FAILURE);
   db.onversionchange = () => {
     db.close();
     databaseClosedReason = 'database changed in another tab; reload this page';
@@ -286,7 +288,7 @@ dbRequest.onsuccess = (event) => {
   maybeAnnounceReady();
 };
 dbRequest.onerror = () => reportStorageOpenFailure('database failed to open: ' + dbRequest.error + '; reload this page');
-dbRequest.onblocked = () => reportStorageOpenFailure('database update blocked; close the other tabs of this site and reload this page');
+dbRequest.onblocked = () => reportStorageOpenFailure(BLOCKED_UPGRADE_FAILURE);
 
 document.addEventListener('DOMContentLoaded', maybeAnnounceReady);
 

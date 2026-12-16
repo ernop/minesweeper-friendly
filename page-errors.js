@@ -7,7 +7,9 @@
 // docs/product/ui-doctrine.md, "Errors are shown"). Each distinct error is
 // one line, with the file and line it was thrown from and how many times it
 // happened, in a red bar fixed to the bottom of the window; dismissing hides
-// the bar until the next error. The console still logs every error.
+// the bar until the next error. An error whose cause ended by itself (a
+// blocked upgrade the other tab let through, storage.js) is withdrawn with
+// withdrawPageError. The console still logs every error.
 (() => {
   const lines = new Map();
   let bar = null;
@@ -41,11 +43,11 @@
     document.body.append(bar);
   }
 
-  function show(text) {
+  function show(text, message = null) {
     if (bar === null) buildBar();
     let line = lines.get(text);
     if (line === undefined) {
-      line = { element: document.createElement('li'), count: 0 };
+      line = { element: document.createElement('li'), count: 0, message };
       lines.set(text, line);
       list.append(line.element);
     }
@@ -56,8 +58,18 @@
 
   function showError(error) {
     const site = throwSite(error);
-    show(error.name + ': ' + error.message + (site === '' ? '' : ' (' + site + ')'));
+    show(error.name + ': ' + error.message + (site === '' ? '' : ' (' + site + ')'), error.message);
   }
+
+  // Removes every line thrown with this message; the bar hides once empty.
+  window.withdrawPageError = (message) => {
+    for (const [text, line] of lines) {
+      if (line.message !== message) continue;
+      line.element.remove();
+      lines.delete(text);
+    }
+    if (bar !== null && lines.size === 0) bar.hidden = true;
+  };
 
   // Capture phase: a failed script or stylesheet load fires on its element
   // and never bubbles to the window.

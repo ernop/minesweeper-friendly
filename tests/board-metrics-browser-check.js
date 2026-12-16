@@ -60,6 +60,8 @@ const { chromium } = require(process.argv[2]);
     assert.equal(await page.locator('#backup-status').innerText(), '');
     assert.equal(await page.locator('#startup-status').innerText(), 'Ready.');
     assert.equal(await page.locator('#startup-status.startup-error').count(), 0);
+    assert.equal(await page.locator('.page-errors li', { hasText: 'database update blocked' }).count(), 0);
+    assert.equal(await page.locator('.page-errors').isHidden(), true, 'the error bar drops the blocked line');
     assert.deepEqual(await page.evaluate(async () => {
       const read = (store, method, query) => new Promise((resolve, reject) => {
         const request = db.transaction(store).objectStore(store)[method](query);
@@ -345,6 +347,31 @@ const { chromium } = require(process.argv[2]);
       settings.shownThings.boardMetricFacts = true;
       return text;
     }, saved), /Could not check saved boards/, 'hiding progress cannot hide source read failures');
+
+    // A transaction that cannot open (the browser is closing the connection
+    // before its close event) fails each read visibly too, with its reload
+    // button, instead of staying at loading.
+    await page.evaluate(({ key, endedAt }) => {
+      const original = db.transaction;
+      db.transaction = () => { throw new DOMException('The database connection is closing.', 'InvalidStateError'); };
+      boardMetricSourcesChanged(key);
+      const record = history[key].find((r) => r.endedAt === endedAt);
+      delete record.boardMetrics;
+      boardMetricJobs.delete(record);
+      requestBoardMetrics(record);
+      db.transaction = original;
+    }, saved);
+    assert.deepEqual(await page.evaluate(({ key, endedAt }) => [boardMetricSources.get(key),
+      boardMetricJobs.get(history[key].find((r) => r.endedAt === endedAt))].map(({ status, error }) => ({ status, error })), saved), [
+      { status: 'error', error: 'Could not check saved boards: InvalidStateError: The database connection is closing.' },
+      { status: 'error', error: 'Could not read the saved board: InvalidStateError: The database connection is closing.' },
+    ]);
+    for (const text of ['Board measurement failed: Could not read the saved board: InvalidStateError',
+      'Could not check saved boards: InvalidStateError']) {
+      const alert = page.locator('.board-metric-status [role=alert]', { hasText: text });
+      assert.equal(await alert.count(), 1, text);
+      assert.equal(await alert.locator('button', { hasText: 'Reload the page' }).count(), 1, text + ' has its reload button');
+    }
 
     // Availability is derived from the source, not an irreversible skip flag.
     // Restoring a trace updates the index; refreshing its in-page catalog is

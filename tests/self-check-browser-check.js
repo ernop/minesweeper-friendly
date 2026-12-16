@@ -427,6 +427,7 @@ async function answerStimulus(page, at) {
     await blockedPage.locator('#self-check-start').waitFor();
     assert.equal(await blockedPage.locator('#self-check-status').isHidden(), true);
     assert.equal(await blockedPage.locator('#self-check-status').innerText(), '');
+    assert.equal(await blockedPage.locator('.page-errors').isHidden(), true, 'the error bar drops the blocked line');
     assert.equal((await databaseState(blockedPage)).version, 9);
     assert.deepEqual(blockedErrors, [blockedText]);
     await blockedContext.close();

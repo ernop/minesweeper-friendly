@@ -363,6 +363,7 @@ const { chromium } = require(process.argv[2]);
   await blockedPage.waitForFunction(() => settings !== null);
   assert.equal(await blockedPage.locator('#settings-status').isHidden(), true);
   assert.equal(await blockedPage.locator('#settings-status').innerText(), '');
+  assert.equal(await blockedPage.locator('.page-errors').isHidden(), true, 'the error bar drops the blocked line');
   assert.deepEqual(blockedErrors, [blockedText]);
   await blockedContext.close();
   console.log('Settings page: a blocked upgrade that goes through clears its notice');

@@ -15,8 +15,8 @@ const OWN_HANDLING = {
     sendClaim: 'catches the throw and fails its claims',
   },
   'board-metrics-ui.js': {
-    loadBoardMetricSources: 'reports through the backfill state; it stops at an abort, so it never opens while closing',
-    requestBoardMetrics: 'reports through the backfill state; it stops at an abort, so it never opens while closing',
+    loadBoardMetricSources: 'catches the throw into the backfill state, with its reload button',
+    requestBoardMetrics: 'catches the throw into the backfill state, with its reload button',
   },
   'saved-games-read.js': {
     readRequests: 'worker module on its own connection; the throw rejects its promise',
