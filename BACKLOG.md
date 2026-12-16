@@ -437,6 +437,66 @@ discovered bug or gap awaiting action.
 
 ## Lifelong self-measurement and longitudinal research
 
+### Studying one decision across games
+
+**Mapped proposals from an AI design review.** Keep Standard unchanged.
+Offer one optional question in Training, with the two moments available
+in Replay. Accept a prediction or a skip before showing the answer or a
+model's explanation. Retain the count of every eligible opportunity,
+including mistakes that survived. Keep measured actions, player reports
+and possible explanations distinct.
+
+- **Which clue changes the next click?** Start with the recurring
+  [corner sequence](reference/pattern-knowledge-2026-12-12.md) in
+  existing traces. Label columns A, B, C and rows from 1. After revealing
+  A1, A2, A3 and B3 in order with the first two showing 1, compare A3/B3
+  pairs 1/1 and 2/2. Both prove C2 through C4 safe. The 1/2 and 2/3
+  controls remove that proof by changing only B3. Count C1 reveals on
+  move five, openings of a proven square, and press gaps separately.
+  Compare within size and sitting. Then test whether the contrast follows
+  the digits or the route on new, reflected practice positions.
+- **What did the last outcome teach?** For the same visible position and
+  same risky click, compare repeating it at the next opportunity after a
+  mine versus a survival. Count missing returns on each side. To test the
+  effect of *seeing* the outcome, randomize showing or withholding it
+  before a later practice choice. Keep the original click and odds fixed.
+- **Two routes to one board.** In practice, show two legal orders of
+  independent reveals that converge to the same visible cells, flags,
+  final input and cursor location. Randomize which route leads in, then
+  give control to the player. Does the first free move favor the area
+  visited earlier or later? Counterbalance side and include static starts.
+- **How many moves are ready?** In occasional practice handoffs, cover
+  the numbers while leaving the grid in place. Let the player queue
+  reveals without feedback, stopping at will. Score only distinct squares
+  proven safe at the instant of cover. Compare with numbers left visible
+  and a pointing-only control. This measures usable plans under masking.
+- **Which hint is worth time?** Offer a real trade in unranked play.
+  Spend time to learn whether a safe move exists, its region or its exact
+  square. Vary the price. Use separate randomized free offers including
+  no hint to measure benefit without selecting only the hardest moments.
+  Compare what the player buys with what helps.
+- **Can the player forecast a sitting?** After the first game, ask once
+  whether the next fixed block will beat the player's usual pace and,
+  separately, whether they expect to enjoy it. Collect enjoyment before
+  showing results. Compare pace forecasts against a first-game-only
+  forecast on later whole days. Keep short sittings visible as incomplete.
+- **Where do earlier and later play disagree?** Use two equal, disjoint
+  periods to predict choices on untouched positions. Show the player a
+  case where the predictions differ before revealing either. Check on
+  fresh unselected opportunities whether the shift persists, disappears
+  or is confined to one opening. Keep ordinary comparison cases so the
+  selected disagreements never stand in for all play.
+
+Use the [research sitting](reference/internal-state-2026-12-13.md)
+(over 15 idle minutes starts a new one) and name it separately from the
+adjustable results window. Keep coached and experimental attempts out of
+ordinary-play comparisons. Fix the question, primary measure and end of
+collection before using fresh days to confirm a discovery. For training,
+judge transfer on new, unprompted positions and report speed alongside
+errors, even if performance on the exercise improves.
+
+### Other longitudinal work
+
 - **found** — **Confirm same-size session pace for Intermediate time left:**
   `reference/session-pace-2026-12-13.md` found the shrunk mean pace of the
   session's earlier Intermediate wins lowers held-out time-left MAE
