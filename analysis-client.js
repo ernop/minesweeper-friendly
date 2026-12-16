@@ -1,9 +1,12 @@
 "use strict";
 
 const analysisLanes = new Map();
+const reportedAnalysisErrors = new WeakSet();
 let analysisRequestId = 0;
 
 function analysisFailure(error) {
+  if (reportedAnalysisErrors.has(error)) return;
+  reportedAnalysisErrors.add(error);
   const message = 'Analysis failed: ' + error.message;
   // A closed-database notice already owns #backup-status with its reload button.
   if (databaseClosedReason === null) {
@@ -15,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261216-audit-720-commit-first');
+  return new Worker('analysis-worker.js?v=20261216-audit-726-save-render-errors');
 }
 
 async function analysisTask(lane, kind, payload) {
@@ -41,9 +44,12 @@ async function analysisTask(lane, kind, payload) {
       event.preventDefault();
       state.error = new Error(lane + ' worker: ' + event.message);
       worker.terminate();
+      const hadPending = state.pending.size > 0;
       for (const request of state.pending.values()) request.reject(state.error);
       state.pending.clear();
-      analysisFailure(state.error);
+      // Pending callers report the rejected request themselves (startupFailure
+      // or analysisFailure); report directly only when the worker dies idle.
+      if (!hadPending) analysisFailure(state.error);
     };
   }
   if (state.error) return Promise.reject(state.error);

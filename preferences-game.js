@@ -309,9 +309,12 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
     }
   });
   analysisReady.catch((error) => {
-    boardState.status = 'error'; boardState.error = error.message;
-    continueBoardMetricBackfill(key);
-    refreshBoardMetricStatus();
+    // A failure while drawing results after restore saved leaves measurements done.
+    if (boardState.status === 'running') {
+      boardState.status = 'error'; boardState.error = error.message;
+      continueBoardMetricBackfill(key);
+      refreshBoardMetricStatus();
+    }
     if (trace === restoredTrace && resultViewRevision === revision) showResultLoadingFailure(error.message);
     analysisFailure(error);
   });

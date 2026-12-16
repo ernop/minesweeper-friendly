@@ -14,8 +14,7 @@ function computeBoardShape() {
 }
 
 // Replaces a still-shown waiting result line with the failure that stopped
-// its results and a reload button (a failure while drawing results finds the
-// line already gone and leaves it so).
+// its results and a reload button; leaves an already-drawn view alone.
 function showResultLoadingFailure(reason) {
   const loading = resultRanks.querySelector(':scope > .result-loading');
   if (loading === null) return;
@@ -1160,55 +1159,63 @@ async function renderResultAsync(record, modeRecords, options = {}) {
   const revision = ++resultViewRevision;
   const isCurrent = () => revision === resultViewRevision;
   resultRanks.setAttribute('aria-busy', 'true');
-  if (chartHelpOwner && [resultStats, resultRanks].some((el) => el.contains(chartHelpOwner))) hideChartHelpTip();
-  closeContextMenu();
-  requestBoardMetrics(record);
-  const metricStatus = boardMetricStatusBox(record);
-  renderedResult = { record, modeRecords, options, metricStatus };
-  if (options.historyView) setHighScoresSummary('Latest win');
-  else if (options.reviewList !== undefined) setOldGameSummary(record, options.reviewList);
-  else resultSummary.textContent = '';
-  const historyView = options.historyView === true;
-  const coachRecap = !historyView ? buildCoachRecap(record) : null;
-  const verdicts = !historyView && settings.reportScope !== 'none' ? buildVerdictBlocks(record) : null;
-  const analysisNodes = [];
-  if (coachRecap !== null) analysisNodes.push(coachRecap);
-  if (verdicts !== null) {
-    const { section, body } = buildStatSection('resultAnalysis', 'after-game report');
-    section.classList.add('result-analysis-section');
-    body.appendChild(verdicts);
-    analysisNodes.push(section);
-  }
-  resultAnalysis.replaceChildren(...analysisNodes);
-  const gameStats = settings.shownThings.gameStats && (record.outcome !== 'win'
-    || (Trial.isPlayMode(settings.playMode) && !historyView)) ? buildGameStats(record) : null;
+  try {
+    if (chartHelpOwner && [resultStats, resultRanks].some((el) => el.contains(chartHelpOwner))) hideChartHelpTip();
+    closeContextMenu();
+    requestBoardMetrics(record);
+    const metricStatus = boardMetricStatusBox(record);
+    renderedResult = { record, modeRecords, options, metricStatus };
+    if (options.historyView) setHighScoresSummary('Latest win');
+    else if (options.reviewList !== undefined) setOldGameSummary(record, options.reviewList);
+    else resultSummary.textContent = '';
+    const historyView = options.historyView === true;
+    const coachRecap = !historyView ? buildCoachRecap(record) : null;
+    const verdicts = !historyView && settings.reportScope !== 'none' ? buildVerdictBlocks(record) : null;
+    const analysisNodes = [];
+    if (coachRecap !== null) analysisNodes.push(coachRecap);
+    if (verdicts !== null) {
+      const { section, body } = buildStatSection('resultAnalysis', 'after-game report');
+      section.classList.add('result-analysis-section');
+      body.appendChild(verdicts);
+      analysisNodes.push(section);
+    }
+    resultAnalysis.replaceChildren(...analysisNodes);
+    const gameStats = settings.shownThings.gameStats && (record.outcome !== 'win'
+      || (Trial.isPlayMode(settings.playMode) && !historyView)) ? buildGameStats(record) : null;
 
-  const resultSections = createResultSectionCollector(
-    historyView ? 'scores' : 'postGame');
-  if (metricStatus) resultSections.append('boardTables', metricStatus);
-  resultRanks.classList.toggle(
-    'sectioned-results',
-    !Trial.isPlayMode(settings.playMode) || historyView);
-  // Built now so its analysis runs beside the rank tables'; renderRanks
-  // places it above game data in the details column.
-  const duringGame = settings.shownThings.duringGame && !historyView && !Trial.isPlayMode(settings.playMode)
-    && duringGameAvailable(record) ? buildDuringGameBlock(record, isCurrent) : null;
-  if (Trial.isPlayMode(settings.playMode) && !options.historyView) {
-    clearResultStats();
-    resultRanks.textContent = '';
-    if (gameStats !== null) resultRanks.appendChild(gameStats);
-    renderTrialChrome();
-    syncGameSidebar();
-    syncResultClearance();
-  } else {
-    const ranks = record.outcome === 'win'
-      ? renderRanks(record, noMarkComparison(record, modeRecords),
-        { ...options, duringGame, ...(isMarkless(record) ? { noMarkTimeLabel: noMarkTimeLabel() } : {}) },
-        resultSections, isCurrent)
-      : renderRanks(modeRecords.findLast((game) => game.outcome === 'win') || record, modeRecords,
-        { ...options, duringGame, gameStats, historyView: true, boardRecord: record }, resultSections, isCurrent);
-    await Promise.all([ranks, resultSections.stream(resultRanks, isCurrent)]);
-    if (!isCurrent()) return;
+    const resultSections = createResultSectionCollector(
+      historyView ? 'scores' : 'postGame');
+    if (metricStatus) resultSections.append('boardTables', metricStatus);
+    resultRanks.classList.toggle(
+      'sectioned-results',
+      !Trial.isPlayMode(settings.playMode) || historyView);
+    // Built now so its analysis runs beside the rank tables'; renderRanks
+    // places it above game data in the details column.
+    const duringGame = settings.shownThings.duringGame && !historyView && !Trial.isPlayMode(settings.playMode)
+      && duringGameAvailable(record) ? buildDuringGameBlock(record, isCurrent) : null;
+    if (Trial.isPlayMode(settings.playMode) && !options.historyView) {
+      clearResultStats();
+      resultRanks.textContent = '';
+      if (gameStats !== null) resultRanks.appendChild(gameStats);
+      renderTrialChrome();
+      syncGameSidebar();
+      syncResultClearance();
+    } else {
+      const ranks = record.outcome === 'win'
+        ? renderRanks(record, noMarkComparison(record, modeRecords),
+          { ...options, duringGame, ...(isMarkless(record) ? { noMarkTimeLabel: noMarkTimeLabel() } : {}) },
+          resultSections, isCurrent)
+        : renderRanks(modeRecords.findLast((game) => game.outcome === 'win') || record, modeRecords,
+          { ...options, duringGame, gameStats, historyView: true, boardRecord: record }, resultSections, isCurrent);
+      await Promise.all([ranks, resultSections.stream(resultRanks, isCurrent)]);
+      if (!isCurrent()) return;
+    }
+  } catch (error) {
+    if (isCurrent()) {
+      showResultLoadingFailure(error.message);
+      resultRanks.removeAttribute('aria-busy');
+    }
+    throw error;
   }
   resultRanks.removeAttribute('aria-busy');
 }

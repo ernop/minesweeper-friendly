@@ -175,8 +175,14 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   as "Could not load your saved game." on `#startup-status`) with a reload
   button; the settings page's does the same in `#settings-status` and in
   any open daily-limit dialog — no silent storage loss. `analysisFailure`
-  adds a reload button too and leaves an existing closed-database notice in
-  `#backup-status` intact. `reportResult` files a judged game in RAM
+  adds a reload button too, leaves an existing closed-database notice in
+  `#backup-status` intact, and reports each error instance at most once;
+  `worker.onerror` rejects pending requests for their callers to report and
+  calls `analysisFailure` directly only when the worker dies idle.
+  `storeGame` and `storeCompletedGame` install transaction handlers before
+  queuing requests and abort the transaction on any synchronous write throw,
+  so a failing trace `put()` never leaves the game record committed alone.
+  `reportResult` files a judged game in RAM
   (`complete`, `addGameRecord`, the result view) only once
   `storeCompletedGame` commits, so history, its exports and the archive
   agree with the disk. If the initial pending save (`storeGame`) cannot start
@@ -187,12 +193,14 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   which would relabel it) or that aborts leaves the game out of history
   and `evaluationPending` on disk, so the next load judges it again; any
   other error in the filing still goes through `analysisFailure`. Each of
-  these failures — and a failed saved-game restore in `showSavedGame` (whose
-  rejection `initGamePreferences` clears `waitingForRestoredLayout` on without
-  calling `analysisFailure` a second time) — replaces the shown game's
-  `.result-loading` line with "Results not shown: …" and a reload button
-  (`showResultLoadingFailure`; aborts reach it through `storeGame`'s and
-  `storeCompletedGame`'s `onAborted`).
+  these failures — as well as a failed saved-game restore in `showSavedGame`
+  (whose rejection `initGamePreferences` clears `waitingForRestoredLayout` on
+  without calling `analysisFailure` a second time) and any rendering or
+  rankings rejection in `renderResultAsync` while its view revision is still
+  current (which also clears `aria-busy` on `#result-ranks`) — replaces the
+  shown game's `.result-loading` line with "Results not shown: …" and a
+  reload button (`showResultLoadingFailure`; aborts and setup throws reach
+  it through `storeGame`'s and `storeCompletedGame`'s `onAborted`).
   `completePendingGames` likewise waits for each completion's commit, so an
   aborted one stops startup on the failure, as an aborted read does.
   Every transaction abort handler across all pages and workers falls back to

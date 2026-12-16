@@ -335,6 +335,105 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')),
       ['deliberate restore failure']);
 
+    // A synchronous throw from storeCompletedGame's trace put must abort the
+    // transaction so the queued record read does not commit the completed
+    // record alone (split record/trace state); both stay evaluationPending on
+    // disk and the waiting line shows the save failure with its reload button.
+    const storedTrace = (ended) => page.evaluate((endedAt) => new Promise((resolve, reject) => {
+      const tx = db.transaction(TRACE_STORE);
+      const request = tx.objectStore(TRACE_STORE).get(endedAt);
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error);
+    }), ended);
+    await holdJudgments();
+    const syncFailWin = await winHeld();
+    await page.evaluate(() => {
+      const original = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (...args) {
+        if (this.name === TRACE_STORE) {
+          IDBObjectStore.prototype.put = original;
+          throw new DOMException('deliberate trace put failure', 'DataCloneError');
+        }
+        return original.apply(this, args);
+      };
+      heldJudgments.shift()();
+    });
+    const syncFailText = 'game save failed: deliberate trace put failure';
+    await page.waitForFunction((text) => backupStatus.textContent.includes(text), syncFailText, { timeout: 15000 });
+    assert.deepEqual(await resultLine(), {
+      loading: 0,
+      alert: 'Results not shown: ' + syncFailText + ' Reload the page',
+      reload: 'Reload the page',
+    });
+    assert.equal(await page.evaluate((ended) => (history[modeKey()] || []).some((r) => r.endedAt === ended),
+      syncFailWin), false);
+    assert.equal((await storedRecord(syncFailWin)).evaluationPending, true,
+      'record stays pending when completion trace put throws synchronously');
+    assert.equal((await storedTrace(syncFailWin)).evaluationPending, true,
+      'trace stays pending when completion trace put throws synchronously');
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [syncFailText]);
+    await page.reload();
+    await ready();
+    assert.equal((await storedRecord(syncFailWin)).evaluationPending, undefined);
+    assert.equal((await storedTrace(syncFailWin)).evaluationPending, undefined);
+    assert.deepEqual(errors, []);
+
+    // A rejected rankings request while rendering a finished game's results
+    // replaces the waiting result line with its reason and clears aria-busy.
+    await page.evaluate(() => {
+      const original = analysisTask;
+      analysisTask = (lane, kind, payload) => {
+        if (lane === 'rankings' && kind === 'ranks') {
+          analysisTask = original;
+          return Promise.reject(new Error('deliberate rankings failure'));
+        }
+        return original(lane, kind, payload);
+      };
+    });
+    await playWin();
+    await page.waitForFunction(() => backupStatus.textContent.includes('deliberate rankings failure')
+      && document.querySelector('#result-ranks > [role=alert]') !== null, null, { timeout: 15000 });
+    assert.deepEqual(await resultLine(), {
+      loading: 0,
+      alert: 'Results not shown: deliberate rankings failure Reload the page',
+      reload: 'Reload the page',
+    });
+    assert.equal(await page.locator('#result-ranks').getAttribute('aria-busy'), null,
+      'rendering failure clears aria-busy on #result-ranks');
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')),
+      ['deliberate rankings failure']);
+
+    // A fatal worker error while judging a finished game replaces the waiting
+    // result line and reports the failure once (never duplicated between
+    // worker.onerror and the finished-game rejection handler).
+    await page.evaluate(() => {
+      const post = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function (message, ...rest) {
+        if (message && message.kind === 'finished-game') {
+          Worker.prototype.postMessage = post;
+          queueMicrotask(() => this.onerror(new ErrorEvent('error', { message: 'deliberate fatal worker error' })));
+          return;
+        }
+        return post.call(this, message, ...rest);
+      };
+    });
+    await playWin();
+    const fatalText = 'reports worker: deliberate fatal worker error';
+    await page.waitForFunction((text) => backupStatus.textContent.includes(text)
+      && document.querySelector('#result-ranks > [role=alert]') !== null, fatalText, { timeout: 15000 });
+    assert.deepEqual(await resultLine(), {
+      loading: 0,
+      alert: 'Results not shown: ' + fatalText + ' Reload the page',
+      reload: 'Reload the page',
+    });
+    assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [fatalText]);
+    const barMatches = await page.locator('.page-errors li').allTextContents();
+    assert.ok(barMatches.some((line) => line.includes(fatalText) && !line.includes('2 times')),
+      'fatal worker error appears once in the error bar: ' + JSON.stringify(barMatches));
+    await page.reload();
+    await ready();
+    assert.deepEqual(errors, []);
+
     // If the database closes between painting the waiting result line and
     // storeGame starting, storeGame's synchronous failure replaces the waiting
     // result line immediately.
@@ -360,8 +459,9 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [notSaved]);
     console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win, `
       + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats; a judged or '
-      + 'restored game\u2019s save and analysis failures (initial abort, closed DB before/during judgment, completion abort, '
-      + 'filing error, restore failure) replace the waiting line with reload buttons, and an aborted completion of a pending '
+      + 'restored game\u2019s save, rendering, and worker failures (initial abort, closed DB before/during judgment, completion abort, '
+      + 'synchronous trace-put throw without split state, filing error, rankings rejection, single-reported fatal worker error, '
+      + 'restore failure) replace the waiting line with reload buttons, and an aborted completion of a pending '
       + 'game stops startup until the next load judges it');
   } finally {
     await browser.close();
