@@ -30,6 +30,11 @@ function storageFailure(what) {
 }
 
 function userdataReady() {
+  // A blocked upgrade that the other tab let through.
+  if (storageOpenFailureShown) {
+    settingsStatus.hidden = true;
+    settingsStatus.replaceChildren();
+  }
   readAllUserdata((got) => {
     loadSettings(got);
     buildSettingsColumn();

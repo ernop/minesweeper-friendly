@@ -338,5 +338,33 @@ const { chromium } = require(process.argv[2]);
   console.log('Closed database on Settings shows reload recovery on import and switch edits');
   assert.deepEqual(errors, []);
 
+  // A tab of an older build holds the database open, so the settings page's
+  // upgrade waits and says why; once that tab closes the upgrade goes through
+  // and the notice is gone.
+  const blockedContext = await browser.newContext();
+  const holder = await blockedContext.newPage();
+  await holder.goto('http://127.0.0.1:8099/tests/');
+  await holder.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('minesweeper-friendly', 2);
+    request.onupgradeneeded = () => {
+      request.result.createObjectStore('userdata');
+      request.result.createObjectStore('traces', { keyPath: 'endedAt' });
+    };
+    request.onsuccess = () => { window.heldDb = request.result; resolve(); };
+    request.onerror = () => reject(request.error);
+  }));
+  const blockedErrors = [];
+  const blockedPage = await blockedContext.newPage();
+  blockedPage.on('pageerror', (e) => blockedErrors.push(e.message));
+  await blockedPage.goto('http://127.0.0.1:8099/settings.html');
+  const blockedText = 'database update blocked; close the other tabs of this site and reload this page';
+  await blockedPage.locator('#settings-status', { hasText: blockedText }).waitFor();
+  await holder.close();
+  await blockedPage.waitForFunction(() => settings !== null);
+  assert.equal(await blockedPage.locator('#settings-status').isHidden(), true);
+  assert.equal(await blockedPage.locator('#settings-status').innerText(), '');
+  assert.deepEqual(blockedErrors, [blockedText]);
+  await blockedContext.close();
+  console.log('Settings page: a blocked upgrade that goes through clears its notice');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

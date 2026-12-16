@@ -52,7 +52,6 @@ document.addEventListener('keydown', (event) => {
 const TRAINING_LAUNCH_WAIT_MS = 10000;
 let pendingLaunch = null;
 let launchWaitTimer = null;
-let storageOpenFailure = null;
 // Set while a launch is saving its mode: the game page opens next, so a
 // second click starts nothing; a failed save allows another try.
 let launching = false;
@@ -73,11 +72,11 @@ function launchGameMode(playMode, difficulty = 'expert') {
   if (launching) return;
   if (db === null) {
     pendingLaunch = [playMode, difficulty];
-    if (storageOpenFailure !== null) return;
+    if (storageOpenFailureShown) return;
     showTrainingStatus('Opening saved data before starting the game\u2026', false);
     clearTimeout(launchWaitTimer);
     launchWaitTimer = setTimeout(() => {
-      if (storageOpenFailure !== null) return;
+      if (storageOpenFailureShown) return;
       showTrainingStatus('Saved data has not opened after ' + TRAINING_LAUNCH_WAIT_MS / 1000
         + ' s, so the game has not started: another tab of this site may be holding it. '
         + 'Close the other tabs of this site, then reload this page.', true);
@@ -164,7 +163,6 @@ const launchModeSaves = retriedSave();
 const feedbackImportSaves = retriedSave();
 
 function storageFailure(what) {
-  if (db === null) storageOpenFailure = what;
   showTrainingStatus(what, true);
   throw new Error(what);
 }
@@ -264,7 +262,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261215-archive-line');
+  const worker = new Worker('training-worker.js?v=20261216-open-released');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

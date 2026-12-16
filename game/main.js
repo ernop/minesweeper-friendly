@@ -37,6 +37,8 @@ function startupFailure(error) {
   throw error;
 }
 
+const startupPreparing = [...document.getElementById('startup-status').childNodes].map((node) => node.cloneNode(true));
+
 // While the page boots, the startup line replaces the board's loading text;
 // the first failure shown there stays.
 function showStartupFailure(text) {
@@ -58,7 +60,18 @@ function showStartupFailure(text) {
 // Reads every userdata kind, game record, and play span into RAM, then
 // finishes startup: init() builds the states panel and the first board, all
 // of which read RAM.
+// A blocked upgrade that the other tab let through: the notice it showed no
+// longer holds, and the startup line must be free for a later failure.
+function clearStorageOpenFailure() {
+  backupStatus.replaceChildren();
+  const startupStatus = document.getElementById('startup-status');
+  startupStatus.classList.remove('startup-error');
+  startupStatus.replaceChildren(...startupPreparing);
+  document.body.setAttribute('aria-busy', 'true');
+}
+
 function userdataReady() {
+  if (storageOpenFailureShown) clearStorageOpenFailure();
   listenPlayLimits();
   readAllUserdata((got) => readGameRecords((storedHistory) => {
     completePendingGames(storedHistory, got.trial).then(() => {

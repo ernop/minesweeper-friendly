@@ -63,8 +63,8 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
 6. A launch button clicked before `storage.js` has opened the database is
    kept in `pendingLaunch`; `userdataReady` then saves its mode and opens the
    game instead of drawing the page, so the game never opens without the
-   chosen mode. An open reported as failed or blocked (`storageOpenFailure`,
-   set by `storageFailure` while `db` is null) keeps its message in view; a
+   chosen mode. An open reported as failed or blocked
+   (`storageOpenFailureShown`, from `storage.js`) keeps its message in view; a
    blocked open can still finish, and the launch then goes ahead. A launch
    still waiting after `TRAINING_LAUNCH_WAIT_MS` (10 s) says that another
    tab may hold the data and to close the site's other tabs and reload.

@@ -405,9 +405,36 @@ async function answerStimulus(page, at) {
       'self-check not saved: database changed in another tab; reload this page']);
     await upgradeContext.close();
 
+    // A tab of an older build holds the database open, so the upgrade waits
+    // and the page says why; once that tab closes the upgrade goes through and
+    // the notice is gone.
+    const blockedErrors = [];
+    const blockedContext = await browser.newContext();
+    await serveWorkingTree(blockedContext);
+    const holder = await blockedContext.newPage();
+    await seedDatabase(holder, 'version-8');
+    await holder.evaluate(() => new Promise((resolve, reject) => {
+      const request = indexedDB.open('minesweeper-friendly', 8);
+      request.onsuccess = () => { window.heldDb = request.result; resolve(); };
+      request.onerror = () => reject(request.error);
+    }));
+    const blockedPage = await blockedContext.newPage();
+    blockedPage.on('pageerror', (error) => blockedErrors.push(error.message));
+    await blockedPage.goto(ORIGIN + '/self-check.html');
+    const blockedText = 'database update blocked; close the other tabs of this site and reload this page';
+    await blockedPage.locator('#self-check-status', { hasText: blockedText }).waitFor();
+    await holder.close();
+    await blockedPage.locator('#self-check-start').waitFor();
+    assert.equal(await blockedPage.locator('#self-check-status').isHidden(), true);
+    assert.equal(await blockedPage.locator('#self-check-status').innerText(), '');
+    assert.equal((await databaseState(blockedPage)).version, 9);
+    assert.deepEqual(blockedErrors, [blockedText]);
+    await blockedContext.close();
+
     assert.deepEqual(errors, []);
     console.log('self-check browser check: upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
-      + 'history, backup, multi-tab import, abort recovery, and an upgrade during a check passed');
+      + 'history, backup, multi-tab import, abort recovery, an upgrade during a check, and a blocked upgrade that goes '
+      + 'through passed');
   } finally {
     await browser.close();
   }

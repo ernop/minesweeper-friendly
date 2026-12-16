@@ -219,10 +219,15 @@ dbRequest.onupgradeneeded = (event) => {
 // check when the database wins that race.
 let readyAnnounced = false;
 let pendingStorageOpenFailure = null;
+// Set once the page has shown an open failure. Only a blocked upgrade can
+// still open afterwards (when the other tab closes), so a page's
+// userdataReady clears that notice when this is set.
+let storageOpenFailureShown = false;
 function maybeAnnounceReady() {
   if (pendingStorageOpenFailure !== null && typeof storageFailure === 'function') {
     const failure = pendingStorageOpenFailure;
     pendingStorageOpenFailure = null;
+    storageOpenFailureShown = true;
     storageFailure(failure);
   }
   if (readyAnnounced || db === null || typeof userdataReady !== 'function') return;

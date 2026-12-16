@@ -51,6 +51,11 @@ function showSelfCheckView(view) {
 }
 
 function userdataReady() {
+  // A blocked upgrade that the other tab let through.
+  if (storageOpenFailureShown) {
+    selfCheckStatus.hidden = true;
+    selfCheckStatus.replaceChildren();
+  }
   requireOpenDatabase('self-checks failed to load');
   const tx = db.transaction(SELF_CHECK_STORE);
   const request = tx.objectStore(SELF_CHECK_STORE).getAll();

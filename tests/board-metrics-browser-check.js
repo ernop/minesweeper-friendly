@@ -55,6 +55,11 @@ const { chromium } = require(process.argv[2]);
     assert.deepEqual(errors.splice(0), ['database update blocked; close the other tabs of this site and reload this page']);
     await oldPage.close();
     await page.waitForFunction(() => preferenceUIReady);
+    // The upgrade went through once the old tab closed, so its notice is gone.
+    await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
+    assert.equal(await page.locator('#backup-status').innerText(), '');
+    assert.equal(await page.locator('#startup-status').innerText(), 'Ready.');
+    assert.equal(await page.locator('#startup-status.startup-error').count(), 0);
     assert.deepEqual(await page.evaluate(async () => {
       const read = (store, method, query) => new Promise((resolve, reject) => {
         const request = db.transaction(store).objectStore(store)[method](query);

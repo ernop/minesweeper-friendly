@@ -39,7 +39,12 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `userdataReady()` (called once BOTH the db is open and this callback has
   been declared — the open can otherwise race later deferred scripts;
   `readyState` cannot signal this because it is already interactive during
-  defer execution). `userdata` holds one
+  defer execution). `storageOpenFailureShown` is set when an open failure
+  reaches `storageFailure`; only a blocked upgrade can open after that, so
+  each page's `userdataReady` clears that notice when it is set (the game
+  page also frees `#startup-status` for a later failure;
+  `tests/board-metrics-browser-check.js`, `tests/preferences-browser-check.js`
+  and `tests/self-check-browser-check.js` cover the three pages). `userdata` holds one
   entry per kind — 'trial', 'playLimits', 'playLimitPenalty',
   and 'mentationFeedback' (replay calibration ratings, read at startup by
   the game and Training pages)
