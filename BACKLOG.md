@@ -446,15 +446,12 @@ model's explanation. Retain the count of every eligible opportunity,
 including mistakes that survived. Keep measured actions, player reports
 and possible explanations distinct.
 
-- **Which clue changes the next click?** Start with the recurring
-  [corner sequence](reference/pattern-knowledge-2026-12-12.md) in
-  existing traces. Label columns A, B, C and rows from 1. After revealing
-  A1, A2, A3 and B3 in order with the first two showing 1, compare A3/B3
-  pairs 1/1 and 2/2. Both prove C2 through C4 safe. The 1/2 and 2/3
-  controls remove that proof by changing only B3. Count C1 reveals on
-  move five, openings of a proven square, and press gaps separately.
-  Compare within size and sitting. Then test whether the contrast follows
-  the digits or the route on new, reflected practice positions.
+- **Which clue changes the next click: digits or route?** In existing
+  traces, after the corner sequence the `2/2` proof moves move 5 off `C1`
+  but the `1/1` proof does not
+  ([corner-clue-2026-12-16.md](reference/corner-clue-2026-12-16.md)). Test
+  whether that contrast follows the digits or the route on new, reflected
+  practice positions.
 - **What did the last outcome teach?** For the same visible position and
   same risky click, compare repeating it at the next opportunity after a
   mine versus a survival. Count missing returns on each side. To test the

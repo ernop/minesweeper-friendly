@@ -574,7 +574,9 @@ both arms vary). The proof-vs-control contrasts hold size, `A3` and
 the board before move 4 fixed, so they measure the response to two clue
 configurations; they cannot separate seeing the proof from reacting to the
 `B3` digit or to the changed risk (in the controls one of `C2..C4` holds a
-mine), and `1/1 vs 2/2` already differs before `B3` opens.
+mine), and `1/1 vs 2/2` already differs before `B3` opens. The first run (2026-12-16,
+the 2026-12-11 export; snapshot `corner-clue-2026-12-16.json`) is written up
+in [reference/corner-clue-2026-12-16.md](../../reference/corner-clue-2026-12-16.md).
 
 `explain.py` prints, for every move of one held-out game, the model's top
 candidates with probabilities and the three feature groups that make each

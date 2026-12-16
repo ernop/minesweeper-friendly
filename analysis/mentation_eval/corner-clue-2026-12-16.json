@@ -1,0 +1,1944 @@
+{
+  "design": {
+    "study": "corner-clue",
+    "primaryTests": 6,
+    "familyIntervalLevel": 0.9916666666666667,
+    "familyWiseTarget": 0.95,
+    "nominalLevel": 0.95,
+    "minGapMs": 35,
+    "maxGapMs": 15000,
+    "minBootClusters": 10,
+    "bootDraws": 4000,
+    "seed": 20261216
+  },
+  "dataset": {
+    "meta": {
+      "standardTraces": 6788,
+      "matched": 538,
+      "statusCounts": {
+        "other-prefix": 4928,
+        "loss-on-prefix": 1315,
+        "matched": 538,
+        "other-digits": 7
+      },
+      "pairCounts": {
+        "1/2": 141,
+        "1/1": 240,
+        "2/2": 65,
+        "2/3": 54,
+        "1/3": 13,
+        "3/3": 10,
+        "2/5": 1,
+        "1/4": 2,
+        "2/4": 6,
+        "3/4": 5,
+        "3/5": 1
+      },
+      "tracesSha256": "e39fa5a5d8e4302e0295a2ad241ebc47c082d0816cca3c3f287e723b99907732",
+      "outputSha256": "45f8ca7e5187fcd1eef5d7206395d81d2de601649479a1f80d13da69f78f5154"
+    },
+    "matchedRows": 538,
+    "targetRows": 500,
+    "minEndedAt": 1790462175968,
+    "maxEndedAt": 1797050675037,
+    "otherPairs": {
+      "1/3": 13,
+      "1/4": 2,
+      "2/4": 6,
+      "2/5": 1,
+      "3/3": 10,
+      "3/4": 5,
+      "3/5": 1
+    }
+  },
+  "cells": {
+    "1/1": {
+      "n": 240,
+      "sittings": 98,
+      "c1Reveal": {
+        "count": 206,
+        "rate": 0.8583333333333333
+      },
+      "c234Reveal": {
+        "count": 30,
+        "rate": 0.125,
+        "bySquare": {
+          "C2": 26,
+          "C3": 4
+        }
+      },
+      "provenSafeReveal": {
+        "count": 30,
+        "rate": 0.125
+      },
+      "otherReveal": {
+        "count": 2,
+        "rate": 0.008333333333333333
+      },
+      "flag": {
+        "count": 2,
+        "rate": 0.008333333333333333
+      },
+      "c1Survived": 164,
+      "c1ThenMove6C234": {
+        "count": 162,
+        "rate": 0.9878048780487805
+      },
+      "pressGapMs": {
+        "validN": 240,
+        "medianValid": 293.0,
+        "geomMeanValid": 315.1338119473348,
+        "medianAllNonNeg": 293.0,
+        "excluded": {
+          "null": 0,
+          "belowMin": 0,
+          "aboveMax": 0
+        }
+      },
+      "revealToPressMs": {
+        "validN": 240,
+        "medianValid": 223.0
+      },
+      "preGapMs": {
+        "validN": 240,
+        "medianValid": 302.0
+      },
+      "cleanNoNoopsN": 235
+    },
+    "1/2": {
+      "n": 141,
+      "sittings": 65,
+      "c1Reveal": {
+        "count": 123,
+        "rate": 0.8723404255319149
+      },
+      "c234Reveal": {
+        "count": 15,
+        "rate": 0.10638297872340426,
+        "bySquare": {
+          "C2": 13,
+          "C3": 2
+        }
+      },
+      "provenSafeReveal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "otherReveal": {
+        "count": 3,
+        "rate": 0.02127659574468085
+      },
+      "flag": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "c1Survived": 99,
+      "c1ThenMove6C234": {
+        "count": 94,
+        "rate": 0.9494949494949495
+      },
+      "pressGapMs": {
+        "validN": 141,
+        "medianValid": 292.0,
+        "geomMeanValid": 310.01697557725885,
+        "medianAllNonNeg": 292.0,
+        "excluded": {
+          "null": 0,
+          "belowMin": 0,
+          "aboveMax": 0
+        }
+      },
+      "revealToPressMs": {
+        "validN": 141,
+        "medianValid": 222.0
+      },
+      "preGapMs": {
+        "validN": 141,
+        "medianValid": 312.0
+      },
+      "cleanNoNoopsN": 139
+    },
+    "2/2": {
+      "n": 65,
+      "sittings": 47,
+      "c1Reveal": {
+        "count": 25,
+        "rate": 0.38461538461538464
+      },
+      "c234Reveal": {
+        "count": 35,
+        "rate": 0.5384615384615384,
+        "bySquare": {
+          "C2": 30,
+          "C3": 5
+        }
+      },
+      "provenSafeReveal": {
+        "count": 35,
+        "rate": 0.5384615384615384
+      },
+      "otherReveal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "flag": {
+        "count": 5,
+        "rate": 0.07692307692307693
+      },
+      "c1Survived": 21,
+      "c1ThenMove6C234": {
+        "count": 21,
+        "rate": 1.0
+      },
+      "pressGapMs": {
+        "validN": 65,
+        "medianValid": 361.0,
+        "geomMeanValid": 378.73823326838567,
+        "medianAllNonNeg": 361.0,
+        "excluded": {
+          "null": 0,
+          "belowMin": 0,
+          "aboveMax": 0
+        }
+      },
+      "revealToPressMs": {
+        "validN": 65,
+        "medianValid": 282.0
+      },
+      "preGapMs": {
+        "validN": 65,
+        "medianValid": 323.0
+      },
+      "cleanNoNoopsN": 63
+    },
+    "2/3": {
+      "n": 54,
+      "sittings": 38,
+      "c1Reveal": {
+        "count": 46,
+        "rate": 0.8518518518518519
+      },
+      "c234Reveal": {
+        "count": 8,
+        "rate": 0.14814814814814814,
+        "bySquare": {
+          "C2": 6,
+          "C3": 2
+        }
+      },
+      "provenSafeReveal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "otherReveal": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "flag": {
+        "count": 0,
+        "rate": 0.0
+      },
+      "c1Survived": 37,
+      "c1ThenMove6C234": {
+        "count": 32,
+        "rate": 0.8648648648648649
+      },
+      "pressGapMs": {
+        "validN": 54,
+        "medianValid": 402.5,
+        "geomMeanValid": 386.28199891554044,
+        "medianAllNonNeg": 402.5,
+        "excluded": {
+          "null": 0,
+          "belowMin": 0,
+          "aboveMax": 0
+        }
+      },
+      "revealToPressMs": {
+        "validN": 54,
+        "medianValid": 336.0
+      },
+      "preGapMs": {
+        "validN": 54,
+        "medianValid": 303.0
+      },
+      "cleanNoNoopsN": 53
+    }
+  },
+  "perSize": {
+    "9x9/10@standard": {
+      "1/1": {
+        "n": 47,
+        "sittings": 23,
+        "c1Reveal": {
+          "count": 35,
+          "rate": 0.7446808510638298
+        },
+        "c234Reveal": {
+          "count": 12,
+          "rate": 0.2553191489361702,
+          "bySquare": {
+            "C2": 11,
+            "C3": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 12,
+          "rate": 0.2553191489361702
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 30,
+        "c1ThenMove6C234": {
+          "count": 30,
+          "rate": 1.0
+        },
+        "pressGapMs": {
+          "validN": 47,
+          "medianValid": 302.0,
+          "geomMeanValid": 318.36771832923586,
+          "medianAllNonNeg": 302.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 47,
+          "medianValid": 230.0
+        },
+        "preGapMs": {
+          "validN": 47,
+          "medianValid": 302.0
+        },
+        "cleanNoNoopsN": 46
+      },
+      "1/2": {
+        "n": 19,
+        "sittings": 16,
+        "c1Reveal": {
+          "count": 14,
+          "rate": 0.7368421052631579
+        },
+        "c234Reveal": {
+          "count": 5,
+          "rate": 0.2631578947368421,
+          "bySquare": {
+            "C2": 4,
+            "C3": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 12,
+        "c1ThenMove6C234": {
+          "count": 11,
+          "rate": 0.9166666666666666
+        },
+        "pressGapMs": {
+          "validN": 19,
+          "medianValid": 292.0,
+          "geomMeanValid": 320.34974789164085,
+          "medianAllNonNeg": 292.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 19,
+          "medianValid": 233.0
+        },
+        "preGapMs": {
+          "validN": 19,
+          "medianValid": 311.0
+        },
+        "cleanNoNoopsN": 19
+      },
+      "2/2": {
+        "n": 6,
+        "sittings": 6,
+        "c1Reveal": {
+          "count": 1,
+          "rate": 0.16666666666666666
+        },
+        "c234Reveal": {
+          "count": 4,
+          "rate": 0.6666666666666666,
+          "bySquare": {
+            "C2": 4
+          }
+        },
+        "provenSafeReveal": {
+          "count": 4,
+          "rate": 0.6666666666666666
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 1,
+          "rate": 0.16666666666666666
+        },
+        "c1Survived": 1,
+        "c1ThenMove6C234": {
+          "count": 1,
+          "rate": 1.0
+        },
+        "pressGapMs": {
+          "validN": 6,
+          "medianValid": 372.0,
+          "geomMeanValid": 384.5184123076623,
+          "medianAllNonNeg": 372.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 6,
+          "medianValid": 297.0
+        },
+        "preGapMs": {
+          "validN": 6,
+          "medianValid": 316.5
+        },
+        "cleanNoNoopsN": 6
+      },
+      "2/3": {
+        "n": 6,
+        "sittings": 6,
+        "c1Reveal": {
+          "count": 4,
+          "rate": 0.6666666666666666
+        },
+        "c234Reveal": {
+          "count": 2,
+          "rate": 0.3333333333333333,
+          "bySquare": {
+            "C2": 1,
+            "C3": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 4,
+        "c1ThenMove6C234": {
+          "count": 3,
+          "rate": 0.75
+        },
+        "pressGapMs": {
+          "validN": 6,
+          "medianValid": 507.5,
+          "geomMeanValid": 493.97651929521055,
+          "medianAllNonNeg": 507.5,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 6,
+          "medianValid": 430.0
+        },
+        "preGapMs": {
+          "validN": 6,
+          "medianValid": 347.0
+        },
+        "cleanNoNoopsN": 6
+      }
+    },
+    "16x16/40@standard": {
+      "1/1": {
+        "n": 83,
+        "sittings": 55,
+        "c1Reveal": {
+          "count": 71,
+          "rate": 0.8554216867469879
+        },
+        "c234Reveal": {
+          "count": 10,
+          "rate": 0.12048192771084337,
+          "bySquare": {
+            "C2": 8,
+            "C3": 2
+          }
+        },
+        "provenSafeReveal": {
+          "count": 10,
+          "rate": 0.12048192771084337
+        },
+        "otherReveal": {
+          "count": 2,
+          "rate": 0.024096385542168676
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 61,
+        "c1ThenMove6C234": {
+          "count": 61,
+          "rate": 1.0
+        },
+        "pressGapMs": {
+          "validN": 83,
+          "medianValid": 301.0,
+          "geomMeanValid": 327.7522255891374,
+          "medianAllNonNeg": 301.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 83,
+          "medianValid": 223.0
+        },
+        "preGapMs": {
+          "validN": 83,
+          "medianValid": 303.0
+        },
+        "cleanNoNoopsN": 81
+      },
+      "1/2": {
+        "n": 47,
+        "sittings": 34,
+        "c1Reveal": {
+          "count": 41,
+          "rate": 0.8723404255319149
+        },
+        "c234Reveal": {
+          "count": 6,
+          "rate": 0.1276595744680851,
+          "bySquare": {
+            "C2": 5,
+            "C3": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 37,
+        "c1ThenMove6C234": {
+          "count": 35,
+          "rate": 0.9459459459459459
+        },
+        "pressGapMs": {
+          "validN": 47,
+          "medianValid": 292.0,
+          "geomMeanValid": 315.11276877577404,
+          "medianAllNonNeg": 292.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 47,
+          "medianValid": 222.0
+        },
+        "preGapMs": {
+          "validN": 47,
+          "medianValid": 312.0
+        },
+        "cleanNoNoopsN": 46
+      },
+      "2/2": {
+        "n": 19,
+        "sittings": 18,
+        "c1Reveal": {
+          "count": 9,
+          "rate": 0.47368421052631576
+        },
+        "c234Reveal": {
+          "count": 8,
+          "rate": 0.42105263157894735,
+          "bySquare": {
+            "C2": 8
+          }
+        },
+        "provenSafeReveal": {
+          "count": 8,
+          "rate": 0.42105263157894735
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 2,
+          "rate": 0.10526315789473684
+        },
+        "c1Survived": 7,
+        "c1ThenMove6C234": {
+          "count": 7,
+          "rate": 1.0
+        },
+        "pressGapMs": {
+          "validN": 19,
+          "medianValid": 332.0,
+          "geomMeanValid": 376.20945325516027,
+          "medianAllNonNeg": 332.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 19,
+          "medianValid": 272.0
+        },
+        "preGapMs": {
+          "validN": 19,
+          "medianValid": 351.0
+        },
+        "cleanNoNoopsN": 18
+      },
+      "2/3": {
+        "n": 8,
+        "sittings": 8,
+        "c1Reveal": {
+          "count": 7,
+          "rate": 0.875
+        },
+        "c234Reveal": {
+          "count": 1,
+          "rate": 0.125,
+          "bySquare": {
+            "C2": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 7,
+        "c1ThenMove6C234": {
+          "count": 7,
+          "rate": 1.0
+        },
+        "pressGapMs": {
+          "validN": 8,
+          "medianValid": 446.5,
+          "geomMeanValid": 407.51827920943293,
+          "medianAllNonNeg": 446.5,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 8,
+          "medianValid": 377.0
+        },
+        "preGapMs": {
+          "validN": 8,
+          "medianValid": 269.0
+        },
+        "cleanNoNoopsN": 8
+      }
+    },
+    "30x16/99@standard": {
+      "1/1": {
+        "n": 110,
+        "sittings": 52,
+        "c1Reveal": {
+          "count": 100,
+          "rate": 0.9090909090909091
+        },
+        "c234Reveal": {
+          "count": 8,
+          "rate": 0.07272727272727272,
+          "bySquare": {
+            "C2": 7,
+            "C3": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 8,
+          "rate": 0.07272727272727272
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 2,
+          "rate": 0.01818181818181818
+        },
+        "c1Survived": 73,
+        "c1ThenMove6C234": {
+          "count": 71,
+          "rate": 0.9726027397260274
+        },
+        "pressGapMs": {
+          "validN": 110,
+          "medianValid": 292.0,
+          "geomMeanValid": 304.60356242994084,
+          "medianAllNonNeg": 292.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 110,
+          "medianValid": 222.0
+        },
+        "preGapMs": {
+          "validN": 110,
+          "medianValid": 301.5
+        },
+        "cleanNoNoopsN": 108
+      },
+      "1/2": {
+        "n": 75,
+        "sittings": 37,
+        "c1Reveal": {
+          "count": 68,
+          "rate": 0.9066666666666666
+        },
+        "c234Reveal": {
+          "count": 4,
+          "rate": 0.05333333333333334,
+          "bySquare": {
+            "C2": 4
+          }
+        },
+        "provenSafeReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "otherReveal": {
+          "count": 3,
+          "rate": 0.04
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 50,
+        "c1ThenMove6C234": {
+          "count": 48,
+          "rate": 0.96
+        },
+        "pressGapMs": {
+          "validN": 75,
+          "medianValid": 292.0,
+          "geomMeanValid": 304.32746907400383,
+          "medianAllNonNeg": 292.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 75,
+          "medianValid": 222.0
+        },
+        "preGapMs": {
+          "validN": 75,
+          "medianValid": 312.0
+        },
+        "cleanNoNoopsN": 74
+      },
+      "2/2": {
+        "n": 40,
+        "sittings": 28,
+        "c1Reveal": {
+          "count": 15,
+          "rate": 0.375
+        },
+        "c234Reveal": {
+          "count": 23,
+          "rate": 0.575,
+          "bySquare": {
+            "C2": 18,
+            "C3": 5
+          }
+        },
+        "provenSafeReveal": {
+          "count": 23,
+          "rate": 0.575
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 2,
+          "rate": 0.05
+        },
+        "c1Survived": 13,
+        "c1ThenMove6C234": {
+          "count": 13,
+          "rate": 1.0
+        },
+        "pressGapMs": {
+          "validN": 40,
+          "medianValid": 367.0,
+          "geomMeanValid": 379.0831113915613,
+          "medianAllNonNeg": 367.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 40,
+          "medianValid": 296.0
+        },
+        "preGapMs": {
+          "validN": 40,
+          "medianValid": 322.0
+        },
+        "cleanNoNoopsN": 39
+      },
+      "2/3": {
+        "n": 40,
+        "sittings": 28,
+        "c1Reveal": {
+          "count": 35,
+          "rate": 0.875
+        },
+        "c234Reveal": {
+          "count": 5,
+          "rate": 0.125,
+          "bySquare": {
+            "C2": 4,
+            "C3": 1
+          }
+        },
+        "provenSafeReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "otherReveal": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "flag": {
+          "count": 0,
+          "rate": 0.0
+        },
+        "c1Survived": 26,
+        "c1ThenMove6C234": {
+          "count": 22,
+          "rate": 0.8461538461538461
+        },
+        "pressGapMs": {
+          "validN": 40,
+          "medianValid": 375.0,
+          "geomMeanValid": 368.32879316441796,
+          "medianAllNonNeg": 375.0,
+          "excluded": {
+            "null": 0,
+            "belowMin": 0,
+            "aboveMax": 0
+          }
+        },
+        "revealToPressMs": {
+          "validN": 40,
+          "medianValid": 290.5
+        },
+        "preGapMs": {
+          "validN": 40,
+          "medianValid": 303.0
+        },
+        "cleanNoNoopsN": 39
+      }
+    }
+  },
+  "primary": {
+    "1/1_vs_1/2": {
+      "withinSize": {
+        "c1Reveal": {
+          "estimate": -0.003330477338157228,
+          "nA": 240,
+          "nB": 141,
+          "strata": 3,
+          "sittings": 112,
+          "weightSum": 88.13258993258994,
+          "ci95": [
+            -0.07387156221454802,
+            0.06945114003362125
+          ],
+          "ciFamily": [
+            -0.10172243762723678,
+            0.09280548553963866
+          ],
+          "validBootDraws": 4000,
+          "familyIntervalLevel": 0.9916666666666667
+        },
+        "c234Reveal": {
+          "estimate": 0.006165932986143822,
+          "nA": 240,
+          "nB": 141,
+          "strata": 3,
+          "sittings": 112,
+          "weightSum": 88.13258993258994,
+          "ci95": [
+            -0.05791246134586539,
+            0.06896798894434195
+          ],
+          "ciFamily": [
+            -0.08194056118679185,
+            0.08827173959307363
+          ],
+          "validBootDraws": 4000,
+          "familyIntervalLevel": 0.9916666666666667
+        },
+        "logPressGap": {
+          "estimate": 0.012896349073381237,
+          "nA": 240,
+          "nB": 141,
+          "strata": 3,
+          "sittings": 112,
+          "weightSum": 88.13258993258994,
+          "ci95": [
+            -0.05741874086812723,
+            0.07333549443619038
+          ],
+          "ciFamily": [
+            -0.09080275254804059,
+            0.09119935888486566
+          ],
+          "validBootDraws": 4000,
+          "familyIntervalLevel": 0.9916666666666667,
+          "ratio": 1.012979865616422,
+          "ratioCi95": [
+            0.9441986120287419,
+            1.0760914990716903
+          ],
+          "ratioCiFamily": [
+            0.9131978190786902,
+            1.0954873786325945
+          ]
+        },
+        "log1pRevealToPress": {
+          "estimate": 0.01590754293141531,
+          "nA": 240,
+          "nB": 141,
+          "strata": 3,
+          "sittings": 112,
+          "weightSum": 88.13258993258994,
+          "ci95": [
+            -0.06398118617162038,
+            0.08368164489661259
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.03071249349318161,
+          "nA": 240,
+          "nB": 141,
+          "strata": 3,
+          "sittings": 112,
+          "weightSum": 88.13258993258994,
+          "ci95": [
+            -0.07683543915392783,
+            0.013573096960243084
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9697543436837484,
+          "ratioCi95": [
+            0.9260422313615367,
+            1.0136656296184083
+          ],
+          "ratioCiFamily": null
+        }
+      },
+      "withinSizeSitting": {
+        "c1Reveal": {
+          "estimate": 0.061429845240567243,
+          "nA": 152,
+          "nB": 114,
+          "strata": 62,
+          "sittings": 49,
+          "weightSum": 59.06854256854257,
+          "ci95": [
+            -0.02829513902159985,
+            0.15305535451666524
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": -0.036411828653092136,
+          "nA": 152,
+          "nB": 114,
+          "strata": 62,
+          "sittings": 49,
+          "weightSum": 59.06854256854257,
+          "ci95": [
+            -0.11779943280833802,
+            0.04324547072612854
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": 0.007238481032097402,
+          "nA": 152,
+          "nB": 114,
+          "strata": 62,
+          "sittings": 49,
+          "weightSum": 59.06854256854257,
+          "ci95": [
+            -0.07978034411454192,
+            0.07682637985164924
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.0072647421612455,
+          "ratioCi95": [
+            0.9233191365962984,
+            1.0798545756045004
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": 0.008150291375315435,
+          "nA": 152,
+          "nB": 114,
+          "strata": 62,
+          "sittings": 49,
+          "weightSum": 59.06854256854257,
+          "ci95": [
+            -0.0934541019513995,
+            0.08956794479559825
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.028831439547636374,
+          "nA": 152,
+          "nB": 114,
+          "strata": 62,
+          "sittings": 49,
+          "weightSum": 59.06854256854257,
+          "ci95": [
+            -0.08311114404903194,
+            0.028564645143670537
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9715802206663106,
+          "ratioCi95": [
+            0.9202488613514296,
+            1.0289765270199493
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "2/2_vs_2/3": {
+      "withinSize": {
+        "c1Reveal": {
+          "estimate": -0.48059508408796897,
+          "nA": 65,
+          "nB": 54,
+          "strata": 3,
+          "sittings": 66,
+          "weightSum": 28.62962962962963,
+          "ci95": [
+            -0.6404825461979086,
+            -0.3163770846599795
+          ],
+          "ciFamily": [
+            -0.7002588437297181,
+            -0.2548892001175745
+          ],
+          "validBootDraws": 4000,
+          "familyIntervalLevel": 0.9916666666666667
+        },
+        "c234Reveal": {
+          "estimate": 0.407503234152652,
+          "nA": 65,
+          "nB": 54,
+          "strata": 3,
+          "sittings": 66,
+          "weightSum": 28.62962962962963,
+          "ci95": [
+            0.2383731803352547,
+            0.5630678650763821
+          ],
+          "ciFamily": [
+            0.17636979813162235,
+            0.6098138876554896
+          ],
+          "validBootDraws": 4000,
+          "familyIntervalLevel": 0.9916666666666667
+        },
+        "logPressGap": {
+          "estimate": -0.02186303566061303,
+          "nA": 65,
+          "nB": 54,
+          "strata": 3,
+          "sittings": 66,
+          "weightSum": 28.62962962962963,
+          "ci95": [
+            -0.11323714004040511,
+            0.06875527650946349
+          ],
+          "ciFamily": [
+            -0.14688304033355004,
+            0.09648475625833283
+          ],
+          "validBootDraws": 4000,
+          "familyIntervalLevel": 0.9916666666666667,
+          "ratio": 0.9783742282547014,
+          "ratioCi95": [
+            0.8929388834437445,
+            1.0711740356206751
+          ],
+          "ratioCiFamily": [
+            0.8633949538969389,
+            1.1012927931929997
+          ]
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.02917134599103931,
+          "nA": 65,
+          "nB": 54,
+          "strata": 3,
+          "sittings": 66,
+          "weightSum": 28.62962962962963,
+          "ci95": [
+            -0.14621797030031966,
+            0.07576277045359175
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": 0.0910483283613961,
+          "nA": 65,
+          "nB": 54,
+          "strata": 3,
+          "sittings": 66,
+          "weightSum": 28.62962962962963,
+          "ci95": [
+            0.020076199148918873,
+            0.15712347617603553
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.09532193909387,
+          "ratioCi95": [
+            1.0202790814624698,
+            1.1701400894047542
+          ],
+          "ratioCiFamily": null
+        }
+      },
+      "withinSizeSitting": {
+        "c1Reveal": {
+          "estimate": -0.6470588235294117,
+          "nA": 18,
+          "nB": 16,
+          "strata": 10,
+          "sittings": 10,
+          "weightSum": 7.791666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 1 appears in 2 sittings, fewer than 5"
+        },
+        "c234Reveal": {
+          "estimate": 0.550802139037433,
+          "nA": 18,
+          "nB": 16,
+          "strata": 10,
+          "sittings": 10,
+          "weightSum": 7.791666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "arm A: value 0 appears in 4 sittings, fewer than 5"
+        },
+        "logPressGap": {
+          "estimate": -0.07888473433637733,
+          "nA": 18,
+          "nB": 16,
+          "strata": 10,
+          "sittings": 10,
+          "weightSum": 7.791666666666667,
+          "ci95": [
+            -0.3222991304011124,
+            0.10022172878193482
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9241464406589049,
+          "ratioCi95": [
+            0.7244814434889449,
+            1.10541599344627
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.10305305729038997,
+          "nA": 18,
+          "nB": 16,
+          "strata": 10,
+          "sittings": 10,
+          "weightSum": 7.791666666666667,
+          "ci95": [
+            -0.38215619165239495,
+            0.10744282881716134
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": 0.07896844142024308,
+          "nA": 18,
+          "nB": 16,
+          "strata": 10,
+          "sittings": 10,
+          "weightSum": 7.791666666666667,
+          "ci95": [
+            -0.04406215527499149,
+            0.20906852229238237
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.0821701697778052,
+          "ratioCi95": [
+            0.9568944795851171,
+            1.2325294513802076
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    }
+  },
+  "secondary": {
+    "1/1_vs_2/2": {
+      "withinSize": {
+        "c1Reveal": {
+          "estimate": 0.4917522082082968,
+          "nA": 240,
+          "nB": 65,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 50.11487236403996,
+          "ci95": [
+            0.338655210883952,
+            0.6317692640725054
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": -0.4303926236799656,
+          "nA": 240,
+          "nB": 65,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 50.11487236403996,
+          "ci95": [
+            -0.5666291719506072,
+            -0.29221470914000625
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": -0.19061877975796082,
+          "nA": 240,
+          "nB": 65,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 50.11487236403996,
+          "ci95": [
+            -0.26374338175756495,
+            -0.11864026356209491
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.8264475866544932,
+          "ratioCi95": [
+            0.7681706409655036,
+            0.8881272350303686
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.23889701636396854,
+          "nA": 240,
+          "nB": 65,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 50.11487236403996,
+          "ci95": [
+            -0.327864219186418,
+            -0.15542131036454032
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.08202941258742619,
+          "nA": 240,
+          "nB": 65,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 50.11487236403996,
+          "ci95": [
+            -0.13764205278830768,
+            -0.02505025283703163
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9212448621028126,
+          "ratioCi95": [
+            0.871410554905562,
+            0.9752609011697458
+          ],
+          "ratioCiFamily": null
+        }
+      },
+      "withinSizeSitting": {
+        "c1Reveal": {
+          "estimate": 0.5073612684031709,
+          "nA": 77,
+          "nB": 45,
+          "strata": 34,
+          "sittings": 30,
+          "weightSum": 25.22857142857143,
+          "ci95": [
+            0.3046331136944375,
+            0.6757454802043579
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": -0.4842393355983388,
+          "nA": 77,
+          "nB": 45,
+          "strata": 34,
+          "sittings": 30,
+          "weightSum": 25.22857142857143,
+          "ci95": [
+            -0.6575051044888293,
+            -0.2822346197243758
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": -0.14624734697209527,
+          "nA": 77,
+          "nB": 45,
+          "strata": 34,
+          "sittings": 30,
+          "weightSum": 25.22857142857143,
+          "ci95": [
+            -0.2347279788133357,
+            -0.03727861491790416
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.8639439828259786,
+          "ratioCi95": [
+            0.790785930901399,
+            0.9634076782015366
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.17912611429638667,
+          "nA": 77,
+          "nB": 45,
+          "strata": 34,
+          "sittings": 30,
+          "weightSum": 25.22857142857143,
+          "ci95": [
+            -0.2869184948750594,
+            -0.05552137404696455
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.04633672156897331,
+          "nA": 77,
+          "nB": 45,
+          "strata": 34,
+          "sittings": 30,
+          "weightSum": 25.22857142857143,
+          "ci95": [
+            -0.11708510104562606,
+            0.02089750056750333
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9547204330986986,
+          "ratioCi95": [
+            0.8895094917544799,
+            1.021117382321147
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "pooled_proof_vs_control": {
+      "withinSize": {
+        "c1Reveal": {
+          "estimate": -0.120353851660849,
+          "nA": 305,
+          "nB": 195,
+          "strata": 6,
+          "sittings": 124,
+          "weightSum": 116.76221956221957,
+          "ci95": [
+            -0.19065157474542496,
+            -0.045777059131888974
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": 0.10457223540170775,
+          "nA": 305,
+          "nB": 195,
+          "strata": 6,
+          "sittings": 124,
+          "weightSum": 116.76221956221957,
+          "ci95": [
+            0.035297674647164844,
+            0.16492269296467404
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": 0.004373486842608299,
+          "nA": 305,
+          "nB": 195,
+          "strata": 6,
+          "sittings": 124,
+          "weightSum": 116.76221956221957,
+          "ci95": [
+            -0.05575546173422736,
+            0.052948915397967505
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.0043830644936762,
+          "ratioCi95": [
+            0.9457703846643417,
+            1.0543757813763794
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": 0.004854379512597575,
+          "nA": 305,
+          "nB": 195,
+          "strata": 6,
+          "sittings": 124,
+          "weightSum": 116.76221956221957,
+          "ci95": [
+            -0.061034608169097865,
+            0.06130169531660301
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.0008572265569592162,
+          "nA": 305,
+          "nB": 195,
+          "strata": 6,
+          "sittings": 124,
+          "weightSum": 116.76221956221957,
+          "ci95": [
+            -0.039024436372223935,
+            0.035157030709478176
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9991431407567612,
+          "ratioCi95": [
+            0.9617272077351972,
+            1.0357823456664028
+          ],
+          "ratioCiFamily": null
+        }
+      },
+      "withinSizeSitting": {
+        "c1Reveal": {
+          "estimate": -0.021135070533866793,
+          "nA": 170,
+          "nB": 130,
+          "strata": 72,
+          "sittings": 51,
+          "weightSum": 66.86020923520923,
+          "ci95": [
+            -0.10953541218540508,
+            0.07557861188689896
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": 0.032020136346591205,
+          "nA": 170,
+          "nB": 130,
+          "strata": 72,
+          "sittings": 51,
+          "weightSum": 66.86020923520923,
+          "ci95": [
+            -0.05657184418501454,
+            0.11561525556937871
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": -0.0027980323753317928,
+          "nA": 170,
+          "nB": 130,
+          "strata": 72,
+          "sittings": 51,
+          "weightSum": 66.86020923520923,
+          "ci95": [
+            -0.08406191961991143,
+            0.05744307649315395
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9972058784688483,
+          "ratioCi95": [
+            0.919374327023744,
+            1.0591249798307256
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.004808977447373237,
+          "nA": 170,
+          "nB": 130,
+          "strata": 72,
+          "sittings": 51,
+          "weightSum": 66.86020923520923,
+          "ci95": [
+            -0.09515698403050454,
+            0.06622249236944139
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.01626879954372595,
+          "nA": 170,
+          "nB": 130,
+          "strata": 72,
+          "sittings": 51,
+          "weightSum": 66.86020923520923,
+          "ci95": [
+            -0.06599947204813827,
+            0.03425988544097879
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9838628226306722,
+          "ratioCi95": [
+            0.9361313585237819,
+            1.0348535151460452
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    }
+  },
+  "noNoopSensitivity": {
+    "1/1_vs_1/2": {
+      "withinSize": {
+        "c1Reveal": {
+          "estimate": -0.007292142403173333,
+          "nA": 235,
+          "nB": 139,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 86.69682443540712,
+          "ci95": [
+            -0.079214941132648,
+            0.06435652380264018
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": 0.010090670720607063,
+          "nA": 235,
+          "nB": 139,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 86.69682443540712,
+          "ci95": [
+            -0.05449748677589739,
+            0.07226567525320887
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": 0.010853995384252167,
+          "nA": 235,
+          "nB": 139,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 86.69682443540712,
+          "ci95": [
+            -0.05625819193636992,
+            0.07055156915957414
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.0109131136884835,
+          "ratioCi95": [
+            0.9452950368235485,
+            1.0730999068641842
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": 0.013334403337738561,
+          "nA": 235,
+          "nB": 139,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 86.69682443540712,
+          "ci95": [
+            -0.06740489652143596,
+            0.0852383327804099
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.03586242543945462,
+          "nA": 235,
+          "nB": 139,
+          "strata": 3,
+          "sittings": 110,
+          "weightSum": 86.69682443540712,
+          "ci95": [
+            -0.08171831147916428,
+            0.007720712289604823
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9647730125767595,
+          "ratioCi95": [
+            0.921531506985852,
+            1.0077505938415188
+          ],
+          "ratioCiFamily": null
+        }
+      },
+      "withinSizeSitting": {
+        "c1Reveal": {
+          "estimate": 0.06554603000548272,
+          "nA": 150,
+          "nB": 111,
+          "strata": 60,
+          "sittings": 48,
+          "weightSum": 57.901875901875904,
+          "ci95": [
+            -0.0205094883262689,
+            0.15484115692435943
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": -0.04002392463739221,
+          "nA": 150,
+          "nB": 111,
+          "strata": 60,
+          "sittings": 48,
+          "weightSum": 57.901875901875904,
+          "ci95": [
+            -0.11421960714618169,
+            0.033275924291886645
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": 0.004550641631737302,
+          "nA": 150,
+          "nB": 111,
+          "strata": 60,
+          "sittings": 48,
+          "weightSum": 57.901875901875904,
+          "ci95": [
+            -0.0833776205162394,
+            0.07329465037179371
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.0045610115252903,
+          "ratioCi95": [
+            0.9200036693563042,
+            1.0760475480187814
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": 0.005936043548851045,
+          "nA": 150,
+          "nB": 111,
+          "strata": 60,
+          "sittings": 48,
+          "weightSum": 57.901875901875904,
+          "ci95": [
+            -0.09363098559730919,
+            0.09031097085723692
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": -0.030759751342948012,
+          "nA": 150,
+          "nB": 111,
+          "strata": 60,
+          "sittings": 48,
+          "weightSum": 57.901875901875904,
+          "ci95": [
+            -0.0862712495026717,
+            0.02713698449303942
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9697085162615254,
+          "ratioCi95": [
+            0.917345367994817,
+            1.0275085458607067
+          ],
+          "ratioCiFamily": null
+        }
+      }
+    },
+    "2/2_vs_2/3": {
+      "withinSize": {
+        "c1Reveal": {
+          "estimate": -0.4773662551440329,
+          "nA": 63,
+          "nB": 53,
+          "strata": 3,
+          "sittings": 64,
+          "weightSum": 28.03846153846154,
+          "ci95": [
+            -0.6411656167086883,
+            -0.31328197565970156
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "c234Reveal": {
+          "estimate": 0.4019204389574759,
+          "nA": 63,
+          "nB": 53,
+          "strata": 3,
+          "sittings": 64,
+          "weightSum": 28.03846153846154,
+          "ci95": [
+            0.23754541564595819,
+            0.5613619298269569
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "logPressGap": {
+          "estimate": -0.03334334508840548,
+          "nA": 63,
+          "nB": 53,
+          "strata": 3,
+          "sittings": 64,
+          "weightSum": 28.03846153846154,
+          "ci95": [
+            -0.13187658695684876,
+            0.059446090634460484
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 0.9672064169997805,
+          "ratioCi95": [
+            0.8764491536623669,
+            1.0612485482014846
+          ],
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.043773306257923666,
+          "nA": 63,
+          "nB": 53,
+          "strata": 3,
+          "sittings": 64,
+          "weightSum": 28.03846153846154,
+          "ci95": [
+            -0.15992033248226262,
+            0.07053434462291246
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000
+        },
+        "balanceLogPreGap": {
+          "estimate": 0.09102982613195312,
+          "nA": 63,
+          "nB": 53,
+          "strata": 3,
+          "sittings": 64,
+          "weightSum": 28.03846153846154,
+          "ci95": [
+            0.0214779297747384,
+            0.15960290993606904
+          ],
+          "ciFamily": null,
+          "validBootDraws": 4000,
+          "ratio": 1.09530167338352,
+          "ratioCi95": [
+            1.0217102407133807,
+            1.173044973992681
+          ],
+          "ratioCiFamily": null
+        }
+      },
+      "withinSizeSitting": {
+        "c1Reveal": {
+          "estimate": -0.6228571428571428,
+          "nA": 17,
+          "nB": 15,
+          "strata": 9,
+          "sittings": 9,
+          "weightSum": 7.291666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "insufficient matched observations or sittings for interval"
+        },
+        "c234Reveal": {
+          "estimate": 0.5199999999999999,
+          "nA": 17,
+          "nB": 15,
+          "strata": 9,
+          "sittings": 9,
+          "weightSum": 7.291666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "insufficient matched observations or sittings for interval"
+        },
+        "logPressGap": {
+          "estimate": -0.09627239261788663,
+          "nA": 17,
+          "nB": 15,
+          "strata": 9,
+          "sittings": 9,
+          "weightSum": 7.291666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "insufficient matched observations or sittings for interval",
+          "ratio": 0.9082165908770411,
+          "ratioCi95": null,
+          "ratioCiFamily": null
+        },
+        "log1pRevealToPress": {
+          "estimate": -0.1270096841581333,
+          "nA": 17,
+          "nB": 15,
+          "strata": 9,
+          "sittings": 9,
+          "weightSum": 7.291666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "insufficient matched observations or sittings for interval"
+        },
+        "balanceLogPreGap": {
+          "estimate": 0.08908193087329443,
+          "nA": 17,
+          "nB": 15,
+          "strata": 9,
+          "sittings": 9,
+          "weightSum": 7.291666666666667,
+          "ci95": null,
+          "ciFamily": null,
+          "validBootDraws": 0,
+          "note": "insufficient matched observations or sittings for interval",
+          "ratio": 1.0931702170479283,
+          "ratioCi95": null,
+          "ratioCiFamily": null
+        }
+      }
+    }
+  }
+}

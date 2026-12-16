@@ -25,6 +25,15 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   selected by the same release band (`21.3%`), which fits an aim carried
   past it, not stopping short; intent is untested. Scripts:
   `analysis/mentation_eval/patterns.py`, `pattern_misses.py`.
+- `reference/corner-clue-2026-12-16.md` — which clue changes move 5 in the
+  corner sequence (`A1`, `A2`, `A3`, `B3` with `A1 = A2 = 1`), as committed
+  in advance: after `A3 = 1` the `B3` digit that proves `C2` to `C4` safe
+  changes nothing (`C1` opened about 86% of the time either way, `-0.3
+  [-10.2, 9.3]` points), while after `A3 = 2` the `2/2` proof cuts `C1`
+  openings by `48.1 [25.5, 70.0]` points in favor of the proven-safe
+  squares; press gaps do not differ. In `1/1` the `C1` click hit a mine in
+  42 of 206 games. Harness: `analysis/mentation_eval/build-corner-clue.js`,
+  `corner_clue.py`.
 - `reference/replay-compare-2026-12-12/` — the live game and the replay
   captured at the same moments of one game: the replay's counters show the
   finished game, default analysis marks cover the board (a guess rings every
