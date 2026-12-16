@@ -547,6 +547,36 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     assert.deepEqual(failures.splice(0), ['game record move failed: deliberate key error']);
   }
 
+  // An objectStore() lookup that throws is a setup throw like any other:
+  // nothing is written and each writer reports it (updates through onAborted
+  // first). A transaction that cannot open runs onAborted too.
+  data = new Map([['["9x9/10@standard",1]', { endedAt: 1, outcome: 'win', hzini: 5 }]]);
+  const lookupBacking = fakeDb(data);
+  context.db = { transaction: (...args) => {
+    const tx = lookupBacking.transaction(...args);
+    tx.objectStore = () => { throw new Error('deliberate lookup error'); };
+    return tx;
+  } };
+  context.syncEvents = [];
+  assert.throws(() => run(`db = globalThis.db; addGameRecords([['9x9/10@standard', { endedAt: 2 }]], () => syncEvents.push('added'))`),
+    /game import failed: deliberate lookup error/);
+  assert.throws(() => run(`updateGameRecords([['9x9/10@standard', 1, (s) => ({ ...s, hzini: 99 })]],
+    () => syncEvents.push('updated'), (reason) => syncEvents.push(reason))`), /game record update failed: deliberate lookup error/);
+  assert.throws(() => run(`moveGameRecords([['9x9/10@standard', '9x9/10@angelic', 1, (s) => s]])`),
+    /game record move failed: deliberate lookup error/);
+  await settle();
+  assert.deepEqual(context.syncEvents.splice(0), ['game record update failed: deliberate lookup error']);
+  assert.deepEqual(failures.splice(0), ['game import failed: deliberate lookup error',
+    'game record update failed: deliberate lookup error', 'game record move failed: deliberate lookup error']);
+  assert.deepEqual([...data.keys()], ['["9x9/10@standard",1]']);
+  assert.equal(data.get('["9x9/10@standard",1]').hzini, 5, 'a lookup failure writes nothing');
+  context.db = { transaction: () => { throw new Error('InvalidStateError: the connection is closing'); } };
+  const notOpened = 'game records not saved: Error: InvalidStateError: the connection is closing; reload this page';
+  assert.throws(() => run(`db = globalThis.db; updateGameRecords([['9x9/10@standard', 1, (s) => s]],
+    () => syncEvents.push('updated'), (reason) => syncEvents.push(reason))`), /game records not saved/);
+  assert.deepEqual(context.syncEvents.splice(0), [notOpened], 'a transaction that cannot open runs onAborted');
+  assert.deepEqual(failures.splice(0), [notOpened]);
+
   // persistSettingsEntries aborts and runs onFailed + storageFailure on a
   // synchronous setup throw (even when tx.abort() throws), so an earlier
   // queued put never commits partially.

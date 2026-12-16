@@ -186,8 +186,15 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   transaction on any synchronous setup throw (reporting via
   `onAborted`/`onFailed`/`storageFailure` in a `finally` block even if
   `abort()` itself throws), so a failing setup step never leaves earlier
-  requests committed alone or bypasses storage failure reporting; `sendClaim`
-  likewise finalizes `failClaims` in a `finally` block around `tx.abort()`.
+  requests committed alone or bypasses storage failure reporting (the three
+  record writers look up their store inside that setup too).
+  `updateGameRecords` also passes `onAborted` to `storageTransaction`, so it
+  runs before every failure, a transaction that cannot open included, and
+  its callers' catches only keep the thrown error for rethrowing. Reads
+  (`readAllUserdata`, `readGameRecords`, `readPlayLimitState`) have no setup
+  catch: they write nothing, and a throw there surfaces as an uncaught
+  error. `sendClaim` likewise finalizes `failClaims` in a `finally` block
+  around `tx.abort()`.
   `reportResult` files a judged game in RAM
   (`complete`, `addGameRecord`, the result view) only once
   `storeCompletedGame` commits, so history, its exports and the archive

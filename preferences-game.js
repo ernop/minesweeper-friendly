@@ -265,12 +265,12 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
             boardMetricBackfills.delete(key);
             resolve(false);
           };
+          // A save that fails to start throws after failSave ran.
           try {
             updateGameRecord(key, record.endedAt, measure,
               () => { measure(record); measured = true; resolve(true); },
               failSave);
           } catch (failure) {
-            failSave(failure.message);
             queueMicrotask(() => { throw failure; });
           }
         });

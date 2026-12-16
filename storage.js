@@ -405,12 +405,12 @@ function readGameRecords(onLoaded) {
 // as [history key, record].
 function addGameRecords(entries, onStored) {
   const tx = storageTransaction('games not imported', RECORD_STORE, 'readwrite');
-  const store = tx.objectStore(RECORD_STORE);
   const added = [];
   const kept = [];
   tx.oncomplete = () => onStored(added, kept);
   tx.onabort = () => storageFailure('game import failed: ' + transactionAbortError(tx));
   try {
+    const store = tx.objectStore(RECORD_STORE);
     for (const [historyKey, record] of entries) {
       const request = store.get([historyKey, record.endedAt]);
       request.onsuccess = () => {
@@ -436,10 +436,11 @@ function addGameRecords(entries, onStored) {
 // added measurements to the same record since this page read it. Each
 // update is [historyKey, endedAt, change]; change(stored) returns the
 // record to put back. onStored runs once committed; onAborted(reason),
-// when given, runs just before storageFailure reports an abort or setup failure.
+// when given, runs just before storageFailure reports any failure: the
+// transaction not opening, a setup throw, or an abort. The first two throw
+// from this call, after onAborted.
 function updateGameRecords(updates, onStored = undefined, onAborted = undefined) {
-  const tx = storageTransaction('game records not saved', RECORD_STORE, 'readwrite');
-  const store = tx.objectStore(RECORD_STORE);
+  const tx = storageTransaction('game records not saved', RECORD_STORE, 'readwrite', onAborted);
   if (onStored !== undefined) tx.oncomplete = () => onStored();
   tx.onabort = () => {
     const reason = 'game record update failed: ' + transactionAbortError(tx);
@@ -447,6 +448,7 @@ function updateGameRecords(updates, onStored = undefined, onAborted = undefined)
     storageFailure(reason);
   };
   try {
+    const store = tx.objectStore(RECORD_STORE);
     for (const [historyKey, endedAt, change] of updates) {
       const request = store.get([historyKey, endedAt]);
       request.onsuccess = () => {
@@ -476,9 +478,9 @@ function updateGameRecord(historyKey, endedAt, change, onStored = undefined, onA
 // time may have moved it already; then there is nothing to move.
 function moveGameRecords(moves) {
   const tx = storageTransaction('game records not moved', RECORD_STORE, 'readwrite');
-  const store = tx.objectStore(RECORD_STORE);
   tx.onabort = () => storageFailure('game record move failed: ' + transactionAbortError(tx));
   try {
+    const store = tx.objectStore(RECORD_STORE);
     for (const [fromKey, toKey, endedAt, change] of moves) {
       const source = store.get([fromKey, endedAt]);
       const destination = store.get([toKey, endedAt]);

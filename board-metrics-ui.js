@@ -181,14 +181,13 @@ function runBoardMetricQueue() {
       if (history[job.key] && history[job.key].includes(job.record)) {
         // Apply measurements to RAM only once the write commits, so a failed
         // or aborted save never counts the win as measured or hides the
-        // backfill alert. A closed database throws here (storageFailure has
-        // shown why); the worker is still freed for the queue before throwing
-        // again for the error bar.
+        // backfill alert. A closed database throws here after failSave ran
+        // (storageFailure has shown why); the worker is still freed for the
+        // queue before throwing again for the error bar.
         try {
           updateGameRecord(job.key, job.record.endedAt, measure, apply, failSave);
         } catch (failure) {
           saveFailure = failure;
-          failSave(failure.message);
         }
       } else {
         apply();

@@ -381,6 +381,55 @@ async function openSettings(context, errors) {
     await closedTab.close();
     assert.deepEqual(errors, [], 'both closed-database throws were caught in the page');
 
+    // An import that commits after the database closed files its games in
+    // history but leaves the closed-database notice, its text and its draft
+    // alone; a file read that resolves after closure imports nothing.
+    const closedNotice = 'database changed in another tab; reload this page';
+    const lateTab = await openGame(context, errors);
+    // The panel's open state is remembered across tabs.
+    if (await lateTab.locator('#import-panel').isHidden()) await lateTab.locator('#import-btn').click();
+    await holdNextRecordWrite(lateTab);
+    const lateImport = JSON.stringify({ [mode]: [game(1700000000700)] });
+    await lateTab.locator('#import-text').fill(lateImport);
+    await lateTab.waitForFunction((text) => settings.drafts.historyImport === text, lateImport);
+    // The button lies outside this tab's unscrollable viewport.
+    await lateTab.evaluate(() => document.getElementById('import-apply').click());
+    await lateTab.evaluate(() => {
+      try { db.onversionchange(); } catch (error) { /* storageFailure shows the closed notice */ }
+      window.releaseRecordWrite();
+    });
+    await lateTab.waitForFunction((m) => history[m].some((r) => r.endedAt === 1700000000700), mode);
+    assert.deepEqual(await lateTab.evaluate(() => ({
+      status: backupStatus.firstChild.textContent, reload: document.querySelector('#backup-status button')?.textContent ?? null,
+      text: importText.value, panel: !importPanel.hidden })),
+    { status: closedNotice + ' ', reload: 'Reload the page', text: lateImport, panel: true });
+    assert.equal(await a.evaluate((key) => new Promise((resolve, reject) => {
+      const tx = db.transaction(RECORD_STORE);
+      const request = tx.objectStore(RECORD_STORE).get(key);
+      tx.oncomplete = () => resolve(request.result?.endedAt ?? null);
+      tx.onabort = () => reject(tx.error);
+    }), [mode, 1700000000700]), 1700000000700, 'the import committed before the connection closed');
+    await lateTab.close();
+    const lateFileTab = await openGame(context, errors);
+    await lateFileTab.evaluate(() => {
+      File.prototype.text = function () {
+        return new Promise((resolve) => { window.resolveLateHistoryFile = resolve; });
+      };
+    });
+    await lateFileTab.locator('#import-file-input').setInputFiles({ name: 'late-ok.json', mimeType: 'application/json',
+      buffer: Buffer.from('{}') });
+    await lateFileTab.waitForFunction(() => typeof window.resolveLateHistoryFile === 'function');
+    await lateFileTab.evaluate((text) => {
+      try { db.onversionchange(); } catch (error) { /* storageFailure shows the closed notice */ }
+      window.resolveLateHistoryFile(text);
+    }, JSON.stringify({ [mode]: [game(1700000000800)] }));
+    await lateFileTab.locator('#backup-status', { hasText: 'games not imported: ' + closedNotice }).waitFor();
+    assert.equal(await lateFileTab.evaluate((m) => history[m].some((r) => r.endedAt === 1700000000800), mode), false);
+    assert.equal(await lateFileTab.locator('#backup-status button').textContent(), 'Reload the page');
+    await lateFileTab.close();
+    assert.deepEqual(errors.splice(0), ['games not imported: ' + closedNotice],
+      'only the late file read fails, with the closed reason');
+
     // Play limits: two settings tabs confirm different limits.
     const c = await openSettings(context, errors);
     const d = await openSettings(context, errors);
