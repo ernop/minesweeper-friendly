@@ -181,7 +181,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   throw reaches the error bar without passing through `analysisFailure`,
   which would relabel it) or that aborts leaves the game out of history
   and `evaluationPending` on disk, so the next load judges it again; any
-  other error in the filing still goes through `analysisFailure`.
+  other error in the filing still goes through `analysisFailure`. Each of
+  these failures replaces the shown game's `.result-loading` line with
+  "Results not shown: …" and a reload button (`failResult`; the abort
+  reaches it through `storeCompletedGame`'s `onAborted`).
   `completePendingGames` likewise waits for each completion's commit, so an
   aborted one stops startup on the failure, as an aborted read does.
   Transaction abort handlers fall back to

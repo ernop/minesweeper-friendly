@@ -124,6 +124,18 @@ function reportResult(outcome, endedAt = Date.now()) {
     replayPosition: { endedAt: record.endedAt, step: replayDecisionCount() } });
   showReplayStep(replayDecisionCount());
   duringGameSourceId = record.endedAt;
+  // While this game is still the one shown, its waiting result line gives
+  // way to the failure that stopped its results, with a reload button (a
+  // failure while drawing them finds the line already gone).
+  const failResult = (reason) => {
+    if (trace !== finishedTrace || resultViewRevision !== resultRevision) return;
+    const loading = resultRanks.querySelector(':scope > .result-loading');
+    if (loading === null) return;
+    const failure = document.createElement('div');
+    failure.setAttribute('role', 'alert');
+    failure.replaceChildren('Results not shown: ' + reason + ' ', gameReloadButton());
+    loading.replaceWith(failure);
+  };
   analysisTask('reports', 'finished-game', {
     width: config.width, height: config.height, mines: mineAt, drill: endgameDrillActive(),
     needZini: true, needBoardMetrics: true, needCadence: true, needMoveHabits: true, needFastclickGap: true,
@@ -139,15 +151,16 @@ function reportResult(outcome, endedAt = Date.now()) {
     // history, its exports and the archive agree with the disk. A save that
     // cannot start (the database closed while the worker judged the game) or
     // that aborts is announced by storageFailure with its reload button in
-    // #backup-status; the game stays out of history and pending on disk, and
-    // the next load judges it again (completePendingGames). The synchronous
-    // throw reaches the error bar directly, never relabeled by
-    // analysisFailure below.
+    // #backup-status and in place of the waiting result line; the game stays
+    // out of history and pending on disk, and the next load judges it again
+    // (completePendingGames). The synchronous throw reaches the error bar
+    // directly, never relabeled by analysisFailure below.
     let committed;
     const commit = new Promise((resolve) => { committed = resolve; });
     try {
-      storeCompletedGame(key, record.endedAt, complete, stored, committed);
+      storeCompletedGame(key, record.endedAt, complete, stored, committed, failResult);
     } catch (failure) {
+      failResult(failure.message);
       queueMicrotask(() => { throw failure; });
       return;
     }
@@ -179,6 +192,7 @@ function reportResult(outcome, endedAt = Date.now()) {
       boardState.status = 'error'; boardState.error = error.message;
       refreshBoardMetricStatus();
     }
+    failResult(error.message);
     analysisFailure(error);
   });
   // The session results' lifetime column reads every earlier game of this

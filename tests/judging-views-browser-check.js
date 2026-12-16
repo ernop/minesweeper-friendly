@@ -149,6 +149,12 @@ const ORIGIN = 'http://127.0.0.1:8099/';
 
     assert.deepEqual(errors, []);
 
+    // The waiting result line, or the failure that replaced it.
+    const resultLine = () => page.evaluate(() => ({
+      loading: document.querySelectorAll('#result-ranks > .result-loading').length,
+      alert: document.querySelector('#result-ranks > [role=alert]')?.textContent ?? null,
+      reload: document.querySelector('#result-ranks > [role=alert] button')?.textContent ?? null,
+    }));
     // A judged game's save that aborts keeps the game out of history (so
     // history, exports and the archive agree with the disk) and pending on
     // disk, announced with its reload button.
@@ -179,6 +185,8 @@ const ORIGIN = 'http://127.0.0.1:8099/';
       inHistory: (history[modeKey()] || []).some((r) => r.endedAt === ended),
       backupText: backupStatus.textContent,
     }), abortedWin), { inHistory: false, backupText: abortedSave + ' Reload the page' });
+    assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: ' + abortedSave + ' Reload the page',
+      reload: 'Reload the page' });
     assert.equal((await storedRecord(abortedWin)).evaluationPending, true);
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [abortedSave]);
 
@@ -232,6 +240,8 @@ const ORIGIN = 'http://127.0.0.1:8099/';
       backupText: 'Analysis failed: deliberate filing failure Reload the page',
       backupReload: 'Reload the page',
     });
+    assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: deliberate filing failure Reload the page',
+      reload: 'Reload the page' });
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')),
       ['deliberate filing failure']);
 
@@ -254,6 +264,8 @@ const ORIGIN = 'http://127.0.0.1:8099/';
       backupText: notSaved + ' Reload the page',
       backupReload: 'Reload the page',
     });
+    assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: ' + notSaved + ' Reload the page',
+      reload: 'Reload the page' });
     assert.deepEqual(errors.map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [
       'database changed in another tab; reload this page',
       notSaved,

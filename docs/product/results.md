@@ -49,7 +49,7 @@ For losses and trial runs (which have no winning Game Data percentile band), sca
 Play and game-end responsiveness never wait on analytics:
 
 1. On the ending click, the board's final state and dove status button paint immediately; outcome/time show one frame later while the area under the board displays `"loading results…"`.
-2. The reports worker judges the finished game first (games join displayed history only once judged).
+2. The reports worker judges the finished game first (games join displayed history only once judged and stored). If judging, saving, or filing the game fails, `"loading results…"` gives way to `"Results not shown: <reason>"` with a reload button.
 3. Each section then renders as soon as its worker data and all preceding sections in its column have arrived — live perf charts + Game Data in the details dock, and `session`/`ranks won` → `rankings` → `This board` → `your perf` → `board traits` → `relationships` below — keeping `"loading results…"` beneath the last placed section until complete.
 4. Re-renders (changing chart mode, session picker, or backfill updates) keep existing sections mounted until replacements are ready, swapping without blanking or shrinking; board-metric backfill updates only its status box above `This board`.
 5. Each worker request, session-results slice, and DOM table/chart render yields between chunks so the main thread stays free of long freezes ([Board and layout](board-and-layout.md#startup-readiness-and-responsiveness)).
