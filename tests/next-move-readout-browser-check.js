@@ -263,10 +263,34 @@ function fitOn(key) {
     await page.waitForSelector('#replay-mentation-panel:not([hidden]) .replay-tom-badge', { timeout: 30000 });
     assert.equal(await page.textContent('.replay-tom-badge'), 'Saved: ACCURATE', 'a saved rating shows after a reload');
 
+    // The replayed game keeps its identity when the result panel moves on:
+    // with High scores showing a newer Beginner win (added to the page's
+    // history only), a rating made after stepping the replay is saved under
+    // the replayed game, not the win.
+    const beginnerKey = '9x9/10@standard';
+    const newerWin = await page.evaluate(({ k, e }) => {
+      const win = history[k].find((r) => r.outcome === 'win' && r.endedAt !== e);
+      history[k].push({ ...win, endedAt: e + 1 });
+      return e + 1;
+    }, { k: beginnerKey, e: beginnerTrace.endedAt });
+    await page.evaluate(() => showScoresForCurrentMode());
+    assert.equal(await page.evaluate(() => renderedResult.record.endedAt), newerWin, 'High scores shows the newer win');
+    await page.click('#replay-next');
+    await page.click('#replay-prev');
+    await page.waitForFunction(() => document.querySelector('.replay-tom-badge').textContent === 'Saved: ACCURATE');
+    await page.click('#replay-mentation-panel button[data-verdict="wrong"]');
+    await page.waitForFunction(() => document.querySelector('.replay-tom-badge').textContent === 'Saved: WRONG');
+    const afterScores = await page.evaluate(() => new Promise((resolve, reject) => {
+      const req = db.transaction(USERDATA_STORE).objectStore(USERDATA_STORE).get('mentationFeedback');
+      req.onsuccess = () => resolve(Object.values(req.result.entries).map((e) => [e.endedAt, e.stepIndex, e.verdict]));
+      req.onerror = () => reject(req.error);
+    }));
+    assert.deepEqual(afterScores, [[beginnerTrace.endedAt, 1, 'wrong']]);
+
     assert.deepEqual(errors, []);
     console.log(`next-move readout (${engine}): Intermediate move ${step + 1} ranked ${want.rank} of ${want.candidateCount}`
       + ` equals Node (fit on ${model.games} games, ${model.positions} moves); first click and Beginner`
-      + ` (${beginner.positions} moves) states; a rating saves and shows after reload; no page errors`);
+      + ` (${beginner.positions} moves) states; a rating saves and shows after reload; a replayed game's rating stays its own under High scores; no page errors`);
   } finally {
     await browser.close();
   }

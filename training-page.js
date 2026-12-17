@@ -262,7 +262,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261216-step2-load-check');
+  const worker = new Worker('training-worker.js?v=20261217-audit-809-replay-identity');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

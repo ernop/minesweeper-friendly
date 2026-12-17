@@ -773,29 +773,29 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
       tom.deduction.howKnown + ' ' + tom.deduction.boardSummary + '.',
     );
 
-    // Only a saved game has the earlier games and stored trace the fit reads.
-    if (renderedResult !== null && renderedResult.record) {
-      let nextMoveSec = null;
-      const reply = nextMoveReadoutFor(renderedResult.record.endedAt, () => {
-        if (nextMoveSec === null || !nextMoveSec.isConnected) return;
-        // In place, so a note being typed below keeps its focus.
-        if (nextMoveShown.reply.status === 'other-board') {
-          nextMoveSec.remove();
-          return;
-        }
-        const next = replayNextMoveSection(events, decisions[step], nextMoveShown.reply);
-        nextMoveSec.replaceWith(next);
-        nextMoveSec = next;
-      });
-      if (reply === null || reply.status !== 'other-board') {
-        nextMoveSec = replayNextMoveSection(events, decisions[step], reply);
-        box.appendChild(nextMoveSec);
+    // The replayed game is the one whose trace the page holds, whichever
+    // result the panel has shown since (High scores shows the latest win):
+    // its readout and ratings are keyed by that game alone.
+    const endedAt = duringGameSourceId;
+    if (endedAt === null) throw new Error('replay card: no finished game holds the replayed trace');
+    let nextMoveSec = null;
+    const reply = nextMoveReadoutFor(endedAt, () => {
+      if (nextMoveSec === null || !nextMoveSec.isConnected) return;
+      // In place, so a note being typed below keeps its focus.
+      if (nextMoveShown.reply.status === 'other-board') {
+        nextMoveSec.remove();
+        return;
       }
+      const next = replayNextMoveSection(events, decisions[step], nextMoveShown.reply);
+      nextMoveSec.replaceWith(next);
+      nextMoveSec = next;
+    });
+    if (reply === null || reply.status !== 'other-board') {
+      nextMoveSec = replayNextMoveSection(events, decisions[step], reply);
+      box.appendChild(nextMoveSec);
     }
 
     // Inline ground-truth calibration persisted to userdata['mentationFeedback']
-    const endedAt = (renderedResult && renderedResult.record && renderedResult.record.endedAt)
-      || (trace && trace.endedAt) || 0;
     const fbKey = endedAt + ':' + step;
     const existing = replayFeedback.entries[fbKey] || null;
     let currentVerdict = existing ? existing.verdict : null;

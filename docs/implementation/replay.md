@@ -130,7 +130,11 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `appendReplayLegend` / `renderReplayStatus` / `renderReplayMentation`
   render them (`pathLegendSwatch` draws one swatch per form: line, dot,
   ring, dashed, dashed-thin, fill, flag, badge, crosshair, leader; witness
-  clues carry `.replay-witness` on the board). Mentation section 4
+  clues carry `.replay-witness` on the board). The card names its game by
+  `duringGameSourceId` (the finished game whose trace the page holds), not
+  `renderedResult`, which High scores moves to the latest win while the
+  replay stays; section 4 and the section-5 ratings (`endedAt:step` keys)
+  both use it, and a card with none throws. Mentation section 4
   (next-move readout) comes from `nextMoveReadoutFor(endedAt, onReply)`,
   which lazily starts one
   `mind-map-worker.js` on the game page and posts

@@ -15,7 +15,8 @@
 // The endedAt of the game whose trace and board went to the reports worker
 // last, when a game finished or a saved game was restored, while the page
 // still holds that game's trace (a new game clears it); the rows exist for
-// that game only.
+// that game only. The replay card keys its next-move readout and ratings by
+// it too, since the result panel can move on to another game meanwhile.
 let duringGameSourceId = null;
 
 function duringGameAvailable(record) {

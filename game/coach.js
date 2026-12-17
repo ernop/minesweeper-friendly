@@ -76,6 +76,9 @@ function coachClearBoardMarks() {
 function coachMarkCells(entries, durationMs) {
   clearPresses();
   coachClearBoardMarks();
+  // The marks it was set to clear are gone; left running, it would clear these.
+  clearTimeout(coachCueClearTimer);
+  coachCueClearTimer = null;
   if (gameState !== 'playing' && gameState !== 'ready') return;
   for (const { index, className } of entries) {
     const el = cellElements[index];
@@ -84,7 +87,6 @@ function coachMarkCells(entries, durationMs) {
     coachBoardMarks.push(index);
   }
   if (durationMs > 0) {
-    clearTimeout(coachCueClearTimer);
     coachCueClearTimer = setTimeout(() => {
       coachCueClearTimer = null;
       coachClearBoardMarks();

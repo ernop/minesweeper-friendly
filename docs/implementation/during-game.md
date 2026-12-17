@@ -59,8 +59,9 @@ of them through `cursorPath`, as the record's `mousePathPx` does). `guardianAnge
 record's (`reportResult` sends it; the stored trace carries a copy), absent
 on games from before it was recorded. The page sets
 `duringGameSourceId = record.endedAt` just before posting either
-(`reportResult` in `game/results.js`, the restore path in
-`preferences-game.js`); `duringGameAvailable(record)` gates the section on
+(`reportResult` in `game/results.js`, before the replay's first frame; the
+restore path in `preferences-game.js`); the replay card keys its readout and
+ratings by it too ([replay implementation](replay.md)); `duringGameAvailable(record)` gates the section on
 it, so a record rendered without its trace in the worker (tests, the score
 viewer) shows none.
 
