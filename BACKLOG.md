@@ -407,6 +407,20 @@ discovered bug or gap awaiting action.
   judgment before model measurements, store compact per-action board diffs in
   traces, seed realistic multi-thousand-game history in the latency check, and
   attribute the occasional board-switch spike.
+- **found** — **Scan shield leaves a refused click's release out of the
+  trace (audit 809):** the board's `mouseup` returns at
+  `coachInterceptReveal` before `traceEvent('lup', ...)`, and the document
+  handler logs only releases off the cells, so the press's `ldown` has no
+  release: the replay shows the button held until the next button event.
+  The movement stats' press pairing is unaffected (the next `ldown`
+  replaces the open one). 8 of 14,958 saved games (6 Scan shield, 2 Full
+  mix) can hold one. The release cannot be a plain `lup`: training,
+  mind-map, next-move, trials, switch-cost and the replay all simulate an
+  `lup` on a covered square as a reveal. Fix: a separate kind (for example
+  `left-release-refused`, capture version 8) handled wherever
+  `left-release-unseen` ends a press (`REPLAY_BUTTON_KINDS`,
+  `trace-metrics.js`, `analysis/biometrics/extract_features.py` for
+  parity), with its own browser check.
 - **found** — **Backfill pass over all saved traces:** one worker pass to
   recompute move habits, planned-pairs fastclick gap, cadence spread,
   given-opening 3BV, and rescore historical guesses to exact `guess-ledger-v3`
