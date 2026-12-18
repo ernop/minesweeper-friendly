@@ -44,7 +44,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
   - `tests/board-metrics-browser-check.js`
   - `tests/training-browser-check.js`
   - `tests/chord-buttons-browser-check.js`
-  - `tests/angelic-browser-check.js PLAYWRIGHT_CORE_DIR chromium|firefox EXE` (Angelic saves and chords over wrong flags; each chord death checked by a search over the raw numbers)
+  - `tests/angelic-browser-check.js PLAYWRIGHT_CORE_DIR chromium|firefox EXE` (Angelic saves and chords over wrong flags; each chord death checked by a search over the raw numbers and mine total)
   - `tests/coach-browser-check.js`
   - `tests/during-game-browser-check.js`
   - `tests/play-limits-browser-check.js`

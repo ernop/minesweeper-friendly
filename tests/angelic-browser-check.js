@@ -1,10 +1,12 @@
 'use strict';
 // Angelic play on the permanent test origin in an isolated profile, by real
 // mouse clicks on Expert: every click on a mined square the board has not
-// proven opens it; chords over wrong flags open their squares in order, and
-// a chord that dies hits one square, a mine on the final board, after
-// squares left clear, where a search over the raw numbers (none of the
-// solver code) finds no layout clearing them all. No page error may occur.
+// proven opens that square; a chord over wrong flags either opens every
+// square clear or dies on one square, a mine on the final board, after
+// squares left clear, where a search over the raw numbers and the mine
+// total (none of the solver code) finds no layout clearing them all. Games
+// go on until both chord outcomes and 20 saves happened. No page error may
+// occur.
 //
 // Usage: node tests/angelic-browser-check.js PLAYWRIGHT_CORE_DIR chromium|firefox EXECUTABLE
 const assert = require('node:assert/strict');
@@ -15,13 +17,15 @@ assert.ok(corePath && ['chromium', 'firefox'].includes(engine) && executablePath
 const playwright = require(corePath);
 
 const ORIGIN = 'http://127.0.0.1:8099/';
-const GAMES = 4;
+const MAX_GAMES = 12;
 const STEPS = 300;
-const SEARCH_LIMIT = 1e6;
+const SEARCH_LIMIT = 5e6;
 
 // Whether some layout puts no mine on `clear` and agrees with every revealed
-// number and the mine total: backtracking over the covered squares linked to
-// `clear` through revealed numbers; the rest only has to hold the mines left.
+// number and the mine total, by backtracking over every covered square some
+// number touches (the chord's squares and those linked to them first), each
+// number's mines and open squares kept as squares are set; the squares no
+// number touches only have to hold the mines left.
 function clearLayoutExists(view, clear) {
   const { width, height } = view;
   const around = (i) => {
@@ -37,51 +41,68 @@ function clearLayoutExists(view, clear) {
     }
     return out;
   };
-  const region = new Set();
-  const stack = [...clear];
-  while (stack.length > 0) {
-    const square = stack.pop();
-    if (region.has(square)) continue;
-    region.add(square);
-    for (const n of around(square)) {
-      if (!view.revealed[n]) continue;
-      for (const m of around(n)) if (!view.revealed[m] && !region.has(m)) stack.push(m);
+  const numbersOf = (square) => around(square).filter((n) => view.revealed[n]);
+  const order = [];
+  const placed = new Set();
+  const walk = (start) => {
+    const queue = [start];
+    placed.add(start);
+    for (let at = 0; at < queue.length; at++) {
+      order.push(queue[at]);
+      for (const n of numbersOf(queue[at])) {
+        for (const m of around(n)) {
+          if (!view.revealed[m] && !placed.has(m)) {
+            placed.add(m);
+            queue.push(m);
+          }
+        }
+      }
+    }
+  };
+  for (const square of clear) if (!placed.has(square) && numbersOf(square).length > 0) walk(square);
+  const size = width * height;
+  for (let i = 0; i < size; i++) if (!view.revealed[i] && !placed.has(i) && numbersOf(i).length > 0) walk(i);
+  let sea = 0;
+  for (let i = 0; i < size; i++) if (!view.revealed[i] && !placed.has(i) && !clear.has(i)) sea++;
+  const mines = new Map();
+  const open = new Map();
+  for (const square of order) {
+    for (const n of numbersOf(square)) {
+      mines.set(n, 0);
+      open.set(n, (open.get(n) || 0) + 1);
     }
   }
-  const squares = [...region];
-  const numbers = [...new Set(squares.flatMap((square) => around(square).filter((n) => view.revealed[n])))];
-  const outside = view.revealed.filter((revealed) => !revealed).length - squares.length;
-  const mined = new Map();
-  const fits = () => numbers.every((n) => {
-    let mines = 0;
-    let open = 0;
-    for (const m of around(n)) {
-      if (view.revealed[m]) continue;
-      if (mined.has(m)) mines += mined.get(m);
-      else open++;
-    }
-    return mines <= view.adjacent[n] && mines + open >= view.adjacent[n];
-  });
+  const touching = order.map(numbersOf);
   let nodes = 0;
-  const search = (k, mines) => {
+  const search = (k, placedMines) => {
     assert.ok(++nodes <= SEARCH_LIMIT, `clear-layout search passed ${SEARCH_LIMIT} nodes`);
-    if (k === squares.length) return view.mines - mines >= 0 && view.mines - mines <= outside;
-    for (const value of clear.has(squares[k]) ? [0] : [0, 1]) {
-      mined.set(squares[k], value);
-      const found = fits() && search(k + 1, mines + value);
-      mined.delete(squares[k]);
+    const left = view.mines - placedMines;
+    if (left < 0 || left > order.length - k + sea) return false;
+    if (k === order.length) return left <= sea;
+    for (const value of clear.has(order[k]) ? [0] : [0, 1]) {
+      let fits = true;
+      for (const n of touching[k]) {
+        mines.set(n, mines.get(n) + value);
+        open.set(n, open.get(n) - 1);
+        if (mines.get(n) > view.adjacent[n] || mines.get(n) + open.get(n) < view.adjacent[n]) fits = false;
+      }
+      const found = fits && search(k + 1, placedMines + value);
+      for (const n of touching[k]) {
+        mines.set(n, mines.get(n) - value);
+        open.set(n, open.get(n) + 1);
+      }
       if (found) return true;
     }
     return false;
   };
   return search(0, 0);
 }
-
 (async () => {
   const browser = await playwright[engine].launch({
     executablePath, headless: true, args: engine === 'chromium' ? ['--no-sandbox'] : [],
   });
-  const counts = { saves: 0, chords: 0, chordDeaths: 0 };
+  const counts = { saves: 0, chordsOpened: 0, chordDeaths: 0 };
+  const covered = () => counts.saves >= 20 && counts.chordsOpened >= 1 && counts.chordDeaths >= 1;
   try {
     const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
     const errors = [];
@@ -99,7 +120,7 @@ function clearLayoutExists(view, clear) {
     };
     const state = () => page.evaluate(() => gameState);
 
-    for (let game = 0; game < GAMES; game++) {
+    for (let game = 0; game < MAX_GAMES && !covered(); game++) {
       await page.keyboard.press('Space');
       assert.equal(await page.evaluate(() => settings.playMode), 'angelic');
       await click(await page.evaluate(() => Math.floor(cells.length / 2)));
@@ -136,10 +157,10 @@ function clearLayoutExists(view, clear) {
           for (const square of plan.flags) await click(square, 'right');
           const before = await page.evaluate((n) => ({ view: playerView(), order: chordTargets(n) }), plan.number);
           await click(plan.number);
-          counts.chords++;
           const after = await page.evaluate((order) => ({
             hit: cellElements.flatMap((el, i) => (el.classList.contains('mine-hit') ? [i] : [])),
             mines: order.map((i) => cells[i].mine),
+            revealed: order.map((i) => cells[i].revealed),
           }), before.order);
           if (await state() === 'lost') {
             counts.chordDeaths++;
@@ -151,24 +172,25 @@ function clearLayoutExists(view, clear) {
             assert.equal(clearLayoutExists(before.view, new Set(before.order.slice(0, at + 1))), false,
               'a chord dies only where no layout clears its squares up to the hit one');
           } else {
-            assert.deepEqual(after.mines, before.order.map(() => false), 'every chord square opened clear');
+            assert.deepEqual([after.mines, after.revealed], [before.order.map(() => false), before.order.map(() => true)],
+              'a chord that lives opens every square clear');
+            counts.chordsOpened++;
           }
         } else {
           await click(plan.square);
-          if (plan.kind === 'save') {
-            assert.notEqual(await state(), 'lost', 'a click on an unproven mine never kills in Angelic');
-            counts.saves++;
-          }
+          assert.deepEqual(await page.evaluate((i) => [gameState === 'lost', cells[i].revealed, cells[i].mine], plan.square),
+            [false, true, false], `a click on ${plan.kind === 'save' ? 'an unproven mine' : 'a proven-safe square'} opens it clear`);
+          if (plan.kind === 'save') counts.saves++;
         }
         assert.deepEqual(errors, []);
       }
     }
     assert.deepEqual(errors, []);
-    assert.ok(counts.saves >= 20 && counts.chords >= 8, `too little Angelic play exercised: ${JSON.stringify(counts)}`);
+    assert.ok(covered(), `${MAX_GAMES} games did not reach both chord outcomes and 20 saves: ${JSON.stringify(counts)}`);
   } finally {
     await browser.close();
   }
-  console.log(`angelic (${engine}): ${counts.saves} saved clicks, ${counts.chords} chords over mines, `
+  console.log(`angelic (${engine}): ${counts.saves} saved clicks, ${counts.chordsOpened} chords over mines opened, `
     + `${counts.chordDeaths} chord deaths each confirmed by a search over the raw numbers`);
 })().catch((error) => {
   console.error(error);
