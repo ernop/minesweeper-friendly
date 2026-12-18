@@ -52,6 +52,9 @@ let live = null;
 let squareElements = [];
 // The board's grid in page coordinates (measureGrid).
 let boardGrid = null;
+// The latest mousemove's viewport point: the board can move under a still
+// cursor, which sends no mousemove.
+let cursorClient = null;
 let pointingRuns = [];
 let drillAttempts = [];
 let skillDrillStats = {};
@@ -1052,6 +1055,7 @@ function squareAt(position) {
 }
 
 function onPointerMove(event) {
+  cursorClient = { clientX: event.clientX, clientY: event.clientY };
   if (pointing !== null) {
     onPointingMove(event);
     return;
@@ -1128,6 +1132,12 @@ function openStartSquare() {
     // The first frame at or after the preview's end, on the frame clock.
     if (frameT - live.previewT < PROBLEM_PREVIEW_MS) {
       requestAnimationFrame(open);
+      return;
+    }
+    // The page or the board area can scroll the start square away from a
+    // still cursor during the preview; it opens only while under the cursor.
+    if (squareAt(gridPosition(cursorClient)) !== live.problem.start) {
+      cancelPreview();
       return;
     }
     const effect = applyProblemAction(live.board, 'reveal', live.problem.start);

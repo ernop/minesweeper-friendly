@@ -132,10 +132,15 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `previewT` is that mousemove's `timeStamp`) → `running` → `done`.
     `openStartSquare` opens the square in the first animation frame at or after
     `previewT + PROBLEM_PREVIEW_MS` and takes that frame's timestamp as
-    `startT`;
-  - positions come from `pageX`/`pageY` against the grid measured once per
-    problem from the first and last square's rectangles, so scrolling cannot
-    shift them; the square under the cursor is computed from the same numbers;
+    `startT`, if the latest mousemove's point (`cursorClient`) is still over
+    the start square in that frame; a scroll moving the square away from a
+    still cursor sends no mousemove, so otherwise that frame cancels the
+    preview;
+  - positions come from `clientX`/`clientY` against the first square's
+    rectangle read at each event (`gridPosition`), with the square size
+    measured once per problem (`measureGrid`), so scrolling or the board
+    moving cannot shift them; the square under the cursor is computed from
+    the same numbers;
   - `squareInArea` places the ring and the focus box from square rectangles in
     the board area's coordinates (including its sideways scroll), so they sit
     exactly over the squares inside the board's bevel;
@@ -269,6 +274,7 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   figures without a reload, and a `#problems-missed` link scrolling to the
   card.
 - `node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
-  on `http://127.0.0.1:8099/`: the ring, the preview and its cancel, the timed
+  on `http://127.0.0.1:8099/`: the ring, the preview and its cancel (also
+  when the board scrolls the start square away from a still cursor), the timed
   opening, solving, a mine, the 1.5 click, an interruption, Esc, saved records,
   profile and history, the square size preference, and the backup round trip.

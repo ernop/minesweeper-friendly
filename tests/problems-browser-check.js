@@ -1,6 +1,7 @@
 'use strict';
 // Minesweeper problems page, only on the permanent test origin in an isolated
-// profile: the start ring, the preview and its cancel, the start square
+// profile: the start ring, the preview and its cancel (also by a scroll
+// under a still cursor), the start square
 // opening by itself after one second, solving by opening the answer squares,
 // a mine, the 1.5 click (flag with the right button, chord with the left while
 // it is held), an interruption, Esc, the saved attempts, the profile and
@@ -749,10 +750,28 @@ const screenshots = process.argv[4];
       return { scrolled: area.scrollLeft, x: r.left + r.width / 2, y: r.top + r.height / 2 };
     }, cell);
     const narrowStart = await narrowPage.evaluate(() => live.problem.start);
-    const atStart = await scrollTo(narrowStart);
-    await narrowPage.mouse.move(atStart.x, atStart.y, { steps: 4 });
-    await narrowPage.waitForFunction(() => live.phase === 'preview', null, { timeout: 5000 })
-      .catch((error) => { throw new Error('resting on the start square starts no preview', { cause: error }); });
+    const restOnStart = async () => {
+      const at = await scrollTo(narrowStart);
+      await narrowPage.mouse.move(at.x + 3, at.y + 3);
+      await narrowPage.mouse.move(at.x, at.y, { steps: 4 });
+      await narrowPage.waitForFunction(() => live.phase === 'preview', null, { timeout: 5000 })
+        .catch((error) => { throw new Error('resting on the start square starts no preview', { cause: error }); });
+      return at;
+    };
+    // The area scrolled one square under a still cursor (no mousemove)
+    // during the preview: the start square is no longer under it, so the
+    // preview ends without opening it.
+    const atStart = await restOnStart();
+    assert.notEqual(await narrowPage.evaluate(({ x, y }) => {
+      const area = document.getElementById('problems-board-area');
+      const width = squareElements[0].getBoundingClientRect().width;
+      area.scrollLeft += area.scrollLeft >= width ? -width : width;
+      return squareAt(gridPosition({ clientX: x, clientY: y }));
+    }, atStart), narrowStart, 'the scroll moved another square under the cursor');
+    await narrowPage.waitForFunction(() => live.phase !== 'preview');
+    assert.deepEqual(await narrowPage.evaluate((start) => [live.phase, live.board.revealed[start]], narrowStart),
+      ['waiting', false], 'a preview whose start square scrolled away opens nothing');
+    await restOnStart();
     await narrowPage.waitForFunction(() => live.phase === 'running');
     // With the area scrolled to its far end (and the running instruction
     // wrapped above the board), each square in view is the one the page
