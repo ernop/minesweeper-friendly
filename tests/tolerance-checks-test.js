@@ -9,14 +9,17 @@
 //
 // Every test CI runs (tests/*-test.js) first runs unchanged under a hook and
 // must pass; the hook records each tests/ .js file the run reads, whether by
-// require, by fs and vm, or in a child node process. Then each `Math.abs`
+// require or import, by fs (readFileSync, readFile, fs.promises.readFile) and
+// vm, or in a child node process. Reading one any other way (open, a stream)
+// is refused, since the check could not rewrite it. Then each `Math.abs`
 // reference in those files (any spacing or comments around the dot, `?.`,
 // calls and plain references such as `.map(Math.abs)`) is replaced in turn
 // by a function that returns NaN and records that it was called, and every
 // test that reads the file runs again: a test that called it and still
 // passed is blind there, whatever other tests do. A test that failed without
-// calling it was broken by the rewrite itself, and a run killed at the
-// timeout or by a signal is unchecked; both are reported, never counted as
+// calling it was broken by the rewrite itself, and a run in which any node
+// process was killed (at this check's timeout, by a signal, or by a test's
+// own timeout on a child) is unchecked; both are reported, never counted as
 // detections. Reaching abs another way (`.abs` off anything but Math, the
 // string "abs", destructuring abs, `with (Math)`) is refused. Browser checks
 // and the product code the tests exercise are outside it.
@@ -43,10 +46,14 @@ const TIMEOUT_MS = 120000;
 
 // The preload for one run, in force for the test and every node process it
 // starts (NODE_OPTIONS is node's own channel for that): it gives Math a NaN
-// function under NAN_KEY that marks `markTo` when called, records to
-// `recordTo` each .js file under `within` read through fs.readFileSync
-// (require reads modules the same way), and returns `target` with its nth
-// Math.abs reference pointing at the NaN function.
+// function under NAN_KEY that marks `markTo` when called; records to
+// `recordTo` each .js file under `within` read through readFileSync (require
+// and import read modules the same way), readFile or fs.promises.readFile,
+// returning `target` with its nth Math.abs reference pointing at the NaN
+// function, and each one opened or streamed instead, or imported without
+// being read that way (lines "other <file>"); and
+// writes "start <pid>" when a process starts and "exit <pid>" when it exits,
+// which a killed process never does.
 function hookSource({ target, nth, recordTo, markTo, within }) {
   return `'use strict';
 const fs = require('node:fs');
@@ -68,26 +75,74 @@ Object.defineProperty(Math, Symbol.for(${JSON.stringify(NAN_KEY)}), {
     return NaN;
   },
 });
-const seen = new Set();
-const read = fs.readFileSync;
-fs.readFileSync = function readFileSync(file) {
-  const result = read.apply(this, arguments);
-  if (typeof file !== 'string' && !(file instanceof URL) && !Buffer.isBuffer(file)) return result;
+fs.appendFileSync(recordTo, 'start ' + process.pid + '\\n');
+process.on('exit', () => fs.appendFileSync(recordTo, 'exit ' + process.pid + '\\n'));
+// The checked file a path names, or null.
+function checked(file) {
+  if (typeof file !== 'string' && !(file instanceof URL) && !Buffer.isBuffer(file)) return null;
   const full = path.resolve(file instanceof URL ? fileURLToPath(file) : String(file));
-  if (!full.startsWith(within) || !full.endsWith('.js')) return result;
+  return full.startsWith(within) && /\\.[cm]?js$/.test(full) ? full : null;
+}
+const seen = new Set();
+function readThrough(full, data) {
   if (!seen.has(full)) {
     seen.add(full);
-    fs.appendFileSync(recordTo, full + '\\n');
+    fs.appendFileSync(recordTo, 'read ' + full + '\\n');
   }
-  if (full !== target) return result;
-  const text = typeof result === 'string' ? result : result.toString('utf8');
+  if (full !== target) return data;
+  const text = typeof data === 'string' ? data : data.toString('utf8');
   let k = -1;
   const rewritten = text.replace(REFERENCE, (match, dot) => (++k !== nth ? match
     : 'Math' + (dot === '?.' ? '?.' : '') + '[Symbol.for(${JSON.stringify(NAN_KEY).replace(/"/g, '\\"')})]'
       + '\\n'.repeat((match.match(/\\n/g) || []).length)));
   if (k < nth) throw new Error('no Math.abs reference ' + nth + ' in ' + full);
-  return typeof result === 'string' ? rewritten : Buffer.from(rewritten);
+  return typeof data === 'string' ? rewritten : Buffer.from(rewritten);
+}
+const readSync = fs.readFileSync;
+// readFileSync opens through fs.openSync, which is not another route.
+let insideReadSync = false;
+fs.readFileSync = function readFileSync(file) {
+  insideReadSync = true;
+  let data;
+  try {
+    data = readSync.apply(this, arguments);
+  } finally {
+    insideReadSync = false;
+  }
+  const full = checked(file);
+  return full === null ? data : readThrough(full, data);
 };
+const readAsync = fs.readFile;
+fs.readFile = function readFile(file, ...rest) {
+  const full = checked(file);
+  if (full === null) return readAsync.call(this, file, ...rest);
+  const done = rest.pop();
+  return readAsync.call(this, file, ...rest, (error, data) => done(error, error ? data : readThrough(full, data)));
+};
+const readPromise = fs.promises.readFile;
+fs.promises.readFile = async function readFile(file, ...rest) {
+  const data = await readPromise.call(this, file, ...rest);
+  const full = checked(file);
+  return full === null ? data : readThrough(full, data);
+};
+for (const [owner, name] of [[fs, 'openSync'], [fs, 'open'], [fs, 'createReadStream'], [fs.promises, 'open']]) {
+  const original = owner[name];
+  owner[name] = function (file) {
+    const full = checked(file);
+    if (full !== null && !(name === 'openSync' && insideReadSync)) fs.appendFileSync(recordTo, 'other ' + full + '\\n');
+    return original.apply(this, arguments);
+  };
+}
+require('node:module').registerHooks({
+  load(url, context, nextLoad) {
+    const result = nextLoad(url, context);
+    if (url.startsWith('file:')) {
+      const full = checked(fileURLToPath(url));
+      if (full !== null && !seen.has(full)) fs.appendFileSync(recordTo, 'other ' + full + '\\n');
+    }
+    return result;
+  },
+});
 `;
 }
 
@@ -95,7 +150,8 @@ let runCount = 0;
 const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tolerance-checks-'));
 process.on('exit', () => fs.rmSync(workDir, { recursive: true, force: true }));
 
-// Resolves to { outcome: 'passes' | 'fails' | 'stalled', called, read }.
+// Resolves to { outcome: 'passes' | 'fails' | 'stalled', called, read, other,
+// killed }: `killed` counts node processes that started but never exited.
 function run(entry, { target = null, nth = 0, within, timeoutMs }) {
   const id = runCount++;
   const hook = path.join(workDir, 'hook-' + id + '.js');
@@ -114,10 +170,15 @@ function run(entry, { target = null, nth = 0, within, timeoutMs }) {
     child.on('error', reject);
     child.on('close', (code, signal) => {
       clearTimeout(timer);
+      const lines = fs.readFileSync(recordTo, 'utf8').split('\n').filter(Boolean).map((line) => line.split(/ (.*)/s));
+      const of = (kind) => [...new Set(lines.filter(([k]) => k === kind).map(([, value]) => value))];
+      const exited = new Set(of('exit'));
       resolve({
         outcome: timedOut || signal !== null ? 'stalled' : code === 0 ? 'passes' : 'fails',
         called: fs.existsSync(markTo),
-        read: [...new Set(fs.readFileSync(recordTo, 'utf8').split('\n').filter(Boolean))],
+        read: of('read'),
+        other: of('other'),
+        killed: of('start').filter((pid) => !exited.has(pid)).length,
       });
     });
   });
@@ -144,8 +205,14 @@ const lineOf = (source, index) => source.slice(0, index).split('\n').length;
 async function audit(entries, within, timeoutMs) {
   const limit = os.availableParallelism();
   const baseline = await inParallel(entries.map((entry) => () => run(entry, { within, timeoutMs })), limit);
-  const broken = entries.filter((entry, i) => baseline[i].outcome !== 'passes');
+  const broken = entries.filter((entry, i) => baseline[i].outcome !== 'passes' || baseline[i].killed > 0);
   if (broken.length > 0) return { broken: broken.map((entry) => path.relative(within, entry)) };
+  entries.forEach((entry, i) => {
+    if (baseline[i].other.length > 0) {
+      throw new Error(path.relative(within, entry) + ' reaches ' + baseline[i].other.map((file) => path.relative(within, file)).join(', ')
+        + ' by a route this check cannot rewrite (open, a stream, import); load it with require, readFile or readFileSync');
+    }
+  });
   const readers = new Map();
   entries.forEach((entry, i) => {
     for (const file of baseline[i].read) {
@@ -177,7 +244,7 @@ async function audit(entries, within, timeoutMs) {
   const found = { broken: [], blind: [], stalled: [], rewriteBroke: [], places: places.length };
   for (const r of runs) {
     const line = r.place.where + '  (under ' + path.relative(within, r.entry) + ')';
-    if (r.outcome === 'stalled') found.stalled.push(line);
+    if (r.outcome === 'stalled' || r.killed > 0) found.stalled.push(line);
     else if (r.called && r.outcome === 'passes') found.blind.push(line);
     else if (!r.called && r.outcome === 'fails') found.rewriteBroke.push(line);
   }
@@ -215,6 +282,16 @@ async function sampleAudit(files, timeoutMs) {
     'vm-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
     'vm-user-test.js': 'require("vm").runInThisContext(require("fs").readFileSync(require("path").join(__dirname, "vm-helper.js"), "utf8"));',
     'child-helper.js': 'if (Math.abs(0.5) > 1) process.exit(1);',
+    'async-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
+    'async-user-test.js': 'require("fs").promises.readFile(require("path").join(__dirname, "async-helper.js"), "utf8").then((source) => require("vm").runInThisContext(source));',
+    'callback-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
+    'callback-user-test.js': 'require("fs").readFile(require("path").join(__dirname, "callback-helper.js"), "utf8", (error, source) => { if (error) throw error; require("vm").runInThisContext(source); });',
+    'buffer-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
+    'buffer-user-test.js': 'require("vm").runInThisContext(String(require("fs").readFileSync(require("path").join(__dirname, "buffer-helper.js"))));',
+    'imported-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
+    'import-user-test.js': 'import(require("path").join(__dirname, "imported-helper.js"));',
+    'module-helper.mjs': 'if (Math.abs(0.5) > 1) throw new Error();\nexport default 1;',
+    'module-user-test.js': 'import(require("path").join(__dirname, "module-helper.mjs"));',
     'child-user-test.js': 'require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "child-helper.js")]);',
     // One test catching a NaN in a shared helper does not excuse another.
     'shared-helper.js': 'module.exports = (d) => Math.abs(d);',
@@ -223,9 +300,10 @@ async function sampleAudit(files, timeoutMs) {
     // A test reading its own text sees the rewrite: it fails without the NaN.
     'self-reading-test.js': 'const keep = "Math.abs"; if (require("fs").readFileSync(__filename, "utf8").includes("Symbol" + ".for")) throw new Error();',
   }, 20000);
-  const wantBlind = ['blind-helper.js', 'child-helper.js', 'commented-test.js', 'differ-test.js', 'global-test.js',
+  const wantBlind = ['async-helper.js', 'blind-helper.js', 'buffer-helper.js', 'callback-helper.js', 'child-helper.js',
+    'commented-test.js', 'differ-test.js', 'global-test.js', 'imported-helper.js', 'module-helper.mjs',
     'main-test.js', 'optional-test.js', 'parenthesized-test.js', 'plain-test.js', 'reference-test.js',
-    'shared-helper.js', 'spaced-test.js', 'split-line-test.js', 'vm-helper.js'].join();
+    'shared-helper.js', 'spaced-test.js', 'split-line-test.js', 'vm-helper.js'].sort().join();
   if (found.broken.length > 0 || found.stalled.length > 0 || blindFiles(found) !== wantBlind
     || found.blind.filter((line) => line.startsWith('shared-helper.js')).join().indexOf('blind-user-test.js') === -1
     || found.blind.some((line) => line.includes('catching-user-test.js'))
@@ -234,16 +312,34 @@ async function sampleAudit(files, timeoutMs) {
   }
   const stall = await sampleAudit({ 'stall-test.js': 'const d = 0.5; while (!(Math.abs(d) <= 1)) {}' }, 2000);
   if (stall.stalled.length !== 1 || stall.blind.length !== 0) throw new Error('a stall reads as: ' + JSON.stringify(stall));
+  // A child the test itself times out is killed: unchecked, though the test fails.
+  const childStall = await sampleAudit({
+    'stalling-helper.js': 'const d = 0.5; while (!(Math.abs(d) <= 1)) {}',
+    'timeout-user-test.js': 'try { require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "stalling-helper.js")], { timeout: 1000 }); } catch (error) { process.exit(1); }',
+  }, 10000);
+  if (childStall.stalled.length !== 1 || childStall.blind.length !== 0 || childStall.rewriteBroke.length !== 0) {
+    throw new Error('a child killed by its test reads as: ' + JSON.stringify(childStall));
+  }
   const broken = await sampleAudit({ 'broken-test.js': 'process.exit(3);' }, 2000);
   if (broken.broken.join() !== 'broken-test.js') throw new Error('a test failing unchanged reads as: ' + JSON.stringify(broken));
-  for (const source of ['const m = { abs: (x) => x }; m.abs(1);', 'Math["abs"](1);', 'const { abs } = Math; abs(1);']) {
+  for (const [files, why] of [
+    [{ 'route-test.js': 'const m = { abs: (x) => x }; m.abs(1);' }, /reaches abs/],
+    [{ 'route-test.js': 'Math["abs"](1);' }, /reaches abs/],
+    [{ 'route-test.js': 'const { abs } = Math; abs(1);' }, /reaches abs/],
+    [{ 'opened-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
+      'route-test.js': 'require("fs").closeSync(require("fs").openSync(require("path").join(__dirname, "opened-helper.js")));' },
+    /cannot rewrite/],
+    [{ 'streamed-helper.js': 'if (Math.abs(0.5) > 1) throw new Error();',
+      'route-test.js': 'require("fs").createReadStream(require("path").join(__dirname, "streamed-helper.js")).resume();' },
+    /cannot rewrite/],
+  ]) {
     let refused = null;
     try {
-      await sampleAudit({ 'route-test.js': source }, 2000);
+      await sampleAudit(files, 2000);
     } catch (error) {
       refused = error.message;
     }
-    if (refused === null || !/reaches abs/.test(refused)) throw new Error('not refused: ' + source);
+    if (refused === null || !why.test(refused)) throw new Error('not refused: ' + JSON.stringify(files) + ' (' + refused + ')');
   }
 
   const entries = fs.readdirSync(dir).filter((f) => f.endsWith('-test.js') && f !== self).sort()
