@@ -1599,6 +1599,8 @@ function createCoopServer({
           sendWsError(client, res.code, res.message);
           return;
         }
+        // A returning name resumes its departed player's id, not the observer's.
+        client.playerId = res.player.id;
         client.role = 'player';
         client.sendJson({
           type: 'room-state',
@@ -1658,6 +1660,8 @@ function createCoopServer({
           return;
         }
         solo.observers.delete(obs.id);
+        // An invitation it already accepted must not seat it at the handoff.
+        removeWaitingJoiner(obs.client);
         clearClientSoloObservationFields(obs.client);
         if (!obs.client.closed) {
           obs.client.sendJson({
@@ -1854,6 +1858,7 @@ function createCoopServer({
           reason: res.reason,
           seq: res.seq,
           ...(res.lockoutRemainingMs !== undefined ? { lockoutRemainingMs: res.lockoutRemainingMs } : {}),
+          ...(res.staleFlags === true ? { staleFlags: true } : {}),
         });
         return;
       }

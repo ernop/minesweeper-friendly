@@ -499,6 +499,8 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
       revealedBits: '0'.repeat(16),
       flaggedBits: '0'.repeat(16),
       elapsedMs: 0,
+      guardianAngelCount: 0,
+      ownerStats: { clicks: 0, reveals: 0, chords: 0, flagsPlaced: 0, flagsRemoved: 0 },
     },
   });
   assert.equal(unplaced.ok, true);
@@ -519,6 +521,8 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
       revealedBits: '1' + '0'.repeat(15),
       flaggedBits: '0'.repeat(16),
       elapsedMs: 0,
+      guardianAngelCount: 0,
+      ownerStats: { clicks: 0, reveals: 0, chords: 0, flagsPlaced: 0, flagsRemoved: 0 },
     },
   });
   assert.equal(preplaced.ok, true);
@@ -542,16 +546,16 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
       flaggedBits: '000' + '0'.repeat(12) + '1',
       elapsedMs: 4200,
       guardianAngelCount: 1,
-      ownerStats: { clicks: 3, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 9 },
+      ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0 },
     },
   });
   assert.equal(playing.ok, true);
-  assert.equal(playing.player.gameStats.openedSafe, 1, 'opened squares come from the board, not the sent counter');
+  assert.equal(playing.player.gameStats.openedSafe, 1, 'opened squares come from the board');
   assert.equal(playing.room.board.state, 'playing');
   assert.equal(playing.room.board.revealedCount, 1);
   assert.equal(playing.room.board.flagsCount, 1);
   assert.equal(playing.room.board.guardianAngelCount, 1);
-  assert.equal(playing.player.gameStats.clicks, 3);
+  assert.equal(playing.player.gameStats.clicks, 2);
   mgr.leaveRoom(playing.room, playing.player.id);
 
   // Won and Lost handoffs populate room summary & history
@@ -565,6 +569,8 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
       revealedBits: '1'.repeat(15) + '0',
       flaggedBits: '0'.repeat(16),
       elapsedMs: 3500,
+      guardianAngelCount: 0,
+      ownerStats: { clicks: 1, reveals: 1, chords: 0, flagsPlaced: 0, flagsRemoved: 0 },
     },
   });
   assert.equal(won.ok, true);
@@ -584,6 +590,8 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
       flaggedBits: '0'.repeat(16),
       hitMines: [15],
       elapsedMs: 2100,
+      guardianAngelCount: 0,
+      ownerStats: { clicks: 2, reveals: 2, chords: 0, flagsPlaced: 0, flagsRemoved: 0 },
     },
   });
   assert.equal(lost.ok, true);
@@ -622,6 +630,116 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
     config: { width: 8, height: 2, mines: 1 },
     snapshot: { state: 'won', minesPlaced: true, minesBits, revealedBits: '1'.repeat(15) + '0', flaggedBits: '0'.repeat(16), hitMines: [15] },
   }).message, 'Only a lost game has hit mines.');
+
+  // A live board always has a safe square left: the last one's opening wins.
+  const counts = { clicks: 1, reveals: 1, chords: 0, flagsPlaced: 0, flagsRemoved: 0 };
+  for (const state of ['playing', 'ready']) {
+    assert.equal(mgr.createRoomFromHandoff({
+      config: { width: 8, height: 2, mines: 1 },
+      snapshot: { state, minesPlaced: true, minesBits, revealedBits: '1'.repeat(15) + '0', flaggedBits: '0'.repeat(16),
+        elapsedMs: 100, guardianAngelCount: 0, ownerStats: counts },
+    }).message, 'A game still in play has a safe square left to open.', state);
+  }
+  // The owner's counts must be the ones solo play produces for that board.
+  const handoffWith = (extra, bits = { revealedBits: '11' + '0'.repeat(14), flaggedBits: '0'.repeat(15) + '1' }) =>
+    mgr.createRoomFromHandoff({
+      hostName: 'Counts',
+      config: { width: 8, height: 2, mines: 1 },
+      snapshot: { state: 'playing', minesPlaced: true, minesBits, ...bits, elapsedMs: 100, guardianAngelCount: 0,
+        ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0 }, ...extra },
+    });
+  const fine = handoffWith({});
+  assert.equal(fine.ok, true, 'one reveal opening two squares and one flag');
+  mgr.leaveRoom(fine.room, fine.player.id);
+  for (const [why, extra] of [
+    ['missing counts', { ownerStats: undefined }],
+    ['clicks that do not add up', { ownerStats: { clicks: 0, reveals: 500, chords: 0, flagsPlaced: 1, flagsRemoved: 0 } }],
+    ['more opening clicks than squares', { ownerStats: { clicks: 4, reveals: 3, chords: 0, flagsPlaced: 1, flagsRemoved: 0 } }],
+    ['flags that do not match the board', { ownerStats: { clicks: 3, reveals: 1, chords: 0, flagsPlaced: 2, flagsRemoved: 0 } }],
+    ['a fractional count', { ownerStats: { clicks: 2.5, reveals: 1.5, chords: 0, flagsPlaced: 1, flagsRemoved: 0 } }],
+    ['an extra count', { ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 9 } }],
+    ['a string Guardian Angel count', { guardianAngelCount: '1' }],
+    ['a missing elapsed time', { elapsedMs: undefined }],
+    ['a negative elapsed time', { elapsedMs: -5 }],
+  ]) {
+    assert.equal(handoffWith(extra).code, 'invalid_snapshot', why);
+  }
+}
+
+// A lockout outlives leaving: a player who hit a mine, left, and rejoined
+// under the same name is still locked out until it expires.
+{
+  const lr = mgr.createRoom({ config: { width: 8, height: 2, mines: 2 }, guardianAngel: false, hostName: 'Stayer' });
+  const stayer = lr.player;
+  const quitter = mgr.joinRoom(lr.room.code, { name: 'Quitter' }).player;
+  const b = lr.room.board;
+  b.mines = new Array(16).fill(false);
+  b.mines[14] = true;
+  b.mines[15] = true;
+  b.adjacent = Solver.adjacentMap(8, 2, b.mines);
+  b.minesPlaced = true;
+  b.state = 'playing';
+  b.startedAt = clock;
+  b.seq = 1;
+  b.revealed[0] = true;
+  b.revealedCount = 1;
+  assert.equal(mgr.applyReveal(lr.room, quitter.id, 14, b.seq, b.gameNumber).mineHit.fatal, false);
+  mgr.leaveRoom(lr.room, quitter.id);
+  assert.deepEqual(mgr.snapshotForClient(lr.room, stayer.id).board.lockouts, [], 'a departed player is not listed');
+  clock += 1000;
+  const back = mgr.joinRoom(lr.room.code, { name: 'Quitter' }).player;
+  assert.equal(back.id, quitter.id, 'the same name resumes the player');
+  const blocked = mgr.applyReveal(lr.room, back.id, 1, b.seq, b.gameNumber);
+  assert.equal(blocked.reason, 'locked-out', 'rejoining does not end the lockout');
+  assert.equal(blocked.lockoutRemainingMs, DEATH_LOCKOUT_MS - 1000);
+  assert.equal(mgr.snapshotForClient(lr.room, back.id).board.lockouts[0].playerId, back.id);
+  clock += DEATH_LOCKOUT_MS;
+  assert.equal(mgr.applyReveal(lr.room, back.id, 1, b.seq, b.gameNumber).kind, 'patch', 'it expires on time');
+  mgr.leaveRoom(lr.room, back.id);
+  mgr.leaveRoom(lr.room, stayer.id);
+}
+
+// An action made on a board older than a square's latest flag change acts
+// on flags its sender never saw: a chord opens nothing (chord-unavailable,
+// staleFlags) and a removal takes nothing (stale-flag).
+{
+  const sr = mgr.createRoom({ config: { width: 8, height: 2, mines: 1 }, guardianAngel: false, hostName: 'Seer' });
+  const seer = sr.player;
+  const mate = mgr.joinRoom(sr.room.code, { name: 'Mate' }).player;
+  const b = sr.room.board;
+  b.mines = new Array(16).fill(false);
+  b.mines[2] = true;
+  b.adjacent = Solver.adjacentMap(8, 2, b.mines);
+  b.minesPlaced = true;
+  b.state = 'playing';
+  b.startedAt = clock;
+  b.seq = 1;
+  for (const i of [9, 10]) {
+    b.revealed[i] = true;
+    b.revealedCount++;
+  }
+  // The seer sees Mate's correct flag on the mine at 2 beside the 1 at 9.
+  assert.equal(mgr.applyFlag(sr.room, mate.id, 2, true, b.seq, b.gameNumber).kind, 'patch');
+  const seen = b.seq;
+  // Before the seer's chord arrives, Mate moves the flag to the safe 1.
+  assert.equal(mgr.applyFlag(sr.room, mate.id, 2, false, b.seq, b.gameNumber).kind, 'patch');
+  assert.equal(mgr.applyFlag(sr.room, mate.id, 1, true, b.seq, b.gameNumber).kind, 'patch');
+  const staleChord = mgr.applyChord(sr.room, seer.id, 9, seen, b.gameNumber);
+  assert.equal(staleChord.reason, 'chord-unavailable', 'the chord the seer counted on flag 2 opens nothing');
+  assert.equal(staleChord.staleFlags, true);
+  assert.equal(b.exploded[2], false, 'no mine hit, no blame');
+  assert.equal(b.state, 'playing');
+  // Mate puts a flag back on 2 (a replacement): the seer's removal, made
+  // on the board with Mate's first flag there, takes nothing.
+  assert.equal(mgr.applyFlag(sr.room, mate.id, 1, false, b.seq, b.gameNumber).kind, 'patch');
+  assert.equal(mgr.applyFlag(sr.room, mate.id, 2, true, b.seq, b.gameNumber).kind, 'patch');
+  assert.equal(mgr.applyFlag(sr.room, seer.id, 2, false, seen, b.gameNumber).reason, 'stale-flag');
+  assert.equal(b.flagged[2], true, 'the replacement flag stays');
+  const freshChord = mgr.applyChord(sr.room, seer.id, 9, b.seq, b.gameNumber);
+  assert.equal(freshChord.kind, 'patch', 'a chord on the current board opens');
+  assert.equal(b.revealed[0] && b.revealed[1] && b.revealed[8], true);
+  mgr.leaveRoom(sr.room, mate.id);
+  mgr.leaveRoom(sr.room, seer.id);
 }
 
 // Per-player 3BV attribution, wrong-flag split opening no-double-count, partial loss 3BV, and sessionTotals + departed contributors

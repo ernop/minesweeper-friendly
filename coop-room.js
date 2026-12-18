@@ -35,13 +35,10 @@ const MAX_NAME_LENGTH = 20;
 const MAX_HANDOFF_ELAPSED_MS = 86400000;
 const MAX_GUARDIAN_ANGEL_COUNT = 10000;
 const BITSTRING_RE = /^[01]*$/;
+// A handoff's ownerStats: the solo page's own click counts.
+const HANDOFF_COUNTS = Object.freeze(['clicks', 'reveals', 'chords', 'flagsPlaced', 'flagsRemoved']);
 
 const DEFAULT_CONFIG = Object.freeze({ width: 9, height: 9, mines: 10 });
-
-function nonNegInt(raw, fallback = 0, max = 1000000) {
-  if (!Number.isInteger(raw) || raw < 0) return fallback;
-  return Math.min(raw, max);
-}
 
 function sanitizePlayerName(raw, fallbackNumber = 1) {
   if (typeof raw !== 'string') return 'Player ' + fallbackNumber;
@@ -157,7 +154,10 @@ function createBoardState(cfg, gameNumber) {
     revealedSeq: new Array(size).fill(0),
     flagged: new Array(size).fill(false),
     flagOwner: new Array(size).fill(null),
-    flagSeq: new Array(size).fill(0),
+    // The board sequence number of each square's latest flag change, placed
+    // or removed (0 when never changed): an action made before it acts on a
+    // flag its sender never saw.
+    flagChangedSeq: new Array(size).fill(0),
     exploded: new Array(size).fill(false),
     explodedBy: new Array(size).fill(null),
     revealedCount: 0,
@@ -205,10 +205,13 @@ function publicLockouts(room, nowMs) {
   const activePlayerIds = new Set(room.players.map((p) => p.id));
   const list = [];
   for (const [playerId, entry] of room.board.lockouts) {
-    if (!activePlayerIds.has(playerId) || nowMs >= entry.until) {
+    if (nowMs >= entry.until) {
       room.board.lockouts.delete(playerId);
       continue;
     }
+    // A departed player's lockout is kept, unlisted, for a return under the
+    // same name (seatPlayer resumes the id): leaving does not end it.
+    if (!activePlayerIds.has(playerId)) continue;
     list.push({
       playerId,
       remainingMs: Math.max(0, entry.until - nowMs),
@@ -757,6 +760,33 @@ class CoopRoomManager {
     if (state === 'won' && revealedCount !== size - cfg.mines) {
       return { ok: false, code: 'invalid_snapshot', message: 'Won game requires every safe square opened.' };
     }
+    // The last safe square's opening wins, so a live board always has one left.
+    if ((state === 'ready' || state === 'playing') && minesPlaced && revealedCount === size - cfg.mines) {
+      return { ok: false, code: 'invalid_snapshot', message: 'A game still in play has a safe square left to open.' };
+    }
+    // The owner's counts become shared and session totals, so they must be
+    // the ones solo play produces: each click is one of the four kinds, flags
+    // change only by flag clicks, and each opening click opens a square or
+    // hits a mine.
+    const ownerStats = snapshot.ownerStats;
+    if (ownerStats === null || typeof ownerStats !== 'object' || Array.isArray(ownerStats)
+        || Object.keys(ownerStats).length !== HANDOFF_COUNTS.length
+        || !HANDOFF_COUNTS.every((k) => Number.isSafeInteger(ownerStats[k]) && ownerStats[k] >= 0)) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Invalid click counts in snapshot.' };
+    }
+    if (ownerStats.clicks !== ownerStats.reveals + ownerStats.chords + ownerStats.flagsPlaced + ownerStats.flagsRemoved
+        || ownerStats.flagsPlaced - ownerStats.flagsRemoved !== flagsCount
+        || ownerStats.reveals + ownerStats.chords > revealedCount + validHitMines.length) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Snapshot click counts do not match its board.' };
+    }
+    const { guardianAngelCount, elapsedMs } = snapshot;
+    if (!Number.isSafeInteger(guardianAngelCount) || guardianAngelCount < 0
+        || guardianAngelCount > MAX_GUARDIAN_ANGEL_COUNT) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Invalid Guardian Angel count in snapshot.' };
+    }
+    if (typeof elapsedMs !== 'number' || !Number.isFinite(elapsedMs) || elapsedMs < 0) {
+      return { ok: false, code: 'invalid_snapshot', message: 'Invalid elapsed time in snapshot.' };
+    }
 
     const created = this.createRoom({
       config: cfg,
@@ -771,8 +801,7 @@ class CoopRoomManager {
     const { room, player } = created;
     const { board } = room;
     const nowMs = this.now();
-    const rawElapsed = typeof snapshot.elapsedMs === 'number' && Number.isFinite(snapshot.elapsedMs)
-      ? Math.max(0, Math.min(MAX_HANDOFF_ELAPSED_MS, Math.round(snapshot.elapsedMs))) : 0;
+    const handedElapsedMs = Math.min(MAX_HANDOFF_ELAPSED_MS, Math.round(elapsedMs));
 
     board.minesPlaced = minesPlaced;
     board.mines = mines;
@@ -781,10 +810,10 @@ class CoopRoomManager {
     board.flagged = flagged;
     board.revealedCount = revealedCount;
     board.flagsCount = flagsCount;
-    board.guardianAngelCount = nonNegInt(snapshot.guardianAngelCount, 0, MAX_GUARDIAN_ANGEL_COUNT);
+    board.guardianAngelCount = guardianAngelCount;
     board.state = state;
     board.seq = revealedCount > 0 || flagsCount > 0 || minesPlaced ? 1 : 0;
-    board.startedAt = state === 'ready' ? 0 : Math.max(1, nowMs - rawElapsed);
+    board.startedAt = state === 'ready' ? 0 : Math.max(1, nowMs - handedElapsedMs);
 
     for (let i = 0; i < size; i++) {
       if (revealed[i]) {
@@ -793,18 +822,16 @@ class CoopRoomManager {
       }
       if (flagged[i]) {
         board.flagOwner[i] = player.id;
-        board.flagSeq[i] = 1;
+        board.flagChangedSeq[i] = 1;
       }
     }
 
-    const rawStats = snapshot.ownerStats && typeof snapshot.ownerStats === 'object' && !Array.isArray(snapshot.ownerStats)
-      ? snapshot.ownerStats : {};
     player.gameStats = {
-      clicks: nonNegInt(rawStats.clicks, revealedCount > 0 || flagsCount > 0 ? 1 : 0),
-      reveals: nonNegInt(rawStats.reveals, revealedCount > 0 ? 1 : 0),
-      chords: nonNegInt(rawStats.chords, 0),
-      flagsPlaced: nonNegInt(rawStats.flagsPlaced, flagsCount),
-      flagsRemoved: nonNegInt(rawStats.flagsRemoved, 0),
+      clicks: ownerStats.clicks,
+      reveals: ownerStats.reveals,
+      chords: ownerStats.chords,
+      flagsPlaced: ownerStats.flagsPlaced,
+      flagsRemoved: ownerStats.flagsRemoved,
       openedSafe: revealedCount,
       bv3: 0,
       mineHits: state === 'lost' && validHitMines.length > 0 ? 1 : 0,
@@ -878,7 +905,6 @@ class CoopRoomManager {
       return { ok: false, code: 'player_not_found', message: 'Player was not found in this room.' };
     }
     const [removed] = room.players.splice(idx, 1);
-    room.board.lockouts.delete(targetPlayerId);
     const sessEntry = room.sessionPlayers.get(targetPlayerId);
     if (sessEntry) sessEntry.active = false;
     recordParticipantStats(room, removed);
@@ -1022,7 +1048,6 @@ class CoopRoomManager {
     const idx = room.players.findIndex((p) => p.id === playerId);
     if (idx === -1) return { remainingCount: room.players.length, hostChanged: false };
     const [removed] = room.players.splice(idx, 1);
-    room.board.lockouts.delete(playerId);
     const sessEntry = room.sessionPlayers.get(playerId);
     if (sessEntry) sessEntry.active = false;
     recordParticipantStats(room, removed);
@@ -1340,6 +1365,11 @@ class CoopRoomManager {
     if (board.flagged[index] === wantFlagged) {
       return { ok: true, kind: 'noop', reason: 'already-set', seq: board.seq };
     }
+    // The square's flag changed after the board its sender saw: removing
+    // would take away a teammate's flag that sender never saw.
+    if (board.flagChangedSeq[index] > seenSeq) {
+      return { ok: true, kind: 'noop', reason: 'stale-flag', seq: board.seq };
+    }
 
     let startedAt = null;
     if (board.state === 'ready' && board.minesPlaced) {
@@ -1350,14 +1380,13 @@ class CoopRoomManager {
 
     board.seq++;
     board.flagged[index] = wantFlagged;
+    board.flagChangedSeq[index] = board.seq;
     if (wantFlagged) {
       board.flagOwner[index] = player.id;
-      board.flagSeq[index] = board.seq;
       board.flagsCount++;
       player.gameStats.flagsPlaced++;
     } else {
       board.flagOwner[index] = null;
-      board.flagSeq[index] = 0;
       board.flagsCount--;
       player.gameStats.flagsRemoved++;
     }
@@ -1405,6 +1434,12 @@ class CoopRoomManager {
     }
 
     const around = boardNeighbors(index, config.width, config.height);
+    // A flag around the number changed after the board its sender saw: the
+    // chord was counted on flags that are no longer there. Reported as
+    // chord-unavailable, which every page releases its held press for.
+    if (around.some((nb) => board.flagChangedSeq[nb] > seenSeq)) {
+      return { ok: true, kind: 'noop', reason: 'chord-unavailable', staleFlags: true, seq: board.seq };
+    }
     const markedCount = around.reduce((n, nb) => n + ((board.flagged[nb] || board.exploded[nb]) ? 1 : 0), 0);
     if (markedCount !== board.adjacent[index]) {
       return { ok: true, kind: 'noop', reason: 'chord-unavailable', seq: board.seq };

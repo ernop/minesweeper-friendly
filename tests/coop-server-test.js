@@ -532,7 +532,8 @@ function connectSilentWs(port) {
           revealedBits: '1' + '0'.repeat(15),
           flaggedBits: '0000000000000010',
           elapsedMs: 1200,
-          ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0, openedSafe: 1 },
+          guardianAngelCount: 0,
+          ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0 },
         },
       });
       const hState = await h1.nextMessage((m) => m.type === 'room-state');
@@ -703,6 +704,8 @@ function connectSilentWs(port) {
           revealedBits: '1' + '0'.repeat(15),
           flaggedBits: '01' + '0'.repeat(14),
           elapsedMs: 1100,
+          guardianAngelCount: 0,
+          ownerStats: { clicks: 2, reveals: 1, chords: 0, flagsPlaced: 1, flagsRemoved: 0 },
         },
       });
       const hostRoom = await soloHost.nextMessage((m) => m.type === 'room-state');
@@ -758,6 +761,69 @@ function connectSilentWs(port) {
       obs1.close();
       obs2.close();
       bystander.close();
+    }
+
+    // Invitations: a returning name accepted from observing plays as its
+    // departed player, and kicking a solo observer cancels the handoff its
+    // accepted invitation started.
+    {
+      const { server: inviteSrv, manager: inviteManager } = createCoopServer({ bind: '127.0.0.1', port: 0 });
+      await new Promise((resolve) => inviteSrv.listen(0, '127.0.0.1', resolve));
+      const ip = inviteSrv.address().port;
+      const originHeader = `http://127.0.0.1:${ip}`;
+      const host = await connectWs(ip, { originHeader });
+      const guest = await connectWs(ip, { originHeader });
+      host.send({ type: 'create', name: 'Host', config: { width: 8, height: 2, mines: 1 }, guardianAngel: false });
+      const roomCode = (await host.nextMessage((m) => m.type === 'room-state')).room.code;
+      guest.send({ type: 'join', code: roomCode, name: 'Returner' });
+      const returnerId = (await guest.nextMessage((m) => m.type === 'room-state')).room.selfId;
+      guest.send({ type: 'leave' });
+      await guest.nextMessage((m) => m.type === 'left');
+      guest.send({ type: 'observe', code: roomCode, name: 'Returner' });
+      const watching = await guest.nextMessage((m) => m.type === 'room-state' && m.room.selfRole === 'observer');
+      host.send({ type: 'invite-observer', observerId: watching.room.selfId });
+      await guest.nextMessage((m) => m.type === 'invite-received');
+      guest.send({ type: 'accept-invite' });
+      const seated = await guest.nextMessage((m) => m.type === 'room-state' && m.room.selfRole === 'player');
+      assert.equal(seated.room.selfId, returnerId, 'the returning name plays as its departed player');
+      guest.send({ type: 'reveal', index: 0, seenSeq: seated.room.board.seq, gameNumber: seated.room.board.gameNumber });
+      assert.equal((await guest.nextMessage((m) => m.type === 'patch' || m.type === 'error')).type, 'patch',
+        'the returned player can move');
+      guest.close();
+      const afterLeave = await host.nextMessage((m) => m.type === 'players' && m.players.length === 1);
+      assert.deepEqual(afterLeave.players.map((pl) => pl.name), ['Host'], 'its disconnect frees the seat');
+      host.send({ type: 'leave' });
+      await host.nextMessage((m) => m.type === 'left');
+
+      const soloHost = await connectWs(ip, { originHeader });
+      const kicked = await connectWs(ip, { originHeader });
+      soloHost.send({ type: 'presence', active: true, name: 'SoloKicker', config: { width: 8, height: 2, mines: 1 },
+        generator: { id: 'uniform', params: {} }, guardianAngel: true, state: 'playing' });
+      const soloCode = (await soloHost.nextMessage((m) => m.type === 'presence-ack')).code;
+      kicked.send({ type: 'observe', code: soloCode, name: 'Kicked' });
+      await kicked.nextMessage((m) => m.type === 'observe-solo-state');
+      const kickedId = (await soloHost.nextMessage((m) => m.type === 'solo-observers' && m.observers.length === 1))
+        .observers[0].id;
+      soloHost.send({ type: 'invite-observer', observerId: kickedId });
+      await kicked.nextMessage((m) => m.type === 'invite-received');
+      kicked.send({ type: 'accept-invite' });
+      const request = await soloHost.nextMessage((m) => m.type === 'handoff-request');
+      soloHost.send({ type: 'kick-observer', observerId: kickedId });
+      await kicked.nextMessage((m) => m.type === 'kicked');
+      soloHost.send({
+        type: 'handoff-state', handoffId: request.handoffId, name: 'SoloKicker', allowJoin: true,
+        config: { width: 8, height: 2, mines: 1 }, generator: { id: 'uniform', params: {} }, guardianAngel: true,
+        snapshot: { state: 'playing', minesPlaced: true, minesBits: '0'.repeat(15) + '1',
+          revealedBits: '1' + '0'.repeat(15), flaggedBits: '0'.repeat(16), elapsedMs: 800, guardianAngelCount: 0,
+          ownerStats: { clicks: 1, reveals: 1, chords: 0, flagsPlaced: 0, flagsRemoved: 0 } },
+      });
+      const expired = await soloHost.nextMessage((m) => m.type === 'error' || m.type === 'room-state');
+      assert.equal(expired.code, 'handoff_expired', 'the kicked observer\'s handoff is cancelled');
+      assert.equal([...inviteManager.rooms.values()].some((r) => r.players.some((pl) => pl.name === 'Kicked')), false,
+        'no room seats the kicked observer');
+      soloHost.close();
+      kicked.close();
+      await new Promise((resolve) => inviteSrv.close(resolve));
     }
 
     // Hardened public-host mode: --api-only, --public-host, --public-origin, --trust-proxy, per-IP limits
