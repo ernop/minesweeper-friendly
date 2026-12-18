@@ -136,12 +136,14 @@ decisions. Otherwise:
   `noMoves`, and its legend entry says "none".
 - Planned pairs (the fastclick gap's, `plannedPairs`):
   `plannedPairsOf(game.events, decisions, factsAt, game.t, width)`, one
-  pass over the trace's events as recorded. It collects the `ldown` and
-  `rdown` presses since the decision before each decision event;
-  `pairClickOf` gives a board-changing click other than `flag-remove` its
-  press time (a flag's latest `rdown`; else the latest `ldown`, or an
-  earlier `rdown` marked `chordGesture`) and whether those presses were its
-  own alone. Two such clicks from consecutive decision events pair when
+  pass over the trace's events as recorded. `seePress` collects the `ldown`
+  and `rdown` presses since the decision before each decision event
+  (`pressesSince`), with the left press and the `chordGesture` right presses
+  still open (a release marker ends both); `pairClickOf` gives a
+  board-changing click other than `flag-remove` its press time (a flag's
+  latest `rdown`; else the open `ldown`, or an earlier open `chordGesture`
+  `rdown`) and whether those presses were its own alone (`flagChordPairsOf`
+  shares both). Two such clicks from consecutive decision events pair when
   their squares (`targetCellOf`) are at `squareDistance` 1, the cursor did
   not rest (`restedBetween`: `STROKE_GAP_MS` without a sample) from the
   first's decision to the second's press when the first was in

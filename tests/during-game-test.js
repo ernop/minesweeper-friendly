@@ -538,6 +538,19 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
     { t: 4000, kind: 'ldown', index: 0 }, { t: 4060, kind: 'lup', index: 0 }, decision(4060, 'reveal', [0]),
     { t: 4200, kind: 'ldown', index: 1 }, { t: 4250, kind: 'lup', index: 1 }, decision(4250, 'reveal', [1]),
   ], facts([[0, 2], [1, 2]]), moving(4000, 4260)), [{ atMs: 3750, gapMs: 200 }], 'the same pair without a marker');
+  // A two-button chord the marker ended, pressed again: the chord that acts
+  // is timed from its new press, not the first chord's right press, so the
+  // reveal after it is 100 ms on.
+  for (const marker of ['left-release-unseen', 'left-release-refused']) {
+    assert.deepEqual(pairs([
+      { t: 6100, kind: 'rdown', index: 1, chordGesture: true }, { t: 6110, kind: 'ldown', index: 1, chordGesture: true },
+      { t: 6150, kind: marker, index: 1 },
+      { t: 6200, kind: 'ldown', index: 1, chordGesture: true }, { t: 6260, kind: 'lup', index: 1, chordGesture: true },
+      decision(6260, 'chord', [2], { triggerCell: 1 }),
+      { t: 6300, kind: 'ldown', index: 6 }, { t: 6350, kind: 'lup', index: 6 }, decision(6350, 'reveal', [6]),
+    ], facts([[2, 2], [6, 2]]), moving(6000, 6400)), [{ atMs: 5850, gapMs: 100 }],
+    `${marker}: the chord pressed again is timed from its new press`);
+  }
 
   // A two-button chord is pressed when its first button goes down.
   assert.deepEqual(pairs([

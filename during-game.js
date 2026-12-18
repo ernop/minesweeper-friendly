@@ -180,26 +180,49 @@ const DuringGame = (() => {
 
   // A click that can be one of a planned pair, with the time its first
   // button went down and whether it was the only click pressed since the
-  // decision before (`lefts` and `rights`: the left and right presses since
-  // then, in order). A flag acts at its right press; a reveal or chord at the
-  // left release, pressed at the left press before it, or at the right press
-  // a two-button chord began with. Null for a flag removal, a correction
-  // rather than a planned click, for a click that changed nothing, and for a
-  // release whose press a release marker ended (`openLeft` null: the release
-  // no page saw, or Scan shield's refusal, ended it), which has no press.
-  function pairClickOf(evaluation, lefts, rights, openLeft) {
+  // decision before (`presses`, from pressesSince). A flag acts at its right
+  // press; a reveal or chord at the left release, pressed at the left press
+  // before it, or at the right press a two-button chord began with. Null for
+  // a flag removal, a correction rather than a planned click, for a click
+  // that changed nothing, and for a release whose press a release marker
+  // ended (`openLeft` null: the release no page saw, or Scan shield's
+  // refusal, ended it), which has no press.
+  function pairClickOf(evaluation, presses) {
+    const { lefts, rights, openLeft, openChordRights } = presses;
     const action = evaluation.action;
     if (!BOARD_CHANGING.has(action) || action === 'flag-remove') return null;
     if (action === 'flag-place') {
       return { pressT: rights[rights.length - 1].t, alone: lefts.length === 0 && rights.length === 1 };
     }
     if (openLeft === null) return null;
-    const chordRights = rights.filter((press) => press.chordGesture === true);
-    return { pressT: Math.min(openLeft.t, ...chordRights.map((press) => press.t)),
-      alone: lefts.length === 1 && rights.length === chordRights.length };
+    return { pressT: Math.min(openLeft.t, ...openChordRights.map((press) => press.t)),
+      alone: lefts.length === 1 && rights.length === openChordRights.length };
   }
 
   const LEFT_RELEASE_MARKERS = new Set(['left-release-unseen', 'left-release-refused']);
+
+  // The presses since the decision before, as pairClickOf reads them, kept
+  // by seePress for each event: every left and right press in order (any
+  // beyond the click's own make it not alone), the left press still open,
+  // and the two-button chord's right presses still open. A release marker
+  // ends both of those: that chord was let go, so a chord pressed again
+  // after it is timed from its own presses.
+  function pressesSince() {
+    return { lefts: [], rights: [], openLeft: null, openChordRights: [] };
+  }
+
+  function seePress(presses, event) {
+    if (event.kind === 'ldown') {
+      presses.lefts.push(event);
+      presses.openLeft = event;
+    } else if (event.kind === 'rdown') {
+      presses.rights.push(event);
+      if (event.chordGesture === true) presses.openChordRights.push(event);
+    } else if (LEFT_RELEASE_MARKERS.has(event.kind)) {
+      presses.openLeft = null;
+      presses.openChordRights = [];
+    }
+  }
 
   // Whether the cursor stood still, STROKE_GAP_MS without a sample (the hand
   // at rest, game/trace-metrics.js), at some point from fromT to toT.
@@ -239,21 +262,13 @@ const DuringGame = (() => {
     const decisionIndex = new Map(decisions.map((decision, k) => [decision, k]));
     const pairs = [];
     let previous = null;
-    let lefts = [];
-    let rights = [];
-    let openLeft = null;
+    let presses = pressesSince();
     for (const event of events) {
-      if (event.kind === 'ldown') {
-        lefts.push(event);
-        openLeft = event;
-      } else if (event.kind === 'rdown') rights.push(event);
-      else if (LEFT_RELEASE_MARKERS.has(event.kind)) openLeft = null;
+      seePress(presses, event);
       if (event.kind !== 'decision' || !decisionIndex.has(event)) continue;
       const { evaluation } = event;
-      const click = pairClickOf(evaluation, lefts, rights, openLeft);
-      lefts = [];
-      rights = [];
-      openLeft = null;
+      const click = pairClickOf(evaluation, presses);
+      presses = pressesSince();
       if (click !== null && previous !== null && click.alone
           && squareDistance(width, targetCellOf(previous.evaluation), targetCellOf(evaluation)) === 1
           && !(actionOpenedSquares(previous.evaluation) && restedBetween(sampleT, previous.t, click.pressT))
@@ -276,21 +291,13 @@ const DuringGame = (() => {
     const decisionIndex = new Map(decisions.map((decision, k) => [decision, k]));
     const pairs = [];
     let previous = null;
-    let lefts = [];
-    let rights = [];
-    let openLeft = null;
+    let presses = pressesSince();
     for (const event of events) {
-      if (event.kind === 'ldown') {
-        lefts.push(event);
-        openLeft = event;
-      } else if (event.kind === 'rdown') rights.push(event);
-      else if (LEFT_RELEASE_MARKERS.has(event.kind)) openLeft = null;
+      seePress(presses, event);
       if (event.kind !== 'decision' || !decisionIndex.has(event)) continue;
       const { evaluation } = event;
-      const click = pairClickOf(evaluation, lefts, rights, openLeft);
-      lefts = [];
-      rights = [];
-      openLeft = null;
+      const click = pairClickOf(evaluation, presses);
+      presses = pressesSince();
       if (click !== null && previous !== null && click.alone
           && previous.evaluation.action === 'flag-place' && evaluation.action === 'chord'
           && squareDistance(width, targetCellOf(previous.evaluation), targetCellOf(evaluation)) <= NEAR_SQUARES

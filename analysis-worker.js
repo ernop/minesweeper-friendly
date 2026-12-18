@@ -9,7 +9,7 @@ importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=202612
   'game/charts.js?v=20261218-coop-recovery', 'game/game-data-chart.js?v=20261218-coop-recovery',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
   'game/replay-model.js?v=20261218-coop-recovery',
-  'during-game.js?v=20261217-release-markers');
+  'during-game.js?v=20261218-chord-repress');
 
 let config;
 
