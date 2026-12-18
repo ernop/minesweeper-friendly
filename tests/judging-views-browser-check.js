@@ -15,10 +15,13 @@ const [playwrightPath, engine, executablePath] = process.argv.slice(2);
 if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/judging-views-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await require(playwrightPath)[engine].launch({ executablePath, headless: true });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await browser.newPage({ viewport: { width: 1680, height: 1000 } });
     const errors = [];
@@ -28,6 +31,7 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     await page.goto(ORIGIN);
     await ready();
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', guardianAngel: false }));
+    await settingsStored(page);
     await page.reload();
     await ready();
     // Each finished game's judgment waits in heldJudgments until released,
@@ -457,6 +461,7 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.deepEqual(await resultLine(), { loading: 0, alert: 'Results not shown: ' + notSaved + ' Reload the page',
       reload: 'Reload the page' });
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [notSaved]);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log(`judging views (${engine}): High scores and an old game opened during judgment are drawn again with the judged win, `
       + 'also when the judgment returns before the old game\u2019s restore, which still installs its motion stats; a judged or '
       + 'restored game\u2019s save, rendering, and worker failures (initial abort, closed DB before/during judgment, completion abort, '

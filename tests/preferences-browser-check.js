@@ -3,13 +3,17 @@
 const assert = require('node:assert/strict');
 // Supply the installed Playwright module and Chromium executable as CLI arguments.
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 (async () => {
+ await assertServesCheckout();
  const browser = await chromium.launch({executablePath:process.argv[3],headless:true,args:['--no-sandbox']});
+ const refused = [];
+ await confineToTestOrigin(browser, refused);
  try {
   const page = await browser.newPage({viewport:{width:1440,height:1000}});
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto('http://127.0.0.1:8099/');
+  await page.goto(ORIGIN);
   await page.waitForFunction(()=>typeof preferenceUIReady !== 'undefined' && preferenceUIReady,{timeout:10000});
 
   await page.locator('[data-difficulty="expert"]').click();
@@ -128,7 +132,7 @@ const { chromium } = require(process.argv[2]);
   await page.selectOption('#play-mode-select', 'standard');
   await page.selectOption('#board-generator-select', 'uniform');
   console.log('Size tabs, play mode menu, and generator menu work orthogonally');
-  await page.goto('http://127.0.0.1:8099/settings.html');
+  await page.goto(ORIGIN + 'settings.html');
   await page.waitForFunction(()=>settings !== null);
   assert.equal(await page.locator('[data-setting="guardianAngel"]').count(), 1, 'global gameplay setting stays on settings.html');
   assert.equal(await page.locator('[data-setting="reportScope"]').count(), 1, 'global reportScope stays on settings.html');
@@ -217,7 +221,7 @@ const { chromium } = require(process.argv[2]);
   assert.equal(await page.evaluate(() => replayStep), await page.evaluate(() => replayDecisionCount()));
   assert.equal(await page.locator('#replay-controls').isVisible(), true);
   console.log('The finished-board position survives redraw and reload');
-  await page.goto('http://127.0.0.1:8099/settings.html');
+  await page.goto(ORIGIN + 'settings.html');
   await page.waitForFunction(() => settings !== null);
   const beforePreferences = await page.evaluate(() => new Promise((resolve) => {
     const r = db.transaction(RECORD_STORE).objectStore(RECORD_STORE).getAll();
@@ -460,7 +464,7 @@ const { chromium } = require(process.argv[2]);
   const closedErrors = [];
   const closedPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   closedPage.on('pageerror', (error) => closedErrors.push(error.message));
-  await closedPage.goto('http://127.0.0.1:8099/settings.html');
+  await closedPage.goto(ORIGIN + 'settings.html');
   await closedPage.waitForFunction(() => settings !== null);
   const beforeClosedCellSize = await closedPage.evaluate(() => settings.cellSize);
   await closedPage.evaluate(() => setTimeout(() => db.onversionchange()));
@@ -489,7 +493,7 @@ const { chromium } = require(process.argv[2]);
   const closedRaceErrors = [];
   const closedRacePage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   closedRacePage.on('pageerror', (error) => closedRaceErrors.push(error.message));
-  await closedRacePage.goto('http://127.0.0.1:8099/settings.html');
+  await closedRacePage.goto(ORIGIN + 'settings.html');
   await closedRacePage.waitForFunction(() => settings !== null);
   await closedRacePage.locator('#preferences-import-text').fill('');
   await closedRacePage.evaluate(() => {
@@ -518,7 +522,7 @@ const { chromium } = require(process.argv[2]);
   const closedCommitErrors = [];
   const closedCommitPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   closedCommitPage.on('pageerror', (error) => closedCommitErrors.push(error.message));
-  await closedCommitPage.goto('http://127.0.0.1:8099/settings.html');
+  await closedCommitPage.goto(ORIGIN + 'settings.html');
   await closedCommitPage.waitForFunction(() => settings !== null);
   await closedCommitPage.locator('#preferences-import-text').fill('');
   await closedCommitPage.evaluate(() => {
@@ -561,7 +565,7 @@ const { chromium } = require(process.argv[2]);
   // and the notice is gone.
   const blockedContext = await browser.newContext();
   const holder = await blockedContext.newPage();
-  await holder.goto('http://127.0.0.1:8099/tests/');
+  await holder.goto(ORIGIN + 'tests/');
   await holder.evaluate(() => new Promise((resolve, reject) => {
     // Version 8 is the oldest database still upgraded (older ones are refused).
     const request = indexedDB.open('minesweeper-friendly', 8);
@@ -580,7 +584,7 @@ const { chromium } = require(process.argv[2]);
   const blockedErrors = [];
   const blockedPage = await blockedContext.newPage();
   blockedPage.on('pageerror', (e) => blockedErrors.push(e.message));
-  await blockedPage.goto('http://127.0.0.1:8099/settings.html');
+  await blockedPage.goto(ORIGIN + 'settings.html');
   const blockedText = 'database update blocked; close the other tabs of this site and reload this page';
   await blockedPage.locator('#settings-status', { hasText: blockedText }).waitFor();
   await holder.close();
@@ -601,7 +605,7 @@ const { chromium } = require(process.argv[2]);
   const closingPage = await closingContext.newPage();
   const closingErrors = [];
   closingPage.on('pageerror', (e) => closingErrors.push(e.message));
-  await closingPage.goto('http://127.0.0.1:8099/settings.html');
+  await closingPage.goto(ORIGIN + 'settings.html');
   await closingPage.waitForFunction(() => settings !== null);
   await closingPage.evaluate(() => db.close());
   await closingPage.locator('[data-setting="guardianAngel"] input[type="checkbox"]').click();
@@ -612,6 +616,7 @@ const { chromium } = require(process.argv[2]);
   assert.equal(closingErrors.length, 1, closingErrors.join(' | '));
   assert.match(closingErrors[0], /^settings not saved: InvalidStateError: .+; reload this page$/);
   await closingContext.close();
+  assert.deepEqual(refused, [], 'no request left the test origin');
   console.log('Settings page: a save that cannot open its transaction keeps its setting unsaved');
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

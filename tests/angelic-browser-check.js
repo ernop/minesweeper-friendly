@@ -15,7 +15,7 @@ assert.ok(corePath && ['chromium', 'firefox'].includes(engine) && executablePath
   'usage: node tests/angelic-browser-check.js PLAYWRIGHT_CORE_DIR chromium|firefox EXECUTABLE');
 const playwright = require(corePath);
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 // Each seed deals one game, played the same way in either engine (the plan
 // takes squares in index order and every draw comes from the seed); the
 // three reach 46 saves, 20 chords opened, and 3 chord deaths.
@@ -101,9 +101,12 @@ function clearLayoutExists(view, clear) {
   return search(0, 0);
 }
 (async () => {
+  await assertServesCheckout();
   const browser = await playwright[engine].launch({
     executablePath, headless: true, args: engine === 'chromium' ? ['--no-sandbox'] : [],
   });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   const counts = { saves: 0, chordsOpened: 0, chordDeaths: 0 };
   try {
     const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
@@ -195,6 +198,7 @@ function clearLayoutExists(view, clear) {
         throw new Error(`seed ${seed}: ${error.message}`, { cause: error });
       }
     }
+    assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, []);
     assert.ok(counts.saves >= 20 && counts.chordsOpened >= 1 && counts.chordDeaths >= 1,
       `the seeds no longer reach both chord outcomes and 20 saves: ${JSON.stringify(counts)}`);

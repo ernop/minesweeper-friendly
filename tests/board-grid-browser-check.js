@@ -19,10 +19,12 @@ const [playwrightPath, engine, executablePath] = process.argv.slice(2);
 if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/board-grid-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
-const origin = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 const TOLERANCE_PX = 1e-3;
 
 (async () => {
+  await assertServesCheckout();
+  const offOrigin = [];
   let layouts = 0;
   let refused = 0;
   let traces = 0;
@@ -30,6 +32,7 @@ const TOLERANCE_PX = 1e-3;
     const browser = await require(playwrightPath)[engine].launch(engine === 'chromium'
       ? { executablePath, headless: true, args: ['--force-device-scale-factor=' + ratio] }
       : { executablePath, headless: true, firefoxUserPrefs: { 'layout.css.devPixelsPerPx': String(ratio) } });
+    await confineToTestOrigin(browser, offOrigin);
     try {
       const page = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
       const errors = [];
@@ -108,6 +111,7 @@ const TOLERANCE_PX = 1e-3;
       await browser.close();
     }
   }
+  assert.deepEqual(offOrigin, [], 'no request left the test origin');
   console.log(`board grid (${engine}): ${traces} zooms in play trace their cell size and drawn grid; `
     + `${layouts} grids found in drawn boards' rects match them (cell size recorded, or inferred); `
     + `${refused} inferred below scale 0.5 refused`);

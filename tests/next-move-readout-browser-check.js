@@ -22,7 +22,7 @@ const { source } = require('./game-source.js');
 const { switchCostFixtureGames } = require('./switch-cost-fixture.js');
 
 const [playwrightPath, engine, executablePath] = process.argv.slice(2);
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
 const SEED = '3a7e5c1d9b2f48e6a0c4d8b1f2e3a5c7';
 
 // The page's own helpers, from game/*.js, so expected text is built the way
@@ -59,8 +59,11 @@ function fitOn(key) {
 }
 
 (async () => {
+  await assertServesCheckout();
   const browser = await require(playwrightPath)[engine].launch({ executablePath, headless: true,
     ...(engine === 'chromium' ? { args: ['--no-sandbox'] } : {}) });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await (await browser.newContext({ viewport: { width: 1500, height: 1200 }, locale: 'en-US' })).newPage();
     const errors = [];
@@ -102,6 +105,7 @@ function fitOn(key) {
       await page.evaluate((d) => updateSettings({ difficulty: d }), difficulty);
       // The bare origin: a ?replay= link would deal the replayed game's board.
       await settle();
+      await settingsStored(page);
       await page.goto(ORIGIN);
       // Startup enables the face button when it is done, after settings load.
       await page.waitForFunction(() => typeof db !== 'undefined' && db !== null
@@ -157,6 +161,7 @@ function fitOn(key) {
       // The Mentation panel shows with the replay's analysis.
       await page.evaluate(() => updateSettings({ replayAnalysis: true }));
       await settle();
+      await settingsStored(page);
       await page.goto(`${ORIGIN}?replay=${endedAt}&step=${step}`);
       await page.waitForFunction(() => {
         const label = document.querySelector('.replay-tom-next-move .replay-tom-label');
@@ -288,6 +293,7 @@ function fitOn(key) {
     assert.deepEqual(afterScores, [[beginnerTrace.endedAt, 1, 'wrong']]);
 
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log(`next-move readout (${engine}): Intermediate move ${step + 1} ranked ${want.rank} of ${want.candidateCount}`
       + ` equals Node (fit on ${model.games} games, ${model.positions} moves); first click and Beginner`
       + ` (${beginner.positions} moves) states; a rating saves and shows after reload; a replayed game's rating stays its own under High scores; no page errors`);

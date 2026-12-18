@@ -20,7 +20,7 @@ if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/page-errors-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
 const browserType = require(playwrightPath)[engine];
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 const PAGES = ['index.html', 'settings.html', 'training.html', 'self-check.html', 'problems.html'];
 const PROBE_SCRIPT = [
   '"use strict";',
@@ -50,7 +50,10 @@ if (UNKNOWN_KIND_LINE === 0) throw new Error('analysis-worker.js no longer throw
 const barLines = (page) => page.locator('.page-errors li').allTextContents();
 
 (async () => {
+  await assertServesCheckout();
   const browser = await browserType.launch({ executablePath, headless: true });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     for (const file of PAGES) {
       const context = await browser.newContext();
@@ -132,6 +135,7 @@ const barLines = (page) => page.locator('.page-errors li').allTextContents();
       await loading.close();
       console.log(engine + ' ' + file + ': error bar checks passed');
     }
+    assert.deepEqual(refused, [], 'no request left the test origin');
   } finally {
     await browser.close();
   }

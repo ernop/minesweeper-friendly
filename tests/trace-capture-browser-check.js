@@ -4,14 +4,18 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true,
     args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('http://127.0.0.1:8099/');
+    await page.goto(ORIGIN);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => { settings.guardianAngel = false; });
     const first = page.locator('#board .cell').first();
@@ -172,6 +176,7 @@ const { chromium } = require(process.argv[2]);
     await first.click({ button: 'right' });
     assert.equal(await page.evaluate(() => trace.events.length), before, 'post-game input is excluded');
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('trace capture: physical right transitions, source clocks, interruption journal, storage/export, and unchanged worker metrics passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

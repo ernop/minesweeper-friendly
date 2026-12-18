@@ -16,8 +16,6 @@
 //
 // Usage: node tests/switch-cost-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [TRAINING_SHOT.png] [GAME_DATA_SHOT.png]
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 const SwitchCost = require('../switch-cost.js');
 const TrainingCore = require('../training-core.js');
@@ -27,22 +25,14 @@ const { switchCostFixtureGames } = require('./switch-cost-fixture.js');
 
 const trainingShotPath = process.argv[4];
 const gameDataShotPath = process.argv[5];
-const ORIGIN = 'http://127.0.0.1:8099';
-const repo = path.join(__dirname, '..');
+const { TEST_ORIGIN, serveCheckout } = require('./test-origin.js');
+
+const ORIGIN = new URL(TEST_ORIGIN).origin;
 const deps = { training: TrainingCore, randomPlacement: Solver.randomPlacement, fromSeed: GameRandom.fromSeed,
   rngVersion: GameRandom.VERSION };
 
-async function serveWorkingTree(context) {
-  await context.route('**/*', (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin !== ORIGIN) return route.abort();
-    const file = path.join(repo, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-    if (!file.startsWith(repo + path.sep) || !fs.existsSync(file)) {
-      return route.fulfill({ status: 404, body: 'not found' });
-    }
-    return route.fulfill({ path: file });
-  });
-}
+const refused = [];
+const serveWorkingTree = (context) => serveCheckout(context, refused);
 
 function storeGames(page, games) {
   return page.evaluate((list) => new Promise((resolve, reject) => {
@@ -178,12 +168,6 @@ async function nodeExpected(games) {
     assert.deepEqual(nonBlack, [], 'switch cost text is pure black');
     if (trainingShotPath) await page.locator('#training-switch-cost').screenshot({ path: trainingShotPath });
 
-    // Mobile width check: section handles narrow screens without page-level overflow.
-    await page.setViewportSize({ width: 390, height: 844 });
-    const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-    assert.equal(mobileOverflow, false, 'training page has no page-level horizontal overflow at 390px');
-    await page.setViewportSize({ width: 1440, height: 1000 });
-
     // The verdict tests and reports the relative change per switch, so it
     // agrees with itself even when each window's median switched gap moves
     // extra ms per switch the other way (then a note says why).
@@ -269,6 +253,72 @@ async function nodeExpected(games) {
       }
     }
 
+    // 3b. Both windows from stored games: 860 fixture games hold enough
+    // flagged ones to fill the latest 500 and leave the earlier window more
+    // than its minimum, so both fits, and the comparison, must equal Node's
+    // on the same games.
+    const both = switchCostFixtureGames(860);
+    assert.equal(JSON.stringify(both.slice(0, fixture.length)), JSON.stringify(fixture), 'the larger fixture extends the first');
+    const bothGames = [...both, ...excluded];
+    assert.equal(new Set(bothGames.map(({ key, record }) => key + ' ' + record.endedAt)).size, bothGames.length,
+      'every stored game has its own key');
+    await storeGames(page, both.slice(fixture.length));
+    await page.reload();
+    await page.waitForFunction(() => document.getElementById('training-switch-cost').dataset.status === 'ready');
+    const bothExpected = await nodeExpected(bothGames);
+    assert.equal(bothExpected.earlier.status, 'measured');
+    const tableRows = () => page.locator('#training-switch-cost table tr').evaluateAll((trs) =>
+      trs.map((tr) => [...tr.cells].map((cell) => cell.textContent)));
+    const bothRows = await tableRows();
+    const windowColumn = (fit) => [
+      ['extra time per switch', signedMs(fit.msPerSwitch) + ' (95% ' + signedNumber(fit.msPerSwitchLow, 0)
+        + ' to ' + signedNumber(fit.msPerSwitchHigh, 0) + ' ms)'],
+      ['relative change', signedNumber(fit.percent, 1) + '% (95% ' + signedNumber(fit.percentLow, 1)
+        + '% to ' + signedNumber(fit.percentHigh, 1) + '%)'],
+      ['median switched gap', Math.round(fit.medianSwitchMs) + ' ms'],
+      ['short-range pairs that switch', Math.round(fit.switchShare * 100) + '%'],
+      ...[['Beginner', '9x9/10@standard'], ['Intermediate', '16x16/40@standard'], ['Expert', '30x16/99@standard']]
+        .map(([name, key]) => ['per ' + name + ' flagged game', signedBoardSeconds(fit.perGame[key].meanMs)]),
+      ['measured flagged games', fit.games + ' (' + fit.transitions.toLocaleString() + ' pairs)'],
+    ];
+    for (const [column, fit] of [[1, bothExpected.latest], [2, bothExpected.earlier]]) {
+      for (const [name, text] of windowColumn(fit)) {
+        assert.equal(bothRows.find((r) => r[0] === name)[column], text, name + ' in column ' + column);
+      }
+    }
+    const shownVerdict = await page.locator('#training-switch-cost .training-switch-cost-verdict').textContent();
+    assert.equal(shownVerdict, await page.evaluate((d) => trainingSwitchCostVerdict(d), {
+      totalFlaggedGames: bothGames.filter(({ record }) => record.flagsPlaced > 0 && !record.flagsBlocked).length,
+      totalStandardGames: bothGames.length, maxCells: SwitchCost.MAX_CELLS,
+      windowGames: SwitchCost.WINDOW_GAMES, minGames: SwitchCost.MIN_GAMES, ...bothExpected,
+    }), 'the comparison is Node\u2019s on the same games');
+    assert.ok(shownVerdict.startsWith('Change from earlier ' + bothExpected.earlier.games + ' to latest '
+      + bothExpected.latest.games + ' games: '), 'the windows are compared: ' + shownVerdict);
+
+    // Phone width: the section and its table stay shown with the same values,
+    // the page does not scroll sideways, and every column can be reached
+    // (scrolling the table's own box if it is wider).
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.equal(await page.locator('#training-switch-cost table').isVisible(), true, 'the table shows at 390px');
+    assert.deepEqual(await tableRows(), bothRows, 'with the same values');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false,
+      'no page-level horizontal overflow at 390px');
+    const reachable = await page.evaluate(() => {
+      const table = document.querySelector('#training-switch-cost table');
+      let box = table;
+      while (box !== null && !['auto', 'scroll'].includes(getComputedStyle(box).overflowX)) box = box.parentElement;
+      const inView = (column) => [...table.rows].every((tr) => {
+        const rect = tr.cells[column === 'last' ? tr.cells.length - 1 : 0].getBoundingClientRect();
+        return rect.width > 0 && rect.left >= 0 && rect.right <= window.innerWidth + 0.5;
+      });
+      if (box !== null) box.scrollLeft = 0;
+      const first = inView('first');
+      if (box !== null) box.scrollLeft = box.scrollWidth;
+      return { first, last: inView('last') };
+    });
+    assert.deepEqual(reachable, { first: true, last: true }, 'the first and last columns can be brought into view');
+    await page.setViewportSize({ width: 1440, height: 1000 });
+
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
     await page.goto(ORIGIN + '/index.html');
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
@@ -317,6 +367,7 @@ async function nodeExpected(games) {
     assert.equal(await page.locator('.game-data-config input[data-option="switch-cost"]').count(), 0,
       'legacy switch cost checkbox removed from Game Data configure');
 
+    assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, [], 'no page or console errors');
     console.log('switch-cost-browser-check: training.html Button switch cost + index.html flag->chord gap passed');
   } finally {

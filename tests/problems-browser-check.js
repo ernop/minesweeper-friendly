@@ -12,11 +12,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 const screenshots = process.argv[4];
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, acceptDownloads: true });
     const page = await context.newPage();
@@ -714,6 +717,7 @@ const screenshots = process.argv[4];
     await missedContext.close();
 
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('problems page: ring, preview and cancel, timed opening, solve, mine, 1.5 click, interruption, Esc, '
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
       + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '

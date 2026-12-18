@@ -64,9 +64,17 @@ let liveGame = null;
 function liveGameOf(traceId) {
   if (liveGame === null || liveGame.id !== traceId) {
     liveGame = { id: traceId, t: [], x: [], y: [], merged: { sample: [], x: [], y: [] }, events: [],
-      computer: createTraceMetricComputer(), latest: null };
+      travel: new Float64Array(0), computer: createTraceMetricComputer(), latest: null };
   }
   return liveGame;
+}
+
+// The live game's cursor travel per sample: a request measures only the
+// samples it sent (from the first it replaced), and one that only moves the
+// clock measures none.
+function liveTravel(game) {
+  if (game.travel.length !== game.x.length) game.travel = sampleTravelPx(game.x, game.y, game.merged, game.travel);
+  return game.travel;
 }
 
 // The live game's trace metrics at a sample time, from the samples and
@@ -74,7 +82,7 @@ function liveGameOf(traceId) {
 // wall time. A later observation at a sample's instant replaces the sample
 // without adding one, and always adds a merged observation (traceMove in
 // game/input-trace.js), so the merged count is part of what the value covers.
-function liveMetricsAt(game, at, travel) {
+function liveMetricsAt(game, at) {
   let samples = game.t.length;
   while (samples > 0 && game.t[samples - 1] > at) samples--;
   let events = game.events.length;
@@ -87,7 +95,7 @@ function liveMetricsAt(game, at, travel) {
     ? { ...latest.metrics, wallDurationMs: at, bio: { ...latest.metrics.bio,
       wallDurationMs: at, silenceRatio: traceSilenceRatio(latest.metrics.bio.movementMs, at) } }
     : game.computer(game.t.slice(0, samples), game.x.slice(0, samples), game.y.slice(0, samples),
-      travel.slice(0, samples), game.merged, game.events.slice(0, events), at);
+      liveTravel(game).slice(0, samples), game.merged, game.events.slice(0, events), at);
   game.latest = { samples, events, merged, metrics };
   return metrics;
 }
@@ -178,8 +186,8 @@ function analyze(kind, data) {
         for (const value of data.merged[key]) game.merged[key].push(value);
       }
       for (const value of data.events) game.events.push(value);
-      const travel = sampleTravelPx(game.x, game.y, game.merged);
-      return data.sampleTimes.map((at) => liveMetricsAt(game, at, travel));
+      game.travel = game.travel.subarray(0, Math.min(game.travel.length, data.fromSample));
+      return data.sampleTimes.map((at) => liveMetricsAt(game, at));
     }
     case 'motion-series': return metricSeriesAt(heldDuringGameSource(data.gameId), data.sampleTimes);
     case 'restore-trace': {

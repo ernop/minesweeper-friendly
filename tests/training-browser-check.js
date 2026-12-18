@@ -14,7 +14,7 @@ const Solver = require('../solver.js');
 const GameRandom = require('../rng.js');
 const { foundGame, missedGame } = require('./pattern-finds-fixture.js');
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 const W = 30;
 const H = 16;
 const M = 99;
@@ -146,7 +146,10 @@ function fixture() {
 }
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
@@ -726,6 +729,7 @@ function fixture() {
     await blockedContext.close();
 
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('training page: empty state, worker summary, mind-map diagrams & ranked traits, patterns found, excluded and failed, stages, budget, weeks, states compared, black text, Esc returns, problems drill counts and their failure, feedback import status, launch while saved data opens, stalls, or fails, a late summary after the database closed or a failed launch save, and a blocked open that recovers');
   } finally {
     await browser.close();

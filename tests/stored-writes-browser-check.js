@@ -22,7 +22,9 @@
 const assert = require('node:assert/strict');
 const playwright = require(process.argv[2]);
 const browserName = process.argv[3];
-const ORIGIN = 'http://127.0.0.1:8099';
+const { TEST_ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+
+const ORIGIN = new URL(TEST_ORIGIN).origin;
 
 // Read in a new transaction of the same page: it runs after that page's
 // earlier writes, so their onStored callbacks have run too.
@@ -53,7 +55,10 @@ async function openSettings(context, errors) {
 }
 
 (async () => {
+  await assertServesCheckout();
   const browser = await playwright[browserName].launch({ executablePath: process.argv[4], headless: true });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
     const errors = [];
@@ -447,6 +452,7 @@ async function openSettings(context, errors) {
     assert.deepEqual(await d.evaluate(() => playLimits), { games: 20, playMinutes: 90 });
 
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log(`stored-writes (${browserName}): ratings, settings fields, trial steps, imports, and play limits keep both tabs' writes`);
   } finally {
     await browser.close();

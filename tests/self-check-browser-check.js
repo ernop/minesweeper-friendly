@@ -7,31 +7,19 @@
 // complete 10-counter test, storage, history, and backup round trip.
 //
 // The page is served by request routing under the exact test origin
-// http://127.0.0.1:8099/, straight from this working tree; every other
+// (tests/test-origin.js), straight from this working tree; every other
 // request is aborted, so no server is needed and nothing leaves the browser.
 //
 // Usage: node tests/self-check-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 
-const ORIGIN = 'http://127.0.0.1:8099';
-const repo = path.join(__dirname, '..');
-async function serveWorkingTree(context) {
-  await context.route('**/*', (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin !== ORIGIN) return route.abort();
-    if (url.pathname === '/__seed.html') {
-      return route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>seed</title>' });
-    }
-    const file = path.join(repo, decodeURIComponent(url.pathname));
-    if (!file.startsWith(repo + path.sep) || !fs.existsSync(file)) {
-      return route.fulfill({ status: 404, body: 'not found' });
-    }
-    return route.fulfill({ path: file });
-  });
-}
+const { TEST_ORIGIN, serveCheckout } = require('./test-origin.js');
+
+const ORIGIN = new URL(TEST_ORIGIN).origin;
+const refused = [];
+const serveWorkingTree = (context) => serveCheckout(context, refused,
+  { '/__seed.html': { contentType: 'text/html', body: '<!doctype html><title>seed</title>' } });
 
 // The databases that exist in the wild before version 8: version 3,
 // the two different version-4 builds of 2026-09-26 (the local player
@@ -699,6 +687,7 @@ async function answerStimulus(page, at) {
     assert.deepEqual(blockedErrors, [blockedText]);
     await blockedContext.close();
 
+    assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, []);
     console.log('self-check browser check: refusal below version 8 and of localStorage history, retired names in version 9 stopping the load, upgrade, check-in, timed responses, early press, stop, complete 10-counter test, '
       + 'history, backup, multi-tab import, abort recovery, an upgrade during a check, and a blocked upgrade that goes '

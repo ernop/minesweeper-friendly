@@ -280,6 +280,11 @@
   // readout (which reads the saved trace) has nothing to read; the readout
   // has its own check (tests/next-move-readout-browser-check.js).
   nextMoveReadoutFor = () => ({ status: 'other-board' });
+  // Nor does the reports worker hold its trace, as it holds a finished
+  // game's, so the sections that read the trace there (live perf charts,
+  // game data examples) are left out of this one.
+  const workerHeldGame = duringGameAvailable;
+  duringGameAvailable = () => false;
   frame.style.width = '1680px';
   frame.style.height = '650px';
   config = { ...DIFFICULTIES.beginner };
@@ -289,6 +294,9 @@
   trace.events.push(...[0, 1].map(i => ({ kind: 'decision', t: 100 + i * 300, x: 0, y: 0,
     evaluation: { action: 'reveal', cell: i, atMs: i * 300,
       position: { ...config, cells: '.'.repeat(config.width * config.height) } } })));
+  // The game whose trace the page holds, as a finished game names it
+  // (game/results.js): the replay card is keyed by it.
+  duringGameSourceId = record.endedAt;
   await renderResult(record, records);
   setReplayStep(replayDecisionCount());
   const arrow = new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true });
@@ -332,6 +340,7 @@
   await wait();
   check('a new game stops playback and hides the transport',
     !replayControls.checkVisibility() && !replayPlay.classList.contains('playing') && !replayEnabled);
+  duringGameAvailable = workerHeldGame;
 
   // A trial lobby hides the board frame; repeated layout passes once grew
   // the board offset from its empty rect until the lobby left the screen.

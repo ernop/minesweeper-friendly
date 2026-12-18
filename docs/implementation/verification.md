@@ -10,6 +10,10 @@ Index: [AGENTS.md](../../AGENTS.md).
   ```bash
   python3 -m http.server 8099 --bind 127.0.0.1
   ```
+  Browser checks take the origin from `tests/test-origin.js` (`tests/test-origin-test.js` holds them to it):
+  - A check either serves this checkout's files itself by request routing (`serveCheckout`), or first confirms that every runtime file and `tests/*.html` fixture the server sends matches this checkout byte for byte (`assertServesCheckout`). A server left running on another checkout fails it at once.
+  - A check on a server also refuses every request off the test origin from each context it opens (`confineToTestOrigin`), navigations and worker requests included, and asserts none were refused. The exceptions are the timed checks (`latency`, `game-end-performance`), `promo-screenshots.js`, and the co-op check (servers on other ports).
+  - A check that changes settings and then reloads waits for `settingsStored` first.
 
 ## Standard Node & CI suites (~25 s total)
 
@@ -29,7 +33,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
 - **Run only checks covering the changed code** (~10 s each; running all takes `> 2 min`).
 - **Never wait out a stall:** a command expected under 1 min still running at 2 min is stalled — stop it and diagnose before rerunning.
 - **Machine Playwright & browser paths:**
-  - `linux-pc`: Playwright `/home/ef/proj/voice-wei/node_modules/playwright-core`; Firefox (player's engine) `/home/ef/.cache/ms-playwright/firefox-1538/firefox/firefox` (also `firefox-1555`, which checks using `page.route`, such as `tests/page-errors-browser-check.js`, need: Playwright 1.64.1 sends routing fields firefox-1538 rejects); Chromium headless shell `/home/ef/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell` (also `1248`; pass `--no-sandbox` under AppArmor userns restrictions); Chromium full `/home/ef/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome` (also `1248`).
+  - `linux-pc`: Playwright `/home/ef/proj/voice-wei/node_modules/playwright-core`; Firefox (player's engine) `/home/ef/.cache/ms-playwright/firefox-1538/firefox/firefox` (also `firefox-1555`, which every check confined by `confineToTestOrigin` needs: Firefox 153 lets worker requests bypass routing, so the helper refuses it; checks using `page.route`, such as `tests/page-errors-browser-check.js`, need it too, since Playwright 1.64.1 sends routing fields firefox-1538 rejects); Chromium headless shell `/home/ef/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell` (also `1248`; pass `--no-sandbox` under AppArmor userns restrictions); Chromium full `/home/ef/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome` (also `1248`).
   - `windows-laptop`: Playwright `C:\Users\ernes\AppData\Local\npm-cache\_npx\e41f203b7505f1fb\node_modules\playwright-core`; Firefox `%LOCALAPPDATA%\ms-playwright\firefox-1543\firefox\firefox.exe`.
   - `cloud-vm`: 2-vCPU Ubuntu 24.04 cloud agent VM; Playwright from `voice-wei/node_modules/playwright-core`; Firefox 157 `/opt/ms-playwright/firefox-1555/firefox/firefox` (~22 s latency run; all 16 metrics budgeted).
 
@@ -65,12 +69,13 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
   - `tests/switch-cost-browser-check.js` (optional 3rd arg: screenshot path)
   - `tests/trial-opening-browser-check.js`
   - `tests/archive-browser-check.js`
-  - *Note:* Playwright request routing does not intercept worker `importScripts` in Firefox; Firefox worker checks require a live `8099` server.
+  - *Note:* Playwright request routing does not intercept worker requests in Firefox 153 (`firefox-1538`); Firefox 157 (`firefox-1555`) routes them, so run Firefox worker checks with it.
 - **Serves `8099` with `coop-server.js` (`node <check> <playwright-core> <exe> [chromium|firefox]`):**
   - `tests/coop-browser-check.js` — after changing co-op or board input: it starts `coop-server.js` on `8099` (and on ephemeral ports for the LAN and static-hosting cases), or uses a co-op server already there; it refuses a `8099` server without the co-op API, such as the static test server, which must be stopped first.
-- **Static RAM-only HTML layout fixtures (open on `8099`):**
-  - `tests/session-placement-layout-test.html` (board-first layout, adaptive right/left/below dock, overview band, rankings opener, closed-table width lock, replay transport and playback; keeps fixed-height results box above the iframe so Firefox does not throttle off-screen iframe `requestAnimationFrame`).
-  - `tests/scroll-position-test.html` (scroll retention across layout and motion-stats updates).
+- **HTML fixtures:** each refuses to run on any origin but `8099`, and each stores test-origin data (preferences its controls change, the page's view position, a closed play span), so open them in a fresh profile:
+  - `tests/session-placement-layout-test.html` (run inside `tests/board-time-profile-browser-check.js`; board-first layout, adaptive right/left/below dock, overview band, rankings opener, closed-table width lock, replay transport and playback; keeps fixed-height results box above the iframe so Firefox does not throttle off-screen iframe `requestAnimationFrame`).
+  - `tests/scroll-position-test.html` (scroll retention across layout and motion-stats updates; each requested scroll must reach a position above 0).
+  - `tests/metrics-updates-test.html` (the open motion stats section's DOM identity, idle work, and game lifecycle).
 
 ## Firefox latency check (`tests/latency-browser-check.js`)
 

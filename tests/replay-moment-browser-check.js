@@ -16,14 +16,17 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const [playwrightPath, engine, executablePath, shotDir] = process.argv.slice(2);
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
 const SEED = '3a7e5c1d9b2f48e6a0c4d8b1f2e3a5c7';
 // Moves whose live and replay frames are saved for the reference note.
 const SHOT_MOVES = new Set([0, 5, 11]);
 
 (async () => {
+  await assertServesCheckout();
   const browser = await require(playwrightPath)[engine].launch({ executablePath, headless: true,
     ...(engine === 'chromium' ? { args: ['--no-sandbox'] } : {}) });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await (await browser.newContext({ viewport: { width: 1500, height: 1000 }, locale: 'en-US' })).newPage();
     const errors = [];
@@ -41,6 +44,7 @@ const SHOT_MOVES = new Set([0, 5, 11]);
     await ready();
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', replayAnalysis: false }));
     await page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null);
+    await settingsStored(page);
     await page.goto(ORIGIN);
     await ready();
     await page.evaluate((seed) => { GameRandom.createSeed = () => seed; }, SEED);
@@ -191,6 +195,7 @@ const SHOT_MOVES = new Set([0, 5, 11]);
     assert.deepEqual(plain, { marks: 0, panel: true, canvas: true, rows: true }, 'analysis off takes every mark away');
 
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log(`replay moments (${engine}): ${moments.length} live moments of ${n} moves (${pressedMoments} with a`
       + ' held press) replayed with identical squares, counters, face, and pointer square; analysis on and off; no page errors');
   } finally {

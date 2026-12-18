@@ -12,6 +12,12 @@
 <iframe src="../index.html" title="Minesweeper motion stats under test"></iframe>
 <script>
 'use strict';
+// Starting the clock stores a play span, which the fixture closes, so it
+// runs only on the test origin, best in a fresh profile.
+if (location.origin !== 'http://127.0.0.1:8099') {
+  document.getElementById('results').textContent = 'FAIL not run: open this on http://127.0.0.1:8099/, never the player\u2019s origin';
+  throw new Error('metrics-updates fixture: not on the test origin');
+}
 const frame = document.querySelector('iframe');
 frame.addEventListener('load', () => {
   const script = frame.contentDocument.createElement('script');
@@ -33,9 +39,9 @@ frame.addEventListener('load', () => {
   };
   await waitFor(() => settings !== null
     && !document.documentElement.classList.contains('game-booting'));
-  // All setup is RAM-only. No games are finished, scores saved, or settings
-  // persisted. The real capture handlers, scheduler, calculations, and DOM
-  // renderer run inside the app's document.
+  // No games are finished or scores saved. The real capture handlers,
+  // scheduler, calculations, and DOM renderer run inside the app's document;
+  // starting the clock stores a play span, which the fixture closes.
   settings.panels.motionStats = true;
   gameState = 'ready';
   beginTrace();
@@ -76,17 +82,19 @@ frame.addEventListener('load', () => {
       && spark.querySelector('path') === line);
   check('live data does not invoke page layout', layoutCalls === 0);
 
+  // The measurements run in the analysis worker, so whether the clock alone
+  // measures any cursor travel again is checked there
+  // (tests/analysis-worker-test.js).
   const beforeClock = metricsSeries.tMs.length;
-  let inputComputations = 0;
-  const originalCompute = computeTraceMetrics;
-  computeTraceMetrics = (...args) => { inputComputations++; return originalCompute(...args); };
   gameState = 'playing';
   startTimer();
   await waitFor(() => metricsSeries.tMs.length > beforeClock);
-  check('active game clock advances elapsed measurements without rescanning input',
-    inputComputations === 0 && lastLiveMetrics.wallDurationMs > 0);
+  check('active game clock advances elapsed measurements', lastLiveMetrics.wallDurationMs > 0);
   clearInterval(timerInterval);
   timerInterval = null;
+  // As a board leaving play ends its span, so no heartbeat runs on.
+  playSpanEnd('finished');
+  check('the play span is closed', currentPlaySpan === null && playSpanHeartbeat === null);
   gameState = 'lost';
   renderMotionStats();
   await delay(500);
@@ -110,7 +118,6 @@ frame.addEventListener('load', () => {
   check('reopening reuses the live rows', section.contains(row) && motionStatsView.rows[0] === row);
   observer.disconnect();
   syncBoardLayout = originalLayout;
-  computeTraceMetrics = originalCompute;
   parent.document.getElementById('results').textContent += '\\nDONE';
 })().catch(error => {
   parent.document.getElementById('results').textContent += '\\n' + error.stack;

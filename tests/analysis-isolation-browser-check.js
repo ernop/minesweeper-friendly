@@ -3,9 +3,12 @@
 // and late replies. No measurements depend on a machine-speed threshold.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const origin = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -106,6 +109,7 @@ const origin = 'http://127.0.0.1:8099/';
     await page.evaluate(({ endedAt }) => updateSettings({ resultView: 'game',
       replayPosition: { endedAt, step: 0 } }), captured);
     gate = new Promise((resolve) => { releaseWorkers = resolve; });
+    await settingsStored(page);
     await page.reload();
     await page.waitForFunction(() => preferenceUIReady);
     assert.equal(await page.evaluate(() => gameState), 'lost');
@@ -149,6 +153,7 @@ const origin = 'http://127.0.0.1:8099/';
       'closed-database notice stays intact after a late analysis failure');
     assert.equal(await page.locator('#backup-status button', { hasText: 'Reload the page' }).count(), 1);
     assert(errors.some((message) => message.includes('deliberate-closed-task')));
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('analysis isolation: input and persistence during blocked workers, immutable results, restart during restoration, and visible worker errors passed');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

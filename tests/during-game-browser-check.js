@@ -18,26 +18,18 @@
 //
 // Usage: node tests/during-game-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { chromium } = require(process.argv[2]);
-const origin = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: origin, serveCheckout, settingsStored } = require('./test-origin.js');
 // One board for the scripted game, so every run plays the same game: random
 // boards sometimes left no open square that would not chord.
 const SEED = '5b1e9c3a7d2f40e8b6a1c9d3e7f2a4b8';
-const repo = path.join(__dirname, '..');
 const shotDir = process.argv[4] || null;
 (async () => {
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-    await context.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin + '/' !== origin) return route.abort();
-      const file = path.join(repo, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-      if (!file.startsWith(repo + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
-      return route.fulfill({ path: file });
-    });
+    const refused = [];
+    await serveCheckout(context, refused);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.stack));
@@ -53,6 +45,18 @@ const shotDir = process.argv[4] || null;
         unusedCorrectFlags: 0, guesses: 0, actionEvaluations: [] }];
     });
     await page.evaluate((seed) => { GameRandom.createSeed = () => seed; }, SEED);
+    // The worker's views of the drawn rows, to read what a hover card must
+    // show apart from the card's own lookup. The second handler only keeps a
+    // failed job from being reported twice: its caller still gets it.
+    await page.evaluate(() => {
+      const ask = analysisTask;
+      window.duringGameViews = [];
+      analysisTask = (lane, kind, payload) => {
+        const job = ask(lane, kind, payload);
+        if (kind === 'during-game') job.then((view) => window.duringGameViews.push(view), () => {});
+        return job;
+      };
+    });
     await page.locator('#face-button').click();
     await page.waitForFunction((seed) => gameSeed === seed && gameState === 'ready', SEED, { timeout: 5000 });
 
@@ -232,6 +236,23 @@ const shotDir = process.argv[4] || null;
     const finishedCells = await boardCells();
     const atEnd = await replayState();
     assert.equal(atEnd.step, atEnd.count, 'the finished board before the hover');
+    // What the card must show for `rowId` with the pointer at `x` over `box`:
+    // the moment is the pointer's share of the plot's width of the game, and
+    // the value the newest view's bucket or step holding then, or its rolling
+    // line's point nearest then, in the row's format.
+    const cardValueAt = (box, x, rowId) => page.evaluate(({ plot, x, rowId }) => {
+      const view = duringGameViews[duringGameViews.length - 1];
+      const row = view.rows.find((candidate) => candidate.id === rowId);
+      const atMs = (x - plot.x) / plot.width * view.timeMs;
+      let value;
+      if (row.buckets) value = row.buckets.find((bucket) => atMs >= bucket.fromMs && atMs <= bucket.toMs).value;
+      else if (row.steps) value = row.steps.filter((step) => step.atMs <= atMs).at(-1).value;
+      else if (row.line) {
+        value = row.line.reduce((near, point) => (Math.abs(point.atMs - atMs) < Math.abs(near.atMs - atMs) ? point : near)).value;
+      } else throw new Error(rowId + ' is drawn in none of buckets, steps, or a rolling line');
+      return DuringGame.rowById(rowId).format(value);
+    }, { plot: box.plot, x, rowId });
+    const shownCardValue = () => card.locator('.during-game-card-value').textContent();
     const plotBox = async (chart) => {
       const svg = await block.locator('[data-chart="' + chart + '"] svg').boundingBox();
       const plot = await block.locator('[data-chart="' + chart + '"] rect.scatter-plot').boundingBox();
@@ -370,16 +391,25 @@ const shotDir = process.argv[4] || null;
       .map((t) => t.textContent));
     const namedRow = await page.evaluate((color) => DuringGame.ROWS
       .find((row) => row.chart === 'relative' && row.color === color).id, nearestLine.color);
+    assert.equal(await shownCardValue(), await cardValueAt(relative, nearestLine.x, namedRow),
+      'the card gives ' + namedRow + '\u2019s value at the moment under the pointer');
     const focusedLabels = await relativeLabels();
     assert(focusedLabels.includes(await legendValue(namedRow)) && focusedLabels.every((label) => !label.endsWith('\u00d7')),
       'the y labels in ' + namedRow + '\u2019s values: ' + focusedLabels);
 
     // The moves chart: the card gives a line's count at that moment, whole.
     const moves = await plotBox('moves');
-    await glideInto(moves, moves.plot.x + moves.plot.width * 0.5, moves.plot.y + moves.plot.height - 2);
+    const movesX = moves.plot.x + moves.plot.width * 0.5;
+    await glideInto(moves, movesX, moves.plot.y + moves.plot.height - 2);
     const movesRows = await card.locator('.during-game-card-row').allTextContents();
     assert.equal(movesRows.length, 1, 'one line: ' + movesRows);
-    assert.match(movesRows[0], /^ (safe squares known|mines by counting|mines by counting near the last move|chordable numbers) \d+$/);
+    const movesMatch = /^ (safe squares known|mines by counting|mines by counting near the last move|chordable numbers) (\d+)$/
+      .exec(movesRows[0]);
+    assert(movesMatch, 'a moves line and its whole count: ' + movesRows[0]);
+    const movesRow = await page.evaluate((name) => DuringGame.ROWS.find((row) => row.chart === 'moves' && row.name === name).id,
+      movesMatch[1]);
+    assert.equal(await shownCardValue(), await cardValueAt(moves, movesX, movesRow),
+      'the card gives ' + movesRow + '\u2019s count at the moment under the pointer');
     assert((await relativeLabels()).every((label) => label.endsWith('\u00d7')), 'the ratios again once the line lets go');
 
     // An event track: the long gap's card in words, and the board then rings
@@ -600,6 +630,7 @@ const shotDir = process.argv[4] || null;
       tx.onerror = () => reject(tx.error);
     }));
     await page.evaluate((ended) => updateSettings({ resultView: 'game', replayPosition: { endedAt: ended, step: 0 } }), endedAt);
+    await settingsStored(page);
     await page.reload();
     await page.waitForFunction(() => preferenceUIReady);
     await drawn();
@@ -716,6 +747,7 @@ const shotDir = process.argv[4] || null;
     await page.locator('.ui-context-menu-item').click();
     await page.waitForFunction((id) => settings.duringGameRows[id] === false
       && document.querySelector('.during-game-legend-item[data-row="' + id + '"]') === null, hiddenRowId);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, []);
     console.log('live perf charts: details-column placement and toggle, charts and tracks on one axis with each legend under its part, the moves available in whole counts, the card naming the line under the pointer, y labels in the focused or lone line\u2019s values, the board showing the hovered moment in the player\u2019s style and back on leaving, a click keeping it, legend picks, game data rows and lines linked with one value, log and linear scales, configure, averaging, restore, loss, middle width, and phone width passed');
   } finally { await browser.close(); }

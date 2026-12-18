@@ -16,11 +16,14 @@ const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 const { foundGame, missedGame, widePosition } = require('./pattern-finds-fixture.js');
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 const screenshots = process.argv[4];
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
+  const offOrigin = [];
+  await confineToTestOrigin(browser, offOrigin);
   try {
     const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, acceptDownloads: true });
     const page = await context.newPage();
@@ -243,6 +246,7 @@ const screenshots = process.argv[4];
       (await indexedDB.databases()).find((d) => d.name === GAME_DB_NAME).version), 7);
     assert.deepEqual(oldErrors, [refused]);
     await oldContext.close();
+    assert.deepEqual(offOrigin, [], 'no request left the test origin');
     console.log('missed-pattern drill: no games, positions from own games, own board size, found, guessed, saved, summary, '
       + 'home figures, Expert board, late click, backup import, a database below version 8 refused');
   } finally {

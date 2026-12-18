@@ -10,11 +10,8 @@
 //
 // Usage: node tests/trial-opening-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { chromium } = require(process.argv[2]);
-const origin = 'http://127.0.0.1:8099/';
-const repo = path.join(__dirname, '..');
+const { TEST_ORIGIN: origin, serveCheckout, settingsStored } = require('./test-origin.js');
 
 // The 3BV a set of open squares has solved: each zero region holding an
 // open zero, and each open number touching no zero.
@@ -55,13 +52,8 @@ function solvedBv3(width, height, mineAt, open) {
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
   try {
     const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
-    await context.route('**/*', (route) => {
-      const url = new URL(route.request().url());
-      if (url.origin + '/' !== origin) return route.abort();
-      const file = path.join(repo, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-      if (!file.startsWith(repo + path.sep) || !fs.existsSync(file)) return route.fulfill({ status: 404, body: 'not found' });
-      return route.fulfill({ path: file });
-    });
+    const refused = [];
+    await serveCheckout(context, refused);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.stack));
@@ -156,6 +148,7 @@ function solvedBv3(width, height, mineAt, open) {
       request.onsuccess = () => resolve(request.result.endedHow ?? null);
     })), null, 'the ended trial is stored before the reload');
     await page.evaluate((endedAt) => updateSettings({ resultView: 'game', replayPosition: { endedAt, step: 0 } }), saved.endedAt);
+    await settingsStored(page);
     await page.reload();
     await page.waitForFunction(() => preferenceUIReady);
     await page.waitForFunction(() => renderedResult !== null && renderedResult.record.givenOpeningBv3 !== undefined,
@@ -165,6 +158,7 @@ function solvedBv3(width, height, mineAt, open) {
       request.onsuccess = () => resolve(request.result.givenOpeningBv3);
       request.onerror = () => reject(request.error);
     })), givenBv3, 'measured again from the trace on restore, and saved');
+    assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, []);
     console.log('trial with a given opening: the setting and the opening\u2019s 3BV in the record and the session, the table\u2019s 3BV/s over the 3BV solved, and the restore measuring an older record passed');
   } finally {

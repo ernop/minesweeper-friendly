@@ -12,21 +12,29 @@
 <iframe src="../index.html" title="Minesweeper layout under test"></iframe>
 <script>
 'use strict';
+// Scrolling the page stores its view position, so this runs only on the
+// test origin, best in a fresh profile.
+if (location.origin !== 'http://127.0.0.1:8099') {
+  document.getElementById('results').textContent = 'FAIL not run: open this on http://127.0.0.1:8099/, never the player\u2019s origin';
+  throw new Error('scroll-position fixture: not on the test origin');
+}
 const frame = document.querySelector('iframe');
 frame.addEventListener('load', () => {
   const script = frame.contentDocument.createElement('script');
   script.textContent = `
 (async () => {
   const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
-  while (settings === null || document.body.classList.contains('game-booting')) await nextFrame();
+  // Startup clears game-booting from the root element once restoring is done.
+  while (settings === null || document.documentElement.classList.contains('game-booting')) await nextFrame();
   const results = [];
   const check = (name, ok, detail) => {
     results.push((ok ? 'PASS ' : 'FAIL ') + name + ': ' + detail);
     parent.document.getElementById('results').textContent = results.join('\\n');
   };
   const settled = async () => { await nextFrame(); await nextFrame(); };
-  // Synthetic results in RAM only: exercise real layout and browser scroll
-  // clamping without playing games or persisting settings/history.
+  // Synthetic results, never saved: exercise real layout and browser scroll
+  // clamping without playing games. The scrolling itself stores the view
+  // position.
   gameState = 'lost';
   settings.boardOffsetX = 0;
   settings.boardOffsetY = 0;
@@ -58,8 +66,10 @@ frame.addEventListener('load', () => {
         update();
         await settled();
       }
+      // A position of 0 would mean the page never scrolled, and nothing
+      // below would test keeping it.
       check(scenario + ' at ' + (fraction === 1 ? 'bottom' : 'mid-page'),
-        Math.abs(window.scrollY - before) < 1
+        before > 0 && Math.abs(window.scrollY - before) < 1
           && document.documentElement.scrollHeight === pageHeight
           && Math.abs(boardPageRect(gameFrame).top - boardTop) < 1,
         'scroll Y ' + before + ' -> ' + window.scrollY

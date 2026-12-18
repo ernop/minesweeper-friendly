@@ -3,30 +3,35 @@
 // is passed directly to renderers, never written into the player's history.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({
     executablePath: process.argv[3], headless: true, args: ['--no-sandbox'],
   });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await browser.newPage({ viewport: { width: 1680, height: 1100 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('http://127.0.0.1:8099/');
+    await page.goto(ORIGIN);
     await page.waitForFunction(() =>
       typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
-    await page.evaluate(async () => {
+    // Each example's label, this game's rank, and the list's size.
+    const examples = [
+      ['first', 1, 91], ['second', 2, 1000], ['third', 3, 1000],
+      ['top1', 10, 1000], ['top2', 20, 1000], ['lifetime', 32, 1080],
+      ['top10', 100, 1000], ['top25', 250, 1000], ['middle', 500, 1000],
+      ['3BV 42', 2, 3],
+      ['near-streak', 155, 287], ['bottom10', 901, 1000],
+      ['last', 1000, 1000], ['only', 1, 1], ['history', 0, 1000],
+    ];
+    await page.evaluate(async (examples) => {
       settings.shownThings.sessionSummary = false;
       resultRanks.classList.add('sectioned-results');
       const collector = createResultSectionCollector('postGame');
-      const examples = [
-        ['first', 1, 91], ['second', 2, 1000], ['third', 3, 1000],
-        ['top1', 10, 1000], ['top2', 20, 1000], ['lifetime', 32, 1080],
-        ['top10', 100, 1000], ['top25', 250, 1000], ['middle', 500, 1000],
-        ['3BV 42', 2, 3],
-        ['near-streak', 155, 287], ['bottom10', 901, 1000],
-        ['last', 1000, 1000], ['only', 1, 1], ['history', 0, 1000],
-      ];
       for (const [label, rank, total] of examples) {
         const list = buildRankList(label, total, rank - 1, 'rank-grid', (index) => [
           ['rank-cell', String(index + 1)], ['time-cell', '4.901s'],
@@ -54,7 +59,7 @@ const { chromium } = require(process.argv[2]);
       collector.append('tables', buildRecentPlacements(current, wins, now));
       await collector.ready();
       await collector.stream(resultRanks);
-    });
+    }, examples);
     const ownBoardLabels = await page.evaluate(() => window.ownBoardLabels);
     assert(ownBoardLabels.includes('3BV 40'), 'this win’s board category is listed by default');
     assert(!ownBoardLabels.includes('3BV 41') && !ownBoardLabels.includes('has an 8'),
@@ -100,6 +105,8 @@ const { chromium } = require(process.argv[2]);
       }) };
     });
     const records = details.records;
+    // Every example is drawn, so none of them leaves its checks below.
+    assert.deepEqual(Object.keys(records).sort(), examples.map(([label]) => label).sort(), 'every rank example is drawn');
     const THIS_GAME = 'rgb(135, 206, 250)';
     // A this-game row is the this-game light blue across, bold black,
     // with no edge bar or podium color: color plus "this" is the only mark;
@@ -582,6 +589,7 @@ const { chromium } = require(process.argv[2]);
       ['Beginner', '1', '1', '100%', '4.100s', '2nd this of 3', '4.100s', '2.439', '0.833'],
     ], 'without a variant to name, the board stands alone in its column');
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('Rank highlights: this-game rows, standing chips, session summary, percentage bands, full/compact tables, low/last/only results, history view, conditional board comparisons, stable numeric family ordering, contiguous summary rows, surrounding table flow, day-of-month headings, and three viewport widths passed.');
   } finally {
     await browser.close();

@@ -2,10 +2,14 @@
 // This test plays only on the permanent test origin, in an isolated profile.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3],
     headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
     const page = await context.newPage();
@@ -16,7 +20,7 @@ const { chromium } = require(process.argv[2]);
     // without loading trace payloads, and records lacking action evidence
     // are normalized on load.
     const oldPage = await page.context().newPage();
-    await oldPage.goto('http://127.0.0.1:8099/tests/');
+    await oldPage.goto(ORIGIN + 'tests/');
     await oldPage.evaluate(async () => {
       await new Promise((resolve, reject) => {
         const request = indexedDB.open('minesweeper-friendly', 8);
@@ -60,7 +64,7 @@ const { chromium } = require(process.argv[2]);
       }
       await route.continue();
     });
-    const navigation = page.goto('http://127.0.0.1:8099/');
+    const navigation = page.goto(ORIGIN);
     await page.waitForFunction(() => typeof pendingStorageOpenFailure !== 'undefined'
       && pendingStorageOpenFailure?.includes('database update blocked'));
     releaseGameScript();
@@ -149,7 +153,7 @@ const { chromium } = require(process.argv[2]);
     assert.equal(await page.evaluate((key) => history[key].length, saved.key), saved.count);
 
     // Backfill is optional, uses saved layouts, skips missing traces, and can
-    // stop after the in-flight board. All fixture writes remain on port 8099.
+    // stop after the in-flight board. All fixture writes remain on the test origin.
     await page.evaluate(async ({ key, endedAt }) => {
       const base = history[key].find((r) => r.endedAt === endedAt);
       const get = db.transaction(TRACE_STORE).objectStore(TRACE_STORE).get(endedAt);
@@ -772,7 +776,7 @@ const { chromium } = require(process.argv[2]);
     }, saved);
     await workerHeld;
     const devtools = await page.context().newCDPSession(page);
-    await devtools.send('Storage.clearDataForOrigin', { origin: 'http://127.0.0.1:8099', storageTypes: 'indexeddb' });
+    await devtools.send('Storage.clearDataForOrigin', { origin: new URL(ORIGIN).origin, storageTypes: 'indexeddb' });
     const forcedReason = 'the browser closed the saved-game database (site data cleared or a storage failure); reload this page';
     await page.waitForFunction(() => databaseClosedReason !== null);
     releaseWorker();
@@ -828,6 +832,7 @@ const { chromium } = require(process.argv[2]);
       boardAlert: 'Board measurement failed: game records not saved: ' + forcedReason + ' Reload the page',
     });
     assert.deepEqual(errors.splice(0), ['game records not saved: ' + forcedReason]);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('Board metrics browser: version-8 upgrade, source availability, completed-batch reloads, restored boards, visible read and write failures, a restored win saved behind another saved game, a backfill resumed when a restored win commits, stop/resume, persisted measurements, worker isolation, a measurement saved after the database closed, rounded cohorts and accessible tooltips passed.');
   } finally { await browser.close(); }
 })().catch((error) => { console.error(error); process.exitCode = 1; });

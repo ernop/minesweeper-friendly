@@ -35,6 +35,8 @@ const STROKE_GAP_MS = 100;
 // that replaced observation k. Traces before capture version 3 kept none.
 const NO_MERGED_OBSERVATIONS = Object.freeze({ sample: [], x: [], y: [] });
 
+const NO_TRAVEL = new Float64Array(0);
+
 function storedMergedObservations(stored) {
   return stored.captureVersion >= 3
     ? { sample: stored.mergedSample, x: stored.mergedX, y: stored.mergedY } : NO_MERGED_OBSERVATIONS;
@@ -47,11 +49,23 @@ function storedMergedObservations(stored) {
 // (during-game.js), motion stats' path and bout path/speeds, the trial
 // review's path and speed, and the replay's movement speed. Wander reads
 // the same merged observations directly across each inter-click span.
-function sampleTravelPx(sampleX, sampleY, merged) {
+// `kept`, when given, is this function's result for the trace's first
+// kept.length samples, unchanged since (a live trace's samples before the
+// first one it replaced): those entries are copied, not measured again.
+function sampleTravelPx(sampleX, sampleY, merged, kept = NO_TRAVEL) {
   const n = sampleX.length;
+  const from = Math.min(kept.length, n);
   const travel = new Float64Array(n);
+  travel.set(kept.subarray(0, from));
+  // The first observation a sample from `from` on replaced: sample[] never
+  // decreases.
   let k = 0;
-  for (let i = 0; i < n; i++) {
+  for (let high = merged.sample.length; k < high;) {
+    const middle = (k + high) >> 1;
+    if (merged.sample[middle] < from) k = middle + 1;
+    else high = middle;
+  }
+  for (let i = from; i < n; i++) {
     let px = i > 0 ? sampleX[i - 1] : null;
     let py = i > 0 ? sampleY[i - 1] : null;
     let sum = 0;

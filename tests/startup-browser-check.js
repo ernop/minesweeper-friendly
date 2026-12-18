@@ -3,10 +3,14 @@
 // the permanent test origin and a fresh browser profile.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3],
     headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
@@ -17,7 +21,7 @@ const { chromium } = require(process.argv[2]);
       await mainGate;
       await route.continue();
     });
-    await page.goto('http://127.0.0.1:8099/', { waitUntil: 'commit' });
+    await page.goto(ORIGIN, { waitUntil: 'commit' });
     await page.waitForFunction(() => typeof requestNewGame === 'function');
     assert.equal(await page.locator('#game-frame').isVisible(), false,
       'the first paint must not show a board that cannot accept input');
@@ -72,6 +76,7 @@ const { chromium } = require(process.argv[2]);
     assert.equal(await page.evaluate(() => revealedCount), 0);
     assert.notEqual(await page.evaluate(() => gameSeed), seed);
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('startup: concealed before scripts, through restoration and layout; first visible board accepts input');
   } finally {
     await browser.close();

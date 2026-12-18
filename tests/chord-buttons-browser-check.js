@@ -14,10 +14,13 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
     const errors = [];
@@ -263,6 +266,7 @@ const ORIGIN = 'http://127.0.0.1:8099/';
       'clicking the bottom edge of a covered square above a large revealed number opens that square');
 
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('chording: right press flags; 1.5 click; both-button chord without waste; lone right press wasted; '
       + 'gesture never reveals; left-click chord kept; releases no page saw end the press; '
       + 'large revealed number does not steal clicks above it');

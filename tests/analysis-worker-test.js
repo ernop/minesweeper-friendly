@@ -24,6 +24,16 @@ const task = (kind, payload) => {
 };
 const fixtures = JSON.parse(fs.readFileSync(path.join(root, 'analysis/biometrics/synthetic-trace.json'), 'utf8'));
 let snapshots = 0;
+// Samples whose travel sampleTravelPx measured, not copied from `kept`: a
+// live request measures only the samples it sent, so one that only moves the
+// clock measures none.
+let measured = 0;
+let clockOnlyRequests = 0;
+const measureTravel = context.sampleTravelPx;
+context.sampleTravelPx = (x, y, merged, kept) => {
+  measured += x.length - Math.min(kept === undefined ? 0 : kept.length, x.length);
+  return measureTravel(x, y, merged, kept);
+};
 for (const [traceId, fixture] of fixtures.entries()) {
   const merged = fixture.captureVersion >= 3
     ? { sample: fixture.mergedSample, x: fixture.mergedX, y: fixture.mergedY } : { sample: [], x: [], y: [] };
@@ -39,12 +49,15 @@ for (const [traceId, fixture] of fixtures.entries()) {
     while (endEvent < stored.events.length && stored.events[endEvent].t <= at) endEvent++;
     let endMerged = mergedCount;
     while (endMerged < merged.sample.length && merged.sample[endMerged] < endSample) endMerged++;
+    const measuredBefore = measured;
     const [actual] = task('live-trace', { traceId, sampleTimes: [at], fromSample: samples,
       t: stored.sampleT.slice(samples, endSample), x: stored.sampleX.slice(samples, endSample),
       y: stored.sampleY.slice(samples, endSample),
       merged: { sample: merged.sample.slice(mergedCount, endMerged), x: merged.x.slice(mergedCount, endMerged),
         y: merged.y.slice(mergedCount, endMerged) },
       events: stored.events.slice(events, endEvent) });
+    assert.equal(measured - measuredBefore, endSample - samples, `${traceId} at ${at} ms: travel measured only for new samples`);
+    if (endSample === samples) clockOnlyRequests++;
     context.at = at;
     const expected = structuredClone(vm.runInContext(`(() => {
       const count = reference.sampleT.filter(t => t <= at).length;
@@ -177,4 +190,5 @@ for (const [traceId, fixture] of fixtures.entries()) {
 assert.deepEqual(task('trends', { pairs: [[0, 1], [1, 3], [2, 5]], todayPairs: [] }),
   [{ a: 1, b: 2, cls: 'trend-all', xMin: 0, xMax: 2 }]);
 assert.throws(() => task('invalid-analysis-kind', {}), /Unknown analysis task/);
-console.log(`analysis-worker: DOM-free initialization, ${snapshots} streamed snapshots (one trace with merged observations), a replaced sample, a click before a same-instant move (also at an earlier time), a click before any sample, restoration and the later motion series against full prefixes, ranks won with streaks and the shown win's board categories, exact trends, and task errors passed`);
+assert.ok(clockOnlyRequests > 0, 'some streamed requests only moved the clock');
+console.log(`analysis-worker: DOM-free initialization, ${snapshots} streamed snapshots (${clockOnlyRequests} only moving the clock, measuring no travel) (one trace with merged observations), a replaced sample, a click before a same-instant move (also at an earlier time), a click before any sample, restoration and the later motion series against full prefixes, ranks won with streaks and the shown win's board categories, exact trends, and task errors passed`);

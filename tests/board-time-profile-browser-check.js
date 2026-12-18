@@ -2,15 +2,19 @@
 // Renderer-only fixtures on the permanent test origin in an isolated profile.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3],
     headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('http://127.0.0.1:8099/');
+    await page.goto(ORIGIN);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(async () => {
       const now = Date.now();
@@ -954,6 +958,7 @@ const { chromium } = require(process.argv[2]);
       saveSettings();
     });
     await page.getByLabel('session', { exact: true }).selectOption('past30min');
+    await settingsStored(page);
     await page.reload();
     await page.waitForFunction(() => preferenceUIReady);
     assert.equal(await page.evaluate(() => settings.gameDataShowValues), false);
@@ -969,12 +974,13 @@ const { chromium } = require(process.argv[2]);
       resultOpeners.map(([, panel]) => panel)), resultOpeners.map(() => false), 'closed result openers persist');
     const layoutPage = await browser.newPage({ viewport: { width: 1740, height: 1100 } });
     layoutPage.on('pageerror', (error) => errors.push('layout fixture: ' + error.message));
-    await layoutPage.goto('http://127.0.0.1:8099/tests/session-placement-layout-test.html');
+    await layoutPage.goto(ORIGIN + 'tests/session-placement-layout-test.html');
     await layoutPage.waitForFunction(() => document.getElementById('checks').textContent.includes('DONE'), null, { timeout: 60000 });
     const layoutChecks = await layoutPage.locator('#checks').textContent();
     assert.deepEqual(layoutChecks.split('\n').filter((line) => line.startsWith('FAIL')), [], 'post-game layout regression');
     await layoutPage.close();
     assert.deepEqual(errors, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('board-time-profile: band rows, pools, distributions, chart linkage, responsive layout, help, history, losses, result openers, and settings passed');
   } finally {
     await browser.close();

@@ -9,14 +9,17 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({
     executablePath: process.argv[3],
     headless: true,
     args: ['--no-sandbox'],
   });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
@@ -208,6 +211,7 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.match(coachSectionText, /Sampled state vs Standard Expert \(15 sampled games\)/);
     assert.match(coachSectionText, /focus 5\/5/);
     assert.match(coachSectionText, /flowing/);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('Training page coaching drills, transfer comparison, and state samples verified');
 
     assert.deepEqual(errors, [], 'no page or console errors');

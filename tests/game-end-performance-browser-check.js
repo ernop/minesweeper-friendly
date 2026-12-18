@@ -3,13 +3,15 @@
 // origin in a fresh profile. Timings are observations, never pass thresholds.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout } = require('./test-origin.js');
 (async () => {
+  await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto('http://127.0.0.1:8099/');
+    await page.goto(ORIGIN);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => {
       settings.guardianAngel = false;

@@ -1,7 +1,7 @@
 'use strict';
 // Latency check (about 15 seconds on the PC) that fails on any real slowdown
 // in the waits a player feels. In a fresh profile on the permanent test origin
-// (a server for the repository root at http://127.0.0.1:8099/) holding a
+// (a server for the repository root at tests/test-origin.js's TEST_ORIGIN) holding a
 // synthetic 6,500-game history, it times page load, new game, the first click,
 // a dozen more clicks, the click that shows a mine, and switching to expert,
 // each as our handlers' work and as time to screen, plus the longest freeze in
@@ -22,6 +22,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, settingsStored } = require('./test-origin.js');
 
 const [playwrightDir, browserName, executablePath] = process.argv.slice(2, 5);
 assert(playwrightDir && ['firefox', 'chromium'].includes(browserName) && executablePath,
@@ -118,6 +119,7 @@ function watchWinResults() {
 }
 
 async function main() {
+  await assertServesCheckout();
   const browser = await require(playwrightDir)[browserName].launch({ executablePath, headless: true,
     args: browserName === 'chromium' ? ['--no-sandbox'] : [] });
   const errors = [];
@@ -129,10 +131,11 @@ async function main() {
         && document.readyState === 'complete', null, { timeout: 60000 });
       return page.evaluate(() => performance.now());
     };
-    await page.goto('http://127.0.0.1:8099/');
+    await page.goto(ORIGIN);
     await ready();
     await page.evaluate(seedHistory);
     await page.evaluate(() => updateSettings({ difficulty: 'intermediate', guardianAngel: true }));
+    await settingsStored(page);
     await page.reload();
     const startupMs = await ready();
     await page.evaluate(instrument);

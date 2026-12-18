@@ -21,21 +21,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { chromium } = require(process.argv[2]);
 
-const ORIGIN = 'http://127.0.0.1:8099';
+const { TEST_ORIGIN, serveCheckout } = require('./test-origin.js');
+
+const ORIGIN = new URL(TEST_ORIGIN).origin;
 const repo = path.join(__dirname, '..');
 vm.runInThisContext(fs.readFileSync(path.join(repo, 'archive-format.js'), 'utf8'));
 
-async function serveWorkingTree(context) {
-  await context.route('**/*', (route) => {
-    const url = new URL(route.request().url());
-    if (url.origin !== ORIGIN) return route.abort();
-    const file = path.join(repo, decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname));
-    if (!file.startsWith(repo + path.sep) || !fs.existsSync(file)) {
-      return route.fulfill({ status: 404, body: 'not found' });
-    }
-    return route.fulfill({ path: file });
-  });
-}
+const refused = [];
+const serveWorkingTree = (context) => serveCheckout(context, refused);
 
 // Reads one archived item back through gunzip, inside the page.
 function readArchived(page, folderName, parts) {
@@ -853,6 +846,7 @@ function storedGames(page) {
     assert.deepEqual(clearedErrors, [forcedReason]);
     await clearContext.close();
 
+    assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, []);
     console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
       + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, '

@@ -1,5 +1,5 @@
 'use strict';
-// Two-player LAN Co-op browser verification on http://127.0.0.1:8099/
+// Two-player LAN Co-op browser verification on the test origin
 // plus static-hosting unavailability check.
 // Usage: node tests/coop-browser-check.js PLAYWRIGHT_CORE_DIR EXECUTABLE [chromium|firefox]
 
@@ -12,6 +12,7 @@ const executablePath = process.argv[3];
 const browserName = process.argv[4]
   || (path.basename(executablePath).toLowerCase().includes('firefox') ? 'firefox' : 'chromium');
 const { COOP_PROTOCOL_VERSION, createCoopServer, discoverLanUrls } = require('../coop-server.js');
+const { TEST_PORT, TEST_ORIGIN: ORIGIN, assertServesCheckout } = require('./test-origin.js');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -43,35 +44,37 @@ function startStaticFallbackServer() {
   return new Promise((resolve) => srv.listen(0, '127.0.0.1', () => resolve(srv)));
 }
 
-// The check serves 8099 itself, or uses a co-op server already there. The
-// static test server (python3 -m http.server, docs/implementation/
-// verification.md) has no co-op API, and the co-op steps would time out
-// far from the cause, so it is refused up front.
-async function ensureCoop8099() {
-  const { server } = createCoopServer({ bind: '127.0.0.1', port: 8099 });
+// The check serves the test port itself, or uses a co-op server already
+// there once it sends this checkout's files. The static test server
+// (python3 -m http.server, docs/implementation/verification.md) has no co-op
+// API, and the co-op steps would time out far from the cause, so it is
+// refused up front.
+async function ensureCoopOnTestPort() {
+  const { server } = createCoopServer({ bind: '127.0.0.1', port: TEST_PORT });
   const started = await new Promise((resolve, reject) => {
     server.once('error', (err) => {
       if (err.code === 'EADDRINUSE') resolve(false);
       else reject(err);
     });
-    server.listen(8099, '127.0.0.1', () => resolve(true));
+    server.listen(TEST_PORT, '127.0.0.1', () => resolve(true));
   });
   if (started) return server;
   const status = await new Promise((resolve, reject) => {
-    http.get('http://127.0.0.1:8099/api/coop/info', (res) => {
+    http.get(ORIGIN + 'api/coop/info', (res) => {
       res.resume();
       resolve(res.statusCode);
     }).on('error', reject);
   });
   if (status !== 200) {
-    throw new Error('127.0.0.1:8099 is served without the co-op API (GET /api/coop/info gave ' + status
-      + '), as by the static test server: stop it, and this check serves 8099 with coop-server.js');
+    throw new Error(ORIGIN + ' is served without the co-op API (GET /api/coop/info gave ' + status
+      + '), as by the static test server: stop it, and this check serves the test port with coop-server.js');
   }
+  await assertServesCheckout();
   return null;
 }
 
 (async () => {
-  const own8099 = await ensureCoop8099();
+  const ownServer = await ensureCoopOnTestPort();
   const staticSrv = await startStaticFallbackServer();
   const staticPort = staticSrv.address().port;
   const { server: lanSrv } = createCoopServer({ bind: '0.0.0.0', port: 0 });
@@ -116,7 +119,7 @@ async function ensureCoop8099() {
       const errors = [];
       const ready = async (page) => {
         page.on('pageerror', (e) => errors.push(e.message));
-        await page.goto('http://127.0.0.1:8099/');
+        await page.goto(ORIGIN);
         await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
       };
       const mainNotice = (page) => page.waitForFunction(() => {
@@ -200,7 +203,7 @@ async function ensureCoop8099() {
     // late reply does not pull the page back; a board whose rejoin the server
     // refuses sends nothing while it waits, then returns to the lobby with
     // the reason. Its own server keeps the rooms it leaves behind (an empty
-    // room lasts a minute) off 8099's per-network room limit.
+    // room lasts a minute) off the test port's per-network room limit.
     {
       const { server: recoverySrv } = createCoopServer({ bind: '127.0.0.1', port: 0 });
       await new Promise((resolve) => recoverySrv.listen(0, '127.0.0.1', resolve));
@@ -333,7 +336,7 @@ async function ensureCoop8099() {
       console.log('Co-op connection recovery verified (lobby failure, cancelled create, refused rejoin)');
     }
 
-    // 2. Two-player real co-op flow on http://127.0.0.1:8099/
+    // 2. Two-player real co-op flow on the test origin
     const ctx1 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const p1 = await ctx1.newPage();
@@ -343,7 +346,7 @@ async function ensureCoop8099() {
     p1.on('pageerror', (e) => errors1.push(e.message));
     p2.on('pageerror', (e) => errors2.push(e.message));
 
-    await p1.goto('http://127.0.0.1:8099/');
+    await p1.goto(ORIGIN);
     await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
     assert.equal(await p1.evaluate(() => settings.playMode), 'standard');
     await p1.selectOption('#play-mode-select', 'coop');
@@ -365,7 +368,7 @@ async function ensureCoop8099() {
     await p1.waitForFunction(() => document.querySelectorAll('#board .cell').length === 16);
 
     // Player 2 joins directly via ?coop=CODE link
-    await p2.goto(`http://127.0.0.1:8099/?coop=${code}`);
+    await p2.goto(`${ORIGIN}?coop=${code}`);
     await p2.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady && coopInRoom());
     await p2.waitForFunction(() => document.querySelectorAll('#board .cell').length === 16);
     await p1.waitForFunction(() => document.querySelectorAll('#coop-roster .coop-player-chip').length === 2);
@@ -696,7 +699,7 @@ async function ensureCoop8099() {
       console.log('LAN plain-HTTP non-secure context and auto-coop verified');
     }
 
-    // 4. Main-page Open games list, live solo handoff, persistent private toggle, and host kick on http://127.0.0.1:8099/
+    // 4. Main-page Open games list, live solo handoff, persistent private toggle, and host kick on the test origin
     {
       const ctx1 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
       const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
@@ -707,7 +710,7 @@ async function ensureCoop8099() {
       const errs = [];
       for (const p of [p1, p2, p3]) p.on('pageerror', (e) => errs.push(e.message));
 
-      await p1.goto('http://127.0.0.1:8099/');
+      await p1.goto(ORIGIN);
       await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false
         && coopSelfPresenceCode !== null);
@@ -728,7 +731,7 @@ async function ensureCoop8099() {
       assert.equal(soloSnap.flaggedAt, true);
 
       // Wait for presence state update (Playing)
-      await p2.goto('http://127.0.0.1:8099/');
+      await p2.goto(ORIGIN);
       await p2.waitForFunction(() => {
         const text = document.getElementById('coop-live-rooms').innerText;
         return text.includes('HostA') && text.includes('Playing');
@@ -751,7 +754,7 @@ async function ensureCoop8099() {
       assert.equal(p2Synced.flaggedAt, true);
 
       // Player 1 turns Allow others to join off -> Player 2 stays in & can act; Player 3 cannot see or join
-      await p3.goto('http://127.0.0.1:8099/');
+      await p3.goto(ORIGIN);
       await p3.waitForFunction(() => document.getElementById('coop-live-rooms').hidden === false
         && document.getElementById('coop-live-rooms').innerText.includes('HostA'));
       await p1.click('#coop-allow-join-btn');
@@ -771,7 +774,7 @@ async function ensureCoop8099() {
       const ctx3Direct = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       const p3Direct = await ctx3Direct.newPage();
       p3Direct.on('pageerror', (e) => errs.push(e.message));
-      await p3Direct.goto(`http://127.0.0.1:8099/?coop=${soloSnap.code}`);
+      await p3Direct.goto(`${ORIGIN}?coop=${soloSnap.code}`);
       await p3Direct.waitForFunction(() => document.getElementById('coop-lobby').innerText.includes('turned off others joining'));
       await ctx3Direct.close();
 
@@ -784,7 +787,7 @@ async function ensureCoop8099() {
       // Leave room & reload Player 1 at '/' -> Private status stays off persistently
       await p1.click('#coop-leave-btn');
       await p1.waitForFunction(() => !coopActive() && !coopInRoom());
-      await p1.goto('http://127.0.0.1:8099/');
+      await p1.goto(ORIGIN);
       await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
       assert.equal(await p1.evaluate(() => settings.coopStatus), 'private');
@@ -814,7 +817,7 @@ async function ensureCoop8099() {
       const errs = [];
       for (const p of [pA, pB, pC]) p.on('pageerror', (e) => errs.push(e.message));
 
-      await pA.goto('http://127.0.0.1:8099/');
+      await pA.goto(ORIGIN);
       await pA.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false
         && coopSelfPresenceCode !== null);
@@ -824,7 +827,7 @@ async function ensureCoop8099() {
       const soloCode = await pA.evaluate(() => coopSelfPresenceCode);
 
       // pB selects "I observe" -> pB's own board disappears from pA's Open games, and persists across reload
-      await pB.goto('http://127.0.0.1:8099/');
+      await pB.goto(ORIGIN);
       await pB.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false
         && coopSelfPresenceCode !== null);
@@ -833,7 +836,7 @@ async function ensureCoop8099() {
       await pB.waitForFunction(() => settings.coopStatus === 'observe' && coopSelfPresenceCode === null);
       assert.equal(await pA.evaluate(() => coopLiveRooms.some((r) => r.hostName === 'WatcherB')), false);
 
-      await pB.goto('http://127.0.0.1:8099/');
+      await pB.goto(ORIGIN);
       await pB.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
       assert.equal(await pB.evaluate(() => settings.coopStatus), 'observe');
@@ -885,7 +888,7 @@ async function ensureCoop8099() {
       await pB.waitForFunction(() => coopInRoom() && coopRoom.selfRole === 'player' && coopRoom.players.length === 2);
 
       // pC observes the active co-op room, sees Observing badge; non-host pB invites pC -> pC accepts and joins as player
-      await pC.goto('http://127.0.0.1:8099/');
+      await pC.goto(ORIGIN);
       await pC.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
       await pC.fill('#coop-main-name-input', 'WatcherC');
@@ -925,7 +928,7 @@ async function ensureCoop8099() {
     await browser.close();
     await new Promise((resolve) => lanSrv.close(resolve));
     await new Promise((resolve) => staticSrv.close(resolve));
-    if (own8099) await new Promise((resolve) => own8099.close(resolve));
+    if (ownServer) await new Promise((resolve) => ownServer.close(resolve));
   }
 })().catch((err) => {
   console.error(err);

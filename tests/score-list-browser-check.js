@@ -16,7 +16,7 @@ const [playwrightPath, engine, executablePath] = process.argv.slice(2);
 if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/score-list-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
 
 // Runs in the page: Beginner games every 25 minutes up to now, 7 in 10 won,
 // mostly flagged with a few no-mark wins and mixed misclick/unused-flag counts
@@ -50,8 +50,11 @@ function seedHistory() {
 }
 
 (async () => {
+  await assertServesCheckout();
   const browser = await require(playwrightPath)[engine].launch({ executablePath, headless: true,
     args: engine === 'chromium' ? ['--no-sandbox', '--disable-features=OverlayScrollbar'] : [] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const page = await browser.newPage({ viewport: { width: 1680, height: 1000 } });
     const errors = [];
@@ -69,6 +72,7 @@ function seedHistory() {
     await ready();
     await page.evaluate(seedHistory);
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', guardianAngel: false }));
+    await settingsStored(page);
     await page.reload();
     await ready();
 
@@ -425,6 +429,7 @@ function seedHistory() {
       'database changed in another tab; reload this page',
       'saved trace read failed: database changed in another tab; reload this page',
     ]);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('score lists: ' + list.rows + ' wins listed in ' + Math.round(openMs) + ' ms (' + engine
       + '); sort, columns, unopenable games, an old game by keyboard and its way back, reload, leaving it, and recovery in the window '
       + 'after the database closed passed');

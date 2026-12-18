@@ -2,9 +2,13 @@
 // This test writes only to an isolated profile at the permanent test origin.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const origin = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
 (async () => {
+  // The isolated nginx serves a release built from this checkout's commit.
+  await assertServesCheckout(runtimeFiles());
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
+  const refused = [];
+  await confineToTestOrigin(browser, refused);
   try {
     const context = await browser.newContext({ acceptDownloads: true });
     await context.addInitScript(() => {
@@ -61,6 +65,7 @@ const origin = 'http://127.0.0.1:8099/';
     assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
     assert.deepEqual(errors, []);
     assert.deepEqual(badResponses, []);
+    assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('Hosted artifact: CSP, workers, completed game, persisted result, settings navigation/import, history download, and help passed');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

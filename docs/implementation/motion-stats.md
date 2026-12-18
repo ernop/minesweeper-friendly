@@ -119,7 +119,12 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   observation at its instant replaces it). `liveMetricsAt` reuses the latest value,
   deriving `traceSilenceRatio` from the new duration, only while the
   samples, events, and merged observations it covered are unchanged; a
-  replaced sample adds a merged observation and no sample.
+  replaced sample adds a merged observation and no sample. The worker keeps
+  the live game's per-sample cursor travel (`liveTravel`): a job measures
+  travel only for the samples it sent, from the first one it replaced
+  (`sampleTravelPx`'s `kept` argument copies the rest), and a job that only
+  moves the clock measures none (`tests/analysis-worker-test.js` counts the
+  samples measured).
   The section: `initMotionStats` (from `init`, before the first board)
   builds it with `buildStatSection('motionStats', 'motion stats')` into
   `#motion-stats`, after `#result-ranks`; the title toggles
@@ -199,8 +204,8 @@ Spec: [docs/product/motion-stats.md](../product/motion-stats.md). Index: [AGENTS
   rerun. `tests/metrics-updates-test.js` checks scheduler coalescing, elapsed
   caching, visibility, and the absence of idle work;
   `tests/metrics-updates-test.html` checks the open section's real DOM
-  identity, focus, scroll, idle mutations, and game lifecycle on the test
-  origin.
+  identity, focus, scroll, idle mutations, and game lifecycle; it runs only
+  on the test origin and closes the play span its clock opens.
   Node-harness caution: the music sampler's setInterval keeps a bare
   `node` process alive — full-game harnesses must wrap global.setInterval
   to `.unref()` the handle (or extract only the computation section).

@@ -1,7 +1,7 @@
 'use strict';
 // Retakes the README and promo screenshots into promo/ under the capture date
 // (docs/implementation/verification.md, "README and promo screenshots").
-// Needs the storage-writing test server on http://127.0.0.1:8099/ and
+// Needs the storage-writing test server on tests/test-origin.js's TEST_ORIGIN and
 // Python 3 with Pillow.
 //
 //   node tests/promo-screenshots.js <playwright-core> <firefox> <history-export.json> <YYYY-MM-DD>
@@ -20,7 +20,7 @@ if (!captureDate || !/^\d{4}-\d{2}-\d{2}$/.test(captureDate)) {
 }
 const { firefox } = require(playwrightPath);
 
-const ORIGIN = 'http://127.0.0.1:8099/';
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout } = require('./test-origin.js');
 const PROMO_DIR = path.join(__dirname, '..', 'promo');
 const SESSION_AFTER_LAST_GAME_MS = 7 * 60 * 1000;
 const FIRST_CLICK_INDEX = 0; // a corner opens an area about 2 times in 3 on Beginner, the center 1 in 3
@@ -272,6 +272,7 @@ async function capture(page, rawDir) {
 }
 
 (async () => {
+  await assertServesCheckout();
   const shiftedNowMs = lastGameEndedAt(exportPath) + SESSION_AFTER_LAST_GAME_MS;
   const offsetMs = shiftedNowMs - Date.now();
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'promo-profile-'));
