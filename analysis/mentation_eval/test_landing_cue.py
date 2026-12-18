@@ -78,6 +78,22 @@ def test_summary() -> None:
     got = lc.summary(parts, np.random.default_rng(0))
     assert (got["moves"], got["games"]) == (2, 1)
     assert (got["top1Base"], got["top1New"], got["top1Change"]) == (0.5, 1.0, 0.5)
+    # One game in scope: every bootstrap draw is that game, so the interval
+    # is its own change, untouched by game 2 outside the scope.
+    assert got["top1ChangeCi95"] == [0.5, 0.5], got
+    # Games, not moves, are resampled: game 1 gains on 3 moves, game 2 on
+    # none of 1. Drawing both twice gives 0 or 1 a quarter of the time each,
+    # so the interval is [0, 1]; resampling the 4 moves would give [0.25, 1].
+    uneven = [("a", np.array([1, 1, 1, 2]), np.ones(4, dtype=bool), np.zeros(4, dtype=bool),
+               np.array([True, True, True, False]))]
+    got = lc.summary(uneven, np.random.default_rng(0))
+    assert (got["moves"], got["games"], got["top1Change"], got["top1ChangeCi95"]) == (4, 2, 0.75, [0.0, 1.0]), got
+    # Two board sizes with the same game id are separate clusters: merged,
+    # the interval would be the single game's [0.5, 0.5].
+    sizes = [("a", np.array([7]), np.array([True]), np.array([False]), np.array([True])),
+             ("b", np.array([7]), np.array([True]), np.array([False]), np.array([False]))]
+    got = lc.summary(sizes, np.random.default_rng(0))
+    assert (got["games"], got["top1ChangeCi95"]) == (2, [0.0, 1.0]), got
     try:
         lc.summary([("a", np.array([1]), np.array([False]), np.array([True]), np.array([True]))], np.random.default_rng(0))
     except ValueError as error:
@@ -86,8 +102,43 @@ def test_summary() -> None:
         raise AssertionError("an empty scope must be refused")
 
 
+def isolation_rows() -> tuple[SimpleNamespace, np.ndarray, np.ndarray]:
+    """Fifteen one-move games with two candidates scoring +x and -x: the
+    first six (training) mostly play the +1 candidate, the last nine (held
+    out) mostly the -1 one. Returns the rows, the held-out mask, and the
+    feature matrix logit_features stands in for."""
+    games = np.arange(1, 16)
+    target = np.array([0, 0, 0, 0, 0, 1] + [1] * 8 + [0])
+    c_index = np.tile([10, 40], 15)
+    rows = SimpleNamespace(
+        key=KEY, game=games, target=target, offsets=np.arange(0, 31, 2), c_index=c_index,
+        index=c_index[np.arange(15) * 2 + target], prev_index=np.zeros(15, dtype=int),
+        kind=np.full(15, REVEAL), prev_kind=np.full(15, REVEAL), action_xy=np.full((15, 2), 0.5))
+    return rows, games >= 7, np.tile([[1.0], [-1.0]], (15, 1))
+
+
+def test_held_out_isolation() -> None:
+    # Fit on the training games, the model plays +1 and hits only the last
+    # held-out move; fit on the held-out games, or on every game, it plays
+    # -1 and hits the other eight instead.
+    rows, test, x = isolation_rows()
+    row_of = np.repeat(np.arange(15), 2)
+    real = ev.logit_features
+    ev.logit_features = lambda _rows: (x, ["x"], ["group"], row_of)
+    try:
+        test_rows, hits, adjacent, weights = lc.held_out_hits(rows, test)
+    finally:
+        ev.logit_features = real
+    assert test_rows.tolist() == list(range(6, 15)), test_rows
+    for name in lc.MODELS:
+        assert hits[name].tolist() == [False] * 8 + [True], (name, hits[name])
+    # No previous move in a one-move game: no landing column, no weight on it.
+    assert not adjacent.any() and weights.tolist() == [0.0] * len(ev.KINDS), (adjacent, weights)
+
+
 if __name__ == "__main__":
     test_landing_columns()
     test_checks()
     test_summary()
+    test_held_out_isolation()
     print("test_landing_cue: all checks passed")

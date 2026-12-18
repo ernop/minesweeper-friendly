@@ -11,6 +11,7 @@ import numpy as np
 
 import evaluate as ev
 import prev_guess as pg
+import state_terms as st
 
 
 def test_prev_reveal_guess() -> None:
@@ -40,7 +41,11 @@ def test_summary() -> None:
     after, every = got["afterRevealGuess"], got["allMoves"]
     assert (after["moves"], after["games"], every["moves"], every["games"]) == (2, 2, 3, 2), got
     assert math.isclose(after["top1Change"], 0.5) and math.isclose(every["top1Change"], 1 / 3), got
-    assert after["top1ChangeCi95"][0] <= after["top1ChangeCi95"][1], got
+    # Games, not moves, are resampled. After a guess: two one-move games
+    # changing by 1 and 0, so [0, 1]. Every move: game 1 changes by 1 of 2
+    # moves, game 2 by 0 of 1; drawing two games gives 0.5, 1/3, or 0, so
+    # [0, 0.5], where resampling the 3 moves would reach 1.
+    assert after["top1ChangeCi95"] == [0.0, 1.0] and every["top1ChangeCi95"] == [0.0, 0.5], got
 
     # Two board sizes with a game ending at the same millisecond are separate
     # bootstrap clusters.
@@ -49,9 +54,31 @@ def test_summary() -> None:
     assert got["afterRevealGuess"]["games"] == 2 and got["allMoves"]["games"] == 2, got
 
 
+def test_held_out_isolation() -> None:
+    # Fifteen one-move games with two candidates scoring +x and -x: the first
+    # six (training) mostly play +1, the last nine (held out) mostly -1. Fit
+    # on the training games the model hits only the last held-out move; fit
+    # on the held-out games, or on every game, it hits the other eight.
+    target = np.array([0, 0, 0, 0, 0, 1] + [1] * 8 + [0])
+    rows = SimpleNamespace(game=np.arange(1, 16), target=target, offsets=np.arange(0, 31, 2))
+    test = rows.game >= 7
+    x = np.tile([[1.0], [-1.0]], (15, 1))
+    row_of = np.repeat(np.arange(15), 2)
+    real = ev.logit_features
+    ev.logit_features = lambda _rows: (x, ["x"], [st.INTERACTED_GROUPS[0]], row_of)
+    try:
+        test_rows, hits = pg.held_out_hits(rows, np.zeros(15, dtype=bool), test)
+    finally:
+        ev.logit_features = real
+    assert test_rows.tolist() == list(range(6, 15)), test_rows
+    for name, hit in hits.items():
+        assert hit.tolist() == [False] * 8 + [True], (name, hit)
+
+
 def main() -> None:
     test_prev_reveal_guess()
     test_summary()
+    test_held_out_isolation()
     print("test_prev_guess: ok")
 
 
