@@ -186,12 +186,13 @@ check(
   brokenLinks.slice(0, 10).join('; ')
 );
 
-// 7. Shared ?v= cache-tag parity across all root HTML pages, workers, and worker creators
+// 7. Shared ?v= cache-tag parity across all root HTML pages and scripts.
+// Every tagged URL string in a script counts, however it reaches a Worker or
+// importScripts: a constant such as problems-page.js's PATTERN_WORKER_URL
+// left behind would keep serving a stale worker.
 const rootEntries = fs.readdirSync(repo);
 const htmlFiles = rootEntries.filter((f) => f.endsWith('.html')).sort();
-// game/*.js counts as a creator too: game/replay-view.js starts mind-map-worker.js.
-const workerAndCreatorJs = rootEntries
-  .filter((f) => f.endsWith('-worker.js') || ['analysis-client.js', 'training-page.js', 'board-metrics-ui.js', 'archive.js'].includes(f))
+const pageScripts = rootEntries.filter((f) => f.endsWith('.js'))
   .concat(fs.readdirSync(path.join(repo, 'game')).filter((f) => f.endsWith('.js')).map((f) => 'game/' + f))
   .sort();
 
@@ -211,16 +212,16 @@ for (const file of htmlFiles) {
     recordAsset(m[1], file, m[2] || '(none)');
   }
 }
-for (const file of workerAndCreatorJs) {
+for (const file of pageScripts) {
   const js = readText(file);
-  for (const m of js.matchAll(/\bnew Worker\(\s*['"]([^'"?]+\.js)(?:\?v=([^'"]*))?['"]\s*\)/g)) {
-    recordAsset(m[1], file, m[2] || '(none)');
+  for (const m of js.matchAll(/['"`]([A-Za-z0-9._\/-]+\.(?:js|css|json))\?v=([^'"`]*)['"`]/g)) {
+    recordAsset(m[1], file, m[2]);
   }
+  // Untagged script URLs (importScripts('rng.js')) still meet tagged ones.
   for (const block of js.matchAll(/\bimportScripts\(([\s\S]*?)\)/g)) {
-    for (const m of block[1].matchAll(/['"]([^'"?]+\.js)(?:\?v=([^'"]*))?['"]/g)) {
-      recordAsset(m[1], file, m[2] || '(none)');
-    }
+    for (const m of block[1].matchAll(/['"]([^'"?]+\.js)['"]/g)) recordAsset(m[1], file, '(none)');
   }
+  for (const m of js.matchAll(/\bnew Worker\(\s*['"]([^'"?]+\.js)['"]\s*\)/g)) recordAsset(m[1], file, '(none)');
 }
 
 const tagMismatches = [];
