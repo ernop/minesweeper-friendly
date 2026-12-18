@@ -262,7 +262,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261218-angelic-redraw');
+  const worker = new Worker('training-worker.js?v=20261218-audit-834');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

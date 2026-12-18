@@ -167,6 +167,9 @@ check('malformed checks are rejected', () => {
     validCheck({ note: '' }),
     validCheck({ environment: undefined }),
     validCheck({ timeZone: 'Mars/Olympus_Mons' }),
+    // Past a four-digit year the archive cannot file it, and every sync would stop on it.
+    validCheck({ startedAt: 1e20 }),
+    validCheck({ endedAt: 1e20 }),
     withVigilance({ protocol: 'alertness-10-v2' }),
     withVigilance({ status: 'complete', interruption: { type: 'blur', t: 9 } }),
     withVigilance({ status: 'interrupted' }),

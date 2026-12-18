@@ -230,7 +230,7 @@ function validVigilance(vigilance) {
 // check can put endedAt first. Durations come from the vigilance clock.
 function validSelfCheck(check) {
   if (!selfCheckObject(check)) return false;
-  if (!selfCheckFinite(check.startedAt) || !selfCheckFinite(check.endedAt)) return false;
+  if (!validEpochMs(check.startedAt) || !validEpochMs(check.endedAt)) return false;
   if (!validTimeZoneName(check.timeZone) || !validUtcOffsetMin(check.utcOffsetMin)) return false;
   if (!SELF_CHECK_OCCASIONS.includes(check.occasion)) return false;
   const sleepiness = check.sleepiness;

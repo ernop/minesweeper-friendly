@@ -10,6 +10,17 @@ const assert = require('node:assert/strict');
 
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'archive-format.js'), 'utf8'));
 
+// The importers' timestamp rule (observation-context.js) and the record schema
+// it guards (game/history.js), loaded with the pure modules the schema reads.
+const schemaContext = vm.createContext({ require: (file) => require(path.join(__dirname, '..', file)) });
+for (const file of ['observation-context.js', 'rng.js', 'guardian-angel.js', 'coach.js', 'odds.js', 'board-shape.js',
+  'zini.js', 'board-metrics.js', 'generators.js', 'pregen.js', 'game-data.js', 'during-game.js', 'board-icons.js',
+  'settings-core.js', 'game/evaluation.js', 'game/history.js']) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), schemaContext, { filename: file });
+}
+const { validEpochMs, GAME_RECORD_SCHEMA, cleanTransferredGameRecord } = vm.runInContext(
+  '({ validEpochMs, GAME_RECORD_SCHEMA, cleanTransferredGameRecord })', schemaContext);
+
 let checks = 0;
 function check(name, fn) {
   try {
@@ -89,6 +100,30 @@ check('README documents every directory and format', () => {
     assert.equal(ARCHIVE_README_TEXT.includes(text), true, text);
   }
   assert.equal(ARCHIVE_README_NAME, 'README.txt');
+});
+
+// Every time an importer accepts files under a four-digit UTC year; one past
+// either end is refused, since Date's ISO text there is not YYYY-MM (or throws).
+check('imported timestamps are exactly those the archive can file', () => {
+  const first = Date.parse('0000-01-01T00:00:00.000Z');
+  const last = Date.parse('9999-12-31T23:59:59.999Z');
+  assert.deepEqual(archiveMonthDirectories(first), ['0000', '01']);
+  assert.deepEqual(archiveMonthDirectories(last), ['9999', '12']);
+  assert.notDeepEqual(archiveMonthDirectories(last + 1), ['9999', '12']);
+  assert.throws(() => archiveMonthDirectories(1e20), RangeError);
+  assert.deepEqual([first, last, 1787201223496.5].map(validEpochMs), [true, true, true]);
+  assert.deepEqual([first - 1, last + 1, 1e20, NaN, Infinity, '1787201223496', null].map(validEpochMs),
+    [false, false, false, false, false, false, false]);
+  // A record built from the schema's own examples, then imported as it is
+  // and with an endedAt no archive path can name.
+  const record = {};
+  for (const field of GAME_RECORD_SCHEMA) {
+    if (field.legacy || field.example === undefined) continue;
+    const value = JSON.parse(field.example);
+    if (field.valid(value)) record[field.field] = value;
+  }
+  assert.equal(cleanTransferredGameRecord(record).record.endedAt, record.endedAt);
+  assert.equal(cleanTransferredGameRecord({ ...record, endedAt: 1e20 }).record, null);
 });
 
 console.log('archive-format: all ' + checks + ' checks passed');

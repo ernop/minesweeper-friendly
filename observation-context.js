@@ -39,6 +39,17 @@ function validObservedEnvironment(value) {
     && typeof value.userAgent === 'string' && value.userAgent.length > 0;
 }
 
+// A wall-clock time (Unix epoch, ms) the browser can name and the archive
+// folder can file: its UTC year has four digits, as the YYYY directories
+// need. A larger one makes Date's ISO text throw, so a stored or imported
+// item past it would stop every archive sync.
+const FIRST_FOUR_DIGIT_YEAR_MS = Date.parse('0000-01-01T00:00:00.000Z');
+const LAST_FOUR_DIGIT_YEAR_MS = Date.parse('9999-12-31T23:59:59.999Z');
+
+function validEpochMs(value) {
+  return typeof value === 'number' && value >= FIRST_FOUR_DIGIT_YEAR_MS && value <= LAST_FOUR_DIGIT_YEAR_MS;
+}
+
 function validUtcOffsetMin(value) {
   return Number.isInteger(value) && Math.abs(value) <= 14 * 60;
 }
