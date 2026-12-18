@@ -287,10 +287,12 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
   }
   if (kind !== 'flag') coachLastFlag = null;
 
+  // Fast is before the game's cue delay has passed, whether or not the cue
+  // showed: a Scan shield save cancels its timer.
   if (features.earlyBail && coachPendingStateB !== null) {
     const hitRemote = coachPendingStateB.remoteSet.has(index)
       || (Array.isArray(extraTargets) && extraTargets.some((c) => coachPendingStateB.remoteSet.has(c)));
-    if (!coachPendingStateB.triggered && hitRemote) {
+    if (hitRemote && nowMs - coachPendingStateB.startedAtMs < coachCounters.bailDelayMs) {
       coachCounters.earlyBailFastJumps++;
       const bailMs = Math.round(nowMs - coachPendingStateB.startedAtMs);
       coachSetCue('fast bail (' + bailMs + ' ms \u00b7 '
@@ -434,12 +436,11 @@ function coachScheduleAnalysis(anchorCells) {
       for (const c of state.readyChords) {
         if (anchors.every((a) => squareDistance(config.width, c, a) > 2)) remoteSet.add(c);
       }
-      const pending = { startedAtMs: elapsedMs(), triggered: false, remoteSet };
+      const pending = { startedAtMs: elapsedMs(), remoteSet };
       coachPendingStateB = pending;
       coachBailTimer = setTimeout(() => {
         coachBailTimer = null;
         if (gameState !== 'playing' || trace !== scheduledTrace || coachPendingStateB !== pending) return;
-        pending.triggered = true;
         coachCounters.earlyBailNudges++;
         coachMarkCells(state.remoteClusterCells.map((c) => ({ index: c, className: 'coach-bail-target' })), 0);
         const cue = 'bail: easy move elsewhere (' + coachCounters.earlyBailFastJumps + ' fast / '
