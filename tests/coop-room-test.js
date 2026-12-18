@@ -11,6 +11,7 @@ const {
   sanitizePlayerName,
   normalizeRoomCode,
   computePlayer3BV,
+  MAX_SESSION_PLAYERS,
   CoopRoomManager,
 } = require('../coop-room.js');
 
@@ -734,6 +735,31 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
   assert.equal(playingWith({ flaggedBits: '0'.repeat(16) },
     { clicks: 0, reveals: 0, chords: 0, flagsPlaced: 0, flagsRemoved: 0 }).message,
   'A game in play has had a click or an open square.');
+}
+
+// A room's session holds at most MAX_SESSION_PLAYERS different players:
+// joining, acting and leaving under ever new names cannot grow its rows and
+// the departed counts every broadcast carries. A name that left still
+// rejoins into its own row.
+{
+  const busy = mgr.createRoom({ config: { width: 8, height: 2, mines: 1 }, hostName: 'BusyHost', allowJoin: true });
+  const busyRoom = busy.room;
+  for (let i = 1; i < MAX_SESSION_PLAYERS; i++) {
+    const visitor = mgr.joinRoom(busyRoom.code, { name: 'Visitor ' + i });
+    assert.equal(visitor.ok, true);
+    assert.equal(mgr.applyFlag(busyRoom, visitor.player.id, i % 16, i % 2 === 1, busyRoom.board.seq, busyRoom.board.gameNumber).ok, true);
+    mgr.leaveRoom(busyRoom, visitor.player.id);
+  }
+  assert.equal(busyRoom.sessionPlayers.size, MAX_SESSION_PLAYERS);
+  const refused = mgr.joinRoom(busyRoom.code, { name: 'One Too Many' });
+  assert.equal(refused.code, 'session_full', 'a new name past the session cap is refused');
+  assert.equal(busyRoom.sessionPlayers.size, MAX_SESSION_PLAYERS);
+  assert(busyRoom.board.departedParticipants.size < MAX_SESSION_PLAYERS);
+  const returning = mgr.joinRoom(busyRoom.code, { name: 'Visitor 3' });
+  assert.equal(returning.ok, true, 'a name that left still rejoins');
+  assert.equal(busyRoom.sessionPlayers.size, MAX_SESSION_PLAYERS);
+  mgr.leaveRoom(busyRoom, returning.player.id);
+  mgr.leaveRoom(busyRoom, busy.player.id);
 }
 
 // A lockout outlives leaving: a player who hit a mine, left, and rejoined

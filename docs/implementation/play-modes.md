@@ -139,7 +139,11 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `acceptInvite`) merges by name: an inactive `room.sessionPlayers` entry with
   the joining name hands over its id, `sessionStats` object, color when free,
   and its `board.departedParticipants` counts (removed from that map); the
-  earliest such entry wins when several share the name. `coop-server.js` and `coop-room.js` are not
+  earliest such entry wins when several share the name. `sessionSeatRefusal`
+  (`joinRoom`, `inviteObserver`, `acceptInvite`) refuses a name that resumes
+  no departed player (`resumableHolder`) once `room.sessionPlayers` holds
+  `MAX_SESSION_PLAYERS` (64), code `session_full`, which bounds the session
+  rows and the board's `departedParticipants` that broadcasts carry. `coop-server.js` and `coop-room.js` are not
   part of the static deploy: a change to them reaches players only after
   `systemctl --user restart minesweeper-friendly.service` (PC; it serves this
   checkout) and `~/proj/fuseki4_ai/scripts/install_minesweeper_coop.sh`

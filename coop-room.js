@@ -26,6 +26,10 @@ const PLAYER_COLORS = [
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 4;
 const MAX_PLAYERS = 8;
+// Different players one room's session may seat (each a Session total row,
+// and a departed row on the board they acted on): a join under ever new
+// names cannot grow what the room keeps and every broadcast carries.
+const MAX_SESSION_PLAYERS = 64;
 const MAX_OBSERVERS = 16;
 const MAX_ROOMS = 64;
 const MAX_HISTORY = 200;
@@ -267,9 +271,25 @@ function registerSessionPlayer(room, player) {
 // connection does not split one person into two rows. No merge while an
 // active player holds the name; among several departed holders, the earliest
 // to join is resumed.
-function seatPlayer(room, name, newId, nowMs) {
-  const holder = room.players.some((p) => p.name === name) ? undefined
+function resumableHolder(room, name) {
+  return room.players.some((p) => p.name === name) ? undefined
     : [...room.sessionPlayers.values()].find((entry) => !entry.active && entry.name === name);
+}
+
+// Why seating `name` is refused for the session cap, or null: only a name
+// that resumes no departed player adds a row.
+function sessionSeatRefusal(room, name) {
+  if (resumableHolder(room, name) !== undefined || room.sessionPlayers.size < MAX_SESSION_PLAYERS) return null;
+  return {
+    ok: false,
+    code: 'session_full',
+    message: `Room ${room.code} has had ${MAX_SESSION_PLAYERS} different players this session. `
+      + 'Join under the name of a player who left it, or start a new room.',
+  };
+}
+
+function seatPlayer(room, name, newId, nowMs) {
+  const holder = resumableHolder(room, name);
   let player;
   if (holder === undefined) {
     player = {
@@ -1001,6 +1021,8 @@ class CoopRoomManager {
     if (!observer) {
       return { ok: false, code: 'observer_not_found', message: 'Observer was not found in this room.' };
     }
+    const sessionFull = sessionSeatRefusal(room, observer.name);
+    if (sessionFull !== null) return sessionFull;
     observer.invitedBy = {
       playerId: actor.id,
       playerName: actor.name,
@@ -1021,6 +1043,8 @@ class CoopRoomManager {
     if (room.players.length >= MAX_PLAYERS) {
       return { ok: false, code: 'room_full', message: `Room ${room.code} already has ${MAX_PLAYERS} players.` };
     }
+    const sessionFull = sessionSeatRefusal(room, observer.name);
+    if (sessionFull !== null) return sessionFull;
     room.observers.splice(idx, 1);
     const player = seatPlayer(room, observer.name, () => observer.id, this.now());
     return { ok: true, room, player };
@@ -1052,9 +1076,11 @@ class CoopRoomManager {
     if (room.players.length >= MAX_PLAYERS) {
       return { ok: false, code: 'room_full', message: `Room ${code} already has ${MAX_PLAYERS} players.` };
     }
-    const fallbackNum = room.nextPlayerSeq + 1;
+    const seatName = sanitizePlayerName(name, room.nextPlayerSeq + 1);
+    const sessionFull = sessionSeatRefusal(room, seatName);
+    if (sessionFull !== null) return sessionFull;
     room.nextPlayerSeq++;
-    const player = seatPlayer(room, sanitizePlayerName(name, fallbackNum), () => this._newPlayerId(), this.now());
+    const player = seatPlayer(room, seatName, () => this._newPlayerId(), this.now());
     return { ok: true, room, player };
   }
 
@@ -1639,6 +1665,7 @@ module.exports = {
   ROOM_CODE_ALPHABET,
   ROOM_CODE_LENGTH,
   MAX_PLAYERS,
+  MAX_SESSION_PLAYERS,
   MAX_OBSERVERS,
   MAX_ROOMS,
   MAX_HISTORY,
