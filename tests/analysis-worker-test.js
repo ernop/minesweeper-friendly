@@ -63,7 +63,10 @@ for (const [traceId, fixture] of fixtures.entries()) {
     assert.ok([...positionsRead].every((index) => index >= samples - 1) && sent === endSample - samples,
       `${traceId} at ${at} ms: travel measured only into the ${endSample - samples} samples sent, `
       + `read sample positions ${[...positionsRead].sort((a, b) => a - b).join(', ')}`);
-    if (endSample === samples) clockOnlyRequests++;
+    if (endSample === samples) {
+      clockOnlyRequests++;
+      assert.equal(positionsRead.size, 0, `${traceId} at ${at} ms: a request that only moves the clock reads no sample position`);
+    }
     context.at = at;
     const expected = structuredClone(vm.runInContext(`(() => {
       const count = reference.sampleT.filter(t => t <= at).length;

@@ -14,7 +14,7 @@ const Solver = require('../solver.js');
 const GameRandom = require('../rng.js');
 const { foundGame, missedGame } = require('./pattern-finds-fixture.js');
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin, navigateStored } = require('./test-origin.js');
 const W = 30;
 const H = 16;
 const M = 99;
@@ -360,7 +360,7 @@ function fixture() {
     assert.match(await page.locator('#training-mind-map').innerText(), /Last-flag unread/);
     assert.doesNotMatch(await page.locator('#training-mind-map').innerText(), /3\/4 \(75%\)/);
     assert.deepEqual(errors.splice(0), [drillFailure]);
-    await Promise.all([page.waitForURL('**/index.html'), page.keyboard.press('Escape')]);
+    await navigateStored(page, () => page.keyboard.press('Escape'), onTestOrigin('index.html'));
 
     // A launch clicked before saved data has opened waits for it, saves the
     // chosen mode, and only then opens the game. A fresh profile whose game
@@ -392,7 +392,7 @@ function fixture() {
     await launchPage.locator('#training-status', { hasText: 'Saved data has not opened after 10 s, so the game has not started: '
       + 'another tab of this site may be holding it. Close the other tabs of this site, then reload this page.' })
       .waitFor({ timeout: 15000 });
-    await Promise.all([launchPage.waitForURL('**/index.html'), launchPage.evaluate(() => window.releaseGameDatabase())]);
+    await navigateStored(launchPage, () => launchPage.evaluate(() => window.releaseGameDatabase()), onTestOrigin('index.html'));
     await gotoStored(launchPage, ORIGIN + 'training.html');
     await launchPage.evaluate(() => window.releaseGameDatabase());
     await launchPage.waitForFunction(() => db !== null);

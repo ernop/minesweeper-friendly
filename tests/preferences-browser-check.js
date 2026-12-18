@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 // Supply the installed Playwright module and Chromium executable as CLI arguments.
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, reloadAfterFailedSave } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, reloadAfterFailedSave, navigateStored, onTestOrigin, settingsStored } = require('./test-origin.js');
 (async () => {
  await assertServesCheckout();
  const browser = await chromium.launch({executablePath:process.argv[3],headless:true,args:['--no-sandbox']});
@@ -140,7 +140,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
   await page.evaluate(()=>importPreferences(preferencesFromText(JSON.stringify({pathView:'progress',replayOverlays:{moves:false,mines:false,probs:true,pointless:true,purposeful:true,movement:true},trialSpeedBucketMs:375,resultView:'scores'}))));
   const prefs=await page.evaluate(()=>JSON.parse(exportPreferences()));
   // Wait for the navigation itself: evaluated on the settings page, the name is undefined.
-  await Promise.all([page.waitForURL('**/index.html'),page.locator('.return-to-game').first().click()]);
+  await navigateStored(page, () => page.locator('.return-to-game').first().click(), onTestOrigin('index.html'));
   await page.waitForFunction(()=>typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
   assert.equal(await page.evaluate(()=>settings.pathView),'progress');
   assert.equal(await page.locator('#result-summary').innerText().then(t=>t.startsWith('High scores')),true);
@@ -339,6 +339,44 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
   assert.equal(await storedSetting(['cellSize']), 32);
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), laterText);
   await page.locator('#preferences-import-text').fill('');
+  assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
+  // settingsStored, called while an import's save is in flight, also waits
+  // for the save that import sends once stored, clearing its draft.
+  await page.evaluate(() => { settingsStatus.hidden = true; settingsStatus.textContent = ''; });
+  await page.locator('#preferences-import-text').fill(JSON.stringify({ cellSize: 48 }));
+  await settingsStored(page);
+  await page.evaluate(() => {
+    // Holds the next two writes, each until releaseWrite[n]() (n = 1, 2).
+    const original = db.transaction;
+    window.heldWrites = 0;
+    window.releaseWrite = {};
+    db.transaction = function (stores, mode, ...rest) {
+      const tx = original.call(this, stores, mode, ...rest);
+      if (mode === 'readwrite') {
+        const n = ++window.heldWrites;
+        if (n === 2) db.transaction = original;
+        let held = true;
+        window.releaseWrite[n] = () => { held = false; };
+        tx.commit = () => {};
+        const store = tx.objectStore('userdata');
+        const keep = () => { if (held) store.get('hold').onsuccess = keep; };
+        keep();
+      }
+      return tx;
+    };
+  });
+  await page.locator('#preferences-import-form button').click();
+  await page.waitForFunction(() => window.heldWrites === 1);
+  let allStored = false;
+  const storing = settingsStored(page).then(() => { allStored = true; });
+  await page.evaluate(() => window.releaseWrite[1]());
+  await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
+  assert.equal(await page.evaluate(() => window.heldWrites), 2, 'the stored import sends a save clearing its draft');
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  assert.equal(allStored, false, 'settingsStored waits for the draft-clearing save');
+  await page.evaluate(() => window.releaseWrite[2]());
+  await storing;
+  assert.equal(await storedSetting(['cellSize']), 48);
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
   // A file import made while a text import's save is pending, which itself
   // sets the import draft, keeps that draft when the older import commits.

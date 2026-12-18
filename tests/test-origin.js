@@ -111,12 +111,21 @@ async function settingsStored(page) {
 }
 
 // Whether every settings change the page sent is stored, once the newest
-// save has settled.
+// save has settled. A settled save's callbacks can send another (an import
+// clears its draft), so once they have all run the newest save is looked at
+// again.
 function settingsSettled(page) {
   return page.evaluate(() => new Promise((resolve) => {
-    if (typeof newestSettingsSave === 'undefined' || newestSettingsSave === null) resolve(true);
-    else if (newestSettingsSave.settled) resolve(settingsUnsaved.size === 0);
-    else newestSettingsSave.waiters.push(() => resolve(settingsUnsaved.size === 0));
+    if (typeof newestSettingsSave === 'undefined') {
+      resolve(true);
+      return;
+    }
+    const settleNewest = () => {
+      const save = newestSettingsSave;
+      if (save === null || save.settled) resolve(settingsUnsaved.size === 0);
+      else save.waiters.push(() => queueMicrotask(settleNewest));
+    };
+    settleNewest();
   }));
 }
 
@@ -132,6 +141,15 @@ async function reloadStored(page, options) {
   return page.reload(options);
 }
 
+// A navigation the page makes itself (a link, a button, a key, its own
+// code): `start` runs once the page's settings saves are stored, and this
+// resolves when the page reaches a URL matching `arrival`, or with no
+// pattern, when its next document has loaded.
+async function navigateStored(page, start, arrival = undefined) {
+  await settingsStored(page);
+  await Promise.all([arrival === undefined ? page.waitForEvent('load') : page.waitForURL(arrival), start()]);
+}
+
 // A check that made a settings save fail on purpose reloads through this, as
 // the page's own recovery does: it waits for the saves in flight, and the
 // failure must still be there.
@@ -142,5 +160,5 @@ async function reloadAfterFailedSave(page, options) {
 
 module.exports = {
   TEST_PORT, TEST_ORIGIN, runtimeFiles, servedFiles, assertServesCheckout, serveCheckout, onTestOrigin,
-  confineToTestOrigin, settingsStored, gotoStored, reloadStored, reloadAfterFailedSave,
+  confineToTestOrigin, settingsStored, gotoStored, reloadStored, navigateStored, reloadAfterFailedSave,
 };

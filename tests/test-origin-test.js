@@ -7,9 +7,10 @@
 // none refused: each list it passes to the helpers is asserted empty. Its
 // own routes match the test origin only and never skip the refusal
 // (route.continue). Every navigation waits for the page's settings saves to
-// be stored (gotoStored, reloadStored). The fixture pages' scripts are among
-// the files whose bytes are confirmed. Screenshots go only to a directory
-// the run names, never to a fixed /tmp path that a run never asked for.
+// be stored (gotoStored, reloadStored, navigateStored). The fixture pages'
+// scripts are among the files whose bytes are confirmed. Screenshots go
+// only to a directory the run names, never to a fixed /tmp path that a run
+// never asked for.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -62,6 +63,10 @@ for (const name of checks) {
   source.split('\n').forEach((line, i) => {
     if (!RELOADS_AT_ONCE.has(name)) {
       assert.ok(!/\.(goto|reload)\(/.test(line), `${name}:${i + 1}: navigate with gotoStored or reloadStored`);
+      // A navigation the page makes itself is awaited by its arrival, which
+      // navigateStored waits for after the page's saves are stored.
+      assert.ok(!/\.(waitForURL|waitForNavigation)\(|\.waitForEvent\(\s*'load'/.test(line),
+        `${name}:${i + 1}: let navigateStored start and await a navigation the page makes`);
     }
     if (!OWN_SERVERS.has(name)) {
       for (const call of line.matchAll(/\.route\((.{0,14})/g)) {

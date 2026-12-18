@@ -6,7 +6,7 @@ const { chromium } = require(process.argv[2]);
 // Screenshots are taken only into a SCREENSHOT_DIR given, and a failed one fails the check.
 const path = require('node:path');
 const shotDir = process.argv[4] || null;
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin, navigateStored } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -294,7 +294,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       'the failed win leaves the backfill count');
     const reloadFailed = page.locator('.board-metric-backfill-error button', { hasText: 'Reload the page' });
     assert.equal(await reloadFailed.isVisible(), true);
-    await Promise.all([page.waitForEvent('load'), reloadFailed.click()]);
+    await navigateStored(page, () => reloadFailed.click());
     await showSavedResult();
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (2)',
       'after the reload the failed win waits again');

@@ -2,7 +2,7 @@
 // This test writes only to an isolated profile at the permanent test origin.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
+const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, navigateStored, onTestOrigin } = require('./test-origin.js');
 (async () => {
   // The isolated nginx serves a release built from this checkout's commit.
   await assertServesCheckout(runtimeFiles());
@@ -42,11 +42,11 @@ const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOr
     await page.evaluate(() => restoredAnalysisReady);
     await page.waitForFunction(() => !waitingForRestoredLayout);
     assert.equal(await page.evaluate(() => renderedResult.record.endedAt), endedAt);
-    await Promise.all([page.waitForURL('**/settings.html'), page.locator('#settings-btn').click()]);
+    await navigateStored(page, () => page.locator('#settings-btn').click(), onTestOrigin('settings.html'));
     await page.waitForFunction(() => typeof settings !== 'undefined' && settings !== null);
     await page.evaluate(() => importPreferences({ cellSize: 40 }));
     assert.equal(await page.evaluate(() => JSON.parse(exportPreferences()).cellSize), 40);
-    await Promise.all([page.waitForURL('**/index.html'), page.locator('.return-to-game').first().click()]);
+    await navigateStored(page, () => page.locator('.return-to-game').first().click(), onTestOrigin('index.html'));
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
     assert.equal(await page.evaluate(() => settings.cellSize), 40);
     await page.click('#export-btn', { force: true });
