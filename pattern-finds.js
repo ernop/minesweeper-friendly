@@ -63,24 +63,24 @@ const PATTERN_FINDS_DRILL_FAMILIES = Object.freeze(['1-1', '1-2']);
 // open or a chord, the right press itself for a flag (build-steps.js pressOf).
 // A press ended by a release no page saw or one Scan shield refused is no
 // later move's press (build-steps.js does not yet apply this; BACKLOG.md).
+// Presses are matched in event order, not by time, since a release, the next
+// press and its marker can share one millisecond. Moves come in trace order,
+// each with its own release's time and square.
 function patternFindsPressTimes(trace) {
-  const ldowns = [];
-  const endedAt = [];
+  const releases = [];
+  let open = null;
   for (const e of trace.events) {
-    if (e.kind === 'ldown') {
-      ldowns.push(e.t);
-      endedAt.push(Infinity);
-    } else if ((e.kind === 'left-release-unseen' || e.kind === 'left-release-refused') && ldowns.length > 0
-        && endedAt[endedAt.length - 1] === Infinity) {
-      endedAt[endedAt.length - 1] = e.t;
-    }
+    if (e.kind === 'ldown') open = e.t;
+    else if (e.kind === 'left-release-unseen' || e.kind === 'left-release-refused') open = null;
+    else if (e.kind === 'lup') releases.push({ t: e.t, index: e.index, pressT: open });
   }
   let ptr = 0;
   return (step) => {
     if (step.kind === 'flag' || step.kind === 'unflag') return step.t;
-    while (ptr + 1 < ldowns.length && ldowns[ptr + 1] <= step.t) ptr++;
-    return ptr < ldowns.length && ldowns[ptr] <= step.t && step.t - ldowns[ptr] <= PATTERN_FINDS_PRESS_MATCH_MS
-      && endedAt[ptr] > step.t ? ldowns[ptr] : null;
+    while (ptr < releases.length && !(releases[ptr].t === step.t && releases[ptr].index === step.index)) ptr++;
+    if (ptr === releases.length) throw new Error(`move at ${step.t} on square ${step.index}: no left release made it`);
+    const { pressT } = releases[ptr++];
+    return pressT !== null && step.t - pressT <= PATTERN_FINDS_PRESS_MATCH_MS ? pressT : null;
   };
 }
 

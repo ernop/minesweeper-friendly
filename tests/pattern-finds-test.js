@@ -207,17 +207,26 @@ assert.strictEqual(PatternFinds.quantile([0, 10], 0.025), 0.25);
 assert.strictEqual(PatternFinds.median([5, 1, 3, 2]), 2.5);
 
 // A move's press is its latest left press, unless a release marker ended
-// that press before the move: then the move has none.
+// that press before the move: then the move has none. Order decides, not
+// time: a release, the next press and its marker can share a millisecond.
 for (const marker of ['left-release-unseen', 'left-release-refused']) {
   const pressOf = PatternFinds.pressTimes({ events: [
-    { t: 100, kind: 'ldown' }, { t: 150, kind: 'lup' },
-    { t: 300, kind: 'ldown' }, { t: 350, kind: marker }, { t: 400, kind: 'lup' },
-    { t: 600, kind: 'ldown' }, { t: 650, kind: marker }, { t: 680, kind: 'ldown' }, { t: 720, kind: 'lup' },
+    { t: 100, kind: 'ldown', index: 1 }, { t: 150, kind: 'lup', index: 1 },
+    { t: 300, kind: 'ldown', index: 2 }, { t: 350, kind: marker, index: 2 }, { t: 400, kind: 'lup', index: 2 },
+    { t: 600, kind: 'ldown', index: 3 }, { t: 650, kind: marker, index: 3 },
+    { t: 680, kind: 'ldown', index: 4 }, { t: 720, kind: 'lup', index: 4 },
+    { t: 800, kind: 'ldown', index: 5 }, { t: 850, kind: 'lup', index: 5 },
+    { t: 850, kind: 'ldown', index: 6 }, { t: 850, kind: marker, index: 6 },
+    { t: 900, kind: 'lup', index: 7 },
   ] });
-  assert.strictEqual(pressOf({ kind: 'open', t: 150 }), 100);
-  assert.strictEqual(pressOf({ kind: 'open', t: 400 }), null, `${marker}: the release after it has no press`);
-  assert.strictEqual(pressOf({ kind: 'flag', t: 500 }), 500);
-  assert.strictEqual(pressOf({ kind: 'open', t: 720 }), 680, `${marker}: a new press is the move's own`);
+  assert.strictEqual(pressOf({ kind: 'open', t: 150, index: 1 }), 100);
+  assert.strictEqual(pressOf({ kind: 'open', t: 400, index: 2 }), null, `${marker}: the release after it has no press`);
+  assert.strictEqual(pressOf({ kind: 'flag', t: 500, index: 9 }), 500);
+  assert.strictEqual(pressOf({ kind: 'open', t: 720, index: 4 }), 680, `${marker}: a new press is the move's own`);
+  assert.strictEqual(pressOf({ kind: 'open', t: 850, index: 5 }), 800,
+    `${marker}: a later press and its marker in the release's millisecond leave the move its own press`);
+  assert.strictEqual(pressOf({ kind: 'open', t: 900, index: 7 }), null, `${marker}: nor the release after its marker`);
+  assert.throws(() => pressOf({ kind: 'open', t: 950, index: 8 }), /no left release made it/);
 }
 
 console.log('pattern-finds-test: ok');
