@@ -91,8 +91,9 @@ principles and invariants. Read before building or reshaping any surface.
 - **Useful, hidden optional help:** omit persistent instructional captions and
   obvious guidance. Keep concise, factual stat explanations (1–2 sentences
   stating defining details or caveats) behind hover/focus tooltips on names or
-  subtle `(?)` controls. Every measurement reuses its single canonical
-  definition.
+  subtle `(?)` controls; on a touch screen a tap on the control shows its
+  help and a second tap puts it away. Every measurement reuses its single
+  canonical definition.
 - **No fluff in mouseovers:** hover cards never restate names, values, or
   obvious context already on screen, and never print unnecessary arithmetic
   formulas. Visual example boards showing what a metric counts on this game are

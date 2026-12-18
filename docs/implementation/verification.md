@@ -67,6 +67,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
   - `tests/judging-views-browser-check.js` (~5 s) — after changing how a finished game's judgment reaches the page or what the worker holds for the result: holds the judgment back, opens High scores and then an old game during it, and checks each is drawn again with the judged win.
   - `tests/next-move-readout-browser-check.js` (~10 s) — after changing `next-move.js`, the mind-map worker's `next-move` job, or the replay readout: seeds the switch-cost fixture's traced games, plays an Intermediate and a Beginner game, and compares section 4 with `NextMove` in Node.
   - `tests/replay-restore-key-browser-check.js` (~10 s) — after changing how a saved game is restored or where its restored measurements are saved: wins a Coach No-waste game, deletes its ZiNi, chooses Normal, opens the game by its `?replay=` link, and checks the recomputed ZiNi is saved to that game's history and still there after a reload.
+  - `tests/chart-help-touch-browser-check.js` (~3 s) — after changing `chartHelpButton` or the help tip: taps a help button with touch input (shown, then put away), then checks mouse hover and click and Tab and Enter.
 - **Self-routed (no `8099` server needed in Chromium; route requests under exact `http://127.0.0.1:8099/`):**
   - `tests/self-check-browser-check.js`
   - `tests/switch-cost-browser-check.js` (optional 3rd arg: screenshot path)

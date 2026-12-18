@@ -213,13 +213,19 @@ function chartHelpButton(help, label, place) {
     if (chartHelpOwner !== btn) return;
     hideChartHelpTip();
   };
+  const open = () => chartHelpOwner === btn && !getChartHelpTip().hidden;
+  // A tap's emulated hover and focus show the help before its click
+  // arrives, so a pointer's click toggles from the state its press found,
+  // and a key's click (detail 0) from the state now.
+  let openAtPress = false;
   wrap.addEventListener('mouseenter', show);
   wrap.addEventListener('mouseleave', () => { if (document.activeElement !== btn) hide(); });
   btn.addEventListener('focus', show);
   btn.addEventListener('blur', hide);
+  btn.addEventListener('pointerdown', () => { openAtPress = open(); });
   btn.addEventListener('click', (event) => {
     event.preventDefault();
-    if (getChartHelpTip().hidden) show(); else hide();
+    if (event.detail === 0 ? open() : openAtPress) hide(); else show();
   });
   wrap.append(btn);
   return wrap;

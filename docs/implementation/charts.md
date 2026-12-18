@@ -2,6 +2,11 @@
 
 Spec: [docs/product/charts.md](../product/charts.md). Index: [AGENTS.md](../../AGENTS.md).
 
+- Help controls: `chartHelpButton` shows the shared `.chart-help-tip` on
+  hover and focus; a pointer's click toggles it from the state its
+  `pointerdown` found (a tap's emulated hover and focus open it before the
+  click arrives), a key's click (`detail === 0`) from the state now
+  (`tests/chart-help-touch-browser-check.js`, both engines).
 - Property charts: `PERF_CHART_SPECS` (10 charts) and `BOARD_CHART_SPECS`
   (10 charts), `msPerBv3Of`, `averageEligibleWins`, `averagePoints`,
   `averageScatterData`, and `buildAverageScatter`.
