@@ -22,7 +22,8 @@ vm.runInThisContext(source.slice(startIdx, endIdx));
 let checks = 0;
 function assertClose(name, actual, want, tol) {
   checks++;
-  if (actual === undefined || Math.abs(actual - want) > tol) {
+  // Written so NaN and undefined fail: a NaN difference compares false either way.
+  if (!(Math.abs(actual - want) <= tol)) {
     throw new Error(`${name}: got ${actual}, want ${want} (tol ${tol})`);
   }
 }

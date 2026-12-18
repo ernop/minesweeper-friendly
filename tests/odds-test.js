@@ -300,7 +300,7 @@ console.log('brute-force parity: engine odds match exhaustive enumeration');
     for (let i = 0; i < view.width * view.height; i++) {
       if (view.revealed[i]) continue;
       if (odds.mineLayouts[i] !== BigInt(Math.round(truth.p[i] * truth.total))) mismatches++;
-      if (Math.abs(odds.pMine[i] - truth.p[i]) > 1e-12) mismatches++;
+      if (!(Math.abs(odds.pMine[i] - truth.p[i]) <= 1e-12)) mismatches++;
     }
   }
   check('at least 150 random positions compared (' + cases + ')', cases >= 150);

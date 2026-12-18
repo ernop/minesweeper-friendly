@@ -31,7 +31,8 @@ function close(name, actual, want) {
   checks++;
   if (actual === undefined && want === undefined) return;
   const tol = 1e-9 * Math.max(1, Math.abs(want));
-  if (actual === undefined || Math.abs(actual - want) > tol) {
+  // Written so NaN and undefined fail: a NaN difference compares false either way.
+  if (!(Math.abs(actual - want) <= tol)) {
     throw new Error(`${name}: js=${actual} python=${want}`);
   }
 }

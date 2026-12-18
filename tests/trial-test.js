@@ -200,7 +200,7 @@ check('invertPointEdge undoes every square isometry', (() => {
   for (const name of names) {
     const [x, y] = Trial.mapPointEdge(2.25, 6.5, 9, 9, name);
     const back = Trial.invertPointEdge(x, y, 9, 9, name);
-    if (Math.abs(back[0] - 2.25) > 1e-9 || Math.abs(back[1] - 6.5) > 1e-9) return false;
+    if (!(Math.abs(back[0] - 2.25) <= 1e-9 && Math.abs(back[1] - 6.5) <= 1e-9)) return false;
   }
   return true;
 })());
