@@ -404,7 +404,9 @@ function describeProblemClass(bank, classId) {
   };
 }
 
-function validProblemAttempt(attempt) {
+// width, height: the bank's board (every problem and last-flag position in a
+// bank shares it); an action off it would crash the replay.
+function validProblemAttempt(attempt, width, height) {
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   if (attempt === null || typeof attempt !== 'object') return false;
   if (!finite(attempt.startedAt) || !PROBLEM_RECORDED_PROTOCOLS.includes(attempt.protocol)) return false;
@@ -413,7 +415,8 @@ function validProblemAttempt(attempt) {
   if (!finite(attempt.timeOriginMs) || !finite(attempt.previewT) || !finite(attempt.startT) || !finite(attempt.endT)) return false;
   if (attempt.startT - attempt.previewT < PROBLEM_PREVIEW_MS || attempt.endT < attempt.startT) return false;
   if (!PROBLEM_OUTCOMES.includes(attempt.outcome) || !Array.isArray(attempt.actions)) return false;
-  if (!attempt.actions.every((a) => finite(a.t) && PROBLEM_ACTION_KINDS.includes(a.kind) && Number.isInteger(a.cell))) return false;
+  if (!attempt.actions.every((a) => finite(a.t) && PROBLEM_ACTION_KINDS.includes(a.kind) && Number.isInteger(a.cell)
+    && a.cell >= 0 && a.cell < width * height)) return false;
   const s = attempt.samples;
   if (s === null || typeof s !== 'object' || !Array.isArray(s.t) || !Array.isArray(s.x) || !Array.isArray(s.y)) return false;
   if (s.t.length !== s.x.length || s.t.length !== s.y.length) return false;
@@ -448,12 +451,15 @@ function summarizeDrillAttempt(bank, attempt) {
 }
 
 // The drill-attempt store holds both drills; the protocol says which.
-function validDrillAttempt(attempt) {
+// width, height: the bank's board, for last-flag attempts; a missed-pattern
+// attempt carries its own position's size.
+function validDrillAttempt(attempt, width, height) {
   if (attempt === null || typeof attempt !== 'object') return false;
-  return attempt.protocol === MISSED_PATTERN_PROTOCOL ? validMissedPatternAttempt(attempt) : validLastFlagAttempt(attempt);
+  return attempt.protocol === MISSED_PATTERN_PROTOCOL ? validMissedPatternAttempt(attempt)
+    : validLastFlagAttempt(attempt, width, height);
 }
 
-function validLastFlagAttempt(attempt) {
+function validLastFlagAttempt(attempt, width, height) {
   const finite = (v) => typeof v === 'number' && Number.isFinite(v);
   if (!finite(attempt.startedAt) || attempt.protocol !== LAST_FLAG_PROTOCOL) return false;
   if (typeof attempt.bankId !== 'string' || typeof attempt.positionId !== 'string') return false;
@@ -461,7 +467,7 @@ function validLastFlagAttempt(attempt) {
   if (!finite(attempt.timeOriginMs) || !finite(attempt.startT) || !finite(attempt.endT) || attempt.endT < attempt.startT) return false;
   if (!PROBLEM_OUTCOMES.includes(attempt.outcome) || !Array.isArray(attempt.actions)) return false;
   if (!attempt.actions.every((a) => finite(a.t) && PROBLEM_ACTION_KINDS.includes(a.kind) && Number.isInteger(a.cell)
-    && (a.gesture === undefined || a.gesture === true))) return false;
+    && a.cell >= 0 && a.cell < width * height && (a.gesture === undefined || a.gesture === true))) return false;
   const s = attempt.samples;
   if (s === null || typeof s !== 'object' || !Array.isArray(s.t) || !Array.isArray(s.x) || !Array.isArray(s.y)) return false;
   if (s.t.length !== s.x.length || s.t.length !== s.y.length) return false;
@@ -801,9 +807,9 @@ function readProblemAttemptsFile(json, width, height) {
   if (!Array.isArray(json.attempts)) throw new Error('problem attempts file has no attempt list');
   if (!Array.isArray(json.pointingRuns)) throw new Error('problem attempts file has no pointing run list');
   if (!Array.isArray(json.drillAttempts)) throw new Error('problem attempts file has no drill attempt list');
-  const valid = json.attempts.filter(validProblemAttempt);
+  const valid = json.attempts.filter((attempt) => validProblemAttempt(attempt, width, height));
   const validRuns = json.pointingRuns.filter((run) => validPointingRun(run, width, height));
-  const validDrills = json.drillAttempts.filter(validDrillAttempt);
+  const validDrills = json.drillAttempts.filter((attempt) => validDrillAttempt(attempt, width, height));
   return {
     valid,
     validRuns,

@@ -245,7 +245,7 @@ async function startProblemsPage() {
       'attempts failed to load',
     );
     for (const attempt of stored) {
-      if (!validProblemAttempt(attempt)) throw new Error('stored attempt ' + attempt.startedAt + ' is malformed');
+      if (!validProblemAttempt(attempt, bank.width, bank.height)) throw new Error('stored attempt ' + attempt.startedAt + ' is malformed');
     }
     attempts = stored;
     const runs = await requestResult(
@@ -261,7 +261,7 @@ async function startProblemsPage() {
       'drill attempts failed to load',
     );
     for (const saved of drills) {
-      if (!validDrillAttempt(saved)) throw new Error('stored drill attempt ' + saved.startedAt + ' is malformed');
+      if (!validDrillAttempt(saved, bank.width, bank.height)) throw new Error('stored drill attempt ' + saved.startedAt + ' is malformed');
     }
     drillAttempts = drills;
     const size = await requestResult(
@@ -1232,7 +1232,7 @@ function finishAttempt(outcome, endT) {
       y: live.samples.y,
     },
   };
-  if (!validProblemAttempt(attempt)) showFailure('attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
+  if (!validProblemAttempt(attempt, bank.width, bank.height)) showFailure('attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
   const tx = openProblemTransaction(ATTEMPT_STORE, 'attempt not saved', 'readwrite');
   tx.objectStore(ATTEMPT_STORE).add(attempt);
   tx.onabort = () => showTransactionAbort('attempt not saved', tx);
@@ -1528,7 +1528,7 @@ function finishDrillAttempt(outcome, endT) {
     actions: live.actions,
     samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
   };
-  if (!validDrillAttempt(attempt)) showFailure('drill attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
+  if (!validDrillAttempt(attempt, bank.width, bank.height)) showFailure('drill attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
   const tx = openProblemTransaction(DRILL_STORE, 'drill attempt not saved', 'readwrite');
   tx.objectStore(DRILL_STORE).add(attempt);
   tx.onabort = () => showTransactionAbort('drill attempt not saved', tx);
@@ -1634,7 +1634,7 @@ function finishMissedPatternAttempt(outcome, endT) {
     actions: live.actions,
     samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
   };
-  if (!validDrillAttempt(attempt)) showFailure('missed-pattern attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
+  if (!validDrillAttempt(attempt, bank.width, bank.height)) showFailure('missed-pattern attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
   const tx = openProblemTransaction(DRILL_STORE, 'missed-pattern attempt not saved', 'readwrite');
   tx.objectStore(DRILL_STORE).add(attempt);
   tx.onabort = () => showTransactionAbort('missed-pattern attempt not saved', tx);

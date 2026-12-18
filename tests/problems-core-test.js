@@ -184,7 +184,7 @@ function solvedAttempt(problem, t, overrides) {
 check('an attempt summary replays the clicks', () => {
   const problem = bank.problems.find((p) => p.freshSafe.length >= 2);
   const attempt = solvedAttempt(problem, 1);
-  assert.equal(validProblemAttempt(attempt), true);
+  assert.equal(validProblemAttempt(attempt, bank.width, bank.height), true);
   const summary = summarizeAttempt(bank, attempt);
   assert.equal(summary.firstMs, 400);
   assert.equal(summary.doneMs, 400 + 50 * (problem.freshSafe.length - 1));
@@ -206,7 +206,7 @@ check('the profile groups attempts by the class their problem has now', () => {
     solvedAttempt(a, 14, { problemId: 'not-in-this-bank' }),
     solvedAttempt(a, 15, { protocol: 'problems-v1' }),
   ];
-  assert.equal(validProblemAttempt(list[list.length - 1]), true, 'attempts made before the focus box stay valid');
+  assert.equal(validProblemAttempt(list[list.length - 1], bank.width, bank.height), true, 'attempts made before the focus box stay valid');
   const row = problemProfile(bank, list).find((r) => r.classId === 'one');
   assert.equal(row.attempts, 3, 'the ladders count only attempts made with the focus box');
   assert.equal(row.solved, 2);
@@ -260,14 +260,19 @@ check('class names in words', () => {
 check('attempt validation and the backup file', () => {
   const problem = bank.problems[0];
   const good = solvedAttempt(problem, 20);
-  assert.equal(validProblemAttempt(good), true);
-  assert.equal(validProblemAttempt({ ...good, protocol: 'problems-v0' }), false);
-  assert.equal(validProblemAttempt({ ...good, protocol: 'problems-v1' }), true);
-  assert.equal(validProblemAttempt({ ...good, outcome: 'won' }), false);
-  assert.equal(validProblemAttempt({ ...good, cellPx: 25 }), false);
-  assert.equal(validProblemAttempt({ ...good, previewT: good.startT - 999 }), false, 'the preview lasts the full second');
-  assert.equal(validProblemAttempt({ ...good, samples: { t: [1], x: [], y: [] } }), false);
-  assert.equal(validProblemAttempt({ ...good, actions: [{ t: 1, kind: 'poke', cell: 3 }] }), false);
+  assert.equal(validProblemAttempt(good, bank.width, bank.height), true);
+  assert.equal(validProblemAttempt({ ...good, protocol: 'problems-v0' }, bank.width, bank.height), false);
+  assert.equal(validProblemAttempt({ ...good, protocol: 'problems-v1' }, bank.width, bank.height), true);
+  assert.equal(validProblemAttempt({ ...good, outcome: 'won' }, bank.width, bank.height), false);
+  assert.equal(validProblemAttempt({ ...good, cellPx: 25 }, bank.width, bank.height), false);
+  assert.equal(validProblemAttempt({ ...good, previewT: good.startT - 999 }, bank.width, bank.height), false, 'the preview lasts the full second');
+  assert.equal(validProblemAttempt({ ...good, samples: { t: [1], x: [], y: [] } }, bank.width, bank.height), false);
+  assert.equal(validProblemAttempt({ ...good, actions: [{ t: 1, kind: 'poke', cell: 3 }] }, bank.width, bank.height), false);
+  // Every action's square is on the bank's board: one off it would crash the replay.
+  for (const cell of [-1, bank.width * bank.height]) {
+    assert.equal(validProblemAttempt({ ...good, actions: [...good.actions, { t: good.endT - good.startT, kind: 'chord', cell }] },
+      bank.width, bank.height), false, `an action on square ${cell} is off the board`);
+  }
   const run = pointingRun();
   const drill = drillAttempt(bank.lastFlag[0], true);
   const file = problemAttemptsFile([good, { ...good, outcome: 'won' }], [run, { ...run, protocol: 'pointing-v0' }],
@@ -277,6 +282,12 @@ check('attempt validation and the backup file', () => {
   assert.equal(read.validRuns.length, 1);
   assert.equal(read.validDrills.length, 1);
   assert.equal(read.rejected, 3);
+  const offBoard = { ...good, actions: [{ t: 1, kind: 'chord', cell: -1 }] };
+  const offBoardDrill = { ...drill, actions: [...drill.actions, { t: 900, kind: 'reveal', cell: bank.width * bank.height }] };
+  const readOff = readProblemAttemptsFile(JSON.parse(JSON.stringify(problemAttemptsFile([good, offBoard], [run],
+    [drill, offBoardDrill], 1790000000000))), bank.width, bank.height);
+  assert.deepEqual([readOff.valid.length, readOff.validDrills.length, readOff.rejected], [1, 1, 2],
+    'an import with actions off the board is refused, problem and last-flag attempts alike');
   assert.throws(() => readProblemAttemptsFile({ format: 'minesweeper-friendly-self-checks' }, 30, 16), /not a problem attempts file/);
   assert.throws(() => readProblemAttemptsFile({ ...file, formatVersion: 2 }, 30, 16), /unknown problem attempts file version/);
   assert.throws(() => readProblemAttemptsFile({ ...file, pointingRuns: undefined }, 30, 16), /no pointing run list/);
@@ -320,9 +331,9 @@ check('a drill attempt: the 1.5 click, and a chord tried one flag short', () => 
   assert.deepEqual(quick, { outcome: 'solved', doneMs: 420, clicks: 2, idleClicks: 0, usedGesture: true });
   const slow = summarizeDrillAttempt(bank, drillAttempt(position, false));
   assert.deepEqual(slow, { outcome: 'solved', doneMs: 700, clicks: 3, idleClicks: 1, usedGesture: false });
-  assert.equal(validDrillAttempt(drillAttempt(position, true)), true);
-  assert.equal(validDrillAttempt({ ...drillAttempt(position, true), actions: [{ t: 1, kind: 'chord', cell: 3, gesture: false }] }), false);
-  assert.equal(validDrillAttempt({ ...drillAttempt(position, true), positionId: 5 }), false);
+  assert.equal(validDrillAttempt(drillAttempt(position, true), bank.width, bank.height), true);
+  assert.equal(validDrillAttempt({ ...drillAttempt(position, true), actions: [{ t: 1, kind: 'chord', cell: 3, gesture: false }] }, bank.width, bank.height), false);
+  assert.equal(validDrillAttempt({ ...drillAttempt(position, true), positionId: 5 }, bank.width, bank.height), false);
   const set = pickDrillSet(bank, [drillAttempt(position, true)], () => 0.5);
   assert.equal(set.length, LAST_FLAG_SET_SIZE);
   assert.equal(set.some((p) => p.id === position.id), false, 'untried positions first');
@@ -373,50 +384,50 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
   assert.equal(judgeMissedPatternAction(board, position, 'chord', position.opened[0]), null, 'a chord short of flags opens nothing');
 
   const found = missedAttempt(position, 'solved', [{ t: 70, kind: 'flag', cell: 66 }, { t: 900, pressT: 840, kind: 'reveal', cell: 57 }]);
-  assert.equal(validDrillAttempt(found), true);
+  assert.equal(validDrillAttempt(found, bank.width, bank.height), true);
   assert.deepEqual(replayMissedPatternAttempt(found), { outcome: 'solved', family: '1-1', decideMs: 840, clicks: 2 });
   const guessed = missedAttempt(position, 'guessed', [{ t: 500, pressT: 450, kind: 'reveal', cell: unproven }]);
-  assert.equal(validDrillAttempt(guessed), true);
-  assert.equal(validDrillAttempt({ ...guessed, outcome: 'solved' }), false, 'the outcome is the click\'s decision');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [...found.actions, { t: 990, pressT: 950, kind: 'reveal', cell: 38 }])), false,
+  assert.equal(validDrillAttempt(guessed, bank.width, bank.height), true);
+  assert.equal(validDrillAttempt({ ...guessed, outcome: 'solved' }, bank.width, bank.height), false, 'the outcome is the click\'s decision');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [...found.actions, { t: 990, pressT: 950, kind: 'reveal', cell: 38 }]), bank.width, bank.height), false,
     'nothing after the deciding click');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 900, kind: 'reveal', cell: 57 }])), false, 'an open needs its press time');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 70, kind: 'flag', cell: 66 }])), true);
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', found.actions)), false, 'a decided position cannot time out');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 900, kind: 'reveal', cell: 57 }]), bank.width, bank.height), false, 'an open needs its press time');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 70, kind: 'flag', cell: 66 }]), bank.width, bank.height), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', found.actions), bank.width, bank.height), false, 'a decided position cannot time out');
 
   // Times: in order, inside the attempt, a decided one ending at its click,
   // a timeout at the deadline exactly.
   const reveal57 = { t: 900, pressT: 840, kind: 'reveal', cell: 57 };
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ ...reveal57, pressT: -10 }])), false, 'no press before the board');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ ...reveal57, pressT: 950 }])), false, 'a press before its release');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 860, kind: 'flag', cell: 66 }, reveal57])), false,
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ ...reveal57, pressT: -10 }]), bank.width, bank.height), false, 'no press before the board');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ ...reveal57, pressT: 950 }]), bank.width, bank.height), false, 'a press before its release');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [{ t: 860, kind: 'flag', cell: 66 }, reveal57]), bank.width, bank.height), false,
     'an open pressed before the click before it ended');
   assert.equal(validDrillAttempt(missedAttempt(position, 'guessed', [{ t: 950, kind: 'flag', cell: 66 },
-    { t: 900, pressT: 960, kind: 'reveal', cell: unproven }])), false, 'clicks in order');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [reveal57], 1000.25 + 1000)), false, 'a find ends at its click');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 500)), false,
+    { t: 900, pressT: 960, kind: 'reveal', cell: unproven }]), bank.width, bank.height), false, 'clicks in order');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', [reveal57], 1000.25 + 1000), bank.width, bank.height), false, 'a find ends at its click');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 500), bank.width, bank.height), false,
     'no click after the end');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 700)), true);
-  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [], 1000.25 + MISSED_PATTERN_TIMEOUT_MS)), false,
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 700), bank.width, bank.height), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [], 1000.25 + MISSED_PATTERN_TIMEOUT_MS), bank.width, bank.height), false,
     'open at the deadline is a timeout');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [], 1000.25 + 1500)), false, 'no early timeout');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 19999, kind: 'flag', cell: 66 }])), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [], 1000.25 + 1500), bank.width, bank.height), false, 'no early timeout');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 19999, kind: 'flag', cell: 66 }]), bank.width, bank.height), true);
   // Clicks as the page records them.
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: 66 },
-    { t: 200, kind: 'flag', cell: 66 }])), false, 'no flag on a flag');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'unflag', cell: 66 }])), false, 'no unflag without a flag');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: position.opened[0] }])), false,
+    { t: 200, kind: 'flag', cell: 66 }]), bank.width, bank.height), false, 'no flag on a flag');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'unflag', cell: 66 }]), bank.width, bank.height), false, 'no unflag without a flag');
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: position.opened[0] }]), bank.width, bank.height), false,
     'no flag on an open square');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, pressT: 50, kind: 'reveal', cell: position.opened[0] }])),
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, pressT: 50, kind: 'reveal', cell: position.opened[0] }]), bank.width, bank.height),
     false, 'an open square is chorded, not opened');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, pressT: 50, kind: 'chord', cell: 66 }])), false,
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, pressT: 50, kind: 'chord', cell: 66 }]), bank.width, bank.height), false,
     'no chord on a covered square');
   assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: 100, kind: 'flag', cell: 66 },
-    { t: 200, pressT: 150, kind: 'reveal', cell: 66 }, { t: 300, kind: 'unflag', cell: 66 }])), true,
+    { t: 200, pressT: 150, kind: 'reveal', cell: 66 }, { t: 300, kind: 'unflag', cell: 66 }]), bank.width, bank.height), true,
   'opening a flagged square opens nothing');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: MISSED_PATTERN_TIMEOUT_MS, kind: 'flag', cell: 66 }])), false,
+  assert.equal(validDrillAttempt(missedAttempt(position, 'timeout', [{ t: MISSED_PATTERN_TIMEOUT_MS, kind: 'flag', cell: 66 }]), bank.width, bank.height), false,
     'no click at the deadline');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 600)), true,
+  assert.equal(validDrillAttempt(missedAttempt(position, 'abandoned', [{ t: 600, kind: 'flag', cell: 66 }], 1000.25 + 600), bank.width, bank.height), true,
     'Esc in the millisecond of the last click');
 
   // A chord after the player's own flags finds the pattern when everything it
@@ -440,12 +451,12 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
   const safeChord = chordable(later, laterBoard, true);
   assert.ok(safeChord !== undefined, 'a number whose chord opens only proven squares');
   const chordFind = missedAttempt(later, 'solved', flagsThenChord(laterBoard, safeChord, 100));
-  assert.equal(validDrillAttempt(chordFind), true);
+  assert.equal(validDrillAttempt(chordFind, bank.width, bank.height), true);
   assert.equal(replayMissedPatternAttempt(chordFind).outcome, 'solved');
   const guessChord = chordable(position, board, false);
   assert.ok(guessChord !== undefined, 'a number whose chord opens only unproven squares');
-  assert.equal(validDrillAttempt(missedAttempt(position, 'guessed', flagsThenChord(board, guessChord, 100))), true);
-  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', flagsThenChord(board, guessChord, 100))), false);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'guessed', flagsThenChord(board, guessChord, 100)), bank.width, bank.height), true);
+  assert.equal(validDrillAttempt(missedAttempt(position, 'solved', flagsThenChord(board, guessChord, 100)), bank.width, bank.height), false);
 
   // A wrong flag on a proven-safe square: opening it is a find once the flag
   // is off; the flagged square opens nothing.
@@ -453,7 +464,7 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
   assert.equal(missedPatternPositionProblem(wrongFlag), null);
   assert.equal(judgeMissedPatternAction(missedPatternBoard(wrongFlag), wrongFlag, 'reveal', 57), null);
   const corrected = missedAttempt(wrongFlag, 'solved', [{ t: 300, kind: 'unflag', cell: 57 }, { t: 700, pressT: 640, kind: 'reveal', cell: 57 }]);
-  assert.equal(validDrillAttempt(corrected), true);
+  assert.equal(validDrillAttempt(corrected, bank.width, bank.height), true);
   assert.deepEqual(replayMissedPatternAttempt(corrected), { outcome: 'solved', family: '1-1', decideMs: 640, clicks: 2 });
 
   // An Expert board: the same corner, the square numbering of 30 columns.
@@ -464,9 +475,9 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
   assert.equal(wideBoard.mine.length, 480);
   assert.equal(judgeMissedPatternAction(wideBoard, wide, 'reveal', wide.safe[0]), 'solved');
   assert.equal(judgeMissedPatternAction(wideBoard, wide, 'reveal', wide.missed.square), 'mine');
-  assert.equal(validDrillAttempt(missedAttempt(wide, 'solved', [{ t: 900, pressT: 840, kind: 'reveal', cell: wide.safe[1] }])), true);
-  assert.equal(validDrillAttempt({ ...found, position: { ...position, family: '1-2-1 edge' } }), false);
-  assert.equal(validDrillAttempt(drillAttempt(bank.lastFlag[0], true)), true, 'last-flag attempts still pass');
+  assert.equal(validDrillAttempt(missedAttempt(wide, 'solved', [{ t: 900, pressT: 840, kind: 'reveal', cell: wide.safe[1] }]), bank.width, bank.height), true);
+  assert.equal(validDrillAttempt({ ...found, position: { ...position, family: '1-2-1 edge' } }, bank.width, bank.height), false);
+  assert.equal(validDrillAttempt(drillAttempt(bank.lastFlag[0], true), bank.width, bank.height), true, 'last-flag attempts still pass');
 
   // The answer key is proved again from the position alone.
   assert.match(missedPatternPositionProblem({ ...position, safe: [38, 66] }), /not exactly the ones its numbers prove/);
@@ -474,7 +485,7 @@ check('missed-pattern drill: positions, the deciding click, attempts, set, profi
   assert.match(missedPatternPositionProblem({ ...position, safe: [38, unproven].sort((a, b) => a - b) }),
     /not exactly the ones its numbers prove/);
   assert.equal(validDrillAttempt(missedAttempt({ ...position, safe: [38, unproven].sort((a, b) => a - b) }, 'solved',
-    [{ t: 500, pressT: 450, kind: 'reveal', cell: unproven }])), false, 'a forged answer key cannot make a guess a find');
+    [{ t: 500, pressT: 450, kind: 'reveal', cell: unproven }]), bank.width, bank.height), false, 'a forged answer key cannot make a guess a find');
   assert.match(missedPatternPositionProblem({ ...position, patternMines: [66] }), /mine its numbers do not prove/);
   assert.match(missedPatternPositionProblem({ ...position, mines: position.mines.slice(1) }), /mines/);
   assert.match(missedPatternPositionProblem({ ...position, width: 10 }), /not Standard/);

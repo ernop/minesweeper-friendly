@@ -39,14 +39,17 @@ Spec: [docs/product/problems.md](../product/problems.md).
   - `ladderLayout(values, heightPx, gapPx)`: exact positions on a time scale
     (fastest at the top, 8% padding), label positions pushed apart in order
     within the drawing, and ticks;
-  - `validProblemAttempt`, `problemAttemptsFile(attempts, pointingRuns,
+  - `validProblemAttempt(attempt, width, height)` (every action's square on
+    the bank's board, which all its problems and positions share, since one
+    off it would crash the replay), `problemAttemptsFile(attempts, pointingRuns,
     exportedAt)`, `readProblemAttemptsFile(json, width, height)`;
   - last-flag drill: `LAST_FLAG_PROTOCOL`, `LAST_FLAG_TIMEOUT_MS`,
     `LAST_FLAG_SET_SIZE`; `readProblemBank` decodes and validates
     `bank.lastFlag` into the problem shape (`freshSafe` = the number's safe
     squares, `freshMines` = its missing mine, `mineCell`, `number`) with
-    `bank.lastFlagById`; `summarizeDrillAttempt`, `validDrillAttempt`
-    (dispatches on protocol to `validLastFlagAttempt` or
+    `bank.lastFlagById`; `summarizeDrillAttempt`, `validDrillAttempt(attempt, width, height)`
+    (dispatches on protocol to `validLastFlagAttempt`, with the same board
+    bound, or
     `validMissedPatternAttempt`), `pickDrillSet` (both drills pick through
     `leastTriedFirst`);
   - missed-pattern drill: `MISSED_PATTERN_PROTOCOL`,
