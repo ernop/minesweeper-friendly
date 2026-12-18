@@ -343,13 +343,13 @@ function connectSilentWs(port) {
     await new Promise((resolve) => limited.close(resolve));
   }
 
-  // A refused upgrade counts until its socket is gone: a peer that never
-  // sends its FIN cannot hold refused sockets past the per-network limit or
-  // the close deadline, and one that resets its refused socket does not take
-  // the server down with an unhandled error.
+  // A refused upgrade is not held open: its socket is destroyed once its
+  // reply is sent, so a peer that never sends its FIN cannot keep refused
+  // sockets beside its admitted ones, and one that resets its refused socket
+  // does not take the server down with an unhandled error.
   {
     const { server: refusing } = createCoopServer({
-      bind: '127.0.0.1', port: 0, limits: { maxClientsPerIp: 2, closeDeadlineMs: 300 },
+      bind: '127.0.0.1', port: 0, limits: { maxClientsPerIp: 2 },
     });
     await new Promise((resolve) => refusing.listen(0, '127.0.0.1', resolve));
     const refusingPort = refusing.address().port;
@@ -357,18 +357,22 @@ function connectSilentWs(port) {
     const refusedRequest = 'GET /not-coop HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n';
     const openRefused = async () => {
       const raw = net.connect({ port: refusingPort, host: '127.0.0.1', allowHalfOpen: true });
+      raw.reply = '';
       raw.on('error', () => {});
-      raw.on('data', () => {});
+      raw.on('data', (chunk) => { raw.reply += chunk.toString('latin1'); });
       await new Promise((resolve) => raw.on('connect', resolve));
       raw.write(refusedRequest);
       return raw;
     };
+    // Two admitted sockets fill this network's limit; refused ones never add to them.
+    const admittedPair = [await connectWs(refusingPort, { originHeader: `http://127.0.0.1:${refusingPort}` }),
+      await connectWs(refusingPort, { originHeader: `http://127.0.0.1:${refusingPort}` })];
     const held = [];
     for (let i = 0; i < 4; i++) held.push(await openRefused());
     await sleep(100);
-    assert.equal(await connections(), 2, 'refused sockets past the per-network limit are dropped at once');
-    await sleep(350);
-    assert.equal(await connections(), 0, 'a refused socket whose peer never closes is destroyed at the close deadline');
+    assert.equal(await connections(), 2, 'refused sockets whose peers never close are gone once refused');
+    assert(held.every((raw) => raw.reply.startsWith('HTTP/1.1 404 Not Found')), 'each refusal still got its reply');
+    for (const client of admittedPair) await client.close();
     const reset = await openRefused();
     reset.resetAndDestroy();
     await sleep(100);
