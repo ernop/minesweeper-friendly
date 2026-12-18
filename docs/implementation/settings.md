@@ -159,9 +159,13 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `init` asks `savedResultToShow()` first and calls `newGame(false)` when a
   saved game will take the board's place, so no opened board is dealt
   under it (2026-11-07); before that first board no generator is frozen,
-  so the lookup's key uses `activeGenerator()`. `showSavedGame` (shared
-  with the old games of the full score lists) draws the stored finished
-  board and its result. `resultView` is `'game'`, `'scores'`, or
+  so the lookup's key uses `activeGenerator()`. `savedResultToShow`
+  returns `{ record, key }` with the key of the history holding the game
+  (a `?replay=` link finds it in any mode's), and `showSavedGame(record,
+  key, ...)` (shared with the old games of the full score lists) draws
+  the stored finished board and its result and saves restored
+  measurements to that history, not the chosen mode's
+  (`tests/replay-restore-key-browser-check.js`). `resultView` is `'game'`, `'scores'`, or
   `'review'` (an old game, with `reviewList` naming the full list it came
   from); `scoreListColumns` and `scoreListSort` are the full lists' column
   choice and sort ([rankings notes](rankings.md)).

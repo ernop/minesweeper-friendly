@@ -111,9 +111,10 @@ function rememberReplayPosition() {
 
 let urlReplayRequest = null;
 
-// The finished game a reload shows again: either an explicit ?replay=<endedAt>
-// link from Training & Mentation, or the saved view's replayPosition when this
-// history holds it. Its board takes the place of a newly dealt one.
+// The finished game a reload shows again, as { record, key } with the key
+// of the history holding it: either an explicit ?replay=<endedAt> link from
+// Training & Mentation, of any mode, or the saved view's replayPosition when
+// this history holds it. Its board takes the place of a newly dealt one.
 function savedResultToShow() {
   urlReplayRequest = null;
   if (typeof URLSearchParams !== 'undefined') {
@@ -136,8 +137,8 @@ function savedResultToShow() {
             syncGameChoice();
           }
           const wantedStep = params.has('step') ? Number(params.get('step')) : 0;
-          urlReplayRequest = { key, step: Number.isInteger(wantedStep) && wantedStep >= 0 ? wantedStep : 0 };
-          return found;
+          urlReplayRequest = { step: Number.isInteger(wantedStep) && wantedStep >= 0 ? wantedStep : 0 };
+          return { record: found, key };
         }
       }
     }
@@ -151,35 +152,38 @@ function savedResultToShow() {
     backupStatus.textContent = 'Saved replay is not present in this game history.';
     return null;
   }
-  return record;
+  return { record, key };
 }
 
-// `record` is savedResultToShow's; init dealt no board when it is a game.
-async function restorePreferredResult(record) {
+// `saved` is savedResultToShow's; init dealt no board when it is a game.
+async function restorePreferredResult(saved) {
   if (urlReplayRequest === null && coopActive()) return;
   if (urlReplayRequest === null && settings.resultView === 'scores') {
     restoredAnalysisReady = Promise.resolve(showScoresForCurrentMode());
     return;
   }
-  if (record === null) return;
+  if (saved === null) return;
+  const { record, key } = saved;
   const stored = await readStoredTrace(record.endedAt);
   if (!stored || !stored.finalBoard) {
     backupStatus.textContent = 'Saved game has no completed-board replay snapshot.';
     newGame();
     return;
   }
-  const listKey = urlReplayRequest !== null ? urlReplayRequest.key : modeKey();
   const initialStep = urlReplayRequest !== null ? urlReplayRequest.step : settings.replayPosition.step;
-  restoredAnalysisReady = showSavedGame(record, history[listKey] || [], stored, initialStep,
+  restoredAnalysisReady = showSavedGame(record, key, stored, initialStep,
     urlReplayRequest === null && settings.resultView === 'review' ? settings.reviewList : undefined);
 }
 
-// Shows a finished game of this history from its stored trace on the
+// Shows a finished game of history `key` from its stored trace on the
 // undealt board: the finished board at replay position `step` (clamped to
-// its end), the motion stats, and its result. `reviewList`, for an old game,
-// is the full list it came from (game/score-list.js). Returns the
+// its end), the motion stats, and its result. Measurements the restore
+// computes are saved to that history, which need not be the chosen mode's
+// (a ?replay= link opens a game of any mode). `reviewList`, for an old
+// game, is the full list it came from (game/score-list.js). Returns the
 // restored analysis and result.
-function showSavedGame(record, modeRecords, stored, step, reviewList) {
+function showSavedGame(record, key, stored, step, reviewList) {
+  const modeRecords = history[key];
   clearInterval(timerInterval);
   timerInterval = null;
   cells = structuredClone(stored.finalBoard.cells);
@@ -223,7 +227,6 @@ function showSavedGame(record, modeRecords, stored, step, reviewList) {
   // Its way back is there before the result's data arrives.
   if (reviewList !== undefined) setOldGameSummary(record, reviewList);
   renderedResult = { record, modeRecords, options };
-  const key = modeKey();
   const needBoardMetrics = record.playMode !== 'endgame-drill' && !hasBoardMeasurements(record);
   const needZini = record.playMode !== 'endgame-drill' && record.zini === undefined;
   const boardState = { status: 'running' };

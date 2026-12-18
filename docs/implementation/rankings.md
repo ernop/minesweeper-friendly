@@ -274,7 +274,7 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   keys. `openOldGame` reads the trace (a failed read shows in
   `#score-list-status` with a reload button, since the modal makes the page
   behind it inert, and is rethrown for the error bar), then `newGame(false)` and
-  `showSavedGame(record, history, stored, Infinity, list)`, and saves
+  `showSavedGame(record, key, stored, Infinity, list)` with this mode's key, and saves
   `resultView: 'review'` with the list and the replay position, so a
   reload restores the same view. `setOldGameSummary` (results.js) writes
   the head line and its "back to list" button.

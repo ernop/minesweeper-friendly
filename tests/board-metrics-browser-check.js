@@ -575,12 +575,12 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         updateGameRecord = original;
         return original(historyKey, endedAt, change, () => { window.releaseRestoreCommit = onStored; }, onAborted);
       };
-      window.pendingRestore = showSavedGame(wins[2], history[key], restoreTrace, Infinity);
+      window.pendingRestore = showSavedGame(wins[2], key, restoreTrace, Infinity);
     }, saved);
     await page.waitForFunction(() => window.releaseRestoreCommit !== undefined);
     await page.evaluate(async ({ key }) => {
       const wins = history[key].filter((r) => r.outcome === 'win');
-      await showSavedGame(wins[0], history[key], window.otherRestoreTrace, Infinity);
+      await showSavedGame(wins[0], key, window.otherRestoreTrace, Infinity);
     }, saved);
     const otherView = () => page.evaluate(({ key }) => ({
       shown: renderedResult.record === history[key].filter((r) => r.outcome === 'win')[0],
@@ -618,7 +618,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       const original = updateGameRecord;
       const writes = [];
       updateGameRecord = (...args) => { writes.push(args[1]); return original(...args); };
-      await showSavedGame(win, history[key], await readStoredTrace(win.endedAt), Infinity);
+      await showSavedGame(win, key, await readStoredTrace(win.endedAt), Infinity);
       updateGameRecord = original;
       return writes;
     }, saved), []);
@@ -653,7 +653,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         updateGameRecord = original;
         return original(historyKey, endedAt, change, () => { window.releaseRestoreCommit = onStored; }, onAborted);
       };
-      window.pendingRestore = showSavedGame(others[0], history[key], restoreTrace, Infinity);
+      window.pendingRestore = showSavedGame(others[0], key, restoreTrace, Infinity);
     }, saved);
     await page.waitForFunction(() => window.releaseRestoreCommit !== undefined);
     workerHold = null;
@@ -737,7 +737,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         }
         return tx;
       };
-      await showSavedGame(target, history[key], stored, Infinity);
+      await showSavedGame(target, key, stored, Infinity);
     }, saved);
     assert.deepEqual(await page.evaluate(({ key }) => {
       const target = history[key].filter((r) => r.outcome === 'win')[2];
@@ -817,7 +817,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     // reload button, and the error surfaces once for the error bar.
     await page.evaluate(async ({ key }) => {
       const target = history[key].filter((r) => r.outcome === 'win')[2];
-      await showSavedGame(target, history[key], window.cachedRestoreTrace, Infinity);
+      await showSavedGame(target, key, window.cachedRestoreTrace, Infinity);
     }, saved);
     assert.deepEqual(await page.evaluate(({ key }) => {
       const target = history[key].filter((r) => r.outcome === 'win')[2];

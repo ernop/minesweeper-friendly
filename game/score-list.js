@@ -316,9 +316,11 @@ async function openOldGame(record) {
       : 'This game has no saved replay, so it cannot be opened.';
     return;
   }
+  // The modal list is this mode's history, the one newGame keeps.
+  const key = modeKey();
   scoreListDialog.close();
   newGame(false);
-  showSavedGame(record, history[modeKey()], stored, Infinity, list);
+  showSavedGame(record, key, stored, Infinity, list);
   updateSettings({ resultView: 'review', reviewList: list, replayPosition: { endedAt: record.endedAt, step: replayStep } });
   renderPlayLimits();
   window.scrollTo({ top: 0, left: window.scrollX });
