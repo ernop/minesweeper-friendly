@@ -1,7 +1,7 @@
 "use strict";
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('analysis-worker.js?v=20261218-audit-831');
+stopUnlessPageMatches('analysis-worker.js?v=20261218-audit-970');
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
   'game/trace-metrics.js?v=20261218-audit-834',
   'game/evaluation.js?v=20261218-audit-834',
