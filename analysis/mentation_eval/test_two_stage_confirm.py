@@ -130,6 +130,17 @@ def test_contrasts() -> None:
     wide = c.contrasts(mixed, np.random.default_rng(3), 2000, 0.975)["contrasts"]["hybrid minus +gate + landing"]
     narrow = c.contrasts(mixed, np.random.default_rng(3), 2000, 0.95)["contrasts"]["hybrid minus +gate + landing"]
     assert not wide["confirmed"] and wide["interval"][0] <= narrow["interval"][0] and narrow["interval"][1] <= wide["interval"][1]
+    # The confirmation's level is two-sided 97.5% (Bonferroni over the two
+    # contrasts): tails of 1.25% each, taken here from the same resamples of
+    # the games. These eight one-move games confirm at 95% but not at 97.5%,
+    # so a 95% interval labeled 97.5% fails.
+    assert c.INTERVAL_LEVEL == 0.975
+    d = np.array([0.18, -0.37, -0.69, 0.07, -0.42, -0.2, -0.41, 0.14])
+    close = {BEG: part(list(range(1, 9)), [1.0] * 8, [1.0] * 8, (1 + d).tolist())}
+    draws = d[np.random.default_rng(3).integers(0, 8, size=(2000, 8))].mean(axis=1)
+    for level, tails, confirmed in ((0.975, [0.0125, 0.9875], False), (0.95, [0.025, 0.975], True)):
+        got = c.contrasts(close, np.random.default_rng(3), 2000, level)["contrasts"]["hybrid minus +gate + landing"]
+        assert np.allclose(got["interval"], np.quantile(draws, tails)) and got["confirmed"] is confirmed, (level, got)
     raises(c.contrasts, {}, np.random.default_rng(1), 10, 0.975, match="no scored game")
 
 

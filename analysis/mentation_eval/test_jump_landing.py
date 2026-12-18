@@ -425,6 +425,13 @@ def test_zero_sweep_and_single_jump_exclusion() -> None:
     b = res["bothLocalAndFar"]
     parts_sum = b["binaryNllChange"] + b["withinLocalNllContribChange"] + b["withinJumpNllContribChange"]
     assert math.isclose(parts_sum, b["nllChange"], rel_tol=1e-12, abs_tol=1e-12)
+    # Each change is +gate + landing minus +jump gate, by hand: log-loss
+    # (1.9 + 0.85) / 2 - (2.5 + 0.8) / 2, its three parts, and top-1 1 - 0.5.
+    # Negating every change keeps the sum above, not these.
+    want = {"nllChange": -0.275, "binaryNllChange": -0.04, "withinLocalNllContribChange": 0.015,
+            "withinJumpNllContribChange": -0.25, "top1Change": 0.5}
+    for name, value in want.items():
+        assert math.isclose(b[name], value, rel_tol=1e-12, abs_tol=1e-12), (name, b[name])
 
 
 def test_clean_check_catches_transitive_dependency() -> None:

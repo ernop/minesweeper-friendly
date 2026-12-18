@@ -53,6 +53,37 @@ def test_summary() -> None:
     got = pg.summary([("a", *one), ("b", *one)], np.random.default_rng(0))
     assert got["afterRevealGuess"]["games"] == 2 and got["allMoves"]["games"] == 2, got
 
+    # Pooled, not equal-weighted: the share of moves in the drawn games. Eight
+    # games, the odd ones gaining on 4 moves, the even ones on none of 1: the
+    # interval is [4/11, 28/29], where averaging game means would give
+    # [0.125, 0.875].
+    games = np.array([g for g in range(1, 9) for _ in range(4 if g % 2 else 1)])
+    got = pg.summary([("a", games, np.ones(20, dtype=bool), np.zeros(20, dtype=bool), games % 2 == 1)],
+                     np.random.default_rng(0))
+    assert np.allclose(got["afterRevealGuess"]["top1ChangeCi95"], [4 / 11, 28 / 29]), got
+
+
+def test_previous_guess_reaches_the_fit() -> None:
+    # Eighteen one-move games over candidates scoring +x and -x. Without a
+    # reveal guess just before, the training games mostly play +1; right
+    # after one, mostly -1. Base learns +1 and misses the held-out moves
+    # after a guess; +previous guess, with the guess-gated copy of x, hits
+    # every held-out move.
+    after = np.array([False] * 7 + [True] * 5 + [True] * 3 + [False] * 3)
+    target = np.array([0] * 6 + [1] + [1] * 4 + [0] + [1] * 3 + [0] * 3)
+    rows = SimpleNamespace(game=np.arange(1, 19), target=target, offsets=np.arange(0, 37, 2))
+    x = np.tile([[1.0], [-1.0]], (18, 1))
+    row_of = np.repeat(np.arange(18), 2)
+    real = ev.logit_features
+    ev.logit_features = lambda _rows: (x, ["x"], [st.INTERACTED_GROUPS[0]], row_of)
+    try:
+        test_rows, hits = pg.held_out_hits(rows, after, rows.game >= 13)
+    finally:
+        ev.logit_features = real
+    assert test_rows.tolist() == list(range(12, 18)), test_rows
+    assert hits["base"].tolist() == [False] * 3 + [True] * 3, hits["base"]
+    assert hits["+previous guess"].tolist() == [True] * 6, hits["+previous guess"]
+
 
 def test_held_out_isolation() -> None:
     # Fifteen one-move games with two candidates scoring +x and -x: the first
@@ -79,6 +110,7 @@ def main() -> None:
     test_prev_reveal_guess()
     test_summary()
     test_held_out_isolation()
+    test_previous_guess_reaches_the_fit()
     print("test_prev_guess: ok")
 
 

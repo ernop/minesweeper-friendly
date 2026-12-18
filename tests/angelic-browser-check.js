@@ -4,9 +4,8 @@
 // proven opens that square; a chord over wrong flags either opens every
 // square clear or dies on one square, a mine on the final board, after
 // squares left clear, where a search over the raw numbers and the mine
-// total (none of the solver code) finds no layout clearing them all. Games
-// go on until both chord outcomes and 20 saves happened. No page error may
-// occur.
+// total (none of the solver code) finds no layout clearing them all. Fixed
+// seeds make every game the same on each run. No page error may occur.
 //
 // Usage: node tests/angelic-browser-check.js PLAYWRIGHT_CORE_DIR chromium|firefox EXECUTABLE
 const assert = require('node:assert/strict');
@@ -17,7 +16,11 @@ assert.ok(corePath && ['chromium', 'firefox'].includes(engine) && executablePath
 const playwright = require(corePath);
 
 const ORIGIN = 'http://127.0.0.1:8099/';
-const MAX_GAMES = 12;
+// Each seed deals one game, played the same way in either engine (the plan
+// takes squares in index order and every draw comes from the seed); the
+// three reach 46 saves, 20 chords opened, and 3 chord deaths.
+const SEEDS = ['ba39a64f3fef9d695027e938a233ffb9', 'fd642ca0e1710c5ddae33275524c235c',
+  'fd5c6394f962ab1d10882a1df0ffad2d'];
 const STEPS = 300;
 const SEARCH_LIMIT = 5e6;
 
@@ -102,7 +105,6 @@ function clearLayoutExists(view, clear) {
     executablePath, headless: true, args: engine === 'chromium' ? ['--no-sandbox'] : [],
   });
   const counts = { saves: 0, chordsOpened: 0, chordDeaths: 0 };
-  const covered = () => counts.saves >= 20 && counts.chordsOpened >= 1 && counts.chordDeaths >= 1;
   try {
     const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
     const errors = [];
@@ -120,73 +122,82 @@ function clearLayoutExists(view, clear) {
     };
     const state = () => page.evaluate(() => gameState);
 
-    for (let game = 0; game < MAX_GAMES && !covered(); game++) {
-      await page.keyboard.press('Space');
-      assert.equal(await page.evaluate(() => settings.playMode), 'angelic');
-      await click(await page.evaluate(() => Math.floor(cells.length / 2)));
-      for (let step = 0; step < STEPS && await state() === 'playing'; step++) {
-        const plan = await page.evaluate((chordTurn) => {
-          const view = playerView();
-          const facts = GuardianAngel.proveFacts(view, GuardianAngel.rawClues(view));
-          const unproven = (i) => facts.get(i) === undefined;
-          const covered = cells.flatMap((c, i) => (!c.revealed && !c.flagged ? [i] : []));
-          if (chordTurn) {
-            // Wrong flags on clear unproven squares leave the chord mined ones.
-            for (let n = 0; n < cells.length; n++) {
-              if (!cells[n].revealed || cells[n].adjacent === 0) continue;
-              const around = Solver.neighbors(n, view.width, view.height);
-              const need = cells[n].adjacent - around.filter((i) => cells[i].flagged).length;
-              const open = around.filter((i) => !cells[i].revealed && !cells[i].flagged);
-              const wrong = open.filter((i) => !cells[i].mine && unproven(i));
-              if (need > 0 && wrong.length >= need && open.some((i) => cells[i].mine && unproven(i))) {
-                return { kind: 'chord', number: n, flags: wrong.slice(0, need) };
+    for (const seed of SEEDS) {
+      try {
+        await page.keyboard.press('Space');
+        assert.equal(await page.evaluate(() => settings.playMode), 'angelic');
+        await page.evaluate((s) => {
+          gameSeed = s;
+          gameRandom = GameRandom.fromSeed(s);
+        }, seed);
+        await click(await page.evaluate(() => Math.floor(cells.length / 2)));
+        for (let step = 0; step < STEPS && await state() === 'playing'; step++) {
+          const plan = await page.evaluate((chordTurn) => {
+            const view = playerView();
+            const facts = GuardianAngel.proveFacts(view, GuardianAngel.rawClues(view));
+            const unproven = (i) => facts.get(i) === undefined;
+            const covered = cells.flatMap((c, i) => (!c.revealed && !c.flagged ? [i] : []));
+            if (chordTurn) {
+              // Wrong flags on clear unproven squares leave the chord mined ones.
+              for (let n = 0; n < cells.length; n++) {
+                if (!cells[n].revealed || cells[n].adjacent === 0) continue;
+                const around = Solver.neighbors(n, view.width, view.height);
+                const need = cells[n].adjacent - around.filter((i) => cells[i].flagged).length;
+                const open = around.filter((i) => !cells[i].revealed && !cells[i].flagged);
+                const wrong = open.filter((i) => !cells[i].mine && unproven(i));
+                if (need > 0 && wrong.length >= need && open.some((i) => cells[i].mine && unproven(i))) {
+                  return { kind: 'chord', number: n, flags: wrong.slice(0, need) };
+                }
               }
             }
-          }
-          const save = covered.find((i) => cells[i].mine && unproven(i));
-          if (save !== undefined) return { kind: 'save', square: save };
-          const safe = covered.find((i) => facts.get(i) === 2);
-          if (safe !== undefined) return { kind: 'open', square: safe };
-          const mine = covered.find((i) => facts.get(i) === 1);
-          return mine === undefined ? null : { kind: 'flag', square: mine };
-        }, step % 3 === 2);
-        if (plan === null) break;
-        if (plan.kind === 'flag') {
-          await click(plan.square, 'right');
-        } else if (plan.kind === 'chord') {
-          for (const square of plan.flags) await click(square, 'right');
-          const before = await page.evaluate((n) => ({ view: playerView(), order: chordTargets(n) }), plan.number);
-          await click(plan.number);
-          const after = await page.evaluate((order) => ({
-            hit: cellElements.flatMap((el, i) => (el.classList.contains('mine-hit') ? [i] : [])),
-            mines: order.map((i) => cells[i].mine),
-            revealed: order.map((i) => cells[i].revealed),
-          }), before.order);
-          if (await state() === 'lost') {
-            counts.chordDeaths++;
-            assert.equal(after.hit.length, 1, 'an Angelic chord dies on one square');
-            const at = before.order.indexOf(after.hit[0]);
-            assert.ok(at >= 0, 'the hit square is a chord square');
-            assert.deepEqual(after.mines.slice(0, at + 1), [...new Array(at).fill(false), true],
-              'the final board holds the hit mine and leaves the chord squares before it clear');
-            assert.equal(clearLayoutExists(before.view, new Set(before.order.slice(0, at + 1))), false,
-              'a chord dies only where no layout clears its squares up to the hit one');
+            const save = covered.find((i) => cells[i].mine && unproven(i));
+            if (save !== undefined) return { kind: 'save', square: save };
+            const safe = covered.find((i) => facts.get(i) === 2);
+            if (safe !== undefined) return { kind: 'open', square: safe };
+            const mine = covered.find((i) => facts.get(i) === 1);
+            return mine === undefined ? null : { kind: 'flag', square: mine };
+          }, step % 3 === 2);
+          if (plan === null) break;
+          if (plan.kind === 'flag') {
+            await click(plan.square, 'right');
+          } else if (plan.kind === 'chord') {
+            for (const square of plan.flags) await click(square, 'right');
+            const before = await page.evaluate((n) => ({ view: playerView(), order: chordTargets(n) }), plan.number);
+            await click(plan.number);
+            const after = await page.evaluate((order) => ({
+              hit: cellElements.flatMap((el, i) => (el.classList.contains('mine-hit') ? [i] : [])),
+              mines: order.map((i) => cells[i].mine),
+              revealed: order.map((i) => cells[i].revealed),
+            }), before.order);
+            if (await state() === 'lost') {
+              counts.chordDeaths++;
+              assert.equal(after.hit.length, 1, 'an Angelic chord dies on one square');
+              const at = before.order.indexOf(after.hit[0]);
+              assert.ok(at >= 0, 'the hit square is a chord square');
+              assert.deepEqual(after.mines.slice(0, at + 1), [...new Array(at).fill(false), true],
+                'the final board holds the hit mine and leaves the chord squares before it clear');
+              assert.equal(clearLayoutExists(before.view, new Set(before.order.slice(0, at + 1))), false,
+                'a chord dies only where no layout clears its squares up to the hit one');
+            } else {
+              assert.deepEqual([after.mines, after.revealed], [before.order.map(() => false), before.order.map(() => true)],
+                'a chord that lives opens every square clear');
+              counts.chordsOpened++;
+            }
           } else {
-            assert.deepEqual([after.mines, after.revealed], [before.order.map(() => false), before.order.map(() => true)],
-              'a chord that lives opens every square clear');
-            counts.chordsOpened++;
+            await click(plan.square);
+            assert.deepEqual(await page.evaluate((i) => [gameState === 'lost', cells[i].revealed, cells[i].mine], plan.square),
+              [false, true, false], `a click on ${plan.kind === 'save' ? 'an unproven mine' : 'a proven-safe square'} opens it clear`);
+            if (plan.kind === 'save') counts.saves++;
           }
-        } else {
-          await click(plan.square);
-          assert.deepEqual(await page.evaluate((i) => [gameState === 'lost', cells[i].revealed, cells[i].mine], plan.square),
-            [false, true, false], `a click on ${plan.kind === 'save' ? 'an unproven mine' : 'a proven-safe square'} opens it clear`);
-          if (plan.kind === 'save') counts.saves++;
+          assert.deepEqual(errors, []);
         }
-        assert.deepEqual(errors, []);
+      } catch (error) {
+        throw new Error(`seed ${seed}: ${error.message}`, { cause: error });
       }
     }
     assert.deepEqual(errors, []);
-    assert.ok(covered(), `${MAX_GAMES} games did not reach both chord outcomes and 20 saves: ${JSON.stringify(counts)}`);
+    assert.ok(counts.saves >= 20 && counts.chordsOpened >= 1 && counts.chordDeaths >= 1,
+      `the seeds no longer reach both chord outcomes and 20 saves: ${JSON.stringify(counts)}`);
   } finally {
     await browser.close();
   }

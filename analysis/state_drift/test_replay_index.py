@@ -130,8 +130,50 @@ def test_sessions_spanning_days_raise() -> None:
     assert [g["record"]["no-op share"] for g in games] == [0.25, 0.0]
 
 
+def test_fold_signals_fit_only_outside_the_exclusion() -> None:
+    # Six one-row games on folds 0, 0, 1, 1, 2 and none (-1). Both fits must
+    # train only on rows on folds outside the exclusion set and score only
+    # rows on folds inside it; the unfolded row takes part in neither.
+    from types import SimpleNamespace
+    fold = np.array([0, 0, 1, 1, 2, -1])
+    rows = SimpleNamespace(key="9x9/10@standard", game=np.arange(1, 7), k=np.zeros(6), target=np.zeros(6, dtype=int),
+                           gap=np.full(6, 1000.0))
+    rows.gap[1] = np.nan  # no timing for game 2
+    fits = {"surprise": [], "tempo": []}
+
+    def surprise(_rows, _x, _row_of, train, sel):
+        fits["surprise"].append((train.copy(), sel.copy()))
+        return None, np.zeros(len(sel))
+
+    def tempo(_x, _y, train, scored):
+        fits["tempo"].append((train.copy(), scored.copy()))
+        return np.zeros(int(scored.sum()))
+
+    stand_ins = {(ri.ev, "logit_features"): lambda _rows: (np.zeros((6, 1)), None, None, np.arange(6)),
+                 (ist, "timing_features_without_prev_gap"): lambda _rows: (None, np.zeros((6, 1))),
+                 (ist, "detour_flags"): lambda _rows: np.zeros(6),
+                 (ist, "logit_top1_surprise"): surprise, (ist, "ridge_residuals"): tempo}
+    real = {k: getattr(*k) for k in stand_ins}
+    for (module, name), f in stand_ins.items():
+        setattr(module, name, f)
+    exclusions = [frozenset({0}), frozenset({1, 2})]
+    try:
+        out = ri.fold_signals(rows, fold, exclusions)
+    finally:
+        for (module, name), f in real.items():
+            setattr(module, name, f)
+    timed = np.isfinite(rows.gap)
+    for i, excl in enumerate(exclusions):
+        held = np.isin(fold, sorted(excl))
+        train = (fold >= 0) & ~held
+        assert np.array_equal(fits["surprise"][i][0], train) and fits["surprise"][i][1].tolist() == np.flatnonzero(held).tolist(), (excl, fits["surprise"][i])
+        assert np.array_equal(fits["tempo"][i][0], train & timed) and np.array_equal(fits["tempo"][i][1], held & timed), (excl, fits["tempo"][i])
+        assert set(out[excl]) == {int(g) for g in rows.game[held]}, (excl, out[excl])
+
+
 def main() -> None:
     test_exclusion_sets()
+    test_fold_signals_fit_only_outside_the_exclusion()
     test_no_signal_from_a_model_that_saw_the_outer_fold()
     test_centering_uses_training_games_only()
     test_short_sessions_dropped()

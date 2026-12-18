@@ -198,16 +198,17 @@ def test_build_oof_folds_partition_and_overlap_purging() -> None:
     try:
         ts.build_oof_folds(rows, rows.game <= 300, n_folds=5)
         raise AssertionError("expected ValueError with fewer training games than folds")
-    except ValueError:
-        pass
+    except ValueError as error:
+        assert "need at least 5 training games" in str(error), error
 
-    # Invalid start > end raises.
-    bad_rows = make_rows("9x9/10@standard", [dict(records[0], start=200, game=100)])
+    # A start after its end raises for that reason, with games enough for the
+    # folds so the game count cannot be what refuses it.
+    bad_rows = make_rows("9x9/10@standard", [dict(records[0], start=records[0]["game"] + 100)] + records[1:])
     try:
-        ts.build_oof_folds(bad_rows, np.array([True]), n_folds=2)
+        ts.build_oof_folds(bad_rows, np.ones(len(bad_rows.game), dtype=bool), n_folds=2)
         raise AssertionError("expected ValueError on start > endedAt")
-    except ValueError:
-        pass
+    except ValueError as error:
+        assert "start > endedAt" in str(error), error
 
 
 def test_compute_inclusive_values_and_nan_isolation() -> None:
@@ -502,6 +503,14 @@ def test_end_to_end_synthetic_two_stage_pipeline_and_identities() -> None:
             + am["bothWithinJumpNllContribChange"]
         )
         assert math.isclose(decomp_sum, am["nllChange"], rel_tol=1e-11, abs_tol=1e-11)
+        # Each change is the variant's mean over the scored moves minus +gate +
+        # landing's, so a reversed sign fails even though the sum still holds.
+        every = part["scopes"]["allMoves"]
+        for metric in ("top1", "nll", "localOnlyNllContrib", "forcedJumpNllContrib", "bothBinaryNllContrib",
+                       "bothWithinLocalNllContrib", "bothWithinJumpNllContrib"):
+            want = (part["choice"][v][metric][every].astype(np.float64).mean()
+                    - part["choice"]["+gate + landing"][metric][every].astype(np.float64).mean())
+            assert math.isclose(am[f"{metric}Change"], want, rel_tol=1e-9, abs_tol=1e-12), (v, metric, am[f"{metric}Change"], want)
 
         bn = ts.summarize_binary_vs([part], "+gate + landing", v, boot_rng, bootstrap=100)
         assert bn["estimable"] and bn["moves"] == 9

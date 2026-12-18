@@ -94,6 +94,13 @@ def test_summary() -> None:
              ("b", np.array([7]), np.array([True]), np.array([False]), np.array([False]))]
     got = lc.summary(sizes, np.random.default_rng(0))
     assert (got["games"], got["top1ChangeCi95"]) == (2, [0.0, 1.0]), got
+    # Pooled, not equal-weighted: the share of moves in the drawn games. Eight
+    # games, the odd ones gaining on 4 moves, the even ones on none of 1: the
+    # interval is [4/11, 28/29], where averaging game means would give
+    # [0.125, 0.875].
+    games = np.array([g for g in range(1, 9) for _ in range(4 if g % 2 else 1)])
+    pooled = [("a", games, np.ones(20, dtype=bool), np.zeros(20, dtype=bool), games % 2 == 1)]
+    assert np.allclose(lc.summary(pooled, np.random.default_rng(0))["top1ChangeCi95"], [4 / 11, 28 / 29])
     try:
         lc.summary([("a", np.array([1]), np.array([False]), np.array([True]), np.array([True]))], np.random.default_rng(0))
     except ValueError as error:
@@ -115,6 +122,35 @@ def isolation_rows() -> tuple[SimpleNamespace, np.ndarray, np.ndarray]:
         index=c_index[np.arange(15) * 2 + target], prev_index=np.zeros(15, dtype=int),
         kind=np.full(15, REVEAL), prev_kind=np.full(15, REVEAL), action_xy=np.full((15, 2), 0.5))
     return rows, games >= 7, np.tile([[1.0], [-1.0]], (15, 1))
+
+
+def test_landing_cue_reaches_the_fit() -> None:
+    # Ten two-move games: a reveal of square 40 landing 0.3 right of its
+    # center, then a choice between 39 (left) and 41 (right). The base
+    # features are all zero, so only the landing toward each candidate can
+    # tell them apart: the training games mostly go right, and +landing
+    # picks 41 on every held-out second move with a positive reveal weight,
+    # while base ties (ties count against it) and hits none.
+    second = np.tile([False, True], 10)
+    target = second.astype(int)
+    target[11] = 0  # game 6, in training, goes left once
+    rows = SimpleNamespace(
+        key=KEY, game=np.repeat(np.arange(1, 11), 2), target=target, offsets=np.arange(0, 41, 2),
+        c_index=np.tile([40, 70, 39, 41], 10), index=np.where(second, np.where(target == 1, 41, 39), 40),
+        prev_index=np.where(second, 40, 0), kind=np.full(20, REVEAL), prev_kind=np.full(20, REVEAL),
+        action_xy=np.tile([[4.8, 4.5]], (20, 1)))
+    row_of = np.repeat(np.arange(20), 2)
+    real = ev.logit_features
+    ev.logit_features = lambda _rows: (np.zeros((40, 1)), ["x"], ["group"], row_of)
+    try:
+        test_rows, hits, adjacent, weights = lc.held_out_hits(rows, rows.game >= 7)
+    finally:
+        ev.logit_features = real
+    assert test_rows.tolist() == list(range(12, 20)), test_rows
+    assert hits["base"].tolist() == [False] * 8, hits["base"]
+    assert hits["+landing"].tolist() == [False, True] * 4, hits["+landing"]
+    assert adjacent.tolist() == [False, True] * 4, adjacent
+    assert weights[REVEAL] > 0 and np.count_nonzero(weights) == 1, weights
 
 
 def test_held_out_isolation() -> None:
@@ -141,4 +177,5 @@ if __name__ == "__main__":
     test_checks()
     test_summary()
     test_held_out_isolation()
+    test_landing_cue_reaches_the_fit()
     print("test_landing_cue: all checks passed")
