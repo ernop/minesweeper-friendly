@@ -1233,15 +1233,27 @@ function finishAttempt(outcome, endT) {
     },
   };
   if (!validProblemAttempt(attempt, bank.width, bank.height)) showFailure('attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
-  const tx = openProblemTransaction(ATTEMPT_STORE, 'attempt not saved', 'readwrite');
-  tx.objectStore(ATTEMPT_STORE).add(attempt);
-  tx.onabort = () => showTransactionAbort('attempt not saved', tx);
+  saveFinishedAttempt(ATTEMPT_STORE, 'attempt not saved', attempt, attempts, 'problem',
+    () => (outcome === 'abandoned' ? renderSummary() : renderResult(attempt)));
+}
+
+// A finished attempt's save. Its result shows once the save commits, and
+// until then Next waits and Stop or Esc ends the set once it commits, so no
+// key pressed meanwhile opens a screen the save would then replace, and the
+// attempt joins the set it was played in.
+function saveFinishedAttempt(store, what, attempt, savedList, statisticsMode, showResult) {
+  const finished = live;
+  finished.saving = true;
+  const tx = openProblemTransaction(store, what, 'readwrite');
+  tx.objectStore(store).add(attempt);
+  tx.onabort = () => showTransactionAbort(what, tx);
   tx.oncomplete = () => {
-    attempts.push(attempt);
+    finished.saving = false;
+    savedList.push(attempt);
     run.results.push(attempt);
-    reportPlayStatistics('problem', outcome, attempt.startT, endT);
-    if (outcome === 'abandoned') renderSummary();
-    else renderResult(attempt);
+    reportPlayStatistics(statisticsMode, attempt.outcome, attempt.startT, attempt.endT);
+    if (finished.stopAfterSave) renderSummary();
+    else showResult();
   };
   tx.commit();
 }
@@ -1298,7 +1310,7 @@ function nextProblem() {
     if (pointing.phase === 'done') renderHome();
     return;
   }
-  if (live === null || live.phase !== 'done') return;
+  if (live === null || live.phase !== 'done' || live.saving) return;
   if (run.index === run.problems.length - 1) {
     renderSummary();
     return;
@@ -1308,6 +1320,10 @@ function nextProblem() {
 }
 
 function stopSet() {
+  if (live !== null && live.saving) {
+    live.stopAfterSave = true;
+    return;
+  }
   if (live !== null && live.phase === 'running') {
     finishCurrent('abandoned', performance.now());
     return;
@@ -1529,17 +1545,8 @@ function finishDrillAttempt(outcome, endT) {
     samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
   };
   if (!validDrillAttempt(attempt, bank.width, bank.height)) showFailure('drill attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
-  const tx = openProblemTransaction(DRILL_STORE, 'drill attempt not saved', 'readwrite');
-  tx.objectStore(DRILL_STORE).add(attempt);
-  tx.onabort = () => showTransactionAbort('drill attempt not saved', tx);
-  tx.oncomplete = () => {
-    drillAttempts.push(attempt);
-    run.results.push(attempt);
-    reportPlayStatistics('last-flag-drill', outcome, attempt.startT, endT);
-    if (outcome === 'abandoned') renderSummary();
-    else renderDrillResult(attempt);
-  };
-  tx.commit();
+  saveFinishedAttempt(DRILL_STORE, 'drill attempt not saved', attempt, drillAttempts, 'last-flag-drill',
+    () => (outcome === 'abandoned' ? renderSummary() : renderDrillResult(attempt)));
 }
 
 function renderDrillResult(attempt) {
@@ -1635,17 +1642,8 @@ function finishMissedPatternAttempt(outcome, endT) {
     samples: { t: live.samples.t.map((t) => t - live.startT), x: live.samples.x, y: live.samples.y },
   };
   if (!validDrillAttempt(attempt, bank.width, bank.height)) showFailure('missed-pattern attempt ' + attempt.startedAt + ' could not be recorded: its record is malformed');
-  const tx = openProblemTransaction(DRILL_STORE, 'missed-pattern attempt not saved', 'readwrite');
-  tx.objectStore(DRILL_STORE).add(attempt);
-  tx.onabort = () => showTransactionAbort('missed-pattern attempt not saved', tx);
-  tx.oncomplete = () => {
-    drillAttempts.push(attempt);
-    run.results.push(attempt);
-    reportPlayStatistics('missed-pattern-drill', outcome, attempt.startT, endT);
-    if (endsSet) renderSummary();
-    else renderMissedPatternResult(attempt);
-  };
-  tx.commit();
+  saveFinishedAttempt(DRILL_STORE, 'missed-pattern attempt not saved', attempt, drillAttempts, 'missed-pattern-drill',
+    () => (endsSet ? renderSummary() : renderMissedPatternResult(attempt)));
 }
 
 function renderMissedPatternResult(attempt) {

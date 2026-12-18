@@ -365,7 +365,7 @@ const eventUrl = (n, fields) => '/_event?v=1&e=game&p=abababababababab&s=abababa
   }
   vm.runInContext(read('problems-storage.js'), problems, { filename: 'problems-storage.js' });
   vm.runInContext("'use strict';\n" + ['reportPlayStatistics', 'openProblemTransaction', 'showTransactionAbort',
-    'finishAttempt', 'finishDrillAttempt', 'finishPointing']
+    'finishAttempt', 'saveFinishedAttempt', 'finishDrillAttempt', 'finishPointing']
     .map((name) => functionSource(problemsSource, name)).join(''), problems);
   const live = (startT) => ({ startT, previewT: startT - 1000, timeoutTimer: 0, actions: [],
     samples: { t: [], x: [], y: [] }, problem: { id: 'problem-1', classId: 'class-1' } });

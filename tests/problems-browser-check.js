@@ -722,12 +722,84 @@ const screenshots = process.argv[4];
     assert.deepEqual(missedErrors, []);
     await missedContext.close();
 
+    // Keys pressed while a finished attempt saves: the result shows once the
+    // save commits, Enter meanwhile opens no next problem, and Esc ends the
+    // set with the attempt in it, never a screen the save then replaces. The
+    // page's completion handler for attempt and drill saves is held until
+    // the check releases it.
+    const raceContext = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
+    const racePage = await raceContext.newPage();
+    const raceErrors = [];
+    racePage.on('pageerror', (error) => raceErrors.push(error.message));
+    await racePage.addInitScript(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      window.heldSaves = [];
+      window.holdSaves = false;
+      IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
+        const tx = transaction.call(this, stores, mode, ...rest);
+        if (window.holdSaves && mode === 'readwrite' && [].concat(stores).some((store) => store === 'attempts' || store === 'drillAttempts')) {
+          let handler = null;
+          Object.defineProperty(tx, 'oncomplete', { get: () => handler, set: (fn) => { handler = fn; } });
+          tx.addEventListener('complete', (event) => window.heldSaves.push(() => handler.call(tx, event)));
+        }
+        return tx;
+      };
+    });
+    await gotoStored(racePage, ORIGIN + 'problems.html');
+    await racePage.waitForSelector('#problems-start:not([hidden])');
+    assert.deepEqual(await racePage.evaluate(() => [ATTEMPT_STORE, DRILL_STORE]), ['attempts', 'drillAttempts']);
+    const raceCenter = (cell) => racePage.evaluate((i) => {
+      const r = squareElements[i].getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, cell);
+    const raceMove = async (cell) => {
+      const p = await raceCenter(cell);
+      await racePage.mouse.move(p.x, p.y, { steps: 4 });
+    };
+    const raceHeld = async () => {
+      await racePage.waitForFunction(() => heldSaves.length === 1);
+      // Enter and Esc reach the page while its save is still pending.
+      await racePage.keyboard.press('Enter');
+      await racePage.keyboard.press('Escape');
+      assert.equal(await racePage.locator('#problems-summary').isHidden(), true, 'nothing replaces the board before the save commits');
+      await racePage.evaluate(() => { holdSaves = false; heldSaves.shift()(); });
+      await racePage.waitForSelector('#problems-summary:not([hidden])');
+      assert.equal(await racePage.locator('#problems-result').isHidden(), true, 'the saved attempt draws no result over the summary');
+      assert.equal(await racePage.locator('#problems-summary-table tbody tr').count(), 1, 'the summary holds the saved attempt');
+    };
+    await racePage.click('#problems-start-set');
+    await racePage.waitForSelector('#problems-play:not([hidden])');
+    await raceMove(await racePage.evaluate(() => live.problem.start));
+    await racePage.waitForFunction(() => live.phase === 'running');
+    await racePage.evaluate(() => { holdSaves = true; });
+    const raceMine = await racePage.evaluate(() => live.board.mine.findIndex((m, i) => m && !live.board.revealed[i] && !live.board.flagged[i]));
+    await raceMove(raceMine);
+    await racePage.mouse.down();
+    await racePage.mouse.up();
+    await raceHeld();
+    assert.equal(await racePage.evaluate(() => run.results.length), 1);
+    await racePage.click('#problems-summary-done');
+    await racePage.waitForSelector('#problems-start:not([hidden])');
+    await racePage.click('#drill-start');
+    await racePage.waitForSelector('#problems-play:not([hidden])');
+    const raceDrill = await racePage.evaluate(() => ({ start: live.problem.start, mine: live.problem.mineCell }));
+    await raceMove(raceDrill.start);
+    await racePage.waitForFunction(() => live.phase === 'running');
+    await racePage.evaluate(() => { holdSaves = true; });
+    await raceMove(raceDrill.mine);
+    await racePage.mouse.down();
+    await racePage.mouse.up();
+    await raceHeld();
+    assert.deepEqual(raceErrors, []);
+    await raceContext.close();
+
     assert.deepEqual(errors, []);
     assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('problems page: ring, preview and cancel, timed opening, solve, mine, 1.5 click, interruption, Esc, '
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
       + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '
-      + 'blocked upgrade, forced close, versionchange recovery, and startup and missed-pattern reads queued behind another tab\'s upgrade');
+      + 'blocked upgrade, forced close, versionchange recovery, startup and missed-pattern reads queued behind another tab\'s upgrade, '
+      + 'and keys pressed while an attempt saves');
   } finally {
     await browser.close();
   }

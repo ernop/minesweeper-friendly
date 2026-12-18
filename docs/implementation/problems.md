@@ -144,7 +144,12 @@ Spec: [docs/product/problems.md](../product/problems.md).
     gesture if the right button is down) and document `mouseup` (left release:
     chord after a gesture, otherwise open or chord);
   - `finishAttempt` builds and validates the record, `add`s it, and renders the
-    result only after the transaction completes; `visibilitychange` to hidden
+    result only after the transaction completes (`saveFinishedAttempt`, shared
+    with `finishDrillAttempt` and `finishMissedPatternAttempt`): until then
+    `live.saving` holds `nextProblem` back, and `stopSet` (Stop, Esc) sets
+    `live.stopAfterSave` so the summary follows the commit, so no key
+    pressed during the save opens a screen the save then replaces or
+    files the attempt in another set; `visibilitychange` to hidden
     and window `blur` interrupt a running attempt and restart a preview;
   - `reportPlayStatistics` sends one play-statistics event on each saved
     attempt or run, from `finishAttempt`, `finishDrillAttempt`, and
