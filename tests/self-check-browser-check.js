@@ -202,18 +202,36 @@ async function boxCenter(page) {
 // Records the time of every animation frame the browser produces, from a
 // loop of its own started before any page script, so the timing below is
 // checked against all frames, not only those the page asked for: a page
-// that skipped frames would show a stimulus after the first frame due. The
-// loop asks for each next frame before the page does, so its callback runs
-// first in every frame and reads the counter as the previous frame showed it.
+// that skipped frames would show a stimulus after the first frame due. It
+// also records the counter text each frame paints: a ResizeObserver delivers
+// in the frame's rendering update after every animation frame callback and
+// its microtasks, and after layout, just before paint, so a change made
+// between frames (by a timer, say) shows under the next frame. A hidden
+// probe changes width every frame so the observer delivers every frame.
 function recordFrameTimes() {
   const frames = [];
-  const shown = [];
-  window.vigilanceCheckFrames = { frames, shown };
+  const painted = [];
+  window.vigilanceCheckFrames = { frames, painted };
+  let currentT = null;
+  let probe = null;
+  const observer = new ResizeObserver(() => {
+    const counter = document.getElementById('vigilance-counter');
+    const text = counter === null ? null : counter.textContent;
+    const last = painted[painted.length - 1];
+    if (last !== undefined && last[0] === currentT) last[1] = text;
+    else painted.push([currentT, text]);
+  });
   const tick = (frameT) => {
     requestAnimationFrame(tick);
-    const counter = document.getElementById('vigilance-counter');
     frames.push(frameT);
-    shown.push(counter === null ? null : counter.textContent);
+    currentT = frameT;
+    if (probe === null) {
+      probe = document.createElement('div');
+      probe.style.cssText = 'position: fixed; left: -10px; top: 0; width: 1px; height: 1px; visibility: hidden; pointer-events: none';
+      document.documentElement.appendChild(probe);
+      observer.observe(probe);
+    }
+    probe.style.width = probe.style.width === '1px' ? '2px' : '1px';
   };
   requestAnimationFrame(tick);
 }
@@ -227,8 +245,9 @@ function recordFrameTimes() {
 // frame after; a stimulus left unanswered before the next one timed out; and
 // a complete test ends on the first frame once the last response's feedback
 // has shown.
-function assertReleasedTiming(vigilance, protocol, { frames, shown }, label) {
+function assertReleasedTiming(vigilance, protocol, { frames, painted }, label) {
   const firstFrameFrom = (t) => frames.find((frameT) => frameT >= t);
+  const paintedAt = new Map(painted);
   const early = vigilance.earlyPresses.slice();
   let anchorT = vigilance.startT;
   for (const [i, trial] of vigilance.trials.entries()) {
@@ -239,7 +258,7 @@ function assertReleasedTiming(vigilance, protocol, { frames, shown }, label) {
     const last = i === vigilance.trials.length - 1;
     if (!last || vigilance.status === 'complete') {
       assert.equal(trial.nextFrameT, frames[frames.indexOf(trial.onsetT) + 1], `${label}: stimulus ${i}'s next frame`);
-      assert.equal(shown[frames.indexOf(trial.onsetT) + 1], '0', `${label}: stimulus ${i} on screen in the frame that dates it`);
+      assert.equal(paintedAt.get(trial.onsetT), '0', `${label}: stimulus ${i} painted in the frame that dates it`);
       assert.equal(trial.responseT !== undefined || trial.timedOut === true, true,
         `${label}: stimulus ${i} was answered or timed out`);
     }
