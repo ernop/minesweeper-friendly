@@ -142,7 +142,21 @@ check('blue noise at spread 1 behaves like uniform ('
 Math.abs(spreadOneSpacing - uniformSpacing) < uniformSpacing * 0.15);
 
 // contrast 0 weights every cell equally: pink noise degenerates to uniform.
-const pinkFlat = { id: 'pink-noise', params: { alpha: 1, scale: 8, contrast: 0 } };
+// Its field is the default one (stretch included), the same that clusters
+// mines at the default contrast above.
+const pinkFlat = { id: 'pink-noise', params: { ...BoardGenerators.paramsFrom('pink-noise', undefined), contrast: 0 } };
+check('pink noise at contrast 0 places on a full parameter set', Object.keys(pinkFlat.params).sort().join()
+  === 'alpha,contrast,scale,stretch');
+// A missing parameter is refused, never placed on a NaN field (uniform in disguise).
+let missingRefused = null;
+try {
+  BoardGenerators.place({ id: 'pink-noise', params: { alpha: 1, scale: 8, contrast: 0 } }, 16, 16, 40, 0,
+    GameRandom.fromSeed(seedNumbered(1)));
+} catch (error) {
+  missingRefused = error.message;
+}
+check('placement refuses a generator missing a parameter: ' + missingRefused,
+  missingRefused !== null && /stretch/.test(missingRefused));
 const flatPairs = averageOver(pinkFlat, adjacentMinePairs);
 check('pink noise at contrast 0 behaves like uniform ('
   + flatPairs.toFixed(1) + ' vs ' + uniformPairs.toFixed(1) + ')',

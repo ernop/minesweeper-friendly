@@ -36,7 +36,9 @@ Spec: [docs/product/board-generators.md](../product/board-generators.md). Index:
     `weird-sparse-corner` (`cornerRegions`), and `weird-center` /
     `weird-edges` (`radialSplitRegion` via half-area ellipse `2 / pi`).
   `BoardGenerators.infeasibleReason` checks board-level feasibility before
-  deal; `BoardGenerators.place` throws if infeasible.
+  deal; `BoardGenerators.place` throws if infeasible or if any of the generator's
+  parameters has no finite value (it would place on a NaN field, uniform in
+  disguise).
   Game side: `settings.boardGenerator`, `settings.boardGeneratorParams`
   (per-generator overrides, deep-copied in `settingsFrom`; an invalid block
   keeps `BoardGenerators.paramsBlockParts(v).valid`, the schema's `validPart`,

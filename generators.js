@@ -1346,6 +1346,9 @@ function generatorInfeasibleReason(generator, width, height, mineCount) {
 
 function generatorPlace(generator, width, height, mineCount, safeIndex, rng) {
   const spec = generatorById(generator.id);
+  // A missing parameter would place on a NaN field, uniform in disguise.
+  const missing = spec.params.filter((p) => !Number.isFinite(generator.params[p.key])).map((p) => p.key);
+  if (missing.length > 0) throw new Error(spec.label + ': no value for ' + missing.join(', '));
   const reason = spec.infeasible
     ? spec.infeasible(width, height, mineCount, generator.params) : null;
   if (reason !== null) throw new Error(spec.label + ': ' + reason);
