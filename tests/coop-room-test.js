@@ -694,6 +694,46 @@ for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue:
   ]) {
     assert.equal(handoffWith(extra).code, 'invalid_snapshot', why);
   }
+  // An elapsed time past a day is refused, not cut short to one.
+  const dayLong = handoffWith({ elapsedMs: 86400000 });
+  assert.equal(dayLong.ok, true, 'a day in play is accepted');
+  mgr.leaveRoom(dayLong.room, dayLong.player.id);
+  assert.equal(handoffWith({ elapsedMs: 86400001 }).message, 'A game in play over a day cannot be handed off.');
+
+  // The state's own facts. A board not started yet has no time, no Guardian
+  // Angel save and no opening click, though it may hold flags placed before
+  // the first click; a board in play has had a click or an open square.
+  const readyWith = (extra) => mgr.createRoomFromHandoff({
+    hostName: 'NotStarted',
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'ready', minesPlaced: false, revealedBits: '0'.repeat(16), flaggedBits: '0'.repeat(15) + '1',
+      elapsedMs: 0, guardianAngelCount: 0, ownerStats: { clicks: 1, reveals: 0, chords: 0, flagsPlaced: 1, flagsRemoved: 0 },
+      ...extra },
+  });
+  const flaggedFirst = readyWith({});
+  assert.equal(flaggedFirst.ok, true, 'a board flagged before its first click');
+  mgr.leaveRoom(flaggedFirst.room, flaggedFirst.player.id);
+  for (const [why, extra] of [
+    ['elapsed time', { elapsedMs: 1000 }],
+    ['a Guardian Angel save', { guardianAngelCount: 1 }],
+    ['an opening click', { minesPlaced: true, minesBits, revealedBits: '1' + '0'.repeat(15), flaggedBits: '0'.repeat(16),
+      ownerStats: { clicks: 1, reveals: 1, chords: 0, flagsPlaced: 0, flagsRemoved: 0 } }],
+  ]) {
+    assert.equal(readyWith(extra).message, 'A game not started yet has no time, Guardian Angel saves or opening clicks.', why);
+  }
+  const playingWith = (bits, ownerStats) => mgr.createRoomFromHandoff({
+    hostName: 'InPlay',
+    config: { width: 8, height: 2, mines: 1 },
+    snapshot: { state: 'playing', minesPlaced: true, minesBits, revealedBits: '0'.repeat(16), ...bits,
+      elapsedMs: 100, guardianAngelCount: 0, ownerStats },
+  });
+  const flagStarted = playingWith({ flaggedBits: '0'.repeat(15) + '1' },
+    { clicks: 1, reveals: 0, chords: 0, flagsPlaced: 1, flagsRemoved: 0 });
+  assert.equal(flagStarted.ok, true, 'a pre-placed board started by a flag');
+  mgr.leaveRoom(flagStarted.room, flagStarted.player.id);
+  assert.equal(playingWith({ flaggedBits: '0'.repeat(16) },
+    { clicks: 0, reveals: 0, chords: 0, flagsPlaced: 0, flagsRemoved: 0 }).message,
+  'A game in play has had a click or an open square.');
 }
 
 // A lockout outlives leaving: a player who hit a mine, left, and rejoined

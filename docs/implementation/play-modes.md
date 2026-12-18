@@ -129,7 +129,10 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   explicit boolean `flagged` intent; `newBoard` guards duplicate restarts via
   `seenGameNumber`; `createRoomFromHandoff` takes the owner's opened count
   from the board and refuses a `won` snapshot without every safe square open
-  or hit mines on anything but a loss; room Guardian Angel toggles live solely on server room
+  or hit mines on anything but a loss, a `ready` one with elapsed time,
+  Guardian Angel saves or opening clicks (flags before the first click stay
+  allowed), a `playing` one with neither a click nor an open square, and an
+  elapsed time over `MAX_HANDOFF_ELAPSED_MS` (a day; refused, not cut short); room Guardian Angel toggles live solely on server room
   state without mutating `settings.guardianAngel`. `computePlayer3BV` in `coop-room.js` credits each zero component (by earliest `revealedSeq`) and each isolated safe number only in `finishBoard` (so hidden zeros never leak mid-game), populates `summary.players` with per-player `bv3`/`bvs`/`efficiency`, accumulates per-player totals (preserving departed contributors) in `room.sessionPlayers` -> `sessionTotals` and the room's wins, losses, and summed game time in `room.sessionTeam` (every finished game; `room.history` keeps the last `MAX_HISTORY` = 200, so the `Session total` footer and `Open games` counts read `sessionTeam`), and `game/coop.js` renders live `Current game`, post-game per-player + `Session total`, and clickable `Room session` inspection (`coopInspectedGameNumber`). Verified by
   `tests/coop-room-test.js`, `tests/coop-server-test.js`, and
   `tests/coop-browser-check.js`. `seatPlayer` (used by `joinRoom` and

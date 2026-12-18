@@ -787,6 +787,20 @@ class CoopRoomManager {
     if (typeof elapsedMs !== 'number' || !Number.isFinite(elapsedMs) || elapsedMs < 0) {
       return { ok: false, code: 'invalid_snapshot', message: 'Invalid elapsed time in snapshot.' };
     }
+    if (elapsedMs > MAX_HANDOFF_ELAPSED_MS) {
+      return { ok: false, code: 'invalid_snapshot', message: 'A game in play over a day cannot be handed off.' };
+    }
+    // Solo play's own order: the first opening click starts the clock (flags
+    // may come before it), and a board in play got there by a click or
+    // opened squares when it was dealt.
+    if (state === 'ready' && (elapsedMs !== 0 || guardianAngelCount !== 0
+        || ownerStats.reveals !== 0 || ownerStats.chords !== 0)) {
+      return { ok: false, code: 'invalid_snapshot',
+        message: 'A game not started yet has no time, Guardian Angel saves or opening clicks.' };
+    }
+    if (state === 'playing' && ownerStats.clicks === 0 && revealedCount === 0) {
+      return { ok: false, code: 'invalid_snapshot', message: 'A game in play has had a click or an open square.' };
+    }
 
     const created = this.createRoom({
       config: cfg,
@@ -801,7 +815,7 @@ class CoopRoomManager {
     const { room, player } = created;
     const { board } = room;
     const nowMs = this.now();
-    const handedElapsedMs = Math.min(MAX_HANDOFF_ELAPSED_MS, Math.round(elapsedMs));
+    const handedElapsedMs = Math.round(elapsedMs);
 
     board.minesPlaced = minesPlaced;
     board.mines = mines;
