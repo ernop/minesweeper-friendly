@@ -9,6 +9,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { activeScripts, runsAsClassicScript } = require('./html-scripts.js');
 
 const root = path.join(__dirname, '..');
 const PAGES_WITHOUT_CODE = ['guardian-angel-help.html'];
@@ -23,9 +24,10 @@ const pages = fs.readdirSync(root).filter((file) => file.endsWith('.html') && !P
 check('the pages are found', pages.includes('index.html') && pages.length >= 5);
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
-  const sources = [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map((match) => match[1]);
+  const scripts = activeScripts(html);
+  const sources = scripts.map((script) => script.path);
   check(page + ' loads the Pages redirect, then the error bar, before any other script',
-    sources[0] === 'pages-redirect.js' && sources[1] === 'page-errors.js');
+    sources[0] === 'pages-redirect.js' && sources[1] === 'page-errors.js' && runsAsClassicScript(scripts[1]));
   // A deferred or late error bar misses a stylesheet that fails while the
   // page loads: it must run as the parser reaches it, before any stylesheet.
   const barTag = /<script\b[^>]*\bsrc="page-errors\.js[^"]*"[^>]*>/.exec(html);
@@ -33,8 +35,8 @@ for (const page of pages) {
   const firstStylesheet = html.search(/<link\b[^>]*\brel="stylesheet"/);
   check(page + ' runs the error bar before any stylesheet', firstStylesheet === -1 || barTag.index < firstStylesheet);
 }
-const helpSources = [...fs.readFileSync(path.join(root, 'guardian-angel-help.html'), 'utf8')
-  .matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map((match) => match[1]);
+const helpSources = activeScripts(fs.readFileSync(path.join(root, 'guardian-angel-help.html'), 'utf8'))
+  .map((script) => script.path);
 check('the help page runs no game code',
   helpSources.every((source) => ['pages-redirect.js', 'fuseki-stats.js'].includes(source)));
 const runtimeFiles = JSON.parse(fs.readFileSync(path.join(root, 'deploy', 'runtime-files.json'), 'utf8'));

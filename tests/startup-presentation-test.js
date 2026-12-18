@@ -9,6 +9,7 @@ const repo = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(repo, 'style.css'), 'utf8');
 const game = require('./game-source.js');
+const { activeScripts } = require('./html-scripts.js');
 const js = game.source;
 const storage = fs.readFileSync(path.join(repo, 'storage.js'), 'utf8');
 
@@ -35,8 +36,7 @@ check('loading board stays concealed without collapsing its layout',
 check('restart rejects input before startup completes',
   /function requestNewGame\(\) \{\s*if \(document\.documentElement\.classList\.contains\('game-booting'\)\) return;/.test(js));
 
-const externalScripts = [...html.matchAll(/<script([^>]+)src="([^"]+)"/g)]
-  .map((match) => ({ attrs: match[1], src: match[2] }));
+const externalScripts = activeScripts(html);
 check('github pages redirect is the first script and blocks parsing',
   externalScripts[0].src.split('?')[0] === 'pages-redirect.js'
     && !/\bdefer\b/.test(externalScripts[0].attrs)

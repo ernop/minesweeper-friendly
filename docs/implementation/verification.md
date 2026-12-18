@@ -99,7 +99,7 @@ node tests/latency-browser-check.js \
 
 ## Running `game/` scripts in Node harnesses
 
-Load `game/` scripts in `index.html` order via `vm.runInThisContext` (not `eval` — `'use strict'` scopes `eval` declarations locally). `tests/game-source.js` exports `{ files, texts, source }` in exact load order.
+Load `game/` scripts in `index.html` order via `vm.runInThisContext` (not `eval` — `'use strict'` scopes `eval` declarations locally). `tests/game-source.js` exports `{ files, texts, source }` in exact load order, read through `tests/html-scripts.js` `activeScripts` (the `<script src>` tags a browser runs: comments removed, `type`/`nomodule`/`defer`/`async` read), which every test reading a page's scripts uses; it refuses a `game/` script not run deferred.
 
 - Required shims: `document` (`getElementById` memoized per id, `createElement`/`createElementNS`, `querySelector`/`querySelectorAll` returning 3 elements for LCD digits, `documentElement.style.setProperty`, `readyState` past `'loading'`), `localStorage` (DB v2 upgrade), `navigator.clipboard.writeText` (via `Object.defineProperty` on Node 22), `URL.createObjectURL`/`revokeObjectURL`, `performance.now`, `window.addEventListener`, and an async `indexedDB` shim (`onupgradeneeded` + `onsuccess` + `oncomplete` on microtask/timer). Load `storage.js`, `settings-core.js`, and `preferences-game.js` before `game/` scripts, then await a timer tick for `userdataReady` → `init()`.
 

@@ -6,6 +6,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { activeScripts } = require('./html-scripts.js');
 
 const repo = path.join(__dirname, '..');
 const MAX_AGENTS_BYTES = 18 * 1024;
@@ -67,8 +68,7 @@ check(
 
 // 2. AGENTS.md game/ table matches index.html exact load order
 const indexHtml = readText('index.html');
-const indexScripts = [...indexHtml.matchAll(/<script\b[^>]*\bsrc="([^"?]+)(?:\?v=[^"]*)?"/g)]
-  .map((m) => m[1]);
+const indexScripts = activeScripts(indexHtml).map((script) => script.path);
 const indexGameFiles = indexScripts
   .filter((s) => s.startsWith('game/'))
   .map((s) => s.slice('game/'.length));
