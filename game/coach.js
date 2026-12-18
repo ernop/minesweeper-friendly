@@ -138,11 +138,11 @@ function coachBuildControls() {
     option.textContent = ms + ' ms';
     return option;
   }));
+  // A game's fast bails are counted against the delay it records, so a new
+  // delay starts a new game, as a new flag cap does.
   coachBailDelaySelect.addEventListener('change', () => {
     updateSettings({ coachBailDelayMs: Number(coachBailDelaySelect.value) });
-    if (coachCounters !== null && coachFeatures().earlyBail) {
-      coachCounters.bailDelayMs = settings.coachBailDelayMs;
-    }
+    newGame();
   });
 
   coachCheckInBtn.addEventListener('click', () => {
@@ -448,7 +448,7 @@ function coachScheduleAnalysis(anchorCells) {
         coachSetCue(cue);
         coachAddMoment('early-bail', 'bail cue (easy move elsewhere)', state.remoteClusterCells[0],
           state.remoteClusterCells);
-      }, settings.coachBailDelayMs);
+      }, coachCounters.bailDelayMs);
     } else if (state.regime === 'easy-local') {
       coachPendingStateB = null;
       coachBlindSpotTimer = setTimeout(() => {

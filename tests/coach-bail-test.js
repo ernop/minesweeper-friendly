@@ -2,7 +2,8 @@
 // Coach Early bail measurement (game/coach.js): a jump to an easy move
 // elsewhere counts as a fast bail only before the cue delay the game was
 // measured with has passed, whatever cancelled the cue's timer meanwhile (a
-// Scan shield save does).
+// Scan shield save does), and choosing another delay starts the measurement
+// over in a new game instead of relabeling the counts made under the old one.
 // The board analysis and the shield are stand-ins; the timers are the test's.
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
@@ -114,4 +115,27 @@ function coachGame(delayMs) {
     'a bail 2.1 s after the chance appeared is not fast under a 450 ms delay');
 }
 
-console.log('coach-bail: fast bails measured against the game\'s own delay');
+// A fast bail made under an 800 ms delay, then 300 ms chosen: a new game
+// starts measuring under 300 ms, and the game played under 800 ms never
+// reports its bail as faster than 300 ms.
+{
+  const game = coachGame(800);
+  game.run('coachScheduleAnalysis([0])');
+  game.advance(600);
+  game.run(`coachBeforeAction('reveal', ${REMOTE}, [], false)`);
+  const before = game.counters();
+  assert.deepEqual([before.bailDelayMs, before.earlyBailFastJumps], [800, 1]);
+  game.context.coachBailDelaySelect.value = '300';
+  game.listeners.get('delay:change')();
+  const after = game.counters();
+  assert.equal(game.context.newGames, 1, 'a new delay starts a new game');
+  assert.deepEqual([after.bailDelayMs, after.earlyBailFastJumps, after.earlyBailOpportunities], [300, 0, 0]);
+  // In the new game the cue waits the new delay.
+  game.run('coachScheduleAnalysis([0])');
+  game.advance(299);
+  assert.equal(game.counters().earlyBailNudges, 0);
+  game.advance(1);
+  assert.equal(game.counters().earlyBailNudges, 1, 'the cue shows at 300 ms');
+}
+
+console.log('coach-bail: fast bails measured against the game\'s own delay, a new delay starting a new game');
