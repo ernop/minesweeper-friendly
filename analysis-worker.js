@@ -1,14 +1,14 @@
 "use strict";
 
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261218-generator-provenance',
-  'game/evaluation.js?v=20261218-generator-provenance',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261218-generator-provenance',
+  'game/trace-metrics.js?v=20261218-rank-population',
+  'game/evaluation.js?v=20261218-rank-population',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261218-rank-population',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261218-generator-provenance',
-  'game/charts.js?v=20261218-generator-provenance', 'game/game-data-chart.js?v=20261218-generator-provenance',
+  'game/rankings.js?v=20261218-rank-population',
+  'game/charts.js?v=20261218-rank-population', 'game/game-data-chart.js?v=20261218-rank-population',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261218-generator-provenance',
+  'game/replay-model.js?v=20261218-rank-population',
   'during-game.js?v=20261218-chord-repress');
 
 let config;
@@ -210,12 +210,8 @@ function analyze(kind, data) {
       plan.boardCharts = charts(BOARD_CHART_SPECS, preferences.boardChartMode, 'time');
       return plan;
     }
-    case 'recent-placements': {
-      const record = data.records.find((r) => r.endedAt === data.recordEndedAt);
-      const boardWins = recentPlacementBoardWins(data.records, data.boardEndedAt, data.sourceStartMs, data.otherBoards);
-      return recentPlacementsSummary(recentPlacementCandidates(data.records, data.referenceMs,
-        data.sourceStartMs, boardWins, data.collapseDuplicates, data.noMarkTimeLabel), data.sourceStartMs, record);
-    }
+    case 'recent-placements':
+      return recentPlacementRows(data);
     case 'game-data': {
       const { record, records, preferences } = data;
       const wins = records.filter((r) => r.outcome === 'win');

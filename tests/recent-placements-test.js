@@ -987,4 +987,27 @@ for (let day = 1; day <= 31; day++) {
   assertEq('the shared row still ranks the faster marked win first', mixed.best.rank + '/' + mixed.best.total, '1/2');
 }
 
+// A win dated after the reference time (played before the clock was set
+// back) is no rival yet: the game just ended ranks first in its session
+// among the games ended by then, as Game Data's pools count them.
+{
+  const now = new Date(2026, 8, 21, 12).getTime();
+  const sourceStart = startOfDay(now);
+  const old = [];
+  for (let i = 0; i < 19; i++) old.push(win(now - 2 * DAY - i * HOUR, 30000 + i * 1000));
+  const current = win(now, 25000);
+  const future = win(now + DAY, 20000);
+  const records = [...old, current, future];
+  const rows = recentPlacementRows({ records, referenceMs: now, sourceStartMs: sourceStart,
+    recordEndedAt: current.endedAt, boardEndedAt: current.endedAt, otherBoards: false, collapseDuplicates: false,
+    noMarkTimeLabel: null });
+  const lifetime = rows.find((row) => row.label === 'lifetime');
+  assertEq('the future-dated win is not counted', lifetime.total, 20);
+  assertEq('the game just ended ranks first', lifetime.currentRank, 1);
+  assertEq('no session rank belongs to the future-dated win',
+    rows.every((row) => row.ranks.every((rank) => rank === row.currentRank)), true);
+  assertEq('the population is the games ended by the reference',
+    rankPopulation(records, now).length, 20);
+}
+
 console.log(`recent-placements: all ${checks} checks passed`);

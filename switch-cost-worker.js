@@ -11,7 +11,7 @@
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261210-coop-observe',
   'rng.js', 'solver.js?v=20261123-guardian-angel', 'training-core.js?v=20261125-mindmap-1',
-  'board-grid.js?v=20261215-closed-reads', 'switch-cost.js?v=20261218-generator-provenance');
+  'board-grid.js?v=20261215-closed-reads', 'switch-cost.js?v=20261218-rank-population');
 
 const switchCostDeps = {
   training: TrainingCore,

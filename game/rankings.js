@@ -6,6 +6,14 @@
 
 //-------RANK WINDOWS AND AGES (local days, windows, relative ages)-------
 
+// The games a ranking as of referenceMs counts: those ended by then, as in
+// Game Data's comparison pools (GameData poolAt). A game dated later, as one
+// played before the clock was set back, is no rival yet, and would otherwise
+// rank in every window, whose filters bound only the start.
+function rankPopulation(records, referenceMs) {
+  return records.filter((record) => record.endedAt <= referenceMs);
+}
+
 // Day-and-longer windows anchor at local midnights: "today" runs from the
 // last midnight, "past week" from midnight 6 days back (7 calendar days),
 // "this month"/"in <year>" from their calendar starts, and the rolling
@@ -569,6 +577,16 @@ function recentPlacementBoardWins(records, boardEndedAt, sourceStartMs, otherBoa
 // `records` is the mode's history in finish order; the streak lists need
 // its losses. `noMarkTimeLabel` is set when this result is a no-mark win:
 // the caller has already kept only no-mark games, and the labels say so.
+// The worker's 'recent-placements' reply: the rows of ranks won in the
+// session, among the games a ranking as of referenceMs counts.
+function recentPlacementRows(data) {
+  const records = rankPopulation(data.records, data.referenceMs);
+  const record = records.find((r) => r.endedAt === data.recordEndedAt);
+  const boardWins = recentPlacementBoardWins(records, data.boardEndedAt, data.sourceStartMs, data.otherBoards);
+  return recentPlacementsSummary(recentPlacementCandidates(records, data.referenceMs,
+    data.sourceStartMs, boardWins, data.collapseDuplicates, data.noMarkTimeLabel), data.sourceStartMs, record);
+}
+
 function recentPlacementCandidates(records, referenceMs, sourceStartMs, boardWins, collapseDuplicates, noMarkTimeLabel) {
   const wins = records.filter((record) => record.outcome === 'win');
   let rankCandidates = rankColumns(referenceMs).map((column) => ({
@@ -1676,7 +1694,8 @@ function rankedStreaks(runs, slack) {
 
 // Compute complete standings in the worker, returning only each table's
 // visible window. History-sized arrays never need to cross back into the UI.
-function resultRankPlan(record, records, options, preferences, referenceMs) {
+function resultRankPlan(record, allRecords, options, preferences, referenceMs) {
+  const records = rankPopulation(allRecords, referenceMs);
   const wins = records.filter((r) => r.outcome === 'win');
   const boardRecord = options.boardRecord || record;
   // `id` finds the table's wins again for its full list (scoreListOf).
