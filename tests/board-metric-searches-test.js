@@ -221,6 +221,24 @@ function assertLimitHit(fn, work) {
   assertLimitHit(() => Metrics.factsAtWidth(chooseClues, 2, tightBudget), tightBudget);
 }
 
+// A chain of 50,000 clues is one component of 50,000 groups, deeper than the
+// call stack: the count still finishes, and a smaller budget still stops at
+// the work limit, never a RangeError.
+{
+  const n = 99999;
+  const chain = Metrics.board(n, 1, Array.from({ length: n }, (_, i) => i % 4 === 0));
+  const odd = new Set(Array.from({ length: n }, (_, i) => i).filter((i) => i % 2 === 1));
+  const eqChain = Metrics.equations(chain, odd, new Set());
+  assert.equal(eqChain.unknown.length, 50000);
+  const finished = Metrics.modelCounts(eqChain.unknown, eqChain.clues, Metrics.budget(1000000));
+  // Mines on every cell 0 mod 4, or every cell 2 mod 4: 25,000 each.
+  assert.equal(finished.total, 2n);
+  assert.equal(finished.numerators.get(0), 1n);
+  assert.equal(finished.numerators.get(2), 1n);
+  const short = Metrics.budget(300000);
+  assertLimitHit(() => Metrics.modelCounts(eqChain.unknown, eqChain.clues, short), short);
+}
+
 // 1,024-cell exact boundary and valid exact/bounded statuses above 1,024 cells.
 {
   const zero1025 = Metrics.analyze(1025, 1, Array(1025).fill(false));
@@ -289,4 +307,4 @@ function assertLimitHit(fn, work) {
   assert(Metrics.valid({ version: Metrics.VERSION, workSpread: bMid.workSpread, chord: partial }));
 }
 
-console.log('board-metrics: all 511 non-full 3x3 layouts, budgets, >31-bit masks, 1024 boundary, mid-proof interruption, and validation passed');
+console.log('board-metrics: all 511 non-full 3x3 layouts, budgets, a 50,000-group clue chain, >31-bit masks, 1024 boundary, mid-proof interruption, and validation passed');

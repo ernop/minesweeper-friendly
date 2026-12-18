@@ -197,7 +197,13 @@ const BoardMetrics = (() => {
     const assigned = [];
     const ways = new Map();
     const mineWays = groups.map(() => new Map());
-    const visit = (at, mines, weight) => {
+    // Depth-first over groups with an explicit stack: a chain of clues can
+    // hold tens of thousands of groups, deeper than the call stack, and the
+    // search must still end at its work limit. Each frame is one group with
+    // the mine count it is trying; work is charged in the order a recursive
+    // descent would charge it.
+    const frames = [];
+    const enter = (at, mines, weight) => {
       work.tick();
       if (at === groups.length) {
         if (need.some((v) => v !== 0)) return;
@@ -208,23 +214,36 @@ const BoardMetrics = (() => {
         });
         return;
       }
-      const g = groups[at];
-      const size = g.cells.length;
+      const size = groups[at].cells.length;
       let lo = 0, hi = size;
-      for (const ci of g.ids) {
+      for (const ci of groups[at].ids) {
         remaining[ci] -= size;
         lo = Math.max(lo, need[ci] - remaining[ci]);
         hi = Math.min(hi, need[ci]);
       }
-      for (let n = lo; n <= hi; n++) {
-        assigned[at] = n;
-        for (const ci of g.ids) need[ci] -= n;
-        visit(at + 1, mines + n, weight * choose(size, n, work));
-        for (const ci of g.ids) need[ci] += n;
-      }
-      for (const ci of g.ids) remaining[ci] += size;
+      frames.push({ at, mines, weight, size, n: lo, hi });
     };
-    visit(0, 0, 1n);
+    // The frame's current count is done: give its mines back and try the next.
+    const advance = (frame) => {
+      for (const ci of groups[frame.at].ids) need[ci] += frame.n;
+      frame.n++;
+    };
+    enter(0, 0, 1n);
+    while (frames.length) {
+      const frame = frames[frames.length - 1];
+      const ids = groups[frame.at].ids;
+      if (frame.n > frame.hi) {
+        for (const ci of ids) remaining[ci] += frame.size;
+        frames.pop();
+        if (frames.length) advance(frames[frames.length - 1]);
+        continue;
+      }
+      assigned[frame.at] = frame.n;
+      for (const ci of ids) need[ci] -= frame.n;
+      const depth = frames.length;
+      enter(frame.at + 1, frame.mines + frame.n, frame.weight * choose(frame.size, frame.n, work));
+      if (frames.length === depth) advance(frame);
+    }
     if (!ways.size) throw new Error('inconsistent board equations');
     return { groups, ways, mineWays };
   }
