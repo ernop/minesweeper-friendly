@@ -345,6 +345,15 @@ discovered bug or gap awaiting action.
   page can tell such an abort from a real load failure (Firefox may stop the
   old page's loads before `pagehide`), and what a page restored from the
   back-forward cache with that lane dead should show.
+- **found** — **`tests/tolerance-checks-test.js` can report
+  `dwell-order-test.js` as failing unchanged under its hook:** the dwell
+  test asserts wall-clock limits (1 s for 20,000 samples, 1 s for 20,000
+  tied events), and the tolerance check runs every test at once under an
+  instrumenting hook, so on a loaded machine a walk can pass 1 s. Seen once
+  in about ten CI runs on 2026-12-18 (both reruns and every direct run
+  passed). Open: bound the walk's work by a count it can assert exactly
+  (steps per sample) instead of elapsed time, or give the timed cases room
+  that holds under the tolerance check's parallel load.
 - **found** — **On a narrow problems page the board moves down when a
   problem starts:** at a 420 px window the running instruction ("Open
   every square the new number proves safe.") wraps to a second line that
