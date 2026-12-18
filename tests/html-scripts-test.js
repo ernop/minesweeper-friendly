@@ -26,12 +26,17 @@ scripts.map(sample.nameOf).join() === [
   'none', 'defer', 'defer-in-src', 'empty', 'empty-single', 'bare', 'whitespace', 'padded-upper', 'js15',
   'charset', 'plain', 'plain-single', 'plain-unquoted', 'duplicate', 'data-type', 'language-empty',
   'language-js', 'language-vb', 'type-over-language', 'nomodule', 'unquoted-equals', 'quoted-gt',
-  'after-attribute-comment', 'after-abrupt-comment', 'quote-in-name', 'end-tag-attributes', 'after-foreign',
+  'after-attribute-comment', 'after-abrupt-comment', 'quote-in-name', 'quote-before-type', 'equals-first',
+  'end-tag-attributes', 'after-foreign',
   'self-closed',
 ].join());
 const running = scripts.filter(runsAsClassicScript).map(sample.nameOf);
 check('the reader runs exactly what browsers run: ' + running.join(),
   running.slice().sort().join() === sample.running.slice().sort().join());
+for (const page of sample.separatePages) {
+  const ran = activeScripts(page.html).filter(runsAsClassicScript).map(sample.nameOf);
+  check(page.why + ': the reader runs ' + ran.join(), ran.join() === page.running.join());
+}
 check('defer is read as an attribute, not from src text',
   byName.get('defer').defer && !byName.get('none').defer && !byName.get('defer-in-src').defer);
 check('an unquoted value keeps its "="',

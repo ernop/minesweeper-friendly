@@ -26,13 +26,13 @@ const playwright = require(playwrightDir);
       await page.setContent(sample.html, { waitUntil: 'load' });
       const ran = await page.evaluate(() => window.ran);
       assert.deepStrictEqual(ran.slice().sort(), sample.running.slice().sort(), engine + ' runs the listed scripts');
-      for (const fixture of sample.unmodeled) {
+      for (const fixture of [...sample.separatePages, ...sample.unmodeled]) {
         const fixturePage = await browser.newPage();
         try {
           await fixturePage.setContent(fixture.html, { waitUntil: 'load' });
           const unmodeledRan = await fixturePage.evaluate(() => window.ran);
           assert.deepStrictEqual(unmodeledRan.slice().sort(), fixture.running.slice().sort(),
-            engine + ' unmodeled fixture: ' + fixture.why);
+            engine + ' separate page: ' + fixture.why);
         } finally {
           await fixturePage.close();
         }
@@ -42,7 +42,8 @@ const playwright = require(playwrightDir);
     }
   }
   console.log('html-scripts browser check: Chromium and Firefox run exactly the ' + sample.running.length
-    + ' listed scripts and match all ' + sample.unmodeled.length + ' rejected browser fixtures');
+    + ' listed scripts, and run what each of the ' + (sample.separatePages.length + sample.unmodeled.length)
+    + ' separate pages lists');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

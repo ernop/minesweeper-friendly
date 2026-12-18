@@ -51,6 +51,8 @@ const parts = [
   // A quote opens a value only after "=", and a quoted ">" in an end tag does
   // not end it.
   `<div a"b="c" d='>'><script src="${src('quote-in-name')}"></script>`,
+  `<script x"type="text/plain" src="${src('quote-before-type')}"></script>`,
+  `<script ="x" src="${src('equals-first')}"></script>`,
   `<script src="${src('end-tag-attributes')}"></script x=">">`,
   // Outside foreign content "<![CDATA[" and "<!x" are bogus comments ending
   // at the first ">".
@@ -88,19 +90,35 @@ const unmodeled = [
     running: ['after-script-comment'],
   },
   {
+    why: 'a foreign end tag that is not the innermost open one',
+    html: `<!doctype html><script>window.ran = []</script><svg></math><script src="${src('svg-mismatched')}"></script></svg>`,
+    running: [],
+  },
+  {
     why: 'a script inside foreign SVG title',
     html: `<!doctype html><script>window.ran = []</script><svg><title><script src="${src('svg-title')}"></script></title></svg>`,
     running: ['svg-title'],
   },
 ];
 
+// Forms the reader models that need a page of their own.
+const separatePages = [
+  {
+    why: 'everything after <plaintext> is text',
+    html: `<!doctype html><script>window.ran = []</script><script src="${src('before-plaintext')}"></script><plaintext><script src="${src('after-plaintext')}"></script>`,
+    running: ['before-plaintext'],
+  },
+];
+
 module.exports = {
   html: parts.join('\n'),
+  separatePages,
   nameOf,
   running: [
     'none', 'defer', 'defer-in-src', 'empty', 'empty-single', 'bare', 'padded-upper', 'js15',
     'data-type', 'language-empty', 'language-js', 'type-over-language', 'unquoted-equals',
-    'quoted-gt', 'after-attribute-comment', 'after-abrupt-comment', 'quote-in-name', 'end-tag-attributes',
+    'quoted-gt', 'after-attribute-comment', 'after-abrupt-comment', 'quote-in-name', 'quote-before-type',
+    'equals-first', 'end-tag-attributes',
     'after-foreign', 'self-closed',
   ],
   unmodeled,

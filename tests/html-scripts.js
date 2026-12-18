@@ -11,8 +11,10 @@
 // element's `type`, `language`, `nomodule`, `defer` and `async` decide whether
 // and when it runs (runsAsClassicScript). Forms the tokenizer treats in ways
 // this reader does not model (`<!--` inside a script, `&` character references
-// in a script attribute, or script/raw-text/template/CDATA inside foreign
-// `<svg>`/`<math>` content) throw instead of being guessed at.
+// in a script attribute, script/raw-text/template/plaintext/CDATA inside
+// foreign `<svg>`/`<math>` content, or a foreign end tag that is not the
+// innermost open one) throw instead of being guessed at. Everything after
+// `<plaintext>` is text.
 
 // JavaScript MIME type essence matches per the WHATWG MIME Sniffing Standard.
 const JS_MIME_TYPES = new Set([
@@ -38,56 +40,72 @@ const JS_MIME_TYPES = new Set([
 // (noscript with scripting enabled, as in every browser the app runs in).
 const TEXT_CONTENT = new Set(['style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'title', 'textarea']);
 const FOREIGN_ELEMENTS = new Set(['svg', 'math']);
-const FOREIGN_UNMODELED = new Set(['script', 'template', ...TEXT_CONTENT]);
+const FOREIGN_UNMODELED = new Set(['script', 'template', 'plaintext', ...TEXT_CONTENT]);
 
-function parseAttributes(raw) {
+// HTML lower-cases tag and attribute names in ASCII only.
+const asciiLower = (text) => text.replace(/[A-Z]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) + 32));
+const isSpace = (ch) => ch === ' ' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r';
+
+// A tag's attributes from just after its name to its closing `>`, by the HTML
+// tokenizer's attribute states: a name runs to whitespace, "/", ">" or "="
+// and may hold quotes or "<" (a leading "=" is part of it); a quote opens a
+// value only after "="; an unquoted value runs to whitespace or ">". Names
+// are lower-cased and the first of duplicates wins. Returns the index of the
+// `>`, or -1 when the page ends inside the tag (the tag is then dropped), and
+// whether a value holds "&" (a character reference this reader does not
+// decode) and whether the tag is self-closing.
+function scanTag(html, from) {
   const attrs = new Map();
-  // An unquoted value ends only at whitespace or `>` (the `>` already ended the tag).
-  const pattern = /([^\s"'=<>`/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+)))?/g;
-  for (const match of raw.matchAll(pattern)) {
-    const name = match[1].toLowerCase();
-    // HTML ignores duplicate attributes after the first.
-    if (attrs.has(name)) continue;
-    const value = match[2] ?? match[3] ?? match[4] ?? '';
-    if (value.includes('&')) {
-      throw new Error('a script attribute holds "&", which this reader does not model: ' + raw.trim());
-    }
-    attrs.set(name, value);
-  }
-  return attrs;
-}
-
-// Advances past a tag's attribute list to its closing `>`, following HTML
-// quoting rules (quotes open a quoted value only immediately after `=`).
-function findTagEnd(html, from) {
+  let charRef = false;
   let i = from;
-  const len = html.length;
-  let state = 'name';
-  while (i < len) {
+  let state = 'beforeName';
+  let name = '';
+  let value = '';
+  const finish = () => {
+    if (!attrs.has(name)) attrs.set(name, value);
+    if (value.includes('&')) charRef = true;
+    name = '';
+    value = '';
+  };
+  while (i < html.length) {
     const ch = html[i];
-    if (ch === '>') return i;
-    const space = ch === ' ' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r';
-    if (state === 'afterEq') {
-      if (space) {
-        i++;
-        continue;
-      }
-      if (ch === '"' || ch === "'") {
+    if (state === 'beforeName') {
+      if (isSpace(ch)) i++;
+      else if (ch === '/') { state = 'selfClosing'; i++; }
+      else if (ch === '>') return { end: i, attrs, charRef, selfClosing: false };
+      else { name = asciiLower(ch); state = 'name'; i++; }
+    } else if (state === 'name') {
+      if (isSpace(ch) || ch === '/' || ch === '>') state = 'afterName';
+      else if (ch === '=') { state = 'beforeValue'; i++; }
+      else { name += asciiLower(ch); i++; }
+    } else if (state === 'afterName') {
+      if (isSpace(ch)) i++;
+      else if (ch === '=') { state = 'beforeValue'; i++; }
+      else { finish(); state = 'beforeName'; }
+    } else if (state === 'beforeValue') {
+      if (isSpace(ch)) i++;
+      else if (ch === '"' || ch === "'") {
         const close = html.indexOf(ch, i + 1);
-        if (close === -1) return -1;
+        if (close === -1) return { end: -1 };
+        value = html.slice(i + 1, close);
+        finish();
         i = close + 1;
-        state = 'name';
-        continue;
-      }
-      state = 'unquoted';
+        state = 'afterQuoted';
+      } else if (ch === '>') { finish(); state = 'beforeName'; }
+      else state = 'unquoted';
     } else if (state === 'unquoted') {
-      if (space) state = 'name';
-    } else if (ch === '=') {
-      state = 'afterEq';
+      if (isSpace(ch) || ch === '>') { finish(); state = 'beforeName'; }
+      else { value += ch; i++; }
+    } else if (state === 'afterQuoted') {
+      if (isSpace(ch) || ch === '>') state = 'beforeName';
+      else if (ch === '/') { state = 'selfClosing'; i++; }
+      else state = 'beforeName';
+    } else if (state === 'selfClosing') {
+      if (ch === '>') return { end: i, attrs, charRef, selfClosing: true };
+      state = 'beforeName';
     }
-    i++;
   }
-  return -1;
+  return { end: -1 };
 }
 
 // Where the element whose content starts at `from` ends: just past its end
@@ -97,7 +115,7 @@ function endOfContent(html, from, name) {
   close.lastIndex = from;
   const match = close.exec(html);
   if (match === null) return { contentEnd: html.length, next: html.length, closed: false };
-  const gt = findTagEnd(html, close.lastIndex);
+  const gt = scanTag(html, close.lastIndex).end;
   return gt === -1 ? { contentEnd: html.length, next: html.length, closed: false }
     : { contentEnd: match.index, next: gt + 1, closed: true };
 }
@@ -105,7 +123,8 @@ function endOfContent(html, from, name) {
 function activeScripts(html) {
   const scripts = [];
   let templateDepth = 0;
-  let foreignDepth = 0;
+  // Open <svg> and <math> elements, innermost last.
+  const foreign = [];
   let i = 0;
   const len = html.length;
   while (i < len) {
@@ -122,7 +141,7 @@ function activeScripts(html) {
     }
     const nextCh = html[lt + 1];
     if (nextCh === '!' || nextCh === '?') {
-      if (foreignDepth > 0 && html.slice(lt, lt + 9).toUpperCase() === '<![CDATA[') {
+      if (foreign.length > 0 && html.slice(lt, lt + 9).toUpperCase() === '<![CDATA[') {
         throw new Error('foreign content holds CDATA, which this reader does not model');
       }
       const gt = html.indexOf('>', lt + 2);
@@ -142,33 +161,38 @@ function activeScripts(html) {
       continue;
     }
     let nameEnd = nameStart + 1;
-    while (nameEnd < len) {
-      const ch = html[nameEnd];
-      if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\f' || ch === '\r' || ch === '/' || ch === '>') break;
-      nameEnd++;
-    }
-    const gt = findTagEnd(html, nameEnd);
-    if (gt === -1) break;
-    const name = html.slice(nameStart, nameEnd).toLowerCase();
+    while (nameEnd < len && !isSpace(html[nameEnd]) && html[nameEnd] !== '/' && html[nameEnd] !== '>') nameEnd++;
+    const tag = scanTag(html, nameEnd);
+    if (tag.end === -1) break;
+    const gt = tag.end;
+    const name = asciiLower(html.slice(nameStart, nameEnd));
     const rawAttrs = html.slice(nameEnd, gt);
     i = gt + 1;
 
     if (isClose) {
-      if (name === 'template' && templateDepth > 0) templateDepth--;
-      else if (FOREIGN_ELEMENTS.has(name) && foreignDepth > 0) foreignDepth--;
+      if (FOREIGN_ELEMENTS.has(name) && foreign.length > 0) {
+        // The parser closes foreign content only by its own innermost name.
+        if (foreign[foreign.length - 1] !== name) {
+          throw new Error('</' + name + '> inside <' + foreign[foreign.length - 1] + '>, which this reader does not model');
+        }
+        foreign.pop();
+      } else if (name === 'template' && foreign.length === 0 && templateDepth > 0) templateDepth--;
       continue;
     }
 
-    if (FOREIGN_ELEMENTS.has(name)) {
-      if (!/(?:^|[\t\n\f\r "'`])\/\s*$/.test(rawAttrs)) foreignDepth++;
-      continue;
-    }
-    if (foreignDepth > 0) {
+    if (foreign.length > 0) {
       if (FOREIGN_UNMODELED.has(name)) {
         throw new Error('foreign content holds <' + name + '>, which this reader does not model');
       }
+      if (FOREIGN_ELEMENTS.has(name) && !tag.selfClosing) foreign.push(name);
       continue;
     }
+    if (FOREIGN_ELEMENTS.has(name)) {
+      if (!tag.selfClosing) foreign.push(name);
+      continue;
+    }
+    // Everything after <plaintext> is text.
+    if (name === 'plaintext') break;
 
     if (name === 'script') {
       const { contentEnd, next, closed } = endOfContent(html, i, 'script');
@@ -179,7 +203,10 @@ function activeScripts(html) {
       // The parser marks a script still open at the end of the page as
       // already started, so it never runs.
       if (!closed || templateDepth > 0) continue;
-      const attrs = parseAttributes(rawAttrs);
+      if (tag.charRef) {
+        throw new Error('a script attribute holds "&", which this reader does not model: ' + rawAttrs.trim());
+      }
+      const attrs = tag.attrs;
       const src = attrs.get('src');
       if (!src) continue;
       scripts.push({
