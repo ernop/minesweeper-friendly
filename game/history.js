@@ -109,7 +109,7 @@ const GAME_RECORD_SCHEMA = [
   { field: 'firstRevealIndex', valid: (v) => v === undefined || (Number.isInteger(v) && v >= 0), example: '0', describe: 'the cell of the game-starting reveal on an unopened board, as row * width + column; with the seed, RNG version, and board version it rebuilds the initial mine layout without the trace; absent on Endgame drill games and games recorded before 2026-09-27' },
   { field: 'rngVersion', valid: (v) => v === undefined || v === RNG_VERSION, example: '"' + RNG_VERSION + '"', describe: 'algorithm that turns seed into the game random stream; absent on earlier games' },
   { field: 'boardVersion', valid: (v) => v === undefined || BOARD_VERSIONS.has(v), example: '"' + BOARD_VERSION + '"', describe: 'board placement algorithm used with the seed (one version string per board generator); absent on earlier games' },
-  { field: 'generator', valid: (v) => v === undefined || BoardGenerators.validStoredGenerator(v), example: '{"id":"pink-noise","params":{"alpha":1,"scale":8,"contrast":2}}', describe: 'non-default board generator this board was placed with (id plus its complete parameter set, the same facts the top score key\u2019s +generator suffix carries); absent = the default uniform generator' },
+  { field: 'generator', identity: true, valid: (v) => v === undefined || BoardGenerators.validStoredGenerator(v), example: '{"id":"pink-noise","params":{"alpha":1,"scale":8,"contrast":2}}', describe: 'non-default board generator this board was placed with (id plus its complete parameter set, the same facts the top score key\u2019s +generator suffix carries); absent = the default uniform generator' },
   { field: 'guardianAngelVersion', valid: (v) => v === undefined || GUARDIAN_ANGEL_VERSIONS.has(v), example: '"' + GUARDIAN_ANGEL_VERSION + '"', describe: 'version of the rules for which guesses "guardian angel" covers and how it keeps them safe (named justiceVersion before 2026-11-23); v2 added the all-consistent-layout proof prepass; v3 judges each 50/50 or group on its own when a shared number links it to other unknown squares; v4 covers an uneven chain of 50/50s whose shortfall the last squares no number touches make up, once the mine count leaves just two layouts; absent on earlier games' },
   { field: 'maxAdjacent', valid: (v) => v === undefined || isNumber(v), example: '4', describe: 'highest adjacent-mine number on the finished board; absent on games recorded before 2026-08-21' },
   { field: 'hasSeven', valid: (v) => v === undefined || typeof v === 'boolean', example: 'true', describe: 'whether the finished board contains at least one 7; absent on earlier games' },
@@ -373,7 +373,12 @@ function cleanTransferredGameRecord(source) {
   let repairedFields = 0;
   for (const field of GAME_RECORD_SCHEMA) {
     if (field.valid(cleaned[field.field])) continue;
-    if (!field.valid(undefined)) return { record: null, repairedFields: 0, unjudged: false, retired: false };
+    // An identity field's absence names a default (no generator is the
+    // uniform one), so dropping an invalid one would file the game under
+    // boards it was not played on.
+    if (!field.valid(undefined) || field.identity === true) {
+      return { record: null, repairedFields: 0, unjudged: false, retired: false };
+    }
     delete cleaned[field.field];
     repairedFields++;
   }

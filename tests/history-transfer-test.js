@@ -122,4 +122,27 @@ function check(name, condition) {
 check('non-finite numbers are rejected by the real schema helper',
   source.includes("const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);"));
 
+{
+  // A record's generator names its board; absence means the uniform one, so
+  // a generator this build does not know refuses the record instead of
+  // filing it under uniform boards. A recorded fractional letter count
+  // (placed before whole counts were required) keeps its generator.
+  GAME_RECORD_SCHEMA.push({ field: 'generator', identity: true,
+    valid: (v) => v === undefined || BoardGenerators.validStoredGenerator(v) });
+  const letters = { id: 'letterforms', params: { letters: 2.5, contrast: 5 } };
+  const transfer = cleanTransferredHistory({
+    '9x9/10@standard': [
+      { endedAt: 5, outcome: 'win', generator: letters },
+      { endedAt: 6, outcome: 'win', generator: { id: 'from-a-newer-build', params: {} } },
+    ],
+  });
+  check('a recorded fractional letter count keeps its generator', transfer.gameCount === 1
+    && JSON.stringify(transfer.history['9x9/10@standard'][0].generator) === JSON.stringify(letters));
+  check('an unknown generator refuses its record, never relabelled uniform',
+    transfer.skippedRecords === 1 && transfer.repairedFields === 0);
+  GAME_RECORD_SCHEMA.pop();
+  check('the real record schema marks generator an identity field',
+    source.includes("{ field: 'generator', identity: true, valid:"));
+}
+
 console.log(`history-transfer: all ${checks} checks passed`);

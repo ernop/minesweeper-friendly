@@ -407,6 +407,16 @@ discovered bug or gap awaiting action.
   judgment before model measurements, store compact per-action board diffs in
   traces, seed realistic multi-thousand-game history in the latency check, and
   attribute the occasional board-switch spike.
+- **found** — **Other record fields whose absence names a default
+  (audit 910 follow-up):** history import drops an invalid optional field,
+  and for a field whose absence means something, dropping relabels the game:
+  `playMode` (absent reads as Standard on pre-2026-08-21 keys), `coach`
+  (absent = not a Coach game), `flagsBlocked` (absent = flags allowed), and
+  `identityIndex` (absent = not a trial board). `generator` is now marked
+  `identity` in `GAME_RECORD_SCHEMA` and refuses its record instead. Marking
+  the others the same way would refuse records an import keeps today (for
+  example a play mode from a newer page), so whether to refuse or keep them
+  needs a decision per field before the change.
 - **found** — **Pinned readers keep a press its release marker ended
   (audit 824):** `mind-map.js` (its press-time matchers near lines 1210 and
   1598) and `analysis/mentation_eval/build-steps.js` (line 114) pair each

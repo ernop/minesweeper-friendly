@@ -38,7 +38,10 @@ Spec: [docs/product/board-generators.md](../product/board-generators.md). Index:
   `BoardGenerators.infeasibleReason` checks board-level feasibility before
   deal; `BoardGenerators.place` throws if infeasible.
   Game side: `settings.boardGenerator`, `settings.boardGeneratorParams`
-  (per-generator overrides, deep-copied in `settingsFrom`), and
+  (per-generator overrides, deep-copied in `settingsFrom`; an invalid block
+  keeps `BoardGenerators.paramsBlockParts(v).valid`, the schema's `validPart`,
+  and `loadSettings` reports each `invalid` part through `reportError` in
+  `reportInvalidGeneratorParams`), and
   `settings.panels.generatorParams` (whether the play-mode slider panel is
   expanded). `#board-generator-select` sits directly in `#difficulty-tabs`
   (`buildBoardGeneratorSwitcher` grouping options by `spec.group` into

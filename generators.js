@@ -1281,8 +1281,34 @@ function validGeneratorParamsBlock(value) {
     });
 }
 
+// The part of a stored boardGeneratorParams block validGeneratorParamsBlock
+// accepts, so one bad value costs only itself (`valid`), and each known
+// parameter left out for its value (`invalid`: id, key, value). Entries of
+// unknown generators and unknown parameters are left out unnamed, as
+// settingsFrom leaves out unknown fields (a retired choice stays stored).
+function generatorParamsBlockParts(value) {
+  const valid = {};
+  const invalid = [];
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return { valid, invalid };
+  for (const [id, stored] of Object.entries(value)) {
+    const spec = GENERATORS_BY_ID.get(id);
+    if (spec === undefined || stored === null || typeof stored !== 'object' || Array.isArray(stored)) continue;
+    valid[id] = {};
+    for (const [key, v] of Object.entries(stored)) {
+      const paramSpec = spec.params.find((p) => p.key === key);
+      if (paramSpec === undefined) continue;
+      if (validGeneratorParamValue(paramSpec, v)) valid[id][key] = v;
+      else invalid.push({ id, key, value: v });
+    }
+  }
+  return { valid, invalid };
+}
+
 // A record's stored `generator` field: non-default id plus the complete
-// parameter set the board was placed with.
+// parameter set the board was placed with, each a finite number in its
+// range. Whole counts are not required here: before generator parameters
+// were checked for them, a fractional letter count placed boards on many
+// sizes, and such a game's record keeps the generator it was played with.
 function validStoredGenerator(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return false;
   const spec = GENERATORS_BY_ID.get(value.id);
@@ -1290,7 +1316,8 @@ function validStoredGenerator(value) {
   const params = value.params;
   if (params === null || typeof params !== 'object' || Array.isArray(params)) return false;
   return Object.keys(params).length === spec.params.length
-    && spec.params.every((p) => validGeneratorParamValue(p, params[p.key]));
+    && spec.params.every((p) => typeof params[p.key] === 'number' && Number.isFinite(params[p.key])
+      && params[p.key] >= p.min && params[p.key] <= p.max);
 }
 
 // The generator portion of a top score key: '' for the default generator
@@ -1331,6 +1358,7 @@ const BoardGenerators = {
   byId: generatorById,
   paramsFrom: generatorParamsFrom,
   validParamsBlock: validGeneratorParamsBlock,
+  paramsBlockParts: generatorParamsBlockParts,
   validStoredGenerator: validStoredGenerator,
   keySuffix: generatorKeySuffix,
   displayLabel: generatorDisplayLabelOf,

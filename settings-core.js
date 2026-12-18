@@ -784,6 +784,9 @@ const SETTINGS_SCHEMA = [
     field: 'boardGeneratorParams',
     default: {},
     valid: (v) => BoardGenerators.validParamsBlock(v),
+    // One generator's bad value (a fractional letter count, once accepted)
+    // costs only itself, not every generator's overrides.
+    validPart: (v) => BoardGenerators.paramsBlockParts(v).valid,
     group: 'gameplay',
     label: 'board generator parameters',
     describe: 'per-generator parameter overrides (an absent parameter means its default), adjusted with tune during play or Board lab\u2019s sliders',
@@ -910,7 +913,7 @@ function settingsFrom(stored) {
   for (const s of SETTINGS_SCHEMA) {
     const raw = knownMembers(s, s.migrate ? s.migrate(stored)
       : Object.hasOwn(stored, s.field) ? stored[s.field] : s.default);
-    const value = s.valid(raw) ? raw : s.default;
+    const value = s.valid(raw) ? raw : s.validPart !== undefined ? s.validPart(raw) : s.default;
     filled[s.field] = structuredClone(s.independentMembers ? { ...s.default, ...value } : value);
   }
   return filled;
@@ -1013,6 +1016,22 @@ function loadSettings(got) {
   settings = settingsFrom(carryStates ? { ...stored, playerStates: got.states } : stored);
   settingsSaved = structuredClone(settings);
   moveLegacySettings(new Set(SETTINGS_SCHEMA.filter((s) => s.independentMembers).map((s) => s.field)));
+  reportInvalidGeneratorParams(stored);
+}
+
+// A stored generator parameter no board can be placed with is left out by
+// settingsFrom (boards use its default) and shown on the error bar at each
+// page load, without stopping it, until that block is next saved without it
+// (changing any generator parameter saves the block from RAM).
+function reportInvalidGeneratorParams(stored) {
+  if (!preferenceObject(stored) || !Object.hasOwn(stored, 'boardGeneratorParams')) return;
+  for (const { id, key, value } of BoardGenerators.paramsBlockParts(stored.boardGeneratorParams).invalid) {
+    const spec = BoardGenerators.byId(id);
+    const param = spec.params.find((p) => p.key === key);
+    reportError(new Error(`Stored setting ignored: ${spec.label} ${param.label} ${JSON.stringify(value)} is not `
+      + `${param.integer === true ? 'a whole number' : 'a number'} from ${param.min} to ${param.max}, so boards use `
+      + `${param.default} until a generator parameter is next changed`));
+  }
 }
 
 function exportPreferences() {

@@ -240,8 +240,25 @@ check('fractional letter count invalid',
   !BoardGenerators.validParamsBlock({ letterforms: { letters: 1.5 } }));
 check('whole letter count valid',
   BoardGenerators.validParamsBlock({ letterforms: { letters: 2, contrast: 5 } }));
-check('stored generator: fractional letter count invalid',
-  !BoardGenerators.validStoredGenerator({ id: 'letterforms', params: { letters: 1.5, contrast: 5 } }));
+// A record keeps the generator its board was placed with, and a fractional
+// letter count placed boards before whole counts were required.
+check('stored generator: a recorded fractional letter count is kept',
+  BoardGenerators.validStoredGenerator({ id: 'letterforms', params: { letters: 1.5, contrast: 5 } }));
+check('stored generator: out of range is still invalid',
+  !BoardGenerators.validStoredGenerator({ id: 'letterforms', params: { letters: 7, contrast: 5 } }));
+{
+  // One bad value in a settings block costs only itself.
+  const parts = BoardGenerators.paramsBlockParts({
+    letterforms: { letters: 2.5, contrast: 3 }, 'pink-noise': { alpha: 1.5 }, 'plaid-noise': { hue: 1 },
+    'blue-noise': { hue: 3 },
+  });
+  check('params block parts: valid siblings kept, unknown left out',
+    JSON.stringify(parts.valid) === JSON.stringify({ letterforms: { contrast: 3 }, 'pink-noise': { alpha: 1.5 }, 'blue-noise': {} }));
+  check('params block parts: the bad value named',
+    JSON.stringify(parts.invalid) === JSON.stringify([{ id: 'letterforms', key: 'letters', value: 2.5 }]));
+  check('params block parts: its valid part is a valid block', BoardGenerators.validParamsBlock(parts.valid));
+  check('params block parts: not a map', JSON.stringify(BoardGenerators.paramsBlockParts('x')) === '{"valid":{},"invalid":[]}');
+}
 
 check('stored generator: complete non-default is valid',
   BoardGenerators.validStoredGenerator(generatorWithDefaults('pink-noise')));

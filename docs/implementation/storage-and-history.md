@@ -351,7 +351,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `stringFormatTraceEvents`, so a game left pending under a build from
   before capture version 2 is judged from string boards, and stops startup
   naming the game when a marked record's trace is missing.
-  `cleanTransferredGameRecord` refuses a record still marked (counted as
+  `cleanTransferredGameRecord` drops an invalid optional field but refuses a
+  record whose invalid field is marked `identity` in `GAME_RECORD_SCHEMA`
+  (`generator`, whose absence means uniform), counted with the skipped
+  records. It also refuses a record still marked (counted as
   `unjudgedRecords`, reported apart from malformed ones): a transfer
   carries no traces, so an imported pending record could never be judged
   and would stop every startup (`tests/history-transfer-test.js`;

@@ -46,8 +46,10 @@ function releaseSaves(outcomes) {
     }
   });
 }
+const reportedErrors = [];
 const context = vm.createContext({
   structuredClone,
+  reportError: (error) => reportedErrors.push(error.message),
   // storage.js's persistSettingsEntries, committed at once; saved.get('settings')
   // is what readAllUserdata would hand over, entries laid over it.
   moveLegacySettings: () => {},
@@ -439,6 +441,24 @@ assert.deepEqual(plain(run('importSettled')), [false], 'a pending retry does not
 run('saveSettings()');
 assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coopStatus], [8, 'private']);
 assert.equal(saved.size, 1, 'preferences transfer never writes history or traces');
+// A stored generator parameter no board can use (a fractional letter count,
+// accepted before whole counts were required) costs only itself: the other
+// generators' overrides and its own valid ones load, it is reported, and the
+// next save keeps every valid one.
+saved.set('settings', {
+  boardGenerator: 'letterforms',
+  boardGeneratorParams: { letterforms: { letters: 2.5, contrast: 3 }, 'pink-noise': { scale: 12 } },
+});
+run(`loadSettings({ settings: ${JSON.stringify(saved.get('settings'))} })`);
+assert.deepEqual(plain(run('settings.boardGeneratorParams')), { letterforms: { contrast: 3 }, 'pink-noise': { scale: 12 } },
+  'one bad value costs only itself');
+assert.deepEqual(reportedErrors.splice(0), ['Stored setting ignored: Letterforms letters 2.5 is not a whole number '
+  + 'from 1 to 6, so boards use 1 until a generator parameter is next changed']);
+run('settings.boardGeneratorParams["pink-noise"].scale = 16; saveSettings()');
+assert.deepEqual(saved.get('settings').boardGeneratorParams, { letterforms: { contrast: 3 }, 'pink-noise': { scale: 16 } },
+  'the next save keeps the valid overrides and drops only the bad value');
+run(`loadSettings({ settings: ${JSON.stringify(saved.get('settings'))} })`);
+assert.deepEqual(reportedErrors, [], 'once saved without it, nothing is reported');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`preferencesFromText('{"difficulty":"not-a-preset"}')`), /invalid preference/);
 assert.throws(() => run(`preferencesFromText('{"history":{}}')`), /unknown preference/);
