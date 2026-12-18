@@ -86,5 +86,6 @@
   "training.html",
   "trend-fit.js",
   "trial.js",
+  "worker-version.js",
   "zini.js"
 ]

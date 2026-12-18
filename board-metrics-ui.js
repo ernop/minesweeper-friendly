@@ -202,7 +202,7 @@ function runBoardMetricQueue() {
     if (saveFailure !== null) throw saveFailure;
   };
   try {
-    worker = new Worker('board-metrics-worker.js?v=20261020-no-left-panel');
+    worker = new Worker('board-metrics-worker.js?v=20261218-release-guards');
     worker.onmessage = ({ data }) => {
       if (data.id === job.id) finish(data.result, data.error);
     };

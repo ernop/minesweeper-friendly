@@ -11,8 +11,11 @@ const replies = [];
 // The worker's timers run when the test drains them, between its messages.
 const timers = [];
 const runTimers = () => { while (timers.length > 0) timers.shift()(); };
-const context = vm.createContext({ self: { postMessage: (value) => replies.push(structuredClone(value)) },
-  setTimeout: (callback, delayMs, ...args) => timers.push(() => callback(...args)) });
+// Started at the URL the game page creates it with, as its release guard reads.
+const workerUrl = new URL(/'(analysis-worker\.js\?v=[^']+)'/.exec(fs.readFileSync(path.join(root, 'analysis-client.js'), 'utf8'))[1],
+  'http://127.0.0.1:8099/');
+const context = vm.createContext({ self: { location: workerUrl, postMessage: (value) => replies.push(structuredClone(value)) },
+  URLSearchParams, setTimeout: (callback, delayMs, ...args) => timers.push(() => callback(...args)) });
 context.importScripts = (...files) => {
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(root, file.split('?')[0]), 'utf8'), context, { filename: file });
 };

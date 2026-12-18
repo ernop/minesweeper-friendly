@@ -5,7 +5,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
 const replies = [];
-const context = vm.createContext({ self: { postMessage: (value) => replies.push(structuredClone(value)) } });
+// Started at the URL the game page creates it with, as its release guard reads.
+const workerUrl = new URL(/'(analysis-worker\.js\?v=[^']+)'/.exec(fs.readFileSync(path.join(root, 'analysis-client.js'), 'utf8'))[1],
+  'http://127.0.0.1:8099/');
+const context = vm.createContext({ self: { location: workerUrl, postMessage: (value) => replies.push(structuredClone(value)) },
+  URLSearchParams });
 context.importScripts = (...files) => {
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(root, file.split('?')[0]), 'utf8'), context, { filename: file });
 };

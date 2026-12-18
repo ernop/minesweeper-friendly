@@ -62,6 +62,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
     or its imports change, also bump that worker's creation URL
     (`analysis-client.js`, `training-page.js`, `board-metrics-ui.js`,
     `archive.js`, `game/replay-view.js`) and the creator script's tag in HTML.
+    Each worker first runs `worker-version.js`'s guard naming its own tagged
+    URL and stops on another tag (`tests/worker-version-test.js`).
   - `game/*.js` share one global scope in `index.html` order; `game/main.js`
     loads last and alone defines `storageFailure` / `userdataReady`
     (`tests/startup-presentation-test.js`; tests read via `tests/game-source.js`).

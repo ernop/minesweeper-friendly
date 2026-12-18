@@ -46,6 +46,17 @@ Specification: [public hosting](../product/hosting.md).
   resolve against their own file; a `new Worker` URL resolves against the
   page (or creating worker), and pages and workers sit at the root, so the
   builder rejects a page in a folder.
+- Every worker's first statements load `worker-version.js` and call
+  `stopUnlessPageMatches('<its file>?v=<its tag>')`, which throws when the
+  worker URL's `?v=` differs (servers send current files whatever the tag, so
+  the tag is the page's only statement of the release it expects). The page's
+  worker error handling shows it (`analysisFailure` with Reload on the game
+  page; the error bar otherwise). `tests/worker-version-test.js` requires the
+  guard first in every `*-worker.js` and checks its messages; the cache-tag
+  parity check in `tests/agent-docs-test.js` makes the named tag equal every
+  creator's. Checked by a pre-deploy tab simulation (page files from 7c5438b,
+  later requests from the working tree): finishing a game shows the reason
+  with Reload in Chromium and Firefox, and Reload saves the game.
 - `deploy/build-release.py` builds deterministic tar bytes and hashes from one
   commit, including its allowlist; it never reads uncommitted runtime changes.
 - `deploy/publish.py` uses a pinned host key and the sole SSH command `publish`,

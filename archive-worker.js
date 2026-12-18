@@ -10,6 +10,8 @@
 // only once their transaction has completed, so preparing files never holds
 // a game tab's save back.
 
+importScripts('worker-version.js?v=20261218-release-guards');
+stopUnlessPageMatches('archive-worker.js?v=20261218-release-guards');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
