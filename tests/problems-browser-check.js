@@ -722,6 +722,69 @@ const screenshots = process.argv[4];
     assert.deepEqual(missedErrors, []);
     await missedContext.close();
 
+    // On a narrow screen the board area scrolls sideways: the square under
+    // the cursor is the one acted on and recorded, wherever the area has
+    // scrolled since the board was measured.
+    const narrowContext = await browser.newContext({ viewport: { width: 420, height: 900 } });
+    const narrowPage = await narrowContext.newPage();
+    const narrowErrors = [];
+    narrowPage.on('pageerror', (error) => narrowErrors.push(error.message));
+    await gotoStored(narrowPage, ORIGIN + 'problems.html');
+    await narrowPage.waitForSelector('#problems-start:not([hidden])');
+    await narrowPage.click('#problems-start-set');
+    await narrowPage.waitForSelector('#problems-play:not([hidden])');
+    assert.equal(await narrowPage.evaluate(() => {
+      const area = document.getElementById('problems-board-area');
+      return area.scrollWidth > area.clientWidth + 2 * squareElements[0].getBoundingClientRect().width;
+    }), true, 'the board is wider than the narrow screen');
+    // Scrolled at least one square, or to put the square mid-area, keeping
+    // it in view (unscrolled for the first column); the cursor at that
+    // square's middle.
+    const scrollTo = (cell) => narrowPage.evaluate((i) => {
+      const area = document.getElementById('problems-board-area');
+      const square = squareElements[i];
+      area.scrollLeft = square.offsetLeft >= square.offsetWidth
+        ? Math.max(square.offsetWidth, square.offsetLeft - area.clientWidth / 2) : 0;
+      const r = square.getBoundingClientRect();
+      return { scrolled: area.scrollLeft, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }, cell);
+    const narrowStart = await narrowPage.evaluate(() => live.problem.start);
+    const atStart = await scrollTo(narrowStart);
+    await narrowPage.mouse.move(atStart.x, atStart.y, { steps: 4 });
+    await narrowPage.waitForFunction(() => live.phase === 'preview', null, { timeout: 5000 })
+      .catch((error) => { throw new Error('resting on the start square starts no preview', { cause: error }); });
+    await narrowPage.waitForFunction(() => live.phase === 'running');
+    // With the area scrolled to its far end (and the running instruction
+    // wrapped above the board), each square in view is the one the page
+    // finds under a cursor at its middle.
+    assert.deepEqual(await narrowPage.evaluate(() => {
+      const area = document.getElementById('problems-board-area');
+      area.scrollLeft = area.scrollWidth;
+      const areaRect = area.getBoundingClientRect();
+      const wrong = [];
+      squareElements.forEach((square, i) => {
+        const r = square.getBoundingClientRect();
+        if (r.left < areaRect.left || r.right > areaRect.right) return;
+        const clientX = r.left + r.width / 2;
+        const clientY = r.top + r.height / 2;
+        const at = squareAt(gridPosition({ clientX, clientY, pageX: clientX + scrollX, pageY: clientY + scrollY }));
+        if (at !== i) wrong.push([i, at]);
+      });
+      return [area.scrollLeft > 0, wrong];
+    }), [true, []], 'each square in view of the scrolled area is the square under the cursor');
+    // The answer square farthest right, so scrolling keeps it in view.
+    const answer = await narrowPage.evaluate(() => live.problem.freshSafe.filter((c) => !live.board.revealed[c])
+      .sort((a, b) => squareElements[b].offsetLeft - squareElements[a].offsetLeft)[0]);
+    const atAnswer = await scrollTo(answer);
+    await narrowPage.mouse.move(atAnswer.x, atAnswer.y, { steps: 4 });
+    await narrowPage.mouse.down();
+    await narrowPage.mouse.up();
+    assert.deepEqual(await narrowPage.evaluate((cell) => [live.board.revealed[cell], live.actions[0].cell,
+      Math.floor(live.samples.x.at(-1)) + Math.floor(live.samples.y.at(-1)) * boardShape.width], answer),
+    [true, answer, answer], 'the square under the cursor is opened and recorded');
+    assert.deepEqual(narrowErrors, []);
+    await narrowContext.close();
+
     // Keys pressed while a finished attempt saves: the result shows once the
     // save commits, Enter meanwhile opens no next problem, and Esc ends the
     // set with the attempt in it, never a screen the save then replaces. The
@@ -799,7 +862,7 @@ const screenshots = process.argv[4];
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
       + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '
       + 'blocked upgrade, forced close, versionchange recovery, startup and missed-pattern reads queued behind another tab\'s upgrade, '
-      + 'and keys pressed while an attempt saves');
+      + 'keys pressed while an attempt saves, and a sideways-scrolled board on a narrow screen');
   } finally {
     await browser.close();
   }

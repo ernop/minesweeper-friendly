@@ -960,14 +960,16 @@ function showProblem() {
   }
 }
 
-// The grid is measured once per problem or pointing run, after layout, in page
-// coordinates, so scrolling during it cannot shift the recorded positions.
+// The square size is measured once per problem, pointing run, or size
+// change, after layout. Positions are read against the board's rectangle at
+// each event, so neither scrolling (the page, or the board area sideways on
+// narrow screens) nor the layout moving the board during a run (a longer
+// instruction wrapping above it) shifts which square the cursor is over or
+// the recorded positions.
 function measureGrid() {
   const first = squareElements[0].getBoundingClientRect();
   const last = squareElements[squareElements.length - 1].getBoundingClientRect();
   boardGrid = {
-    left: first.left + window.scrollX,
-    top: first.top + window.scrollY,
     cellW: (last.right - first.left) / boardShape.width,
     cellH: (last.bottom - first.top) / boardShape.height,
   };
@@ -1035,9 +1037,10 @@ function placeBailBox(cells) {
 }
 
 function gridPosition(event) {
+  const first = squareElements[0].getBoundingClientRect();
   return {
-    x: (event.pageX - boardGrid.left) / boardGrid.cellW,
-    y: (event.pageY - boardGrid.top) / boardGrid.cellH,
+    x: (event.clientX - first.left) / boardGrid.cellW,
+    y: (event.clientY - first.top) / boardGrid.cellH,
   };
 }
 

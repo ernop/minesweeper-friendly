@@ -345,6 +345,15 @@ discovered bug or gap awaiting action.
   page can tell such an abort from a real load failure (Firefox may stop the
   old page's loads before `pagehide`), and what a page restored from the
   back-forward cache with that lane dead should show.
+- **found** — **On a narrow problems page the board moves down when a
+  problem starts:** at a 420 px window the running instruction ("Open
+  every square the new number proves safe.") wraps to a second line that
+  the resting one did not need, so the board shifts 18 px under the
+  cursor just as the start square opens. Clicks and recorded positions
+  stay right (`gridPosition` reads the board's rectangle at each event);
+  the jump itself is the defect. Open: reserve the instruction's height
+  for its longest text at that width, or place it where it cannot move
+  the board.
 - **Simplify (proposal)** — **Retire the benchmark's three refactor
   sections:** trend fit, streaks and trace restoration in
   `tests/performance-benchmark.js` measure one finished refactor and read

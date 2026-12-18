@@ -201,7 +201,10 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `onPointingMove`, `onPointingPress`, `finishPointing`,
     `renderPointingResult`, `renderPointingHome`, and `pointingLadders`
     (the bank's `travelByLevel` against the run's `byDistance`); the shared
-    `boardGrid` from `measureGrid` serves both flows.
+    square size in `boardGrid` from `measureGrid` serves both flows, and
+    `gridPosition` reads the board's rectangle at each event, so page or
+    board-area scrolling and layout shifts never change the square under
+    the cursor or the recorded positions.
 
 ## Bank
 
