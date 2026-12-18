@@ -333,6 +333,23 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **Two games ending in the same millisecond share one saved
+  trace:** records are keyed `[history key, endedAt]`, but the trace store
+  is keyed by `endedAt` alone (`keyPath: 'endedAt'`, `storage.js`), so a
+  game of another mode ending in the same millisecond (two tabs) replaces
+  the first game's trace. The archive names traces by `endedAt` alone too
+  (`archiveTracePath`), a record pending judgment holds back the trace of
+  the other mode's game with it (`archive-worker.js`), and
+  `completePendingGames` (`game/main.js`) judges a pending record against
+  whatever trace has its `endedAt` without checking that trace's `mode`
+  (Codex audit 970). Each stored trace already holds its `mode`. Open
+  (needs the creator's decision, since it upgrades the database holding
+  every saved trace): key traces `[mode, endedAt]` like records in a new
+  database version that rewrites each trace under its own key, name new
+  archive trace files with the mode as record files are (existing files
+  keep their names), and have startup fail loudly on a trace whose `mode`
+  is not its record's. Until then the loss needs two tabs finishing in
+  one millisecond.
 - **found** — **In Firefox, leaving the game page while an analysis
   worker is still loading reports the worker as failed:** the navigation
   aborts the worker's script (`NS_BINDING_ABORTED`), and

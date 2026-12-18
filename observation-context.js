@@ -41,8 +41,9 @@ function validObservedEnvironment(value) {
 
 // A wall-clock time (Unix epoch, ms) the browser can name and the archive
 // folder can file: its UTC year has four digits, as the YYYY directories
-// need. A larger one makes Date's ISO text throw, so a stored or imported
-// item past it would stop every archive sync.
+// need. Outside them Date's ISO text has an extended year ('+010000-...'),
+// which the archive would slice into wrong folder names, and past Date's
+// own range it throws, which would stop every archive sync.
 const FIRST_FOUR_DIGIT_YEAR_MS = Date.parse('0000-01-01T00:00:00.000Z');
 const LAST_FOUR_DIGIT_YEAR_MS = Date.parse('9999-12-31T23:59:59.999Z');
 
