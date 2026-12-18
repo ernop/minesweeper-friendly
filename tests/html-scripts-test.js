@@ -8,6 +8,7 @@
 const fs = require('fs');
 const path = require('path');
 const { activeScripts, runsAsClassicScript } = require('./html-scripts.js');
+const sample = require('./html-scripts-sample.js');
 
 let checks = 0;
 function check(name, condition) {
@@ -15,20 +16,37 @@ function check(name, condition) {
   if (!condition) throw new Error(name);
 }
 
-const sample = [
-  '<script src="a.js?v=1"></script>',
-  '<!-- <script defer src="game/music.js?v=1"></script> -->',
-  '<script defer src="game/core.js?v=1"></script>',
-  '<script type="text/plain" defer src="game/off.js"></script>',
-  '<script nomodule src="old.js"></script>',
-  '<script>inline()</script>',
-].join('\n');
-const scripts = activeScripts(sample);
-check('a commented-out script is not read, nor an inline one',
-  scripts.map((s) => s.path).join() === 'a.js,game/core.js,game/off.js,old.js');
-check('defer is read', scripts[1].defer && !scripts[0].defer);
-check('a non-JavaScript type or nomodule does not run as a classic script',
-  runsAsClassicScript(scripts[1]) && !runsAsClassicScript(scripts[2]) && !runsAsClassicScript(scripts[3]));
+// The shared sample's expectations are what Chromium and Firefox run
+// (tests/html-scripts-browser-check.js).
+const scripts = activeScripts(sample.html);
+const byName = new Map(scripts.map((script) => [sample.nameOf(script), script]));
+check('every script the browser reads as a script element is read, in page order: '
+  + scripts.map(sample.nameOf).join(),
+scripts.map(sample.nameOf).join() === [
+  'none', 'defer', 'defer-in-src', 'empty', 'empty-single', 'bare', 'whitespace', 'padded-upper', 'js15',
+  'charset', 'plain', 'plain-single', 'plain-unquoted', 'duplicate', 'data-type', 'language-empty',
+  'language-js', 'language-vb', 'type-over-language', 'nomodule', 'unquoted-equals', 'quoted-gt',
+  'after-attribute-comment', 'after-abrupt-comment', 'self-closed',
+].join());
+const running = scripts.filter(runsAsClassicScript).map(sample.nameOf);
+check('the reader runs exactly what browsers run: ' + running.join(),
+  running.slice().sort().join() === sample.running.slice().sort().join());
+check('defer is read as an attribute, not from src text',
+  byName.get('defer').defer && !byName.get('none').defer && !byName.get('defer-in-src').defer);
+check('an unquoted value keeps its "="',
+  byName.get('unquoted-equals').src === 'data:text/javascript,var%20a=ran.push(%22unquoted-equals%22)');
+for (const [html, why] of [
+  ['<script>if (a <!--b) f()</script>', 'a script holding "<!--"'],
+  ['<template><template></template><script src="x.js"></script></template>', 'a nested template'],
+]) {
+  let message = null;
+  try {
+    activeScripts(html);
+  } catch (error) {
+    message = error.message;
+  }
+  check(why + ' is refused, not guessed at', message !== null && /does not model/.test(message));
+}
 
 const root = path.join(__dirname, '..');
 for (const page of fs.readdirSync(root).filter((file) => file.endsWith('.html'))) {

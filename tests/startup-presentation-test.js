@@ -9,7 +9,7 @@ const repo = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(repo, 'style.css'), 'utf8');
 const game = require('./game-source.js');
-const { activeScripts } = require('./html-scripts.js');
+const { activeScripts, runsAsClassicScript } = require('./html-scripts.js');
 const js = game.source;
 const storage = fs.readFileSync(path.join(repo, 'storage.js'), 'utf8');
 
@@ -37,28 +37,25 @@ check('restart rejects input before startup completes',
   /function requestNewGame\(\) \{\s*if \(document\.documentElement\.classList\.contains\('game-booting'\)\) return;/.test(js));
 
 const externalScripts = activeScripts(html);
+check('every external script runs as a classic script', externalScripts.every(runsAsClassicScript));
 check('github pages redirect is the first script and blocks parsing',
-  externalScripts[0].src.split('?')[0] === 'pages-redirect.js'
-    && !/\bdefer\b/.test(externalScripts[0].attrs)
-    && !/\basync\b/.test(externalScripts[0].attrs));
+  externalScripts[0].path === 'pages-redirect.js' && !externalScripts[0].defer && !externalScripts[0].async);
 // The error bar blocks too, so it sees a stylesheet that fails while the
 // page loads (tests/page-errors-test.js); nothing after it may block.
 check('the error bar is the second script and blocks parsing',
-  externalScripts[1].src.split('?')[0] === 'page-errors.js'
-    && !/\bdefer\b/.test(externalScripts[1].attrs)
-    && !/\basync\b/.test(externalScripts[1].attrs));
+  externalScripts[1].path === 'page-errors.js' && !externalScripts[1].defer && !externalScripts[1].async);
 const deferredScripts = externalScripts.slice(2);
 check('every later external script is deferred',
   deferredScripts.length > 0
-    && deferredScripts.every((script) => /\bdefer\b/.test(script.attrs)));
+    && deferredScripts.every((script) => script.defer && !script.async));
 check('storage starts before application scripts',
-  deferredScripts[0].src.split('?')[0] === 'storage.js');
+  deferredScripts[0].path === 'storage.js');
 check('early database completion waits for the page callback',
   storage.includes("typeof userdataReady !== 'function'"));
 // storage.js starts the page as soon as userdataReady exists, so the hooks
 // must not exist until every game/ script has loaded.
 check('the storage hooks live only in the last game script',
-  externalScripts.at(-1).src.split('?')[0] === game.files.at(-1)
+  externalScripts.at(-1).path === game.files.at(-1)
     && game.texts.every((text, i) => ['\nfunction userdataReady(', '\nfunction storageFailure(']
       .filter((hook) => text.includes(hook)).length === (i === game.texts.length - 1 ? 2 : 0)));
 // One shared tag: bumping it for any game/ change cannot leave a mix of

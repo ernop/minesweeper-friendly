@@ -30,10 +30,10 @@ for (const page of pages) {
     sources[0] === 'pages-redirect.js' && sources[1] === 'page-errors.js' && runsAsClassicScript(scripts[1]));
   // A deferred or late error bar misses a stylesheet that fails while the
   // page loads: it must run as the parser reaches it, before any stylesheet.
-  const barTag = /<script\b[^>]*\bsrc="page-errors\.js[^"]*"[^>]*>/.exec(html);
-  check(page + ' runs the error bar as the parser reaches it', barTag !== null && !/\b(defer|async)\b/.test(barTag[0]));
+  const bar = scripts[1];
+  check(page + ' runs the error bar as the parser reaches it', !bar.defer && !bar.async);
   const firstStylesheet = html.search(/<link\b[^>]*\brel="stylesheet"/);
-  check(page + ' runs the error bar before any stylesheet', firstStylesheet === -1 || barTag.index < firstStylesheet);
+  check(page + ' runs the error bar before any stylesheet', firstStylesheet === -1 || bar.index < firstStylesheet);
 }
 const helpSources = activeScripts(fs.readFileSync(path.join(root, 'guardian-angel-help.html'), 'utf8'))
   .map((script) => script.path);
