@@ -167,6 +167,39 @@ function vigilanceTrialResolved(trial) {
   return trial.responseT !== undefined || trial.timedOut === true;
 }
 
+// The run's times come from one page's monotonic clock, in the order the
+// page made them (self-check-page.js): every stimulus is drawn after the
+// start and after the event that ended the stimulus before it (a response,
+// or its timeout), each interval lasting at least isiMinMs; nothing comes
+// after the end; and a complete run ends only once the last stimulus's
+// feedback has shown. A response's event time can precede the frame that
+// drew its stimulus, so a response need not follow its own onset; and an
+// event can share the start's coarsened millisecond (a stop at once).
+function vigilanceTimelineOrdered(vigilance) {
+  const p = ALERTNESS_PROTOCOL;
+  const { startT, endT } = vigilance;
+  const within = (t) => t >= startT && t <= endT;
+  // The next stimulus follows both the last one's onset and the event that
+  // ended it; that event (anchorT) starts its feedback.
+  let previousEndT = startT;
+  let anchorT = startT;
+  for (const trial of vigilance.trials) {
+    if (!(trial.onsetT > previousEndT && trial.onsetT <= endT)) return false;
+    if (trial.nextFrameT !== undefined && trial.nextFrameT > endT) return false;
+    if (trial.responseT !== undefined) {
+      if (!within(trial.responseT)) return false;
+      anchorT = trial.responseT;
+    } else if (trial.timedOut === true) {
+      anchorT = trial.onsetT + p.timeoutMs;
+      if (anchorT > endT) return false;
+    }
+    previousEndT = Math.max(trial.onsetT, anchorT);
+  }
+  if (vigilance.status === 'complete' && anchorT + p.feedbackMs > endT) return false;
+  if (!vigilance.earlyPresses.every((press) => within(press.t))) return false;
+  return vigilance.status !== 'interrupted' || within(vigilance.interruption.t);
+}
+
 function validVigilance(vigilance) {
   if (!selfCheckObject(vigilance) || vigilance.protocol !== ALERTNESS_PROTOCOL.id) return false;
   if (vigilance.status === 'interrupted') {
@@ -188,8 +221,9 @@ function validVigilance(vigilance) {
   if (!Array.isArray(vigilance.earlyPresses) || !vigilance.earlyPresses.every((press) =>
     selfCheckObject(press) && selfCheckFinite(press.t) && selfCheckFinite(press.receiptT))) return false;
   if (!Number.isInteger(vigilance.frameCount) || vigilance.frameCount < 0) return false;
-  return vigilance.frameIntervalMedianMs === undefined
-    || (selfCheckFinite(vigilance.frameIntervalMedianMs) && vigilance.frameIntervalMedianMs > 0);
+  if (vigilance.frameIntervalMedianMs !== undefined
+    && !(selfCheckFinite(vigilance.frameIntervalMedianMs) && vigilance.frameIntervalMedianMs > 0)) return false;
+  return vigilanceTimelineOrdered(vigilance);
 }
 
 // startedAt and endedAt are wall-clock readings; a clock adjustment during a

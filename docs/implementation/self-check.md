@@ -9,7 +9,12 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
   `ALERTNESS_PROTOCOL` (10 stimuli), `VIGILANCE_INTERRUPTIONS`,
   `drawVigilanceIsiMs`, `scoreVigilance`, `routineBaseline` (up to
   `SELF_CHECK_BASELINE_COUNT` = 10
-  earlier complete routine checks), `validSelfCheck`, and the backup format
+  earlier complete routine checks), `validSelfCheck` (with
+  `vigilanceTimelineOrdered`: the run's monotonic times in the order the
+  page makes them, each stimulus after the start and after the event that
+  ended the one before, nothing after `endT`, and a complete run ending a
+  feedback after its last stimulus ended; wall-clock `startedAt`/`endedAt`
+  stay free to jump), and the backup format
   (`selfCheckFile`, `readSelfCheckFile`). It uses the validators from
   `observation-context.js`.
 - `self-check-page.js` defines `storageFailure` and `userdataReady`, which

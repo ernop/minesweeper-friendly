@@ -181,6 +181,42 @@ check('malformed checks are rejected', () => {
   rejected.forEach((candidate, i) => assert.equal(validSelfCheck(candidate), false, 'case ' + i));
 });
 
+// A run's times come from one page's monotonic clock in the order the page
+// made them: each stimulus after the start and after the event that ended
+// the stimulus before it, and nothing after the run ended (a complete run
+// ends once the last stimulus's feedback has shown). Wall-clock times stay
+// free to jump (above).
+check('a run whose times leave its own order is rejected', () => {
+  const trials = (change) => TEN_TRIALS.map((trial, i) => (i in change ? { ...trial, ...change[i] } : trial));
+  const stopped = (changes) => withVigilance({ status: 'interrupted', interruption: { type: 'escape', t: 12000 },
+    endT: 12500, trials: [TEN_TRIALS[0], { isiMs: 3999.5, onsetT: 11300 }], ...changes });
+  assert.equal(validSelfCheck(stopped({})), true, 'the stopped run itself is valid');
+  assert.equal(validSelfCheck(withVigilance({ status: 'interrupted', interruption: { type: 'blur', t: 5000 }, endT: 5000,
+    trials: [], earlyPresses: [] })), true, 'a stop in the start\'s own millisecond');
+  // A press can carry a time just before the frame that drew its stimulus
+  // (an anticipation); the run's feedback then runs from the press.
+  const last = TEN_TRIALS.length - 1;
+  const early = { ...TEN_TRIALS[last], responseT: TEN_TRIALS[last].onsetT - 1, receiptT: TEN_TRIALS[last].onsetT + 1 };
+  assert.equal(validSelfCheck(withVigilance({ trials: [...TEN_TRIALS.slice(0, last), early], endT: early.responseT + 1000 })),
+    true, 'an anticipated last stimulus ends a run a feedback after its press');
+  const rejected = [
+    ['a stimulus before the start', withFirstTrial({ ...TEN_TRIALS[0], onsetT: 4000, nextFrameT: 4017, responseT: 4290, receiptT: 4292 })],
+    ['stimuli out of order', withVigilance({ trials: trials({ 3: { onsetT: 45000, nextFrameT: 45017, responseT: 45280, receiptT: 45282 },
+      4: { onsetT: 44000, nextFrameT: 44017, responseT: 44280, receiptT: 44282 } }) })],
+    ['a stimulus before the response to the one before it', withVigilance({ trials: trials({ 0: { responseT: 11400, receiptT: 11402 } }) })],
+    ['a stimulus before the one before it timed out', withVigilance({ trials: trials({ 2: { onsetT: 41000, nextFrameT: 41017, responseT: 41280, receiptT: 41282 } }) })],
+    ['the last stimulus after the end', withVigilance({ trials: trials({ [last]: { onsetT: 70000, nextFrameT: 70017, responseT: 70280, receiptT: 70282 } }) })],
+    ['an end before the last feedback has shown', withVigilance({ endT: 65500 })],
+    ['a next frame after the end', withVigilance({ trials: trials({ [last]: { nextFrameT: 66300 } }) })],
+    ['an early press before the start', withVigilance({ earlyPresses: [{ t: 4000, receiptT: 4001 }] })],
+    ['an early press after the end', withVigilance({ earlyPresses: [{ t: 67000, receiptT: 67001 }] })],
+    ['a stop after the end', stopped({ interruption: { type: 'escape', t: 12600 } })],
+    ['a stop before the start', stopped({ interruption: { type: 'escape', t: 4000 } })],
+    ['a stopped run\'s stimulus after its end', stopped({ endT: 11200, interruption: { type: 'escape', t: 11100 } })],
+  ];
+  for (const [name, candidate] of rejected) assert.equal(validSelfCheck(candidate), false, name);
+});
+
 check('a complete test holds exactly its 10 stimuli', () => {
   const answered = (i) => ({ isiMs: 2000, onsetT: 7000 + i * 3000, responseT: 7280 + i * 3000,
     receiptT: 7282 + i * 3000, pointerType: 'mouse' });
