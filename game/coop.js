@@ -2229,7 +2229,8 @@ function coopHandleHandoffRequest(msg) {
   pendingRightPress = null;
   clearInterval(timerInterval);
   timerInterval = null;
-  playSpanEnd('restarted');
+  // The play span ends only when the room is entered (room-state): a
+  // handoff the server refuses or that times out goes back to this board.
   coopHandoffPending = true;
   if (coopHandoffTimer !== null) clearTimeout(coopHandoffTimer);
   coopHandoffTimer = setTimeout(() => {

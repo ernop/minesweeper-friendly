@@ -233,6 +233,16 @@ check('span heartbeat and end record safeRevealed',
 check('a finished board closes its span', body('finish').includes("playSpanEnd('finished');"), true);
 check('a restarted board closes its span', body('newGame').includes("playSpanEnd('restarted');"), true);
 check('an ended trial closes its span', body('endTrial').includes("playSpanEnd('trial-ended');"), true);
+// A board handed to Co-op ends its span when the room is entered (the first
+// room-state); a handoff the server refuses or that times out leaves the
+// span open, so play on the same board goes on counting.
+check('a handoff request leaves the solo span open', body('coopHandleHandoffRequest').includes('playSpanEnd('), false);
+{
+  const enteredRoom = js.indexOf("msg.type === 'room-state'");
+  const enteredRoomEnd = js.indexOf("msg.type ===", enteredRoom + 1);
+  check('entering the room ends the solo span',
+    js.slice(enteredRoom, enteredRoomEnd).includes("playSpanEnd('restarted');"), true);
+}
 check('every ending a span is closed with is a known one',
   [...js.matchAll(/playSpanEnd\('([a-z-]+)'\)/g)].map((match) => match[1]).every((ending) =>
     vm.runInContext('PLAY_SPAN_ENDINGS', context).includes(ending)), true);

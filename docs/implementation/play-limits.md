@@ -63,7 +63,10 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
 - Game page, `game/play-limits.js`: `playSpanBegin` (from `startTimer`)
   saves a span and rewrites it every `PLAY_SPAN_HEARTBEAT_MS` (5 s);
   `playSpanEnd(ending)` closes it, from `finish` ('finished'), the top of
-  `newGame` ('restarted'), and `endTrial` ('trial-ended');
+  `newGame` ('restarted'), `endTrial` ('trial-ended'), and `game/coop.js`
+  when a solo board enters a Co-op room or observation (`room-state` /
+  `observe-solo-state`, 'restarted'), not at the handoff request, so a
+  handoff the server refuses or that times out keeps counting play;
   `tests/play-limits-test.js` checks those calls and that every ending
   passed is in `PLAY_SPAN_ENDINGS`. `savePlaySpanProgress` runs from the page-lifecycle handlers in
   `controls.js` on hide and pagehide. Each save, once stored, posts a copy
