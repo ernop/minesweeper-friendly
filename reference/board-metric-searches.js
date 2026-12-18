@@ -68,6 +68,7 @@ const BoardMetrics = (() => {
   }
 
   function minimumChordClicks(b, options = {}) {
+    if (b.units.length === 1) return { status: 'exact', lower: 1, upper: 1 };
     if (b.mines.length > 1024) return { status: 'bounded', lower: 1, upper: b.units.length };
     let upper = Math.min(b.units.length,
       Zi.zini(b.width, b.height, b.mines), Zi.hzini(b.width, b.height, b.mines));
@@ -153,13 +154,23 @@ const BoardMetrics = (() => {
   }
 
   const chooseCache = new Map();
-  function choose(n, k) {
-    if (k < 0 || k > n) return 0n;
+  function choose(n, k, work) {
+    if (k < 0 || k > n) { work.tick(); return 0n; }
     k = Math.min(k, n - k);
     const key = n + ',' + k;
-    if (chooseCache.has(key)) return chooseCache.get(key);
+    if (chooseCache.has(key)) {
+      work.tick(Math.max(1, k));
+      return chooseCache.get(key);
+    }
     let v = 1n;
-    for (let i = 1; i <= k; i++) v = v * BigInt(n - k + i) / BigInt(i);
+    if (k === 0) {
+      work.tick();
+    } else {
+      for (let i = 1; i <= k; i++) {
+        work.tick();
+        v = v * BigInt(n - k + i) / BigInt(i);
+      }
+    }
     chooseCache.set(key, v);
     return v;
   }
@@ -169,6 +180,7 @@ const BoardMetrics = (() => {
   function enumerate(clues, work) {
     const membership = new Map();
     clues.forEach((clue, ci) => clue.cells.forEach((cell) => {
+      work.tick();
       if (!membership.has(cell)) membership.set(cell, []);
       membership.get(cell).push(ci);
     }));
@@ -207,7 +219,7 @@ const BoardMetrics = (() => {
       for (let n = lo; n <= hi; n++) {
         assigned[at] = n;
         for (const ci of g.ids) need[ci] -= n;
-        visit(at + 1, mines + n, weight * choose(size, n));
+        visit(at + 1, mines + n, weight * choose(size, n, work));
         for (const ci of g.ids) need[ci] += n;
       }
       for (const ci of g.ids) remaining[ci] += size;
@@ -223,7 +235,7 @@ const BoardMetrics = (() => {
     if (clues.length === 1) {
       const c = clues[0];
       if (c.need === 0 || c.need === c.cells.length) {
-        for (const i of c.cells) facts.set(i, c.need === 0 ? 0 : 1);
+        for (const i of c.cells) { work.tick(); facts.set(i, c.need === 0 ? 0 : 1); }
       }
       return facts;
     }
@@ -268,6 +280,7 @@ const BoardMetrics = (() => {
     const totalMines = clues.find((c) => c.global).need;
     const attached = new Map();
     local.forEach((c, ci) => c.cells.forEach((cell) => {
+      work.tick();
       if (!attached.has(cell)) attached.set(cell, []);
       attached.get(cell).push(ci);
     }));
@@ -277,6 +290,7 @@ const BoardMetrics = (() => {
       if (seen.has(start)) continue;
       const stack = [start], ids = new Set();
       while (stack.length) {
+        work.tick();
         const cell = stack.pop();
         if (seen.has(cell)) continue;
         seen.add(cell);
@@ -286,9 +300,19 @@ const BoardMetrics = (() => {
       }
       components.push(enumerate([...ids].map((ci) => local[ci]), work));
     }
-    const sea = unknown.filter((i) => !attached.has(i));
+    const sea = [];
+    for (const i of unknown) {
+      work.tick();
+      if (!attached.has(i)) sea.push(i);
+    }
     const seaWays = new Map();
-    for (let k = 0; k <= Math.min(totalMines, sea.length); k++) seaWays.set(k, choose(sea.length, k));
+    const maxSea = Math.min(totalMines, sea.length);
+    let ways = 1n;
+    for (let k = 0; k <= maxSea; k++) {
+      work.tick();
+      seaWays.set(k, ways);
+      if (k < maxSea) ways = ways * BigInt(sea.length - k) / BigInt(k + 1);
+    }
     const prefix = [new Map([[0, 1n]])];
     for (const c of components) prefix.push(convolve(prefix[prefix.length - 1], c.ways, work, totalMines));
     const suffix = new Array(components.length + 1);
@@ -301,15 +325,31 @@ const BoardMetrics = (() => {
       const other = convolve(prefix[ci], suffix[ci + 1], work, totalMines);
       c.groups.forEach((g, gi) => {
         let numerator = 0n;
-        for (const [k, ways] of c.mineWays[gi]) numerator += ways * (other.get(totalMines - k) ?? 0n);
-        for (const cell of g.cells) numerators.set(cell, numerator);
+        for (const [k, w] of c.mineWays[gi]) {
+          work.tick();
+          numerator += w * (other.get(totalMines - k) ?? 0n);
+        }
+        for (const cell of g.cells) {
+          work.tick();
+          numerators.set(cell, numerator);
+        }
       });
     });
     let seaNumerator = 0n;
-    if (sea.length) for (const [k, ways] of prefix[components.length]) {
-      seaNumerator += ways * choose(sea.length - 1, totalMines - k - 1);
+    if (sea.length) {
+      const seaN = BigInt(sea.length);
+      for (const [k, prefixWays] of prefix[components.length]) {
+        work.tick();
+        const needSea = totalMines - k;
+        if (needSea >= 1 && needSea <= sea.length) {
+          seaNumerator += prefixWays * (seaWays.get(needSea) * BigInt(needSea) / seaN);
+        }
+      }
     }
-    for (const cell of sea) numerators.set(cell, seaNumerator);
+    for (const cell of sea) {
+      work.tick();
+      numerators.set(cell, seaNumerator);
+    }
     return { total, numerators };
   }
 

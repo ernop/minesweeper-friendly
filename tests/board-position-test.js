@@ -154,8 +154,83 @@ check('adaptive dock supports right, left, and below-board placement without pop
     && /#top-stage\[data-details-dock="left"\]\s+#game-sidebar/.test(css)
     && /#top-stage\[data-details-dock="below"\]\s+#game-sidebar/.test(css)
     && !html.includes('game-sidebar-button'));
-check('top stage reserves height for docked details so sections below never overlap',
-  source.includes('topStage.style.minHeight'));
+// syncResultClearance itself, run on stand-in elements: the space it reserves
+// for docked details (or the margin it adds below the board) is what keeps
+// the details clear of the sections after them and of a Guardian Angel callout.
+{
+  const clearanceStart = source.indexOf('function syncResultClearance(');
+  const clearanceEnd = source.indexOf('//-------BOARD POSITION EDITOR', clearanceStart);
+  if (clearanceStart < 0 || clearanceEnd <= clearanceStart) {
+    throw new Error('syncResultClearance source span not found');
+  }
+  const makeStyle = () => ({
+    height: '',
+    minHeight: '',
+    marginTop: '',
+    removeProperty(name) { if (name === 'margin-top') this.marginTop = ''; },
+  });
+  const runClearance = ({ dock, lift = 0, sidebarHeight = 0, measured = null,
+    noBoard = false, gaChildCount = 0, gaBottom = 0, stageTop = 100, gameAreaBottom = 400,
+    initialMinHeight = '', initialGripHeight = '', initialMarginTop = '' }) => {
+    const topStage = {
+      dataset: { detailsDock: dock },
+      style: Object.assign(makeStyle(), { minHeight: initialMinHeight }),
+      getBoundingClientRect: () => ({ top: stageTop }),
+    };
+    const gameSidebar = {
+      offsetHeight: sidebarHeight,
+      style: Object.assign(makeStyle(), { marginTop: initialMarginTop }),
+    };
+    const detailsResize = {
+      style: Object.assign(makeStyle(), { height: initialGripHeight }),
+    };
+    const gameArea = {
+      classList: { contains: (cls) => noBoard && cls === 'trial-no-board' },
+      getBoundingClientRect: () => ({ bottom: gameAreaBottom }),
+    };
+    const guardianAngelLive = {
+      childElementCount: gaChildCount,
+      getBoundingClientRect: () => ({ bottom: gaBottom }),
+    };
+    const ctx = vm.createContext({
+      topStage, gameSidebar, detailsResize, gameArea, guardianAngelLive,
+      appliedLeftDockLift: lift,
+    });
+    vm.runInContext(source.slice(clearanceStart, clearanceEnd) + '\nsyncResultClearance(measured);',
+      Object.assign(ctx, { measured }));
+    return {
+      minHeight: topStage.style.minHeight,
+      gripHeight: detailsResize.style.height,
+      marginTop: gameSidebar.style.marginTop,
+    };
+  };
+
+  const rightDock = runClearance({ dock: 'right', sidebarHeight: 620.2, initialMarginTop: '24px' });
+  check('right-docked details: the top stage reserves the sidebar height rounded up, the grip matches it, the below-board margin goes',
+    rightDock.minHeight === '621px' && rightDock.gripHeight === '621px' && rightDock.marginTop === '');
+
+  const leftDock = runClearance({ dock: 'left', sidebarHeight: 620, lift: 80 });
+  check('left-docked details: the reserved height subtracts the left-dock lift, the grip keeps the full sidebar height',
+    leftDock.minHeight === '540px' && leftDock.gripHeight === '620px');
+
+  const withGa = runClearance({
+    dock: 'right', measured: 500, gaChildCount: 1, stageTop: 100, gaBottom: 785.4,
+  });
+  check('docked clearance grows to cover a Guardian Angel callout extending past the sidebar',
+    withGa.minHeight === '686px' && withGa.gripHeight === '500px');
+
+  const belowNoGa = runClearance({
+    dock: 'below', initialMinHeight: '620px', initialGripHeight: '620px', initialMarginTop: '40px',
+  });
+  check('below-board layout clears docked top-stage min-height and grip height',
+    belowNoGa.minHeight === '' && belowNoGa.gripHeight === '' && belowNoGa.marginTop === '');
+
+  const belowWithGa = runClearance({
+    dock: 'below', gaChildCount: 1, gameAreaBottom: 400, gaBottom: 445.2,
+  });
+  check('below-board layout pushes details below an overhanging Guardian Angel callout',
+    belowWithGa.minHeight === '' && belowWithGa.marginTop === '62px');
+}
 check('position editor clears visible replay controls and scrolls off-screen board only on user click',
   source.includes('if (!replayControls.hidden)')
     && source.includes('if (open && options.scrollToBoard'));
