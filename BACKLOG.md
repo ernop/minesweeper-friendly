@@ -345,6 +345,15 @@ discovered bug or gap awaiting action.
   page can tell such an abort from a real load failure (Firefox may stop the
   old page's loads before `pagehide`), and what a page restored from the
   back-forward cache with that lane dead should show.
+- **found** — **Training's state comparisons group games by the reader's
+  time zone:** `trainingDayStart` (`training-core.js`) takes local days
+  from the browser reading the data, so after travel, or read in another
+  zone, games move between the days a state was used and the pairing of
+  blocks changes. The Coach transfer table had the same defect and now uses
+  each record's `utcOffsetMin` (`coachLocalDay`, `coach.js`). Open: the
+  same rule here, with games from before 2026-09-26 (no offset recorded)
+  on no day; `training-core.js` is among the frozen confirmation specs'
+  pinned files, which run from their own worktrees.
 - **found** — **`tests/tolerance-checks-test.js` can report
   `dwell-order-test.js` as failing unchanged under its hook:** the dwell
   test asserts wall-clock limits (1 s for 20,000 samples, 1 s for 20,000
