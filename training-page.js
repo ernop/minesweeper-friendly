@@ -28,8 +28,11 @@ let latestMindMapData = null;
 let latestTrainingSummary = null;
 // The saved move ratings once the userdata read completes, null before; the
 // scoreboard drawn meanwhile says they are being read and is drawn again
-// then, whichever of that read and the mind-map worker finishes first.
+// then, whichever of that read and the mind-map worker finishes first. A
+// failed read sets mentationFeedbackReadFailed, and the scoreboard says so
+// beside the status line's error and Reload.
 let mentationFeedbackState = null;
+let mentationFeedbackReadFailed = false;
 let inspectorScoreboardSlot = null;
 let playerGameCellSize = 28;
 let problemsDrillSummary = { attempts: 0, lastFlagSolved: 0, pointingRuns: 0, skillDrills: {} };
@@ -249,22 +252,27 @@ function loadTraining() {
     if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
       playerGameCellSize = s.cellSize;
     }
-    // A failure shows beside the counts (the status line is the summary's)
-    // and is thrown for the error bar.
-    const showDrillState = (state) => {
-      problemsDrillState = state;
-      if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
-    };
-    const drillWait = setTimeout(() => showDrillState('waiting'), PROBLEMS_DRILL_WAIT_MS);
-    loadProblemsDrillProgress().then(() => {
-      clearTimeout(drillWait);
-      showDrillState('read');
-    }, (error) => {
-      clearTimeout(drillWait);
-      problemsDrillFailure = 'Problems drill counts failed: ' + error.message + '; reload this page to try again.';
-      showDrillState('failed');
-      throw new Error(problemsDrillFailure);
-    });
+  }, () => {
+    mentationFeedbackReadFailed = true;
+    if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
+  });
+
+  // The problems page's drill counts, read whether or not the userdata read
+  // succeeds. A failure shows beside the counts (the status line is the
+  // summary's) and is thrown for the error bar.
+  const showDrillState = (state) => {
+    problemsDrillState = state;
+    if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+  };
+  const drillWait = setTimeout(() => showDrillState('waiting'), PROBLEMS_DRILL_WAIT_MS);
+  loadProblemsDrillProgress().then(() => {
+    clearTimeout(drillWait);
+    showDrillState('read');
+  }, (error) => {
+    clearTimeout(drillWait);
+    problemsDrillFailure = 'Problems drill counts failed: ' + error.message + '; reload this page to try again.';
+    showDrillState('failed');
+    throw new Error(problemsDrillFailure);
   });
 
   const worker = new Worker('training-worker.js?v=20261218-audit-834');
@@ -1690,7 +1698,8 @@ function renderInspectorScoreboard(container, status = '') {
     const reading = trainingElement('div', 'training-inspector-scoreboard');
     reading.append(trainingElement('h3', 'training-coach-subhead',
       'Model accuracy & ground-truth calibration scoreboard (mentation-v2)'),
-    trainingElement('p', 'training-inspector-score-summary', 'Reading your saved move ratings.'));
+    trainingElement('p', 'training-inspector-score-summary', mentationFeedbackReadFailed
+      ? 'Your saved move ratings could not be read.' : 'Reading your saved move ratings.'));
     container.replaceChildren(reading);
     return;
   }

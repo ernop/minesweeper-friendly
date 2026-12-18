@@ -78,7 +78,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   range of both); `readAllUserdata` hands them over as one `settings`
   object, laid over the single 'settings' entry that older saves used
   until `moveLegacySettings` (run by `loadSettings`) splits it, member
-  entries over their field (keys sort a field before its members). A
+  entries over their field (keys sort a field before its members); its
+  optional `onFailed(message)` runs just before `storageFailure` (the
+  Training page marks its ratings scoreboard unread with it). A
   member entry of a retired choice stays stored; `settingsFrom` keeps
   only members the field's defaults name (`knownMembers`), and a rename
   migration lets a choice stored under the new id win

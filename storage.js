@@ -252,10 +252,14 @@ function settingsEntryKeys() {
 // with their entries applied: keys sort a field's entry before its
 // members', so a member entry overrides that member of the field. An
 // absent kind arrives as undefined — a player who never stored it, not an
-// error.
-function readAllUserdata(onLoaded) {
-  const tx = storageTransaction('userdata load failed', USERDATA_STORE);
-  tx.onabort = () => storageFailure('userdata load failed: ' + transactionAbortError(tx));
+// error. onFailed(message), when given, runs just before storageFailure.
+function readAllUserdata(onLoaded, onFailed = undefined) {
+  const tx = storageTransaction('userdata load failed', USERDATA_STORE, 'readonly', onFailed);
+  tx.onabort = () => {
+    const failure = 'userdata load failed: ' + transactionAbortError(tx);
+    if (onFailed !== undefined) onFailed(failure);
+    storageFailure(failure);
+  };
   const store = tx.objectStore(USERDATA_STORE);
   const got = {};
   for (const kind of USERDATA_KINDS) {

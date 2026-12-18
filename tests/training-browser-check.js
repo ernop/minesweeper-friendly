@@ -3,7 +3,8 @@
 // isolated profile: the empty state, then a seeded synthetic Expert history
 // whose summary the worker computes straight from IndexedDB, rendered with
 // no page errors and with black neutral text; the problems page's drill
-// counts and a failed read of them, a feedback import's status, a launch
+// counts and a failed read of them, a failed read of saved move ratings
+// (drill counts still read), a feedback import's status, a launch
 // clicked while saved data opens, stays waiting, or has failed, and a
 // second launch click and a launch again after a back-forward restore.
 //
@@ -298,6 +299,35 @@ function fixture() {
     await lateRatings.evaluate(() => heldUserdataRead.shift()());
     await lateRatings.locator('#training-inspector', { hasText: 'Reviewed 2 moves across 2 games' }).waitFor();
     await lateRatings.close();
+    // A failed read of saved ratings: the scoreboard says they could not be
+    // read instead of still reading them, beside the status line's error and
+    // Reload, and the problems page's drill counts, in their own database,
+    // are still read.
+    const failedRatings = await context.newPage();
+    const failedRatingsErrors = [];
+    failedRatings.on('pageerror', (error) => failedRatingsErrors.push(error.message));
+    await failedRatings.addInitScript(() => {
+      const getAll = IDBObjectStore.prototype.getAll;
+      let aborted = false;
+      IDBObjectStore.prototype.getAll = function (...args) {
+        const request = getAll.apply(this, args);
+        if (!aborted && this.name === 'userdata' && this.transaction.mode === 'readonly') {
+          aborted = true;
+          this.transaction.abort();
+        }
+        return request;
+      };
+    });
+    await gotoStored(failedRatings, ORIGIN + 'training.html');
+    await failedRatings.waitForFunction(() => document.getElementById('training-inspector').dataset.status === 'ready');
+    await failedRatings.locator('#training-status-reload').waitFor();
+    assert.match(await failedRatings.locator('#training-inspector').innerText(), /Your saved move ratings could not be read\./);
+    assert.doesNotMatch(await failedRatings.locator('#training-inspector').innerText(), /Reading your saved move ratings/);
+    await failedRatings.waitForFunction(() => problemsDrillState === 'read', null, { timeout: 5000 })
+      .catch((error) => { throw new Error('the drill counts are not read after a failed userdata read', { cause: error }); });
+    assert.doesNotMatch(await failedRatings.locator('#training-mind-map').innerText(), /reading\u2026/);
+    assert.deepEqual(failedRatingsErrors.map((message) => /^userdata load failed: /.test(message)), [true]);
+    await failedRatings.close();
     assert.ok(await page.locator('#training-traits .training-val-pair').count() >= 2, 'ranked traits render aligned value/unit cells');
     assert.ok(await page.locator('#training-mind-map .training-mini-board').count() >= 2, 'technique diagrams render inline mini-boards');
     assert.equal(await page.locator('#training-mind-map .training-filter-btn').count(), 4, 'all-sizes / Exp / Int / Beg filter buttons');
