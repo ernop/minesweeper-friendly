@@ -34,7 +34,6 @@ let latestTrainingSummary = null;
 let mentationFeedbackState = null;
 let mentationFeedbackReadFailed = false;
 let inspectorScoreboardSlot = null;
-let playerGameCellSize = 28;
 let problemsDrillSummary = { attempts: 0, lastFlagSolved: 0, pointingRuns: 0, skillDrills: {} };
 // The drill counts read as 'reading' until loadProblemsDrillProgress
 // settles, then 'read' or 'failed' (problemsDrillFailure). Their open waits
@@ -329,10 +328,6 @@ function loadTraining() {
   readAllUserdata((got) => {
     mentationFeedbackState = got.mentationFeedback !== undefined ? got.mentationFeedback : mentationFeedbackWith(undefined, []);
     if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
-    const s = got.settings;
-    if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
-      playerGameCellSize = s.cellSize;
-    }
   }, () => {
     mentationFeedbackReadFailed = true;
     if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
