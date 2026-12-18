@@ -248,14 +248,17 @@ function gameDataStrip(row, width, height, scale) {
     return node;
   };
   const x = (value) => (row.higher ? d.hi - value : value - d.lo) / (d.hi - d.lo) * width;
-  // Each dot rests on the lowest level where it touches no earlier dot; a
-  // stack too tall for the plot shrinks every dot, down to the smallest.
+  // Each dot rests on the lowest level where it touches no earlier dot, at
+  // the place it is drawn (a value past an axis end at that end, the dot
+  // inside the strip); a stack too tall for the plot shrinks every dot, down
+  // to the smallest.
   const stack = (size) => {
     const placed = [];
     for (const value of d.values) {
+      const at = Math.max(size / 2, Math.min(width - size / 2, x(value)));
       let level = 0;
-      while (placed.some((dot) => dot.level === level && Math.abs(dot.x - x(value)) < size)) level++;
-      placed.push({ value, x: x(value), level });
+      while (placed.some((dot) => dot.level === level && Math.abs(dot.x - at) < size)) level++;
+      placed.push({ value, x: at, level });
     }
     return placed;
   };
@@ -273,7 +276,7 @@ function gameDataStrip(row, width, height, scale) {
     const mine = placed.find((dot) => dot.value === row.value);
     for (const dot of placed) {
       add('circle', { class: dot === mine ? 'game-data-histogram-dot game-data-strip-this' : 'game-data-histogram-dot',
-        cx: Math.max(size / 2, Math.min(width - size / 2, dot.x)), cy: base - size * (dot.level + 0.5), r: size / 2 - 0.3,
+        cx: dot.x, cy: base - size * (dot.level + 0.5), r: size / 2 - 0.3,
         ...(dot === mine ? {} : { fill: standingColor(standing(dot.value), STANDING_MARK_STOPS) }) });
     }
   } else {

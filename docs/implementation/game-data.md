@@ -155,7 +155,8 @@ Spec: [docs/product/game-data.md](../product/game-data.md). Index: [AGENTS.md](.
   holds its sizes in px at scale 1 (pin 5, minimum plot 7, tick 3, label
   9, dots 8 down to `smallestDot` 4, bars at most `barWidest` 24), and
   `GAME_DATA_STRIP_SHORTEST` (25) is the shortest strip. A distribution
-  carrying `values` draws one dot per game, stacked where dots touch,
+  carrying `values` draws one dot per game, stacked where dots touch at
+  their drawn (clamped) centres (`node tests/game-data-strip-test.js`),
   shrinking the dots to fit the plot; when even 4 px dots overflow, and
   for every larger pool, it draws the bars. This game's dot, or the bin
   holding its value, is `.game-data-strip-this` (`--this-game` fill, black
