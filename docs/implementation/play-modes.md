@@ -109,7 +109,10 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   no reveal, so saved traces stay replayable and its press ends), and
   `buildCoachRecap` with 1-click `setReplayStep` buttons. Every gameplay hook
   fast-path returns immediately when `!coachActive()`, adding zero overhead to
-  Standard play. `node tests/coach-test.js`.
+  Standard play. `analyzeBoardState` lists a ready chord only when overlap
+  proof (which includes counting) proves every square it opens safe.
+  `node tests/coach-test.js`; `node tests/coach-bail-test.js` runs
+  `game/coach.js`'s Early bail timing with stand-in analysis and timers.
 - Mine-marking mode (`mine-marking`): `mineMarkingActive`
   (`game/play-modes.js`), `runMineMarkingAutoChords` (`game/play.js`, called
   from `revealCell` on newly revealed numbers and from `flagCell` in

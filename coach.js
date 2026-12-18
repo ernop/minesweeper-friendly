@@ -263,9 +263,12 @@ function analyzeBoardState(view, flagged, anchorCells, ga) {
     else if (fact === 1) overlapOnlyMines.push(cell);
   }
 
-  // Ready chords: revealed numbers with exact flag count, unflagged covered
-  // neighbors, and no flag contradicting counting proof. Also track ready
-  // exhaustive 4/5/6/7 numbers whose remaining covered neighbors are all mines.
+  // Ready chords: revealed numbers with exact flag count whose unflagged
+  // covered neighbors, the squares the chord opens, are all proven safe
+  // (counting or overlap); a flag the clues do not prove makes the chord a
+  // guess, and a wrong one makes it open a mine. Also track ready exhaustive
+  // 4/5/6/7 numbers whose remaining covered neighbors are all mines (their
+  // count proves every covered neighbor a mine, so no flag there is wrong).
   const readyChords = [];
   const readyHighNumbers = [];
   const size = view.width * view.height;
@@ -274,19 +277,19 @@ function analyzeBoardState(view, flagged, anchorCells, ga) {
     const around = engine.neighbors(i, view.width, view.height);
     let flaggedCount = 0;
     let unflaggedCovered = 0;
-    let badFlag = false;
+    let targetsProvenSafe = true;
     for (const n of around) {
       if (view.revealed[n]) continue;
       if (flagged[n]) {
         flaggedCount++;
-        if (countingFacts.get(n) === 2) badFlag = true;
       } else {
         unflaggedCovered++;
+        if (overlapFacts.get(n) !== 2) targetsProvenSafe = false;
       }
     }
-    if (!badFlag && flaggedCount === view.adjacent[i] && unflaggedCovered > 0) {
-      readyChords.push(i);
-    } else if (!badFlag && view.adjacent[i] >= 4 && unflaggedCovered > 0
+    if (flaggedCount === view.adjacent[i] && unflaggedCovered > 0) {
+      if (targetsProvenSafe) readyChords.push(i);
+    } else if (view.adjacent[i] >= 4 && unflaggedCovered > 0
       && flaggedCount + unflaggedCovered === view.adjacent[i]) {
       readyHighNumbers.push(i);
     }

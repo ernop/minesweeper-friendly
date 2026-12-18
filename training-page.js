@@ -283,7 +283,7 @@ function loadTraining() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261218-angelic-redraw');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261218-audit-850');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);

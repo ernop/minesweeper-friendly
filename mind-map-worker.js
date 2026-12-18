@@ -10,9 +10,9 @@
 // (next-move.js): action 'next-move'.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('mind-map-worker.js?v=20261218-angelic-redraw');
+stopUnlessPageMatches('mind-map-worker.js?v=20261218-audit-850');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261218-angelic-redraw',
-  'rng.js', 'solver.js?v=20261218-angelic-redraw', 'coach.js?v=20261125-coach-m1',
+  'rng.js', 'solver.js?v=20261218-angelic-redraw', 'coach.js?v=20261218-audit-850',
   'game-data.js?v=20261125-rank-r1', 'training-core.js?v=20261125-mindmap-1',
   'mind-map.js?v=20261215-audit-549', 'next-move.js?v=20261213-next-move-overlap');
 

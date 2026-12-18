@@ -136,6 +136,36 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
     res.wrongFlag && res.overflaggedNumbers.includes(4));
 }
 
+//-------READY CHORDS-------
+{
+  // A '1' '1' pair over a mine at the bottom left, the bottom right flagged:
+  // overlap proves that flag safe, so chording the top middle (its count
+  // met by the flag) would open the mine; it is no easy move.
+  const wrong = buildBoard(['...', '*..'], ['oo.', '..F']);
+  const state = Coach.analyzeBoardState(wrong.view, wrong.flagged, []);
+  check('a chord over a flag overlap proves safe is not ready',
+    !state.readyChords.includes(1) && state.overlapOnlySafe.includes(5) && state.regime !== 'easy-local'
+    && !state.localHintCells.includes(1));
+  // The flag on the mine itself, but nothing proves it: the chord would
+  // open a square the clues leave open, a guess.
+  const guessed = buildBoard(['...', '*..'], ['oo.', 'F..']);
+  check('a chord over a flag the clues do not prove is not ready',
+    Coach.analyzeBoardState(guessed.view, guessed.flagged, []).readyChords.length === 0);
+  // A flag counting proves a mine: every square the chord opens is proven safe.
+  const proven = buildBoard(['*..', '...', '...'], ['F.o', 'ooo', 'ooo']);
+  const provenState = Coach.analyzeBoardState(proven.view, proven.flagged, []);
+  check('a chord over proven flags opening proven-safe squares is ready',
+    provenState.readyChords.includes(3) && provenState.readyChords.includes(4));
+  // Top row '1 2 1 1' over mines at the bottom left and third square: no
+  // number's count alone proves anything, overlap proves the flagged third
+  // square a mine and the second and fourth safe, so both chords over that
+  // flag open only proven-safe squares.
+  const overlap = buildBoard(['....', '*.*.'], ['oooo', '..F.']);
+  const overlapState = Coach.analyzeBoardState(overlap.view, overlap.flagged, []);
+  check('a chord whose squares overlap proves safe is ready',
+    overlapState.countingFacts.size === 0 && overlapState.readyChords.join() === '2,3');
+}
+
 //-------CHORD EFFICIENCY-------
 {
   // (2,0) is revealed '0' next to (1,1)='1', so chording (1,1) to open 1 cell is on an opening rim.
