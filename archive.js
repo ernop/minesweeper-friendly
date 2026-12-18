@@ -18,6 +18,7 @@ const archiveState = {
   folderChoiceError: null,  // the last folder choice's failure, apart from the sync's status
   running: false,
   syncAgain: false,
+  recheckNext: false,  // the player asked for a sync that reads every archived file's size again
   suspended: false,
   folderGeneration: 0,
   render: null,
@@ -127,9 +128,12 @@ function showArchiveError(error) {
   setArchiveStatus('error', error.name + ': ' + error.message);
 }
 
-// A failed archive's retry: a folder that failed to load is read again, and
-// a failed sync runs again.
+// A sync the player asks for (Archive now, or a failed archive's retry): a
+// folder that failed to load is read again, and the sync reads every
+// archived file's size again, so a file emptied outside the browser is
+// written again.
 function retryArchive() {
+  archiveState.recheckNext = true;
   if (archiveState.folder !== null) {
     runArchiveSync();
     return;
@@ -165,7 +169,7 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261218-release-guards');
+    archiveState.worker = new Worker('archive-worker.js?v=20261218-audit-834');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();
@@ -176,10 +180,12 @@ function runArchiveSync() {
   }
   archiveState.worker.postMessage({
     type: 'sync',
+    recheck: archiveState.recheckNext,
     handle: archiveState.folder.handle,
     database: { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE,
       selfCheckStore: SELF_CHECK_STORE },
   });
+  archiveState.recheckNext = false;
 }
 
 function onArchiveWorkerMessage({ data }) {

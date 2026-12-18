@@ -528,12 +528,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       `oldVersion === 0` upgrade so an absent or concurrently deleted
       database is never created), then reads the attempt, pointing-run, and
       drill stores it has in one transaction;
-    - lists each month directory once per worker lifetime (the `listings`
-      cache, reset when the folder changes or any sync fails), keeping only
-      the names of non-empty files (`completeNames` reads every file's
-      size). A name missing from a listing made by an earlier sync is
-      checked on disk (`completeFile`), since another tab may have written
-      it;
+    - lists each month directory with every file's size once per worker
+      lifetime (the `listings` cache, reset when the folder changes, any
+      sync fails, or the page sends `recheck`), keeping the names of
+      non-empty files (`completeNames`). Each later sync lists the names
+      again (`directoryNames`, no file read): a name gone from the folder
+      leaves `complete`, so its item is written again, and a name not yet
+      read non-empty, such as a file another tab wrote, is read for size
+      when an item needs it (`unread`). `retryArchive` (Archive now and
+      every retry button) sets `archiveState.recheckNext`, which the next
+      sync sent carries as `recheck`, so a file emptied outside the
+      browser is found on request;
     - writes the missing items through `CompressionStream('gzip')` and
       `createWritable`, whose swap file leaves a cut-off write's file empty,
       never partial. Every cut-off write ends the worker (a closed tab,
@@ -541,8 +546,9 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       listing reads sizes afresh and the empty file is written again; an
       empty file another browser profile left is found by any browser
       holding that item. Reading sizes costs about 0.5 s per 13,680 files
-      once per worker (headless Chromium 1248, origin-private folder: 0.26–0.47
-      s to list names, 0.83–0.88 s with sizes);
+      once per worker, and listing the names again about 0.3 s per sync
+      (headless Chromium 1248, origin-private folder: 0.26–0.47 s to list
+      names, 0.83–0.88 s with sizes);
     - rejects two items mapping to one path, and writes `README.txt` when it
       is absent or its text differs from `ARCHIVE_README_TEXT`
       (`readmeCurrent`);

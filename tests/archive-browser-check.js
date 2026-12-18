@@ -181,6 +181,18 @@ function storedGames(page) {
     await page.evaluate(() => runArchiveSync());
     await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 0 self-checks (0 newly archived)');
 
+    // A file deleted from the folder after this worker listed it is missed by
+    // no later sync: each sync lists the folder's names again.
+    await page.evaluate(async (parts) => {
+      let directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      for (const name of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(name);
+      await directory.removeEntry(parts.at(-1));
+    }, archiveTracePath(stored.record.endedAt));
+    await page.evaluate(() => runArchiveSync());
+    await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 0 self-checks (1 newly archived)');
+    assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
+      JSON.parse(JSON.stringify(stored.events)), 'the deleted trace is written again in full');
+
     // Without permission the archive pauses visibly and resumes from the chip.
     const pausedPage = await context.newPage();
     await pausedPage.addInitScript(() => {
@@ -319,7 +331,18 @@ function storedGames(page) {
     await page.waitForFunction(() => document.getElementById('storage-persistence-text').textContent !== '');
     assert.match(await page.locator('#storage-persistence-text').innerText(),
       /^The browser (keeps this site\u2019s saved data until you delete it|may delete this site\u2019s saved data when disk space runs low; the archive folder keeps a copy)\.$/);
+    // A file emptied outside the browser after this page's listing keeps its
+    // name; Archive now reads every file's size again and writes it again.
+    await page.evaluate(async (parts) => {
+      let directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive-2');
+      for (const name of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(name);
+      await (await (await directory.getFileHandle(parts.at(-1))).createWritable()).close();
+    }, archiveSelfCheckPath(check.startedAt));
     await page.locator('#archive-now').click();
+    await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 1 self-check (1 newly archived)');
+    assert.deepEqual((await readArchived(page, 'archive-2', archiveSelfCheckPath(check.startedAt))).selfCheck, check,
+      'the emptied self-check is written again');
+    await page.evaluate(() => runArchiveSync());
     await waitForStatus(page, 'up-to-date', '(0 newly archived)');
 
     // The problems page keeps its own database; the next sync archives its

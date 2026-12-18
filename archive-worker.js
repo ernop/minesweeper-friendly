@@ -11,16 +11,20 @@
 // a game tab's save back.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('archive-worker.js?v=20261218-release-guards');
+stopUnlessPageMatches('archive-worker.js?v=20261218-audit-834');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
 const ARCHIVE_PROGRESS_EVERY = 25;
 
-// Directory listings outlive a sync, so the sync after one game touches only
-// that game's files instead of re-listing years of months. A listing made in
-// an earlier sync may miss a file another tab wrote since, so a name absent
-// from it is checked on disk. Any failure drops every listing.
+// Directory listings outlive a sync, so the sync after one game reads the
+// size of only that game's files instead of every file of years of months.
+// Each later sync lists the names again, which reads no file: a file
+// deleted from the folder since is written again, and a name another tab
+// wrote since has its size read. A file emptied outside the browser keeps
+// its name, so it is found by the next page's listing or by a sync the
+// player asks for (Archive now, a retry), which reads every size again. Any
+// failure drops every listing.
 //
 // A listing holds only non-empty files. The browser writes each file through
 // a swap file, so a write cut off after creating its file leaves it empty,
@@ -31,7 +35,10 @@ const ARCHIVE_PROGRESS_EVERY = 25;
 // browser profile left empty is found the same way by any browser holding
 // that item.
 let listedFolder = null;
-const listings = new Map();  // directory path -> { directory, complete, syncNumber }
+// directory path -> { directory, complete: names of files read non-empty,
+// unread: names present when last listed whose size is not read yet,
+// syncNumber: the sync that last listed it }
+const listings = new Map();
 let syncNumber = 0;
 
 self.onmessage = ({ data }) => {
@@ -118,33 +125,31 @@ async function completeNames(directory) {
 
 async function listingFor(handle, directoryKey) {
   const cached = listings.get(directoryKey);
-  if (cached !== undefined) return cached;
-  let directory = handle;
-  for (const name of directoryKey.split('/')) {
-    directory = await directory.getDirectoryHandle(name, { create: true });
+  if (cached === undefined) {
+    let directory = handle;
+    for (const name of directoryKey.split('/')) {
+      directory = await directory.getDirectoryHandle(name, { create: true });
+    }
+    const listing = { directory, complete: await completeNames(directory), unread: new Set(), syncNumber };
+    listings.set(directoryKey, listing);
+    return listing;
   }
-  const listing = { directory, complete: await completeNames(directory), syncNumber };
-  listings.set(directoryKey, listing);
-  return listing;
+  if (cached.syncNumber !== syncNumber) {
+    const names = await directoryNames(cached.directory);
+    cached.complete = new Set([...cached.complete].filter((name) => names.has(name)));
+    cached.unread = new Set([...names].filter((name) => !cached.complete.has(name)));
+    cached.syncNumber = syncNumber;
+  }
+  return cached;
 }
 
-async function completeFile(directory, name) {
-  let file;
-  try {
-    file = await directory.getFileHandle(name);
-  } catch (error) {
-    if (error.name === 'NotFoundError') return false;
-    throw error;
-  }
-  return (await file.getFile()).size > 0;
-}
-
-// Inside the lock, a listing made by this sync is complete; an older one is
-// confirmed per name it lacks.
+// Inside the lock, every listing was made or listed again by this sync; a
+// name it lists without a read size is read now.
 async function archived(listing, name) {
   if (listing.complete.has(name)) return true;
-  if (listing.syncNumber === syncNumber) return false;
-  const complete = await completeFile(listing.directory, name);
+  if (!listing.unread.has(name)) return false;
+  listing.unread.delete(name);
+  const complete = (await (await listing.directory.getFileHandle(name)).getFile()).size > 0;
   if (complete) listing.complete.add(name);
   return complete;
 }
@@ -183,13 +188,13 @@ async function readmeCurrent(handle) {
 // ignores versionchange; a sync waiting so holds no other tab's sync back,
 // and it goes on once the open settles. Each open is bracketed by 'opening'
 // and 'opened', so the page can say what the sync is waiting for.
-async function syncArchive({ handle, database }) {
+async function syncArchive({ handle, database, recheck }) {
   postMessage({ type: 'opening', database: 'games' });
   const db = await openSavedDatabase(database);
   postMessage({ type: 'opened' });
   try {
     const items = await readItems(db, database);
-    return await navigator.locks.request('minesweeper-friendly-archive-sync', () => writeMissing(handle, items));
+    return await navigator.locks.request('minesweeper-friendly-archive-sync', () => writeMissing(handle, items, recheck));
   } finally {
     db.close();
   }
@@ -225,9 +230,10 @@ async function readItems(db, database) {
   return items;
 }
 
-async function writeMissing(handle, items) {
+// recheck: the player asked for this sync, so every file's size is read again.
+async function writeMissing(handle, items, recheck) {
   syncNumber++;
-  if (listedFolder === null || !(await handle.isSameEntry(listedFolder))) {
+  if (recheck || listedFolder === null || !(await handle.isSameEntry(listedFolder))) {
     listings.clear();
     listedFolder = handle;
   }
