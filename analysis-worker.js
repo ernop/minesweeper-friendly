@@ -1,15 +1,15 @@
 "use strict";
 
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261218-rank-population',
-  'game/evaluation.js?v=20261218-rank-population',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261218-rank-population',
+  'game/trace-metrics.js?v=20261218-fatal-openings',
+  'game/evaluation.js?v=20261218-fatal-openings',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261218-fatal-openings',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261218-rank-population',
-  'game/charts.js?v=20261218-rank-population', 'game/game-data-chart.js?v=20261218-rank-population',
+  'game/rankings.js?v=20261218-fatal-openings',
+  'game/charts.js?v=20261218-fatal-openings', 'game/game-data-chart.js?v=20261218-fatal-openings',
   'guardian-angel.js?v=20261210-coop-observe', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261218-rank-population',
-  'during-game.js?v=20261218-chord-repress');
+  'game/replay-model.js?v=20261218-fatal-openings',
+  'during-game.js?v=20261218-fatal-openings');
 
 let config;
 
@@ -158,7 +158,7 @@ function analyze(kind, data) {
       const evaluation = completeGameEvaluations({ events: data.trace.events,
         guardianAngelEnabled: data.guardianAngelEnabled, guessLedger: data.guessLedger }, proofs);
       holdDuringGameSource('finished', { id: data.gameId, width: data.width, height: data.height, mines: data.mines,
-        guardianAngelEnabled: data.guardianAngelEnabled, t: data.trace.t, x: data.trace.x, y: data.trace.y,
+        revealedAtEnd: data.revealedAtEnd, guardianAngelEnabled: data.guardianAngelEnabled, t: data.trace.t, x: data.trace.x, y: data.trace.y,
         merged: data.trace.merged, events: data.trace.events,
         initialPageState: data.trace.initialPageState, proofs });
       const motion = analyzeTrace(data.trace);
@@ -183,7 +183,8 @@ function analyze(kind, data) {
     case 'restore-trace': {
       const { sampleT: t, sampleX: x, sampleY: y, merged, events } = data;
       holdDuringGameSource('restored', { id: data.endedAt, width: data.measurementPlan.width, height: data.measurementPlan.height,
-        mines: data.measurementPlan.mines, guardianAngelEnabled: data.guardianAngelEnabled, t, x, y, merged, events,
+        mines: data.measurementPlan.mines, revealedAtEnd: data.finalBoard.cells.map((cell) => cell.revealed),
+        guardianAngelEnabled: data.guardianAngelEnabled, t, x, y, merged, events,
         initialPageState: data.initialPageState, proofs: DuringGame.positionProofs() });
       const metrics = computeAllTraceMetrics(t, x, y, sampleTravelPx(x, y, merged), merged, events, data.endedAt - data.startedAt);
       return { metrics, spatial: computeSpatialBias(events),

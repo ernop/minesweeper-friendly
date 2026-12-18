@@ -679,6 +679,19 @@ function judgeCurrentGame() {
     judged.completed.length === 3);
   const lossType = vm.runInContext('lossTypeOf(trace.events.findLast(e => e.kind === "decision").evaluation)', context);
   check('reveal-triggered auto-chord death classifies as flag-wrong', lossType === 'flag-wrong');
+  // The fatal reveal opened square 3 before its automatic chord hit the
+  // mine: the move analysis counts that square for it, as the final board
+  // shows it open.
+  const fatalModel = vm.runInContext(`(() => {
+    const model = DuringGame.model({ width: config.width, height: config.height,
+      mines: cells.map((c) => c.mine), revealedAtEnd: cells.map((c) => c.revealed),
+      guardianAngelEnabled: true, timeMs: finalTimeMs, outcome: 'loss',
+      t: [0], x: [0], y: [0], merged: { sample: [], x: [], y: [] },
+      events: trace.events, initialPageState: trace.initialPageState, proofs: DuringGame.positionProofs() });
+    return { opened: model.actions.map((a) => a.opened), kinds: model.actions.map((a) => a.kind) };
+  })()`, context);
+  check('the fatal reveal is credited with the square it opened before the automatic chord lost',
+    fatalModel.kinds.at(-1) === 'reveal' && fatalModel.opened.at(-1) === 1);
 }
 
 //-------7. OVERFLAGGING UNFLAG TRIGGERS AUTO-CHORD-------
@@ -769,7 +782,7 @@ function judgeCurrentGame() {
   const makeModel = (restMs, autoOpenedCount) => vm.runInContext(`(() => {
     const events = ${JSON.stringify(makeEvents(restMs, autoOpenedCount))};
     return DuringGame.fastclickGap(DuringGame.model({
-      width: 4, height: 1, mines: ${JSON.stringify(mineAt)},
+      width: 4, height: 1, mines: ${JSON.stringify(mineAt)}, revealedAtEnd: ${JSON.stringify(mineAt.map((mine) => !mine))},
       guardianAngelEnabled: false, timeMs: ${520 + restMs}, outcome: 'win',
       t: [490, 500, ${500 + restMs}, ${510 + restMs}],
       x: [30, 30, 50, 50], y: [10, 10, 10, 10],

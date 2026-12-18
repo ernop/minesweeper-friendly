@@ -608,7 +608,8 @@ const DuringGame = (() => {
     }
   }
 
-  // game: { width, height, mines (the final layout), guardianAngelEnabled (the
+  // game: { width, height, mines (the final layout), revealedAtEnd (whether
+  // each square was open when the game ended), guardianAngelEnabled (the
   // record's: whether Guardian Angel was on; absent on games from before
   // it was recorded), timeMs, outcome, t, x, y (cursor samples), merged (the
   // observations they replaced), events, initialPageState, proofs
@@ -710,15 +711,17 @@ const DuringGame = (() => {
         known.stepsToSafeByLevel[level.id].push(reach.byLevel[level.id]);
       }
       if (BOARD_CHANGING.has(evaluation.action)) lastMoveCell = targetCellOf(evaluation);
-      // The squares this action opened: the next frame's new squares; a win
-      // opens every square still covered, a death none.
+      // The squares this action opened: the next frame's new squares; the
+      // last action's, those the final board shows open (a win opens every
+      // safe square; a Mine-marking move can open squares before its
+      // automatic chord hits a mine).
       const changed = [];
       if (k < last) {
         for (const cell of positionNumbers(decisions[k + 1].evaluation.position).keys()) {
           if (!revealed[cell]) changed.push(cell);
         }
-      } else if (game.outcome === 'win') {
-        for (let cell = 0; cell < size; cell++) if (!revealed[cell] && !mineAt[cell]) changed.push(cell);
+      } else {
+        for (let cell = 0; cell < size; cell++) if (!revealed[cell] && game.revealedAtEnd[cell]) changed.push(cell);
       }
       for (const cell of changed) open(cell);
       changedBy.push(changed);

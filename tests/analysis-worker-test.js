@@ -25,7 +25,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
     ? { sample: fixture.mergedSample, x: fixture.mergedX, y: fixture.mergedY } : { sample: [], x: [], y: [] };
   const stored = { ...fixture, sampleT: Float64Array.from(fixture.sampleT),
     sampleX: Float64Array.from(fixture.sampleX), sampleY: Float64Array.from(fixture.sampleY), metricSampleTimes: [],
-    merged, measurementPlan: { drill: true, needCadence: false } };
+    merged, measurementPlan: { drill: true, needCadence: false }, finalBoard: { cells: [] } };
   const duration = stored.endedAt - stored.startedAt;
   let samples = 0, events = 0, mergedCount = 0;
   context.reference = structuredClone(stored);

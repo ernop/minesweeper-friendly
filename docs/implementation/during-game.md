@@ -50,7 +50,8 @@ Spec: [docs/product/during-game.md](../product/during-game.md). Index: [AGENTS.m
 The trace is cloned to the reports worker once. `finished-game` (with
 `gameId: record.endedAt`, and the trace's `initialPageState`) and
 `restore-trace` (with the stored trace) each keep `{id, width, height,
-mines, guardianAngelEnabled, t, x, y, merged, events, initialPageState}` as the
+mines, revealedAtEnd, guardianAngelEnabled, t, x, y, merged, events,
+initialPageState}` as the
 worker's held finished or held restored game (`duringGameHeld.finished` /
 `.restored`), replacing that slot's source and cached model (`merged`: the cursor
 observations the samples replaced, `storedMergedObservations` of a stored
@@ -100,7 +101,10 @@ decisions. Otherwise:
   decisions after the first; the axis runs to the record time or the last
   decision, whichever is later.
 - Pass 1, per decision in replay order (`pathDecisionEvents`): opened safe
-  squares and solved 3BV units (`boardUnits` on the final layout: each zero
+  squares (an action's are the next decision's new open squares; the last
+  action's are those `revealedAtEnd`, from the final board, shows open: on a
+  win every safe square, and on a Mine-marking loss any its move opened
+  before its automatic chord hit a mine) and solved 3BV units (`boardUnits` on the final layout: each zero
   region is one unit, each number touching none is one), flagged mines,
   and, whenever the revealed count changed, the proof of the position
   before the action from the game's `positionProofs` store (one

@@ -108,9 +108,8 @@ function playGame(width, height, mineCells, steps) {
       evaluation.action = 'chord';
       evaluation.triggerCell = cell;
       evaluation.selected = targets;
-      for (const n of targets) {
-        if (mine[n]) { evaluation.result = 'death'; outcome = 'loss'; } else open(n);
-      }
+      if (targets.some((n) => mine[n])) { evaluation.result = 'death'; outcome = 'loss'; }
+      else for (const n of targets) open(n);
     } else if (step.act === 'no-op') {
       evaluation.action = 'no-op';
       evaluation.evidence = { reason: step.reason };
@@ -123,7 +122,8 @@ function playGame(width, height, mineCells, steps) {
     events.push({ t: clickT, kind: 'decision', x: target.x, y: target.y, evaluation });
     if (outcome === null && revealed.size === size - mineCells.length) outcome = 'win';
   }
-  return { width, height, mines: mine, timeMs: steps[steps.length - 1].atMs, outcome,
+  return { width, height, mines: mine, revealedAtEnd: Array.from({ length: size }, (_, c) => revealed.has(c)),
+    timeMs: steps[steps.length - 1].atMs, outcome,
     t, x, y, merged: { sample: [], x: [], y: [] }, events, initialPageState: { visibilityState: 'visible', hasFocus: true } };
 }
 
@@ -276,7 +276,7 @@ const types = (model) => model.events.map((event) => event.type + '@' + event.at
   // it; its move habits and fastclick gap go to the record with the
   // finished game's measurements.
   const gameId = 1760000000000;
-  const finished = task('finished-game', { width, height: 3, mines: game.mines, drill: true, needCadence: false,
+  const finished = task('finished-game', { width, height: 3, mines: game.mines, revealedAtEnd: game.revealedAtEnd, drill: true, needCadence: false,
     needMoveHabits: true, needFastclickGap: true, gameId, timeMs: game.timeMs, outcome: game.outcome,
     trace: { t: game.t, x: game.x, y: game.y, merged: game.merged, events: game.events, wallMs: 4000,
       initialPageState: game.initialPageState } });
@@ -447,7 +447,7 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
   assert.equal(row('cadenceSpread').summary, computeClickCadence(game.t, game.events).gapSpreadRatio,
     'the trace\u2019s cadence spread, the press before the clock included');
   // The record stores the cadence spread unrounded.
-  const finished = task('finished-game', { width, height: 3, mines: game.mines, drill: true, needCadence: true,
+  const finished = task('finished-game', { width, height: 3, mines: game.mines, revealedAtEnd: game.revealedAtEnd, drill: true, needCadence: true,
     needMoveHabits: false, gameId: 1760000000001, timeMs: game.timeMs, outcome: game.outcome,
     trace: { t: game.t, x: game.x, y: game.y, merged: game.merged, events: game.events, wallMs: 1500, initialPageState: game.initialPageState } });
   assert.equal(finished.measurements.cadenceSpread, row('cadenceSpread').summary);
@@ -699,7 +699,7 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
     'one value per sample time sent');
   const gameId = 1760000000002;
   const rows = DuringGame.ROWS.map((row) => row.id);
-  const finished = task('finished-game', { width, height: 3, mines: game.mines, drill: true, needCadence: false,
+  const finished = task('finished-game', { width, height: 3, mines: game.mines, revealedAtEnd: game.revealedAtEnd, drill: true, needCadence: false,
     needMoveHabits: true, needFastclickGap: true, gameId, timeMs: game.timeMs, outcome: game.outcome,
     guardianAngelEnabled: false, guessLedger: false,
     trace: { t: game.t, x: game.x, y: game.y, merged: game.merged, events: game.events, wallMs: 2000,
@@ -723,9 +723,10 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
   const laterId = gameId + 60000;
   task('restore-trace', { sampleT: game.t, sampleX: game.x, sampleY: game.y, merged: game.merged, events: game.events,
     endedAt: oldId, startedAt: oldId - 2000, guardianAngelEnabled: false, initialPageState: game.initialPageState,
-    measurementPlan: { width, height: 3, mines: game.mines, drill: true, needCadence: false, needMoveHabits: false,
+    finalBoard: { cells: game.mines.map((mine, cell) => ({ mine, revealed: game.revealedAtEnd[cell] })) },
+    measurementPlan: { width, height: 3, mines: game.mines, revealedAtEnd: game.revealedAtEnd, drill: true, needCadence: false, needMoveHabits: false,
       needFastclickGap: false, needFlagChordGap: false, needGivenOpeningBv3: false, timeMs: game.timeMs, outcome: game.outcome } });
-  task('finished-game', { width, height: 3, mines: game.mines, drill: true, needCadence: false,
+  task('finished-game', { width, height: 3, mines: game.mines, revealedAtEnd: game.revealedAtEnd, drill: true, needCadence: false,
     needMoveHabits: false, needFastclickGap: false, gameId: laterId, timeMs: game.timeMs, outcome: game.outcome,
     guardianAngelEnabled: false, guessLedger: false,
     trace: { t: game.t, x: game.x, y: game.y, merged: game.merged, events: game.events, wallMs: 2000,
@@ -802,7 +803,7 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
   };
   const gameId = 1760000000003;
   const finished = task('finished-game', {
-    width, height: 2, mines: game.mines, drill: false, needCadence: false,
+    width, height: 2, mines: game.mines, revealedAtEnd: game.revealedAtEnd, drill: false, needCadence: false,
     needMoveHabits: true, needFastclickGap: true, gameId, timeMs: game.timeMs, outcome: game.outcome,
     guardianAngelEnabled: true, guessLedger: true,
     trace: { t: game.t, x: game.x, y: game.y, merged: game.merged, events: game.events, wallMs: 2000,
@@ -921,7 +922,7 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
   assert.equal(model.flagChordPairs.length, 2, 'two short-range planned flag->chord pairs');
   assert.deepEqual(structuredClone(DuringGame.flagChordGap(model)), { flagChordGapMs: 170 });
   const finished = task('finished-game', {
-    width, height: 3, mines: flaggedGame.mines, drill: false, needCadence: false,
+    width, height: 3, mines: flaggedGame.mines, revealedAtEnd: flaggedGame.revealedAtEnd, drill: false, needCadence: false,
     needMoveHabits: false, needFastclickGap: false, needFlagChordGap: true,
     gameId: 1760000000099, timeMs: flaggedGame.timeMs, outcome: flaggedGame.outcome,
     guardianAngelEnabled: false, guessLedger: false,

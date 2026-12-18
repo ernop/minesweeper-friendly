@@ -156,7 +156,8 @@ function reportResult(outcome, endedAt = Date.now()) {
   duringGameSourceId = record.endedAt;
   showReplayStep(replayDecisionCount());
   analysisTask('reports', 'finished-game', {
-    width: config.width, height: config.height, mines: mineAt, drill: endgameDrillActive(),
+    width: config.width, height: config.height, mines: mineAt, revealedAtEnd: cells.map((cell) => cell.revealed),
+    drill: endgameDrillActive(),
     needZini: true, needBoardMetrics: true, needCadence: true, needMoveHabits: true, needFastclickGap: true,
     needFlagChordGap: true,
     gameId: record.endedAt, timeMs: record.timeMs, outcome: record.outcome, guardianAngelEnabled: record.guardianAngelEnabled,

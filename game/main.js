@@ -111,6 +111,7 @@ async function completePendingGames(storedHistory) {
       const { width, height } = boardOfKey(key);
       const result = await analysisTask('reports', 'finished-game', {
         width, height, mines: stored.finalBoard.cells.map((cell) => cell.mine),
+        revealedAtEnd: stored.finalBoard.cells.map((cell) => cell.revealed),
         drill: record.playMode === 'endgame-drill',
         needZini: true, needBoardMetrics: true, needCadence: true, needMoveHabits: true, needFastclickGap: true,
         needFlagChordGap: true,
