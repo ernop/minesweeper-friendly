@@ -2036,7 +2036,9 @@ function createCoopServer({
     // refused socket needs its own error listener: a peer resetting it would
     // otherwise end the process. A refusal waits for no FIN from the peer:
     // the socket is destroyed once its short reply is flushed, so a peer
-    // cannot hold refused sockets open beside its admitted ones.
+    // cannot hold refused sockets open beside its admitted ones. A reply
+    // that cannot flush (queued behind output the peer will not read) is cut
+    // off at the close deadline, as an admitted socket's close frame is.
     const refuseUpgrade = (status, text, code) => {
       logRejection(status, code, req);
       socket.on('error', (error) => {
@@ -2046,6 +2048,12 @@ function createCoopServer({
         socket.destroy();
         return;
       }
+      const deadline = setTimeout(() => {
+        process.stderr.write(`[coop-server] refused_socket_deadline refusal=${code}\n`);
+        socket.destroy();
+      }, limits.closeDeadlineMs);
+      deadline.unref();
+      socket.once('close', () => clearTimeout(deadline));
       socket.once('finish', () => socket.destroy());
       socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Type: text/plain\r\n\r\n${code}\n`);
     };

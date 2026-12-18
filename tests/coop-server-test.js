@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
+const { Duplex } = require('node:stream');
 const {
   COOP_PROTOCOL_VERSION, DEFAULT_LIMITS, MAX_WS_FRAGMENTS, WsConnection,
   createCoopServer, hostIsAllowed, originIsAllowed, clientIpOf, parseCliArgs,
@@ -381,6 +382,22 @@ function connectSilentWs(port) {
     await after.close();
     for (const raw of held) raw.destroy();
     await new Promise((resolve) => refusing.close(resolve));
+  }
+
+  // A refusal whose reply cannot be sent (queued behind output the peer
+  // never reads, so 'finish' never comes) is cut off at the close deadline,
+  // as an admitted socket's close frame is.
+  {
+    const { server: refusing } = createCoopServer({
+      bind: '127.0.0.1', port: 0, limits: { closeDeadlineMs: 50 },
+    });
+    const stuck = new Duplex({ read() {}, write() {} });
+    stuck.remoteAddress = '127.0.0.1';
+    refusing.emit('upgrade', { url: '/not-coop', method: 'GET', headers: { host: '127.0.0.1' }, socket: stuck }, stuck);
+    await sleep(20);
+    assert.equal(stuck.destroyed, false, 'a refusal waits for its reply before the deadline');
+    await sleep(80);
+    assert.equal(stuck.destroyed, true, 'a refusal whose reply never flushes is destroyed at the close deadline');
   }
 
   // Guard unit assertions
