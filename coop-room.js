@@ -1084,6 +1084,8 @@ class CoopRoomManager {
         message: 'Only the room host can change board settings while a game is in progress.',
       };
     }
+    const locked = this._lockedOutOfReset(room, playerId);
+    if (locked !== null) return locked;
     const nextConfig = config === undefined ? { ...room.config } : validBoardConfig(config);
     if (nextConfig === null) {
       return { ok: false, code: 'invalid_config', message: 'Invalid board dimensions or mine count.' };
@@ -1098,6 +1100,17 @@ class CoopRoomManager {
     room.guardianAngel = nextGA;
     this._dealFreshBoard(room);
     return { ok: true };
+  }
+
+  // A player locked out after a mine cannot end the game in play by dealing
+  // a fresh board, whether by a new board or by changing the settings.
+  _lockedOutOfReset(room, playerId) {
+    if (room.board.state !== 'playing' || activeLockout(room.board, playerId, this.now()) === null) return null;
+    return {
+      ok: false,
+      code: 'locked_out',
+      message: 'You are locked out after hitting a mine; wait for the timer or let teammates finish.',
+    };
   }
 
   _dealFreshBoard(room) {
@@ -1120,13 +1133,8 @@ class CoopRoomManager {
     if (Number.isInteger(seenGameNumber) && seenGameNumber !== room.board.gameNumber) {
       return { ok: true, kind: 'noop', reason: 'already-restarted', gameNumber: room.board.gameNumber };
     }
-    if (room.board.state === 'playing' && activeLockout(room.board, playerId, this.now()) !== null) {
-      return {
-        ok: false,
-        code: 'locked_out',
-        message: 'You are locked out after hitting a mine; wait for the timer or let teammates finish.',
-      };
-    }
+    const locked = this._lockedOutOfReset(room, playerId);
+    if (locked !== null) return locked;
     this._dealFreshBoard(room);
     return { ok: true, kind: 'new-board', gameNumber: room.board.gameNumber };
   }

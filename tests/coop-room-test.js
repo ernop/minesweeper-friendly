@@ -197,6 +197,36 @@ assert.equal(mgr.configureRoom(room, p1.id, {
   assert.equal(p2Stats.mineHits, 1);
 }
 
+// A host locked out after a mine cannot reset the board by changing its
+// settings either, changed or unchanged: only a teammate's new board or the
+// lockout's end lets the board go.
+assert.equal(mgr.configureRoom(room, p1.id, {
+  config: { width: 8, height: 2, mines: 1 },
+  guardianAngel: false,
+}).ok, true);
+{
+  const b = room.board;
+  b.mines = new Array(16).fill(false);
+  b.mines[15] = true;
+  b.adjacent = Solver.adjacentMap(8, 2, b.mines);
+  b.minesPlaced = true;
+  b.state = 'playing';
+  b.startedAt = clock;
+  b.seq = 1;
+  assert.equal(room.hostId, p1.id);
+  const hostHit = mgr.applyReveal(room, p1.id, 15, b.seq, room.board.gameNumber);
+  assert.equal(hostHit.mineHit.fatal, false);
+  const gameNumber = room.board.gameNumber;
+  for (const change of [{ guardianAngel: true }, {}, { config: { width: 9, height: 9, mines: 10 } }]) {
+    const refused = mgr.configureRoom(room, p1.id, change);
+    assert.equal(refused.code, 'locked_out', 'a locked-out host cannot reset the board through its settings');
+  }
+  assert.equal(room.board.gameNumber, gameNumber, 'the board stays');
+  assert.equal(room.board.state, 'playing');
+  assert.deepEqual([room.guardianAngel, room.config], [false, { width: 8, height: 2, mines: 1 }], 'the settings stay');
+  assert.equal(mgr.newBoard(room, p2.id, gameNumber).kind, 'new-board');
+}
+
 // Simultaneous wipe across 2 players + lockout expiry on same board
 assert.equal(mgr.configureRoom(room, p1.id, {
   config: { width: 8, height: 2, mines: 2 },
