@@ -113,7 +113,9 @@ async function settingsStored(page) {
 // Whether every settings change the page sent is stored, once the newest
 // save has settled. A settled save's callbacks can send another (an import
 // clears its draft), so once they have all run the newest save is looked at
-// again.
+// again. That look is queued ahead of the page's own callbacks, so one that
+// throws (a save failing at once stops with storageFailure) cannot keep it
+// from happening; the page's error is left to throw.
 function settingsSettled(page) {
   return page.evaluate(() => new Promise((resolve) => {
     if (typeof newestSettingsSave === 'undefined') {
@@ -123,7 +125,7 @@ function settingsSettled(page) {
     const settleNewest = () => {
       const save = newestSettingsSave;
       if (save === null || save.settled) resolve(settingsUnsaved.size === 0);
-      else save.waiters.push(() => queueMicrotask(settleNewest));
+      else save.waiters.unshift(() => queueMicrotask(settleNewest));
     };
     settleNewest();
   }));

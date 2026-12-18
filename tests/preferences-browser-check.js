@@ -378,6 +378,50 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
   await storing;
   assert.equal(await storedSetting(['cellSize']), 48);
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), '');
+  // When that draft-clearing save fails at once, settingsStored reports the
+  // unsaved change instead of waiting on (its own profile, since the page
+  // stops at the failure).
+  const failContext = await browser.newContext();
+  const failPage = await failContext.newPage();
+  const failErrors = [];
+  failPage.on('pageerror', (error) => failErrors.push(error.message));
+  await gotoStored(failPage, ORIGIN + 'settings.html');
+  await failPage.waitForFunction(() => settings !== null);
+  await failPage.locator('#preferences-import-text').fill(JSON.stringify({ cellSize: 48 }));
+  await settingsStored(failPage);
+  await failPage.evaluate(() => {
+    // Holds the next write, the import's save, until releaseImportSave();
+    // the write after it cannot open its transaction.
+    const original = db.transaction;
+    let writes = 0;
+    db.transaction = function (stores, mode, ...rest) {
+      if (mode !== 'readwrite') return original.call(this, stores, mode, ...rest);
+      if (++writes === 2) {
+        db.transaction = original;
+        throw new DOMException('the disk is full', 'QuotaExceededError');
+      }
+      const tx = original.call(this, stores, mode, ...rest);
+      let held = true;
+      window.releaseImportSave = () => { held = false; };
+      tx.commit = () => {};
+      const store = tx.objectStore('userdata');
+      const keep = () => { if (held) store.get('hold').onsuccess = keep; };
+      keep();
+      return tx;
+    };
+  });
+  await failPage.locator('#preferences-import-form button').click();
+  await failPage.waitForFunction(() => typeof window.releaseImportSave === 'function');
+  const failedOutcome = settingsStored(failPage).then(() => 'stored', (error) => error.message);
+  await failPage.evaluate(() => window.releaseImportSave());
+  let stillWaiting;
+  const outcome = await Promise.race([failedOutcome,
+    new Promise((resolve) => { stillWaiting = setTimeout(() => resolve('still waiting after 5 s'), 5000); })]);
+  clearTimeout(stillWaiting);
+  assert.equal(outcome.split('\n')[0], `every settings change ${ORIGIN}settings.html sent is stored`,
+    'settingsStored reports a draft-clearing save that failed at once');
+  assert.deepEqual(failErrors, ['settings not saved: QuotaExceededError: the disk is full; reload this page']);
+  await failContext.close();
   // A file import made while a text import's save is pending, which itself
   // sets the import draft, keeps that draft when the older import commits.
   await holdNextWrite();
