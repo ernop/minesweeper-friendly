@@ -1324,7 +1324,7 @@ function renderResult(attempt) {
 
 function nextProblem() {
   if (pointing !== null) {
-    if (pointing.phase === 'done') renderHome();
+    if (pointing.phase === 'done' && !pointing.saving) renderHome();
     return;
   }
   if (live === null || live.phase !== 'done' || live.saving) return;
@@ -1718,7 +1718,7 @@ function beginPointing() {
   measureGrid();
   const route = pointingTargets(bank.width, bank.height);
   pointing = { route, index: 0, phase: 'ready', startT: null, shownT: null, targets: [], misses: [],
-    samples: { t: [], x: [], y: [] } };
+    samples: { t: [], x: [], y: [] }, saving: false, homeAfterSave: false };
   byId('problems-play-count').textContent = 'Pointing test';
   setInstruction('Press the ringed square to begin, then each blue square as fast as you can.');
   byId('problems-focus-box').hidden = true;
@@ -1776,8 +1776,12 @@ function onPointingPress(event) {
   else showNextTarget();
 }
 
+// The run's save, like a finished attempt's: Esc or Enter meanwhile goes
+// home once it commits, so no screen opened in between is replaced by it.
 function finishPointing(outcome, endT) {
-  pointing.phase = 'done';
+  const finished = pointing;
+  finished.phase = 'done';
+  finished.saving = true;
   const record = {
     startedAt: Math.round(performance.timeOrigin + pointing.startT),
     protocol: POINTING_PROTOCOL,
@@ -1796,9 +1800,10 @@ function finishPointing(outcome, endT) {
   tx.objectStore(POINTING_STORE).add(record);
   tx.onabort = () => showTransactionAbort('pointing run not saved', tx);
   tx.oncomplete = () => {
+    finished.saving = false;
     pointingRuns.push(record);
     reportPlayStatistics('pointing-test', outcome, record.startT, endT);
-    if (outcome === 'complete') renderPointingResult(record);
+    if (outcome === 'complete' && !finished.homeAfterSave) renderPointingResult(record);
     else renderHome();
   };
   tx.commit();
@@ -1925,11 +1930,13 @@ document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
       if (pointing.phase === 'showing' || pointing.phase === 'between') finishPointing('abandoned', performance.now());
+      else if (pointing.saving) pointing.homeAfterSave = true;
       else renderHome();
     } else if ((event.key === 'Enter' || event.key === ' ') && pointing.phase === 'done'
         && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault();
-      renderHome();
+      if (pointing.saving) pointing.homeAfterSave = true;
+      else renderHome();
     }
     return;
   }

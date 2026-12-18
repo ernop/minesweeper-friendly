@@ -845,7 +845,7 @@ const screenshots = process.argv[4];
       window.holdSaves = false;
       IDBDatabase.prototype.transaction = function (stores, mode, ...rest) {
         const tx = transaction.call(this, stores, mode, ...rest);
-        if (window.holdSaves && mode === 'readwrite' && [].concat(stores).some((store) => store === 'attempts' || store === 'drillAttempts')) {
+        if (window.holdSaves && mode === 'readwrite' && [].concat(stores).some((store) => ['attempts', 'drillAttempts', 'pointingRuns'].includes(store))) {
           let handler = null;
           Object.defineProperty(tx, 'oncomplete', { get: () => handler, set: (fn) => { handler = fn; } });
           tx.addEventListener('complete', (event) => window.heldSaves.push(() => handler.call(tx, event)));
@@ -855,7 +855,7 @@ const screenshots = process.argv[4];
     });
     await gotoStored(racePage, ORIGIN + 'problems.html');
     await racePage.waitForSelector('#problems-start:not([hidden])');
-    assert.deepEqual(await racePage.evaluate(() => [ATTEMPT_STORE, DRILL_STORE]), ['attempts', 'drillAttempts']);
+    assert.deepEqual(await racePage.evaluate(() => [ATTEMPT_STORE, DRILL_STORE, POINTING_STORE]), ['attempts', 'drillAttempts', 'pointingRuns']);
     const raceCenter = (cell) => racePage.evaluate((i) => {
       const r = squareElements[i].getBoundingClientRect();
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
@@ -898,6 +898,27 @@ const screenshots = process.argv[4];
     await racePage.mouse.down();
     await racePage.mouse.up();
     await raceHeld();
+    // An abandoned pointing test's save: Esc and Enter meanwhile go home only
+    // once it commits, so no problem started in between has its board taken
+    // by the save's return home.
+    await racePage.click('#problems-summary-done');
+    await racePage.waitForSelector('#problems-start:not([hidden])');
+    await racePage.click('#pointing-start');
+    await racePage.waitForSelector('#problems-play:not([hidden])');
+    await raceMove(await racePage.evaluate(() => POINTING_START[1] * bank.width + POINTING_START[0]));
+    await racePage.mouse.down();
+    await racePage.mouse.up();
+    await racePage.waitForFunction(() => pointing !== null && pointing.phase === 'showing');
+    await racePage.evaluate(() => { holdSaves = true; });
+    await racePage.keyboard.press('Escape');
+    await racePage.waitForFunction(() => heldSaves.length === 1);
+    await racePage.keyboard.press('Escape');
+    await racePage.keyboard.press('Enter');
+    assert.deepEqual(await racePage.evaluate(() => [document.getElementById('problems-start').hidden, pointing !== null]),
+      [true, true], 'home waits for the pointing run to save');
+    await racePage.evaluate(() => { holdSaves = false; heldSaves.shift()(); });
+    await racePage.waitForSelector('#problems-start:not([hidden])');
+    assert.equal(await racePage.evaluate(() => pointing), null);
     assert.deepEqual(raceErrors, []);
     await raceContext.close();
 
@@ -907,7 +928,7 @@ const screenshots = process.argv[4];
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
       + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '
       + 'blocked upgrade, forced close, versionchange recovery, startup and missed-pattern reads queued behind another tab\'s upgrade, '
-      + 'keys pressed while an attempt saves, and a sideways-scrolled board on a narrow screen');
+      + 'keys pressed while an attempt or pointing run saves, and a sideways-scrolled board on a narrow screen');
   } finally {
     await browser.close();
   }

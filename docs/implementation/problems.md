@@ -206,8 +206,11 @@ Spec: [docs/product/problems.md](../product/problems.md).
     bank's `30x16`;
   - database version 2 adds the `pointingRuns` store; `beginPointing`,
     `showNextTarget` (draws a target in the next frame and stamps `shownT`),
-    `onPointingMove`, `onPointingPress`, `finishPointing`,
-    `renderPointingResult`, `renderPointingHome`, and `pointingLadders`
+    `onPointingMove`, `onPointingPress`, `finishPointing` (sets
+    `pointing.saving` until the run's transaction completes; Esc, Enter
+    and Done meanwhile set `pointing.homeAfterSave` or wait, so the commit
+    alone shows the result or goes home), `renderPointingResult`,
+    `renderPointingHome`, and `pointingLadders`
     (the bank's `travelByLevel` against the run's `byDistance`); the shared
     square size in `boardGrid` from `measureGrid` serves both flows, and
     `gridPosition` reads the board's rectangle at each event, so page or

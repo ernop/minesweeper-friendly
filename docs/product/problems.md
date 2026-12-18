@@ -58,7 +58,7 @@ Six 8-round iterated, monitored, scored drills built on real `30x16` board clutt
 Measures hand speed and click accuracy without deduction.
 
 - **Frozen route (`tests/problems-core-test.js`):** from `(15, 8)`, `24` fixed moves of `2–13` squares (`9` of `2–4`, `9` of `4–8`, `6` of `8+`) in all directions, invariant across years.
-- **Run:** click start square to begin; each target lights blue on the animation frame after the previous press (mouse down on target counts; presses elsewhere count as misses; `Esc` stops; hide/blur interrupts).
+- **Run:** click start square to begin; each target lights blue on the animation frame after the previous press (mouse down on target counts; presses elsewhere count as misses; `Esc` stops; hide/blur interrupts). The result or the return home follows the run's save, so `Esc` or `Enter` pressed while it saves goes home once it commits and never replaces a screen opened later.
 - **Measures & display:** per-target movement time, reaction/travel/hover split, center offset, misses; run-level medians by distance band, Fitts regression against $\log_2(\text{distance} + 1)$, throughput (bits/s), total misses, and press spread. Displays time/target, throughput, misses, and distance-band ladders against corpus travel medians. Once complete runs exist at `>= 2` square sizes, adds a per-size comparison table on the home card.
 
 ## Storage, backup, and archive
