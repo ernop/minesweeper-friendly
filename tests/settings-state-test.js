@@ -11,6 +11,9 @@ let entryWrites = 0;
 // While held, saves wait in send order for releaseSaves(outcomes), as
 // IndexedDB commits them; an outcome of false aborts that save.
 let heldSaves = null;
+// Set to fail the next save at once, as storage.js does when its transaction
+// cannot open, while earlier saves may still be held.
+let failNextSaveAtOnce = false;
 function commitSettingsEntries(entries) {
   const settings = { ...saved.get('settings') };
   for (const [[field, member], value] of structuredClone(entries)) {
@@ -54,6 +57,11 @@ const context = vm.createContext({
   // is what readAllUserdata would hand over, entries laid over it.
   moveLegacySettings: () => {},
   persistSettingsEntries: (entries, onStored, onFailed) => {
+    if (failNextSaveAtOnce) {
+      failNextSaveAtOnce = false;
+      onFailed();
+      return;
+    }
     if (heldSaves !== null) {
       heldSaves.push({ entries: structuredClone(entries), onStored, onFailed });
       return;
@@ -394,6 +402,20 @@ assert.deepEqual([saved.get('settings').boardOffsetX, saved.get('settings').coop
 const writesAfterRetry = entryWrites;
 run('saveSettings()');
 assert.equal(entryWrites, writesAfterRetry, 'once written, nothing is written again');
+// A newer save that fails at once while an older one of the same path is
+// still in flight: the older one's success stores the older value, so the
+// newer change stays unsaved and the next save writes it.
+heldSaves = [];
+run('settings.boardOffsetX = 88; saveSettings()');
+failNextSaveAtOnce = true;
+run('settings.boardOffsetX = 89; saveSettings()');
+releaseSaves([true]);
+assert.equal(saved.get('settings').boardOffsetX, 88, 'the older save stored its value');
+let storedReport = null;
+run('saveSettingsFields(settings, (stored) => { lastStoredReport = stored; })');
+storedReport = run('lastStoredReport');
+assert.equal(saved.get('settings').boardOffsetX, 89, 'the newer failed change is written by the next save');
+assert.equal(storedReport, true);
 // A failed save followed by a stored save of the same path: the later
 // save's value stands, so another tab's still later value of it survives
 // this page's next save of something else.

@@ -881,14 +881,16 @@ let settings = null;
 // copy of this page restored from the back-forward cache) saved meanwhile.
 // Two tabs that change the same one keep the later change.
 let settingsSaved = null;
-// The paths ([field] or [field, member]) a failed save carried, as JSON:
-// the store may still hold their older values, so the next save writes them
-// whatever settingsSaved says. A path stays marked until a save carrying it
-// commits (a retry still in flight can fail too), so while any is marked
-// some change is not stored. Saves settle in the order sent, so a save that
-// commits clears the paths it carried: any mark on them came from an
-// earlier save, whose value this one replaced.
-const settingsUnsaved = new Set();
+// The paths ([field] or [field, member]) a failed save carried, as JSON,
+// each with the number of the newest save that failed carrying it: the
+// store may still hold their older values, so the next save writes them
+// whatever settingsSaved says. While any is marked some change is not
+// stored. A save that commits clears only marks from saves sent before it,
+// whose values it replaced: a newer save can fail at once (its transaction
+// never opens, storage.js) while an older one is still in flight, and that
+// older save's commit stores the older value.
+const settingsUnsaved = new Map();
+let settingsSavesSent = 0;
 // The newest save sent ({ settled, waiters }), which a save with nothing new
 // to write waits for: the saves before it carry its values.
 let newestSettingsSave = null;
@@ -945,7 +947,7 @@ function saveSettingsFields(values, onSettled = undefined) {
       continue;
     }
     const members = new Set([...Object.keys(saved), ...Object.keys(value)]);
-    for (const key of settingsUnsaved) {
+    for (const key of settingsUnsaved.keys()) {
       const [field, member] = JSON.parse(key);
       if (field === s.field && member !== undefined) members.add(member);
     }
@@ -964,6 +966,7 @@ function saveSettingsFields(values, onSettled = undefined) {
     return;
   }
   settingsSaved = structuredClone(Object.fromEntries(SETTINGS_SCHEMA.map(({ field }) => [field, values[field]])));
+  const saveNumber = ++settingsSavesSent;
   const save = { settled: false, waiters: [report] };
   newestSettingsSave = save;
   const settle = () => {
@@ -971,10 +974,16 @@ function saveSettingsFields(values, onSettled = undefined) {
     for (const waiter of save.waiters) waiter();
   };
   persistSettingsEntries(entries, () => {
-    for (const [path] of entries) settingsUnsaved.delete(JSON.stringify(path));
+    for (const [path] of entries) {
+      const key = JSON.stringify(path);
+      if (settingsUnsaved.has(key) && settingsUnsaved.get(key) < saveNumber) settingsUnsaved.delete(key);
+    }
     settle();
   }, () => {
-    for (const [path] of entries) settingsUnsaved.add(JSON.stringify(path));
+    for (const [path] of entries) {
+      const key = JSON.stringify(path);
+      settingsUnsaved.set(key, Math.max(settingsUnsaved.get(key) ?? 0, saveNumber));
+    }
     settle();
   });
 }

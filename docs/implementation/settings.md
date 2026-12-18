@@ -27,11 +27,14 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   ([storage implementation](storage-and-history.md)). `settingsSaved` holds
   the values of the last save sent (saves commit in the order sent, so
   overlapping saves end as the page shows); a failed save's paths go into
-  `settingsUnsaved` (from `persistSettingsEntries`' `onFailed`), and the
-  next save writes them whatever `settingsSaved` says; they stay marked
-  until a save carrying them commits (sending one clears nothing, since it
-  can fail too), and a save that commits clears the paths it carried, since
-  saves settle in send order; loading
+  `settingsUnsaved` (from `persistSettingsEntries`' `onFailed`), each with
+  the number of the newest save that failed carrying it
+  (`settingsSavesSent`), and the next save writes them whatever
+  `settingsSaved` says; they stay marked until a save carrying them commits
+  (sending one clears nothing, since it can fail too), and a save that
+  commits clears only marks from saves sent before it: a newer save can fail
+  at once (its transaction never opens) while an older one is in flight,
+  whose commit stores the older value; loading
   writes only
   to split the older single settings entry. `cellSize` defaults to 28 and permits 16–96 px through
   the schema's choices. `initCellSizeControl` builds Zoom from those choices;
