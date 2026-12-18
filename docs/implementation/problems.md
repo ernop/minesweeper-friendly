@@ -130,12 +130,13 @@ Spec: [docs/product/problems.md](../product/problems.md).
     once committed;
   - phases per problem: `waiting` → `preview` (cursor in the start square;
     `previewT` is that mousemove's `timeStamp`) → `running` → `done`.
-    `openStartSquare` opens the square in the first animation frame at or after
-    `previewT + PROBLEM_PREVIEW_MS` and takes that frame's timestamp as
-    `startT`, if the latest mousemove's point (`cursorClient`) is still over
-    the start square in that frame; a scroll moving the square away from a
-    still cursor sends no mousemove, so otherwise that frame cancels the
-    preview. The pointer leaving the window sends no mousemove either (only
+    `previewFrame` runs every animation frame of the preview
+    (`live.previewFrame`, cancelled by `cancelPreview` and `stopSet`): a
+    frame where the latest mousemove's point (`cursorClient`) is not over
+    the start square cancels the preview, since a scroll moving the square
+    away from a still cursor, and back, sends no mousemove; the first frame
+    at or after `previewT + PROBLEM_PREVIEW_MS` opens the square and its
+    timestamp is `startT`. The pointer leaving the window sends no mousemove either (only
     `mouseout` and `mouseleave`), so the root element's `mouseleave`
     (`onPointerLeave`) clears `cursorClient` and cancels a preview;
   - positions come from `clientX`/`clientY` against the first square's
@@ -277,7 +278,7 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   card.
 - `node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
   on `http://127.0.0.1:8099/`: the ring, the preview and its cancel (also
-  when the board scrolls the start square away from a still cursor or the
-  pointer leaves the window), the timed
+  when the board scrolls the start square away from a still cursor, and
+  away and back, or the pointer leaves the window), the timed
   opening, solving, a mine, the 1.5 click, an interruption, Esc, saved records,
   profile and history, the square size preference, and the backup round trip.

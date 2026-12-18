@@ -923,7 +923,7 @@ function showProblem() {
     leftDownT: null,
     chordGesture: false,
     bailedWithSpace: false,
-    previewTimer: null,
+    previewFrame: null,
     timeoutTimer: null,
   };
   byId('problems-result').hidden = true;
@@ -1120,43 +1120,40 @@ function beginPreview(t, position) {
   live.previewT = t;
   live.samples = { t: [t], x: [position.x], y: [position.y] };
   paintBoard(true);
-  live.previewTimer = setTimeout(openStartSquare, Math.max(0, PROBLEM_PREVIEW_MS - (performance.now() - t)));
+  live.previewFrame = requestAnimationFrame(previewFrame);
 }
 
 function cancelPreview() {
-  clearTimeout(live.previewTimer);
+  cancelAnimationFrame(live.previewFrame);
   live.phase = 'waiting';
   live.previewT = null;
   live.samples = { t: [], x: [], y: [] };
   paintBoard(false);
 }
 
-// The start square opens in an animation frame; that frame's timestamp is the
-// attempt's time zero (the frame that first draws the new number).
-function openStartSquare() {
-  requestAnimationFrame(function open(frameT) {
-    if (live === null || live.phase !== 'preview') return;
-    // The first frame at or after the preview's end, on the frame clock.
-    if (frameT - live.previewT < PROBLEM_PREVIEW_MS) {
-      requestAnimationFrame(open);
-      return;
-    }
-    // The page or the board area can scroll the start square away from a
-    // still cursor during the preview; it opens only while under the cursor.
-    if (squareAt(gridPosition(cursorClient)) !== live.problem.start) {
-      cancelPreview();
-      return;
-    }
-    const effect = applyProblemAction(live.board, 'reveal', live.problem.start);
-    for (const cell of effect.opened) paintSquare(cell, true);
-    byId('problems-start-ring').hidden = true;
-    live.startT = frameT;
-    live.phase = 'running';
-    setInstruction(live.mode === 'skill-drill'
-      ? run.spec.instruction
-      : 'Open every square the new number proves safe.');
-    live.timeoutTimer = setTimeout(() => finishCurrent('timeout', performance.now()), PROBLEM_TIMEOUT_MS);
-  });
+// Each frame of the preview checks that the start square is still under the
+// cursor: the page or the board area can scroll it away from a still cursor,
+// and back, which sends no mousemove. The square opens in the first frame at
+// or after the preview's end; that frame's timestamp is the attempt's time
+// zero (the frame that first draws the new number).
+function previewFrame(frameT) {
+  if (squareAt(gridPosition(cursorClient)) !== live.problem.start) {
+    cancelPreview();
+    return;
+  }
+  if (frameT - live.previewT < PROBLEM_PREVIEW_MS) {
+    live.previewFrame = requestAnimationFrame(previewFrame);
+    return;
+  }
+  const effect = applyProblemAction(live.board, 'reveal', live.problem.start);
+  for (const cell of effect.opened) paintSquare(cell, true);
+  byId('problems-start-ring').hidden = true;
+  live.startT = frameT;
+  live.phase = 'running';
+  setInstruction(live.mode === 'skill-drill'
+    ? run.spec.instruction
+    : 'Open every square the new number proves safe.');
+  live.timeoutTimer = setTimeout(() => finishCurrent('timeout', performance.now()), PROBLEM_TIMEOUT_MS);
 }
 
 // gesture: the chord came from both buttons (the second half of a 1.5 click).
@@ -1348,7 +1345,7 @@ function stopSet() {
     finishCurrent('abandoned', performance.now());
     return;
   }
-  if (live !== null && live.phase === 'preview') clearTimeout(live.previewTimer);
+  if (live !== null && live.phase === 'preview') cancelAnimationFrame(live.previewFrame);
   renderSummary();
 }
 

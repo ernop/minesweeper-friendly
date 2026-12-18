@@ -1,7 +1,8 @@
 'use strict';
 // Minesweeper problems page, only on the permanent test origin in an isolated
 // profile: the start ring, the preview and its cancel (also by a scroll
-// under a still cursor and by leaving the window), the start square
+// under a still cursor, away or away and back, and by leaving the window),
+// the start square
 // opening by itself after one second, solving by opening the answer squares,
 // a mine, the 1.5 click (flag with the right button, chord with the left while
 // it is held), an interruption, Esc, the saved attempts, the profile and
@@ -779,6 +780,23 @@ const screenshots = process.argv[4];
     await narrowPage.waitForFunction(() => live.phase !== 'preview');
     assert.deepEqual(await narrowPage.evaluate((start) => [live.phase, live.board.revealed[start]], narrowStart),
       ['waiting', false], 'a preview whose start square scrolled away opens nothing');
+    // Scrolled away and back within the preview, still without a mousemove:
+    // the frames with another square under the cursor end the preview, so
+    // the square does not open when the second would have run out.
+    const atStartAgain = await restOnStart();
+    assert.equal(await narrowPage.evaluate(async ({ x, y }) => {
+      const area = document.getElementById('problems-board-area');
+      const width = squareElements[0].getBoundingClientRect().width;
+      const step = area.scrollLeft >= width ? -width : width;
+      area.scrollLeft += step;
+      const away = squareAt(gridPosition({ clientX: x, clientY: y }));
+      for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+      area.scrollLeft -= step;
+      return away !== live.problem.start;
+    }, atStartAgain), true, 'the scroll moved another square under the cursor');
+    await narrowPage.waitForFunction(() => live.phase !== 'preview' || performance.now() - live.previewT > 1500);
+    assert.deepEqual(await narrowPage.evaluate((start) => [live.phase, live.board.revealed[start]], narrowStart),
+      ['waiting', false], 'a preview whose start square scrolled away and back opens nothing');
     await restOnStart();
     await narrowPage.waitForFunction(() => live.phase === 'running');
     // With the area scrolled to its far end (and the running instruction
