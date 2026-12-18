@@ -213,6 +213,32 @@ const types = (model) => model.events.map((event) => event.type + '@' + event.at
   assert.equal(DuringGame.valueAt(row, 5000, 50), 1, 'the game\'s end reads the last bucket');
 }
 
+// Hover reads the bucket a moment opens, never the one it closes: adjacent
+// buckets hold different rates here. Board A, a fourth click on the number
+// at (5,1); one game ends at an exact multiple of the bucket width (6 s),
+// another 0.5 s into its last bucket, too short to measure.
+{
+  const width = 13;
+  const at = cellAt(width);
+  const mines = [0, 1, 2].flatMap((row) => [at(4, row), at(8, row)]);
+  const clicksEndingAt = (endMs) => viewOf(playGame(width, 3, mines, [
+    { act: 'reveal', cell: at(0, 0), atMs: 0 },
+    { act: 'reveal', cell: at(12, 0), atMs: 2000 },
+    { act: 'reveal', cell: at(5, 1), atMs: 3000 },
+    { act: 'reveal', cell: at(6, 1), atMs: endMs },
+  ]), ['clickRate'], 'buckets-2').rows[0];
+  const exact = clicksEndingAt(6000);
+  assert.deepEqual(exact.buckets.map((bucket) => [bucket.fromMs, bucket.toMs, bucket.value]),
+    [[0, 2000, 0.5], [2000, 4000, 1], [4000, 6000, 0.5]], 'no empty bucket after an exact multiple');
+  assert.deepEqual([1999, 2000, 3999, 4000, 6000].map((ms) => DuringGame.valueAt(exact, ms, 50)), [0.5, 1, 1, 0.5, 0.5],
+    'each boundary reads the bucket it opens; the game\'s end reads the last bucket');
+  const short = clicksEndingAt(4500);
+  assert.deepEqual(short.buckets.map((bucket) => [bucket.fromMs, bucket.toMs, bucket.value]),
+    [[0, 2000, 0.5], [2000, 4000, 1], [4000, 4500, undefined]], 'the last 0.5 s is under a second of play');
+  assert.deepEqual([3999, 4000, 4500].map((ms) => DuringGame.valueAt(short, ms, 50)), [1, undefined, undefined],
+    'the moment 4 s and the game\'s end read the short bucket, which has no value');
+}
+
 // Board B, 15 x 3, mines at (4,0) (4,2) (10,0) (10,2) (7,1). Opening the
 // left (columns 0-3, numbers 1 2 1 in column 3) proves (4,1) safe between
 // two mines; the right opening (columns 11-14) proves (10,1) the same way.
