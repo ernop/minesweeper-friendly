@@ -54,7 +54,9 @@ const TIMEOUT_MS = 120000;
 // being read that way (lines "other <file>"); and
 // writes "start <pid>" when a process starts and "exit <pid>" once its exit
 // handlers have all returned or it exits from inside one, which a process
-// killed before then (in a handler, say) never does.
+// killed before then (in a handler, say) never does. A throwing exit handler
+// gets no mark: the throw may be caught by code that keeps running, so a
+// process whose handler throws counts as not finished.
 function hookSource({ target, nth, recordTo, markTo, within }) {
   return `'use strict';
 const fs = require('node:fs');
@@ -82,11 +84,9 @@ const markExit = () => fs.appendFileSync(recordTo, 'exit ' + process.pid + '\\n'
 // the mark goes after both and never ahead of a handler still to run.
 const emit = process.emit;
 process.emit = function (event) {
-  try {
-    return emit.apply(this, arguments);
-  } finally {
-    if (event === 'exit') markExit();
-  }
+  const result = emit.apply(this, arguments);
+  if (event === 'exit') markExit();
+  return result;
 };
 const reallyExit = process.reallyExit;
 process.reallyExit = function () {
@@ -222,7 +222,7 @@ async function audit(entries, within, timeoutMs) {
   const limit = os.availableParallelism();
   const baseline = await inParallel(entries.map((entry) => () => run(entry, { within, timeoutMs })), limit);
   const broken = entries.filter((entry, i) => baseline[i].outcome !== 'passes' || baseline[i].killed > 0);
-  if (broken.length > 0) return { broken: broken.map((entry) => path.relative(within, entry)) };
+  if (broken.length > 0) return { broken: broken.map((entry) => path.relative(within, entry) + (baseline[entries.indexOf(entry)].outcome === 'passes' ? ' (a node process it started did not finish)' : '')) };
   entries.forEach((entry, i) => {
     if (baseline[i].other.length > 0) {
       throw new Error(path.relative(within, entry) + ' reaches ' + baseline[i].other.map((file) => path.relative(within, file)).join(', ')
@@ -343,6 +343,22 @@ async function sampleAudit(files, timeoutMs) {
   }, 10000);
   if (exitStall.stalled.length !== 1 || exitStall.blind.length !== 0 || exitStall.rewriteBroke.length !== 0) {
     throw new Error('a child killed in an exit handler reads as: ' + JSON.stringify(exitStall));
+  }
+  // And when a child goes on past an exit handler's throw, which it caught, into the NaN's stall.
+  const caughtExit = await sampleAudit({
+    'caught-exit-helper.js': 'process.once("exit", () => { throw new Error("cleanup"); });\ntry { process.exit(0); } catch {}\nwhile (!(Math.abs(0.5) <= 1)) {}\nprocess.exit(0);',
+    'caught-exit-user-test.js': 'try { require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "caught-exit-helper.js")], { timeout: 1000 }); } catch (error) { process.exit(1); }',
+  }, 10000);
+  if (caughtExit.stalled.length !== 1 || caughtExit.blind.length !== 0 || caughtExit.rewriteBroke.length !== 0) {
+    throw new Error('a child stalled after a caught exit-handler throw reads as: ' + JSON.stringify(caughtExit));
+  }
+  // A child that dies of its exit handler's throw cannot be told from one killed there.
+  const throwingExit = await sampleAudit({
+    'throwing-exit-helper.js': 'process.on("exit", () => { throw new Error("cleanup"); });',
+    'throwing-exit-user-test.js': 'try { require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "throwing-exit-helper.js")], { stdio: "ignore" }); } catch (error) {}',
+  }, 10000);
+  if (throwingExit.broken.join() !== 'throwing-exit-user-test.js (a node process it started did not finish)') {
+    throw new Error('a child whose exit handler throws reads as: ' + JSON.stringify(throwingExit));
   }
   const broken = await sampleAudit({ 'broken-test.js': 'process.exit(3);' }, 2000);
   if (broken.broken.join() !== 'broken-test.js') throw new Error('a test failing unchanged reads as: ' + JSON.stringify(broken));
