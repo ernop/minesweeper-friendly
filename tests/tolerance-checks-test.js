@@ -221,8 +221,11 @@ const lineOf = (source, index) => source.slice(0, index).split('\n').length;
 async function audit(entries, within, timeoutMs) {
   const limit = os.availableParallelism();
   const baseline = await inParallel(entries.map((entry) => () => run(entry, { within, timeoutMs })), limit);
-  const broken = entries.filter((entry, i) => baseline[i].outcome !== 'passes' || baseline[i].killed > 0);
-  if (broken.length > 0) return { broken: broken.map((entry) => path.relative(within, entry) + (baseline[entries.indexOf(entry)].outcome === 'passes' ? ' (a node process it started did not finish)' : '')) };
+  // A test that fails unchanged has nothing to check against, so nothing else runs.
+  const broken = entries.flatMap((entry, i) => (baseline[i].outcome !== 'passes'
+    ? [path.relative(within, entry) + ' (' + baseline[i].outcome + ')']
+    : baseline[i].killed > 0 ? [path.relative(within, entry) + ' (a node process it started did not finish)'] : []));
+  if (broken.length > 0) return { broken, blind: [], stalled: [], rewriteBroke: [], places: 0 };
   entries.forEach((entry, i) => {
     if (baseline[i].other.length > 0) {
       throw new Error(path.relative(within, entry) + ' reaches ' + baseline[i].other.map((file) => path.relative(within, file)).join(', ')
@@ -357,11 +360,12 @@ async function sampleAudit(files, timeoutMs) {
     'throwing-exit-helper.js': 'process.on("exit", () => { throw new Error("cleanup"); });',
     'throwing-exit-user-test.js': 'try { require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "throwing-exit-helper.js")], { stdio: "ignore" }); } catch (error) {}',
   }, 10000);
-  if (throwingExit.broken.join() !== 'throwing-exit-user-test.js (a node process it started did not finish)') {
+  if (throwingExit.broken.join() !== 'throwing-exit-user-test.js (a node process it started did not finish)'
+    || throwingExit.stalled.length !== 0 || throwingExit.blind.length !== 0 || throwingExit.rewriteBroke.length !== 0) {
     throw new Error('a child whose exit handler throws reads as: ' + JSON.stringify(throwingExit));
   }
   const broken = await sampleAudit({ 'broken-test.js': 'process.exit(3);' }, 2000);
-  if (broken.broken.join() !== 'broken-test.js') throw new Error('a test failing unchanged reads as: ' + JSON.stringify(broken));
+  if (broken.broken.join() !== 'broken-test.js (fails)') throw new Error('a test failing unchanged reads as: ' + JSON.stringify(broken));
   for (const [files, why] of [
     [{ 'route-test.js': 'const m = { abs: (x) => x }; m.abs(1);' }, /reaches abs/],
     [{ 'route-test.js': 'Math["abs"](1);' }, /reaches abs/],
@@ -386,7 +390,7 @@ async function sampleAudit(files, timeoutMs) {
     .map((f) => path.join(dir, f));
   const result = await audit(entries, dir, TIMEOUT_MS);
   const problems = [];
-  if (result.broken.length > 0) problems.push('tests that fail unchanged under the hook: ' + result.broken.join(', '));
+  if (result.broken.length > 0) problems.push('tests that fail unchanged under the hook, so nothing was checked: ' + result.broken.join(', '));
   if (result.stalled.length > 0) problems.push('runs that stalled or were killed, so a NaN there is unchecked:\n' + result.stalled.join('\n'));
   if (result.rewriteBroke.length > 0) problems.push('tests the rewrite broke without the NaN being used:\n' + result.rewriteBroke.join('\n'));
   if (result.blind.length > 0) problems.push('tests that pass with this Math.abs returning NaN (write !(Math.abs(...) <= tol)):\n' + result.blind.join('\n'));
