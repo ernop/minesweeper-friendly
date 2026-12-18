@@ -232,8 +232,8 @@ assert.deepStrictEqual(NextMove.readout(game2, board, model)[1],
   { k: 2, input: 90, rank: 0, candidateCount: 0, candidates: [], outsideShare: null });
 assert.throws(() => NextMove.readout(game1, board, { ...model, names: names.slice(1) }), /other features/);
 
-// gameRows without hooks gives build-steps.js's candidates, targets, and the
-// index in trace.events of each move's input event.
+// gameRows without hooks, against rows worked out by hand from the
+// definitions (not from build-steps.js, which calls gameRows itself).
 const { deps } = Steps.loadModules();
 const mines = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8].map((y) => at(4, y)).concat([at(8, 0)]));
 const px = (c) => (c + 0.125) * 20;
@@ -254,10 +254,37 @@ const trace = {
   ],
 };
 const plain = NextMove.gameRows(trace, board, deps, NextMove.NO_HOOKS);
-const steps = Steps.buildGame(trace, board, deps);
 assert.strictEqual(plain.status, 'replayed');
-assert.deepStrictEqual(plain.rows.map((r) => [r.k, r.cands, r.target, r.remSafe, r.noopsBefore]),
-  steps.rows.map((r) => [r.k, r.cands, r.target, r.remSafe, r.noopsBefore]));
-assert.deepStrictEqual(plain.rows.map((r) => r.input), [3, 4, 8], 'the flag rdowns and the losing lup');
+// The first reveal at (0,0) opens columns 0-3 (36 squares; 71 safe, so 35
+// remain), and the column-3 numbers prove every column-4 square a mine by
+// counting, all proven at move 0. Each position offers the unflagged ones as
+// flags: [index, flag, age (moves since proven), counting, numbers the flag
+// makes chord-ready (none: a number left one short still has more than one
+// covered square only where it needs more than one mine), then the cursor's
+// dwell over the 3x3 block around the square in the 1 s, 1-4 s and 4-15 s
+// before the previous move]. The cursor rests on (0,0) from 1000, (2,0) from
+// 1250 and (4,1) from 1290 ms, so only blocks touching (4,1) see dwell: 110 ms
+// before the 1400 ms flag's successor, 410 ms before the 1700 ms one's.
+// The no-op click on the open (0,0) at 2000 ms is no move; the losing
+// reveal of (8,0), which no clue proves, is no candidate (target -1) and
+// opens its own square.
+const column4 = (fromY, age, dwellAt) => Array.from({ length: 9 - fromY }, (_, i) => {
+  const index = at(4, fromY + i);
+  return [index, NextMove.KIND.flag, age, NextMove.LEVEL.counting, 0, dwellAt.get(index) || 0, 0, 0];
+});
+const sortedCands = (row) => row.cands.slice().sort((a, b) => a[0] - b[0]);
+const handRows = [
+  { k: 1, input: 3, remSafe: 35, prevIndex: at(0, 0), prevKind: NextMove.KIND.reveal, index: at(4, 0),
+    kind: NextMove.KIND.flag, opened: 0, noopsBefore: 0, cands: column4(0, 0, new Map()) },
+  { k: 2, input: 4, remSafe: 35, prevIndex: at(4, 0), prevKind: NextMove.KIND.flag, index: at(4, 1),
+    kind: NextMove.KIND.flag, opened: 0, noopsBefore: 0, cands: column4(1, 1, new Map([[at(4, 1), 110], [at(4, 2), 110]])) },
+  { k: 3, input: 8, remSafe: 35, prevIndex: at(4, 1), prevKind: NextMove.KIND.flag, index: at(8, 0),
+    kind: NextMove.KIND.reveal, opened: 1, noopsBefore: 1, cands: column4(2, 2, new Map([[at(4, 2), 410]])) },
+];
+assert.deepStrictEqual(plain.rows.map((r) => ({ k: r.k, input: r.input, remSafe: r.remSafe, prevIndex: r.prevIndex,
+  prevKind: r.prevKind, index: r.index, kind: r.kind, opened: r.opened, noopsBefore: r.noopsBefore, cands: sortedCands(r) })),
+handRows, 'each position\'s candidates, worked out by hand');
+assert.deepStrictEqual(plain.rows.map((r) => (r.target < 0 ? null : r.cands[r.target].slice(0, 2))),
+  [[at(4, 0), NextMove.KIND.flag], [at(4, 1), NextMove.KIND.flag], null], 'each target is the move made, or none');
 
 console.log('next-move-test: ok');
