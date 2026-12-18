@@ -233,6 +233,20 @@ function storedGames(page) {
     await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 0 self-checks (2 newly archived)');
     assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
       JSON.parse(JSON.stringify(stored.events)), 'the trace in the deleted folder is written again in full');
+    // Deleted again and made again outside this worker with one of its files
+    // left empty (another tab's write cut off): a name gone from the folder
+    // means it changed outside the archive, so every size there is read again.
+    await page.evaluate(async (parts) => {
+      let directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      for (const name of parts.slice(0, -2)) directory = await directory.getDirectoryHandle(name);
+      await directory.removeEntry(parts.at(-2), { recursive: true });
+      const month = await directory.getDirectoryHandle(parts.at(-2), { create: true });
+      await (await (await month.getFileHandle(parts.at(-1), { create: true })).createWritable()).close();
+    }, archiveTracePath(stored.record.endedAt));
+    await page.evaluate(() => runArchiveSync());
+    await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 0 self-checks (2 newly archived)');
+    assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
+      JSON.parse(JSON.stringify(stored.events)), 'the trace left empty in the remade folder is written again in full');
 
     // Without permission the archive pauses visibly and resumes from the chip.
     const pausedPage = await context.newPage();

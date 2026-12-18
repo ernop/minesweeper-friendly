@@ -11,7 +11,7 @@
 // a game tab's save back.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('archive-worker.js?v=20261218-audit-970');
+stopUnlessPageMatches('archive-worker.js?v=20261218-audit-979');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
@@ -21,7 +21,8 @@ const ARCHIVE_PROGRESS_EVERY = 25;
 // size of only that game's files instead of every file of years of months.
 // Each later sync lists the names again, which reads no file: a file
 // deleted from the folder since (or its whole month folder) is written
-// again, and a name another tab wrote since has its size read. A file emptied outside the browser keeps
+// again, every size in a directory missing a known name is read again, and
+// a name another tab wrote since has its size read. A file emptied outside the browser keeps
 // its name, so it is found by the next page's listing or by a sync the
 // player asks for (Archive now, a retry), which reads every size again. Any
 // failure drops every listing.
@@ -142,8 +143,16 @@ async function listingFor(handle, directoryKey) {
   }
   const names = await directoryNames(directory);
   cached.directory = directory;
-  cached.complete = new Set([...cached.complete].filter((name) => names.has(name)));
-  cached.unread = new Set([...names].filter((name) => !cached.complete.has(name)));
+  if ([...cached.complete].every((name) => names.has(name))) {
+    cached.unread = new Set([...names].filter((name) => !cached.complete.has(name)));
+  } else {
+    // The archive never deletes a file, so a name gone means the directory
+    // changed outside it: deleted, perhaps made again by another tab whose
+    // write was cut off, leaving a known name empty. Handles name paths, so
+    // a folder made again looks the same; every size in it is read again.
+    cached.complete = await completeNames(directory);
+    cached.unread = new Set();
+  }
   cached.syncNumber = syncNumber;
   return cached;
 }

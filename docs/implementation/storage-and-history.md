@@ -538,7 +538,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       deleted outside the browser leaves the cached handle pointing at
       nothing, and the walk makes it again, empty) and lists the names
       again (`directoryNames`, no file read): a name gone from the folder
-      leaves `complete`, so its item is written again, and a name not yet
+      leaves `complete`, so its item is written again, and since the archive
+      never deletes a file, a directory missing a known name changed outside
+      it, so every size in it is read again (`completeNames`; handles name
+      paths, so a folder deleted and made again by another tab, perhaps with
+      a cut-off write's empty file, looks the same); a name not yet
       read non-empty, such as a file another tab wrote, is read for size
       when an item needs it (`unread`). `retryArchive` (Archive now and
       every retry button) sets `archiveState.recheckNext`, which the next
