@@ -39,13 +39,59 @@ const parts = [
   `<!--><script src="${src('after-abrupt-comment')}"></script>`,
   `<noscript><script src="${src('noscript')}"></script></noscript>`,
   `<template><script src="${src('template')}"></script></template>`,
+  `<template><!-- </template> --><script src="${src('template-comment')}"></script></template>`,
+  `<template><div title="</template>"></div><script src="${src('template-attr')}"></script></template>`,
+  `<template><style></template></style><script src="${src('template-style')}"></script></template>`,
+  `<template><noscript></template></noscript><script src="${src('template-noscript')}"></script></template>`,
+  `<template><script>"</template>"</script><script src="${src('template-script')}"></script></template>`,
+  `<template><template></template><script src="${src('template-nested')}"></script></template>`,
   `<textarea><script src="${src('textarea')}"></script></textarea>`,
   `<title><script src="${src('title')}"></script></title>`,
   `<style><script src="${src('style')}"></script></style>`,
+  // A quote opens a value only after "=", and a quoted ">" in an end tag does
+  // not end it.
+  `<div a"b="c" d='>'><script src="${src('quote-in-name')}"></script>`,
+  `<script src="${src('end-tag-attributes')}"></script x=">">`,
+  // Outside foreign content "<![CDATA[" and "<!x" are bogus comments ending
+  // at the first ">".
+  `<![CDATA[ <script src="${src('html-cdata')}"></script> ]]>`,
+  `<!x <script src="${src('bogus-comment')}"></script> >`,
+  `<svg><rect/></svg><math><mi>x</mi></math><script src="${src('after-foreign')}"></script>`,
+  `<TEXTAREA><script src="${src('textarea-upper')}"></script></TEXTAREA >`,
   `<script>var s = '<script src="${src('inline-text')}">';</script>`,
   `<script src="${src('self-closed')}"/><script src="${src('swallowed')}"></script>`,
   // A script still open at the end of the page never runs, nor what follows it.
   `<script src="${src('open-at-end')}"><script src="${src('after-open-at-end')}">`,
+];
+
+// Forms browsers execute (verified in html-scripts-browser-check.js) that the
+// reader explicitly rejects instead of guessing at.
+const unmodeled = [
+  {
+    why: 'a numeric character reference in script type',
+    html: `<!doctype html><script>window.ran = []</script><script type="text&#47;javascript" src="${src('dec-charref')}"></script>`,
+    running: ['dec-charref'],
+  },
+  {
+    why: 'a hex character reference in script type',
+    html: `<!doctype html><script>window.ran = []</script><script type="text&#x2f;javascript" src="${src('hex-charref')}"></script>`,
+    running: ['hex-charref'],
+  },
+  {
+    why: 'a named character reference in script type',
+    html: `<!doctype html><script>window.ran = []</script><script type="text&sol;javascript" src="${src('named-charref')}"></script>`,
+    running: ['named-charref'],
+  },
+  {
+    why: 'a script holding "<!--"',
+    html: `<!doctype html><script>window.ran = []</script><script>var s = "<!-- <script></script><script src='${src('inside-script-comment')}'></script> -->";</script><script src="${src('after-script-comment')}"></script>`,
+    running: ['after-script-comment'],
+  },
+  {
+    why: 'a script inside foreign SVG title',
+    html: `<!doctype html><script>window.ran = []</script><svg><title><script src="${src('svg-title')}"></script></title></svg>`,
+    running: ['svg-title'],
+  },
 ];
 
 module.exports = {
@@ -54,6 +100,8 @@ module.exports = {
   running: [
     'none', 'defer', 'defer-in-src', 'empty', 'empty-single', 'bare', 'padded-upper', 'js15',
     'data-type', 'language-empty', 'language-js', 'type-over-language', 'unquoted-equals',
-    'quoted-gt', 'after-attribute-comment', 'after-abrupt-comment', 'self-closed',
+    'quoted-gt', 'after-attribute-comment', 'after-abrupt-comment', 'quote-in-name', 'end-tag-attributes',
+    'after-foreign', 'self-closed',
   ],
+  unmodeled,
 };

@@ -26,7 +26,8 @@ scripts.map(sample.nameOf).join() === [
   'none', 'defer', 'defer-in-src', 'empty', 'empty-single', 'bare', 'whitespace', 'padded-upper', 'js15',
   'charset', 'plain', 'plain-single', 'plain-unquoted', 'duplicate', 'data-type', 'language-empty',
   'language-js', 'language-vb', 'type-over-language', 'nomodule', 'unquoted-equals', 'quoted-gt',
-  'after-attribute-comment', 'after-abrupt-comment', 'self-closed',
+  'after-attribute-comment', 'after-abrupt-comment', 'quote-in-name', 'end-tag-attributes', 'after-foreign',
+  'self-closed',
 ].join());
 const running = scripts.filter(runsAsClassicScript).map(sample.nameOf);
 check('the reader runs exactly what browsers run: ' + running.join(),
@@ -35,9 +36,9 @@ check('defer is read as an attribute, not from src text',
   byName.get('defer').defer && !byName.get('none').defer && !byName.get('defer-in-src').defer);
 check('an unquoted value keeps its "="',
   byName.get('unquoted-equals').src === 'data:text/javascript,var%20a=ran.push(%22unquoted-equals%22)');
-for (const [html, why] of [
-  ['<script>if (a <!--b) f()</script>', 'a script holding "<!--"'],
-  ['<template><template></template><script src="x.js"></script></template>', 'a nested template'],
+for (const { html, why } of [
+  ...sample.unmodeled,
+  { html: '<svg><![CDATA[<script src="x.js"></script>]]></svg>', why: 'CDATA inside foreign SVG content' },
 ]) {
   let message = null;
   try {

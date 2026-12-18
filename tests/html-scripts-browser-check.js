@@ -16,18 +16,33 @@ const playwright = require(playwrightDir);
 
 (async () => {
   for (const [engine, executablePath] of [['chromium', chromiumPath], ['firefox', firefoxPath]]) {
-    const browser = await playwright[engine].launch({ executablePath, headless: true });
+    const browser = await playwright[engine].launch({
+      executablePath,
+      headless: true,
+      args: engine === 'chromium' ? ['--no-sandbox'] : [],
+    });
     try {
       const page = await browser.newPage();
       await page.setContent(sample.html, { waitUntil: 'load' });
       const ran = await page.evaluate(() => window.ran);
       assert.deepStrictEqual(ran.slice().sort(), sample.running.slice().sort(), engine + ' runs the listed scripts');
+      for (const fixture of sample.unmodeled) {
+        const fixturePage = await browser.newPage();
+        try {
+          await fixturePage.setContent(fixture.html, { waitUntil: 'load' });
+          const unmodeledRan = await fixturePage.evaluate(() => window.ran);
+          assert.deepStrictEqual(unmodeledRan.slice().sort(), fixture.running.slice().sort(),
+            engine + ' unmodeled fixture: ' + fixture.why);
+        } finally {
+          await fixturePage.close();
+        }
+      }
     } finally {
       await browser.close();
     }
   }
   console.log('html-scripts browser check: Chromium and Firefox run exactly the ' + sample.running.length
-    + ' listed scripts');
+    + ' listed scripts and match all ' + sample.unmodeled.length + ' rejected browser fixtures');
 })().catch((error) => {
   console.error(error);
   process.exit(1);
