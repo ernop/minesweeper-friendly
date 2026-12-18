@@ -1140,7 +1140,7 @@ const GENERATOR_SPECS = [
     describe: 'mine density follows random uppercase letters (5x7 pixel font, letters drawn from the seed): the solved board spells them in mines',
     params: [
       {
-        key: 'letters', label: 'letters', min: 1, max: 6, step: 1, default: 1,
+        key: 'letters', label: 'letters', min: 1, max: 6, step: 1, default: 1, integer: true,
         describe: 'how many random letters share the board, side by side in equal slots',
       },
       {
@@ -1246,6 +1246,8 @@ function generatorById(id) {
   return spec;
 }
 
+// Schema entries marked `integer` count things (letters index their slots),
+// so placement needs a whole number there.
 // A generator's parameter values: stored overrides merged over the schema
 // defaults (absence means the player never changed that parameter — the
 // settingsFrom convention).
@@ -1260,7 +1262,8 @@ function generatorParamsFrom(id, stored) {
 
 function validGeneratorParamValue(paramSpec, value) {
   return typeof value === 'number' && Number.isFinite(value)
-    && value >= paramSpec.min && value <= paramSpec.max;
+    && value >= paramSpec.min && value <= paramSpec.max
+    && (paramSpec.integer !== true || Number.isInteger(value));
 }
 
 // Validity of a whole stored boardGeneratorParams block: a map of known

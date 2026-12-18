@@ -6,8 +6,10 @@ const net = require('node:net');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
+const { EventEmitter } = require('node:events');
 const {
-  COOP_PROTOCOL_VERSION, createCoopServer, hostIsAllowed, originIsAllowed, clientIpOf, parseCliArgs,
+  COOP_PROTOCOL_VERSION, DEFAULT_LIMITS, MAX_WS_FRAGMENTS, WsConnection,
+  createCoopServer, hostIsAllowed, originIsAllowed, clientIpOf, parseCliArgs,
 } = require('../coop-server.js');
 
 function httpRequest({ port, method = 'GET', path = '/', headers = {} }) {
@@ -32,17 +34,18 @@ function httpRequest({ port, method = 'GET', path = '/', headers = {} }) {
   });
 }
 
-function buildClientWsFrame(opcode, payloadBuf) {
+function buildClientWsFrame(opcode, payloadBuf, fin = true) {
   const mask = crypto.randomBytes(4);
   const len = payloadBuf.length;
+  const b0 = (fin ? 0x80 : 0) | opcode;
   let header;
   if (len < 126) {
     header = Buffer.allocUnsafe(2);
-    header[0] = 0x80 | opcode;
+    header[0] = b0;
     header[1] = 0x80 | len;
   } else {
     header = Buffer.allocUnsafe(4);
-    header[0] = 0x80 | opcode;
+    header[0] = b0;
     header[1] = 0x80 | 126;
     header.writeUInt16BE(len, 2);
   }
@@ -165,7 +168,84 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
   });
 }
 
+// A socket whose peer never reads: everything written stays queued.
+class StalledSocket extends EventEmitter {
+  constructor() {
+    super();
+    this.writable = true;
+    this.writableLength = 0;
+    this.destroyed = false;
+    this.ended = false;
+  }
+  setNoDelay() {}
+  write(buf) {
+    this.writableLength += buf.length;
+    return false;
+  }
+  end(buf) {
+    if (buf !== undefined) this.write(buf);
+    this.ended = true;
+    this.writable = false;
+  }
+  destroy() {
+    this.destroyed = true;
+    this.writable = false;
+  }
+}
+
+function stalledConnection(limits = DEFAULT_LIMITS) {
+  const socket = new StalledSocket();
+  const seen = { messages: [], closes: 0 };
+  const conn = new WsConnection(socket, {
+    limits,
+    onMessage: (c, text) => seen.messages.push(text),
+    onClose: () => { seen.closes++; },
+  });
+  return { socket, conn, seen };
+}
+
 (async () => {
+  // An unfinished message is refused at the fragment cap: empty
+  // continuation frames add no bytes, so a byte count alone never ends it.
+  {
+    const { socket, conn, seen } = stalledConnection();
+    socket.emit('data', buildClientWsFrame(0x1, Buffer.from('{"type":'), false));
+    for (let i = 1; i < MAX_WS_FRAGMENTS; i++) socket.emit('data', buildClientWsFrame(0x0, Buffer.alloc(0), false));
+    assert.equal(conn.closed, false, 'a message of the cap\'s frames stays open');
+    socket.emit('data', buildClientWsFrame(0x0, Buffer.alloc(0), false));
+    assert.equal(conn.closed, true, 'one more fragment closes the connection');
+    assert.equal(seen.closes, 1);
+    assert.equal(seen.messages.length, 0);
+  }
+  // A message of the cap's frames still arrives whole.
+  {
+    const { socket, seen } = stalledConnection();
+    socket.emit('data', buildClientWsFrame(0x1, Buffer.from('{"type":'), false));
+    for (let i = 2; i < MAX_WS_FRAGMENTS; i++) socket.emit('data', buildClientWsFrame(0x0, Buffer.alloc(0), false));
+    socket.emit('data', buildClientWsFrame(0x0, Buffer.from('"x"}'), true));
+    assert.deepEqual(seen.messages, ['{"type":"x"}']);
+  }
+  // A peer that stops reading is cut off once its unsent bytes pass the cap,
+  // whatever fills the queue: messages, pings, or pongs to its pings.
+  for (const fill of ['messages', 'pongs']) {
+    const { socket, conn, seen } = stalledConnection();
+    let sends = 0;
+    while (!conn.closed && sends < 100000) {
+      if (fill === 'messages') conn.sendJson({ type: 'room-state', pad: 'x'.repeat(4000) });
+      else socket.emit('data', buildClientWsFrame(0x9, Buffer.alloc(125)));
+      sends++;
+    }
+    assert.equal(conn.closed, true, `${fill}: the stalled socket is closed`);
+    assert.equal(socket.destroyed, true, `${fill}: destroyed, not left to drain`);
+    assert.equal(seen.closes, 1);
+    assert(socket.writableLength > DEFAULT_LIMITS.maxBufferedBytes
+      && socket.writableLength <= DEFAULT_LIMITS.maxBufferedBytes + 4100, `${fill}: cut off at the cap`);
+    const queued = socket.writableLength;
+    conn.sendJson({ type: 'rooms' });
+    conn.sendPing();
+    assert.equal(socket.writableLength, queued, `${fill}: nothing more is queued`);
+  }
+
   // Guard unit assertions
   assert.equal(hostIsAllowed('127.0.0.1:8018'), true);
   assert.equal(hostIsAllowed('localhost:8018'), true);

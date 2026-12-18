@@ -236,6 +236,12 @@ check('out-of-range param invalid',
   !BoardGenerators.validParamsBlock({ 'pink-noise': { alpha: 99 } }));
 check('non-numeric param invalid',
   !BoardGenerators.validParamsBlock({ 'pink-noise': { alpha: '1' } }));
+check('fractional letter count invalid',
+  !BoardGenerators.validParamsBlock({ letterforms: { letters: 1.5 } }));
+check('whole letter count valid',
+  BoardGenerators.validParamsBlock({ letterforms: { letters: 2, contrast: 5 } }));
+check('stored generator: fractional letter count invalid',
+  !BoardGenerators.validStoredGenerator({ id: 'letterforms', params: { letters: 1.5, contrast: 5 } }));
 
 check('stored generator: complete non-default is valid',
   BoardGenerators.validStoredGenerator(generatorWithDefaults('pink-noise')));

@@ -79,6 +79,12 @@ function validateGeneratorConfig(rawGen, cfg) {
   } catch (err) {
     return { ok: false, code: 'invalid_generator', message: err.message };
   }
+  // A page sends only valid parameters; anything else (a string, an
+  // out-of-range or fractional count) could hang or throw in placement, which
+  // runs inside the server's message handler and would stop every room.
+  if (rawGen.params !== undefined && !BoardGenerators.validParamsBlock({ [spec.id]: rawGen.params })) {
+    return { ok: false, code: 'invalid_generator', message: `${spec.label}: invalid parameters.` };
+  }
   const params = BoardGenerators.paramsFrom(spec.id, rawGen.params);
   const generator = { id: spec.id, params };
   const infeasible = BoardGenerators.infeasibleReason(generator, cfg.width, cfg.height, cfg.mines);

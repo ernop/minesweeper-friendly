@@ -402,6 +402,51 @@ assert.equal(infeasible.ok, false);
 assert.equal(infeasible.code, 'infeasible_generator');
 assert.equal(pinkCreated.room.config.width, 9);
 
+// Generator parameters outside the schema are refused before any board is
+// placed: placement runs in the server's message handler, where a string
+// scale never ends its noise loop and a fractional letter count throws.
+for (const params of [{ scale: '1e999' }, { scale: 1e999 }, { scale: 1 }, { hue: 3 }, null, [], 'x']) {
+  const bad = mgr.createRoom({
+    config: { width: 9, height: 9, mines: 10 },
+    generator: { id: 'pink-noise', params },
+    hostName: 'Bad Gen',
+  });
+  assert.equal(bad.ok, false, `pink-noise params ${JSON.stringify(params)} refused`);
+  assert.equal(bad.code, 'invalid_generator');
+}
+{
+  const bad = mgr.createRoom({
+    config: { width: 9, height: 9, mines: 10 },
+    generator: { id: 'letterforms', params: { letters: 1.5 } },
+    hostName: 'Bad Letters',
+  });
+  assert.equal(bad.ok, false);
+  assert.equal(bad.code, 'invalid_generator');
+  const badHandoff = mgr.createRoomFromHandoff({
+    hostName: 'Bad Handoff',
+    config: { width: 9, height: 9, mines: 10 },
+    generator: { id: 'pink-noise', params: { scale: '1e999' } },
+    guardianAngel: false,
+    snapshot: { state: 'ready', minesPlaced: false, revealedBits: '0'.repeat(81), flaggedBits: '0'.repeat(81), elapsedMs: 0 },
+  });
+  assert.equal(badHandoff.ok, false);
+  assert.equal(badHandoff.code, 'invalid_generator');
+  const badConfigure = mgr.configureRoom(pinkCreated.room, pinkCreated.player.id, {
+    config: { width: 9, height: 9, mines: 10 },
+    generator: { id: 'letterforms', params: { letters: 2.5 } },
+  });
+  assert.equal(badConfigure.ok, false);
+  assert.equal(badConfigure.code, 'invalid_generator');
+  const letters = mgr.createRoom({
+    config: { width: 9, height: 9, mines: 10 },
+    generator: { id: 'letterforms', params: { letters: 2 } },
+    hostName: 'Two Letters',
+  });
+  assert.equal(letters.ok, true);
+  assert.equal(mgr.applyReveal(letters.room, letters.player.id, 0, 0, 1).ok, true, 'a whole letter count places');
+  mgr.leaveRoom(letters.room, letters.player.id);
+}
+
 // Private rooms (`allowJoin`), locking mid-room (`setAllowJoin`), and individual `kickPlayer`
 {
   const priv = mgr.createRoom({

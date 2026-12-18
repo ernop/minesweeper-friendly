@@ -29,6 +29,9 @@ const DEFAULT_BIND = '0.0.0.0';
 const DEFAULT_PORT = 8018;
 const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 const MAX_WS_PAYLOAD_BYTES = 64 * 1024;
+// Frames in one unfinished message. Bytes alone do not bound it: empty
+// continuation frames add none. Browsers send each message as one frame.
+const MAX_WS_FRAGMENTS = 64;
 const HEARTBEAT_INTERVAL_MS = 20000;
 const HEARTBEAT_TIMEOUT_MS = 45000;
 const HANDOFF_TIMEOUT_MS = 3000;
@@ -51,6 +54,10 @@ const DEFAULT_LIMITS = Object.freeze({
   commandBurst: 60,
   commandRatePerSec: 25,
   maxRateViolations: 120,
+  // Unsent bytes a socket may hold before it is cut off: a peer that stops
+  // reading would otherwise grow its queue without bound. About 20 of the
+  // largest room snapshot (a 100x100 board, ~53 KB), so a slow reader keeps up.
+  maxBufferedBytes: 1024 * 1024,
 });
 
 const MIME_TYPES = Object.freeze({
@@ -297,6 +304,7 @@ class WsConnection {
     this.viewBucket = { tokens: limits.cursorBurst, lastAt: this.lastSeenAt };
     this.cmdBucket = { tokens: limits.commandBurst, lastAt: this.lastSeenAt };
     this.rateViolations = 0;
+    this.maxBufferedBytes = limits.maxBufferedBytes;
 
     socket.setNoDelay(true);
     socket.on('data', (chunk) => this._onData(chunk));
@@ -306,13 +314,28 @@ class WsConnection {
 
   sendJson(obj) {
     if (this.closed || !this.socket.writable) return;
-    const payload = Buffer.from(JSON.stringify(obj), 'utf8');
-    this.socket.write(buildWsFrame(0x1, payload));
+    this._write(buildWsFrame(0x1, Buffer.from(JSON.stringify(obj), 'utf8')));
   }
 
   sendPing() {
     if (this.closed || !this.socket.writable) return;
-    this.socket.write(buildWsFrame(0x9, Buffer.alloc(0)));
+    this._write(buildWsFrame(0x9, Buffer.alloc(0)));
+  }
+
+  _write(frame) {
+    this.socket.write(frame);
+    if (this.socket.writableLength <= this.maxBufferedBytes) return;
+    // Destroyed, not ended: a close frame would wait behind the backlog.
+    process.stderr.write(`[coop-server] ws_closed code=send_backlog room=${this.roomCode || '-'} bufferedBytes=${this.socket.writableLength}\n`);
+    this.closed = true;
+    this.socket.destroy();
+    this.onClose(this);
+  }
+
+  // A server-side refusal of what the peer sent: logged, then closed.
+  _fail(code, reason) {
+    process.stderr.write(`[coop-server] ws_closed code=${code} reason=${JSON.stringify(reason)} room=${this.roomCode || '-'}\n`);
+    this.close(code, reason);
   }
 
   close(code = 1000, reason = '') {
@@ -353,7 +376,7 @@ class WsConnection {
       let offset = 2;
 
       if (rsv !== 0 || !masked) {
-        this.close(1002, 'protocol error');
+        this._fail(1002, 'protocol error');
         return;
       }
       if (length === 126) {
@@ -364,7 +387,7 @@ class WsConnection {
         if (this.buffer.length < 10) return;
         const bigLen = this.buffer.readBigUInt64BE(2);
         if (bigLen > BigInt(MAX_WS_PAYLOAD_BYTES)) {
-          this.close(1009, 'payload too large');
+          this._fail(1009, 'payload too large');
           return;
         }
         length = Number(bigLen);
@@ -372,7 +395,7 @@ class WsConnection {
       }
 
       if (length > MAX_WS_PAYLOAD_BYTES) {
-        this.close(1009, 'payload too large');
+        this._fail(1009, 'payload too large');
         return;
       }
       if (this.buffer.length < offset + 4 + length) return;
@@ -393,7 +416,7 @@ class WsConnection {
   _handleFrame(fin, opcode, payload) {
     if (opcode >= 0x8) {
       if (!fin || payload.length > 125) {
-        this.close(1002, 'invalid control frame');
+        this._fail(1002, 'invalid control frame');
         return;
       }
       if (opcode === 0x8) {
@@ -402,24 +425,24 @@ class WsConnection {
         return;
       }
       if (opcode === 0x9) {
-        if (this.socket.writable) this.socket.write(buildWsFrame(0xA, payload));
+        if (this.socket.writable) this._write(buildWsFrame(0xA, payload));
         return;
       }
       if (opcode === 0xA) {
         this.lastSeenAt = this.now();
         return;
       }
-      this.close(1002, 'unknown control opcode');
+      this._fail(1002, 'unknown control opcode');
       return;
     }
 
     if (opcode === 0x2) {
-      this.close(1003, 'binary frames unsupported');
+      this._fail(1003, 'binary frames unsupported');
       return;
     }
     if (opcode === 0x1) {
       if (this.expectingContinuation) {
-        this.close(1002, 'unexpected new text frame');
+        this._fail(1002, 'unexpected new text frame');
         return;
       }
       this.fragments = [payload];
@@ -427,18 +450,22 @@ class WsConnection {
       this.expectingContinuation = !fin;
     } else if (opcode === 0x0) {
       if (!this.expectingContinuation) {
-        this.close(1002, 'unexpected continuation frame');
+        this._fail(1002, 'unexpected continuation frame');
         return;
       }
       this.fragmentBytes += payload.length;
       if (this.fragmentBytes > MAX_WS_PAYLOAD_BYTES) {
-        this.close(1009, 'message too large');
+        this._fail(1009, 'message too large');
+        return;
+      }
+      if (this.fragments.length >= MAX_WS_FRAGMENTS) {
+        this._fail(1009, 'too many fragments');
         return;
       }
       this.fragments.push(payload);
       this.expectingContinuation = !fin;
     } else {
-      this.close(1002, 'unknown opcode');
+      this._fail(1002, 'unknown opcode');
       return;
     }
 
@@ -2143,6 +2170,8 @@ if (require.main === module) {
 module.exports = {
   COOP_PROTOCOL_VERSION,
   DEFAULT_LIMITS,
+  MAX_WS_FRAGMENTS,
+  WsConnection,
   hostIsAllowed,
   originIsAllowed,
   clientIpOf,
