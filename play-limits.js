@@ -120,12 +120,29 @@ function minuteOfDayAt(nowMs) {
   return d.getHours() * 60 + d.getMinutes();
 }
 
-// The next moment a stop time begins, strictly after nowMs.
-function nextStopAtStart(minuteOfDay, nowMs) {
-  const d = new Date(nowMs);
+// The moment nowMs's play day reaches a stop time: the first moment from
+// its 4:00 on that the clock shows that time of day or later. The stop then
+// holds until the next 4:00, also through an hour the clock repeats when it
+// falls back.
+function playDayStopStart(minuteOfDay, nowMs) {
+  const dayStart = playDayStart(nowMs);
+  const d = new Date(dayStart);
+  if (minuteOfDay < PLAY_DAY_START_HOUR * 60) d.setDate(d.getDate() + 1);
+  // A time the clock shows twice resolves to its first showing; one it skips
+  // springing forward, to the same time past the jump.
   d.setHours(Math.floor(minuteOfDay / 60), minuteOfDay % 60, 0, 0);
-  if (d.getTime() <= nowMs) d.setDate(d.getDate() + 1);
-  return d.getTime();
+  if (minuteOfDayAt(d.getTime()) === minuteOfDay) return d.getTime();
+  // A skipped time is reached at the jump: the clock shows earlier times of
+  // the play day before it and later ones after.
+  const target = playDayMinuteOf(minuteOfDay);
+  let before = dayStart;
+  let after = d.getTime();
+  while (after - before > 1) {
+    const mid = Math.floor((before + after) / 2);
+    if (playDayMinuteOf(minuteOfDayAt(mid)) >= target) after = mid;
+    else before = mid;
+  }
+  return after;
 }
 
 //-------PLAY SPANS AND THE DAY'S USE-------
@@ -224,7 +241,7 @@ function playLimitUsed(kind, use) {
 function playLimitReached(kind, value, use, nowMs) {
   if (kind.type === 'minutes') return use.playedMs >= value * 60000;
   if (kind.type === 'games') return playLimitUsed(kind, use) >= value;
-  return playDayMinuteOf(minuteOfDayAt(nowMs)) >= playDayMinuteOf(value);
+  return nowMs >= playDayStopStart(value, nowMs);
 }
 
 // The set limits that are reached now, in PLAY_LIMIT_KINDS order.
@@ -277,7 +294,8 @@ function playDayStage(limits, penalty, use, nowMs) {
 function nextPlayLimitChange(limits, nowMs) {
   const dayEnd = nextPlayDayStart(nowMs);
   if (!Object.hasOwn(limits, 'stopAt')) return dayEnd;
-  return Math.min(dayEnd, nextStopAtStart(limits.stopAt, nowMs));
+  const stopStart = playDayStopStart(limits.stopAt, nowMs);
+  return stopStart > nowMs ? stopStart : dayEnd;
 }
 
 //-------CHANGING A LIMIT-------

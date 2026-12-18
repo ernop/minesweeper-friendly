@@ -104,6 +104,31 @@ check('stop time holds past midnight', L.playLimitReached(kind('stopAt'), stop23
 check('stop time ends at 4:00', L.playLimitReached(kind('stopAt'), stop23, use, at(2026, 10, 14, 4)), false);
 check('a 1:00 stop time has not come at 23:30',
   L.playLimitReached(kind('stopAt'), 60, use, at(2026, 10, 13, 23, 30)), false);
+// Clock changes (Los Angeles): the stop holds from the first moment the
+// clock shows its time until 4:00. A 1:30 stop reached at 1:45 PDT still
+// holds when the clock falls back and shows 1:15 again (PST); a 2:30 stop,
+// a time the spring-forward night skips, holds from the jump at 3:00 PDT.
+const utc = (mo, d, h, mi) => Date.UTC(2026, mo - 1, d, h, mi);
+const stop130 = 90;
+check('a stop time in the repeated hour not yet come at its first 1:15',
+  L.playLimitReached(kind('stopAt'), stop130, use, utc(11, 1, 8, 15)), false);
+check('a stop time in the repeated hour comes at its first showing',
+  L.playLimitReached(kind('stopAt'), stop130, use, utc(11, 1, 8, 45)), true);
+check('a reached stop time holds when the clock falls back past it',
+  L.playLimitReached(kind('stopAt'), stop130, use, utc(11, 1, 9, 15)), true);
+check('a reached stop time still ends at 4:00 after the clock falls back',
+  L.playLimitReached(kind('stopAt'), stop130, use, utc(11, 1, 12, 0)), false);
+check('the next change before a repeated-hour stop time is its first showing',
+  L.nextPlayLimitChange({ stopAt: stop130 }, utc(11, 1, 8, 15)), utc(11, 1, 8, 30));
+check('the next change after the clock falls back past a reached stop time is 4:00',
+  L.nextPlayLimitChange({ stopAt: stop130 }, utc(11, 1, 9, 15)), utc(11, 1, 12, 0));
+const stop230 = 150;
+check('a skipped stop time has not come just before the clock jumps',
+  L.playLimitReached(kind('stopAt'), stop230, use, utc(3, 8, 9, 59)), false);
+check('a skipped stop time comes when the clock jumps past it',
+  L.playLimitReached(kind('stopAt'), stop230, use, utc(3, 8, 10, 0)), true);
+check('the next change before a skipped stop time is the jump',
+  L.nextPlayLimitChange({ stopAt: stop230 }, utc(3, 8, 9, 50)), utc(3, 8, 10, 0));
 check('reached limits come in kind order',
   L.reachedPlayLimits({ stopAt: 21 * 60, games: 4, playMinutes: 600 }, use, now).map((k) => k.id),
   ['games', 'stopAt']);

@@ -11,7 +11,7 @@ Let players set voluntary daily caps on their own play with deliberate friction 
   - `play time` (`1–1440` minutes of in-game clock time from first click / auto-open to end);
   - `games` (`1–10000` boards put into play across all sizes and modes);
   - `Beginner games`, `Intermediate games`, `Expert games` (`1–10000` each, matching exact preset dimensions and mine count in any mode);
-  - `stop time` (wall-clock time of day closing play until `4:00`; `4:00` closes the whole day).
+  - `stop time` (wall-clock time of day closing play until `4:00`; `4:00` closes the whole day). It holds from the first moment the clock shows that time until `4:00`: a clock falling back an hour after it does not reopen play, and a time the clock skips springing forward is reached when the clock jumps past it.
 - **Honest accounting across tabs:** every board entering play — finished or restarted/abandoned — records a `playSpans` entry (including generator, exit reason, and `safeRevealed` for [session results](rankings.md#session-summary-and-results-partition)). Play in all open tabs sums together, and play before a limit was set still counts toward that day. Closing a tab abruptly loses at most `5 s` of span time.
 - **Outside preferences:** limits and penalty choice live in their own `userdata` store kind — excluded from preferences export/import so backup imports cannot lift a commitment. An unreadable stored limit stops the page with an error rather than silently dropping it. Limits are local browser commitments (clearing site data or switching browsers starts fresh).
 

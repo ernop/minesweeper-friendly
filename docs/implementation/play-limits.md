@@ -15,7 +15,13 @@ Spec: [docs/product/play-limits.md](../product/play-limits.md). Index: [AGENTS.m
   `playLimitLoosenLock` ('played' over `PLAY_LIMIT_LOOSEN_MAX_PLAYED_MS`,
   'reached', or null), and the shared formatters. Stop times are minutes
   after local midnight; `playDayMinuteOf` reorders them from 4:00 so 1:00
-  is later than 23:00. The penalty (2026-10-14): `PLAY_LIMIT_PENALTIES`
+  is later than 23:00. `playDayStopStart` is the moment the play day
+  reaches a stop time, which both `playLimitReached` (reached from then
+  until 4:00, so the hour a fall-back repeats cannot reopen it) and
+  `nextPlayLimitChange` use: `setHours` on the play day's date, which
+  resolves a repeated time to its first showing; a time a spring-forward
+  skips resolves past the jump, so a binary search over the play day finds
+  the jump itself. The penalty (2026-10-14): `PLAY_LIMIT_PENALTIES`
   (ids `no-flags-first`, the `DEFAULT_PLAY_LIMIT_PENALTY`, and `closed`),
   `playLimitPenaltySpec` / `playLimitPenaltyFrom` (userdata
   `playLimitPenalty`, absent = the default, unknown id throws),
