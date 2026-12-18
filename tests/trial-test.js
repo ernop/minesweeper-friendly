@@ -148,6 +148,53 @@ check('replay without a given opening starts covered', (() => {
   return p.opened[0] === 0 && p.opened[1] === 1;
 })());
 
+// Half of a two-button chord is no flag or reveal, as in live play
+// (game/controls.js): the right press joined to a held left press flags
+// nothing, and the chord's left release over a covered square opens nothing.
+check('replayProgress ignores both halves of a chord over covered squares', (() => {
+  const mines = [true, false, false, false];
+  const p = Trial.replayProgress(2, 2, mines, 3, [
+    { t: 100, kind: 'ldown', index: 1 },
+    { t: 110, kind: 'rdown', index: 2, chordGesture: true },
+    { t: 150, kind: 'lup', index: 1, chordGesture: true },
+  ], { givenOpening: false });
+  return p.tMs.length === 1 && p.flags[0] === 0 && p.opened[0] === 0;
+})());
+
+check('replayProgress chords from a number on a chord release', (() => {
+  // 3x2 with a mine at 0: the opening from 5 leaves 0 and 3 covered. Flag 0,
+  // then chord the 1 at 4 with both buttons: it opens 3.
+  const mines = [true, false, false, false, false, false];
+  const p = Trial.replayProgress(3, 2, mines, 5, [
+    { t: 50, kind: 'rdown', index: 0 },
+    { t: 100, kind: 'ldown', index: 4 },
+    { t: 110, kind: 'rdown', index: 4, chordGesture: true },
+    { t: 150, kind: 'lup', index: 4, chordGesture: true },
+  ]);
+  return p.opened.join() === '4,4,5' && p.flags.join() === '0,1,1' && p.tMs.join() === '0,50,150';
+})());
+
+// Guardian Angel moves a guessed mine during play; the review replays on the
+// layout the game ended with (the stored trace's finalBoard), on which the
+// protected guess is safe and the play after it keeps counting.
+check('trialPlayedMines reads the layout the game ended with', (() => {
+  const presented = [true, false, false, false];
+  const ended = Trial.playedMines(presented, { cells: [
+    { mine: false }, { mine: true }, { mine: false }, { mine: false }] });
+  if (ended.join() !== 'false,true,false,false') return false;
+  const p = Trial.replayProgress(2, 2, ended, 3, [
+    { t: 40, kind: 'lup', index: 3 },
+    { t: 90, kind: 'lup', index: 0 },
+    { t: 140, kind: 'lup', index: 2 },
+  ], { givenOpening: false });
+  return p.opened.join() === '0,1,2,3';
+})());
+
+check('trialPlayedMines keeps the presented layout for a trace saved without one', (() => {
+  const presented = [true, false, false, false];
+  return Trial.playedMines(presented, undefined) === presented;
+})());
+
 check('invertPointEdge undoes every square isometry', (() => {
   const names = Trial.transformsFor(9, 9);
   for (const name of names) {

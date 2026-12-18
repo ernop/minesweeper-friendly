@@ -33,7 +33,12 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   deleted; the verdicts for saved Proof-or-die games stay in
   `game/evaluation.js`. `trial.js`
   holds the 25×4 and 4×4 sessions, dihedral maps, identity grouping,
-  and replay of opens/flags from stored traces for overlay charts; its
+  and replay of opens/flags from stored traces for overlay charts
+  (`replayProgress`, which as in live play takes neither half of a
+  two-button chord as a flag or reveal, on `playedMines`: the trace's
+  `finalBoard` layout, since Guardian Angel moves guessed mines; traces
+  saved before 2026-09-21 have none and replay the presented layout, which
+  stops at a first save as at a mine); its
   running path and speed (`runningPath`, `runningSpeed`) add each
   sample's `sampleTravelPx`, and `statsOfAttempts` / `sessionSummary`
   take the page's 3BV/s function (`shownMeasurement(attempt,

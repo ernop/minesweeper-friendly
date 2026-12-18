@@ -306,16 +306,19 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
     unmarkedAt.push(unmarkedNow());
   }
 
+  // As in live play (game/controls.js), half of a two-button chord is no
+  // flag or reveal: the right press joined to a held left press flags
+  // nothing, and the chord's left release chords a number or opens nothing.
   for (const ev of events) {
     if (dead) break;
     if (ev.kind === 'rdown' && ev.index !== null && ev.index !== undefined) {
-      if (!revealed[ev.index]) {
+      if (ev.chordGesture !== true && !revealed[ev.index]) {
         flagged[ev.index] = !flagged[ev.index];
         flags += flagged[ev.index] ? 1 : -1;
         stamp(ev.t);
       }
     } else if (ev.kind === 'lup' && ev.index !== null && ev.index !== undefined) {
-      if (!revealed[ev.index] && !flagged[ev.index]) {
+      if (ev.chordGesture !== true && !revealed[ev.index] && !flagged[ev.index]) {
         reveal(ev.index);
         stamp(ev.t);
       } else if (revealed[ev.index]) {
@@ -332,6 +335,21 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
     unopened: unopenedAt,
     unmarked: unmarkedAt,
   };
+}
+
+// The mines an attempt was played on, for replaying its trace. Guardian
+// Angel moves a guessed mine during play, keeping every open number, so the
+// layout the game ended with (the stored trace's finalBoard) replays every
+// input as played. Traces saved before 2026-09-21 hold no finalBoard: for
+// them the presented layout is the played one up to a first Guardian Angel
+// save, where the replay stops as at a mine.
+function playedMines(presentedMines, finalBoard) {
+  if (finalBoard === undefined) return presentedMines;
+  if (finalBoard.cells.length !== presentedMines.length) {
+    throw new Error('final board has ' + finalBoard.cells.length + ' squares, the presented board '
+      + presentedMines.length);
+  }
+  return finalBoard.cells.map((cell) => cell.mine === true);
 }
 
 // travel: each sample's cursor travel in px (sampleTravelPx in
@@ -545,6 +563,7 @@ const Trial = {
   groupedResults: groupedResults,
   sessionSummary: sessionSummary,
   replayProgress: replayProgress,
+  playedMines: playedMines,
   runningPath: runningPath,
   runningSpeed: runningSpeed,
   bucketSeries: bucketSeries,

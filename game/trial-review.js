@@ -318,7 +318,8 @@ async function appendTrialOverlays(box, session, group, traces) {
     if (stored === undefined) continue;
     const board = presentedBoard(session, group.attempts[i]);
     const progress = Trial.replayProgress(
-      session.width, session.height, board.mines, board.firstClick, stored.events,
+      session.width, session.height, Trial.playedMines(board.mines, stored.finalBoard),
+      board.firstClick, stored.events,
       { givenOpening: group.attempts[i].givenOpening !== false });
     const samples = {
       t: Array.from(stored.sampleT),
