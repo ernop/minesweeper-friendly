@@ -2,7 +2,8 @@
 // Archive folder in a real browser: a game pending its judgment left out,
 // automatic writes once it is judged, file contents equal to the stored
 // record and trace, write-once on reload, a file emptied by an interrupted
-// write written again, files another tab archived found rather than
+// write written again, a deleted month folder made again by the next sync,
+// files another tab archived found rather than
 // rewritten through a cached listing, the paused-permission chip and resume,
 // a stalled database open waited out without the lock, a visible failure when
 // the folder disappears or its stored entry fails to load, suspension during a self-check test and the write
@@ -216,6 +217,22 @@ function storedGames(page) {
     await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 0 self-checks (1 newly archived)');
     assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
       JSON.parse(JSON.stringify(stored.events)), 'the deleted trace is written again in full');
+
+    // A month's folder deleted outside the browser after this worker listed
+    // it is made again, with its files, by the next sync instead of failing.
+    const monthFiles = await page.evaluate(async (parts) => {
+      let directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      for (const name of parts.slice(0, -2)) directory = await directory.getDirectoryHandle(name);
+      const names = [];
+      for await (const name of (await directory.getDirectoryHandle(parts.at(-2))).keys()) names.push(name);
+      await directory.removeEntry(parts.at(-2), { recursive: true });
+      return names.length;
+    }, archiveTracePath(stored.record.endedAt));
+    assert.equal(monthFiles, 2, 'both traces were in that month\'s folder');
+    await page.evaluate(() => runArchiveSync());
+    await waitForStatus(page, 'up-to-date', '2 game records, 2 traces, 0 self-checks (2 newly archived)');
+    assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
+      JSON.parse(JSON.stringify(stored.events)), 'the trace in the deleted folder is written again in full');
 
     // Without permission the archive pauses visibly and resumes from the chip.
     const pausedPage = await context.newPage();
@@ -895,7 +912,7 @@ function storedGames(page) {
 
     assert.deepEqual(refused, [], 'no request left the test origin');
     assert.deepEqual(errors, []);
-    console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, '
+    console.log('archive browser check: pending games left out, automatic writes, exact contents, write-once reload, other-tab files, a deleted month folder, '
       + 'paused and resumed, a stalled open waited out without the lock, visible failure, self-check suspension, settings status, '
       + 'a real upgrade during a sync, a forced close, '
       + 'problems-page items, folder switch in flight, stale permission races, aborted folder save, and failed-sync queue clearing passed');

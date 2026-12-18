@@ -11,7 +11,7 @@
 // a game tab's save back.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('archive-worker.js?v=20261218-audit-834');
+stopUnlessPageMatches('archive-worker.js?v=20261218-audit-970');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
@@ -20,8 +20,8 @@ const ARCHIVE_PROGRESS_EVERY = 25;
 // Directory listings outlive a sync, so the sync after one game reads the
 // size of only that game's files instead of every file of years of months.
 // Each later sync lists the names again, which reads no file: a file
-// deleted from the folder since is written again, and a name another tab
-// wrote since has its size read. A file emptied outside the browser keeps
+// deleted from the folder since (or its whole month folder) is written
+// again, and a name another tab wrote since has its size read. A file emptied outside the browser keeps
 // its name, so it is found by the next page's listing or by a sync the
 // player asks for (Archive now, a retry), which reads every size again. Any
 // failure drops every listing.
@@ -125,23 +125,26 @@ async function completeNames(directory) {
   return new Set(files.filter((_, i) => sizes[i] > 0).map((file) => file.name));
 }
 
+// Each sync walks to the directory from the folder again: a month folder
+// deleted outside the browser leaves an earlier handle pointing at nothing,
+// and the walk makes the folder again, empty, so its files are written again.
 async function listingFor(handle, directoryKey) {
   const cached = listings.get(directoryKey);
+  if (cached !== undefined && cached.syncNumber === syncNumber) return cached;
+  let directory = handle;
+  for (const name of directoryKey.split('/')) {
+    directory = await directory.getDirectoryHandle(name, { create: true });
+  }
   if (cached === undefined) {
-    let directory = handle;
-    for (const name of directoryKey.split('/')) {
-      directory = await directory.getDirectoryHandle(name, { create: true });
-    }
     const listing = { directory, complete: await completeNames(directory), unread: new Set(), syncNumber };
     listings.set(directoryKey, listing);
     return listing;
   }
-  if (cached.syncNumber !== syncNumber) {
-    const names = await directoryNames(cached.directory);
-    cached.complete = new Set([...cached.complete].filter((name) => names.has(name)));
-    cached.unread = new Set([...names].filter((name) => !cached.complete.has(name)));
-    cached.syncNumber = syncNumber;
-  }
+  const names = await directoryNames(directory);
+  cached.directory = directory;
+  cached.complete = new Set([...cached.complete].filter((name) => names.has(name)));
+  cached.unread = new Set([...names].filter((name) => !cached.complete.has(name)));
+  cached.syncNumber = syncNumber;
   return cached;
 }
 

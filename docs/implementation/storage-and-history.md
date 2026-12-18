@@ -531,7 +531,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
     - lists each month directory with every file's size once per worker
       lifetime (the `listings` cache, reset when the folder changes, any
       sync fails, or the page sends `recheck`), keeping the names of
-      non-empty files (`completeNames`). Each later sync lists the names
+      non-empty files (`completeNames`). Each later sync walks to the month
+      directory from the folder again with `create: true` (a month folder
+      deleted outside the browser leaves the cached handle pointing at
+      nothing, and the walk makes it again, empty) and lists the names
       again (`directoryNames`, no file read): a name gone from the folder
       leaves `complete`, so its item is written again, and a name not yet
       read non-empty, such as a file another tab wrote, is read for size
