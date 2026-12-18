@@ -1354,12 +1354,16 @@ const DuringGame = (() => {
     throw new Error('during the game: ' + data.kind + ' rows do not average');
   }
 
-  // The row's value over [fromMs, toMs] of a game lasting spanMs.
-  function windowValue(data, fromMs, toMs, spanMs) {
+  // The row's value over [fromMs, toMs] of a game lasting spanMs, or over
+  // [fromMs, toMs) when `halfOpen`: fixed buckets split the game, so an
+  // incident on a boundary belongs to the later bucket alone, and only the
+  // last bucket, which ends at the game's end, holds that moment.
+  function windowValue(data, fromMs, toMs, spanMs, halfOpen = false) {
     const from = Math.max(0, fromMs);
     const to = Math.min(spanMs, toMs);
     if (to - from < MIN_WINDOW_MS) return undefined;
-    return valueOver(data, data.incidents.filter((item) => item.atMs >= from && item.atMs <= to), from, to, to - from);
+    const inside = halfOpen && to < spanMs ? (atMs) => atMs >= from && atMs < to : (atMs) => atMs >= from && atMs <= to;
+    return valueOver(data, data.incidents.filter((item) => inside(item.atMs)), from, to, to - from);
   }
 
   // The row's value over the whole game: the final share, the time-weighted
@@ -1405,7 +1409,7 @@ const DuringGame = (() => {
       out.buckets = [];
       for (let from = 0; from < spanMs; from += average.windowMs) {
         const to = Math.min(spanMs, from + average.windowMs);
-        out.buckets.push({ fromMs: from, toMs: to, value: windowValue(data, from, to, spanMs) });
+        out.buckets.push({ fromMs: from, toMs: to, value: windowValue(data, from, to, spanMs, true) });
       }
     } else if (average.kind === 'rolling') {
       out.line = [];
@@ -1455,7 +1459,9 @@ const DuringGame = (() => {
     }
     if (row.events) return row.events.filter((event) => event.atMs <= atMs).length;
     if (row.buckets) {
-      const bucket = row.buckets.find((item) => atMs >= item.fromMs && atMs <= item.toMs);
+      // The bucket holding the moment, as the bucket's own value counts it.
+      const last = row.buckets.length - 1;
+      const bucket = row.buckets.find((item, i) => atMs >= item.fromMs && (atMs < item.toMs || (i === last && atMs <= item.toMs)));
       return bucket === undefined ? undefined : bucket.value;
     }
     if (row.line) {

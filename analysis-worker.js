@@ -1,7 +1,7 @@
 "use strict";
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('analysis-worker.js?v=20261218-angelic-redraw');
+stopUnlessPageMatches('analysis-worker.js?v=20261218-audit-831');
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
   'game/trace-metrics.js?v=20261218-angelic-redraw',
   'game/evaluation.js?v=20261218-angelic-redraw',
@@ -11,7 +11,7 @@ importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=202612
   'game/charts.js?v=20261218-angelic-redraw', 'game/game-data-chart.js?v=20261218-angelic-redraw',
   'guardian-angel.js?v=20261218-angelic-redraw', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
   'game/replay-model.js?v=20261218-angelic-redraw',
-  'during-game.js?v=20261218-trial-saves');
+  'during-game.js?v=20261218-audit-831');
 
 let config;
 

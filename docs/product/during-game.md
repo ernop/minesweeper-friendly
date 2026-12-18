@@ -42,6 +42,7 @@ Four stacked parts share one game-seconds x-axis (first click to game end, align
 One options-row control (`duringGameAveraging`, default `2 s rolling average`) governs all averaged rows: rolling `2 s`, `5 s`, or `10 s` centered on each moment; `raw incidents`; or fixed `2 s`, `5 s`, or `10 s` buckets from first click.
 
 - Raw incidents stay visible beneath averages (colored dots for measured values, foot ticks for rate incidents; rates in raw mode show ticks only).
+- Fixed buckets do not overlap: a moment on a boundary counts in the later bucket only, and the game's final moment in the last bucket.
 - Buckets or windows spanning `< 1 s` of play show no value (avoiding noise over slivers of time); whole-game values have no minimum and match [Game data](game-data.md) exactly. Progress, board-state, and event rows do not average.
 
 ## Row catalog

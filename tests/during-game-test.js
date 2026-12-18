@@ -194,6 +194,25 @@ const types = (model) => model.events.map((event) => event.type + '@' + event.at
   assert.equal(DuringGame.valueAt(row('actionGap'), 1510, 50), 1500, 'the bucket holding the moment');
 }
 
+// Fixed buckets split the game without overlap: a click at exactly 2 s is
+// in the 2-4 s bucket alone, and the last bucket holds the game's final
+// moment. Board A again, its three clicks at 0, 2 and 5 s.
+{
+  const width = 13;
+  const at = cellAt(width);
+  const mines = [0, 1, 2].flatMap((row) => [at(4, row), at(8, row)]);
+  const game = playGame(width, 3, mines, [
+    { act: 'reveal', cell: at(0, 0), atMs: 0 },
+    { act: 'reveal', cell: at(12, 0), atMs: 2000 },
+    { act: 'reveal', cell: at(6, 1), atMs: 5000 },
+  ]);
+  const row = viewOf(game, ['clickRate'], 'buckets-2').rows[0];
+  assert.deepEqual(row.buckets.map((bucket) => [bucket.fromMs, bucket.toMs, bucket.value]),
+    [[0, 2000, 0.5], [2000, 4000, 0.5], [4000, 5000, 1]], 'one click in each bucket, the last at the game\'s end');
+  assert.equal(DuringGame.valueAt(row, 2000, 50), 0.5, 'the moment 2 s reads the bucket holding its click');
+  assert.equal(DuringGame.valueAt(row, 5000, 50), 1, 'the game\'s end reads the last bucket');
+}
+
 // Board B, 15 x 3, mines at (4,0) (4,2) (10,0) (10,2) (7,1). Opening the
 // left (columns 0-3, numbers 1 2 1 in column 3) proves (4,1) safe between
 // two mines; the right opening (columns 11-14) proves (10,1) the same way.
