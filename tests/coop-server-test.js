@@ -58,6 +58,7 @@ function buildClientWsFrame(opcode, payloadBuf, fin = true) {
 // (a page from before the version check).
 function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VERSION } = {}) {
   return new Promise((resolve, reject) => {
+    let socketClosed = false;
     const socket = net.connect(port, '127.0.0.1');
     const key = crypto.randomBytes(16).toString('base64');
     let rawBuf = Buffer.alloc(0);
@@ -151,9 +152,13 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
             };
             waiters.push(waitFn);
           }),
+          // Resolves once the socket is gone, and so no longer counts against
+          // the server's per-network limit for the next connection.
           close: () => {
+            const gone = socketClosed ? Promise.resolve() : new Promise((done) => socket.once('close', done));
             if (socket.writable) socket.end(buildClientWsFrame(0x8, Buffer.alloc(0)));
             else socket.destroy();
+            return gone;
           },
         });
         parseFrames();
@@ -165,6 +170,7 @@ function connectWs(port, { hostHeader, originHeader, protocol = COOP_PROTOCOL_VE
     socket.on('error', (err) => {
       if (!handshakeDone) reject(err);
     });
+    socket.on('close', () => { socketClosed = true; });
   });
 }
 
@@ -313,8 +319,8 @@ function connectSilentWs(port) {
     await sleep(450);
     const third = await connectWs(limitedPort, { originHeader: `http://127.0.0.1:${limitedPort}` });
     assert.equal((await third.nextMessage()).type, 'hello', 'admitted once the stalled socket is destroyed');
-    third.close();
-    second.close();
+    await third.close();
+    await second.close();
     silent.destroy();
     await new Promise((resolve) => limited.close(resolve));
   }
@@ -350,7 +356,7 @@ function connectSilentWs(port) {
     await sleep(100);
     const after = await connectWs(refusingPort, { originHeader: `http://127.0.0.1:${refusingPort}` });
     assert.equal((await after.nextMessage()).type, 'hello', 'the server still serves after a refused socket was reset');
-    after.close();
+    await after.close();
     for (const raw of held) raw.destroy();
     await new Promise((resolve) => refusing.close(resolve));
   }
@@ -437,7 +443,7 @@ function connectSilentWs(port) {
     const current = await connectWs(port, { originHeader: `http://127.0.0.1:${port}` });
     assert.equal((await current.nextMessage()).type, 'hello');
     assert.equal((await current.nextMessage()).type, 'rooms');
-    current.close();
+    await current.close();
     for (const [protocol, text] of [[null, 'The co-op server was updated. Reload the page to play co-op.'],
       [COOP_PROTOCOL_VERSION - 1, 'The co-op server was updated. Reload the page to play co-op.'],
       [COOP_PROTOCOL_VERSION + 1, 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.']]) {
@@ -449,7 +455,7 @@ function connectSilentWs(port) {
       stale.send({ type: 'cursor', col: 1, row: 1, inside: true });
       stale.send({ type: 'join', code: 'ABCD', name: 'Stale' });
       assert.deepEqual(await stale.nextMessage(), expected, `protocol ${protocol}: cursor moves get no reply`);
-      stale.close();
+      await stale.close();
     }
     assert.deepEqual(JSON.parse((await httpRequest({ port, path: '/api/coop/info' })).body).rooms, [],
       'pages of another version created no room');
@@ -519,11 +525,11 @@ function connectSilentWs(port) {
     assert.equal(room.history.length, 1);
     assert.equal(room.history[0].outcome, 'win');
 
-    c1.close();
+    await c1.close();
     const leftMsg = await c2.nextMessage((m) => m.type === 'players' && m.event === 'left');
     assert.equal(leftMsg.players.length, 1);
     assert.equal(leftMsg.hostId, s2.room.selfId);
-    c2.close();
+    await c2.close();
 
     // Solo presence -> live `rooms` broadcast -> seamless `handoff-request`/`handoff-state` -> lock & kick
     {
@@ -621,9 +627,9 @@ function connectSilentWs(port) {
       const declErr = await g2.nextMessage((m) => m.type === 'error');
       assert.equal(declErr.code, 'room_closed');
 
-      h1.close();
-      g2.close();
-      g3.close();
+      await h1.close();
+      await g2.close();
+      await g3.close();
     }
 
     // Passive solo observation, hidden-mine leak prevention, invite/decline/accept migration, & room observer controls
@@ -793,10 +799,10 @@ function connectSilentWs(port) {
       const obsEnded = await obs1.nextMessage((m) => m.type === 'observe-ended');
       assert.equal(obsEnded.reason, 'host_left');
 
-      soloHost.close();
-      obs1.close();
-      obs2.close();
-      bystander.close();
+      await soloHost.close();
+      await obs1.close();
+      await obs2.close();
+      await bystander.close();
     }
 
     // Invitations: a returning name accepted from observing plays as its
@@ -825,7 +831,7 @@ function connectSilentWs(port) {
       guest.send({ type: 'reveal', index: 0, seenSeq: seated.room.board.seq, gameNumber: seated.room.board.gameNumber });
       assert.equal((await guest.nextMessage((m) => m.type === 'patch' || m.type === 'error')).type, 'patch',
         'the returned player can move');
-      guest.close();
+      await guest.close();
       const afterLeave = await host.nextMessage((m) => m.type === 'players' && m.players.length === 1);
       assert.deepEqual(afterLeave.players.map((pl) => pl.name), ['Host'], 'its disconnect frees the seat');
       host.send({ type: 'leave' });
@@ -857,8 +863,8 @@ function connectSilentWs(port) {
       assert.equal(expired.code, 'handoff_expired', 'the kicked observer\'s handoff is cancelled');
       assert.equal([...inviteManager.rooms.values()].some((r) => r.players.some((pl) => pl.name === 'Kicked')), false,
         'no room seats the kicked observer');
-      soloHost.close();
-      kicked.close();
+      await soloHost.close();
+      await kicked.close();
       await new Promise((resolve) => inviteSrv.close(resolve));
     }
 
@@ -933,8 +939,8 @@ function connectSilentWs(port) {
         const rateErr = await pc2.nextMessage((m) => m.type === 'error' && m.code === 'rate_limited');
         assert.equal(rateErr.code, 'rate_limited');
 
-        pc1.close();
-        pc2.close();
+        await pc1.close();
+        await pc2.close();
       } finally {
         await new Promise((resolve) => pubSrv.close(resolve));
       }
@@ -962,10 +968,10 @@ function connectSilentWs(port) {
           'pages of this version still meet the limit among themselves');
         old1.send({ type: 'join', code: 'ABCD', name: 'Stale' });
         assert.equal((await old1.nextMessage()).code, 'protocol_mismatch', 'the stale page stayed open with its reason');
-        old1.close();
-        old2.close();
-        fresh.close();
-        fresh2.close();
+        await old1.close();
+        await old2.close();
+        await fresh.close();
+        await fresh2.close();
       } finally {
         await new Promise((resolve) => capSrv.close(resolve));
       }
