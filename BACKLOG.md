@@ -342,14 +342,19 @@ discovered bug or gap awaiting action.
   the other mode's game with it (`archive-worker.js`), and
   `completePendingGames` (`game/main.js`) judges a pending record against
   whatever trace has its `endedAt` without checking that trace's `mode`
-  (Codex audit 970). Each stored trace already holds its `mode`. Open
+  (Codex audit 970). Two games of the same mode ending in one millisecond
+  collide on the record key too, so the second replaces both the first's
+  record and its trace. Each stored trace already holds its `mode`. Open
   (needs the creator's decision, since it upgrades the database holding
-  every saved trace): key traces `[mode, endedAt]` like records in a new
-  database version that rewrites each trace under its own key, name new
-  archive trace files with the mode as record files are (existing files
-  keep their names), and have startup fail loudly on a trace whose `mode`
-  is not its record's. Until then the loss needs two tabs finishing in
-  one millisecond.
+  every saved record and trace): (a) key traces `[mode, endedAt]` like
+  records, which ends cross-mode collisions only; or (b) give each game a
+  random id at its end, as play spans got in DB v9, keying its record and
+  trace, which ends both. Either needs a new database version that
+  rewrites existing traces under their new keys, archive file names that
+  carry the new identity for new files (existing files keep their names),
+  and startup failing loudly on a trace that is not its record's; neither
+  recovers a trace already replaced. Recommended: (b). Until then the loss
+  needs two tabs finishing in one millisecond.
 - **found** — **In Firefox, leaving the game page while an analysis
   worker is still loading reports the worker as failed:** the navigation
   aborts the worker's script (`NS_BINDING_ABORTED`), and
