@@ -11,7 +11,7 @@
 // a game tab's save back.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('archive-worker.js?v=20261218-audit-979');
+stopUnlessPageMatches('archive-worker.js?v=20261218-audit-982');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261215-archive-sizes',
   'problems-storage.js?v=20260927-archive');
 
@@ -24,8 +24,10 @@ const ARCHIVE_PROGRESS_EVERY = 25;
 // again, every size in a directory missing a known name is read again, and
 // a name another tab wrote since has its size read. A file emptied outside the browser keeps
 // its name, so it is found by the next page's listing or by a sync the
-// player asks for (Archive now, a retry), which reads every size again. Any
-// failure drops every listing.
+// player asks for (Archive now, a retry), which reads every size again; so
+// is a known file left empty in a folder deleted and made again with every
+// name it had (another tab's write cut off there), since handles name paths
+// and that folder looks unchanged. Any failure drops every listing.
 //
 // A listing holds only non-empty files. The browser writes each file through
 // a swap file, so a write cut off after creating its file leaves it empty,

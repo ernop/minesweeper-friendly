@@ -333,6 +333,23 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **An archive folder deleted and made again with every name
+  it had is trusted until the next page load or Archive now:** directory
+  handles name paths, so when a month folder is deleted outside the browser
+  and another tab makes it again, leaving one of the names this tab's
+  worker already read non-empty empty (its write cut off), the next
+  automatic sync sees no change and reports up-to-date. A folder made again
+  missing any name it had is caught (every size there is read again), and
+  the game data stays in the browser, so the next page's listing or
+  Archive now writes the file. Seen by Codex audit 982 for a month holding
+  one file. Open: (a) a small marker file in each archive directory holding
+  a random id the worker checks each sync (exact for remade folders; adds a
+  file to the archive format and its README); (b) read every file's size
+  each sync (exact, drops the listing cache; one read per archived file per
+  sync, years of files after every game); (c) post each write to other
+  tabs' workers over a BroadcastChannel (no format change; not ordered
+  against the sync lock, so not exact). Recommended: (a) if this case
+  matters, otherwise leave it.
 - **found** — **Two games ending in the same millisecond share one saved
   trace:** records are keyed `[history key, endedAt]`, but the trace store
   is keyed by `endedAt` alone (`keyPath: 'endedAt'`, `storage.js`), so a
