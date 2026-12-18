@@ -166,13 +166,16 @@ function coachOnWall(width, height, cell) {
 }
 
 // Evaluates a newly placed flag on `index` (with `flagged[index] === true`):
-// detects provable wrong flags (overflagged adjacent numbers or a locally
-// proven-safe cell) and low-value flags (whose adjacent numbers can open at
-// most 1 cell by chording).
+// `wrongFlag` when counting or overlap proves that square safe; otherwise an
+// adjacent number with more flags than its count (`overflaggedNumbers`)
+// shows some flag around it is wrong without saying which, so all of them
+// are `conflictingFlags`. Low-value flags are those whose adjacent numbers
+// can open at most 1 cell by chording.
 function evaluateFlagPlacement(view, flagged, index, ga) {
   const engine = coachGuardianAngel(ga);
   const around = engine.neighbors(index, view.width, view.height);
   const overflaggedNumbers = [];
+  const conflictingFlags = new Set();
   const adjacentNumbers = [];
   let maxChordOpens = 0;
 
@@ -189,7 +192,10 @@ function evaluateFlagPlacement(view, flagged, index, ga) {
       if (flagged[nb]) flaggedNeighbors++;
       else unflaggedCovered++;
     }
-    if (flaggedNeighbors > view.adjacent[n]) overflaggedNumbers.push(n);
+    if (flaggedNeighbors > view.adjacent[n]) {
+      overflaggedNumbers.push(n);
+      for (const nb of nAround) if (!view.revealed[nb] && flagged[nb]) conflictingFlags.add(nb);
+    }
     const safeCapacity = coveredTotal - view.adjacent[n];
     const openable = Math.max(0, Math.min(safeCapacity, unflaggedCovered));
     if (openable > maxChordOpens) maxChordOpens = openable;
@@ -208,8 +214,9 @@ function evaluateFlagPlacement(view, flagged, index, ga) {
     }
   }
 
-  const wrongFlag = overflaggedNumbers.length > 0 || provenSafeTier !== null;
-  const lowValueFlag = !wrongFlag && adjacentNumbers.length > 0 && maxChordOpens <= 1;
+  const wrongFlag = provenSafeTier !== null;
+  const lowValueFlag = !wrongFlag && overflaggedNumbers.length === 0 && adjacentNumbers.length > 0
+    && maxChordOpens <= 1;
   const lowValueReason = !lowValueFlag ? null
     : maxChordOpens === 0 ? 'no-chord-target' : 'single-cell-chord';
   let revealedCount = 0;
@@ -217,11 +224,12 @@ function evaluateFlagPlacement(view, flagged, index, ga) {
   const remSafe = typeof view.mines === 'number'
     ? Math.max(0, view.width * view.height - view.mines - revealedCount)
     : null;
-  const endgamePointless = !wrongFlag && lowValueFlag && remSafe !== null && remSafe <= 5;
+  const endgamePointless = lowValueFlag && remSafe !== null && remSafe <= 5;
 
   return {
     wrongFlag,
     overflaggedNumbers,
+    conflictingFlags: [...conflictingFlags].sort((a, b) => a - b),
     provenSafeTier,
     lowValueFlag,
     lowValueReason,

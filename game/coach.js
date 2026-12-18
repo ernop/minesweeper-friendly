@@ -363,14 +363,16 @@ function coachOnFlagPlaced(index) {
 
   if (features.scanShield || features.noWaste) {
     const res = Coach.evaluateFlagPlacement(playerView(), cells.map((c) => c.flagged), index);
-    if (features.scanShield && res.wrongFlag) {
+    // A flag proven safe is named; a number with too many flags shows only
+    // that one of its flags is wrong, so all of them are marked.
+    if (features.scanShield && (res.wrongFlag || res.overflaggedNumbers.length > 0)) {
       coachCounters.wrongFlagWarnings++;
-      const marks = [{ index, className: 'coach-wrong-flag' },
-        ...res.overflaggedNumbers.map((n) => ({ index: n, className: 'coach-wrong-flag' }))];
-      coachMarkCells(marks, 1600);
-      const cue = 'wrong flag \u2014 remove before chording (' + coachCounters.wrongFlagWarnings + ')';
+      const flags = res.wrongFlag ? [index] : res.conflictingFlags;
+      coachMarkCells([...flags, ...res.overflaggedNumbers].map((n) => ({ index: n, className: 'coach-wrong-flag' })), 1600);
+      const cue = (res.wrongFlag ? 'wrong flag \u2014 remove before chording (' : 'too many flags around a number (')
+        + coachCounters.wrongFlagWarnings + ')';
       coachSetCue(cue);
-      coachAddMoment('wrong-flag', cue, index, res.overflaggedNumbers);
+      coachAddMoment('wrong-flag', cue, res.wrongFlag ? index : res.overflaggedNumbers[0], [...flags, ...res.overflaggedNumbers]);
     } else if (features.noWaste && res.lowValueFlag) {
       coachCounters.lowValueFlagCues++;
       coachMarkCells([{ index, className: 'coach-warn' }], 900);

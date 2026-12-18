@@ -136,6 +136,22 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
     res.wrongFlag && res.overflaggedNumbers.includes(4));
 }
 
+{
+  // Only the centre '1' is open, the safe northeast corner is flagged, and
+  // then the northwest mine: the centre has two flags for one mine, which
+  // shows one of them is wrong but not which, so the new flag is not blamed.
+  const { view, flagged } = buildBoard(
+    ['*..', '...', '...'],
+    ['F.F', '.o.', '...'],
+  );
+  for (const placed of [0, 2]) {
+    const res = Coach.evaluateFlagPlacement(view, flagged, placed);
+    check('a number with too many flags names every flag around it, not the one just placed (' + placed + ')',
+      !res.wrongFlag && res.provenSafeTier === null && res.overflaggedNumbers.join() === '4'
+      && res.conflictingFlags.join() === '0,2' && !res.lowValueFlag && !res.endgamePointless);
+  }
+}
+
 //-------READY CHORDS-------
 {
   // A '1' '1' pair over a mine at the bottom left, the bottom right flagged:

@@ -110,7 +110,9 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `buildCoachRecap` with 1-click `setReplayStep` buttons. Every gameplay hook
   fast-path returns immediately when `!coachActive()`, adding zero overhead to
   Standard play. `analyzeBoardState` lists a ready chord only when overlap
-  proof (which includes counting) proves every square it opens safe.
+  proof (which includes counting) proves every square it opens safe;
+  `evaluateFlagPlacement` sets `wrongFlag` only for a new flag proven safe
+  and returns `overflaggedNumbers` with all their `conflictingFlags`.
   `node tests/coach-test.js`; `node tests/coach-bail-test.js` runs
   `game/coach.js`'s Early bail timing with stand-in analysis and timers.
 - Mine-marking mode (`mine-marking`): `mineMarkingActive`
