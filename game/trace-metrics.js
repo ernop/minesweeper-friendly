@@ -190,7 +190,8 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
 
   // Click features from the button-event stream. Pairing rule: each
   // 'ldown' matches the next 'lup'; an 'lup' with no open 'ldown' began
-  // off the board cells and completes no measured click. Pause-and-click
+  // off the board cells and completes no measured click. A release no page
+  // saw or one Scan shield refused ends the open 'ldown' as no click. Pause-and-click
   // (Zheng et al. CCS 2011): stillness between the last movement sample
   // and each press, left and right pooled.
   let leftClickCount = 0;
@@ -207,6 +208,8 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
     }
     if (ev.kind === 'ldown') {
       openLdownT = ev.t;
+    } else if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') {
+      openLdownT = null;
     } else if (ev.kind === 'lup') {
       if (openLdownT !== null) {
         holdsMs.push(ev.t - openLdownT);
@@ -752,10 +755,14 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
       else if (ev.kind === 'ldown') {
         openDown = ev.t;
         lastDown = ev.t;
-      } else if ((ev.kind === 'lup' || ev.kind === 'left-release-unseen') && openDown !== null) {
+      } else if ((ev.kind === 'lup' || ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused')
+          && openDown !== null) {
         if (ev.t > windowLo) buttonIntervals.push([openDown, ev.t]);
         openDown = null;
       }
+      // An ended press is no release's press: a later 'lup' without its own
+      // 'ldown' has none.
+      if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') lastDown = null;
     }
     if (openDown !== null) buttonIntervals.push([openDown, windowHi]);
     const pressT = seg.click.kind === 'rdown' ? seg.click.t
@@ -770,6 +777,7 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
   let down = null;
   for (const ev of events) {
     if (ev.kind === 'ldown') down = ev;
+    else if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') down = null;
     else if (ev.kind === 'lup' && down !== null) {
       slips.push(Math.hypot(ev.x - down.x, ev.y - down.y));
       down = null;

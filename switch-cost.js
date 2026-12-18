@@ -73,12 +73,14 @@ function switchCostOffers(view) {
 // The press that performed each board input: a left release's latest left
 // press, a right press itself. Inputs are TrainingCore.boardInputs(trace).
 // A release can lack its press (the button was held while Space started the
-// game); that input then has none and times no transition.
+// game, or its press ended at a release no page saw or Scan shield refused);
+// that input then has none and times no transition.
 function switchCostPresses(trace, inputs) {
   const pressOf = new Map();
   let pendingLeft = null;
   for (const event of trace.events) {
     if (event.kind === 'ldown') pendingLeft = event;
+    else if (event.kind === 'left-release-unseen' || event.kind === 'left-release-refused') pendingLeft = null;
     else if (event.kind === 'lup') {
       pressOf.set(event, pendingLeft);
       pendingLeft = null;

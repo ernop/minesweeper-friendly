@@ -67,7 +67,7 @@ function buildPressMap(trace) {
   for (const e of trace.events) {
     if (e.kind === 'ldown') {
       pendingLeftT = e.t;
-    } else if (e.kind === 'left-release-unseen') {
+    } else if (e.kind === 'left-release-unseen' || e.kind === 'left-release-refused') {
       pendingLeftT = null;
     } else if (e.kind === 'lup') {
       pair(e, pendingLeftT);

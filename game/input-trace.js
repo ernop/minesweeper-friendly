@@ -195,7 +195,9 @@ function recordLayoutIfMoved() {
 }
 
 // kind: 'ldown' | 'lup' | 'rdown'. index is the board cell the event hit,
-// or null (an 'lup' released off the cells while the button was down).
+// or null (an 'lup' released off the cells while the button was down). The
+// board's release handler relabels an 'lup' Scan shield refused
+// 'left-release-refused' (game/controls.js).
 // 'rdown' is the right press, which flags a covered cell. `chordGesture: true`
 // marks a right press that was part of a both-button chord and the left
 // release that attempted that chord (game/controls.js); such a release never
@@ -266,8 +268,10 @@ function traceDecision(evaluation) {
 // (2026-12-15) records each layout's `cellSize`; version 5 (2026-12-15)
 // marks a left release the page never saw (`left-release-unseen`); version 6
 // (2026-12-15) records each button event's `cursorObservationsBefore`, and
-// version 7 (2026-12-15) every event's.
-const TRACE_CAPTURE_VERSION = 7;
+// version 7 (2026-12-15) every event's; version 8 (2026-12-17) keeps the
+// release of a click Scan shield refused (`left-release-refused`), which
+// earlier traces leave out, so that press stays open until the next one.
+const TRACE_CAPTURE_VERSION = 8;
 
 // Traces saved before capture version 2 keep their decisions' boards and
 // square lists as arrays. Temporary, with stringFormatEvaluation (BACKLOG.md,

@@ -57,10 +57,11 @@ STROKE_GAP_MS = 100.0
 BUTTON_EVENT_KINDS = {'ldown', 'lup', 'rdown'}
 # These observations do not add game actions to the existing feature
 # population. 'left-release-unseen' (capture version 5) ends a held left
-# press whose release no page saw.
+# press whose release no page saw; 'left-release-refused' (capture version
+# 8) ends one whose reveal Scan shield refused.
 EVENT_KINDS = BUTTON_EVENT_KINDS | {
     'layout', 'decision', 'right-button-down', 'right-button-up', 'page-state',
-    'left-release-unseen',
+    'left-release-unseen', 'left-release-refused',
 }
 
 GAME_KEYS = {'endedAt', 'mode', 'outcome', 'startedAt',
@@ -253,7 +254,9 @@ def click_features(events: list[dict[str, Any]],
     board cells (the recorder stores only on-cell ldowns) and is counted,
     not silently dropped; likewise an 'ldown' left open at game end. A
     'left-release-unseen' ends the open 'ldown' with no duration: its
-    release time was never observed.
+    release time was never observed. A 'left-release-refused' ends it as no
+    click: Scan shield refused the reveal. The in-page click features end
+    it at both markers too.
     """
     click_durations: list[float] = []
     pause_and_click: list[float] = []
@@ -281,7 +284,7 @@ def click_features(events: list[dict[str, Any]],
             else:
                 click_durations.append(float(ev['t']) - open_ldown_t)
                 open_ldown_t = None
-        elif kind == 'left-release-unseen':
+        elif kind in ('left-release-unseen', 'left-release-refused'):
             open_ldown_t = None
         elif kind == 'rdown':
             right_clicks += 1

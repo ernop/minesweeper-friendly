@@ -259,6 +259,37 @@ const LAYOUT = { t: 0, kind: 'layout', left: -3.75, top: -3.75, width: 277.5, he
   assertEq('t6 one movement', ended.movementCount, 1);
   assertClose('t6 unseen release: execution time as with no press', ended.executionTimeMs, clean.executionTimeMs, 1e-9);
   assertEq('t6 a press held through the movement shortens it', held.executionTimeMs < clean.executionTimeMs, true);
+  // A release Scan shield refused (capture version 8) ends the press as a
+  // release does: the movement to the right press after it is not a drag.
+  const refused = { t: 100, kind: 'left-release-refused', x: 15, y: 105, index: 27, buttons: 0 };
+  const refusedEnded = computeHevelius(t, x, y, [LAYOUT, press, refused, click]);
+  assertClose('t6 refused release: execution time as with no press', refusedEnded.executionTimeMs, clean.executionTimeMs, 1e-9);
+}
+
+// ---- Test 6b: a press ended by a release marker is no later release's ----
+{
+  // The cursor reaches square 30 at t 250 and stays; a press there at 260
+  // ends at 270 in a release no page saw or one Scan shield refused; then
+  // a release at 300 with no press of its own (it began off the cells).
+  // That release completes no click: no hold or count, no slip, and no
+  // verification time from the ended press.
+  const t = [100, 150, 200, 250, 300];
+  const x = [15, 45, 75, 105, 105];
+  const y = [105, 105, 105, 105, 105];
+  const press = { t: 260, kind: 'ldown', x: 105, y: 105, index: 30, buttons: 1 };
+  const orphan = { t: 300, kind: 'lup', x: 110, y: 105, index: 30 };
+  const alone = computeHevelius(t, x, y, [LAYOUT, orphan]);
+  assertEq('t6b an orphan release alone has no verification time', alone.verificationTimeMs, undefined);
+  for (const kind of ['left-release-unseen', 'left-release-refused']) {
+    const marker = { t: 270, kind, x: 105, y: 105, index: 30, buttons: 0 };
+    const events = [LAYOUT, press, marker, orphan];
+    const hev = computeHevelius(t, x, y, events);
+    assertEq(`t6b ${kind}: no slip`, hev.clickSlipPx, undefined);
+    assertEq(`t6b ${kind}: no verification time`, hev.verificationTimeMs, undefined);
+    const bio = computeTraceMetrics(t, x, y, sampleTravelPx(x, y, NO_MERGED_OBSERVATIONS), events, 1000);
+    assertEq(`t6b ${kind}: no left click`, bio.leftClickCount, 0);
+    assertEq(`t6b ${kind}: no hold`, bio.clickDurationMeanMs, undefined);
+  }
 }
 
 // ---- Test 7: wander ratio excludes pre-click warmup and post-click tail ----

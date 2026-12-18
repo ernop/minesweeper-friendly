@@ -554,7 +554,7 @@ const REPLAY_LEAD_IN_MS = 2000;
 const REPLAY_BEFORE_ACTION_MS = 1;
 // The button events that start, move, or end the live board's press preview
 // (game/controls.js).
-const REPLAY_BUTTON_KINDS = new Set(['ldown', 'lup', 'rdown', 'left-release-unseen']);
+const REPLAY_BUTTON_KINDS = new Set(['ldown', 'lup', 'rdown', 'left-release-unseen', 'left-release-refused']);
 
 // The index of the last value at or before `at` in ascending `values`, -1
 // when none is.

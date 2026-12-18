@@ -221,10 +221,15 @@ boardElement.addEventListener('mouseup', (event) => {
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
-  // Scan shield intercepts an unproven reveal before tracing or killing the board.
-  if (!chordGesture && !cell.revealed && !cell.flagged && coachInterceptReveal(index)) return;
   // Logged before acting so a game-ending click is inside its own trace.
   const logged = traceEvent('lup', event, index);
+  // Scan shield refuses an unproven reveal: the release stays in the trace,
+  // relabeled so no reader replays it as a reveal, and ends its press. It is
+  // logged before the shield's check, so its time is the release's own.
+  if (!chordGesture && !cell.revealed && !cell.flagged && coachInterceptReveal(index)) {
+    logged.kind = 'left-release-refused';
+    return;
+  }
   inputActionCount++;
   if (chordGesture) {
     logged.chordGesture = true;

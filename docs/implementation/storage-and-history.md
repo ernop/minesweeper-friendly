@@ -303,9 +303,17 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `game/controls.js`, a document capture listener on mousedown, mouseover,
   mousemove, and mouseup, finds a held left press whose release no page
   saw: the first event whose `buttons` show the left button up, or a new
-  left press. Readers that pair each 'ldown' with the next 'lup' already
-  drop such a press at the next 'ldown'; replay ends its press preview and
-  Hevelius its held-button interval there; `traceDecision` logs every accepted action's exact pre-action
+  left press. The board's release handler relabels its logged 'lup'
+  'left-release-refused' (capture version 8) when Scan shield refuses the
+  reveal (`coachInterceptReveal`), after the check so the event keeps the
+  release's own time; no reader replays it as a reveal. Every reader that
+  pairs presses and releases ends the open press at either marker, so a
+  later 'lup' without its own 'ldown' has no press: the click features,
+  Hevelius (held-button interval, verification press, click slip), the
+  replay's press preview, `switchCostPresses`, `buildPressMap` in
+  `analysis/mentation_eval/build-corner-clue.js`, and
+  `analysis/biometrics/extract_features.py` (BACKLOG holds the pinned
+  readers); `traceDecision` logs every accepted action's exact pre-action
   visible position, measured choices, evidence, and result;
   `recordLayout` logs board-geometry events (newGame,
   scroll, resize, zoom), and `recordLayoutIfMoved` (2026-08-23)
@@ -350,7 +358,7 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   `positionOpenCount`, `squareList`, and `positionView` read them, on the
   page, in the workers, and in the offline tools alike. No reader decodes a
   board it does not show, so loading the history decodes none.
-  `TRACE_CAPTURE_VERSION` (7 since 2026-12-15, every event's `cursorObservationsBefore`
+  `TRACE_CAPTURE_VERSION` (8 since 2026-12-17, 'left-release-refused' events; 7 since 2026-12-15, every event's `cursorObservationsBefore`
   from `cursorObservationsReceived()`, samples plus merged observations received
   before the event, a decision copying its input's; 6 the same day, button events
   only; 5 the same day, 'left-release-unseen' events; 4 the same day, layout events' `cellSize`

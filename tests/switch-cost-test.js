@@ -74,6 +74,24 @@ const winMoves = [
   ['left', 4, 2, 3200], // chord the 1: opens the last cell
 ];
 
+console.log('presses of releases');
+{
+  // A left press ended by a release no page saw or one Scan shield refused
+  // is no later release's press: that release has none.
+  const source = fs.readFileSync(path.join(__dirname, '../switch-cost.js'), 'utf8');
+  const start = source.indexOf('function switchCostPresses(');
+  const end = source.indexOf('\n}\n', start) + 2;
+  const switchCostPresses = new Function(source.slice(start, end) + '\nreturn switchCostPresses;')();
+  const down = { t: 100, kind: 'ldown', index: 4 };
+  const orphan = { t: 300, kind: 'lup', index: 4 };
+  for (const kind of ['left-release-unseen', 'left-release-refused']) {
+    const events = [down, { t: 200, kind, index: 4 }, orphan];
+    check(`a release after ${kind} has no press`, switchCostPresses({ events }, [orphan])[0] === null);
+  }
+  const paired = { t: 200, kind: 'lup', index: 4 };
+  check('a release takes its own press', switchCostPresses({ events: [down, paired] }, [paired])[0] === down);
+}
+
 console.log('transitions of a hand-built win');
 {
   const result = SwitchCost.gameRows(gameTrace(winMoves), 'win', board, deps);

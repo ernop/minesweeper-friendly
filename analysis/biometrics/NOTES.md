@@ -147,7 +147,11 @@ features:
 
 The fixture's second game (added 2026-10-27) repeats the first as capture
 version 3 with 89 merged observations beside its samples, so
-`tests/metrics-biometrics-parity.js` compares the travel through them.
+`tests/metrics-biometrics-parity.js` compares the travel through them. The
+third adds a left press whose release no page saw (capture version 5); the
+fourth (2026-12-17) a press Scan shield refused (`left-release-refused`,
+capture version 8) followed by a release with no press of its own, which
+completes no click in either extractor.
 
 ## Synthetic end-to-end run (2026-08-20)
 

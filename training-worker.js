@@ -7,7 +7,7 @@
 
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261210-coop-observe',
   'coach.js?v=20261125-coach-m1', 'solver.js?v=20261123-guardian-angel', 'rng.js',
-  'game/evaluation.js?v=20261217-audit-809-replay-identity', 'game-data.js?v=20261125-rank-r1',
+  'game/evaluation.js?v=20261217-scan-shield-refused', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261125-mindmap-1');
 
 // A game whose evaluation is pending (the game page saves it before judging

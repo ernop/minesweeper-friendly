@@ -262,7 +262,7 @@ function loadTraining() {
     });
   });
 
-  const worker = new Worker('training-worker.js?v=20261217-audit-809-replay-identity');
+  const worker = new Worker('training-worker.js?v=20261217-scan-shield-refused');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -294,7 +294,7 @@ function loadTraining() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261216-abort-and-result-errors');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261217-scan-shield-refused');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);

@@ -106,6 +106,11 @@ const ORIGIN = 'http://127.0.0.1:8099/';
     assert.equal(await page.evaluate(() => gameState), 'playing', 'Scan shield kept the practice game alive');
     assert.match(await page.locator('#coach-live-cue').innerText(), /^shield saved:/);
     assert.equal(await page.evaluate(() => coachCounters.shieldSaves), 1);
+    // Its release is traced as refused (capture version 8): the press ends
+    // there, and nothing reads it as a reveal.
+    const shieldButtons = await page.evaluate(() => trace.events
+      .filter((e) => ['ldown', 'lup', 'left-release-refused'].includes(e.kind)).slice(-2).map((e) => [e.kind, e.index]));
+    assert.deepEqual(shieldButtons, [['ldown', targets.badCell], ['left-release-refused', targets.badCell]]);
 
     // Place a wrong flag on the counting-safe cell -> wrong-flag brake warns immediately!
     await page.locator('#board .cell').nth(targets.safeCell).click({ button: 'right' });

@@ -13,7 +13,10 @@ replaced (mergedSample, mergedX, mergedY), so the extractors' cursor travel
 through them is compared too. A third repeats the second as capture version
 5 with one more left press, during the pause after the first click, whose
 release no page saw: the first cursor sample after it marks the press
-ended ('left-release-unseen').
+ended ('left-release-unseen'). A fourth repeats the second as capture
+version 8 with a left press there whose reveal Scan shield refused
+('left-release-refused'), then a release with no press of its own: it
+completes no click in either extractor.
 
 This is a test fixture generator, not a human-likeness model.
 """
@@ -43,6 +46,9 @@ MERGE_SHARE = 0.15                    # samples that replaced observations
 MERGE_DETOUR_PX = (0.5, 3.0)          # replaced observations off the step
 CAPTURE_VERSION_MERGED = 3
 CAPTURE_VERSION_UNSEEN_RELEASE = 5
+CAPTURE_VERSION_REFUSED_RELEASE = 8
+REFUSED_HOLD_MS = 70.0             # the refused press's hold
+ORPHAN_RELEASE_AFTER_MS = 40.0     # the press-less release, after the refusal
 UNSEEN_PRESS_AFTER_MS = 50.0       # the missed press, after the first lup
 
 
@@ -161,8 +167,21 @@ def main() -> None:
     unseen_start = started_at + 7_200_000
     unseen_game = {**merged_game, 'endedAt': unseen_start + math.ceil(t), 'startedAt': unseen_start,
                    'captureVersion': CAPTURE_VERSION_UNSEEN_RELEASE, 'events': unseen_events}
-    OUT_PATH.write_text(json.dumps([game, merged_game, unseen_game]))
-    print(f'wrote {OUT_PATH} (3 games of {len(sample_t)} samples, '
+    refused_t = round(press_t + REFUSED_HOLD_MS, 1)
+    orphan_t = round(refused_t + ORPHAN_RELEASE_AFTER_MS, 1)
+    refused_events = []
+    for ev in events:
+        refused_events.append(ev)
+        if ev is first_lup:
+            at = {'x': ev['x'], 'y': ev['y'], 'index': ev['index']}
+            refused_events.append({'t': press_t, 'kind': 'ldown', **at, 'buttons': 1})
+            refused_events.append({'t': refused_t, 'kind': 'left-release-refused', **at, 'buttons': 0})
+            refused_events.append({'t': orphan_t, 'kind': 'lup', **at})
+    refused_start = started_at + 10_800_000
+    refused_game = {**merged_game, 'endedAt': refused_start + math.ceil(t), 'startedAt': refused_start,
+                    'captureVersion': CAPTURE_VERSION_REFUSED_RELEASE, 'events': refused_events}
+    OUT_PATH.write_text(json.dumps([game, merged_game, unseen_game, refused_game]))
+    print(f'wrote {OUT_PATH} (4 games of {len(sample_t)} samples, '
           f'{len(events)} events, {t / 1000:.1f} s; '
           f'{len(merged_game["mergedSample"])} merged observations)')
 

@@ -92,8 +92,9 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `checkScanShield`, plus `summarizePractice`, `summarizeTransfer`,
   `summarizeStateSamples`, `diagnoseRecommendation`). `game/coach.js` wires
   `#coach-bar`, zero-reflow inset-ring cell cues, off-frame (`setTimeout(..., 0)`)
-  counting+overlap analysis for Early bail and blind spots, pre-trace reveal
-  interception for Scan shield (keeping saved traces 100% replayable), and
+  counting+overlap analysis for Early bail and blind spots, reveal
+  interception for Scan shield (its release traced as `left-release-refused`,
+  no reveal, so saved traces stay replayable and its press ends), and
   `buildCoachRecap` with 1-click `setReplayStep` buttons. Every gameplay hook
   fast-path returns immediately when `!coachActive()`, adding zero overhead to
   Standard play. `node tests/coach-test.js`.

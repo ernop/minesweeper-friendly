@@ -35,6 +35,7 @@ All persistent game-page data lives in one IndexedDB database (`minesweeper-frie
 | `2026-11-23` | DB v8, Archive v3 | Renamed `justice*` → `guardianAngel*` (`justice`, `justiceEnabled`, `justiceVersion`, `justiceProtected`). |
 | `2026-12-15` | DB v9 | Play spans carry their own random `id` as key. Before it, a span was keyed by its start time, so of two boards started in the same millisecond (in two tabs) only one was kept. |
 | `2026-12-16` | Oldest DB read: v8 | The v7 and v8 renames are no longer applied: a database below version 8, or history still in `localStorage` (before 2026-08-20), is left as it was with a visible reason on every page that reads it, an imported record holding a retired name (`clicks`, `wastedClicks`, `movesRanOut`, `justice*`) is refused and counted, and a stored one stops the game page's load. An unversioned `fastclickGapMs` is no longer deleted on load; it is never shown. |
+| `2026-12-17` | Capture v8 | A left release on a square whose reveal Scan shield refused is kept as a `left-release-refused` event, which ends its press and is no reveal; earlier traces leave it out, so that press stays open until the next one. |
 | `2026-12-15` | Capture v4, v5 | Layout snapshots record the `cellSize` the grid is drawn at (v4); a left release no page saw is marked by a `left-release-unseen` event at the first later mouse event showing the button up, or at a new left press (v5). |
 
 ## Raw input traces
@@ -47,7 +48,7 @@ Every finished game (win or loss) saves its complete input stream as ground trut
 - **Uncompressed in IndexedDB:** traces remain uncompressed inside IndexedDB so replay, analysis, and backfill reads stay fast and indexed fields remain queryable (archive copies are gzip-compressed).
 
 ### Capture provenance
-- `captureVersion` (`1` = provenance fields, `2` = string boards/cells, `3` = `merged*` co-timestamped points + float32 coordinates matching in-game capture precision, `4` = layout `cellSize`, `5` = `left-release-unseen` marker, `6` = button events' `cursorObservationsBefore`, `7` = every event's).
+- `captureVersion` (`1` = provenance fields, `2` = string boards/cells, `3` = `merged*` co-timestamped points + float32 coordinates matching in-game capture precision, `4` = layout `cellSize`, `5` = `left-release-unseen` marker, `6` = button events' `cursorObservationsBefore`, `7` = every event's, `8` = `left-release-refused` marker).
 - Every event records `cursorObservationsBefore`, how many cursor observations (samples plus merged ones) came before it, which orders it against movement received at its own instant; a decision takes its input's.
 - `clock` keeps `timeOriginMs` and `traceStartMs` from the monotonic clock alongside wall-clock `startedAt`.
 - Input events retain handler time `t` plus `sourceT` (`Event.timeStamp - traceStartMs`, never clamped if negative from queued events), `sourceType`, `isTrusted`, and `buttons`; layout and decision events are app observations without fabricated browser timestamps.

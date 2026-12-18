@@ -122,7 +122,7 @@ const { chromium } = require(process.argv[2]);
         mergedOwners: Array.from(saved.mergedSample),
         events: saved.events, enriched, original };
     });
-    assert.equal(captured.version, 7);
+    assert.equal(captured.version, 8);
     const observations = captured.sampleLengths[0] + captured.mergedLengths[0];
     assert(captured.events.every((e) => Number.isInteger(e.cursorObservationsBefore)
       && e.cursorObservationsBefore <= observations), 'every event places itself in the cursor observation stream');

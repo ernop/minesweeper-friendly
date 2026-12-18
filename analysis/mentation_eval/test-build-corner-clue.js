@@ -196,6 +196,13 @@ function testRejectsFlagInPrefixAndZeroCascadeAndMissingLdown() {
   ], 80);
   const rUnseen = cc.extractCornerGame(trUnseen, BOARD, deps).record;
   assert.strictEqual(rUnseen.gapMs, null);
+  // Capture v8 left-release-refused (Scan shield) clears it the same way.
+  const trRefused = makeTrace(cells11, [
+    { t: 810, kind: 'ldown', x: 10, y: 10, index: C.c1 },
+    { t: 850, kind: 'left-release-refused', x: 10, y: 10, index: C.c1 },
+    { t: 1060, kind: 'lup', x: 10, y: 10, index: C.c1 },
+  ], 80);
+  assert.strictEqual(cc.extractCornerGame(trRefused, BOARD, deps).record.gapMs, null);
 
   // A1 = A2 = 2 (mines on B1 and B2): the prefix is reached, the digits differ.
   const cells22 = makeCells([1, W + 1, 80, 79, 78, 77, 76, 75, 74, 73]);
