@@ -98,6 +98,10 @@ node tests/latency-browser-check.js \
 - `tests/hosting-browser-check.js` asserts live response headers on `8099` (plain `http.server` lacks those headers; use a header-injecting local server matching `curl -sI https://minesweeper-friendly.fuseki.net/`).
 - `python3 tests/hosting-http-check.py` tests the isolated nginx fixture against forbidden files and symlink probes ([hosting implementation](hosting.md)).
 
+## Tolerance checks and NaN
+
+`tests/tolerance-checks-test.js` runs every CI test (`tests/*-test.js`) once per `Math.abs(` in it, with that one call returning NaN, and fails if the test still passes: a check there would pass a NaN measurement (`if (Math.abs(d) > tol) throw` does; `assert(Math.abs(d) > tol)` does not). Write failure tests as `!(Math.abs(actual - want) <= tol)`. About 5 s on 32 cores; browser checks and scripts outside `*-test.js` (such as `tests/metrics-biometrics-parity.js`) are not covered. A `Math.abs(` inside a comment or string is run too, and flagged because it cannot fail its test; reword it.
+
 ## Running `game/` scripts in Node harnesses
 
 Load `game/` scripts in `index.html` order via `vm.runInThisContext` (not `eval` — `'use strict'` scopes `eval` declarations locally). `tests/game-source.js` exports `{ files, texts, source }` in exact load order, read through `tests/html-scripts.js` `activeScripts` (the `<script src>` elements in document order as the HTML tokenizer finds them: not in comments, script text, raw-text elements or `template`, nor a script left open at the end; attributes by HTML quoting rules) and `runsAsClassicScript` (the standard's `type`/`language`/`nomodule` rules), which every test reading a page's scripts uses; it refuses a `game/` script not run as a deferred classic script.
