@@ -80,13 +80,17 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
     stop, stored fields, history, cancel storing nothing, and the backup round
     trip into an emptied store;
   - a complete 10-counter test (about 30 s);
-  - the released test's behavior on both saved runs (`assertReleasedTiming`):
-    each interval runs from the event that ended the one before (start,
-    response, timeout, early press) and its stimulus comes on the first
-    frame once the drawn interval has passed, a complete test ends one
-    feedback after its last response, and a right click or key press on a
-    shown stimulus is neither a response nor an early press (anchoring
-    intervals at the stimulus onset instead fails it);
+  - the released test's behavior on both saved runs (`assertReleasedTiming`),
+    checked exactly against every animation frame the page received (an init
+    script records them): each interval runs from the event that ended the one
+    before (start, response, early press 300 ms after a response, a 30 s
+    timeout) and its stimulus is the first frame once the drawn interval has
+    passed, its next frame the one after; a complete test ends on the first
+    frame once its last feedback has shown; a right click or key press on a
+    shown stimulus is neither a response nor an early press. Dropping the
+    early press's rescheduling, anchoring intervals at the stimulus onset, or
+    anchoring a timeout at the frame that noticed it each fails it (the
+    stopped run's 30 s timeout puts the check at about 80 s);
   - it serves the working tree through Playwright request routing under the
     exact origin `http://127.0.0.1:8099/` and aborts every other request, so
     it needs no server and cannot reach whatever listens on that port.

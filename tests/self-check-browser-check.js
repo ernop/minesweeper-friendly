@@ -199,29 +199,47 @@ async function boxCenter(page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+// Records the time of every animation frame the page's callbacks receive,
+// so the timing below is checked against the frames the page saw.
+function recordFrameTimes() {
+  const frames = [];
+  window.vigilanceCheckFrames = frames;
+  const request = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) => request((frameT) => {
+    if (frames.length === 0 || frames[frames.length - 1] !== frameT) frames.push(frameT);
+    callback(frameT);
+  });
+}
+
 // The released test's timing (alertness-10-v1), read from a run the page
 // saved, so a change to how the page times or reads the test fails here and
 // not only a change to its constants: each interval runs from the event that
-// ended the one before (the start, a response, a timeout, or an early press),
-// and its stimulus is dated by the first frame once the drawn interval has
-// passed; a complete test ends on the first frame once the last response's
-// feedback has shown. A frame may come up to FRAME_SLACK_MS late on a loaded
-// machine.
-const FRAME_SLACK_MS = 250;
-function assertReleasedTiming(vigilance, protocol, label) {
+// ended the one before (the start, a response, a timeout, or an early press);
+// its stimulus is dated by the first frame once the drawn interval has
+// passed, and its next frame by the frame after; a stimulus left unanswered
+// before the next one timed out; and a complete test ends on the first frame
+// once the last response's feedback has shown.
+function assertReleasedTiming(vigilance, protocol, frames, label) {
+  const firstFrameFrom = (t) => frames.find((frameT) => frameT >= t);
   const early = vigilance.earlyPresses.slice();
   let anchorT = vigilance.startT;
   for (const [i, trial] of vigilance.trials.entries()) {
     while (early.length > 0 && early[0].t < trial.onsetT) anchorT = early.shift().t;
     const dueT = anchorT + trial.isiMs;
-    assert(trial.onsetT >= dueT && trial.onsetT < dueT + FRAME_SLACK_MS,
-      `${label}: stimulus ${i} at ${trial.onsetT}, its interval ran out at ${dueT}`);
+    assert.equal(trial.onsetT, firstFrameFrom(dueT),
+      `${label}: stimulus ${i} at ${trial.onsetT}, not the first frame once its interval ran out at ${dueT}`);
+    const last = i === vigilance.trials.length - 1;
+    if (!last || vigilance.status === 'complete') {
+      assert.equal(trial.nextFrameT, frames[frames.indexOf(trial.onsetT) + 1], `${label}: stimulus ${i}'s next frame`);
+      assert.equal(trial.responseT !== undefined || trial.timedOut === true, true,
+        `${label}: stimulus ${i} was answered or timed out`);
+    }
     anchorT = trial.responseT !== undefined ? trial.responseT : trial.onsetT + protocol.timeoutMs;
   }
   if (vigilance.status === 'complete') {
     const doneT = anchorT + protocol.feedbackMs;
-    assert(vigilance.endT >= doneT && vigilance.endT < doneT + FRAME_SLACK_MS,
-      `${label}: ended at ${vigilance.endT}, the last feedback at ${doneT}`);
+    assert.equal(vigilance.endT, firstFrameFrom(doneT),
+      `${label}: ended at ${vigilance.endT}, not the first frame once the last feedback ended at ${doneT}`);
   }
 }
 
@@ -239,6 +257,7 @@ async function answerStimulus(page, at) {
   try {
     const context = await browser.newContext();
     await serveWorkingTree(context);
+    await context.addInitScript(recordFrameTimes);
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
@@ -353,8 +372,18 @@ async function answerStimulus(page, at) {
 
     const at = await boxCenter(page);
     for (let i = 0; i < 3; i++) await answerStimulus(page, at);
-    // A press during the feedback that follows a response is early.
+    // A press during the feedback that follows a response is early, and the
+    // next interval runs from it. That stimulus is left to time out (30 s),
+    // and the next interval runs from the timeout; once that stimulus shows,
+    // the window loses focus. The early press comes 300 ms after the
+    // response (intervals are at least 1000 ms), so an interval run from
+    // the response instead ends on a different frame.
+    await page.waitForTimeout(300);
     await page.mouse.click(at.x, at.y);
+    await page.waitForFunction(() => vigilanceRun.trials.length === 4 && vigilanceRun.trial !== null,
+      null, { timeout: 10000 });
+    await page.waitForFunction(() => vigilanceRun.trials.length === 5 && vigilanceRun.trial !== null,
+      null, { timeout: 45000 });
     await page.evaluate(() => window.dispatchEvent(new FocusEvent('blur')));
     await page.locator('#self-check-result-heading', { hasText: 'Test stopped: window lost focus' }).waitFor();
 
@@ -381,9 +410,15 @@ async function answerStimulus(page, at) {
     }
     assert(stopped.vigilance.frameIntervalMedianMs > 0);
     const protocol = await page.evaluate(() => ALERTNESS_PROTOCOL);
-    assertReleasedTiming(stopped.vigilance, protocol, 'stopped test');
-    assert(stopped.vigilance.earlyPresses[0].t > answered[2].responseT,
-      'the press during the last feedback is early, not a response');
+    assertReleasedTiming(stopped.vigilance, protocol, await page.evaluate(() => vigilanceCheckFrames), 'stopped test');
+    const [, , , timedOut, afterTimeout] = stopped.vigilance.trials;
+    assert.equal(stopped.vigilance.trials.length, 5);
+    assert(stopped.vigilance.earlyPresses[0].t > answered[2].responseT
+      && stopped.vigilance.earlyPresses[0].t < timedOut.onsetT, 'the press during the last feedback is early, not a response');
+    assert.equal(timedOut.timedOut, true, 'the unanswered stimulus timed out');
+    assert.equal(timedOut.responseT, undefined);
+    assert.equal(afterTimeout.timedOut, undefined, 'the stimulus shown at the stop neither timed out');
+    assert.equal(afterTimeout.responseT, undefined, 'nor was answered');
     assert.equal(await page.locator('#self-check-history').isVisible(), true);
     const historyRows = page.locator('#self-check-history-table tr');
     assert.equal(await historyRows.count(), 2);
@@ -416,7 +451,7 @@ async function answerStimulus(page, at) {
       && check.vigilance.status === 'complete');
     assert.equal(short.vigilance.trials.length, 10);
     assert.equal(short.vigilance.trials.every((trial) => trial.responseT !== undefined), true);
-    assertReleasedTiming(short.vigilance, protocol, 'complete test');
+    assertReleasedTiming(short.vigilance, protocol, await page.evaluate(() => vigilanceCheckFrames), 'complete test');
     assert.equal(short.vigilance.earlyPresses.length, 0, 'the ignored right click and key are no early presses');
     const shortMs = short.vigilance.endT - short.vigilance.startT;
     assert(shortMs > 10000 && shortMs < 60000, 'the short test takes about half a minute: ' + shortMs);
