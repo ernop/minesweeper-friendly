@@ -253,8 +253,8 @@ discovered bug or gap awaiting action.
   - Open old games saved without `finalBoard` (pre-`2026-09-21`) by rebuilding
     mines from seed + input replay (decide whether replay/live-perf stay off
     for traces lacking per-move positions). The same gap stops a trial
-    overlay's progress curve at a first Guardian Angel save for attempts
-    saved before then, with nothing on the chart saying why.
+    overlay's progress curves at a first Guardian Angel save for attempts
+    saved before then (the review says so under its legend).
   - Full lists for streak tables (each run's length, start/end dates, link to
     last win).
 - **mapped** — **Replay polish:** real/scaled-time animated cursor playback;

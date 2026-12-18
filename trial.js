@@ -256,6 +256,9 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
   const unopenedAt = [safeTotal - opened];
   const unmarkedAt = [mineCount];
   let dead = false;
+  // The input that hit a mine, and whether any board input followed it.
+  let stopT = null;
+  let playedOn = false;
 
   function openedNow() {
     let n = 0;
@@ -286,9 +289,14 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
     let aroundFlags = 0;
     for (const n of around) if (flagged[n]) aroundFlags++;
     if (aroundFlags !== adjacent[index]) return;
-    for (const n of around) {
-      if (!revealed[n] && !flagged[n]) reveal(n);
+    const targets = around.filter((n) => !revealed[n] && !flagged[n]);
+    // As in live play (game/play.js chord), a chord onto a mine loses before
+    // it opens any of its squares.
+    if (targets.some((n) => mineAt[n])) {
+      dead = true;
+      return;
     }
+    for (const n of targets) reveal(n);
   }
 
   function unmarkedNow() {
@@ -310,7 +318,13 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
   // flag or reveal: the right press joined to a held left press flags
   // nothing, and the chord's left release chords a number or opens nothing.
   for (const ev of events) {
-    if (dead) break;
+    if (dead) {
+      if ((ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null && ev.index !== undefined) {
+        playedOn = true;
+        break;
+      }
+      continue;
+    }
     if (ev.kind === 'rdown' && ev.index !== null && ev.index !== undefined) {
       if (ev.chordGesture !== true && !revealed[ev.index]) {
         flagged[ev.index] = !flagged[ev.index];
@@ -326,6 +340,7 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
         chord(ev.index);
         if (dead || openedNow() !== before) stamp(ev.t);
       }
+      if (dead) stopT = ev.t;
     }
   }
   return {
@@ -334,6 +349,8 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
     flags: flagsAt,
     unopened: unopenedAt,
     unmarked: unmarkedAt,
+    stopT: stopT,
+    playedOn: playedOn,
   };
 }
 
@@ -350,6 +367,15 @@ function playedMines(presentedMines, finalBoard) {
       + presentedMines.length);
   }
   return finalBoard.cells.map((cell) => cell.mine === true);
+}
+
+// Whether a replay's progress stops at a Guardian Angel save rather than at
+// the game's end: on a trace without its final layout, a mine the replay hit
+// that the game survived (play went on after it, or the game was won) can
+// only have been a save, since the presented layout is the played one until
+// the first save.
+function progressStopsAtSave(progress, finalBoard, outcome) {
+  return finalBoard === undefined && progress.stopT !== null && (progress.playedOn || outcome === 'win');
 }
 
 // travel: each sample's cursor travel in px (sampleTravelPx in
@@ -564,6 +590,7 @@ const Trial = {
   sessionSummary: sessionSummary,
   replayProgress: replayProgress,
   playedMines: playedMines,
+  progressStopsAtSave: progressStopsAtSave,
   runningPath: runningPath,
   runningSpeed: runningSpeed,
   bucketSeries: bucketSeries,

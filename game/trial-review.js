@@ -332,6 +332,7 @@ async function appendTrialOverlays(box, session, group, traces) {
     runs.push({
       colorIndex: i,
       progress: progress,
+      stopsAtSave: Trial.progressStopsAtSave(progress, stored.finalBoard, group.attempts[i].outcome),
       path: Trial.runningPath(samples.t, travel),
       speed: Trial.runningSpeed(samples.t, travel),
       board: Trial.identityBoardSamples(
@@ -348,6 +349,15 @@ async function appendTrialOverlays(box, session, group, traces) {
   overlayHead.textContent = 'overlaid in time (light = earlier · dark = later)';
   box.appendChild(overlayHead);
   appendOverlayLegend(box, group.attempts);
+  for (const run of runs) {
+    if (!run.stopsAtSave) continue;
+    const note = document.createElement('div');
+    note.className = 'overlay-chart-label';
+    note.textContent = trialRunAgeLabel(run.colorIndex, group.attempts.length - 1)
+      + ': squares, flags and unmarked mines stop at its first Guardian Angel save'
+      + ' (games saved before 21 Sep 2026 do not record where the mine was moved)';
+    box.appendChild(note);
+  }
 
   const overlay = (label, pick) => {
     const name = document.createElement('div');

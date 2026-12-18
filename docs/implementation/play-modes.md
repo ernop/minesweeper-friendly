@@ -38,7 +38,10 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   two-button chord as a flag or reveal, on `playedMines`: the trace's
   `finalBoard` layout, since Guardian Angel moves guessed mines; traces
   saved before 2026-09-21 have none and replay the presented layout, which
-  stops at a first save as at a mine); its
+  stops at a first save as at a mine: `progressStopsAtSave` tells that stop,
+  a mine hit the game survived (`playedOn` or a win), from a loss, and the
+  review names each run it cuts short; a chord onto a mine opens nothing,
+  as in live play); its
   running path and speed (`runningPath`, `runningSpeed`) add each
   sample's `sampleTravelPx`, and `statsOfAttempts` / `sessionSummary`
   take the page's 3BV/s function (`shownMeasurement(attempt,

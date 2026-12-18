@@ -174,6 +174,19 @@ check('replayProgress chords from a number on a chord release', (() => {
   return p.opened.join() === '4,4,5' && p.flags.join() === '0,1,1' && p.tMs.join() === '0,50,150';
 })());
 
+// A chord whose squares include a mine loses before it opens any of them,
+// as in live play (game/play.js chord).
+check('replayProgress: a chord onto a mine opens nothing', (() => {
+  // 2x2, mine at 2: open 3 (a 1), wrongly flag 0, chord 3 onto 1 and 2.
+  const mines = [false, false, true, false];
+  const p = Trial.replayProgress(2, 2, mines, 3, [
+    { t: 40, kind: 'lup', index: 3 },
+    { t: 90, kind: 'rdown', index: 0 },
+    { t: 140, kind: 'lup', index: 3 },
+  ], { givenOpening: false });
+  return p.opened.join() === '0,1,1,1';
+})());
+
 // Guardian Angel moves a guessed mine during play; the review replays on the
 // layout the game ended with (the stored trace's finalBoard), on which the
 // protected guess is safe and the play after it keeps counting.
@@ -193,6 +206,37 @@ check('trialPlayedMines reads the layout the game ended with', (() => {
 check('trialPlayedMines keeps the presented layout for a trace saved without one', (() => {
   const presented = [true, false, false, false];
   return Trial.playedMines(presented, undefined) === presented;
+})());
+
+// A trace saved without its final layout replays the presented mines; the
+// replay names the input that hit one (stopT) and whether play went on, so the
+// review can tell a Guardian Angel save, which play survives, from a loss.
+check('replayProgress names the input that hit a mine and whether play went on', (() => {
+  const mines = [true, false, false, false];
+  const saved = Trial.replayProgress(2, 2, mines, 3, [
+    { t: 40, kind: 'lup', index: 3 },
+    { t: 90, kind: 'lup', index: 0 },
+    { t: 140, kind: 'lup', index: 2 },
+  ], { givenOpening: false });
+  const lost = Trial.replayProgress(2, 2, mines, 3, [
+    { t: 40, kind: 'lup', index: 3 },
+    { t: 90, kind: 'lup', index: 0 },
+  ], { givenOpening: false });
+  const clean = Trial.replayProgress(2, 2, mines, 3, [{ t: 40, kind: 'lup', index: 3 }], { givenOpening: false });
+  return saved.stopT === 90 && saved.playedOn === true && saved.opened.join() === '0,1,1'
+    && lost.stopT === 90 && lost.playedOn === false && clean.stopT === null && clean.playedOn === false;
+})());
+
+check('progressStopsAtSave: only a trace without its final layout, past a hit the game survived', (() => {
+  const saved = { stopT: 90, playedOn: true };
+  const lastClick = { stopT: 90, playedOn: false };
+  const board = { cells: [] };
+  return Trial.progressStopsAtSave(saved, undefined, 'win') === true
+    && Trial.progressStopsAtSave(saved, undefined, 'loss') === true
+    && Trial.progressStopsAtSave(lastClick, undefined, 'win') === true
+    && Trial.progressStopsAtSave(lastClick, undefined, 'loss') === false
+    && Trial.progressStopsAtSave(saved, board, 'win') === false
+    && Trial.progressStopsAtSave({ stopT: null, playedOn: false }, undefined, 'win') === false;
 })());
 
 check('invertPointEdge undoes every square isometry', (() => {
