@@ -1339,6 +1339,7 @@ function redrawEntry(certificate, clicked, currentMines, random) {
 // value is exactly as likely.
 function randomBelow(n, random) {
   if (n <= 0n) throw new Error('randomBelow needs a positive bound, not ' + n);
+  if (n === 1n) return 0n;
   const bits = n.toString(2).length;
   const mask = (1n << BigInt(bits)) - 1n;
   for (;;) {

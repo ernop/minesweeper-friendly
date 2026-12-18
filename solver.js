@@ -108,13 +108,24 @@ function layoutAgrees(view, mines) {
   return true;
 }
 
-// A mine map agreeing with every revealed number and the mine total, with
-// every square of `opened` clear: `mines` itself when it already is (a
-// clear square needs no proof), else a uniform draw from every such layout;
-// null when the visible board proves a mine among them.
-function forceSafe(view, mines, opened, rng) {
-  if (!opened.some((cell) => mines[cell])) return mines.slice();
-  return GuardianAngel.drawLayout(view, new Set(opened), rng);
+// Opens `squares` in order under Angelic rules: each is cleared with the
+// ones before it kept clear, by the layout itself while it already clears
+// them (a clear square needs no proof), else by a uniform draw from every
+// layout the visible numbers and mine total allow with them clear. Stops at
+// the first square the visible board, with those before it clear, proves a
+// mine: `hit` names it (null when every square opens) and `mines` is the
+// layout clearing the squares before it, so it holds the mine hit.
+function angelicOpen(view, mines, squares, rng) {
+  let layout = mines.slice();
+  const opened = new Set();
+  for (const square of squares) {
+    opened.add(square);
+    if (!layout[square]) continue;
+    const drawn = GuardianAngel.drawLayout(view, opened, rng);
+    if (drawn === null) return { mines: layout, hit: square };
+    layout = drawn;
+  }
+  return { mines: layout, hit: null };
 }
 
 const Solver = {
@@ -125,7 +136,7 @@ const Solver = {
   isProvenSafe: isProvenSafe,
   isCertainMine: isCertainMine,
   classifyCells: classifyCells,
-  forceSafe: forceSafe,
+  angelicOpen: angelicOpen,
   layoutAgrees: layoutAgrees,
 };
 

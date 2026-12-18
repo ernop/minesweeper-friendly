@@ -495,15 +495,10 @@ function revealCell(index) {
   const actionEvaluation = captureRevealAction(index, firstReveal);
 
   // Only a mined square needs the rules' proof on the click: a clear one
-  // opens as it is.
+  // opens as it is. An Angelic square stays mined, and kills below, only
+  // when the visible board proves it a mine.
   if (settings.playMode === 'angelic' && !firstReveal) {
-    const saved = Solver.forceSafe(playerView(), cells.map((c) => c.mine), [index], gameRandom);
-    if (saved === null) {
-      // An angelic death can only be a visible-fact contradiction.
-      lose([index], actionEvaluation);
-      return;
-    }
-    applyMineMap(saved);
+    applyMineMap(Solver.angelicOpen(playerView(), cells.map((c) => c.mine), [index], gameRandom).mines);
   } else if (!firstReveal && cell.mine) {
     attemptGuardianAngel(index);
   }
@@ -691,26 +686,16 @@ function chord(index) {
   chordClicks++;
 
   if (settings.playMode === 'angelic') {
-    let mines = cells.map((c) => c.mine);
-    const view = playerView();
-    // Each square opens with the ones before it kept clear, so a later
-    // save never moves a mine back under an earlier one.
-    const opened = [];
-    for (const n of toReveal) {
-      opened.push(n);
-      const saved = Solver.forceSafe(view, mines, opened, gameRandom);
-      if (saved === null) {
-        // With the squares before it clear, the visible board proves this
-        // one a mine: the chord contradicted known facts. The layout that
-        // cleared them holds it, so the board and the saved final board
-        // show the mine that was hit.
-        applyMineMap(mines);
-        lose([n], actionEvaluation);
-        return true;
-      }
-      mines = saved;
+    // A chord that dies stops at the first square the visible board, with
+    // the ones before it clear, proves a mine: it contradicted known facts.
+    // Its layout holds that mine, so the board and the saved final board
+    // show it.
+    const opened = Solver.angelicOpen(playerView(), cells.map((c) => c.mine), toReveal, gameRandom);
+    applyMineMap(opened.mines);
+    if (opened.hit !== null) {
+      lose([opened.hit], actionEvaluation);
+      return true;
     }
-    applyMineMap(mines);
   }
 
   const hitMines = toReveal.filter((n) => cells[n].mine);

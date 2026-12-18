@@ -21,15 +21,6 @@ check('certain mine: last two cells, one mine', (() => {
   return Solver.isCertainMine(view, 1) && !Solver.isProvenSafe(view, 1);
 })());
 
-check('angelic forceSafe moves a 50/50 mine onto its partner', (() => {
-  const mines = [true, false];
-  const adjacent = [0, 0];
-  const revealed = [false, false];
-  const view = { width: 2, height: 1, mines: 1, adjacent: adjacent, revealed: revealed };
-  const next = Solver.forceSafe(view, mines, [0], () => 0);
-  return next !== null && next[0] === false && next[1] === true;
-})());
-
 function boardView(width, height, mines, revealedCells) {
   const revealed = new Array(width * height).fill(false);
   for (const cell of revealedCells) revealed[cell] = true;
@@ -48,43 +39,91 @@ function minesAt(size, cells) {
 const mined = (mines) => mines.flatMap((mine, cell) => (mine ? [cell] : []));
 const seeded = (seed) => GameRandom.fromSeed(seed);
 
-check('angelic forceSafe moves two mines when no single move clears the square (audit 894)', (() => {
-  // {1,3,5} show 1 with mines {0,4}: clearing 0 leaves only {2,6}.
-  const mines = minesAt(7, [0, 4]);
-  const view = boardView(7, 1, mines, [1, 3, 5]);
-  const next = Solver.forceSafe(view, mines, [0], seeded('0123456789abcdef0123456789abcdef'));
-  return next !== null && mined(next).join() === '2,6';
+const open = (view, mines, squares, random) => Solver.angelicOpen(view, mines, squares, random);
+
+check('angelic open moves a 50/50 mine onto its partner', (() => {
+  const view = { width: 2, height: 1, mines: 1, adjacent: [0, 0], revealed: [false, false] };
+  const got = open(view, [true, false], [0], () => 0);
+  return got.hit === null && mined(got.mines).join() === '1';
 })());
 
-check('angelic forceSafe keeps every earlier chord square clear', (() => {
+check('angelic open moves two mines when no single move clears the square (audit 894)', (() => {
+  // {1,3,5} show 1 with mines {0,4}: clearing 0 leaves only {2,6}.
+  const mines = minesAt(7, [0, 4]);
+  const got = open(boardView(7, 1, mines, [1, 3, 5]), mines, [0], seeded('0123456789abcdef0123456789abcdef'));
+  return got.hit === null && mined(got.mines).join() === '2,6';
+})());
+
+check('angelic open: a chord keeps each earlier square clear through successive saves', (() => {
   // Cell 0 shows 1 with its mine at 1; a wrong flag on 3 hides the one
-  // layout clearing both chord squares 1 and 2.
+  // layout clearing both chord squares 1 and 2. Square 1 is saved first,
+  // and if the draw moves its mine to 2, square 2's save must not move it
+  // back.
   const mines = minesAt(4, [1]);
   const view = boardView(2, 2, mines, [0]);
+  const random = seeded('9e3779b97f4a7c15f39cc0605cedc834');
   for (let s = 0; s < 32; s++) {
-    const next = Solver.forceSafe(view, mines, [1, 2], seeded((s + 1).toString(16).padStart(8, '0').repeat(4)));
-    if (next === null || mined(next).join() !== '3') return false;
+    const got = open(view, mines, [1, 2], random);
+    if (got.hit !== null || mined(got.mines).join() !== '3') return false;
   }
   return true;
 })());
 
-check('angelic forceSafe: null for a proven mine, and for squares that cannot all be clear', (() => {
-  const twoCell = minesAt(2, [1]);
-  const twoView = boardView(2, 1, twoCell, [0]);
-  // [c][1][d] with one mine: each alone can be cleared, both together cannot.
-  const row = minesAt(3, [0]);
-  const rowView = boardView(3, 1, row, [1]);
-  const random = seeded('fedcba9876543210fedcba9876543210');
-  return Solver.forceSafe(twoView, twoCell, [1], random) === null
-    && Solver.forceSafe(rowView, row, [0, 2], random) === null
-    && mined(Solver.forceSafe(rowView, row, [0], random)).join() === '2';
+check('angelic open: a save then a death stops at the square with the layout holding its mine', (() => {
+  // [0][1][2] with one mine at 0: square 0 is saved by moving the mine to
+  // 2; square 2 then cannot be cleared with 0 clear.
+  const mines = minesAt(3, [0]);
+  const got = open(boardView(3, 1, mines, [1]), mines, [0, 2], seeded('fedcba9876543210fedcba9876543210'));
+  return got.hit === 2 && mined(got.mines).join() === '2';
 })());
 
-check('angelic forceSafe leaves an already clear layout alone without drawing', (() => {
+check('angelic open: a proven mine is hit as it lies', (() => {
+  const mines = minesAt(2, [1]);
+  const got = open(boardView(2, 1, mines, [0]), mines, [1], seeded('fedcba9876543210fedcba9876543210'));
+  return got.hit === 1 && mined(got.mines).join() === '1';
+})());
+
+check('angelic open leaves an already clear layout alone without drawing', (() => {
   const mines = minesAt(7, [0, 4]);
-  const view = boardView(7, 1, mines, [1, 3, 5]);
-  const next = Solver.forceSafe(view, mines, [2, 6], () => { throw new Error('drew'); });
-  return next !== mines && mined(next).join() === '0,4';
+  const got = open(boardView(7, 1, mines, [1, 3, 5]), mines, [2, 6], () => { throw new Error('drew'); });
+  return got.hit === null && got.mines !== mines && mined(got.mines).join() === '0,4';
+})());
+
+check('angelic open: a redraw keeps proven mines and proven-safe squares', (() => {
+  // Square 1 shows 1 and square 2 shows 0, so 0 is a proven mine and 3
+  // proven safe; the other mine lies in the sea {4..7}.
+  const mines = minesAt(8, [0, 5]);
+  const view = boardView(8, 1, mines, [1, 2]);
+  const random = seeded('9e3779b97f4a7c15f39cc0605cedc834');
+  for (let s = 0; s < 32; s++) {
+    const got = open(view, mines, [5], random);
+    const at = mined(got.mines);
+    if (got.hit !== null || at.length !== 2 || at[0] !== 0 || !['4', '6', '7'].includes(String(at[1]))) return false;
+  }
+  return true;
+})());
+
+check('angelic open splits mines by layout counts past 32 bits', (() => {
+  // Squares 1 and 3 show 1, so {0,2,4} holds {2} or {0,4}; 18 more mines
+  // lie in the sea {5..41}. Clearing mined sea square 5 leaves split weights
+  // C(36,18) : C(36,17), both past 2^32, so a draw built from one 32-bit
+  // word would always pick the first split.
+  const mines = new Array(42).fill(false);
+  mines[2] = true;
+  for (let i = 5; i < 23; i++) mines[i] = true;
+  const view = boardView(42, 1, mines, [1, 3]);
+  const random = seeded('5eed5eed5eed5eed5eed5eed5eed5eed');
+  const draws = 20000;
+  let one = 0;
+  for (let d = 0; d < draws; d++) {
+    const got = open(view, mines, [5], random);
+    if (got.hit !== null || got.mines[5] || !Solver.layoutAgrees(view, got.mines)) return false;
+    if (got.mines[2]) one++;
+  }
+  // P(the group holds one mine) = C(36,18) / (C(36,18) + C(36,17)) = 19/37;
+  // five standard deviations either side.
+  const p = 19 / 37;
+  return Math.abs(one / draws - p) < 5 * Math.sqrt(p * (1 - p) / draws);
 })());
 
 // Draws 1000 per layout clearing `click` and returns Pearson's statistic,
@@ -109,7 +148,9 @@ function drawSpread(width, height, mineCells, revealedCells, click, seed) {
   visit(0, []);
   const random = seeded(seed);
   for (let d = 0; d < 1000 * counts.size; d++) {
-    const key = mined(Solver.forceSafe(view, mines, [click], random)).join();
+    const got = open(view, mines, [click], random);
+    if (got.hit !== null) return null;
+    const key = mined(got.mines).join();
     if (!counts.has(key)) return null;
     counts.set(key, counts.get(key) + 1);
   }
@@ -126,7 +167,7 @@ function drawSpread(width, height, mineCells, revealedCells, click, seed) {
 const evenSpread = (spread, layouts) => spread !== null && spread.layouts === layouts
   && spread.chiSquare < layouts - 1 + 6 * Math.sqrt(2 * (layouts - 1));
 
-check('angelic forceSafe draws every layout clearing the square equally often', (() => {
+check('angelic open draws every layout clearing the square equally often', (() => {
   // Two numbered groups and a sea holding 0, 1, or 2 mines across the
   // layouts with the square clear: the draw must weigh each split of the
   // mines between the groups and the sea, and each box's mine count inside
