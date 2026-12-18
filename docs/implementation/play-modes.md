@@ -173,7 +173,9 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   exits with `Could not rejoin`. Every leave goes through `coopSendLeave`,
   and `coopExitMode` sends one even with no room yet (the server's `leave`
   cancels a pending join, watch, or accepted invitation and always answers
-  `left`); until that `left`, `COOP_MEMBERSHIP_MESSAGES` are dropped
+  `left`, even over the command rate limit, where it still counts as a
+  violation; protocol 3 marks servers that do, since a page relies on it);
+  until that `left`, `COOP_MEMBERSHIP_MESSAGES` are dropped
   (`coopAwaitingLeft`). A page of another version gets a `protocol_mismatch` error (with the
   server's `protocol`) and stays connected, receiving the same error for every
   command and no room or `rooms` traffic, so a page loaded before the check

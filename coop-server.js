@@ -39,7 +39,7 @@ const HANDOFF_TIMEOUT_MS = 3000;
 // page loaded earlier would mishandle; game/coop.js COOP_PROTOCOL_VERSION
 // must equal it (tests/coop-server-test.js). The server is updated apart
 // from the static deploy, so a mismatch shows the player a reload prompt.
-const COOP_PROTOCOL_VERSION = 2;
+const COOP_PROTOCOL_VERSION = 3;
 const PROTOCOL_MESSAGE_SERVER_NEWER = 'The co-op server was updated. Reload the page to play co-op.';
 const PROTOCOL_MESSAGE_PAGE_NEWER = 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.';
 
@@ -982,8 +982,13 @@ function createCoopServer({
         client.close(1008, 'rate limit exceeded');
         return;
       }
-      sendWsError(client, 'rate_limited', 'Too many messages; slow down.');
-      return;
+      // A leave over the limit still counts against the socket but is carried
+      // out: the page has already left and drops room traffic until `left`, so
+      // refusing it would keep the seat and swallow the next join's replies.
+      if (parsedType !== 'leave') {
+        sendWsError(client, 'rate_limited', 'Too many messages; slow down.');
+        return;
+      }
     }
 
     if (parsedType === null) {

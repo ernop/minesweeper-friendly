@@ -985,6 +985,44 @@ function connectSilentWs(port) {
       }
     }
 
+    // A leave over the command limit is still carried out and answered: the
+    // page has already left and drops room traffic until `left`, so a refused
+    // leave would keep its seat and swallow the replies to its next join.
+    {
+      const { server: leaveSrv } = createCoopServer({ bind: '127.0.0.1', port: 0,
+        limits: { commandBurst: 3, commandRatePerSec: 20, maxRateViolations: 50 } });
+      await new Promise((resolve) => leaveSrv.listen(0, '127.0.0.1', resolve));
+      const leavePort = leaveSrv.address().port;
+      try {
+        const origin = `http://127.0.0.1:${leavePort}`;
+        const host = await connectWs(leavePort, { originHeader: origin });
+        const guest = await connectWs(leavePort, { originHeader: origin });
+        host.send({ type: 'create', name: 'Host', config: { width: 8, height: 2, mines: 1 }, guardianAngel: false });
+        const hostState = await host.nextMessage((m) => m.type === 'room-state');
+        guest.send({ type: 'join', code: hostState.room.code, name: 'Guest' });
+        await guest.nextMessage((m) => m.type === 'room-state');
+        await host.nextMessage((m) => m.type === 'players' && m.players.length === 2);
+        // Each probe is answered once; the bucket's last two tokens take two.
+        for (let k = 0; k < 4; k++) guest.send({ type: 'noop-probe' });
+        const probeReplies = [];
+        for (let k = 0; k < 4; k++) probeReplies.push((await guest.nextMessage((m) => m.type === 'error')).code);
+        assert.equal(probeReplies.includes('rate_limited'), true, 'the probes empty the command bucket: ' + probeReplies);
+        guest.send({ type: 'leave' });
+        const reply = await guest.nextMessage((m) => m.type === 'left' || m.type === 'error');
+        assert.equal(reply.type, 'left', 'a leave over the command limit is answered with left');
+        const hostSees = await host.nextMessage((m) => m.type === 'players');
+        assert.equal(hostSees.players.length, 1, 'and the seat is released');
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        guest.send({ type: 'join', code: hostState.room.code, name: 'Guest' });
+        const rejoined = await guest.nextMessage((m) => m.type === 'room-state' || m.type === 'error');
+        assert.equal(rejoined.type, 'room-state', 'the next join, once the limit refills, is answered');
+        await host.close();
+        await guest.close();
+      } finally {
+        await new Promise((resolve) => leaveSrv.close(resolve));
+      }
+    }
+
     // Pages of this version and of another one meet the limits separately:
     // stale pages never refuse current ones, and stay open with their reason.
     {

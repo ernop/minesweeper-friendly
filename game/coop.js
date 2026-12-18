@@ -18,7 +18,7 @@ const COOP_LOCKOUT_TICK_MS = 200;
 const COOP_CURSOR_SVG = '<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 L1 14 L4.6 10.6 L7.6 15 L9.4 13.8 L6.4 9.5 L11.5 9.2 Z" stroke="#000000" stroke-width="1.1" stroke-linejoin="round" fill="currentColor"/></svg>';
 
 // Equal to coop-server.js COOP_PROTOCOL_VERSION (tests/coop-server-test.js).
-const COOP_PROTOCOL_VERSION = 2;
+const COOP_PROTOCOL_VERSION = 3;
 const COOP_MISMATCH_SERVER_NEWER = 'The co-op server was updated. Reload the page to play co-op.';
 const COOP_MISMATCH_PAGE_NEWER = 'This page is newer than the co-op server, which is still being updated. Reload the page in a minute.';
 
