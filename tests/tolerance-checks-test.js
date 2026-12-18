@@ -52,8 +52,9 @@ const TIMEOUT_MS = 120000;
 // returning `target` with its nth Math.abs reference pointing at the NaN
 // function, and each one opened or streamed instead, or imported without
 // being read that way (lines "other <file>"); and
-// writes "start <pid>" when a process starts and "exit <pid>" when it exits,
-// which a killed process never does.
+// writes "start <pid>" when a process starts and "exit <pid>" once its exit
+// handlers have all returned or it exits from inside one, which a process
+// killed before then (in a handler, say) never does.
 function hookSource({ target, nth, recordTo, markTo, within }) {
   return `'use strict';
 const fs = require('node:fs');
@@ -76,7 +77,22 @@ Object.defineProperty(Math, Symbol.for(${JSON.stringify(NAN_KEY)}), {
   },
 });
 fs.appendFileSync(recordTo, 'start ' + process.pid + '\\n');
-process.on('exit', () => fs.appendFileSync(recordTo, 'exit ' + process.pid + '\\n'));
+const markExit = () => fs.appendFileSync(recordTo, 'exit ' + process.pid + '\\n');
+// Every way out of node runs process.emit('exit') or process.reallyExit, so
+// the mark goes after both and never ahead of a handler still to run.
+const emit = process.emit;
+process.emit = function (event) {
+  try {
+    return emit.apply(this, arguments);
+  } finally {
+    if (event === 'exit') markExit();
+  }
+};
+const reallyExit = process.reallyExit;
+process.reallyExit = function () {
+  markExit();
+  return reallyExit.apply(this, arguments);
+};
 // The checked file a path names, or null.
 function checked(file) {
   if (typeof file !== 'string' && !(file instanceof URL) && !Buffer.isBuffer(file)) return null;
@@ -319,6 +335,14 @@ async function sampleAudit(files, timeoutMs) {
   }, 10000);
   if (childStall.stalled.length !== 1 || childStall.blind.length !== 0 || childStall.rewriteBroke.length !== 0) {
     throw new Error('a child killed by its test reads as: ' + JSON.stringify(childStall));
+  }
+  // Likewise when the NaN stalls a child in an exit handler registered after the hook's.
+  const exitStall = await sampleAudit({
+    'exit-stalling-helper.js': 'process.on("exit", () => { while (!(Math.abs(0.5) <= 1)) {} });',
+    'exit-timeout-user-test.js': 'try { require("child_process").execFileSync(process.execPath, [require("path").join(__dirname, "exit-stalling-helper.js")], { timeout: 1000 }); } catch (error) { process.exit(1); }',
+  }, 10000);
+  if (exitStall.stalled.length !== 1 || exitStall.blind.length !== 0 || exitStall.rewriteBroke.length !== 0) {
+    throw new Error('a child killed in an exit handler reads as: ' + JSON.stringify(exitStall));
   }
   const broken = await sampleAudit({ 'broken-test.js': 'process.exit(3);' }, 2000);
   if (broken.broken.join() !== 'broken-test.js') throw new Error('a test failing unchanged reads as: ' + JSON.stringify(broken));
