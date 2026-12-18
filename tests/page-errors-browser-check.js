@@ -7,7 +7,8 @@
 // has no file and shows its message alone. Withdrawing an error removes only
 // its lines. On the game page an analysis
 // worker's error names the worker's own line, not the page code that relayed
-// it.
+// it. A stylesheet that fails while the page loads, before the bar's script
+// has arrived, shows too.
 //
 //   node tests/page-errors-browser-check.js <playwright-core> <chromium|firefox> <browser executable>
 const assert = require('node:assert/strict');
@@ -114,6 +115,21 @@ const barLines = (page) => page.locator('.page-errors li').allTextContents();
           .some((li) => li.textContent === text), relayed);
       }
       await context.close();
+
+      // A stylesheet that fails while the page is still loading is shown too:
+      // the bar's script runs before any stylesheet, even when it arrives
+      // after the stylesheet's failure.
+      const loading = await browser.newContext();
+      const loadingPage = await loading.newPage();
+      await loadingPage.route('**/style.css?*', (route) => route.fulfill({ status: 404, body: 'missing' }));
+      await loadingPage.route('**/page-errors.js?*', async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        await route.continue();
+      });
+      await loadingPage.goto(ORIGIN + file, { waitUntil: 'domcontentloaded' });
+      await loadingPage.waitForFunction(() => [...document.querySelectorAll('.page-errors li')]
+        .some((li) => li.textContent === 'Could not load style.css'), null, { timeout: 5000 });
+      await loading.close();
       console.log(engine + ' ' + file + ': error bar checks passed');
     }
   } finally {

@@ -1,6 +1,7 @@
 'use strict';
 // Every page that runs game code loads the error bar (page-errors.js) right
-// after the Pages redirect, before any other script, so no error escapes it
+// after the Pages redirect, before any other script or stylesheet and not
+// deferred, so no error escapes it, even one while the page loads
 // (docs/product/ui-doctrine.md, "Errors are shown"). The help page runs no
 // game code. tests/page-errors-browser-check.js checks the bar itself.
 //
@@ -25,6 +26,12 @@ for (const page of pages) {
   const sources = [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map((match) => match[1]);
   check(page + ' loads the Pages redirect, then the error bar, before any other script',
     sources[0] === 'pages-redirect.js' && sources[1] === 'page-errors.js');
+  // A deferred or late error bar misses a stylesheet that fails while the
+  // page loads: it must run as the parser reaches it, before any stylesheet.
+  const barTag = /<script\b[^>]*\bsrc="page-errors\.js[^"]*"[^>]*>/.exec(html);
+  check(page + ' runs the error bar as the parser reaches it', barTag !== null && !/\b(defer|async)\b/.test(barTag[0]));
+  const firstStylesheet = html.search(/<link\b[^>]*\brel="stylesheet"/);
+  check(page + ' runs the error bar before any stylesheet', firstStylesheet === -1 || barTag.index < firstStylesheet);
 }
 const helpSources = [...fs.readFileSync(path.join(root, 'guardian-angel-help.html'), 'utf8')
   .matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map((match) => match[1]);

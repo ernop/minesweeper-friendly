@@ -125,7 +125,7 @@ principles and invariants. Read before building or reshaping any surface.
 - **Clear ways in and out:** open surfaces from clear bordered buttons; every
   subpage provides visible return links at both top and bottom plus `Esc`.
 - **Errors are shown visibly:** unhandled exceptions, rejected promises, failed
-  asset loads, and worker errors surface in the fixed bottom red error bar
+  asset loads (including a stylesheet failing while the page loads), and worker errors surface in the fixed bottom red error bar
   (file, line, count, dismiss) without shifting layout; an error whose cause
   ended by itself (a blocked upgrade that goes through) leaves the bar. Internal calculation
   failures raise loudly rather than degrading silently (sole exception:

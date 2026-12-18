@@ -53,8 +53,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 - **Hard invariants (enforced by tests):**
   - Every shipped page/worker/asset must be listed in `deploy/runtime-files.json`
     (`python3 tests/hosting-release-test.py`).
-  - Every game-code page loads `page-errors.js` right after `pages-redirect.js`
-    (`tests/page-errors-test.js`).
+  - Every game-code page loads `page-errors.js` right after `pages-redirect.js`,
+    blocking and before any stylesheet (`tests/page-errors-test.js`).
   - Shared `?v=` tags (`YYYYMMDD-topic`) must match everywhere an asset loads
     across all HTML pages and workers (`tests/storage-cache-tag-test.js`,
     `tests/agent-docs-test.js`). All `game/*.js` share one `?v=` tag (including

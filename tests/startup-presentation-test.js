@@ -41,13 +41,18 @@ check('github pages redirect is the first script and blocks parsing',
   externalScripts[0].src.split('?')[0] === 'pages-redirect.js'
     && !/\bdefer\b/.test(externalScripts[0].attrs)
     && !/\basync\b/.test(externalScripts[0].attrs));
-const deferredScripts = externalScripts.slice(1);
+// The error bar blocks too, so it sees a stylesheet that fails while the
+// page loads (tests/page-errors-test.js); nothing after it may block.
+check('the error bar is the second script and blocks parsing',
+  externalScripts[1].src.split('?')[0] === 'page-errors.js'
+    && !/\bdefer\b/.test(externalScripts[1].attrs)
+    && !/\basync\b/.test(externalScripts[1].attrs));
+const deferredScripts = externalScripts.slice(2);
 check('every later external script is deferred',
   deferredScripts.length > 0
     && deferredScripts.every((script) => /\bdefer\b/.test(script.attrs)));
-check('the error bar runs first, then storage starts before application scripts',
-  deferredScripts[0].src.split('?')[0] === 'page-errors.js'
-    && deferredScripts[1].src.split('?')[0] === 'storage.js');
+check('storage starts before application scripts',
+  deferredScripts[0].src.split('?')[0] === 'storage.js');
 check('early database completion waits for the page callback',
   storage.includes("typeof userdataReady !== 'function'"));
 // storage.js starts the page as soon as userdataReady exists, so the hooks

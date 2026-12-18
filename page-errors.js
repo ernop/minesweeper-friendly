@@ -40,7 +40,10 @@
     dismiss.textContent = 'dismiss';
     dismiss.addEventListener('click', () => { bar.hidden = true; });
     bar.append(list, dismiss);
-    document.body.append(bar);
+    // The script runs in the head, before any stylesheet, so a failure while
+    // the page loads can come before the body exists.
+    if (document.body !== null) document.body.append(bar);
+    else document.addEventListener('DOMContentLoaded', () => document.body.append(bar), { once: true });
   }
 
   function show(text, message = null) {

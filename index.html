@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="pages-redirect.js?v=20260926-pages-redirect-2"></script>
+<script src="page-errors.js?v=20261218-load-errors"></script>
 <title>Minesweeper - Normal</title>
 <link rel="stylesheet" href="style.css?v=20261215-visible-waits">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <!-- Defer preserves dependency order while letting every page asset download
-     in parallel. The Pages redirect is the one blocking script; the error bar
-     runs first so it sees every later script's errors; storage starts next so
-     disk access overlaps JS startup. -->
-<script defer src="page-errors.js?v=20261216-withdrawn-errors"></script>
+     in parallel. The Pages redirect and the error bar (above, before any
+     stylesheet, so it sees a stylesheet or script that fails while the page
+     loads) are the blocking scripts; storage starts first so disk access
+     overlaps JS startup. -->
 <script defer src="storage.js?v=20261218-trial-replay"></script>
 <script defer src="observation-context.js?v=20260926-lifelong"></script>
 <script defer src="archive.js?v=20261216-audit-729-import-races"></script>
