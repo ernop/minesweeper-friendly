@@ -9,7 +9,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -33,7 +33,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
       errors.push(message.text());
     });
 
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady, null, { timeout: 10000 });
 
     // 1. Preset Standard hides the coach bar completely.
@@ -198,7 +198,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
       });
     }, now);
 
-    await page.goto(ORIGIN + 'training.html');
+    await gotoStored(page, ORIGIN + 'training.html');
     await page.waitForFunction(() => /Computed from/.test(document.getElementById('training-status').textContent),
       null, { timeout: 10000 });
     assert.equal(await page.locator('#training-coach').isVisible(), true);

@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 
 const [playwrightPath, engine, executablePath, shotDir] = process.argv.slice(2);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 const SEED = '3a7e5c1d9b2f48e6a0c4d8b1f2e3a5c7';
 // Moves whose live and replay frames are saved for the reference note.
 const SHOT_MOVES = new Set([0, 5, 11]);
@@ -40,12 +40,11 @@ const SHOT_MOVES = new Set([0, 5, 11]);
     });
     const ready = () => page.waitForFunction(() => typeof db !== 'undefined' && db !== null
       && !document.getElementById('face-button').disabled);
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await ready();
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', replayAnalysis: false }));
     await page.waitForFunction(() => document.querySelector('[aria-busy="true"]') === null);
-    await settingsStored(page);
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await ready();
     await page.evaluate((seed) => { GameRandom.createSeed = () => seed; }, SEED);
     const center = (selector) => page.evaluate((s) => {

@@ -20,7 +20,7 @@ if (!captureDate || !/^\d{4}-\d{2}-\d{2}$/.test(captureDate)) {
 }
 const { firefox } = require(playwrightPath);
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, gotoStored } = require('./test-origin.js');
 const PROMO_DIR = path.join(__dirname, '..', 'promo');
 const SESSION_AFTER_LAST_GAME_MS = 7 * 60 * 1000;
 const FIRST_CLICK_INDEX = 0; // a corner opens an area about 2 times in 3 on Beginner, the center 1 in 3
@@ -300,7 +300,7 @@ async function capture(page, rawDir) {
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
     const boot = async () => {
-      await page.goto(ORIGIN);
+      await gotoStored(page, ORIGIN);
       await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'), null, { timeout: 120000 });
     };
     await boot();

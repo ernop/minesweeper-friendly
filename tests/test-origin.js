@@ -19,10 +19,21 @@ function runtimeFiles() {
   return JSON.parse(fs.readFileSync(path.join(REPO, 'deploy/runtime-files.json'), 'utf8'));
 }
 
-// Those and the test fixture pages.
+// Those, the test fixture pages, and the scripts those pages add to the game
+// page (tests/*-fixture.js; tests/test-origin-test.js checks each script a
+// fixture loads is one).
 function servedFiles() {
-  const fixtures = fs.readdirSync(path.join(REPO, 'tests')).filter((f) => f.endsWith('.html')).map((f) => `tests/${f}`);
+  const fixtures = fs.readdirSync(path.join(REPO, 'tests'))
+    .filter((f) => f.endsWith('.html') || f.endsWith('-fixture.js')).map((f) => `tests/${f}`);
   return [...runtimeFiles(), ...fixtures];
+}
+
+// A route pattern for files on the test origin only: a pattern such as
+// '**/game/main.js?*' also matches the same path on any other origin, whose
+// request would then never reach confineToTestOrigin's refusal.
+function onTestOrigin(pattern) {
+  assert.ok(!pattern.startsWith('/') && !pattern.includes('://'), `${pattern}: give a path below the test origin`);
+  return TEST_ORIGIN + pattern;
 }
 
 // A server left running on another checkout would pass or fail the check for
@@ -69,7 +80,9 @@ const FIREFOX_ROUTES_WORKERS = 157;
 // Lets the pages and workers of every context `browser` opens from now on
 // (browser.newPage opens one too) reach the test origin only: every other
 // request, a navigation or a worker's, is refused and its URL added to
-// `refused`, which the check must find empty.
+// `refused`, which the check must find empty. A check's own routes run first,
+// so they match the test origin only (onTestOrigin) and pass requests on with
+// route.fallback(), never route.continue(), which would skip this one.
 async function confineToTestOrigin(browser, refused) {
   const engine = browser.browserType().name();
   const major = Number.parseInt(browser.version(), 10);
@@ -88,12 +101,46 @@ async function confineToTestOrigin(browser, refused) {
   };
 }
 
-// updateSettings returns before IndexedDB holds the change, so a reload right
-// after it can bring the old value back. saveSettings(onSettled), with
-// nothing new to write, settles once the newest save in flight does.
+// A settings change (from a control, an import, or updateSettings) returns
+// before IndexedDB holds it, so leaving the page right after it can lose it.
+// This waits, writing nothing itself, until the newest save the page sent
+// has settled (settings-core.js), and requires every change sent to be
+// stored. A page without the settings module sends no saves.
 async function settingsStored(page) {
-  assert.equal(await page.evaluate(() => new Promise((resolve) => saveSettings(resolve))), true,
-    'every settings change is stored');
+  assert.equal(await settingsSettled(page), true, `every settings change ${page.url()} sent is stored`);
 }
 
-module.exports = { TEST_PORT, TEST_ORIGIN, runtimeFiles, assertServesCheckout, serveCheckout, confineToTestOrigin, settingsStored };
+// Whether every settings change the page sent is stored, once the newest
+// save has settled.
+function settingsSettled(page) {
+  return page.evaluate(() => new Promise((resolve) => {
+    if (typeof newestSettingsSave === 'undefined' || newestSettingsSave === null) resolve(true);
+    else if (newestSettingsSave.settled) resolve(settingsUnsaved.size === 0);
+    else newestSettingsSave.waiters.push(() => resolve(settingsUnsaved.size === 0));
+  }));
+}
+
+// Every navigation in a check goes through these, so none leaves a page with
+// a settings save in flight (tests/test-origin-test.js).
+async function gotoStored(page, url, options) {
+  await settingsStored(page);
+  return page.goto(url, options);
+}
+
+async function reloadStored(page, options) {
+  await settingsStored(page);
+  return page.reload(options);
+}
+
+// A check that made a settings save fail on purpose reloads through this, as
+// the page's own recovery does: it waits for the saves in flight, and the
+// failure must still be there.
+async function reloadAfterFailedSave(page, options) {
+  assert.equal(await settingsSettled(page), false, `${page.url()} holds no failed settings save`);
+  return page.reload(options);
+}
+
+module.exports = {
+  TEST_PORT, TEST_ORIGIN, runtimeFiles, servedFiles, assertServesCheckout, serveCheckout, onTestOrigin,
+  confineToTestOrigin, settingsStored, gotoStored, reloadStored, reloadAfterFailedSave,
+};

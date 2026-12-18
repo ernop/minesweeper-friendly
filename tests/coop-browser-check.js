@@ -12,7 +12,7 @@ const executablePath = process.argv[3];
 const browserName = process.argv[4]
   || (path.basename(executablePath).toLowerCase().includes('firefox') ? 'firefox' : 'chromium');
 const { COOP_PROTOCOL_VERSION, createCoopServer, discoverLanUrls } = require('../coop-server.js');
-const { TEST_PORT, TEST_ORIGIN: ORIGIN, assertServesCheckout } = require('./test-origin.js');
+const { TEST_PORT, TEST_ORIGIN: ORIGIN, assertServesCheckout, gotoStored } = require('./test-origin.js');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -94,7 +94,7 @@ async function ensureCoopOnTestPort() {
       const page = await ctx.newPage();
       const errors = [];
       page.on('pageerror', (e) => errors.push(e.message));
-      await page.goto(`http://127.0.0.1:${staticPort}/`);
+      await gotoStored(page, `http://127.0.0.1:${staticPort}/`);
       await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
       await page.selectOption('#play-mode-select', 'coop');
       await page.waitForFunction(() => document.getElementById('coop-lobby').innerText.includes('node coop-server.js'));
@@ -119,7 +119,7 @@ async function ensureCoopOnTestPort() {
       const errors = [];
       const ready = async (page) => {
         page.on('pageerror', (e) => errors.push(e.message));
-        await page.goto(ORIGIN);
+        await gotoStored(page, ORIGIN);
         await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
       };
       const mainNotice = (page) => page.waitForFunction(() => {
@@ -260,7 +260,7 @@ async function ensureCoopOnTestPort() {
           record(heldTypes, m);
         });
       });
-      await page.goto(recoveryUrl);
+      await gotoStored(page, recoveryUrl);
       await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
       const lobbyConnection = () => page.waitForFunction(() => {
         const n = document.getElementById('coop-lobby-connection');
@@ -346,7 +346,7 @@ async function ensureCoopOnTestPort() {
     p1.on('pageerror', (e) => errors1.push(e.message));
     p2.on('pageerror', (e) => errors2.push(e.message));
 
-    await p1.goto(ORIGIN);
+    await gotoStored(p1, ORIGIN);
     await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
     assert.equal(await p1.evaluate(() => settings.playMode), 'standard');
     await p1.selectOption('#play-mode-select', 'coop');
@@ -368,7 +368,7 @@ async function ensureCoopOnTestPort() {
     await p1.waitForFunction(() => document.querySelectorAll('#board .cell').length === 16);
 
     // Player 2 joins directly via ?coop=CODE link
-    await p2.goto(`${ORIGIN}?coop=${code}`);
+    await gotoStored(p2, `${ORIGIN}?coop=${code}`);
     await p2.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady && coopInRoom());
     await p2.waitForFunction(() => document.querySelectorAll('#board .cell').length === 16);
     await p1.waitForFunction(() => document.querySelectorAll('#coop-roster .coop-player-chip').length === 2);
@@ -639,7 +639,7 @@ async function ensureCoopOnTestPort() {
       const errorsLan = [];
       pLan.on('pageerror', (e) => errorsLan.push(e.message));
 
-      await pLan.goto(lanUrl);
+      await gotoStored(pLan, lanUrl);
       await pLan.waitForFunction(() => !document.documentElement.classList.contains('game-booting')
         && typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
       await pLan.waitForSelector('#coop-create-btn');
@@ -671,7 +671,7 @@ async function ensureCoopOnTestPort() {
       const errorsLan2 = [];
       pLan2.on('pageerror', (e) => errorsLan2.push(e.message));
 
-      await pLan2.goto(lanUrl);
+      await gotoStored(pLan2, lanUrl);
       await pLan2.waitForFunction((expectedCode) => typeof preferenceUIReady !== 'undefined'
         && preferenceUIReady
         && coopInRoom()
@@ -685,7 +685,7 @@ async function ensureCoopOnTestPort() {
       assert.deepEqual(errorsLan2, []);
       await ctxLan2.close();
 
-      await pLan.goto(`${lanUrl}settings.html`);
+      await gotoStored(pLan, `${lanUrl}settings.html`);
       await pLan.waitForFunction(() => {
         const el = document.getElementById('archive-status-text');
         return el !== null && el.textContent.trim().length > 0;
@@ -710,7 +710,7 @@ async function ensureCoopOnTestPort() {
       const errs = [];
       for (const p of [p1, p2, p3]) p.on('pageerror', (e) => errs.push(e.message));
 
-      await p1.goto(ORIGIN);
+      await gotoStored(p1, ORIGIN);
       await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false
         && coopSelfPresenceCode !== null);
@@ -731,7 +731,7 @@ async function ensureCoopOnTestPort() {
       assert.equal(soloSnap.flaggedAt, true);
 
       // Wait for presence state update (Playing)
-      await p2.goto(ORIGIN);
+      await gotoStored(p2, ORIGIN);
       await p2.waitForFunction(() => {
         const text = document.getElementById('coop-live-rooms').innerText;
         return text.includes('HostA') && text.includes('Playing');
@@ -754,7 +754,7 @@ async function ensureCoopOnTestPort() {
       assert.equal(p2Synced.flaggedAt, true);
 
       // Player 1 turns Allow others to join off -> Player 2 stays in & can act; Player 3 cannot see or join
-      await p3.goto(ORIGIN);
+      await gotoStored(p3, ORIGIN);
       await p3.waitForFunction(() => document.getElementById('coop-live-rooms').hidden === false
         && document.getElementById('coop-live-rooms').innerText.includes('HostA'));
       await p1.click('#coop-allow-join-btn');
@@ -774,7 +774,7 @@ async function ensureCoopOnTestPort() {
       const ctx3Direct = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       const p3Direct = await ctx3Direct.newPage();
       p3Direct.on('pageerror', (e) => errs.push(e.message));
-      await p3Direct.goto(`${ORIGIN}?coop=${soloSnap.code}`);
+      await gotoStored(p3Direct, `${ORIGIN}?coop=${soloSnap.code}`);
       await p3Direct.waitForFunction(() => document.getElementById('coop-lobby').innerText.includes('turned off others joining'));
       await ctx3Direct.close();
 
@@ -787,7 +787,7 @@ async function ensureCoopOnTestPort() {
       // Leave room & reload Player 1 at '/' -> Private status stays off persistently
       await p1.click('#coop-leave-btn');
       await p1.waitForFunction(() => !coopActive() && !coopInRoom());
-      await p1.goto(ORIGIN);
+      await gotoStored(p1, ORIGIN);
       await p1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
       assert.equal(await p1.evaluate(() => settings.coopStatus), 'private');
@@ -817,7 +817,7 @@ async function ensureCoopOnTestPort() {
       const errs = [];
       for (const p of [pA, pB, pC]) p.on('pageerror', (e) => errs.push(e.message));
 
-      await pA.goto(ORIGIN);
+      await gotoStored(pA, ORIGIN);
       await pA.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false
         && coopSelfPresenceCode !== null);
@@ -827,7 +827,7 @@ async function ensureCoopOnTestPort() {
       const soloCode = await pA.evaluate(() => coopSelfPresenceCode);
 
       // pB selects "I observe" -> pB's own board disappears from pA's Open games, and persists across reload
-      await pB.goto(ORIGIN);
+      await gotoStored(pB, ORIGIN);
       await pB.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false
         && coopSelfPresenceCode !== null);
@@ -836,7 +836,7 @@ async function ensureCoopOnTestPort() {
       await pB.waitForFunction(() => settings.coopStatus === 'observe' && coopSelfPresenceCode === null);
       assert.equal(await pA.evaluate(() => coopLiveRooms.some((r) => r.hostName === 'WatcherB')), false);
 
-      await pB.goto(ORIGIN);
+      await gotoStored(pB, ORIGIN);
       await pB.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
       assert.equal(await pB.evaluate(() => settings.coopStatus), 'observe');
@@ -888,7 +888,7 @@ async function ensureCoopOnTestPort() {
       await pB.waitForFunction(() => coopInRoom() && coopRoom.selfRole === 'player' && coopRoom.players.length === 2);
 
       // pC observes the active co-op room, sees Observing badge; non-host pB invites pC -> pC accepts and joins as player
-      await pC.goto(ORIGIN);
+      await gotoStored(pC, ORIGIN);
       await pC.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
         && document.getElementById('coop-live-rooms').hidden === false);
       await pC.fill('#coop-main-name-input', 'WatcherC');

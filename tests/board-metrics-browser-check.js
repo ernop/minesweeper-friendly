@@ -2,7 +2,11 @@
 // This test plays only on the permanent test origin, in an isolated profile.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+// Usage: node tests/board-metrics-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
+// Screenshots are taken only into a SCREENSHOT_DIR given, and a failed one fails the check.
+const path = require('node:path');
+const shotDir = process.argv[4] || null;
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -20,7 +24,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     // without loading trace payloads, and records lacking action evidence
     // are normalized on load.
     const oldPage = await page.context().newPage();
-    await oldPage.goto(ORIGIN + 'tests/');
+    await gotoStored(oldPage, ORIGIN + 'tests/');
     await oldPage.evaluate(async () => {
       await new Promise((resolve, reject) => {
         const request = indexedDB.open('minesweeper-friendly', 8);
@@ -50,21 +54,21 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     // must still surface.
     let releaseGameScript;
     const gameScriptGate = new Promise((resolve) => { releaseGameScript = resolve; });
-    await page.route('**/game/main.js?*', async (route) => {
+    await page.route(onTestOrigin('game/main.js?*'), async (route) => {
       await gameScriptGate;
-      await route.continue();
+      await route.fallback();
     });
     // Holds the board-metrics worker's script while armed (a measurement
     // whose reply arrives after the database closed, near the end).
     let workerHold = null;
-    await page.route('**/board-metrics-worker.js*', async (route) => {
+    await page.route(onTestOrigin('board-metrics-worker.js*'), async (route) => {
       if (workerHold !== null) {
         workerHold.requested();
         await workerHold.gate;
       }
-      await route.continue();
+      await route.fallback();
     });
-    const navigation = page.goto(ORIGIN);
+    const navigation = gotoStored(page, ORIGIN);
     await page.waitForFunction(() => typeof pendingStorageOpenFailure !== 'undefined'
       && pendingStorageOpenFailure?.includes('database update blocked'));
     releaseGameScript();
@@ -126,7 +130,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     assert(Number.isSafeInteger(saved.metrics.zeroOpenedZeroOneCells));
     assert(Number.isSafeInteger(saved.metrics.zeroOpenedCells));
     assert(!saved.metrics.chord && !saved.metrics.logic);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     const restored = await page.evaluate(({ key, endedAt }) =>
       history[key].find((r) => r.endedAt === endedAt).boardMetrics, saved);
@@ -211,7 +215,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Resume backfill (1)');
     assert.deepEqual(await page.locator('.board-metric-backfill-panel progress')
       .evaluate((el) => [el.value, el.max]), [2, 3]);
-    await page.locator('.board-metric-backfill-panel').screenshot({ path: '/tmp/minesweeper-backfill-paused.png' });
+    if (shotDir) await page.locator('.board-metric-backfill-panel').screenshot({ path: path.join(shotDir, 'minesweeper-backfill-paused.png') });
     assert.deepEqual(await page.evaluate(async (key) => {
       const wins = history[key].filter((r) => r.outcome === 'win');
       return boardMetricCandidates([wins[0]], wins)
@@ -230,7 +234,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
       });
       return stored.slice(-3).filter((r) => BoardMetrics.hasFractions(r.boardMetrics)).length;
     }, saved.key), 1);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(async ({ key, endedAt }) => {
       settings.playMode = 'standard';
@@ -264,7 +268,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
       }, saved);
       await page.waitForFunction((key) => boardMetricSources.get(key)?.status === 'ready', saved.key);
     };
-    await page.reload();
+    await reloadStored(page);
     await showSavedResult();
     await page.evaluate(() => {
       window.traceReadsAfterAbort = 0;
@@ -330,7 +334,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     // The reported regression: exhausting a batch must stay exhausted over
     // repeated reloads, even though one historic win has no saved board.
     for (let i = 0; i < 2; i++) {
-      await page.reload();
+      await reloadStored(page);
       await page.waitForFunction(() => preferenceUIReady);
       await page.evaluate(async ({ key, endedAt }) => {
         settings.playMode = 'standard';
@@ -424,7 +428,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     assert.equal(await page.evaluate((key) => boardMetricJobs.has(history[key].at(-2)), saved.key), false,
       'restoring a board clears an earlier unavailable result in the same page');
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)');
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(async ({ key, endedAt }) => {
       await renderResult(history[key].find((r) => r.endedAt === endedAt), history[key]);
@@ -527,7 +531,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
       const overflow = await page.evaluate(() => [...document.querySelectorAll('.board-metric-fact, .rank-list')]
         .filter((el) => el.scrollWidth > el.clientWidth + 1).length);
       assert.equal(overflow, 0);
-      await page.screenshot({ path: '/tmp/board-tools-' + width + '.png', fullPage: true });
+      if (shotDir) await page.screenshot({ path: path.join(shotDir, 'board-tools-' + width + '.png'), fullPage: true });
     }
     const edgeCases = await page.evaluate(async () => {
       const r = { outcome: 'win', hzini: 6, boardChangingClicks: 5,

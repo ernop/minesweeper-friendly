@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 const shots = process.argv[4];
 
 (async () => {
@@ -46,7 +46,7 @@ const shots = process.argv[4];
 
     const settingsPage = await context.newPage();
     watch(settingsPage);
-    await settingsPage.goto(ORIGIN + 'settings.html');
+    await gotoStored(settingsPage, ORIGIN + 'settings.html');
     await settingsPage.waitForSelector('#play-limit-table [data-limit="games"]');
     const row = (id) => settingsPage.locator('#play-limit-table [data-limit="' + id + '"]');
     const rowText = async (id) => (await row(id).locator('[role="cell"]').allInnerTexts())
@@ -73,7 +73,7 @@ const shots = process.argv[4];
     // The game tab sees the limit and records its boards as play spans.
     const gamePage = await context.newPage();
     watch(gamePage);
-    await gamePage.goto(ORIGIN);
+    await gotoStored(gamePage, ORIGIN);
     await gamePage.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal(await gamePage.locator('#play-limits-use').innerText(), 'today: 0 of 2 games');
     assert.equal(await gamePage.locator('#play-limits-btn').innerText(), 'daily limits',
@@ -209,7 +209,7 @@ const shots = process.argv[4];
     await settingsPage.keyboard.press('Escape');
 
     await gamePage.bringToFront();
-    await gamePage.reload();
+    await reloadStored(gamePage);
     await gamePage.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal(await gamePage.locator('#play-limit-closed').isVisible(), true, 'limits survive a reload');
     assert.match(await gamePage.locator('#play-limits-use').innerText(),
@@ -222,7 +222,7 @@ const shots = process.argv[4];
     const freshGame = await fresh.newPage();
     watch(freshSettings);
     watch(freshGame);
-    await freshGame.goto(ORIGIN);
+    await gotoStored(freshGame, ORIGIN);
     await freshGame.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal(await freshGame.locator('#top-bar #play-limits-btn').isVisible(), true,
       'with no limit set the top bar still links to the limits');
@@ -230,7 +230,7 @@ const shots = process.argv[4];
       'with no limit set there is no use to show');
     await shot(freshGame, 'game-no-limits-link', '#top-bar');
     await freshSettings.bringToFront();
-    await freshSettings.goto(ORIGIN + 'settings.html');
+    await gotoStored(freshSettings, ORIGIN + 'settings.html');
     await freshSettings.waitForSelector('#play-limit-table [data-limit="stopAt"]');
     const minute = await freshSettings.evaluate(() => {
       const d = new Date(Date.now() - 60000);
@@ -255,7 +255,7 @@ const shots = process.argv[4];
     const quietGame = await quiet.newPage();
     watch(quietSettings);
     watch(quietGame);
-    await quietSettings.goto(ORIGIN + 'settings.html');
+    await gotoStored(quietSettings, ORIGIN + 'settings.html');
     await quietSettings.waitForSelector('#play-limit-table [data-limit="games"]');
     const quietDialog = quietSettings.locator('#play-limit-dialog');
     const proposeGames = async (value) => {
@@ -266,7 +266,7 @@ const shots = process.argv[4];
     await proposeGames(50);
     await quietDialog.getByRole('button', { name: 'Set limit' }).click();
     await quietDialog.waitFor({ state: 'hidden' });
-    await quietGame.goto(ORIGIN);
+    await gotoStored(quietGame, ORIGIN);
     await quietGame.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     assert.equal(await quietGame.locator('#play-limits-use').innerText(), 'today: 0 of 50 games');
     // A finished board of 150 s, a second board started in the same
@@ -706,7 +706,7 @@ const shots = process.argv[4];
       const game = await context.newPage();
       watch(other);
       watch(game);
-      await other.goto(ORIGIN + 'settings.html');
+      await gotoStored(other, ORIGIN + 'settings.html');
       await other.waitForSelector('#play-limit-table [data-limit="games"]');
       await other.evaluate(() => new Promise((resolve, reject) => {
         const tx = db.transaction([PLAY_SPAN_STORE], 'readwrite');
@@ -716,7 +716,7 @@ const shots = process.argv[4];
         tx.oncomplete = () => persistSettingsEntries([[['playMode'], 'pregen-10-3bv-desc']], resolve, reject);
         tx.onabort = () => reject(tx.error);
       }));
-      await game.goto(ORIGIN);
+      await gotoStored(game, ORIGIN);
       await game.waitForFunction(() => window.releaseStartupRead !== null);
       await other.evaluate((post) => new Promise((resolve, reject) => {
         const tx = db.transaction([USERDATA_STORE], 'readwrite');

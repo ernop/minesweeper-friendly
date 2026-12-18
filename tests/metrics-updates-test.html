@@ -9,7 +9,6 @@
 <h1>Motion stats update regression</h1>
 <p>Run on http://127.0.0.1:8099/tests/metrics-updates-test.html.</p>
 <pre id="results">Running…</pre>
-<iframe src="../index.html" title="Minesweeper motion stats under test"></iframe>
 <script>
 'use strict';
 // Starting the clock stores a play span, which the fixture closes, so it
@@ -18,7 +17,10 @@ if (location.origin !== 'http://127.0.0.1:8099') {
   document.getElementById('results').textContent = 'FAIL not run: open this on http://127.0.0.1:8099/, never the player\u2019s origin';
   throw new Error('metrics-updates fixture: not on the test origin');
 }
-const frame = document.querySelector('iframe');
+// The game page loads only once the origin is known to be the test origin.
+const frame = document.createElement('iframe');
+frame.title = 'Minesweeper motion stats under test';
+frame.src = '../index.html';
 frame.addEventListener('load', () => {
   const script = frame.contentDocument.createElement('script');
   script.textContent = `
@@ -121,8 +123,15 @@ frame.addEventListener('load', () => {
   parent.document.getElementById('results').textContent += '\\nDONE';
 })().catch(error => {
   parent.document.getElementById('results').textContent += '\\n' + error.stack;
+}).finally(() => {
+  // A failure partway must not leave the clock or the stored play span
+  // running either.
+  clearInterval(timerInterval);
+  timerInterval = null;
+  playSpanEnd('finished');
 });
 `;
   frame.contentDocument.body.appendChild(script);
 });
+document.body.appendChild(frame);
 </script>

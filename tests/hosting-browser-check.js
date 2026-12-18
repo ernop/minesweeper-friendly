@@ -2,7 +2,7 @@
 // This test writes only to an isolated profile at the permanent test origin.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 (async () => {
   // The isolated nginx serves a release built from this checkout's commit.
   await assertServesCheckout(runtimeFiles());
@@ -23,7 +23,7 @@ const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOr
     page.on('response', response => {
       if (response.url().startsWith(origin) && response.status() >= 400) badResponses.push(response.url());
     });
-    const response = await page.goto(origin);
+    const response = await gotoStored(page, origin);
     assert.equal(response.status(), 200);
     assert.match(response.headers()['content-security-policy'], /worker-src 'self'/);
     assert.equal(response.headers()['cache-control'], 'no-cache');
@@ -37,7 +37,7 @@ const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOr
     const endedAt = await page.evaluate(() => renderedResult.record.endedAt);
     assert(page.workers().length >= 2, 'analysis and board workers run under CSP');
     assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
     await page.evaluate(() => restoredAnalysisReady);
     await page.waitForFunction(() => !waitingForRestoredLayout);
@@ -61,7 +61,7 @@ const { TEST_ORIGIN: origin, runtimeFiles, assertServesCheckout, confineToTestOr
     const exported = JSON.parse(Buffer.concat(buffers).toString());
     assert(JSON.stringify(exported).includes(String(endedAt)), 'download preserves recorded game');
     assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
-    await page.goto(origin + 'guardian-angel-help.html');
+    await gotoStored(page, origin + 'guardian-angel-help.html');
     assert.deepEqual(await page.evaluate(() => window.policyViolations), []);
     assert.deepEqual(errors, []);
     assert.deepEqual(badResponses, []);

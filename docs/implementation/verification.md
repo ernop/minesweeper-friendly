@@ -13,7 +13,9 @@ Index: [AGENTS.md](../../AGENTS.md).
   Browser checks take the origin from `tests/test-origin.js` (`tests/test-origin-test.js` holds them to it):
   - A check either serves this checkout's files itself by request routing (`serveCheckout`), or first confirms that every runtime file and `tests/*.html` fixture the server sends matches this checkout byte for byte (`assertServesCheckout`). A server left running on another checkout fails it at once.
   - A check on a server also refuses every request off the test origin from each context it opens (`confineToTestOrigin`), navigations and worker requests included, and asserts none were refused. The exceptions are the timed checks (`latency`, `game-end-performance`), `promo-screenshots.js`, and the co-op check (servers on other ports).
-  - A check that changes settings and then reloads waits for `settingsStored` first.
+  - A check's own routes match test-origin URLs only (`onTestOrigin`) and pass requests on with `route.fallback()`, so the refusal still sees them.
+  - Every navigation goes through `gotoStored` or `reloadStored`, which first wait until each settings save the page sent is stored (`settingsStored`, which writes nothing itself), however the change was made: a control, an import, or `updateSettings`. `tests/stored-writes-browser-check.js` alone reloads during a save, on purpose.
+  - Screenshots go only to a directory the run names, never to a fixed `/tmp` path.
 
 ## Standard Node & CI suites (~25 s total)
 
@@ -39,7 +41,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
 
 ### Browser check entry points
 
-- **Require `127.0.0.1:8099` server** (`node <check> <playwright-core> <chromium-exe>`):
+- **Require `127.0.0.1:8099` server** (`node <check> <playwright-core> <chromium-exe> [SCREENSHOT_DIR]`; checks that take screenshots take them only into a directory given, and a failed one fails the check):
   - `tests/startup-browser-check.js`
   - `tests/trace-capture-browser-check.js`
   - `tests/board-time-profile-browser-check.js` (also runs `tests/session-placement-layout-test.html`)

@@ -20,7 +20,7 @@ if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/page-errors-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
 const browserType = require(playwrightPath)[engine];
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, onTestOrigin } = require('./test-origin.js');
 const PAGES = ['index.html', 'settings.html', 'training.html', 'self-check.html', 'problems.html'];
 const PROBE_SCRIPT = [
   '"use strict";',
@@ -58,8 +58,8 @@ const barLines = (page) => page.locator('.page-errors li').allTextContents();
     for (const file of PAGES) {
       const context = await browser.newContext();
       const page = await context.newPage();
-      await page.route('**/probe-errors.js', (route) => route.fulfill({ body: PROBE_SCRIPT, contentType: 'text/javascript' }));
-      await page.goto(ORIGIN + file);
+      await page.route(onTestOrigin('probe-errors.js'), (route) => route.fulfill({ body: PROBE_SCRIPT, contentType: 'text/javascript' }));
+      await gotoStored(page, ORIGIN + file);
       if (file === 'index.html') {
         await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
       }
@@ -124,12 +124,12 @@ const barLines = (page) => page.locator('.page-errors li').allTextContents();
       // after the stylesheet's failure.
       const loading = await browser.newContext();
       const loadingPage = await loading.newPage();
-      await loadingPage.route('**/style.css?*', (route) => route.fulfill({ status: 404, body: 'missing' }));
-      await loadingPage.route('**/page-errors.js?*', async (route) => {
+      await loadingPage.route(onTestOrigin('style.css?*'), (route) => route.fulfill({ status: 404, body: 'missing' }));
+      await loadingPage.route(onTestOrigin('page-errors.js?*'), async (route) => {
         await new Promise((resolve) => setTimeout(resolve, 400));
-        await route.continue();
+        await route.fallback();
       });
-      await loadingPage.goto(ORIGIN + file, { waitUntil: 'domcontentloaded' });
+      await gotoStored(loadingPage, ORIGIN + file, { waitUntil: 'domcontentloaded' });
       await loadingPage.waitForFunction(() => [...document.querySelectorAll('.page-errors li')]
         .some((li) => li.textContent === 'Could not load style.css'), null, { timeout: 5000 });
       await loading.close();

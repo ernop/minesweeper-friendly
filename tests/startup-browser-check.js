@@ -3,7 +3,7 @@
 // the permanent test origin and a fresh browser profile.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, onTestOrigin } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -17,11 +17,11 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     page.on('pageerror', (error) => errors.push(error.message));
     let releaseMain;
     const mainGate = new Promise((resolve) => { releaseMain = resolve; });
-    await page.route('**/game/main.js?*', async (route) => {
+    await page.route(onTestOrigin('game/main.js?*'), async (route) => {
       await mainGate;
-      await route.continue();
+      await route.fallback();
     });
-    await page.goto(ORIGIN, { waitUntil: 'commit' });
+    await gotoStored(page, ORIGIN, { waitUntil: 'commit' });
     await page.waitForFunction(() => typeof requestNewGame === 'function');
     assert.equal(await page.locator('#game-frame').isVisible(), false,
       'the first paint must not show a board that cannot accept input');

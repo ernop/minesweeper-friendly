@@ -3,7 +3,7 @@
 // and late replies. No measurements depend on a machine-speed threshold.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin } = require('./test-origin.js');
 (async () => {
   await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true, args: ['--no-sandbox'] });
@@ -18,12 +18,12 @@ const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, settings
     // leave page.route waiting forever.
     let releaseWorkers;
     let gate = Promise.resolve();
-    await page.route('**/analysis-worker.js?*', async (route) => { await gate; await route.continue(); });
+    await page.route(onTestOrigin('analysis-worker.js?*'), async (route) => { await gate; await route.fallback(); });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     // Motion stats start closed for a new player; the section checked below
     // shows only when open.
-    await page.goto(origin);
+    await gotoStored(page, origin);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => {
       updateSettings({ panels: { ...settings.panels, motionStats: true } });
@@ -35,7 +35,7 @@ const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, settings
       });
     });
     gate = new Promise((resolve) => { releaseWorkers = resolve; });
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     const initialBoard = await page.locator('#game-frame').boundingBox();
     assert.equal(await page.locator('#motion-stats .stat-section-body').isVisible(), true,
@@ -109,8 +109,7 @@ const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, settings
     await page.evaluate(({ endedAt }) => updateSettings({ resultView: 'game',
       replayPosition: { endedAt, step: 0 } }), captured);
     gate = new Promise((resolve) => { releaseWorkers = resolve; });
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     assert.equal(await page.evaluate(() => gameState), 'lost');
     assert.equal(await page.locator('#face-button').isEnabled(), true);

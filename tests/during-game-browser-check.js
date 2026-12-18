@@ -19,7 +19,7 @@
 // Usage: node tests/during-game-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: origin, serveCheckout, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: origin, serveCheckout, gotoStored, reloadStored } = require('./test-origin.js');
 // One board for the scripted game, so every run plays the same game: random
 // boards sometimes left no open square that would not chord.
 const SEED = '5b1e9c3a7d2f40e8b6a1c9d3e7f2a4b8';
@@ -33,7 +33,7 @@ const shotDir = process.argv[4] || null;
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.stack));
-    await page.goto(origin);
+    await gotoStored(page, origin);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => { settings.guardianAngel = false; });
     // An earlier win this session, held in memory only, gives game data a
@@ -630,8 +630,7 @@ const shotDir = process.argv[4] || null;
       tx.onerror = () => reject(tx.error);
     }));
     await page.evaluate((ended) => updateSettings({ resultView: 'game', replayPosition: { endedAt: ended, step: 0 } }), endedAt);
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     await drawn();
     await page.waitForFunction(() => renderedResult.record.fastclickGapVersion !== undefined, null, { timeout: 30000 });

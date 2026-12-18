@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, gotoStored, reloadStored } = require('./test-origin.js');
 
 const [playwrightDir, browserName, executablePath] = process.argv.slice(2, 5);
 assert(playwrightDir && ['firefox', 'chromium'].includes(browserName) && executablePath,
@@ -131,12 +131,11 @@ async function main() {
         && document.readyState === 'complete', null, { timeout: 60000 });
       return page.evaluate(() => performance.now());
     };
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await ready();
     await page.evaluate(seedHistory);
     await page.evaluate(() => updateSettings({ difficulty: 'intermediate', guardianAngel: true }));
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     const startupMs = await ready();
     await page.evaluate(instrument);
     await page.evaluate(watchWinResults);

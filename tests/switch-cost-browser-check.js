@@ -25,7 +25,7 @@ const { switchCostFixtureGames } = require('./switch-cost-fixture.js');
 
 const trainingShotPath = process.argv[4];
 const gameDataShotPath = process.argv[5];
-const { TEST_ORIGIN, serveCheckout } = require('./test-origin.js');
+const { TEST_ORIGIN, serveCheckout, gotoStored, reloadStored } = require('./test-origin.js');
 
 const ORIGIN = new URL(TEST_ORIGIN).origin;
 const deps = { training: TrainingCore, randomPlacement: Solver.randomPlacement, fromSeed: GameRandom.fromSeed,
@@ -94,14 +94,14 @@ async function nodeExpected(games) {
     });
 
     // 1. Empty training.html: #training-switch-cost stays hidden.
-    await page.goto(ORIGIN + '/training.html');
+    await gotoStored(page, ORIGIN + '/training.html');
     await page.waitForFunction(() => document.getElementById('training-switch-cost').dataset.status === 'empty');
     assert.equal(await page.locator('#training-switch-cost').isVisible(), false, 'hidden with 0 flagged standard games');
 
     // 2. Under minimum (< 30 flagged standard games): section shows minimum message.
     const fixture = switchCostFixtureGames();
     await storeGames(page, fixture.slice(0, 12));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => document.getElementById('training-switch-cost').dataset.status === 'ready');
     assert.equal(await page.locator('#training-switch-cost').isVisible(), true);
     const fewText = await page.locator('#training-switch-cost').innerText();
@@ -124,7 +124,7 @@ async function nodeExpected(games) {
     ];
     const allGames = [...fixture, ...excluded];
     await storeGames(page, [...fixture.slice(12), ...excluded]);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => document.getElementById('training-switch-cost').dataset.status === 'ready');
 
     const expected = await nodeExpected(allGames);
@@ -263,7 +263,7 @@ async function nodeExpected(games) {
     assert.equal(new Set(bothGames.map(({ key, record }) => key + ' ' + record.endedAt)).size, bothGames.length,
       'every stored game has its own key');
     await storeGames(page, both.slice(fixture.length));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => document.getElementById('training-switch-cost').dataset.status === 'ready');
     const bothExpected = await nodeExpected(bothGames);
     assert.equal(bothExpected.earlier.status, 'measured');
@@ -320,7 +320,7 @@ async function nodeExpected(games) {
     await page.setViewportSize({ width: 1440, height: 1000 });
 
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
-    await page.goto(ORIGIN + '/index.html');
+    await gotoStored(page, ORIGIN + '/index.html');
     await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
     assert.equal(await page.evaluate(() => 'gameDataSwitchCost' in settings), false, 'gameDataSwitchCost retired');
     await page.evaluate(() => {

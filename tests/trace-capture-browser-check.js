@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 (async () => {
   await assertServesCheckout();
   const browser = await chromium.launch({ executablePath: process.argv[3], headless: true,
@@ -15,7 +15,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     const page = await browser.newPage();
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => { settings.guardianAngel = false; });
     const first = page.locator('#board .cell').first();

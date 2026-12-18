@@ -22,7 +22,7 @@ const { source } = require('./game-source.js');
 const { switchCostFixtureGames } = require('./switch-cost-fixture.js');
 
 const [playwrightPath, engine, executablePath] = process.argv.slice(2);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 const SEED = '3a7e5c1d9b2f48e6a0c4d8b1f2e3a5c7';
 
 // The page's own helpers, from game/*.js, so expected text is built the way
@@ -78,7 +78,7 @@ function fitOn(key) {
       errors.push(message.text());
     });
 
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => typeof db !== 'undefined' && db !== null);
     await page.evaluate(async (games) => {
       await new Promise((resolve, reject) => {
@@ -105,8 +105,7 @@ function fitOn(key) {
       await page.evaluate((d) => updateSettings({ difficulty: d }), difficulty);
       // The bare origin: a ?replay= link would deal the replayed game's board.
       await settle();
-      await settingsStored(page);
-      await page.goto(ORIGIN);
+      await gotoStored(page, ORIGIN);
       // Startup enables the face button when it is done, after settings load.
       await page.waitForFunction(() => typeof db !== 'undefined' && db !== null
         && !document.getElementById('face-button').disabled);
@@ -161,8 +160,7 @@ function fitOn(key) {
       // The Mentation panel shows with the replay's analysis.
       await page.evaluate(() => updateSettings({ replayAnalysis: true }));
       await settle();
-      await settingsStored(page);
-      await page.goto(`${ORIGIN}?replay=${endedAt}&step=${step}`);
+      await gotoStored(page, `${ORIGIN}?replay=${endedAt}&step=${step}`);
       await page.waitForFunction(() => {
         const label = document.querySelector('.replay-tom-next-move .replay-tom-label');
         return label !== null && !label.textContent.endsWith('fitting');
@@ -264,7 +262,11 @@ function fitOn(key) {
       req.onerror = () => reject(req.error);
     }));
     assert.deepEqual(ratings, [[beginnerTrace.endedAt, 1, 'accurate']]);
-    await page.reload();
+    // As before every navigation here: in Firefox, leaving while a worker
+    // the page just started is still loading aborts its script and reports
+    // that as the worker failing.
+    await settle();
+    await reloadStored(page);
     await page.waitForSelector('#replay-mentation-panel:not([hidden]) .replay-tom-badge', { timeout: 30000 });
     assert.equal(await page.textContent('.replay-tom-badge'), 'Saved: ACCURATE', 'a saved rating shows after a reload');
 

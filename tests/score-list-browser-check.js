@@ -16,7 +16,7 @@ const [playwrightPath, engine, executablePath] = process.argv.slice(2);
 if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/score-list-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 
 // Runs in the page: Beginner games every 25 minutes up to now, 7 in 10 won,
 // mostly flagged with a few no-mark wins and mixed misclick/unused-flag counts
@@ -68,12 +68,11 @@ function seedHistory() {
       && (ended === null || renderedResult.record.endedAt === ended) && hasBoardMeasurements(renderedResult.record)
       && document.querySelector('#result-ranks .rank-list.opens-list') !== null
       && document.querySelector('[aria-busy="true"]') === null, endedAt, { timeout: 30000 });
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await ready();
     await page.evaluate(seedHistory);
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', guardianAngel: false }));
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     await ready();
 
     // A Beginner win with the mouse: one flag on a mine, then every safe square.
@@ -346,7 +345,7 @@ function seedHistory() {
     assert.equal(await page.evaluate(() => renderedResult.record.endedAt), olderWin, 'Esc returns to the old game');
 
     // A reload brings the old game back with its way back.
-    await page.reload();
+    await reloadStored(page);
     await ready();
     await settled(olderWin);
     shown = await oldGame();

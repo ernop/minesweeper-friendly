@@ -21,7 +21,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { chromium } = require(process.argv[2]);
 
-const { TEST_ORIGIN, serveCheckout } = require('./test-origin.js');
+const { TEST_ORIGIN, serveCheckout, gotoStored, reloadStored, onTestOrigin } = require('./test-origin.js');
 
 const ORIGIN = new URL(TEST_ORIGIN).origin;
 const repo = path.join(__dirname, '..');
@@ -106,9 +106,9 @@ function storedGames(page) {
     // leaves it out.
     let releaseWorkers;
     const workersHeld = new Promise((resolve) => { releaseWorkers = resolve; });
-    await page.route('**/analysis-worker.js?*', async (route) => { await workersHeld; await route.fallback(); });
+    await page.route(onTestOrigin('analysis-worker.js?*'), async (route) => { await workersHeld; await route.fallback(); });
 
-    await page.goto(ORIGIN + '/');
+    await gotoStored(page, ORIGIN + '/');
     await waitForGame(page);
     await page.waitForFunction(() => archiveState.status === 'not-chosen');
     assert.equal(await page.locator('#archive-chip').isHidden(), true, 'no chip without a folder');
@@ -152,7 +152,7 @@ function storedGames(page) {
     assert.equal(readme, ARCHIVE_README_TEXT);
 
     // The stored folder is used again after a reload; nothing is rewritten.
-    await page.reload();
+    await reloadStored(page);
     await waitForGame(page);
     await waitForStatus(page, 'up-to-date', '(0 newly archived)');
 
@@ -163,7 +163,7 @@ function storedGames(page) {
       for (const name of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(name);
       await (await (await directory.getFileHandle(parts.at(-1))).createWritable()).close();
     }, archiveTracePath(stored.record.endedAt));
-    await page.reload();
+    await reloadStored(page);
     await waitForGame(page);
     await waitForStatus(page, 'up-to-date', '1 game record, 1 trace, 0 self-checks (1 newly archived)');
     assert.deepEqual((await readArchived(page, 'archive', archiveTracePath(stored.record.endedAt))).trace.events,
@@ -172,7 +172,7 @@ function storedGames(page) {
     // Files another tab archived are found, not rewritten, by this tab's
     // worker, whose directory listings predate them.
     const otherTab = await context.newPage();
-    await otherTab.goto(ORIGIN + '/');
+    await gotoStored(otherTab, ORIGIN + '/');
     await waitForGame(otherTab);
     await waitForStatus(otherTab, 'up-to-date', '(0 newly archived)');
     await loseGame(otherTab, 2);
@@ -187,7 +187,7 @@ function storedGames(page) {
       FileSystemHandle.prototype.queryPermission = async () => 'prompt';
       FileSystemHandle.prototype.requestPermission = async () => 'granted';
     });
-    await pausedPage.goto(ORIGIN + '/');
+    await gotoStored(pausedPage, ORIGIN + '/');
     await pausedPage.waitForFunction(() => typeof archiveState !== 'undefined'
       && archiveState.status === 'needs-permission');
     const chip = pausedPage.locator('#archive-chip');
@@ -203,7 +203,7 @@ function storedGames(page) {
     // database, whose upgrade by one tab waits on a connection another tab
     // never closes.
     const holder = await context.newPage();
-    await holder.goto(ORIGIN + '/README.md');
+    await gotoStored(holder, ORIGIN + '/README.md');
     await holder.evaluate(() => new Promise((resolve) => {
       const request = indexedDB.open('minesweeper-problems', 1);
       request.onsuccess = () => {
@@ -212,7 +212,7 @@ function storedGames(page) {
       };
     }));
     const upgrader = await context.newPage();
-    await upgrader.goto(ORIGIN + '/README.md');
+    await gotoStored(upgrader, ORIGIN + '/README.md');
     await upgrader.evaluate(() => new Promise((resolve) => {
       const request = indexedDB.open('minesweeper-problems', 2);
       request.onblocked = () => resolve();
@@ -283,7 +283,7 @@ function storedGames(page) {
 
     // Self-check page: a new folder catches up on existing data; the timed
     // test suspends archive work, and the saved check is archived after it.
-    await page.goto(ORIGIN + '/self-check.html');
+    await gotoStored(page, ORIGIN + '/self-check.html');
     await page.locator('#self-check-start').waitFor();
     await page.waitForFunction(() => archiveState.status === 'error');
     assert.match(await page.locator('#self-check-archive-status').innerText(), /^Archive: Archive failed: /);
@@ -310,7 +310,7 @@ function storedGames(page) {
     assert.match(await page.locator('#self-check-archive-status').innerText(), /^Archive: Up to date in /);
 
     // Settings page shows the same archive and can run it on demand.
-    await page.goto(ORIGIN + '/settings.html');
+    await gotoStored(page, ORIGIN + '/settings.html');
     await waitForStatus(page, 'up-to-date', '(0 newly archived)');
     assert.match(await page.locator('#archive-status-text').innerText(),
       /^Up to date in "archive-2": 2 game records, 2 traces, 1 self-check \(0 newly archived\)\.$/);
@@ -324,7 +324,7 @@ function storedGames(page) {
 
     // The problems page keeps its own database; the next sync archives its
     // attempts and runs, and rewrites a README written for an older layout.
-    await page.goto(ORIGIN + '/problems.html');
+    await gotoStored(page, ORIGIN + '/problems.html');
     await page.waitForFunction(() => problemDb !== null);
     const problemItems = await page.evaluate(() => new Promise((resolve, reject) => {
       const items = {
@@ -349,7 +349,7 @@ function storedGames(page) {
       await writable.write('an older layout');
       await writable.close();
     });
-    await page.goto(ORIGIN + '/settings.html');
+    await gotoStored(page, ORIGIN + '/settings.html');
     await waitForStatus(page, 'up-to-date',
       '1 self-check, 1 problem attempt, 1 pointing run, 1 drill attempt (3 newly archived)');
     for (const [kind, item] of Object.entries(problemItems)) {
@@ -407,7 +407,7 @@ function storedGames(page) {
         return origQuery.call(this, opts);
       };
     });
-    await staleQueryPage.goto(ORIGIN + '/settings.html');
+    await gotoStored(staleQueryPage, ORIGIN + '/settings.html');
     await staleQueryPage.waitForFunction(() => window.queryPermCalled === true);
     await useFolder(staleQueryPage, 'archive-stale-query');
     await waitForStatus(staleQueryPage, 'up-to-date', '(8 newly archived)');
@@ -430,7 +430,7 @@ function storedGames(page) {
         return new Promise((resolve) => { window.resolveRequestPerm = resolve; });
       };
     });
-    await staleResumePage.goto(ORIGIN + '/settings.html');
+    await gotoStored(staleResumePage, ORIGIN + '/settings.html');
     await staleResumePage.waitForFunction(() => typeof archiveState !== 'undefined'
       && archiveState.status === 'needs-permission');
     await staleResumePage.locator('#archive-now').click();
@@ -450,7 +450,7 @@ function storedGames(page) {
     const abortPage = await context.newPage();
     const abortErrors = [];
     abortPage.on('pageerror', (error) => abortErrors.push(error.message));
-    await abortPage.goto(ORIGIN + '/settings.html');
+    await gotoStored(abortPage, ORIGIN + '/settings.html');
     await waitForStatus(abortPage, 'up-to-date', '(0 newly archived)');
     await abortPage.evaluate(() => {
       const origTx = IDBDatabase.prototype.transaction;
@@ -496,7 +496,7 @@ function storedGames(page) {
     const readErrors = [];
     readSettings.on('pageerror', (error) => readErrors.push(error.message));
     await readSettings.addInitScript(abortFolderRead);
-    await readSettings.goto(ORIGIN + '/settings.html');
+    await gotoStored(readSettings, ORIGIN + '/settings.html');
     await readSettings.locator('#archive-status-text', { hasText: 'Archive failed: ' + folderFailure }).waitFor();
     assert.equal(await readSettings.locator('#settings-status button', { hasText: 'Reload the page' }).count(), 1);
     await readSettings.locator('#archive-now').click();
@@ -506,7 +506,7 @@ function storedGames(page) {
     const readGame = await context.newPage();
     readGame.on('pageerror', (error) => readErrors.push(error.message));
     await readGame.addInitScript(abortFolderRead);
-    await readGame.goto(ORIGIN + '/');
+    await gotoStored(readGame, ORIGIN + '/');
     await waitForGame(readGame);
     await readGame.locator('#archive-chip', { hasText: 'archive failed' }).waitFor();
     assert.equal(await readGame.locator('#archive-status').innerText(), 'Archive failed: ' + folderFailure);
@@ -522,7 +522,7 @@ function storedGames(page) {
     // status line without disturbing unrelated messages.
     const errorQueuePage = await context.newPage();
     errorQueuePage.on('pageerror', (error) => errors.push(error.message));
-    await errorQueuePage.goto(ORIGIN + '/');
+    await gotoStored(errorQueuePage, ORIGIN + '/');
     await waitForGame(errorQueuePage);
     await waitForStatus(errorQueuePage, 'up-to-date', '(0 newly archived)');
     await useFolder(errorQueuePage, 'archive-fail-queue');
@@ -580,7 +580,7 @@ function storedGames(page) {
     const failedLine = errorQueuePage.locator('#archive-status');
     const failureText = await failedLine.innerText();
     const retryHolder = await context.newPage();
-    await retryHolder.goto(ORIGIN + '/README.md');
+    await gotoStored(retryHolder, ORIGIN + '/README.md');
     // The upgrade aborts once it runs, so the database keeps its version.
     const problemsExisted = await retryHolder.evaluate(async () =>
       (await indexedDB.databases()).some((database) => database.name === 'minesweeper-problems'));
@@ -648,7 +648,7 @@ function storedGames(page) {
     // so a stand-in takes the worker's place and its reply is delivered
     // until the player allows writing.
     const permissionPage = await context.newPage();
-    await permissionPage.goto(ORIGIN + '/');
+    await gotoStored(permissionPage, ORIGIN + '/');
     await waitForGame(permissionPage);
     await waitForStatus(permissionPage, 'up-to-date', '(0 newly archived)');
     await permissionPage.evaluate(() => {
@@ -685,7 +685,7 @@ function storedGames(page) {
     await choicePage.addInitScript(() => {
       window.showDirectoryPicker = () => Promise.reject(window.nextPickerError);
     });
-    await choicePage.goto(ORIGIN + '/settings.html');
+    await gotoStored(choicePage, ORIGIN + '/settings.html');
     await waitForStatus(choicePage, 'up-to-date', '(0 newly archived)');
     await choicePage.evaluate(() => {
       window.archiveLockHeld = false;
@@ -721,7 +721,7 @@ function storedGames(page) {
     const closedArchivePage = await context.newPage();
     const closedArchiveErrors = [];
     closedArchivePage.on('pageerror', (error) => closedArchiveErrors.push(error.message));
-    await closedArchivePage.goto(ORIGIN + '/');
+    await gotoStored(closedArchivePage, ORIGIN + '/');
     await waitForGame(closedArchivePage);
     await waitForStatus(closedArchivePage, 'up-to-date', '(0 newly archived)');
     await closedArchivePage.evaluate(() => {
@@ -761,7 +761,7 @@ function storedGames(page) {
     const syncPage = await upgradeContext.newPage();
     const upgradeErrors = [];
     syncPage.on('pageerror', (error) => upgradeErrors.push(error.message));
-    await syncPage.goto(ORIGIN + '/');
+    await gotoStored(syncPage, ORIGIN + '/');
     await waitForGame(syncPage);
     await playLosingGame(syncPage);
     await syncPage.waitForFunction(() => {
@@ -780,7 +780,7 @@ function storedGames(page) {
       && (await navigator.locks.query()).pending.some((lock) => lock.name === 'minesweeper-friendly-archive-sync'));
     const oldVersion = await syncPage.evaluate(() => db.version);
     const upgradeTab = await upgradeContext.newPage();
-    await upgradeTab.goto(ORIGIN + '/README.md');
+    await gotoStored(upgradeTab, ORIGIN + '/README.md');
     await upgradeTab.evaluate((version) => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', version + 1);
       request.onblocked = () => reject(new Error('the upgrade was blocked by an open connection'));
@@ -822,7 +822,7 @@ function storedGames(page) {
     const clearedPage = await clearContext.newPage();
     const clearedErrors = [];
     clearedPage.on('pageerror', (error) => clearedErrors.push(error.message));
-    await clearedPage.goto(ORIGIN + '/');
+    await gotoStored(clearedPage, ORIGIN + '/');
     await waitForGame(clearedPage);
     const devtools = await clearContext.newCDPSession(clearedPage);
     await devtools.send('Storage.clearDataForOrigin', { origin: ORIGIN, storageTypes: 'indexeddb' });

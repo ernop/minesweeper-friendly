@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 // Supply the installed Playwright module and Chromium executable as CLI arguments.
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, reloadAfterFailedSave } = require('./test-origin.js');
 (async () => {
  await assertServesCheckout();
  const browser = await chromium.launch({executablePath:process.argv[3],headless:true,args:['--no-sandbox']});
@@ -13,12 +13,12 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const page = await browser.newPage({viewport:{width:1440,height:1000}});
   const errors = [];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(ORIGIN);
+  await gotoStored(page, ORIGIN);
   await page.waitForFunction(()=>typeof preferenceUIReady !== 'undefined' && preferenceUIReady,{timeout:10000});
 
   await page.locator('[data-difficulty="expert"]').click();
   await page.selectOption('#zoom-select','40');
-  await page.reload();await page.waitForFunction(()=>preferenceUIReady);
+  await reloadStored(page);await page.waitForFunction(()=>preferenceUIReady);
   assert.deepEqual(await page.evaluate(()=>config),{width:30,height:16,mines:99});
   assert.equal(await page.locator('#zoom-select').inputValue(),'40');
   console.log('Expert and zoom restored');
@@ -33,7 +33,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   await page.locator('#board-position-btn').click();
   await page.locator('#states-edit-btn').click();
   await page.locator('#states-add-input').fill('draft tag');
-  await page.reload();await page.waitForFunction(()=>preferenceUIReady);
+  await reloadStored(page);await page.waitForFunction(()=>preferenceUIReady);
   assert.deepEqual(await page.evaluate(()=>config),{width:18,height:10,mines:25});
   assert.equal(await page.locator('#custom-mines').inputValue(),'26');
   assert.equal(await page.locator('#board-position-panel').isVisible(),true);
@@ -80,7 +80,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   await page.locator('#generator-tune-btn').click();
   assert.equal(await page.locator('#board-lab-panel').isVisible(), true, 'tune opens sliders in play mode');
   assert.equal(await page.locator('#generator-param-summary').isVisible(), false, 'summary hides while sliders are open');
-  await page.reload(); await page.waitForFunction(() => preferenceUIReady);
+  await reloadStored(page); await page.waitForFunction(() => preferenceUIReady);
   assert.equal(await page.locator('#board-lab-panel').isVisible(), true, 'tune state persists across reload');
   await page.locator('#board-lab-panel input[type="range"]').first().fill('2');
   await page.locator('#board-lab-panel input[type="range"]').first().dispatchEvent('input');
@@ -132,7 +132,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   await page.selectOption('#play-mode-select', 'standard');
   await page.selectOption('#board-generator-select', 'uniform');
   console.log('Size tabs, play mode menu, and generator menu work orthogonally');
-  await page.goto(ORIGIN + 'settings.html');
+  await gotoStored(page, ORIGIN + 'settings.html');
   await page.waitForFunction(()=>settings !== null);
   assert.equal(await page.locator('[data-setting="guardianAngel"]').count(), 1, 'global gameplay setting stays on settings.html');
   assert.equal(await page.locator('[data-setting="reportScope"]').count(), 1, 'global reportScope stays on settings.html');
@@ -162,7 +162,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     replayPosition: { endedAt: null, step: 0 },
     panels: { ...PANEL_OPEN_DEFAULTS, motionStats: true }, pathView: 'off', replayOverlays: { ...REPLAY_OVERLAY_DEFAULTS },
   }))));
-  await page.reload(); await page.waitForFunction(() => preferenceUIReady);
+  await reloadStored(page); await page.waitForFunction(() => preferenceUIReady);
   await page.evaluate(() => restoredAnalysisReady);
   await page.waitForFunction(() => !waitingForRestoredLayout);
   await page.locator('#board .cell').first().click();
@@ -191,7 +191,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const historyBefore = await page.evaluate(() => JSON.stringify(history));
   const motionCharts = await page.locator('.motion-chart').count();
   assert(motionCharts > 0, 'the finished game shows its motion charts');
-  await page.reload(); await page.waitForFunction(() => preferenceUIReady);
+  await reloadStored(page); await page.waitForFunction(() => preferenceUIReady);
   await page.evaluate(() => restoredAnalysisReady);
   await page.waitForFunction(() => !waitingForRestoredLayout);
   assert.equal(await page.evaluate(() => gameState), 'lost');
@@ -207,21 +207,21 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   await page.evaluate(() => window.scrollTo(0, 350));
   await page.waitForFunction(() => settings.viewPosition.pageY === window.scrollY && window.scrollY > 0);
   const scrollBefore = await page.evaluate(() => settings.viewPosition.pageY);
-  await page.reload(); await page.waitForFunction(() => preferenceUIReady);
+  await reloadStored(page); await page.waitForFunction(() => preferenceUIReady);
   await page.evaluate(() => restoredAnalysisReady);
   await page.waitForFunction(() => !waitingForRestoredLayout);
   assert.equal(await page.evaluate(() => window.scrollY), scrollBefore);
   console.log('Page scroll restored');
   await page.locator('#replay-last').click();
   await page.waitForFunction(() => !replayEnabled && settings.replayPosition.step === replayDecisionCount());
-  await page.reload(); await page.waitForFunction(() => preferenceUIReady);
+  await reloadStored(page); await page.waitForFunction(() => preferenceUIReady);
   await page.evaluate(() => restoredAnalysisReady);
   await page.waitForFunction(() => !waitingForRestoredLayout);
   assert.equal(await page.evaluate(() => replayEnabled), false);
   assert.equal(await page.evaluate(() => replayStep), await page.evaluate(() => replayDecisionCount()));
   assert.equal(await page.locator('#replay-controls').isVisible(), true);
   console.log('The finished-board position survives redraw and reload');
-  await page.goto(ORIGIN + 'settings.html');
+  await gotoStored(page, ORIGIN + 'settings.html');
   await page.waitForFunction(() => settings !== null);
   const beforePreferences = await page.evaluate(() => new Promise((resolve) => {
     const r = db.transaction(RECORD_STORE).objectStore(RECORD_STORE).getAll();
@@ -294,7 +294,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   assert.equal(await storedSetting(['drafts', 'preferencesImport']), importText, 'the draft stays stored');
   assert.notEqual(await storedSetting(['cellSize']), 36);
   assert.deepEqual(errors.splice(0).map((message) => /^settings save failed: transaction aborted/.test(message)), [true]);
-  await page.reload(); await page.waitForFunction(() => settings !== null);
+  await reloadAfterFailedSave(page); await page.waitForFunction(() => settings !== null);
   assert.equal(await page.locator('#preferences-import-text').inputValue(), importText);
   await page.locator('#preferences-import-form button').click();
   await page.locator('#settings-status', { hasText: 'Preferences imported.' }).waitFor();
@@ -417,7 +417,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     store.put([{ name: 'legacy tag', active: true }], 'states');
     tx.oncomplete = resolve; tx.onerror = () => reject(tx.error);
   }));
-  await page.reload(); await page.waitForFunction(() => settings !== null);
+  await reloadStored(page); await page.waitForFunction(() => settings !== null);
   assert.deepEqual(await page.evaluate(() => settings.playerStates), [{ name: 'legacy tag', active: true }]);
   const oldTags = await page.evaluate(() => new Promise((resolve) => {
     const r = db.transaction('userdata').objectStore('userdata').get('states'); r.onsuccess = () => resolve(r.result);
@@ -439,7 +439,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     store.put({ stateName: 'newer draft' }, ['settings', 'drafts']);
     tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
   }));
-  await page.reload(); await page.waitForFunction(() => settings !== null);
+  await reloadStored(page); await page.waitForFunction(() => settings !== null);
   assert.deepEqual(await page.evaluate(() => [settings.cellSize, settings.coopStatus, settings.panels.states,
     settings.panels.dataFormat, settings.drafts.stateName]), [48, 'private', true, false, 'newer draft']);
   const entries = await page.evaluate(() => new Promise((resolve) => {
@@ -464,7 +464,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const closedErrors = [];
   const closedPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   closedPage.on('pageerror', (error) => closedErrors.push(error.message));
-  await closedPage.goto(ORIGIN + 'settings.html');
+  await gotoStored(closedPage, ORIGIN + 'settings.html');
   await closedPage.waitForFunction(() => settings !== null);
   const beforeClosedCellSize = await closedPage.evaluate(() => settings.cellSize);
   await closedPage.evaluate(() => setTimeout(() => db.onversionchange()));
@@ -493,7 +493,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const closedRaceErrors = [];
   const closedRacePage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   closedRacePage.on('pageerror', (error) => closedRaceErrors.push(error.message));
-  await closedRacePage.goto(ORIGIN + 'settings.html');
+  await gotoStored(closedRacePage, ORIGIN + 'settings.html');
   await closedRacePage.waitForFunction(() => settings !== null);
   await closedRacePage.locator('#preferences-import-text').fill('');
   await closedRacePage.evaluate(() => {
@@ -522,7 +522,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const closedCommitErrors = [];
   const closedCommitPage = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   closedCommitPage.on('pageerror', (error) => closedCommitErrors.push(error.message));
-  await closedCommitPage.goto(ORIGIN + 'settings.html');
+  await gotoStored(closedCommitPage, ORIGIN + 'settings.html');
   await closedCommitPage.waitForFunction(() => settings !== null);
   await closedCommitPage.locator('#preferences-import-text').fill('');
   await closedCommitPage.evaluate(() => {
@@ -565,7 +565,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   // and the notice is gone.
   const blockedContext = await browser.newContext();
   const holder = await blockedContext.newPage();
-  await holder.goto(ORIGIN + 'tests/');
+  await gotoStored(holder, ORIGIN + 'tests/');
   await holder.evaluate(() => new Promise((resolve, reject) => {
     // Version 8 is the oldest database still upgraded (older ones are refused).
     const request = indexedDB.open('minesweeper-friendly', 8);
@@ -584,7 +584,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const blockedErrors = [];
   const blockedPage = await blockedContext.newPage();
   blockedPage.on('pageerror', (e) => blockedErrors.push(e.message));
-  await blockedPage.goto(ORIGIN + 'settings.html');
+  await gotoStored(blockedPage, ORIGIN + 'settings.html');
   const blockedText = 'database update blocked; close the other tabs of this site and reload this page';
   await blockedPage.locator('#settings-status', { hasText: blockedText }).waitFor();
   await holder.close();
@@ -605,7 +605,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
   const closingPage = await closingContext.newPage();
   const closingErrors = [];
   closingPage.on('pageerror', (e) => closingErrors.push(e.message));
-  await closingPage.goto(ORIGIN + 'settings.html');
+  await gotoStored(closingPage, ORIGIN + 'settings.html');
   await closingPage.waitForFunction(() => settings !== null);
   await closingPage.evaluate(() => db.close());
   await closingPage.locator('[data-setting="guardianAngel"] input[type="checkbox"]').click();

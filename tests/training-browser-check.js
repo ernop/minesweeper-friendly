@@ -14,7 +14,7 @@ const Solver = require('../solver.js');
 const GameRandom = require('../rng.js');
 const { foundGame, missedGame } = require('./pattern-finds-fixture.js');
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored, onTestOrigin } = require('./test-origin.js');
 const W = 30;
 const H = 16;
 const M = 99;
@@ -157,12 +157,12 @@ function fixture() {
     // page starts its workers: set later, Playwright adds interception to each
     // live worker, and one closing at that moment left page.route waiting
     // forever (about one run in 15).
-    await page.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
+    await page.route(onTestOrigin('index.html'), (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 
-    await page.goto(ORIGIN + 'training.html');
+    await gotoStored(page, ORIGIN + 'training.html');
     await page.waitForFunction(() => /No saved Expert games/.test(document.getElementById('training-status').textContent));
     assert.equal(await page.locator('#training-now').isVisible(), false, 'no measured sections without Expert games');
     assert.equal(await page.locator('#training-plan').isVisible(), true, 'the plan is readable before any games');
@@ -216,7 +216,7 @@ function fixture() {
         tx.onabort = () => reject(tx.error);
       };
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => /Computed from/.test(document.getElementById('training-status').textContent));
     await page.waitForFunction(() => document.getElementById('training-traits').dataset.status === 'ready'
       && document.getElementById('training-mind-map').dataset.status === 'ready');
@@ -352,7 +352,7 @@ function fixture() {
         return request;
       };
     });
-    await page.reload();
+    await reloadStored(page);
     const drillFailure = 'Problems drill counts failed: the disk is unreadable; reload this page to try again.';
     await page.locator('#training-mind-map .training-error', { hasText: drillFailure }).waitFor();
     assert.equal(await page.locator('#training-mind-map button', { hasText: 'Reload the page' }).count(), 1,
@@ -366,7 +366,7 @@ function fixture() {
     // chosen mode, and only then opens the game. A fresh profile whose game
     // database open is held until the check releases it.
     const launchContext = await browser.newContext();
-    await launchContext.route('**/index.html', (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
+    await launchContext.route(onTestOrigin('index.html'), (route) => route.fulfill({ contentType: 'text/html', body: '<!DOCTYPE html><title>game</title>' }));
     await launchContext.addInitScript(() => {
       const open = IDBFactory.prototype.open;
       let release;
@@ -383,7 +383,7 @@ function fixture() {
     });
     const launchPage = await launchContext.newPage();
     launchPage.on('pageerror', (error) => errors.push(error.message));
-    await launchPage.goto(ORIGIN + 'training.html');
+    await gotoStored(launchPage, ORIGIN + 'training.html');
     await launchPage.locator('[data-launch-mode="coach-no-waste"]').click();
     assert.match(await launchPage.locator('#training-status').innerText(), /Opening saved data before starting the game/);
     assert.equal(new URL(launchPage.url()).pathname, '/training.html', 'the game waits for the mode to be saved');
@@ -393,7 +393,7 @@ function fixture() {
       + 'another tab of this site may be holding it. Close the other tabs of this site, then reload this page.' })
       .waitFor({ timeout: 15000 });
     await Promise.all([launchPage.waitForURL('**/index.html'), launchPage.evaluate(() => window.releaseGameDatabase())]);
-    await launchPage.goto(ORIGIN + 'training.html');
+    await gotoStored(launchPage, ORIGIN + 'training.html');
     await launchPage.evaluate(() => window.releaseGameDatabase());
     await launchPage.waitForFunction(() => db !== null);
     assert.deepEqual(await launchPage.evaluate(() => new Promise((resolve) => readAllUserdata((got) => {
@@ -410,10 +410,10 @@ function fixture() {
     // Playwright turns real back-forward restores off in both browsers, so
     // the restore is the pageshow event a restore fires.
     const againContext = await browser.newContext();
-    await againContext.route('**/index.html', (route) => route.fulfill({ status: 204 }));
+    await againContext.route(onTestOrigin('index.html'), (route) => route.fulfill({ status: 204 }));
     const againPage = await againContext.newPage();
     againPage.on('pageerror', (error) => errors.push(error.message));
-    await againPage.goto(ORIGIN + 'training.html');
+    await gotoStored(againPage, ORIGIN + 'training.html');
     await againPage.waitForFunction(() => db !== null);
     await againPage.evaluate(() => {
       window.launchSaves = 0;
@@ -442,7 +442,7 @@ function fixture() {
     // page then loads Training. The open is held back by replaying the
     // page's first indexedDB.open only when released.
     const earlyContext = await browser.newContext();
-    await earlyContext.route('**/index.html', (route) => route.fulfill({ status: 204 }));
+    await earlyContext.route(onTestOrigin('index.html'), (route) => route.fulfill({ status: 204 }));
     await earlyContext.addInitScript(() => {
       const open = IDBFactory.prototype.open;
       IDBFactory.prototype.open = function (name, version) {
@@ -461,7 +461,7 @@ function fixture() {
     });
     const earlyPage = await earlyContext.newPage();
     earlyPage.on('pageerror', (error) => errors.push(error.message));
-    await earlyPage.goto(ORIGIN + 'training.html');
+    await gotoStored(earlyPage, ORIGIN + 'training.html');
     await earlyPage.waitForFunction(() => typeof window.releaseStorageOpen === 'function' && db === null);
     await earlyPage.evaluate(() => document.querySelector('[data-launch-mode="standard"]').click());
     await Promise.all([earlyPage.waitForRequest('**/index.html'), earlyPage.evaluate(() => releaseStorageOpen())]);
@@ -478,7 +478,7 @@ function fixture() {
     failPage.on('pageerror', (error) => errors.push(error.message));
     let gameOpens = 0;
     failPage.on('request', (request) => { if (new URL(request.url()).pathname === '/index.html') gameOpens++; });
-    await failPage.goto(ORIGIN + 'training.html');
+    await gotoStored(failPage, ORIGIN + 'training.html');
     await failPage.waitForFunction(() => typeof window.releaseStorageOpen === 'function' && db === null);
     await failPage.evaluate(() => {
       const transaction = IDBDatabase.prototype.transaction;
@@ -508,7 +508,7 @@ function fixture() {
     // than this page opens.
     const failedContext = await browser.newContext();
     const failedPage = await failedContext.newPage();
-    await failedPage.goto(ORIGIN + 'README.md');
+    await gotoStored(failedPage, ORIGIN + 'README.md');
     await failedPage.evaluate(() => new Promise((resolve) => {
       const request = indexedDB.open('minesweeper-friendly', 99);
       request.onsuccess = () => {
@@ -518,7 +518,7 @@ function fixture() {
     }));
     const failedErrors = [];
     failedPage.on('pageerror', (error) => failedErrors.push(error.message));
-    await failedPage.goto(ORIGIN + 'training.html');
+    await gotoStored(failedPage, ORIGIN + 'training.html');
     const openFailure = /^database failed to open: VersionError: .*; reload this page$/;
     await failedPage.waitForFunction(() => /database failed to open/.test(document.getElementById('training-status').textContent));
     await failedPage.locator('[data-launch-mode="standard"]').click();
@@ -534,7 +534,7 @@ function fixture() {
     const closedPage = await context.newPage();
     const closedErrors = [];
     closedPage.on('pageerror', (error) => closedErrors.push(error.message));
-    await closedPage.goto(ORIGIN + 'training.html');
+    await gotoStored(closedPage, ORIGIN + 'training.html');
     await closedPage.waitForFunction(() => latestTrainingSummary !== null);
     await closedPage.evaluate(() => setTimeout(() => db.onversionchange()));
     await closedPage.waitForFunction(() => databaseClosedReason !== null);
@@ -553,7 +553,7 @@ function fixture() {
     // database open without closing for upgrades; its upgrade request (which
     // aborts once it runs, so the version stays) waits for that connection.
     const holderPage = await context.newPage();
-    await holderPage.goto(ORIGIN + 'README.md');
+    await gotoStored(holderPage, ORIGIN + 'README.md');
     await holderPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems');
       request.onsuccess = () => {
@@ -568,7 +568,7 @@ function fixture() {
     const waitingPage = await context.newPage();
     const waitingErrors = [];
     waitingPage.on('pageerror', (error) => waitingErrors.push(error.message));
-    await waitingPage.goto(ORIGIN + 'training.html');
+    await gotoStored(waitingPage, ORIGIN + 'training.html');
     const waitingMindMap = waitingPage.locator('#training-mind-map');
     await waitingPage.waitForFunction(() => /Last-flag reading\u2026/.test(document.getElementById('training-mind-map').innerText));
     assert.doesNotMatch(await waitingMindMap.innerText(), /not tried yet|Last-flag solved/, 'unread counts are never shown as none');
@@ -591,7 +591,7 @@ function fixture() {
     const inFlightPage = await context.newPage();
     const inFlightErrors = [];
     inFlightPage.on('pageerror', (error) => inFlightErrors.push(error.message));
-    await inFlightPage.goto(ORIGIN + 'training.html');
+    await gotoStored(inFlightPage, ORIGIN + 'training.html');
     const inFlightInput = inFlightPage.locator('#training-inspector input[type="file"]');
     await inFlightInput.waitFor({ state: 'attached' });
     const importInFlight = (entries) => inFlightInput.setInputFiles({
@@ -634,11 +634,11 @@ function fixture() {
     // button. The launch that then saves withdraws it, and the page's own
     // status returns. The page's next read-write transaction aborts.
     const heldContext = await browser.newContext();
-    await heldContext.route('**/index.html', (route) => route.fulfill({ status: 204 }));
+    await heldContext.route(onTestOrigin('index.html'), (route) => route.fulfill({ status: 204 }));
     const heldPage = await heldContext.newPage();
     const heldErrors = [];
     heldPage.on('pageerror', (error) => heldErrors.push(error.message));
-    await heldPage.goto(ORIGIN + 'training.html');
+    await gotoStored(heldPage, ORIGIN + 'training.html');
     const emptyStatus = 'No saved Expert games in this browser for this site yet.';
     await heldPage.waitForFunction((text) => document.getElementById('training-status').textContent === text, emptyStatus);
     await heldPage.evaluate(() => {
@@ -719,7 +719,7 @@ function fixture() {
     const blockedPage = await blockedContext.newPage();
     const blockedErrors = [];
     blockedPage.on('pageerror', (error) => blockedErrors.push(error.message));
-    await blockedPage.goto(ORIGIN + 'training.html');
+    await gotoStored(blockedPage, ORIGIN + 'training.html');
     await blockedPage.waitForFunction(() => typeof window.blockThenOpen === 'function' && typeof showTrainingStatus === 'function');
     await blockedPage.evaluate(() => blockThenOpen());
     await blockedPage.waitForFunction(() => /No saved Expert games/.test(document.getElementById('training-status').textContent));

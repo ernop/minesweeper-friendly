@@ -15,7 +15,7 @@ const [playwrightPath, engine, executablePath] = process.argv.slice(2);
 if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/judging-views-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -28,11 +28,10 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     page.on('pageerror', (error) => errors.push(error.stack));
     const ready = () => page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
       && !document.documentElement.classList.contains('game-booting'), null, { timeout: 20000 });
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await ready();
     await page.evaluate(() => updateSettings({ difficulty: 'beginner', guardianAngel: false }));
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     await ready();
     // Each finished game's judgment waits in heldJudgments until released,
     // and while holdRestores is set, each old game's restore reply waits in
@@ -218,7 +217,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     // aborts too, startup stops on the failure with its reload button and
     // never reaches play with the game in history.
     await page.evaluate(() => sessionStorage.setItem('abortCompletionSave', '1'));
-    await page.reload();
+    await reloadStored(page);
     await page.locator('#startup-status.startup-error').waitFor({ timeout: 20000 });
     assert.deepEqual(await page.evaluate(() => ({
       booting: document.documentElement.classList.contains('game-booting'),
@@ -233,7 +232,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     });
     assert.equal((await storedRecord(abortedWin)).evaluationPending, true);
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [abortedSave]);
-    await page.reload();
+    await reloadStored(page);
     await ready();
     assert.equal(await page.evaluate((ended) => (history[modeKey()] || []).some((r) => r.endedAt === ended
       && r.evaluationPending === undefined), abortedWin), true);
@@ -327,7 +326,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     // The load first judges fourthWin (still pending), then restores the
     // shown game.
     await page.evaluate(() => sessionStorage.setItem('failNextRestore', '1'));
-    await page.reload();
+    await reloadStored(page);
     await ready();
     await page.waitForFunction(() => backupStatus.textContent.includes('deliberate restore failure'), null, { timeout: 15000 });
     assert.deepEqual(await resultLine(), {
@@ -376,7 +375,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert.equal((await storedTrace(syncFailWin)).evaluationPending, true,
       'trace stays pending when completion trace put throws synchronously');
     assert.deepEqual(errors.splice(0).map((stack) => stack.split('\n')[0].replace(/^Error: /, '')), [syncFailText]);
-    await page.reload();
+    await reloadStored(page);
     await ready();
     assert.equal((await storedRecord(syncFailWin)).evaluationPending, undefined);
     assert.equal((await storedTrace(syncFailWin)).evaluationPending, undefined);
@@ -434,7 +433,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     const barMatches = await page.locator('.page-errors li').allTextContents();
     assert.ok(barMatches.some((line) => line.includes(fatalText) && !line.includes('2 times')),
       'fatal worker error appears once in the error bar: ' + JSON.stringify(barMatches));
-    await page.reload();
+    await reloadStored(page);
     await ready();
     assert.deepEqual(errors, []);
 

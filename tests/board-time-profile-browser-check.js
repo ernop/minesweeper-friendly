@@ -2,7 +2,11 @@
 // Renderer-only fixtures on the permanent test origin in an isolated profile.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settingsStored } = require('./test-origin.js');
+// Usage: node tests/board-time-profile-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
+// Screenshots are taken only into a SCREENSHOT_DIR given, and a failed one fails the check.
+const path = require('node:path');
+const shotDir = process.argv[4] || null;
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -14,7 +18,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(async () => {
       const now = Date.now();
@@ -235,7 +239,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
         assert(span.leftGap < 4 && span.rightGap < 4,
           'drawn sides stretch leaders across full dock width: ' + JSON.stringify(span));
       }
-      await profile.screenshot({ path: '/tmp/game-data-scoped-' + width + '.png' });
+      if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-scoped-' + width + '.png') });
     }
     const zeros = profile.locator('.game-data-row[data-measurement="zeroCount"] button');
     // Off the popover, so no row scrolled under the pointer takes the card.
@@ -277,7 +281,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
       const button = profile.locator('.game-data-row[data-measurement="' + measurement + '"] button');
       await button.focus();
       const reading = await page.locator('.chart-help-tip .game-data-card svg').evaluate((svg) => histogramReading(svg));
-      await page.locator('.chart-help-tip').screenshot({ path: '/tmp/game-data-card-' + measurement + '.png' });
+      if (shotDir) await page.locator('.chart-help-tip').screenshot({ path: path.join(shotDir, 'game-data-card-' + measurement + '.png') });
       await button.evaluate((node) => node.blur());
       return reading;
     };
@@ -308,7 +312,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     await bandReady();
     assert.equal(await page.locator('#result-stats .board-time-profile').count(), 1, 'in the one details column at 1920px');
     assert.equal(await page.locator('#result-ranks .board-time-profile').count(), 0, 'no duplicate in the lower chart collection');
-    await profile.screenshot({ path: '/tmp/game-data-sidebar.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-sidebar.png') });
     // Each side's title opens and closes it in the one chart (creator
     // 2026-10-17: the two sides "share the same percentile distribution
     // chart"); a closed side keeps its title, and the open side keeps the bar.
@@ -333,7 +337,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     sides = await chartState();
     assert.deepEqual([sides.open, sides.bars, sides.rows], [false, 0, [0, 0]], 'both closed: the titles alone');
     assert(sides.height < 40, 'both closed, the chart is one line: ' + sides.height);
-    await profile.screenshot({ path: '/tmp/game-data-closed.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-closed.png') });
     await sideToggle('game summary perf').click();
     await sideToggle('board traits').click();
     await bandReady();
@@ -531,7 +535,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
       stripReadings.some((strip) => strip.measurement === measurement && strip.spread)),
     'higher- and lower-is-better strips both run green to red: ' + JSON.stringify(stripReadings));
     assert.equal(shown.stripLefts.length, 1, 'all groups of both sides line up their strips: ' + JSON.stringify(shown.stripLefts));
-    await profile.screenshot({ path: '/tmp/game-data-distributions.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-distributions.png') });
     fillsBox(shown, 'all');
     assert.deepEqual(shown.captions, [], 'nothing but groups under the strips: no key');
     const allStrip = shown.stripHeights[0];
@@ -569,7 +573,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     fillsBox(shown, 'one measurement');
     assert(shown.stripHeights[0] > allStrip, 'removed measurements give the rest their height: '
       + shown.stripHeights[0] + ' px vs ' + allStrip + ' px');
-    await profile.screenshot({ path: '/tmp/game-data-distributions-few.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-distributions-few.png') });
     // Session alone: unmeasured traits are simply omitted, with no unranked note.
     await poolPicker.selectOption('session');
     shown = await distributionsShown('session');
@@ -623,7 +627,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     await page.evaluate(async () => { crowdGameData(); saveSettings(); });
     await profile.getByRole('button', { name: 'back to game data', exact: true }).first().click();
     await profile.getByRole('button', { name: 'configure', exact: true }).click();
-    await profile.screenshot({ path: '/tmp/game-data-config.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-config.png') });
     await profile.getByLabel('fastclick gap', { exact: true }).uncheck();
     assert.equal(await page.evaluate(() => settings.gameDataMetrics.fastclickGap), false);
     await profile.getByRole('button', { name: 'back to game data', exact: true }).first().click();
@@ -664,7 +668,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert.equal(await profile.locator('.game-data-row[data-row-id="time.board:islandCount"] .game-data-value').textContent(), '56th / 137');
     assert.equal(await profile.locator('.game-data-row[data-row-id="time.past-week"] .game-data-name').textContent(), 'time · past week');
     assert.equal(await profile.locator('.game-data-row[data-row-id="clickRate.board:bv3"] .game-data-name').textContent(), 'click rate · 3BV 75');
-    await profile.screenshot({ path: '/tmp/game-data-scoped-rows.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-scoped-rows.png') });
     // Cross-bar hover links: hovering time · 3BV 75 rings 3BV on board traits,
     // and hovering 3BV rings both 3BV-scoped performance rows on the left.
     await profile.locator('.game-data-row[data-row-id="time.board:bv3"] button').hover();
@@ -676,7 +680,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert.deepEqual(await profile.locator('.game-data-row.game-data-linked').evaluateAll((rows) => rows.map((r) => [r.dataset.side, r.dataset.rowId]).sort()),
       [['performance', 'clickRate.board:bv3'], ['performance', 'time.board:bv3']],
       'hovering board trait rings all matching board-scoped perf rows');
-    await profile.screenshot({ path: '/tmp/game-data-hover-link.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-hover-link.png') });
     await page.mouse.move(0, 0);
     assert.equal(await profile.locator('.game-data-row.game-data-linked').count(), 0);
     // Distributions view places scoped rows directly under their base metric
@@ -695,7 +699,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert.equal(await page.locator('.chart-help-tip .game-data-card p').first().innerText(), '3BV 75: 4th of 22 wins',
       'distributions card keeps rank alone without repeating %');
     await page.mouse.move(0, 0);
-    await profile.screenshot({ path: '/tmp/game-data-scoped-rows-dist.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-scoped-rows-dist.png') });
     await profile.getByLabel('distributions', { exact: true }).uncheck();
     await bandReady();
     // Unchecking base time makes scoped time rows display the measured value.
@@ -735,7 +739,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert.equal(await page.evaluate(() => Object.values(settings.gameDataBoardTraits).some(Boolean)), false);
     await profile.getByLabel('islands', { exact: true }).check();
     await profile.getByLabel('zeros', { exact: true }).check();
-    await profile.screenshot({ path: '/tmp/game-data-config-board-traits.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-config-board-traits.png') });
     await profile.getByRole('button', { name: 'back to game data', exact: true }).first().click();
     await profile.locator(':scope[aria-busy="true"]').waitFor({ state: 'hidden' });
     await bandReady();
@@ -762,7 +766,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert.equal(await profile.locator('tbody tr').count(), 20);
     await profile.getByLabel('measurement', { exact: true }).selectOption('fastclickGap');
     assert((await profile.locator('tbody tr').first().textContent()).includes('180ms'));
-    await profile.screenshot({ path: '/tmp/game-data-session-history.png' });
+    if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-session-history.png') });
     await page.keyboard.press('Escape');
     assert.equal(await profile.getAttribute('data-screen'), 'chart');
     await profile.getByRole('button', { name: 'configure', exact: true }).click();
@@ -853,7 +857,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
     assert(perfHeading.startsWith('winrate by '), 'your perf winrate heading: ' + JSON.stringify(perfHeading));
     assert((await page.locator('.result-chart-section-boardCharts h4').first().textContent()).startsWith('times by '),
       'the board-trait group stays on distribution');
-    await page.screenshot({ path: '/tmp/chart-groups.png', fullPage: true });
+    if (shotDir) await page.screenshot({ path: path.join(shotDir, 'chart-groups.png'), fullPage: true });
     await bandReady();
     // Each result table and section opens and closes by its title, drawn and
     // working like the details column's: the state is a remembered panel,
@@ -958,8 +962,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
       saveSettings();
     });
     await page.getByLabel('session', { exact: true }).selectOption('past30min');
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     assert.equal(await page.evaluate(() => settings.gameDataShowValues), false);
     assert.equal(await page.evaluate(() => settings.gameDataPool), 'board:bv3', 'the chosen comparison pool persists');
@@ -974,7 +977,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, settings
       resultOpeners.map(([, panel]) => panel)), resultOpeners.map(() => false), 'closed result openers persist');
     const layoutPage = await browser.newPage({ viewport: { width: 1740, height: 1100 } });
     layoutPage.on('pageerror', (error) => errors.push('layout fixture: ' + error.message));
-    await layoutPage.goto(ORIGIN + 'tests/session-placement-layout-test.html');
+    await gotoStored(layoutPage, ORIGIN + 'tests/session-placement-layout-test.html');
     await layoutPage.waitForFunction(() => document.getElementById('checks').textContent.includes('DONE'), null, { timeout: 60000 });
     const layoutChecks = await layoutPage.locator('#checks').textContent();
     assert.deepEqual(layoutChecks.split('\n').filter((line) => line.startsWith('FAIL')), [], 'post-game layout regression');

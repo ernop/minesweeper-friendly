@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
 
-const { TEST_ORIGIN, serveCheckout } = require('./test-origin.js');
+const { TEST_ORIGIN, serveCheckout, gotoStored, reloadStored } = require('./test-origin.js');
 
 const ORIGIN = new URL(TEST_ORIGIN).origin;
 const refused = [];
@@ -66,7 +66,7 @@ const SEEDED_CHECK = {
 };
 
 async function seedDatabase(page, layout) {
-  await page.goto(ORIGIN + '/__seed.html');
+  await gotoStored(page, ORIGIN + '/__seed.html');
   await page.evaluate(({ layout, record, check, trial, spans, renamedRecord, renamedTrial }) => new Promise((resolve, reject) => {
     const version = { 'version-3': 3, 'local-version-4': 4, 'public-version-4': 4, 'version-6': 6, 'version-7': 7,
       'version-8': 8 }[layout];
@@ -145,7 +145,7 @@ async function refusedFrom(browser, layout) {
   page.on('pageerror', (error) => pageErrors.push(error.message));
   await seedDatabase(page, layout);
   const before = await seededState(page);
-  await page.goto(ORIGIN + '/self-check.html');
+  await gotoStored(page, ORIGIN + '/self-check.html');
   await page.locator('#self-check-status', { hasText: RETIRED_DATABASE_TEXT }).waitFor();
   const after = await seededState(page);
   await context.close();
@@ -157,7 +157,7 @@ async function upgradedFrom(browser, layout) {
   await serveWorkingTree(context);
   const page = await context.newPage();
   await seedDatabase(page, layout);
-  await page.goto(ORIGIN + '/self-check.html');
+  await gotoStored(page, ORIGIN + '/self-check.html');
   await page.locator('#self-check-start').waitFor();
   const state = await databaseState(page);
   await context.close();
@@ -297,16 +297,16 @@ async function answerStimulus(page, at) {
       const legacyPage = await context.newPage();
       const pageErrors = [];
       legacyPage.on('pageerror', (error) => pageErrors.push(error.message));
-      await legacyPage.goto(ORIGIN + '/__seed.html');
+      await gotoStored(legacyPage, ORIGIN + '/__seed.html');
       const legacy = { history: JSON.stringify({ '9x9/10': [{ endedAt: 1, outcome: 'win', clicks: 3 }] }),
         settings: JSON.stringify({ cellSize: 30 }) };
       await legacyPage.evaluate((stored) => {
         localStorage.setItem('minesweeper-friendly.history', stored.history);
         localStorage.setItem('minesweeper-friendly.settings', stored.settings);
       }, legacy);
-      await legacyPage.goto(ORIGIN + '/self-check.html');
+      await gotoStored(legacyPage, ORIGIN + '/self-check.html');
       await legacyPage.locator('#self-check-status', { hasText: LEGACY_HISTORY_TEXT }).waitFor();
-      await legacyPage.goto(ORIGIN + '/index.html');
+      await gotoStored(legacyPage, ORIGIN + '/index.html');
       await legacyPage.locator('#startup-status', { hasText: LEGACY_HISTORY_TEXT }).waitFor();
       assert.deepEqual(await legacyPage.evaluate(async () => ({
         history: localStorage.getItem('minesweeper-friendly.history'),
@@ -326,7 +326,7 @@ async function answerStimulus(page, at) {
       const retiredPage = await context.newPage();
       const pageErrors = [];
       retiredPage.on('pageerror', (error) => pageErrors.push(error.message));
-      await retiredPage.goto(ORIGIN + '/__seed.html');
+      await gotoStored(retiredPage, ORIGIN + '/__seed.html');
       await retiredPage.evaluate((record) => new Promise((resolve, reject) => {
         const request = indexedDB.open('minesweeper-friendly', 9);
         request.onupgradeneeded = () => {
@@ -342,7 +342,7 @@ async function answerStimulus(page, at) {
         request.onerror = () => reject(request.error);
       }), SEEDED_RECORD);
       const before = await seededState(retiredPage);
-      await retiredPage.goto(ORIGIN + '/index.html');
+      await gotoStored(retiredPage, ORIGIN + '/index.html');
       const stopped = 'game record 1 uses field names this version no longer converts: '
         + 'clicks, wastedClicks, movesRanOut, justice, justiceEnabled, justiceVersion, actionEvaluations[].evidence.justiceProtected';
       await retiredPage.locator('#startup-status', { hasText: 'The game failed to start: ' + stopped }).waitFor();
@@ -369,7 +369,7 @@ async function answerStimulus(page, at) {
       assert.deepEqual(state.checks, [SEEDED_CHECK]);
     }
 
-    await page.goto(ORIGIN + '/self-check.html');
+    await gotoStored(page, ORIGIN + '/self-check.html');
     await page.locator('#self-check-start').waitFor();
     assert.equal(await page.locator('#self-check-history').isHidden(), true, 'no history card before any check');
 
@@ -488,7 +488,7 @@ async function answerStimulus(page, at) {
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.locator('#self-check-start').waitFor();
     assert.equal(await page.locator('#self-check-history').isHidden(), true);
     const file = { name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(exported)) };
@@ -522,7 +522,7 @@ async function answerStimulus(page, at) {
       tx.oncomplete = resolve;
       tx.onabort = () => reject(tx.error);
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.locator('#self-check-start').waitFor();
     await page.evaluate((firstCheck) => new Promise((resolve, reject) => {
       const tx = db.transaction(SELF_CHECK_STORE, 'readwrite');
@@ -541,7 +541,7 @@ async function answerStimulus(page, at) {
     await serveWorkingTree(abortContext);
     const abortPage = await abortContext.newPage();
     abortPage.on('pageerror', (error) => abortErrors.push(error.message));
-    await abortPage.goto(ORIGIN + '/self-check.html');
+    await gotoStored(abortPage, ORIGIN + '/self-check.html');
     await abortPage.locator('#self-check-start').waitFor();
     await startCheck(abortPage, 'routine', 3);
     await abortPage.locator('#self-check-checkin-continue').click();
@@ -588,7 +588,7 @@ async function answerStimulus(page, at) {
     });
     const folderPage = await folderContext.newPage();
     folderPage.on('pageerror', (error) => folderErrors.push(error.message));
-    await folderPage.goto(ORIGIN + '/self-check.html');
+    await gotoStored(folderPage, ORIGIN + '/self-check.html');
     const folderFailure = 'archive folder failed to load: transaction aborted';
     await folderPage.locator('#self-check-archive-status', { hasText: 'Archive: Archive failed: ' + folderFailure }).waitFor();
     assert.equal(await folderPage.locator('#self-check-archive-now').innerText(), 'Try the archive again');
@@ -603,10 +603,10 @@ async function answerStimulus(page, at) {
     // retry still offered, instead of checking the folder for good.
     const closedFolderPage = await folderContext.newPage();
     closedFolderPage.on('pageerror', (error) => folderErrors.push(error.message));
-    await closedFolderPage.goto(ORIGIN + '/self-check.html');
+    await gotoStored(closedFolderPage, ORIGIN + '/self-check.html');
     await closedFolderPage.locator('#self-check-archive-status', { hasText: 'Archive: Archive failed: ' + folderFailure }).waitFor();
     const upgradeTab = await folderContext.newPage();
-    await upgradeTab.goto(ORIGIN + '/guardian-angel-help.html');
+    await gotoStored(upgradeTab, ORIGIN + '/guardian-angel-help.html');
     await upgradeTab.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 100);
       request.onsuccess = () => { request.result.close(); resolve(); };
@@ -629,13 +629,13 @@ async function answerStimulus(page, at) {
     await serveWorkingTree(upgradeContext);
     const checkPage = await upgradeContext.newPage();
     checkPage.on('pageerror', (error) => upgradeErrors.push(error.message));
-    await checkPage.goto(ORIGIN + '/self-check.html');
+    await gotoStored(checkPage, ORIGIN + '/self-check.html');
     await checkPage.locator('#self-check-start').waitFor();
     await startCheck(checkPage, 'routine', 3);
     await checkPage.locator('#self-check-checkin-continue').click();
     await beginTest(checkPage);
     const otherTab = await upgradeContext.newPage();
-    await otherTab.goto(ORIGIN + '/guardian-angel-help.html');
+    await gotoStored(otherTab, ORIGIN + '/guardian-angel-help.html');
     await otherTab.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 100);
       request.onsuccess = () => { request.result.close(); resolve(); };
@@ -675,7 +675,7 @@ async function answerStimulus(page, at) {
     }));
     const blockedPage = await blockedContext.newPage();
     blockedPage.on('pageerror', (error) => blockedErrors.push(error.message));
-    await blockedPage.goto(ORIGIN + '/self-check.html');
+    await gotoStored(blockedPage, ORIGIN + '/self-check.html');
     const blockedText = 'database update blocked; close the other tabs of this site and reload this page';
     await blockedPage.locator('#self-check-status', { hasText: blockedText }).waitFor();
     await holder.close();

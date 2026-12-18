@@ -11,7 +11,7 @@
 // Usage: node tests/trial-opening-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: origin, serveCheckout, settingsStored } = require('./test-origin.js');
+const { TEST_ORIGIN: origin, serveCheckout, gotoStored, reloadStored } = require('./test-origin.js');
 
 // The 3BV a set of open squares has solved: each zero region holding an
 // open zero, and each open number touching no zero.
@@ -57,7 +57,7 @@ function solvedBv3(width, height, mineAt, open) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.stack));
-    await page.goto(origin);
+    await gotoStored(page, origin);
     await page.waitForFunction(() => preferenceUIReady);
     await page.evaluate(() => updateSettings({ trialGiveOpening: true, guardianAngel: false }));
     await page.selectOption('#play-mode-select', 'test-trial');
@@ -148,8 +148,7 @@ function solvedBv3(width, height, mineAt, open) {
       request.onsuccess = () => resolve(request.result.endedHow ?? null);
     })), null, 'the ended trial is stored before the reload');
     await page.evaluate((endedAt) => updateSettings({ resultView: 'game', replayPosition: { endedAt, step: 0 } }), saved.endedAt);
-    await settingsStored(page);
-    await page.reload();
+    await reloadStored(page);
     await page.waitForFunction(() => preferenceUIReady);
     await page.waitForFunction(() => renderedResult !== null && renderedResult.record.givenOpeningBv3 !== undefined,
       null, { timeout: 30000 });

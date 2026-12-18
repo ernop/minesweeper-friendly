@@ -15,7 +15,7 @@ assert.ok(corePath && ['chromium', 'firefox'].includes(engine) && executablePath
   'usage: node tests/angelic-browser-check.js PLAYWRIGHT_CORE_DIR chromium|firefox EXECUTABLE');
 const playwright = require(corePath);
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 // Each seed deals one game, played the same way in either engine (the plan
 // takes squares in index order and every draw comes from the seed); the
 // three reach 46 saves, 20 chords opened, and 3 chord deaths.
@@ -112,7 +112,7 @@ function clearLayoutExists(view, clear) {
     const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     await page.selectOption('#play-mode-select', 'angelic');
     await page.click('#difficulty-tabs a[data-difficulty="expert"]');

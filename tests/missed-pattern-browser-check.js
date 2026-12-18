@@ -16,7 +16,7 @@ const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 const { foundGame, missedGame, widePosition } = require('./pattern-finds-fixture.js');
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 const screenshots = process.argv[4];
 
 (async () => {
@@ -36,14 +36,14 @@ const screenshots = process.argv[4];
 
     // No game database on this site: the card says where positions come from,
     // and opening it to look created nothing.
-    await page.goto(ORIGIN + 'problems.html');
+    await gotoStored(page, ORIGIN + 'problems.html');
     await page.waitForFunction(() => /No games saved on this site yet/.test(document.getElementById('missed-status').textContent));
     assert.equal(await page.locator('#missed-start').isVisible(), false);
     assert.equal(await page.evaluate(async () => (await indexedDB.databases()).some((d) => d.name === GAME_DB_NAME)), false);
 
     // The game's own storage creates the database; two Beginner losses where a
     // 1-1 was the only way forward, missed once in each.
-    await page.goto(ORIGIN + 'training.html');
+    await gotoStored(page, ORIGIN + 'training.html');
     await page.waitForFunction(() => typeof db !== 'undefined' && db !== null);
     const start = Date.UTC(2026, 8, 21, 17);
     const traces = [foundGame(start - 3600000), missedGame(start - 1800000)];
@@ -59,7 +59,7 @@ const screenshots = process.argv[4];
       });
     }, traces);
 
-    await page.goto(ORIGIN + 'problems.html');
+    await gotoStored(page, ORIGIN + 'problems.html');
     await page.waitForSelector('#missed-start:not([hidden])');
     assert.match(await page.textContent('#missed-status'),
       /^2 positions from your latest 2 traced Standard games \(since .+\): 2 with a 1-1, 0 with a 1-2\.$/);
@@ -200,7 +200,7 @@ const screenshots = process.argv[4];
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForSelector('#missed-start:not([hidden])');
     assert.equal(await page.textContent('#missed-stats'), 'Not tried yet.');
     await page.setInputFiles('#problems-import', file);
@@ -209,7 +209,7 @@ const screenshots = process.argv[4];
     assert.match(await page.textContent('#missed-stats'), /^4 positions tried, 2 found/);
 
     // The attempts survive a reload; a link to the card (as the Training page's) scrolls to it.
-    await page.goto(ORIGIN + 'problems.html#problems-missed');
+    await gotoStored(page, ORIGIN + 'problems.html#problems-missed');
     await page.waitForSelector('#missed-start:not([hidden])');
     assert.ok(await page.evaluate(() => document.getElementById('problems-missed').getBoundingClientRect().top < innerHeight),
       'the linked card is in view');
@@ -223,7 +223,7 @@ const screenshots = process.argv[4];
     const oldPage = await oldContext.newPage();
     const oldErrors = [];
     oldPage.on('pageerror', (error) => oldErrors.push(error.message));
-    await oldPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(oldPage, ORIGIN + 'guardian-angel-help.html');
     await oldPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 7);
       request.onupgradeneeded = () => {
@@ -237,7 +237,7 @@ const screenshots = process.argv[4];
       request.onsuccess = () => { request.result.close(); resolve(); };
       request.onerror = () => reject(request.error);
     }));
-    await oldPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(oldPage, ORIGIN + 'problems.html');
     const refused = 'Your games could not be read: saved games from before 2026-11-23 use field names this version '
       + 'no longer converts; they were not read';
     await oldPage.locator('#missed-status', { hasText: refused }).waitFor();

@@ -19,7 +19,7 @@ const [playwrightPath, engine, executablePath] = process.argv.slice(2);
 if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
   throw new Error('usage: node tests/board-grid-browser-check.js <playwright-core> <chromium|firefox> <browser executable>');
 }
-const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: origin, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 const TOLERANCE_PX = 1e-3;
 
 (async () => {
@@ -37,7 +37,7 @@ const TOLERANCE_PX = 1e-3;
       const page = await (await browser.newContext({ viewport: { width: 1400, height: 1000 } })).newPage();
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
-      await page.goto(origin + 'index.html');
+      await gotoStored(page, origin + 'index.html');
       await page.waitForSelector('#board > *');
       // A game in play: each zoom chosen through the zoom control records a
       // layout with the cell size it is drawn at, and its grid is the drawn one.

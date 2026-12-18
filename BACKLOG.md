@@ -333,6 +333,18 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **In Firefox, leaving the game page while an analysis
+  worker is still loading reports the worker as failed:** the navigation
+  aborts the worker's script (`NS_BINDING_ABORTED`), and
+  `analysis-client.js`'s `onerror` treats that as a dead lane, so the page
+  throws "Analysis failed: rankings worker: NS_BINDING_ABORTED" on its way
+  out. Seen in `tests/next-move-readout-browser-check.js` (Firefox 157, a
+  reload right after saving a rating: 3 of 12 runs under fourfold load, 1
+  of 8 at d61ac87); the check now waits for the page's analysis to finish
+  before each navigation, as it already did elsewhere. Open: whether the
+  page can tell such an abort from a real load failure (Firefox may stop the
+  old page's loads before `pagehide`), and what a page restored from the
+  back-forward cache with that lane dead should show.
 - **Simplify (proposal)** — **Retire the benchmark's three refactor
   sections:** trend fit, streaks and trace restoration in
   `tests/performance-benchmark.js` measure one finished refactor and read

@@ -6,7 +6,6 @@
      fixture waits on them. -->
 <style>body{font:14px monospace}iframe{width:1216px;height:928px}pre{white-space:pre-wrap;height:150px;overflow:auto}</style>
 <pre id="checks">Running…</pre>
-<iframe src="../index.html" title="Layout fixture"></iframe>
 <script>
 // The fixture's controls store preferences, so it runs only on the test
 // origin, in a fresh profile (tests/board-time-profile-browser-check.js).
@@ -14,9 +13,14 @@ if (location.origin !== 'http://127.0.0.1:8099') {
   document.getElementById('checks').textContent = 'FAIL not run: open this on http://127.0.0.1:8099/, never the player\u2019s origin';
   throw new Error('layout fixture: not on the test origin');
 }
-document.querySelector('iframe').addEventListener('load', function () {
+// The game page loads only once the origin is known to be the test origin.
+const frame = document.createElement('iframe');
+frame.title = 'Layout fixture';
+frame.src = '../index.html';
+frame.addEventListener('load', function () {
   const script = this.contentDocument.createElement('script');
   script.src = 'tests/session-placement-layout-fixture.js';
   this.contentDocument.body.appendChild(script);
 });
+document.body.appendChild(frame);
 </script>

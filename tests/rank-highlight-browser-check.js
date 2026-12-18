@@ -3,7 +3,11 @@
 // is passed directly to renderers, never written into the player's history.
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+// Usage: node tests/rank-highlight-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
+// Screenshots are taken only into a SCREENSHOT_DIR given, and a failed one fails the check.
+const path = require('node:path');
+const shotDir = process.argv[4] || null;
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -16,7 +20,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     const page = await browser.newPage({ viewport: { width: 1680, height: 1100 } });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() =>
       typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
     // Each example's label, this game's rank, and the list's size.
@@ -125,7 +129,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     assert.equal(records.lifetime.footer, '#32 of 1,080Top 3%');
     assert.equal(records['3BV 42'].footer, '#2 of 3Middle place');
     assert.equal(records['3BV 42'].band, 'middle');
-    await page.locator('[data-example="3BV 42"]').screenshot({ path: '/tmp/rank-middle-place.png' });
+    if (shotDir) await page.locator('[data-example="3BV 42"]').screenshot({ path: path.join(shotDir, 'rank-middle-place.png') });
     assert.equal(records['near-streak'].footer, '#155 of 287Bottom 47%');
     assert.equal(records.last.footer, '#1000 of 1,000Last place');
     assert.equal(records.only.footer, '#1 of 1Only result');
@@ -165,7 +169,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
         .filter((list) => list.scrollWidth > list.clientWidth + 1)
         .map((list) => list.querySelector('h4').textContent));
       assert.deepEqual(overflow, [], width + 'px table overflow');
-      await page.screenshot({ path: '/tmp/rank-highlights-' + width + '.png', fullPage: true });
+      if (shotDir) await page.screenshot({ path: path.join(shotDir, 'rank-highlights-' + width + '.png'), fullPage: true });
     }
     const conditional = await page.evaluate(async () => {
       const now = Date.now();
@@ -219,7 +223,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     assert(!conditional.hidden['ZiNi 50']);
     assert(conditional.hidden['max number 6']);
     await page.setViewportSize({ width: 1680, height: 1100 });
-    await page.screenshot({ path: '/tmp/board-section-1680.png', fullPage: true });
+    if (shotDir) await page.screenshot({ path: path.join(shotDir, 'board-section-1680.png'), fullPage: true });
     // Reproduce a long session whose largest pools are deliberately out of
     // numeric order. The DOM must keep family blocks and every achievement.
     const longSession = await page.evaluate(async () => {
@@ -301,7 +305,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
       }
       assert(flow.nextSection.top >= Math.max(flow.summary.bottom, ...flow.tables.map((r) => r.bottom)),
         'next section overlaps tables');
-      await page.screenshot({ path: '/tmp/ranks-won-ordered-' + width + '.png', fullPage: true });
+      if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ranks-won-ordered-' + width + '.png'), fullPage: true });
     }
     // Session summary: games, wins, and win rate per board type in the one
     // session window, the session's best time with its lifetime rank, and

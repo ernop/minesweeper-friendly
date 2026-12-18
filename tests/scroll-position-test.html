@@ -9,7 +9,6 @@
 <h1>Scroll position regression</h1>
 <p>Run on http://127.0.0.1:8099/tests/scroll-position-test.html.</p>
 <pre id="results">Running…</pre>
-<iframe src="../index.html" title="Minesweeper layout under test"></iframe>
 <script>
 'use strict';
 // Scrolling the page stores its view position, so this runs only on the
@@ -18,7 +17,10 @@ if (location.origin !== 'http://127.0.0.1:8099') {
   document.getElementById('results').textContent = 'FAIL not run: open this on http://127.0.0.1:8099/, never the player\u2019s origin';
   throw new Error('scroll-position fixture: not on the test origin');
 }
-const frame = document.querySelector('iframe');
+// The game page loads only once the origin is known to be the test origin.
+const frame = document.createElement('iframe');
+frame.title = 'Minesweeper layout under test';
+frame.src = '../index.html';
 frame.addEventListener('load', () => {
   const script = frame.contentDocument.createElement('script');
   script.textContent = `
@@ -83,4 +85,5 @@ frame.addEventListener('load', () => {
 `;
   frame.contentDocument.body.appendChild(script);
 });
+document.body.appendChild(frame);
 </script>

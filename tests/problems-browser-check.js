@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(process.argv[2]);
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, reloadStored } = require('./test-origin.js');
 const screenshots = process.argv[4];
 
 (async () => {
@@ -30,7 +30,7 @@ const screenshots = process.argv[4];
       if (screenshots) await page.screenshot({ path: path.join(screenshots, 'problems-' + name + '.png'), fullPage: true });
     };
 
-    await page.goto(ORIGIN + 'problems.html');
+    await gotoStored(page, ORIGIN + 'problems.html');
     await page.waitForSelector('#problems-start:not([hidden])');
     assert.equal(await page.textContent('#problems-start-set'), 'Start 20 problems');
     const classCount = await page.evaluate(() => Object.keys(bank.classes).length);
@@ -44,7 +44,7 @@ const screenshots = process.argv[4];
       const request = problemDb.transaction(PREFERENCE_STORE).objectStore(PREFERENCE_STORE).get('cellPx');
       request.onsuccess = () => resolve(request.result === 16);
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForSelector('#problems-start:not([hidden])');
     assert.equal(await page.isChecked('#problems-cell-size input[value="16"]'), true, 'the square size is kept');
     await page.check('#problems-cell-size input[value="24"]');
@@ -93,9 +93,15 @@ const screenshots = process.argv[4];
       });
     });
     assert.equal(boxHolds, true, 'the box encloses the start square and every answer square');
+    // A size applies once its save commits (problems-page.js saveCellSize),
+    // so the board is measured after that, never in the same moment.
+    const squareSizeBecomes = (px, what) => page.waitForFunction((size) =>
+      squareElements[0].getBoundingClientRect().width === size, px, { timeout: 5000 })
+      .catch((error) => { throw new Error(what + ' never sets the board square size to ' + px + ' px', { cause: error }); });
     await page.selectOption('#problems-play-cell-size', '40');
-    assert.equal(await page.evaluate(() => squareElements[0].getBoundingClientRect().width), 40, 'live resize in play header updates board square size to 40 px');
+    await squareSizeBecomes(40, 'live resize in play header');
     await page.selectOption('#problems-play-cell-size', '24');
+    await squareSizeBecomes(24, 'going back to 24 px in the play header');
     await shot('waiting');
 
     // The preview starts over when the cursor leaves the start square.
@@ -315,7 +321,7 @@ const screenshots = process.argv[4];
       tx.oncomplete = resolve;
       tx.onerror = () => reject(tx.error);
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForSelector('#problems-history:not([hidden])');
     assert.equal(await page.textContent('#problems-history-count'), 'No attempts yet.');
     await page.setInputFiles('#problems-import', file);
@@ -335,7 +341,7 @@ const screenshots = process.argv[4];
       tx.oncomplete = resolve;
       tx.onabort = () => reject(tx.error);
     }));
-    await page.reload();
+    await reloadStored(page);
     await page.waitForSelector('#problems-history:not([hidden])');
     await page.evaluate((firstAttempt) => new Promise((resolve, reject) => {
       const tx = problemDb.transaction(ATTEMPT_STORE, 'readwrite');
@@ -387,7 +393,7 @@ const screenshots = process.argv[4];
         return req;
       };
     });
-    await failedOpenPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(failedOpenPage, ORIGIN + 'problems.html');
     await failedOpenPage.locator('#problems-status button', { hasText: 'Reload the page' }).waitFor();
     assert.match(await failedOpenPage.locator('#problems-status').innerText(),
       /the game database failed to open: UnknownError: the disk is unreadable/);
@@ -401,7 +407,7 @@ const screenshots = process.argv[4];
     const syncErrors = [];
     const syncPage = await syncContext.newPage();
     syncPage.on('pageerror', (error) => syncErrors.push(error.message));
-    await syncPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(syncPage, ORIGIN + 'guardian-angel-help.html');
     await syncPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('userdata');
@@ -421,7 +427,7 @@ const screenshots = process.argv[4];
         return tx;
       };
     });
-    await syncPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(syncPage, ORIGIN + 'problems.html');
     await syncPage.locator('#problems-status', { hasText: 'square size not saved: transaction aborted' }).waitFor();
     // A read queued now completes after any read startup still had queued.
     await syncPage.evaluate(() => new Promise((resolve, reject) => {
@@ -441,7 +447,7 @@ const screenshots = process.argv[4];
     // open handle that blocks a later upgrade.
     const blockedContext = await browser.newContext();
     const holderPage = await blockedContext.newPage();
-    await holderPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(holderPage, ORIGIN + 'guardian-angel-help.html');
     await holderPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems', 2);
       request.onupgradeneeded = () => {
@@ -462,7 +468,7 @@ const screenshots = process.argv[4];
     const blockedErrors = [];
     const blockedPage = await blockedContext.newPage();
     blockedPage.on('pageerror', (error) => blockedErrors.push(error.message));
-    await blockedPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(blockedPage, ORIGIN + 'problems.html');
     const blockedMessage = 'problem database update blocked; close the other tabs of this site and reload';
     await blockedPage.locator('#problems-status', { hasText: blockedMessage }).waitFor();
     assert.equal(await blockedPage.locator('#problems-status button', { hasText: 'Reload the page' }).count(), 1);
@@ -470,7 +476,7 @@ const screenshots = process.argv[4];
     assert.deepEqual(blockedErrors, [blockedMessage]);
     await holderPage.close();
     const probePage = await blockedContext.newPage();
-    await probePage.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(probePage, ORIGIN + 'guardian-angel-help.html');
     const postUnblock = await probePage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems', 4);
       setTimeout(() => reject(new Error('the version-4 probe did not reach its upgrade in 5 s')), 5000);
@@ -493,7 +499,7 @@ const screenshots = process.argv[4];
     const clearedErrors = [];
     const clearedPage = await clearContext.newPage();
     clearedPage.on('pageerror', (error) => clearedErrors.push(error.message));
-    await clearedPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(clearedPage, ORIGIN + 'problems.html');
     await clearedPage.waitForSelector('#problems-start:not([hidden])');
     const devtools = await clearContext.newCDPSession(clearedPage);
     await devtools.send('Storage.clearDataForOrigin', { origin: ORIGIN.slice(0, -1), storageTypes: 'indexeddb' });
@@ -514,7 +520,7 @@ const screenshots = process.argv[4];
     const abortSizeErrors = [];
     const abortSizePage = await abortSizeContext.newPage();
     abortSizePage.on('pageerror', (error) => abortSizeErrors.push(error.message));
-    await abortSizePage.goto(ORIGIN + 'problems.html');
+    await gotoStored(abortSizePage, ORIGIN + 'problems.html');
     await abortSizePage.waitForSelector('#problems-start:not([hidden])');
     await abortSizePage.evaluate(() => {
       const original = problemDb.transaction;
@@ -581,7 +587,7 @@ const screenshots = process.argv[4];
     const abortReadErrors = [];
     const abortReadPage = await abortReadContext.newPage();
     abortReadPage.on('pageerror', (error) => abortReadErrors.push(error.message));
-    await abortReadPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(abortReadPage, ORIGIN + 'problems.html');
     await abortReadPage.locator('#problems-status', { hasText: 'skill drills failed to load: transaction aborted' }).waitFor();
     assert.deepEqual(await abortReadPage.evaluate(() => ({
       reload: document.querySelector('#problems-status button')?.textContent ?? null,
@@ -596,10 +602,10 @@ const screenshots = process.argv[4];
     const upgradeErrors = [];
     const upgradePage = await upgradeContext.newPage();
     upgradePage.on('pageerror', (error) => upgradeErrors.push(error.message));
-    await upgradePage.goto(ORIGIN + 'problems.html');
+    await gotoStored(upgradePage, ORIGIN + 'problems.html');
     await upgradePage.waitForSelector('#problems-start:not([hidden])');
     const upgraderPage = await upgradeContext.newPage();
-    await upgraderPage.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(upgraderPage, ORIGIN + 'guardian-angel-help.html');
     await upgraderPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems', 4);
       setTimeout(() => reject(new Error('the version-4 upgrade did not finish in 5 s')), 5000);
@@ -628,16 +634,16 @@ const screenshots = process.argv[4];
       const queuedContext = await browser.newContext();
       const holder = await queuedContext.newPage();
       // The game page creates its database; leaving it closes its connection.
-      await holder.goto(ORIGIN);
+      await gotoStored(holder, ORIGIN);
       await holder.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
-      await holder.goto(ORIGIN + 'guardian-angel-help.html');
+      await gotoStored(holder, ORIGIN + 'guardian-angel-help.html');
       const gameVersion = await holder.evaluate(() => new Promise((resolve, reject) => {
         const request = indexedDB.open('minesweeper-friendly');
         request.onsuccess = () => { window.heldGameDb = request.result; resolve(request.result.version); };
         request.onerror = () => reject(request.error);
       }));
       const upgrader = await queuedContext.newPage();
-      await upgrader.goto(ORIGIN + 'guardian-angel-help.html');
+      await gotoStored(upgrader, ORIGIN + 'guardian-angel-help.html');
       await upgrader.evaluate((version) => new Promise((resolve) => {
         const request = indexedDB.open('minesweeper-friendly', version);
         request.onblocked = resolve;
@@ -648,7 +654,7 @@ const screenshots = process.argv[4];
       const queuedErrors = [];
       const queued = await queuedContext.newPage();
       queued.on('pageerror', (error) => queuedErrors.push(error.message));
-      await queued.goto(ORIGIN + 'problems.html');
+      await gotoStored(queued, ORIGIN + 'problems.html');
       return { queuedContext, holder, queued, queuedErrors };
     };
     const recovering = await queuedBehindGameUpgrade();
@@ -685,20 +691,20 @@ const screenshots = process.argv[4];
     const missedPage = await missedContext.newPage();
     const missedErrors = [];
     missedPage.on('pageerror', (error) => missedErrors.push(error.message));
-    await missedPage.goto(ORIGIN);
+    await gotoStored(missedPage, ORIGIN);
     await missedPage.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
-    await missedPage.goto(ORIGIN + 'problems.html');
+    await gotoStored(missedPage, ORIGIN + 'problems.html');
     await missedPage.waitForSelector('#problems-start:not([hidden])');
     await missedPage.waitForFunction(() => missed.status !== 'loading');
     const missedHolder = await missedContext.newPage();
-    await missedHolder.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(missedHolder, ORIGIN + 'guardian-angel-help.html');
     const missedGameVersion = await missedHolder.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly');
       request.onsuccess = () => { window.heldGameDb = request.result; resolve(request.result.version); };
       request.onerror = () => reject(request.error);
     }));
     const missedUpgrader = await missedContext.newPage();
-    await missedUpgrader.goto(ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(missedUpgrader, ORIGIN + 'guardian-angel-help.html');
     await missedUpgrader.evaluate((version) => new Promise((resolve) => {
       const request = indexedDB.open('minesweeper-friendly', version);
       request.onblocked = resolve;

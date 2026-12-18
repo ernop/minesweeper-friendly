@@ -24,16 +24,19 @@ const task = (kind, payload) => {
 };
 const fixtures = JSON.parse(fs.readFileSync(path.join(root, 'analysis/biometrics/synthetic-trace.json'), 'utf8'));
 let snapshots = 0;
-// Samples whose travel sampleTravelPx measured, not copied from `kept`: a
-// live request measures only the samples it sent, so one that only moves the
-// clock measures none.
-let measured = 0;
+// The sample positions sampleTravelPx reads, by index: a live request
+// measures travel only into the samples it sent, which reads those and the
+// one before them, and a request that only moves the clock reads none.
+const positionsRead = new Set();
 let clockOnlyRequests = 0;
 const measureTravel = context.sampleTravelPx;
-context.sampleTravelPx = (x, y, merged, kept) => {
-  measured += x.length - Math.min(kept === undefined ? 0 : kept.length, x.length);
-  return measureTravel(x, y, merged, kept);
-};
+context.sampleTravelPx = (x, ...rest) => measureTravel(new Proxy(x, {
+  // Read on the array itself: typed-array getters refuse a proxy receiver.
+  get(target, key) {
+    if (typeof key === 'string' && /^\d+$/.test(key)) positionsRead.add(Number(key));
+    return Reflect.get(target, key);
+  },
+}), ...rest);
 for (const [traceId, fixture] of fixtures.entries()) {
   const merged = fixture.captureVersion >= 3
     ? { sample: fixture.mergedSample, x: fixture.mergedX, y: fixture.mergedY } : { sample: [], x: [], y: [] };
@@ -49,14 +52,17 @@ for (const [traceId, fixture] of fixtures.entries()) {
     while (endEvent < stored.events.length && stored.events[endEvent].t <= at) endEvent++;
     let endMerged = mergedCount;
     while (endMerged < merged.sample.length && merged.sample[endMerged] < endSample) endMerged++;
-    const measuredBefore = measured;
+    positionsRead.clear();
     const [actual] = task('live-trace', { traceId, sampleTimes: [at], fromSample: samples,
       t: stored.sampleT.slice(samples, endSample), x: stored.sampleX.slice(samples, endSample),
       y: stored.sampleY.slice(samples, endSample),
       merged: { sample: merged.sample.slice(mergedCount, endMerged), x: merged.x.slice(mergedCount, endMerged),
         y: merged.y.slice(mergedCount, endMerged) },
       events: stored.events.slice(events, endEvent) });
-    assert.equal(measured - measuredBefore, endSample - samples, `${traceId} at ${at} ms: travel measured only for new samples`);
+    const sent = [...positionsRead].filter((index) => index >= samples).length;
+    assert.ok([...positionsRead].every((index) => index >= samples - 1) && sent === endSample - samples,
+      `${traceId} at ${at} ms: travel measured only into the ${endSample - samples} samples sent, `
+      + `read sample positions ${[...positionsRead].sort((a, b) => a - b).join(', ')}`);
     if (endSample === samples) clockOnlyRequests++;
     context.at = at;
     const expected = structuredClone(vm.runInContext(`(() => {

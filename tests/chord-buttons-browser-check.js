@@ -14,7 +14,7 @@
 const assert = require('node:assert/strict');
 const { chromium } = require(process.argv[2]);
 
-const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = require('./test-origin.js');
+const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored } = require('./test-origin.js');
 
 (async () => {
   await assertServesCheckout();
@@ -25,7 +25,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin } = requi
     const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(ORIGIN);
+    await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     await page.click('#difficulty-tabs a[data-difficulty="expert"]');
     // The tab keeps focus after its click; Space still deals a new game, and
