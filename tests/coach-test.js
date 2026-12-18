@@ -393,9 +393,12 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
   const fatalKindOf = (r) => r._fatal;
   const deps = { bvPerSecond, ioeOf, fatalKindOf };
   const day0 = new Date(2026, 10, 20, 12, 0, 0).getTime();
+  // The offset a browser here records with each game (observedTimeZone).
+  const offsetAt = (endedAt) => 0 - new Date(endedAt).getTimezoneOffset();
 
   const stdWin = (i, dayOffset, timeMs, noops, leftHard, stateSample) => ({
     endedAt: day0 + dayOffset * 86400000 + i * 60000,
+    utcOffsetMin: offsetAt(day0 + dayOffset * 86400000 + i * 60000),
     outcome: 'win',
     timeMs,
     bv3: 160,
@@ -409,6 +412,7 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
   });
   const stdLoss = (i, dayOffset, fatal) => ({
     endedAt: day0 + dayOffset * 86400000 + i * 60000 + 30000,
+    utcOffsetMin: offsetAt(day0 + dayOffset * 86400000 + i * 60000 + 30000),
     outcome: 'loss',
     timeMs: 30000,
     bv3: 160,
@@ -436,6 +440,7 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
     c.slowPatterns['1-2-interior'] = 2;
     coachGames.push({
       endedAt: day0 + 2 * 86400000 + i * 120000,
+      utcOffsetMin: offsetAt(day0 + 2 * 86400000 + i * 120000),
       outcome: 'win',
       timeMs: 85000,
       bv3: 160,
@@ -483,6 +488,31 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
   const res = Coach.evaluateFlagPlacement(view, flagged, 0);
   check('endgame pointless flag detected when <= 5 safe squares remain',
     res.endgamePointless === true && res.remSafe === 1);
+}
+
+{
+  // A Standard game at 20:00 UTC on 1 January and a Coach game at 02:00 UTC
+  // on 2 January, both played in Los Angeles (UTC-8): the same local day,
+  // whichever zone the records are read in.
+  const standard = { endedAt: Date.UTC(2027, 0, 1, 20), utcOffsetMin: -480, outcome: 'win', timeMs: 90000,
+    bv3: 160, boardChangingClicks: 200, noOpClicks: 10 };
+  const coachGame = { endedAt: Date.UTC(2027, 0, 2, 2), utcOffsetMin: -480, outcome: 'win', timeMs: 90000,
+    bv3: 160, boardChangingClicks: 200, noOpClicks: 10, playMode: 'coach-no-waste',
+    coach: Coach.emptyCounters('coach-no-waste', { flagBudget: null }) };
+  // Before 2026-09-26 a game recorded no offset: no known day, on neither side.
+  const unplaced = { ...standard, endedAt: Date.UTC(2027, 0, 1, 21) };
+  delete unplaced.utcOffsetMin;
+  const deps = { bvPerSecond: (r) => r.bv3 / (r.timeMs / 1000),
+    ioeOf: (r) => r.bv3 / (r.boardChangingClicks + r.noOpClicks), fatalKindOf: () => null };
+  const readerZone = process.env.TZ;
+  for (const zone of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
+    process.env.TZ = zone;
+    const transfer = Coach.summarizeTransfer([standard, unplaced], [coachGame], deps);
+    check('a game\'s Coach day is the day it was played on, read in ' + zone,
+      transfer.coachDays.games === 1 && transfer.nonCoachDays.games === 0);
+  }
+  if (readerZone === undefined) delete process.env.TZ;
+  else process.env.TZ = readerZone;
 }
 
 console.log(`coach: all ${checks} checks passed`);

@@ -535,10 +535,13 @@ function coachMean(values) {
   return values.reduce((sum, v) => sum + v, 0) / values.length;
 }
 
-function coachLocalDayStart(ms) {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
+// The calendar day the player was in when the game ended, by the UTC offset
+// the browser applied then, so reading the data in another zone or after
+// travel never moves a game to another day. Games recorded before
+// 2026-09-26 carry no offset, so no known day, and count on neither side.
+function coachLocalDay(record) {
+  if (record.utcOffsetMin === undefined) return null;
+  return Math.floor((record.endedAt + record.utcOffsetMin * 60000) / 86400000);
 }
 
 function coachStandardMetrics(records, fatalKindOf, bvPerSecondFn, ioeOfFn) {
@@ -723,11 +726,11 @@ function summarizeCoachTransfer(standardRecords, coachRecords, deps) {
   const baselineRecords = preAll.filter((r) => r.endedAt >= baselineStartAt);
   const postRecords = sortedStd.filter((r) => r.endedAt >= firstCoachAt);
 
-  const coachDaySet = new Set(sortedCoach.map((r) => coachLocalDayStart(r.endedAt)));
+  const coachDaySet = new Set(sortedCoach.map(coachLocalDay).filter((day) => day !== null));
   const recentCutoff = firstCoachAt - 30 * 86400000;
-  const recentStd = sortedStd.filter((r) => r.endedAt >= recentCutoff);
-  const coachDayStd = recentStd.filter((r) => coachDaySet.has(coachLocalDayStart(r.endedAt)));
-  const nonCoachDayStd = recentStd.filter((r) => !coachDaySet.has(coachLocalDayStart(r.endedAt)));
+  const recentStd = sortedStd.filter((r) => r.endedAt >= recentCutoff && coachLocalDay(r) !== null);
+  const coachDayStd = recentStd.filter((r) => coachDaySet.has(coachLocalDay(r)));
+  const nonCoachDayStd = recentStd.filter((r) => !coachDaySet.has(coachLocalDay(r)));
 
   const baseline = coachStandardMetrics(baselineRecords, deps.fatalKindOf, bvFn, ioeFn);
   const post = coachStandardMetrics(postRecords, deps.fatalKindOf, bvFn, ioeFn);
