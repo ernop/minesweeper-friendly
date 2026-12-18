@@ -271,6 +271,33 @@ function fixture() {
     assert.equal(await page.locator('#training-status').innerText(), summaryStatus, 'the import that saved withdraws its failure');
     assert.equal(await page.locator('#training-status-reload').isHidden(), true);
     assert.match(await page.locator('#training-inspector').innerText(), /Reviewed 2 moves across 2 games/);
+    // Saved ratings read after the mind-map worker answers: the scoreboard
+    // says they are being read, offering no export of an empty list, and is
+    // drawn again with them once the read completes.
+    const lateRatings = await context.newPage();
+    lateRatings.on('pageerror', (error) => errors.push(error.message));
+    await lateRatings.addInitScript(() => {
+      const getAllKeys = IDBObjectStore.prototype.getAllKeys;
+      window.heldUserdataRead = null;
+      IDBObjectStore.prototype.getAllKeys = function (...args) {
+        const tx = this.transaction;
+        if (window.heldUserdataRead === null && this.name === 'userdata' && tx.mode === 'readonly') {
+          let handler = null;
+          Object.defineProperty(tx, 'oncomplete', { get: () => handler, set: (fn) => { handler = fn; } });
+          window.heldUserdataRead = [];
+          tx.addEventListener('complete', (event) => window.heldUserdataRead.push(() => handler.call(tx, event)));
+        }
+        return getAllKeys.apply(this, args);
+      };
+    });
+    await gotoStored(lateRatings, ORIGIN + 'training.html');
+    await lateRatings.waitForFunction(() => document.getElementById('training-inspector').dataset.status === 'ready'
+      && heldUserdataRead !== null && heldUserdataRead.length === 1);
+    assert.match(await lateRatings.locator('#training-inspector').innerText(), /Reading your saved move ratings\./);
+    assert.equal(await lateRatings.locator('#training-inspector button', { hasText: 'Export feedback JSON' }).count(), 0);
+    await lateRatings.evaluate(() => heldUserdataRead.shift()());
+    await lateRatings.locator('#training-inspector', { hasText: 'Reviewed 2 moves across 2 games' }).waitFor();
+    await lateRatings.close();
     assert.ok(await page.locator('#training-traits .training-val-pair').count() >= 2, 'ranked traits render aligned value/unit cells');
     assert.ok(await page.locator('#training-mind-map .training-mini-board').count() >= 2, 'technique diagrams render inline mini-boards');
     assert.equal(await page.locator('#training-mind-map .training-filter-btn').count(), 4, 'all-sizes / Exp / Int / Beg filter buttons');

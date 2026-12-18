@@ -26,7 +26,11 @@ trainingStatusReload.addEventListener('click', () => location.reload());
 let activeDatabaseInfo = null;
 let latestMindMapData = null;
 let latestTrainingSummary = null;
-let mentationFeedbackState = { version: 1, entries: {} };
+// The saved move ratings once the userdata read completes, null before; the
+// scoreboard drawn meanwhile says they are being read and is drawn again
+// then, whichever of that read and the mind-map worker finishes first.
+let mentationFeedbackState = null;
+let inspectorScoreboardSlot = null;
 let playerGameCellSize = 28;
 let problemsDrillSummary = { attempts: 0, lastFlagSolved: 0, pointingRuns: 0, skillDrills: {} };
 // The drill counts read as 'reading' until loadProblemsDrillProgress
@@ -239,7 +243,8 @@ function loadTraining() {
   activeDatabaseInfo = database;
 
   readAllUserdata((got) => {
-    if (got.mentationFeedback !== undefined) mentationFeedbackState = got.mentationFeedback;
+    mentationFeedbackState = got.mentationFeedback !== undefined ? got.mentationFeedback : mentationFeedbackWith(undefined, []);
+    if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
     const s = got.settings;
     if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
       playerGameCellSize = s.cellSize;
@@ -1681,6 +1686,14 @@ const INSPECTOR_CLAIM_LABELS = {
 
 // `status` is the last action's message, kept across this re-render.
 function renderInspectorScoreboard(container, status = '') {
+  if (mentationFeedbackState === null) {
+    const reading = trainingElement('div', 'training-inspector-scoreboard');
+    reading.append(trainingElement('h3', 'training-coach-subhead',
+      'Model accuracy & ground-truth calibration scoreboard (mentation-v2)'),
+    trainingElement('p', 'training-inspector-score-summary', 'Reading your saved move ratings.'));
+    container.replaceChildren(reading);
+    return;
+  }
   const entries = Object.values(mentationFeedbackState.entries || {});
   const total = entries.length;
   const accurate = entries.filter((e) => e.verdict === 'accurate').length;
@@ -1845,6 +1858,7 @@ function renderTrainingInspector(data) {
     'Mentation analysis (simulated visual attention focus, misclick/misread detection, exact witness-clue deduction proof, and Accurate / Partly right / Wrong calibration) is integrated directly into the Play Game Replay. Pick any recent traced game below to open it directly on the main Play Game board in Replay mode.');
 
   const scoreboardSlot = trainingElement('div', '');
+  inspectorScoreboardSlot = scoreboardSlot;
   renderInspectorScoreboard(scoreboardSlot);
 
   const launcher = trainingElement('div', 'training-filter-row');
