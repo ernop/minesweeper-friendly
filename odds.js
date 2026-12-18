@@ -39,15 +39,35 @@ function seaRow(seaSize, mines, length) {
   return GuardianAngel.chooseRange(seaSize, mines - length + 1, mines).reverse();
 }
 
-// num / den as a number, for 0 <= num <= den. Past a double's range both
-// are cut to their top thousand bits first.
+// The count of binary digits of a positive BigInt.
+function bitLength(value) {
+  const hex = value.toString(16);
+  return hex.length * 4 - Math.clz32(parseInt(hex[0], 16)) + 28;
+}
+
+// num / den as the nearest double, for 0 <= num <= den, rounded once from
+// the exact counts at any size. It is 0 only when num is: a positive count
+// too small for any double reads the smallest one, so a zero risk always
+// means no layout mines the square.
 function ratio(num, den) {
   if (num === 0n) return 0;
   if (num === den) return 1;
-  const shift = den.toString(16).length * 4 - 1000;
-  if (shift <= 0) return Number(num) / Number(den);
-  const bits = BigInt(shift);
-  return Number(num >> bits) / Number(den >> bits);
+  const gap = bitLength(den) - bitLength(num);
+  if (gap <= 1021) {
+    // 64 bits of quotient, the lowest set when a remainder is left, so
+    // Number rounds once; the result is a normal double, so scaling it by
+    // powers of two is exact.
+    const shifted = num << BigInt(gap + 64);
+    const quotient = shifted / den;
+    return Number(quotient * den === shifted ? quotient : quotient | 1n) * 2 ** -64 * 2 ** -gap;
+  }
+  // Below 2^-1021 doubles step by 2^-1074: round the count of steps, ties
+  // to even.
+  const shifted = num << 1074n;
+  let steps = shifted / den;
+  const twiceLeft = 2n * (shifted - steps * den);
+  if (twiceLeft > den || (twiceLeft === den && (steps & 1n) === 1n)) steps += 1n;
+  return steps === 0n ? Number.MIN_VALUE : Number(steps) * Number.MIN_VALUE;
 }
 
 // opts.structure: GuardianAngel.buildStructure's for this view when the caller

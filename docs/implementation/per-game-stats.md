@@ -197,9 +197,13 @@ Spec: [docs/product/per-game-stats.md](../product/per-game-stats.md). Index: [AG
   (`mineLayouts`, BigInt; a proven mine's is every layout), `total`,
   `pMine`, `unproven`, and `provenSafeOpen`; it throws when no layout fits
   the visible numbers and the mine count. `Odds.ratio(num, den)` turns a
-  ratio of BigInt counts into a double, cutting both to their top 1,000 bits
-  past the double range, so a count past 10^308 still gives its exact ratio
-  to double precision.
+  ratio of BigInt counts of any size into the nearest double, rounded once
+  (64 quotient bits plus a remainder bit, or below 2^-1021 the count of
+  2^-1074 steps, ties to even). It is 0 only for a zero count: a positive
+  count too small for any double reads `Number.MIN_VALUE`, so `bestRisk === 0`
+  and `bestActualRisk === 0` in `game/evaluation.js` stay exact tests that a
+  square no layout mines was open. `tests/odds-test.js` checks each result
+  against its neighboring doubles by exact error.
 - Guardian Angel's counter (`guardian-angel.js`, "LAYOUT COUNTS", the method of
   JSMinesweeper's probability engine,
   [reference/jsminesweeper.md](../../reference/jsminesweeper.md)): covered

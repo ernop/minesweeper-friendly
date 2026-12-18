@@ -9,7 +9,7 @@ importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=202612
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
   'game/rankings.js?v=20261218-angelic-redraw',
   'game/charts.js?v=20261218-angelic-redraw', 'game/game-data-chart.js?v=20261218-angelic-redraw',
-  'guardian-angel.js?v=20261218-angelic-redraw', 'odds.js?v=20261123-guardian-angel-2', 'board-icons.js?v=20261105-glyph-sizes',
+  'guardian-angel.js?v=20261218-angelic-redraw', 'odds.js?v=20261218-audit-831', 'board-icons.js?v=20261105-glyph-sizes',
   'game/replay-model.js?v=20261218-angelic-redraw',
   'during-game.js?v=20261218-audit-831');
 

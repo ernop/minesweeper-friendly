@@ -631,6 +631,68 @@ console.log('odds past a double and past the old limits');
   const huge = GuardianAngel.choose(4000, 2000);
   check('a ratio of counts past a double\u2019s range keeps its precision',
     close(Odds.ratio(huge, huge * 3n), 1 / 3, 1e-15) && Odds.ratio(0n, huge) === 0 && Odds.ratio(huge, huge) === 1);
+  // A double's exact value as mantissa * 2^exponent, read from its bits.
+  const exactOf = (x) => {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, x);
+    const bits = view.getBigUint64(0);
+    const biased = Number((bits >> 52n) & 0x7ffn);
+    const fraction = bits & ((1n << 52n) - 1n);
+    return biased === 0 ? [fraction, -1074] : [fraction | (1n << 52n), biased - 1075];
+  };
+  // |num / den - x| * den * 2^1200, exact for any double x at or above 2^-1074.
+  const errorOf = (num, den, x) => {
+    const [mantissa, exponent] = exactOf(x);
+    const gap = (num << 1200n) - ((mantissa * den) << BigInt(exponent + 1200));
+    return gap < 0n ? -gap : gap;
+  };
+  const neighbor = (x, step) => {
+    const view = new DataView(new ArrayBuffer(8));
+    view.setFloat64(0, x);
+    view.setBigUint64(0, view.getBigUint64(0) + BigInt(step));
+    return view.getFloat64(0);
+  };
+  // Nearest: no neighboring double is closer to the exact ratio.
+  const nearest = (num, den) => {
+    const x = Odds.ratio(num, den);
+    const error = errorOf(num, den, x);
+    return x > 0 && errorOf(num, den, neighbor(x, 1)) >= error
+      && (x === Number.MIN_VALUE || errorOf(num, den, neighbor(x, -1)) >= error);
+  };
+  check('a ratio below 2^-1000 keeps its value instead of reading 0',
+    Odds.ratio(1n, 1n << 1000n) === 2 ** -1000 && Odds.ratio(1n, 3n << 1000n) === (1 / 3) * 2 ** -1000);
+  check('a positive count past a double’s smallest value reads the smallest positive double, never 0',
+    Odds.ratio(1n, 1n << 1075n) === Number.MIN_VALUE && Odds.ratio(1n, huge) === Number.MIN_VALUE
+    && Odds.ratio(3n, 1n << 1074n) === 3 * Number.MIN_VALUE);
+  // (2^53 + 1) / 2^54 lies halfway between two doubles: just above it
+  // rounds up, the tie itself to the even one, here 0.5.
+  const halfway = ((1n << 53n) + 1n) << 200n;
+  check('a ratio on a rounding boundary rounds by its remainder, and an exact tie to even',
+    Odds.ratio(halfway + 1n, 1n << 254n) === (2 ** 53 + 2) / 2 ** 54 && Odds.ratio(halfway, 1n << 254n) === 0.5
+    && Odds.ratio(3n, 1n << 1075n) === 2 * Number.MIN_VALUE && Odds.ratio(5n, 1n << 1075n) === 2 * Number.MIN_VALUE
+    && Odds.ratio((5n << 10n) + 1n, 1n << 1085n) === 3 * Number.MIN_VALUE);
+  let seed = 831;
+  const rng = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const randomBig = (bits) => {
+    let value = 1n;
+    for (let i = 1; i < bits; i++) value = (value << 1n) | (rng() < 0.5 ? 1n : 0n);
+    return value;
+  };
+  let nearestCount = 0;
+  const gaps = [0, 1, 40, 900, 1019, 1020, 1021, 1022, 1023, 1040, 1060, 1073];
+  for (const gap of gaps) {
+    for (let i = 0; i < 20; i++) {
+      const numBits = 1 + Math.floor(rng() * 300);
+      const num = randomBig(numBits);
+      let den = randomBig(numBits + gap);
+      if (den < num) den = num;
+      if (nearest(num, den)) nearestCount++;
+    }
+  }
+  check('every ratio is the nearest double, across normal and subnormal sizes', nearestCount === gaps.length * 20);
   // A row of numbers between two covered rows, as in guardian-angel-test: 160
   // squares in one group, far past the 22 squares the listing stopped at.
   const width = 119;
