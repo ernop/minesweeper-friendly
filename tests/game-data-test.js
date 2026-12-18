@@ -293,7 +293,7 @@ assert.equal(GameData.barFraction(50, [0, 100]), 0.5);
 assert.equal(GameData.barFraction(100, [0, 100]), 1);
 assert(Math.abs(GameData.barFraction(1, [0, 100]) + GameData.barFraction(99, [0, 100]) - 1) < 1e-12, 'logit scale is symmetric');
 assert(GameData.barFraction(1, [0, 100]) - GameData.barFraction(0, [0, 100])
-  > GameData.barFraction(51, [0, 100]) - GameData.barFraction(50, [0, 100]) * 10,
+  > (GameData.barFraction(51, [0, 100]) - GameData.barFraction(50, [0, 100])) * 10,
   'tail 0%–1% gets far more resolution than middle 50%–51%');
 assert.deepEqual(GameData.domain([{ percentile: 0 }, { percentile: 43 }]), [0, 60], '43% padded in logit space without clipping');
 assert.deepEqual(GameData.domain([{ percentile: 0 }, { percentile: 32 }]), [0, 50]);

@@ -192,8 +192,12 @@ function actionEvidence({ GuardianAngel, Odds, Solver }, positions) {
   });
 }
 // Equal wherever both revisions measured: a baseline that stopped at a work
-// limit has no value to compare.
+// limit has no value to compare. Both revisions judge the same positions, and
+// at least one is compared, so an empty or shortened result cannot pass.
 function assertActionEvidenceEqual(after, before) {
+  assert(after.length > 0 && after.length === before.length,
+    'evidence positions: ' + after.length + ' after, ' + before.length + ' before');
+  let compared = 0;
   after.forEach((position, i) => {
     const old = before[i];
     if (!old.kinds.complete) return;
@@ -201,7 +205,9 @@ function assertActionEvidenceEqual(after, before) {
       if (old[key] === null) position[key] = null;
     }
     assertEvidenceEqual(position, old, 'evidence[' + i + ']');
+    compared++;
   });
+  assert(compared > 0, 'no position both revisions measured completely');
 }
 function assertEvidenceEqual(after, before, where = 'evidence') {
   if (typeof after === 'number' && typeof before === 'number') {

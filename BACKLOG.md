@@ -324,6 +324,13 @@ discovered bug or gap awaiting action.
 
 ## Bugs, performance, and infrastructure
 
+- **found** — **`tests/performance-benchmark.js` no longer runs to the
+  end:** against its documented baseline (`7ca3198`) and any older one, the
+  near-near-streak comparison fails because current streak rows carry an
+  `end` field the baseline's do not, so the action-evidence equivalence
+  after it (now required to compare equal-length, non-empty results) is
+  never reached. Compare the fields both revisions define, or retire the
+  streak and trend-fit sections whose baselines predate the refactor.
 - **found (awaiting decision)** — **A cursor sample in a press's own
   millisecond:** 25.7% of presses in the 7,267 stored games (5,900 games)
   share their millisecond with a cursor sample, and traces before capture
