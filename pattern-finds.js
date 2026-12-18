@@ -63,25 +63,45 @@ const PATTERN_FINDS_DRILL_FAMILIES = Object.freeze(['1-1', '1-2']);
 // open or a chord, the right press itself for a flag (build-steps.js pressOf).
 // A press ended by a release no page saw or one Scan shield refused is no
 // later move's press (build-steps.js does not yet apply this; BACKLOG.md).
-// Presses are matched in event order, not by time, since a release, the next
-// press and its marker can share one millisecond. Moves come in trace order,
-// each with its own release's time and square.
+// Each move is read at its own input, its position in trace.events, never
+// found by time and square: a release, the next press and its marker can
+// share one millisecond, and so can a no-op release and the move after it.
 function patternFindsPressTimes(trace) {
-  const releases = [];
+  const pressAt = new Map();
   let open = null;
-  for (const e of trace.events) {
+  trace.events.forEach((e, position) => {
     if (e.kind === 'ldown') open = e.t;
     else if (e.kind === 'left-release-unseen' || e.kind === 'left-release-refused') open = null;
-    else if (e.kind === 'lup') releases.push({ t: e.t, index: e.index, pressT: open });
-  }
-  let ptr = 0;
-  return (step) => {
+    else if (e.kind === 'lup') pressAt.set(position, open);
+  });
+  return (step, input) => {
     if (step.kind === 'flag' || step.kind === 'unflag') return step.t;
-    while (ptr < releases.length && !(releases[ptr].t === step.t && releases[ptr].index === step.index)) ptr++;
-    if (ptr === releases.length) throw new Error(`move at ${step.t} on square ${step.index}: no left release made it`);
-    const { pressT } = releases[ptr++];
+    const release = trace.events[input];
+    if (!pressAt.has(input) || release.t !== step.t || release.index !== step.index) {
+      throw new Error(`move at ${step.t} on square ${step.index}: event ${input} is not its left release`);
+    }
+    const pressT = pressAt.get(input);
     return pressT !== null && step.t - pressT <= PATTERN_FINDS_PRESS_MATCH_MS ? pressT : null;
   };
+}
+
+// The position in trace.events of the game's first reveal, which NextMove
+// gives no input: as TrainingCore.replay finds it, the first left release
+// that is not half of a two-button chord, on a square no flag placed before
+// the game covers. pressTimes checks it against the first reveal's step.
+function patternFindsFirstRevealInput(trace) {
+  const flagged = new Set();
+  for (let position = 0; position < trace.events.length; position++) {
+    const e = trace.events[position];
+    if (!Number.isInteger(e.index) || e.chordGesture === true) continue;
+    if (e.kind === 'rdown') {
+      if (flagged.has(e.index)) flagged.delete(e.index);
+      else flagged.add(e.index);
+    } else if (e.kind === 'lup' && !flagged.has(e.index)) {
+      return position;
+    }
+  }
+  throw new Error('the game has no first reveal');
 }
 
 // Each move of a replayed game as patterns.py reads its steps row: the move,
@@ -103,10 +123,10 @@ function patternFindsRows(trace, board, deps) {
         adjacent: view.adjacent, around: view.around },
     }),
     start: (step) => {
-      prevPressT = pressOf(step);
+      prevPressT = pressOf(step, patternFindsFirstRevealInput(trace));
     },
     row: (s, prev, b) => {
-      const pressT = pressOf(s);
+      const pressT = pressOf(s, b.input);
       const gapMs = pressT !== null && prevPressT !== null ? pressT - prevPressT : null;
       prevPressT = pressT;
       const countingReveal = b.cands.some((c) => c[1] === KIND.reveal && c[3] === COUNTING);
@@ -382,6 +402,7 @@ const PatternFinds = {
   DRILL_FAMILIES: PATTERN_FINDS_DRILL_FAMILIES,
   MIN_COMPARE: PATTERN_FINDS_MIN_COMPARE,
   pressTimes: patternFindsPressTimes,
+  firstRevealInput: patternFindsFirstRevealInput,
   rows: patternFindsRows,
   decision: patternFindsDecision,
   episodes: patternFindsEpisodes,

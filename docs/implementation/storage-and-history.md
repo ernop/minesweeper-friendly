@@ -311,9 +311,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   later 'lup' without its own 'ldown' has no press: the click features,
   Hevelius (held-button interval, verification press, click slip), the
   replay's press preview, `switchCostPresses`, the planned pairs'
-  `pairClickOf` in `during-game.js`, `patternFindsPressTimes` (which matches
-  each move to its own release in event order, since a release, the next press
-  and its marker can share a millisecond), `buildPressMap`
+  `pairClickOf` in `during-game.js`, `patternFindsPressTimes` (which reads
+  each move's press at its own input, NextMove's `input` position in
+  `trace.events`, or `patternFindsFirstRevealInput` for the first reveal,
+  since a release, the next press and its marker, or a no-op release and the
+  move after it, can share a millisecond), `buildPressMap`
   in `analysis/mentation_eval/build-corner-clue.js`, and
   `analysis/biometrics/extract_features.py` (BACKLOG holds the pinned
   readers). Both markers clear `leftDown`, so the page records no release

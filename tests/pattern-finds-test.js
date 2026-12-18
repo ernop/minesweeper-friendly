@@ -207,8 +207,9 @@ assert.strictEqual(PatternFinds.quantile([0, 10], 0.025), 0.25);
 assert.strictEqual(PatternFinds.median([5, 1, 3, 2]), 2.5);
 
 // A move's press is its latest left press, unless a release marker ended
-// that press before the move: then the move has none. Order decides, not
-// time: a release, the next press and its marker can share a millisecond.
+// that press before the move: then the move has none. Each move is read at
+// its own input: a release, the next press and its marker can share a
+// millisecond. Positions: 1, 4, 8, 10 and 13 are the left releases.
 for (const marker of ['left-release-unseen', 'left-release-refused']) {
   const pressOf = PatternFinds.pressTimes({ events: [
     { t: 100, kind: 'ldown', index: 1 }, { t: 150, kind: 'lup', index: 1 },
@@ -219,14 +220,33 @@ for (const marker of ['left-release-unseen', 'left-release-refused']) {
     { t: 850, kind: 'ldown', index: 6 }, { t: 850, kind: marker, index: 6 },
     { t: 900, kind: 'lup', index: 7 },
   ] });
-  assert.strictEqual(pressOf({ kind: 'open', t: 150, index: 1 }), 100);
-  assert.strictEqual(pressOf({ kind: 'open', t: 400, index: 2 }), null, `${marker}: the release after it has no press`);
-  assert.strictEqual(pressOf({ kind: 'flag', t: 500, index: 9 }), 500);
-  assert.strictEqual(pressOf({ kind: 'open', t: 720, index: 4 }), 680, `${marker}: a new press is the move's own`);
-  assert.strictEqual(pressOf({ kind: 'open', t: 850, index: 5 }), 800,
+  assert.strictEqual(pressOf({ kind: 'open', t: 150, index: 1 }, 1), 100);
+  assert.strictEqual(pressOf({ kind: 'open', t: 400, index: 2 }, 4), null, `${marker}: the release after it has no press`);
+  assert.strictEqual(pressOf({ kind: 'flag', t: 500, index: 9 }, 14), 500);
+  assert.strictEqual(pressOf({ kind: 'open', t: 720, index: 4 }, 8), 680, `${marker}: a new press is the move's own`);
+  assert.strictEqual(pressOf({ kind: 'open', t: 850, index: 5 }, 10), 800,
     `${marker}: a later press and its marker in the release's millisecond leave the move its own press`);
-  assert.strictEqual(pressOf({ kind: 'open', t: 900, index: 7 }), null, `${marker}: nor the release after its marker`);
-  assert.throws(() => pressOf({ kind: 'open', t: 950, index: 8 }), /no left release made it/);
+  assert.strictEqual(pressOf({ kind: 'open', t: 900, index: 7 }, 13), null, `${marker}: nor the release after its marker`);
+  assert.throws(() => pressOf({ kind: 'open', t: 950, index: 8 }, 13), /event 13 is not its left release/);
+  assert.throws(() => pressOf({ kind: 'open', t: 400, index: 2 }, 3), /event 3 is not its left release/);
 }
+// A no-op release (a two-button chord on a covered square) and the reveal
+// after it can share a millisecond and a square: the reveal keeps its own
+// press, not the no-op's.
+{
+  const pressOf = PatternFinds.pressTimes({ events: [
+    { t: 100, kind: 'ldown', index: 3 }, { t: 150, kind: 'lup', index: 3, chordGesture: true },
+    { t: 150, kind: 'ldown', index: 3 }, { t: 150, kind: 'lup', index: 3 },
+  ] });
+  assert.strictEqual(pressOf({ kind: 'reveal', t: 150, index: 3 }, 3), 150);
+}
+// The first reveal's input: not a chord half, not a square flagged before the
+// game (a flag removed again no longer covers it).
+assert.strictEqual(PatternFinds.firstRevealInput({ events: [
+  { t: 10, kind: 'rdown', index: 5 }, { t: 20, kind: 'ldown', index: 5 }, { t: 30, kind: 'lup', index: 5 },
+  { t: 40, kind: 'ldown', index: 2 }, { t: 50, kind: 'lup', index: 2, chordGesture: true },
+  { t: 60, kind: 'rdown', index: 5 }, { t: 70, kind: 'ldown', index: 5 }, { t: 80, kind: 'lup', index: 5 },
+] }), 7);
+assert.throws(() => PatternFinds.firstRevealInput({ events: [{ t: 10, kind: 'rdown', index: 1 }] }), /no first reveal/);
 
 console.log('pattern-finds-test: ok');
