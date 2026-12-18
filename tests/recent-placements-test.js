@@ -1010,4 +1010,25 @@ for (let day = 1; day <= 31; day++) {
     rankPopulation(records, now).length, 20);
 }
 
+// The full list a rank table opens (scoreListOf) counts the same games as
+// the table: a win dated after the list's reference time is not in it, so
+// the game just ended leads it there as in the compact table.
+{
+  const fnStart = source.indexOf('\nfunction scoreListOf(');
+  const fnEnd = source.indexOf('\n}\n', fnStart) + 3;
+  if (fnStart === -1) throw new Error('scoreListOf not found');
+  const now = new Date(2026, 8, 21, 12).getTime();
+  const old = [];
+  for (let i = 0; i < 19; i++) old.push(win(now - 2 * DAY - i * HOUR, 30000 + i * 1000));
+  const current = win(now, 25000);
+  const future = win(now + DAY, 20000);
+  globalThis.history = { list: [...old, current, future] };
+  globalThis.modeKey = () => 'list';
+  globalThis.noMarkTimeLabel = () => null;
+  vm.runInThisContext(source.slice(fnStart, fnEnd) + '\nglobalThis.scoreListOf = scoreListOf;');
+  const lifetime = scoreListOf({ table: 'lifetime', referenceMs: now, noMark: false });
+  assertEq('the full lifetime list counts the games ended by its reference', lifetime.wins.length, 20);
+  assertEq('the game just ended leads the full list', lifetime.wins[0] === current, true);
+}
+
 console.log(`recent-placements: all ${checks} checks passed`);

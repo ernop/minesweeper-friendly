@@ -61,7 +61,8 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   form about 1 ms (Node, 2026-10-10). The task (`recentPlacementRows`, as
   `resultRankPlan` for the `ranks` task) keeps the games
   `rankPopulation(records, referenceMs)` counts (ended by `referenceMs`, the
-  rule of `GameData` `poolAt`), finds the reference record among them by
+  rule of `GameData` `poolAt`; a full list, `scoreListOf`, counts the same
+  games as of its list's `referenceMs`), finds the reference record among them by
   `recordEndedAt` and calls `recentPlacementCandidates`;
   `rankColumns` retains the reference date's day categories; window columns
   carry startMs. The task data also carries `boardEndedAt` (the shown

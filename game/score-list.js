@@ -74,9 +74,10 @@ function scoreListColumns(nowMs) {
 // A list's wins in rank order and its title, from its identity
 // (settings.reviewList's form): the rank table's id, the moment its windows
 // and day categories were drawn at, and whether its pool is the no-mark
-// games. Board families are found among every win's.
+// games. It counts the games its table ranks (rankPopulation: ended by that
+// moment); board families are found among every one of those wins.
 function scoreListOf(list) {
-  const records = history[modeKey()] || [];
+  const records = rankPopulation(history[modeKey()] || [], list.referenceMs);
   const wins = (list.noMark ? records.filter(isMarkless) : records).filter((record) => record.outcome === 'win');
   const column = rankColumns(list.referenceMs).find((c) => c.id === list.table);
   const family = column === undefined
