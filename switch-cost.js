@@ -89,13 +89,21 @@ function switchCostPresses(trace, inputs) {
   return inputs.map((event) => (event.kind === 'rdown' ? event : pressOf.get(event)));
 }
 
-function switchCostLayoutAt(layouts, t) {
-  let current = null;
-  for (const layout of layouts) {
-    if (layout.t > t) break;
-    current = layout;
+// Active drawn cell grid at each press in trace order; validates every layout
+// event up front so a malformed layout never fails silently.
+function switchCostPressGrids(trace) {
+  let layoutCount = 0;
+  let currentGrid = null;
+  const gridOf = new Map();
+  for (const event of trace.events) {
+    if (event.kind === 'layout') {
+      layoutCount++;
+      currentGrid = BoardGrid.cellGrid(event);
+    } else if (event.kind === 'ldown' || event.kind === 'rdown') {
+      gridOf.set(event, currentGrid);
+    }
   }
-  return current;
+  return { layoutCount, gridOf };
 }
 
 // One game's timed transitions, or the replay status saying why it has none.
@@ -103,7 +111,6 @@ function switchCostLayoutAt(layouts, t) {
 // `training`, the TrainingCore module (the replay with the game's rules).
 // Every trace opens with a layout event (beginTrace), so each press has one.
 function switchCostGameRows(trace, outcome, board, deps) {
-  const layouts = trace.events.filter((event) => event.kind === 'layout');
   const TrainingCore = deps.training;
   const replay = TrainingCore.replay(trace, outcome, board, deps, (event, view) => {
     const offers = switchCostOffers(view);
@@ -114,11 +121,10 @@ function switchCostGameRows(trace, outcome, board, deps) {
     };
   });
   if (replay.status !== 'replayed') return { status: replay.status, rows: [] };
-  if (layouts.length === 0) return { status: 'no-layout', rows: [] };
+  const { layoutCount, gridOf } = switchCostPressGrids(trace);
+  if (layoutCount === 0) return { status: 'no-layout', rows: [] };
   const inputs = TrainingCore.boardInputs(trace);
   const presses = switchCostPresses(trace, inputs);
-  const last = layouts[layouts.length - 1];
-  const cellPx = BoardGrid.cellGrid(last).cellW;
   const rows = [];
   for (let k = 1; k < replay.steps.length; k++) {
     const a = replay.steps[k - 1];
@@ -130,24 +136,24 @@ function switchCostGameRows(trace, outcome, board, deps) {
     if (prev === undefined || next === undefined || !pressA || !pressB) continue;
     const intervalMs = pressB.t - pressA.t;
     if (intervalMs < SWITCH_COST_INTERVAL_MIN_MS || intervalMs > SWITCH_COST_INTERVAL_MAX_MS) continue;
-    const layoutA = switchCostLayoutAt(layouts, pressA.t);
-    const layoutB = switchCostLayoutAt(layouts, pressB.t);
-    const sameRect = layoutA !== null && layoutB !== null
-      && layoutA.left === layoutB.left && layoutA.top === layoutB.top
-      && layoutA.width === layoutB.width && layoutA.height === layoutB.height;
+    const gridA = gridOf.get(pressA) || null;
+    const gridB = gridOf.get(pressB) || null;
+    const sameGrid = gridA !== null && gridB !== null
+      && gridA.left === gridB.left && gridA.top === gridB.top
+      && gridA.cellW === gridB.cellW && gridA.cellH === gridB.cellH;
     const dxCells = (b.index % board.width) - (a.index % board.width);
     const dyCells = Math.floor(b.index / board.width) - Math.floor(a.index / board.width);
     const cellDistance = Math.max(Math.abs(dxCells), Math.abs(dyCells));
-    const distancePx = sameRect
-      ? Math.hypot(pressB.x - pressA.x, pressB.y - pressA.y)
-      : Math.hypot(dxCells, dyCells) * cellPx;
+    const distanceCells = sameGrid
+      ? Math.hypot(pressB.x - pressA.x, pressB.y - pressA.y) / gridA.cellW
+      : Math.hypot(dxCells, dyCells);
     const prevButton = prev === 'flag' ? 'R' : 'L';
     const nextButton = next === 'flag' ? 'R' : 'L';
     rows.push({
       intervalMs, prev, next, cellDistance,
       switched: prevButton !== nextButton,
       leftMoveChanged: prevButton === 'L' && nextButton === 'L' && prev !== next,
-      fitts: Math.log2(1 + distancePx / cellPx),
+      fitts: Math.log2(1 + distanceCells),
       openedByPrevious: a.opened,
       previousOpenedEmpty: a.openedZeros > 0,
       progress: b.before.progress,

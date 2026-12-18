@@ -45,21 +45,30 @@ const mines = ['....*', '.....', '..*..', '....*'].join('').split('').map((ch) =
 const finalBoard = { cells: mines.map((mine) => ({ mine })) };
 const CELL = 20;
 const cell = (x, y) => y * width + x;
-function gameTrace(moves, { scrollBefore = null } = {}) {
+function gameTrace(moves, { scrollBefore = null, zoomBefore = null, zoomCell = CELL * 2, zoomSameMs = false } = {}) {
   let top = 0;
-  const layout = (t) => ({ t, kind: 'layout', left: 0, top, width: CELL * 5.25, height: CELL * 4.25,
-    boardWidth: 5, boardHeight: 4 });
+  let cellPx = CELL;
+  const layout = (t) => ({ t, kind: 'layout', left: 0, top, width: cellPx * 5.25, height: cellPx * 4.25,
+    boardWidth: 5, boardHeight: 4, cellSize: cellPx });
   const events = [layout(1)];
   moves.forEach(([kind, x, y, t], i) => {
     if (i === scrollBefore) {
       top -= 30;
       events.push(layout(t - 10));
     }
-    const px = { x: (0.625 + x) * CELL, y: top + (0.625 + y) * CELL, index: cell(x, y) };
+    if (i === zoomBefore && !zoomSameMs) {
+      cellPx = zoomCell;
+      events.push(layout(t - 10));
+    }
+    const px = { x: (0.625 + x) * cellPx, y: top + (0.625 + y) * cellPx, index: cell(x, y) };
     if (kind === 'right') events.push({ t, kind: 'rdown', ...px });
     else {
       events.push({ t, kind: 'ldown', ...px });
       events.push({ t: t + 60, kind: 'lup', ...px });
+    }
+    if (i === zoomBefore && zoomSameMs) {
+      cellPx = zoomCell;
+      events.push(layout(t));
     }
   });
   return { events, finalBoard };
@@ -141,6 +150,30 @@ console.log('chain breaks, bounds, and a board that moved');
   check('an interval over 5 s is not timed', bounded.length === 4 && !bounded.some((r) => r.intervalMs > 5000));
   const scrolled = SwitchCost.gameRows(gameTrace(winMoves, { scrollBefore: 6 }), 'win', board, deps).rows;
   check('across a board move the distance is taken between cells', close(scrolled[4].fitts, 1));
+  const zoomed = SwitchCost.gameRows(gameTrace(winMoves, { zoomBefore: 5 }), 'win', board, deps).rows;
+  check('a later zoom leaves earlier transitions on their own cell width',
+    close(zoomed[0].fitts, Math.log2(1 + 2 * Math.SQRT2)) && close(zoomed[1].fitts, Math.log2(1 + Math.SQRT2))
+    && close(zoomed[2].fitts, Math.log2(1 + Math.sqrt(5))));
+  check('across a zoom the distance is taken between cells', close(zoomed[3].fitts, Math.log2(3)));
+  check('after a zoom transitions use the new cell width', close(zoomed[4].fitts, 1));
+  // Off-center click after zoom verifies pixel distance divides by the zoomed cell width (40 px), not cell centers.
+  const zoomedOffCenter = gameTrace(winMoves, { zoomBefore: 5 });
+  const lastDown = zoomedOffCenter.events.find((e) => e.kind === 'ldown' && e.t === 3200);
+  lastDown.y += 10; // moves 0.25 of a 40 px cell closer to (4,3): 30 px / 40 px = 0.75 cells
+  const zoomedOffRows = SwitchCost.gameRows(zoomedOffCenter, 'win', board, deps).rows;
+  check('post-zoom off-center presses divide pixel travel by the zoomed cell width',
+    close(zoomedOffRows[4].fitts, Math.log2(1 + 0.75)));
+  // A zoom logged in the same millisecond after a press does not retroactively rescale that press's transition.
+  const sameMsZoom = SwitchCost.gameRows(gameTrace(winMoves, { zoomBefore: 3, zoomSameMs: true }), 'win', board, deps).rows;
+  check('a same-millisecond zoom after a press keeps the press under its own layout',
+    close(sameMsZoom[1].fitts, Math.log2(1 + Math.SQRT2)) && close(sameMsZoom[2].fitts, Math.log2(1 + Math.sqrt(5))));
+  // Non-centered press before same-ms zoom verifies sameGrid stayed true (pixel distance, not cell-center fallback).
+  const sameMsOff = gameTrace(winMoves, { zoomBefore: 3, zoomSameMs: true });
+  const chordDown = sameMsOff.events.find((e) => e.kind === 'ldown' && e.t === 2000);
+  chordDown.x += 5; // +0.25 of a 20 px cell horizontally from (4,0)->(3,1): dx=-15 px, dy=+20 px -> 25 px / 20 px = 1.25 cells
+  const sameMsOffRows = SwitchCost.gameRows(sameMsOff, 'win', board, deps).rows;
+  check('same-millisecond post-press zoom preserves pre-zoom pixel measurement',
+    close(sameMsOffRows[1].fitts, Math.log2(1 + 1.25)));
   const heldThroughStart = gameTrace(winMoves);
   heldThroughStart.events.splice(heldThroughStart.events.findIndex((e) => e.kind === 'ldown' && e.t === 2500), 1);
   const unpaired = SwitchCost.gameRows(heldThroughStart, 'win', board, deps).rows;
