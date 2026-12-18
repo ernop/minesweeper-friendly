@@ -600,4 +600,56 @@ check('cluttered sub-board & mentation skill drills build and score cleanly', ()
   }
 });
 
+// Each rule decides a round exactly. Bail times sit well inside and well
+// outside every bail window the drill has stated (450 to 650 ms).
+check('skill drill rules pass and miss rounds exactly', () => {
+  // Opens the given squares in order, skipping any an earlier open already
+  // opened, so no click is a no-op.
+  const opens = (p, cells) => {
+    const board = problemBoard(bank, p);
+    applyProblemAction(board, 'reveal', p.start);
+    const actions = [];
+    for (const cell of cells) {
+      if (board.revealed[cell]) continue;
+      applyProblemAction(board, 'reveal', cell);
+      actions.push({ t: 300 + actions.length * 150, kind: 'reveal', cell });
+    }
+    return actions;
+  };
+  const solve = (p, before = []) => ({ startT: 1000, endT: 3000, outcome: 'solved',
+    actions: [...before, ...opens(p, p.freshSafe)], samples: { t: [], x: [], y: [] } });
+  const coveredMine = (p) => p.mine.findIndex((m, i) => m && !p.opened[i] && !p.flags[i]);
+  const passed = (p, attempt) => summarizeSkillDrillAttempt(bank, p, attempt).passedRule;
+
+  const counting = buildSkillDrillSet(bank, 'cluttered-counting', () => 0.42)[0];
+  assert.equal(passed(counting, solve(counting)), true, 'counting: solved by reveals alone');
+  assert.equal(passed(counting, { ...solve(counting), outcome: 'mine' }), false, 'counting: a round that hit a mine');
+  assert.equal(passed(counting, solve(counting, [{ t: 100, kind: 'flag', cell: coveredMine(counting) }])), false,
+    'counting: a flag placed');
+  assert.equal(passed(counting, solve(counting, [{ t: 100, kind: 'reveal', cell: counting.start }])), false,
+    'counting: a no-op click');
+
+  const finish = buildSkillDrillSet(bank, 'endgame-finish', () => 0.42)[0];
+  assert.equal(passed(finish, solve(finish)), true, 'endgame: every safe square opened directly');
+  assert.equal(passed(finish, solve(finish, [{ t: 100, kind: 'flag', cell: coveredMine(finish) }])), false,
+    'endgame: a pointless flag');
+
+  const rounds = [0.1, 0.42, 0.7, 0.9].flatMap((r) => buildSkillDrillSet(bank, 'bail-shape', () => r));
+  const trap = rounds.find((p) => p.isTrapBail);
+  const plain = rounds.find((p) => !p.isTrapBail);
+  assert.ok(trap !== undefined && plain !== undefined, 'bail-shape builds trap and plain rounds');
+  const spaceBail = (ms) => ({ startT: 1000, endT: 1000 + ms, outcome: 'solved', bailedWithSpace: true,
+    actions: [], samples: { t: [], x: [], y: [] } });
+  const clickBail = (ms) => ({ startT: 1000, endT: 1000 + ms, outcome: 'solved',
+    actions: [{ t: ms, kind: 'reveal', cell: trap.easyElsewhereCells[0] }], samples: { t: [], x: [], y: [] } });
+  assert.equal(passed(trap, spaceBail(300)), true, 'trap: a quick Space bail');
+  assert.equal(passed(trap, spaceBail(900)), false, 'trap: a slow Space bail');
+  assert.equal(passed(trap, clickBail(300)), true, 'trap: a quick click on an easy square');
+  assert.equal(passed(trap, clickBail(900)), false, 'trap: a slow click on an easy square');
+  assert.equal(passed(trap, { ...solve(trap), actions: opens(trap, trap.primaryOverlapSafe) }),
+    false, 'trap: solving the shape instead of bailing');
+  assert.equal(passed(plain, solve(plain)), true, 'plain: the shape solved');
+  assert.equal(passed(plain, spaceBail(300)), false, 'plain: a Space bail with nothing easy elsewhere');
+});
+
 console.log('problems core: ' + checks + ' checks passed');
