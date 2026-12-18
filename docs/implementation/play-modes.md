@@ -24,7 +24,9 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `settings.panels.generatorParams` (`#generator-tune-btn`) or infeasible notices.
 - Play modes ([Play modes](../product/play-modes.md)): `settings.playMode` plus history
   key `WxH/M@id`. `solver.js` holds first-click-safe placement, the
-  angelic save (`forceSafe`), misclick classification, and the cell
+  angelic save (`forceSafe(view, mines, opened, rng)`: the layout itself when
+  every square of `opened` is clear, else `GuardianAngel.drawLayout`; a chord
+  passes its squares so far), misclick classification, and the cell
   classes the endgame drill asks for. The removed no-guess modes' ids and
   names stay in `REMOVED_PLAY_MODES` (`settings-core.js`):
   `RECORD_PLAY_MODE_IDS` validates a saved record's `playMode`, and

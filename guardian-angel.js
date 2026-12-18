@@ -1334,6 +1334,96 @@ function redrawEntry(certificate, clicked, currentMines, random) {
   return result;
 }
 
+// A uniform BigInt in [0, n), n > 0, from whole 32-bit draws of `random`
+// (the game stream returns k / 2^32), rejecting values past n so every
+// value is exactly as likely.
+function randomBelow(n, random) {
+  if (n <= 0n) throw new Error('randomBelow needs a positive bound, not ' + n);
+  const bits = n.toString(2).length;
+  const mask = (1n << BigInt(bits)) - 1n;
+  for (;;) {
+    let value = 0n;
+    for (let got = 0; got < bits; got += 32) {
+      value = (value << 32n) | BigInt(Math.floor(random() * 0x100000000));
+    }
+    value &= mask;
+    if (value < n) return value;
+  }
+}
+
+// The index i with probability weights[i] / (their sum, > 0).
+function pickWeighted(weights, random) {
+  let total = 0n;
+  for (const weight of weights) total += weight;
+  let r = randomBelow(total, random);
+  let i = 0;
+  while (r >= weights[i]) r -= weights[i++];
+  return i;
+}
+
+// m of `squares` with every m-subset equally likely.
+function drawSubset(squares, m, random) {
+  const pool = squares.slice();
+  for (let i = 0; i < m; i++) {
+    const j = i + Number(randomBelow(BigInt(pool.length - i), random));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, m);
+}
+
+// Marks one of a swept group's layouts with `mineCount` mines and none on a
+// tracked square, each such layout equally likely: every box's mine count
+// is picked by the ways to fill the box times the completions it leads to.
+function drawGroupLayout(sweep, mineCount, random, mines) {
+  const { boxes, order, steps, layers } = sweep;
+  let entry = layers[0].get('');
+  let left = mineCount;
+  steps.forEach((step, i) => {
+    const weights = entry.next.map((target, m) => (
+      target === null || target.completions === null || (step.tracked && m > 0)
+        ? 0n
+        : smallChoose(step.size, m) * countAt(target.completions, 0, left - m)));
+    const m = pickWeighted(weights, random);
+    for (const square of drawSubset(boxes[order[i]].squares, m, random)) mines[square] = true;
+    entry = entry.next[m];
+    left -= m;
+  });
+}
+
+// A mine map drawn uniformly from every layout the visible numbers and the
+// mine total allow with no mine on a square of `clear` (a Set of covered
+// squares); null when the visible board proves a mine among them. The
+// component rows count each group's layouts by mine count with `clear`
+// tracked, so the draw first splits the mines left between the groups and
+// the sea by how many layouts each split has, then fills each part.
+function drawLayout(view, clear, random) {
+  const structure = buildStructure(view);
+  const mines = new Array(view.width * view.height).fill(false);
+  for (const [cell, fact] of structure.facts) if (fact === 1) mines[cell] = true;
+  for (const cell of clear) if (mines[cell]) return null;
+  const needs = structure.clues.map((clue) => clue.count);
+  const minesLeft = view.mines - structure.provenMineCount;
+  const sweeps = structure.components.map(({ cells }) => sweepGroup(cells, structure.cluesOfCell, needs, clear));
+  const rows = sweeps.map((sweep) => sweep.layers[0].get('').completions[0]);
+  // after[g][k]: the layouts of groups g onward holding k mines.
+  const after = new Array(rows.length + 1);
+  after[rows.length] = [[1n]];
+  for (let g = rows.length - 1; g >= 0; g--) after[g] = multiplyCounts([rows[g]], after[g + 1], minesLeft);
+  const sea = structure.seaCells.filter((cell) => !clear.has(cell));
+  const seaWays = chooseRange(sea.length, 0, minesLeft);
+  const splits = Array.from({ length: minesLeft + 1 }, (_, k) => countAt(after[0], 0, k) * seaWays[minesLeft - k]);
+  if (splits.every((ways) => ways === 0n)) return null;
+  let left = pickWeighted(splits, random);
+  for (const cell of drawSubset(sea, minesLeft - left, random)) mines[cell] = true;
+  sweeps.forEach((sweep, g) => {
+    const weights = rows[g].map((ways, k) => ways * countAt(after[g + 1], 0, left - k));
+    const k = pickWeighted(weights, random);
+    drawGroupLayout(sweep, k, random, mines);
+    left -= k;
+  });
+  return mines;
+}
+
 const GuardianAngel = {
   PROOF_VERSION: VISIBLE_PROOF_VERSION,
   DEDUCTION_LEVELS,
@@ -1346,6 +1436,7 @@ const GuardianAngel = {
   certifyEntries,
   certifyEntry,
   redrawEntry,
+  drawLayout,
   // Exact layout counting, which odds.js shares.
   choose,
   chooseRange,

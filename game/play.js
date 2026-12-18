@@ -497,7 +497,7 @@ function revealCell(index) {
   // Only a mined square needs the rules' proof on the click: a clear one
   // opens as it is.
   if (settings.playMode === 'angelic' && !firstReveal) {
-    const saved = Solver.forceSafe(playerView(), cells.map((c) => c.mine), index, gameRandom);
+    const saved = Solver.forceSafe(playerView(), cells.map((c) => c.mine), [index], gameRandom);
     if (saved === null) {
       // An angelic death can only be a visible-fact contradiction.
       lose([index], actionEvaluation);
@@ -693,10 +693,18 @@ function chord(index) {
   if (settings.playMode === 'angelic') {
     let mines = cells.map((c) => c.mine);
     const view = playerView();
+    // Each square opens with the ones before it kept clear, so a later
+    // save never moves a mine back under an earlier one.
+    const opened = [];
     for (const n of toReveal) {
-      const saved = Solver.forceSafe(view, mines, n, gameRandom);
+      opened.push(n);
+      const saved = Solver.forceSafe(view, mines, opened, gameRandom);
       if (saved === null) {
-        // The chord opened a proven mine: contradicted known facts.
+        // With the squares before it clear, the visible board proves this
+        // one a mine: the chord contradicted known facts. The layout that
+        // cleared them holds it, so the board and the saved final board
+        // show the mine that was hit.
+        applyMineMap(mines);
         lose([n], actionEvaluation);
         return true;
       }

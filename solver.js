@@ -108,37 +108,13 @@ function layoutAgrees(view, mines) {
   return true;
 }
 
-// If clicked is a certain mine, return null (cannot save). Otherwise
-// return a mine map with that cell clear, agreeing with every revealed
-// number. Single-mine swaps cover 50/50 partners and open sea. A clear
-// cell needs no proof: a certain mine is a mine in the real layout too.
-function forceSafe(view, mines, clicked, rng) {
-  const next = mines.slice();
-  if (!next[clicked]) return next;
-  const facts = factsFor(view);
-  if (facts.get(clicked) === 1) return null;
-  const size = view.width * view.height;
-  const partners = [];
-  for (let i = 0; i < size; i++) {
-    if (i === clicked || view.revealed[i] || next[i]) continue;
-    if (facts.get(i) === 2) continue;
-    partners.push(i);
-  }
-  for (let i = partners.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    const tmp = partners[i];
-    partners[i] = partners[j];
-    partners[j] = tmp;
-  }
-  next[clicked] = false;
-  for (const partner of partners) {
-    next[partner] = true;
-    if (layoutAgrees(view, next)) return next;
-    next[partner] = false;
-  }
-  throw new Error(
-    'angelic save failed: cell ' + clicked
-    + ' is not a proven mine but no agreeing safe layout was found');
+// A mine map agreeing with every revealed number and the mine total, with
+// every square of `opened` clear: `mines` itself when it already is (a
+// clear square needs no proof), else a uniform draw from every such layout;
+// null when the visible board proves a mine among them.
+function forceSafe(view, mines, opened, rng) {
+  if (!opened.some((cell) => mines[cell])) return mines.slice();
+  return GuardianAngel.drawLayout(view, new Set(opened), rng);
 }
 
 const Solver = {

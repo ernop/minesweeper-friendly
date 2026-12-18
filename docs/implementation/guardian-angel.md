@@ -87,6 +87,14 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   witness only after certification: an already-clear entry returns it
   unchanged; a mined cardinality/sea entry directly samples k locations
   excluding the click; a mined complement entry switches partitions.
+  `drawLayout(view, clear, random)` serves Angelic saves: a mine map uniform
+  over every layout the visible numbers and mine total allow with no mine
+  in the Set `clear`, or null when none. It sweeps each residual component
+  with `clear` tracked (`sweepGroup`), splits the mines left between the
+  components and the sea by exact layout counts, then walks each sweep
+  picking a box's mine count by its ways times the completions it leads
+  to. Every pick draws a uniform BigInt by rejection from whole 32-bit
+  draws (`randomBelow`), so no step rounds a probability.
   Game side: only `revealCell` calls `attemptGuardianAngel(index)`, before its
   mine test and never on the first reveal; it certifies, redraws, verifies
   with `Solver.layoutAgrees`, applies through `applyMineMap`, and records

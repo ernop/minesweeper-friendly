@@ -23,6 +23,9 @@ Generates ten independently seeded first-click-safe candidates through the chose
 ### Angelic (`angelic`)
 The full angelic dual of Kaboom ([Design axis](design-axis.md)): any reveal or chord square not proven to be a mine is made safe; you die only by contradicting visible facts (clicking a proven mine). Guardian Angel and the guess ledger do not apply here because unproven clicks cannot kill.
 
+- **A fair redraw:** a mined square that is not proven a mine is cleared by drawing the hidden mines afresh from every layout the visible numbers and mine count allow with that square clear, each equally likely, so no part of the board is favored by the save. A square already clear opens as it is.
+- **Chords open in order:** each chord square is cleared with the ones before it kept clear; the chord dies on the first square that the visible board, with those squares clear, proves a mine.
+
 ### Mine-marking (`mine-marking`)
 An auto-opening variant centered on marking mines: any revealed number that already has that many flags around it opens its remaining unflagged neighbors immediately, cascading across newly revealed numbers.
 
