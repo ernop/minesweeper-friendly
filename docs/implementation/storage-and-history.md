@@ -572,8 +572,10 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
       their reload button, and export or import messages stay in
       `#backup-status`). `readCompleteGames` (archive-worker.js)
       reads records and trace keys in one transaction and leaves out every
-      game whose record is still `evaluationPending`, so an archived file,
-      written once, always holds a judged game;
+      record still `evaluationPending`, and every trace (keyed by `endedAt`
+      alone) at the `endedAt` of such a record, so an archived file, written
+      once, always holds a judged game; a judged record of another mode
+      ending in the same millisecond is archived;
     - settings page: `renderArchiveSettings` in `settings-page.js`;
     - self-check page: `renderSelfCheckArchive`, a sync after each saved
       check and after an import, and suspension from `startVigilance` until

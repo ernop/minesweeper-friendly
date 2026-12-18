@@ -125,6 +125,30 @@ function storedGames(page) {
     await page.evaluate(() => runArchiveSync());
     await waitForStatus(page, 'up-to-date', '0 game records, 0 traces, 0 self-checks (0 newly archived)');
 
+    // A pending game holds back only its own record and its trace: a judged
+    // record of another mode that ended in the same millisecond is archived.
+    // The stand-in record is then removed from the database and the folder.
+    const sameMoment = { mode: pending[0].mode + '-other', record: { ...pending[0].record } };
+    delete sameMoment.record.evaluationPending;
+    const putRecord = (change) => page.evaluate(({ mode, record, remove }) => new Promise((resolve, reject) => {
+      const tx = db.transaction(RECORD_STORE, 'readwrite');
+      if (remove) tx.objectStore(RECORD_STORE).delete([mode, record.endedAt]);
+      else tx.objectStore(RECORD_STORE).put(record, [mode, record.endedAt]);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    }), change);
+    await putRecord({ ...sameMoment, remove: false });
+    await page.evaluate(() => runArchiveSync());
+    await waitForStatus(page, 'up-to-date', '1 game record, 0 traces, 0 self-checks (1 newly archived)');
+    assert.deepEqual((await readArchived(page, 'archive', archiveRecordPath(sameMoment.mode, sameMoment.record))).record,
+      JSON.parse(JSON.stringify(sameMoment.record)));
+    await putRecord({ ...sameMoment, remove: true });
+    await page.evaluate(async (parts) => {
+      let directory = await (await navigator.storage.getDirectory()).getDirectoryHandle('archive');
+      for (const name of parts.slice(0, -1)) directory = await directory.getDirectoryHandle(name);
+      await directory.removeEntry(parts.at(-1));
+    }, archiveRecordPath(sameMoment.mode, sameMoment.record));
+
     // Judged, the game is archived automatically, exactly as stored.
     releaseWorkers();
     await page.waitForFunction(() => Object.values(history).flat().length === 1);

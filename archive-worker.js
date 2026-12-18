@@ -86,7 +86,9 @@ async function openProblemsDatabase() {
 // The saved games in one transaction, so a game the page saves meanwhile is
 // in both lists or in neither. A game whose evaluation is pending (the page
 // saves its record and trace before judging it, game/results.js) is left
-// for a later sync: an archived file is never written again.
+// for a later sync: an archived file is never written again. A record is
+// held back by its own pending mark; a trace, keyed by endedAt alone, by a
+// pending record ending then.
 async function readCompleteGames(db, database) {
   const [recordKeys, records, traceKeys] = await readRequests(db, [database.recordStore, database.traceStore], (tx) => {
     const recordStore = tx.objectStore(database.recordStore);
@@ -94,7 +96,7 @@ async function readCompleteGames(db, database) {
   });
   const pending = new Set(records.filter((record) => record.evaluationPending === true)
     .map((record) => record.endedAt));
-  const complete = records.flatMap((record, i) => pending.has(record.endedAt) ? [] : [[recordKeys[i][0], record]]);
+  const complete = records.flatMap((record, i) => record.evaluationPending === true ? [] : [[recordKeys[i][0], record]]);
   return { records: complete, traceKeys: traceKeys.filter((endedAt) => !pending.has(endedAt)) };
 }
 
