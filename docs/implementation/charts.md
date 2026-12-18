@@ -32,7 +32,8 @@ Spec: [docs/product/charts.md](../product/charts.md). Index: [AGENTS.md](../../A
   plots; `buildAverageScatter` stamps it as `data-measurement` (the hook
   for `linkMeasurements`) and puts `gameDataChartChip(row)`, this game's
   value and lifetime standing, after the title.
-- Scatters: `buildScatter` + `niceTicks` (`timeTicks` for the date axis;
+- Scatters: `buildScatter` + `niceTicks`, labeled by `chartTickFormat`
+  (`node tests/chart-ticks-test.js`) (`timeTicks` for the date axis;
   `minorTicks` adds edge tickmarks between labeled divisions, skipped on
   the date axis), emitted in the relationships section; the other games' dots
   painted on one canvas (`canvas.scatter-dots`, `paintScatterDots`) inside the

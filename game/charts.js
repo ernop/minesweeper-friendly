@@ -57,6 +57,18 @@ function niceTicks(min, max, count) {
   return ticks;
 }
 
+// Labels for axis ticks: the fewest decimals that write every tick as
+// itself (to within a millionth of the step, which absorbs the sums'
+// rounding), so ticks 0.002 apart never share a label; a lone tick, as on
+// an axis of one value, is written exactly.
+function chartTickFormat(ticks) {
+  if (ticks.length === 1) return (v) => String(v);
+  const step = ticks[1] - ticks[0];
+  let dec = 0;
+  while (dec < 20 && !ticks.every((v) => Math.abs(Number(v.toFixed(dec)) - v) <= step * 1e-6)) dec++;
+  return (v) => v.toFixed(dec);
+}
+
 // Minor tick positions between the labeled majors, so the inner divisions
 // of a step are visible. Each major step splits into round parts — 4 for
 // a 2·10^k or 4·10^k step, else 5 — and minors also extend past the
@@ -396,11 +408,7 @@ function buildScatter(wins, me, fx, fy, xLabel, yLabel, meLabel, ageInfoOf, opts
       return node;
     };
     el('rect', { x: L, y: T, width: W - L - R, height: H - T - B, class: 'scatter-plot' });
-    const tickFmt = (ticks) => {
-      const step = ticks.length > 1 ? ticks[1] - ticks[0] : 1;
-      const dec = step >= 1 ? 0 : step >= 0.1 ? 1 : 2;
-      return (v) => v.toFixed(dec);
-    };
+    const tickFmt = chartTickFormat;
     // x caps at 6 ticks (the labels are title-sized, so a 7-tick x-axis can
     // collide with itself); y stacks vertically and takes the full 7.
     let xTicks, fmtX;

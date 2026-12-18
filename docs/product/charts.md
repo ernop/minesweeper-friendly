@@ -29,7 +29,7 @@ Eight raw-win plots in fixed order (gated by `shownThings.relationshipCharts`, r
 7. `life lost` vs. `time` (guess-ledger wins)
 8. `cadence spread` vs. `date`
 
-- **Visual grammar:** no chart titles — terse axis labels (`→ time`, `→ 3BV`) and `12 px` bold ticks on `1/2/5` steps (up to 6 x-ticks, 5 on `date`, 7 on y) with minor tickmarks (omitted on `date`). Every win uses the relative-age palette (`s` fluorescent green, `m` green, `h` blue, `d` red, `w` navy, `mo` maroon, `y` teal) fading from `100%` to `30%` opacity across its unit span, keyed by a shared legend below. The current win renders as a larger black-ringed `--this-game` light-blue dot tagged `"#N today"` (flipping left near the right edge).
+- **Visual grammar:** no chart titles — terse axis labels (`→ time`, `→ 3BV`) and `12 px` bold ticks on `1/2/5` steps (up to 6 x-ticks, 5 on `date`, 7 on y; each labeled as its own value with the fewest decimals that needs, and an axis of one value labeled with that value) with minor tickmarks (omitted on `date`). Every win uses the relative-age palette (`s` fluorescent green, `m` green, `h` blue, `d` red, `w` navy, `mo` maroon, `y` teal) fading from `100%` to `30%` opacity across its unit span, keyed by a shared legend below. The current win renders as a larger black-ringed `--this-game` light-blue dot tagged `"#N today"` (flipping left near the right edge).
 
 ## Exact Theil–Sen trends and scaling
 
