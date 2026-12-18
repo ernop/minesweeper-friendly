@@ -324,9 +324,12 @@ class WsConnection {
       this._finish();
       this.onSocketClosed(this);
     });
-    socket.on('error', () => {
+    // Room cleanup waits for 'close', which follows every error: an error
+    // raised inside a write would otherwise clean up in the middle of the
+    // broadcast making that write.
+    socket.on('error', (error) => {
+      process.stderr.write(`[coop-server] ws_socket_error code=${error.code || 'unknown'} room=${this.roomCode || '-'}\n`);
       this.closed = true;
-      this._finish();
     });
   }
 

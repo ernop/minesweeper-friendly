@@ -287,6 +287,24 @@ function connectSilentWs(port) {
     conn.sendPing();
     assert.equal(socket.writableLength, queued, `${fill}: nothing more is queued`);
   }
+  // A write error, even one raised inside the write itself, leaves room
+  // cleanup to the socket's close event, which follows every error: cleanup
+  // inside the write would broadcast a newer roster before the broadcast in
+  // progress sends its older one.
+  {
+    const { socket, conn, seen } = stalledConnection();
+    socket.write = () => {
+      socket.emit('error', Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }));
+      socket.destroy();
+      return false;
+    };
+    conn.sendJson({ type: 'players' });
+    assert.equal(conn.closed, true, 'the errored connection sends nothing more');
+    assert.equal(seen.closes, 0, 'no cleanup inside the write that errored');
+    await tick();
+    assert.equal(seen.closes, 1, 'cleanup once, at the close event');
+    assert.equal(seen.socketCloses, 1);
+  }
   // A close the peer never finishes is destroyed at the deadline; until the
   // socket is gone it still counts as open.
   {
