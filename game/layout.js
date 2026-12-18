@@ -56,16 +56,22 @@ function boardPositionPanelRect(board, width, height, bounds) {
 }
 
 // Find the collision-free offset nearest the player's preference. Horizontal
-// bounds keep a board that fits inside the full stage width; oversized
-// boards retain their natural overflow. There is deliberately no lower bound:
-// positive Y expands page flow, so a deeply lowered board remains scrollable.
+// bounds keep a board that fits inside the full stage width; an oversized
+// board overflows to the right, where the page scrolls, and its left edge
+// stays at the left bound or its natural place, whichever is further left,
+// since the page cannot scroll to columns left of its edge. There is
+// deliberately no lower bound: positive Y expands page flow, so a deeply
+// lowered board remains scrollable.
+function boardOffsetXRange(base, bounds) {
+  const minX = bounds.left - base.left;
+  if (base.width <= Math.max(0, bounds.right - bounds.left)) return { minX, maxX: bounds.right - base.right };
+  return { minX: Math.min(0, minX), maxX: Infinity };
+}
+
 function constrainBoardOffset(base, bounds, exclusions, preferredX, preferredY) {
   const gap = 8;
-  const availableWidth = Math.max(0, bounds.right - bounds.left);
-  const fitsHorizontally = base.width <= availableWidth;
-  const minX = bounds.left - base.left;
-  const maxX = bounds.right - base.right;
-  const clampX = (x) => fitsHorizontally ? Math.max(minX, Math.min(maxX, x)) : x;
+  const { minX, maxX } = boardOffsetXRange(base, bounds);
+  const clampX = (x) => Math.max(minX, Math.min(maxX, x));
   const minY = bounds.top - base.top;
   const clampY = (y) => Math.max(minY, y);
   const xCandidates = [clampX(preferredX)];
@@ -135,7 +141,6 @@ const BELOW_TWO_COLUMN_MIN_WIDTH = 900;
 let appliedBoardOffsetX = 0;
 let appliedBoardOffsetY = 0;
 let boardPositionRange = {
-  fitsHorizontally: true,
   minX: -BOARD_OFFSET_X_LIMIT,
   maxX: BOARD_OFFSET_X_LIMIT,
   minY: BOARD_OFFSET_Y_MIN_LIMIT,
@@ -273,9 +278,9 @@ function boardPositionOffset(snapshot = measureTopStage()) {
   }
   const bounds = { left, right, top: snapshot.setupBottom + inset };
   const placed = constrainBoardOffset(base, bounds, [], settings.boardOffsetX, settings.boardOffsetY);
-  const fitsHorizontally = base.width <= Math.max(0, bounds.right - bounds.left);
-  let minX = fitsHorizontally ? Math.max(-BOARD_OFFSET_X_LIMIT, Math.ceil(bounds.left - base.left)) : -BOARD_OFFSET_X_LIMIT;
-  let maxX = fitsHorizontally ? Math.min(BOARD_OFFSET_X_LIMIT, Math.floor(bounds.right - base.right)) : BOARD_OFFSET_X_LIMIT;
+  const xRange = boardOffsetXRange(base, bounds);
+  let minX = Math.max(-BOARD_OFFSET_X_LIMIT, Math.ceil(xRange.minX));
+  let maxX = Math.min(BOARD_OFFSET_X_LIMIT, Math.floor(xRange.maxX));
   if (minX > maxX) {
     minX = placed.x;
     maxX = placed.x;
@@ -283,7 +288,7 @@ function boardPositionOffset(snapshot = measureTopStage()) {
   const minY = Math.max(BOARD_OFFSET_Y_MIN_LIMIT, Math.min(0, Math.ceil(bounds.top - base.top)));
   return {
     ...placed,
-    range: { fitsHorizontally, minX, maxX, minY, maxY: BOARD_OFFSET_Y_MAX_LIMIT },
+    range: { minX, maxX, minY, maxY: BOARD_OFFSET_Y_MAX_LIMIT },
     snapshot,
   };
 }
@@ -708,8 +713,7 @@ function initBoardPositionControls() {
     const [dx, dy] = deltas[event.key];
     const nextX = appliedBoardOffsetX + dx * scale;
     const nextY = appliedBoardOffsetY + dy * scale;
-    const clampedX = boardPositionRange.fitsHorizontally
-      ? Math.max(boardPositionRange.minX, Math.min(boardPositionRange.maxX, nextX)) : nextX;
+    const clampedX = Math.max(boardPositionRange.minX, Math.min(boardPositionRange.maxX, nextX));
     const clampedY = Math.max(boardPositionRange.minY, Math.min(boardPositionRange.maxY, nextY));
     setBoardPositionPreference(clampedX, clampedY, true);
   });
@@ -727,8 +731,7 @@ function initBoardPositionControls() {
       if (ev.pointerId !== event.pointerId) return;
       const nextX = originX + ev.clientX - startX;
       const nextY = originY + ev.clientY - startY;
-      const clampedX = range.fitsHorizontally
-        ? Math.max(range.minX, Math.min(range.maxX, nextX)) : nextX;
+      const clampedX = Math.max(range.minX, Math.min(range.maxX, nextX));
       const clampedY = Math.max(range.minY, Math.min(range.maxY, nextY));
       setBoardPositionPreference(clampedX, clampedY, false);
     };

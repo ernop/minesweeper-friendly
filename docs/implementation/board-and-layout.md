@@ -29,7 +29,10 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   unset (CSS `var(..., 0px)` fallback) to avoid invalidating the board's
   cells. `boardPositionOffset` reads `--board-edge-inset` (8 px, cached from
   `#page-layout`) and computes the exact movable `[minX, maxX]` and `[minY,
-  2000]` range; `syncBoardPositionInputs` updates `#board-position-x/y`
+  2000]` range from `boardOffsetXRange` (a board wider than the inset
+  bounds: `minX` is the left bound or its natural place, whichever is
+  further left, with no `maxX` short of the 2000 px limit; the solver,
+  sliders, drag, and arrow keys all clamp to it; `tests/board-position-test.js`); `syncBoardPositionInputs` updates `#board-position-x/y`
   range/number limits and their 5 labeled ticks (disabling an axis only when
   `min >= max`), and pointer/arrow edits start from `appliedBoardOffsetX/Y`
   with zero dead zone. The top bound is the inset below the lowest visible

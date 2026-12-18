@@ -85,6 +85,26 @@ const bounds = { left: 0, right: 800, top: 50 };
 }
 
 {
+  // An oversized board at its natural place, the stage's left edge (0),
+  // inside an inset left bound (8): moved left by a saved offset from when
+  // it fitted, it stops at its natural place, every column still in reach;
+  // moved right it overflows to the right, where the page scrolls.
+  const wide = { left: 0, top: 100, right: 900, bottom: 300, width: 900, height: 200 };
+  const insetBounds = { left: 8, right: 792, top: 50 };
+  check('an oversized board moved left keeps its left edge in reach',
+    constrainBoardOffset(wide, insetBounds, [], -300, 0).x === 0);
+  check('an oversized board moved right overflows to the right',
+    constrainBoardOffset(wide, insetBounds, [], 120, 0).x === 120);
+  // Placed right of the bound, it can move left as far as the bound.
+  const placedRight = { left: 40, top: 100, right: 940, bottom: 300, width: 900, height: 200 };
+  check('an oversized board right of the left bound moves left only to it',
+    constrainBoardOffset(placedRight, insetBounds, [], -300, 0).x === -32);
+  check('the editor range of an oversized board starts at that bound',
+    boardOffsetXRange(wide, insetBounds).minX === 0 && boardOffsetXRange(wide, insetBounds).maxX === Infinity
+    && boardOffsetXRange(placedRight, insetBounds).minX === -32);
+}
+
+{
   const viewport = { left: 12, top: 12, right: 1188, bottom: 888 };
   const board = boardPositionRect(base, 300, 50);
   const panel = boardPositionPanelRect(board, 350, 170, viewport);
