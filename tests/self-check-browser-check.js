@@ -202,13 +202,18 @@ async function boxCenter(page) {
 // Records the time of every animation frame the browser produces, from a
 // loop of its own started before any page script, so the timing below is
 // checked against all frames, not only those the page asked for: a page
-// that skipped frames would show a stimulus after the first frame due.
+// that skipped frames would show a stimulus after the first frame due. The
+// loop asks for each next frame before the page does, so its callback runs
+// first in every frame and reads the counter as the previous frame showed it.
 function recordFrameTimes() {
   const frames = [];
-  window.vigilanceCheckFrames = frames;
+  const shown = [];
+  window.vigilanceCheckFrames = { frames, shown };
   const tick = (frameT) => {
-    frames.push(frameT);
     requestAnimationFrame(tick);
+    const counter = document.getElementById('vigilance-counter');
+    frames.push(frameT);
+    shown.push(counter === null ? null : counter.textContent);
   };
   requestAnimationFrame(tick);
 }
@@ -218,10 +223,11 @@ function recordFrameTimes() {
 // not only a change to its constants: each interval runs from the event that
 // ended the one before (the start, a response, a timeout, or an early press);
 // its stimulus is dated by the first frame once the drawn interval has
-// passed, and its next frame by the frame after; a stimulus left unanswered
-// before the next one timed out; and a complete test ends on the first frame
-// once the last response's feedback has shown.
-function assertReleasedTiming(vigilance, protocol, frames, label) {
+// passed, shows (its counter at 0) in that frame, and its next frame is the
+// frame after; a stimulus left unanswered before the next one timed out; and
+// a complete test ends on the first frame once the last response's feedback
+// has shown.
+function assertReleasedTiming(vigilance, protocol, { frames, shown }, label) {
   const firstFrameFrom = (t) => frames.find((frameT) => frameT >= t);
   const early = vigilance.earlyPresses.slice();
   let anchorT = vigilance.startT;
@@ -233,6 +239,7 @@ function assertReleasedTiming(vigilance, protocol, frames, label) {
     const last = i === vigilance.trials.length - 1;
     if (!last || vigilance.status === 'complete') {
       assert.equal(trial.nextFrameT, frames[frames.indexOf(trial.onsetT) + 1], `${label}: stimulus ${i}'s next frame`);
+      assert.equal(shown[frames.indexOf(trial.onsetT) + 1], '0', `${label}: stimulus ${i} on screen in the frame that dates it`);
       assert.equal(trial.responseT !== undefined || trial.timedOut === true, true,
         `${label}: stimulus ${i} was answered or timed out`);
     }

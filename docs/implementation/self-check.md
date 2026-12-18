@@ -83,15 +83,18 @@ Spec: [docs/product/self-check.md](../product/self-check.md).
   - the released test's behavior on both saved runs (`assertReleasedTiming`),
     checked exactly against every animation frame the browser produced (an
     init script runs its own frame loop from before any page script, so a
-    page that skipped frames is caught): each interval runs from the event that ended the one
+    page that skipped frames is caught, and reads the counter at each frame as
+    the frame before showed it): each interval runs from the event that ended the one
     before (start, response, early press 300 ms after a response, a 30 s
     timeout) and its stimulus is the first frame once the drawn interval has
-    passed, its next frame the one after; a complete test ends on the first
+    passed and is on screen (counter at 0) in that frame, its next frame the
+    one after; a complete test ends on the first
     frame once its last feedback has shown; a right click or key press on a
     shown stimulus is neither a response nor an early press. Dropping the
     early press's rescheduling, anchoring intervals at the stimulus onset,
-    anchoring a timeout at the frame that noticed it, or asking for a frame
-    only every 100 ms each fails it (the
+    anchoring a timeout at the frame that noticed it, asking for a frame only
+    every 100 ms, or showing the counter only from the frame after onset each
+    fails it (the
     stopped run's 30 s timeout puts the check at about 80 s);
   - it serves the working tree through Playwright request routing under the
     exact origin `http://127.0.0.1:8099/` and aborts every other request, so
