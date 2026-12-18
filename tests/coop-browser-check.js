@@ -194,6 +194,145 @@ async function ensureCoop8099() {
       console.log('Co-op server version mismatch recovery verified (main page, lobby, room board)');
     }
 
+    // 1c. Connection recovery on the page. A lobby socket that fails or
+    // drops says so with Reconnect, and a create it could not send is not
+    // kept; leaving Co-op while a create is unanswered cancels it, and the
+    // late reply does not pull the page back; a board whose rejoin the server
+    // refuses sends nothing while it waits, then returns to the lobby with
+    // the reason. Its own server keeps the rooms it leaves behind (an empty
+    // room lasts a minute) off 8099's per-network room limit.
+    {
+      const { server: recoverySrv } = createCoopServer({ bind: '127.0.0.1', port: 0 });
+      await new Promise((resolve) => recoverySrv.listen(0, '127.0.0.1', resolve));
+      const recoveryUrl = `http://127.0.0.1:${recoverySrv.address().port}/`;
+      const errors = [];
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const page = await ctx.newPage();
+      page.on('pageerror', (e) => errors.push(e.message));
+      let mode = 'refuse';
+      let pageSide = null;
+      let held = null;
+      const fromPage = [];
+      let onRecord = () => {};
+      const record = (list, m) => {
+        list.push(JSON.parse(m).type);
+        onRecord();
+      };
+      const heldTypes = [];
+      // Resolves once the given message type is on the list; fails with
+      // `why` if it does not come.
+      const recorded = (list, type, why) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(why)), 5000);
+        const check = () => {
+          if (!list.includes(type)) return;
+          clearTimeout(timer);
+          onRecord = () => {};
+          resolve();
+        };
+        onRecord = check;
+        check();
+      });
+      await page.routeWebSocket(/\/api\/coop\/ws/, (ws) => {
+        pageSide = ws;
+        if (mode === 'refuse') {
+          ws.close();
+          return;
+        }
+        if (mode === 'mock') {
+          ws.onMessage((m) => record(fromPage, m));
+          ws.send(JSON.stringify({ type: 'hello', protocol: COOP_PROTOCOL_VERSION }));
+          return;
+        }
+        const server = ws.connectToServer();
+        ws.onMessage((m) => {
+          record(fromPage, m);
+          server.send(m);
+        });
+        server.onMessage((m) => {
+          if (held === null) {
+            ws.send(m);
+            return;
+          }
+          held.push(m);
+          record(heldTypes, m);
+        });
+      });
+      await page.goto(recoveryUrl);
+      await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      const lobbyConnection = () => page.waitForFunction(() => {
+        const n = document.getElementById('coop-lobby-connection');
+        return n !== null && !document.getElementById('coop-lobby').hidden
+          ? n.innerText.replace(/\s+/g, ' ').trim() : false;
+      }, null, { timeout: 5000 }).then((h) => h.jsonValue());
+      const connected = () => page.waitForFunction(
+        () => coopSocketConnected && document.getElementById('coop-lobby-connection') === null, null, { timeout: 5000 });
+
+      await page.selectOption('#play-mode-select', 'coop');
+      assert.equal(await lobbyConnection(), 'Could not connect to the co-op server. Reconnect');
+      await page.click('#coop-create-btn');
+      assert.equal(await lobbyConnection(), 'Could not connect to the co-op server. Reconnect');
+      assert.equal(await page.evaluate(() => coopPendingAction), null, 'the create that could not be sent is dropped');
+      mode = 'proxy';
+      await page.locator('#coop-lobby-connection button', { hasText: 'Reconnect' }).click();
+      await connected();
+      await page.evaluate(() => coopSocket.close());
+      assert.equal(await lobbyConnection(), 'Lost the connection to the co-op server. Reconnect');
+      await page.locator('#coop-lobby-connection button', { hasText: 'Reconnect' }).click();
+      await connected();
+
+      held = [];
+      await page.click('#coop-create-btn');
+      await recorded(heldTypes, 'room-state', 'the server never answered the create');
+      await page.selectOption('#play-mode-select', 'standard');
+      await recorded(heldTypes, 'left', 'leaving Co-op with the create unanswered sent no leave');
+      assert(fromPage.indexOf('leave') > fromPage.lastIndexOf('create'), 'the leave follows the create');
+      await page.evaluate(() => {
+        const handle = coopSocket.onmessage;
+        window.coopCheckLeftHandled = new Promise((resolve) => {
+          coopSocket.onmessage = (event) => {
+            handle(event);
+            if (JSON.parse(event.data).type === 'left') resolve();
+          };
+        });
+      });
+      for (const m of held) pageSide.send(m);
+      held = null;
+      await page.evaluate(() => window.coopCheckLeftHandled);
+      assert.equal(await page.evaluate(() => settings.playMode), 'standard', 'the late room-state did not pull the page back');
+      assert.equal(await page.locator('#game-frame').isVisible(), true);
+
+      await page.selectOption('#play-mode-select', 'coop');
+      await page.waitForSelector('#coop-create-btn');
+      await page.click('#coop-create-btn');
+      await page.waitForFunction(() => coopInRoom());
+      const roomCode = await page.evaluate(() => coopRoom.code);
+      mode = 'mock';
+      fromPage.length = 0;
+      await page.evaluate(() => coopSocket.close());
+      await page.locator('#coop-live-status button', { hasText: 'Reconnect' }).click();
+      await recorded(fromPage, 'join', 'Reconnect sent no join');
+      assert.equal(await page.locator('#coop-live-status').innerText(), `Rejoining ${roomCode}…`);
+      await page.evaluate(() => {
+        window.coopCheckSent = [];
+        const sock = coopSocket;
+        const send = sock.send.bind(sock);
+        sock.send = (data) => {
+          window.coopCheckSent.push(JSON.parse(data).type);
+          send(data);
+        };
+      });
+      await page.locator('#board .cell').first().click();
+      assert.deepEqual(await page.evaluate(() => window.coopCheckSent), [], 'no move is sent before the seat is confirmed');
+      pageSide.send(JSON.stringify({ type: 'error', code: 'room_not_found', message: 'That room is no longer open.' }));
+      await page.waitForFunction(() => !coopViewingBoard() && document.getElementById('coop-lobby-status') !== null,
+        null, { timeout: 5000 });
+      assert.equal(await page.locator('#coop-lobby-status').innerText(), `Could not rejoin ${roomCode}: That room is no longer open.`);
+      await ctx.close();
+      await new Promise((resolve) => recoverySrv.close(resolve));
+      assert.deepEqual(errors, []);
+      console.log('Co-op connection recovery verified (lobby failure, cancelled create, refused rejoin)');
+    }
+
     // 2. Two-player real co-op flow on http://127.0.0.1:8099/
     const ctx1 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });

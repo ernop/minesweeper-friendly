@@ -30,6 +30,16 @@ let coopInfoRequest = 0;
 let coopServerInfo = null;
 let coopSocket = null;
 let coopSocketConnected = false;
+// Why the last socket closed without the page closing it ('' while none);
+// the lobby keeps it on screen with Reconnect until the next attempt.
+let coopSocketFailure = '';
+// A leave is unanswered: the room and watch messages before the server's
+// 'left' belong to the membership the page ended.
+let coopAwaitingLeft = false;
+// The room or game whose board the page still shows after its socket
+// dropped, until the server seats or refuses the page again; no move is
+// sent for a seat the page may no longer have.
+let coopRejoinCode = null;
 let coopRoom = null;
 let coopSoloWatch = null;       // { code, hostName, selfId, config, generator, guardianAngel, observers, view }
 let coopLanUrls = [];
@@ -202,7 +212,7 @@ function coopIsObserver() {
 }
 
 function coopIsActivePlayer() {
-  return coopActive() && coopRoom !== null && coopRoom.selfRole !== 'observer';
+  return coopActive() && coopRoom !== null && coopRoom.selfRole !== 'observer' && coopRejoinCode === null;
 }
 
 function coopAllowsOthersToJoin() {
@@ -1591,6 +1601,14 @@ function coopDisconnectSocket() {
     }
   }
   coopSocketConnected = false;
+  coopAwaitingLeft = false;
+  coopSocketFailure = '';
+}
+
+// Ends this socket's room or watch membership, including a join, watch or
+// accepted invitation the server has not answered yet (leave cancels each).
+function coopSendLeave() {
+  if (coopSend({ type: 'leave' })) coopAwaitingLeft = true;
 }
 
 function coopCopyShareLink(btn, urlText) {
@@ -2616,6 +2634,9 @@ function coopRenderBar() {
       coopConnectAndSync();
     });
     live.appendChild(reconnectBtn);
+  } else if (coopRejoinCode !== null) {
+    live.className = '';
+    live.textContent = `Rejoining ${coopRejoinCode}\u2026`;
   } else if (coopSelfLockedOut()) {
     live.className = 'coop-status-error';
     live.textContent = `Locked out after hitting a mine \u2014 ${coopSelfLockoutRemainingSec()}s left`;
@@ -2627,6 +2648,7 @@ function coopRenderBar() {
 
 function coopExitToOrigin(noticeText = '', isError = false) {
   coopClearAllInFlightPresses(false);
+  coopRejoinCode = null;
   coopRoom = null;
   coopSoloWatch = null;
   coopSoloObservers = [];
@@ -2658,7 +2680,7 @@ function coopExitToOrigin(noticeText = '', isError = false) {
 }
 
 function coopLeaveRoomAction() {
-  coopSend({ type: 'leave' });
+  coopSendLeave();
   coopExitToOrigin();
 }
 
@@ -2810,6 +2832,20 @@ function coopRenderLobby() {
   lead.className = 'coop-lobby-lead';
   lead.textContent = 'Play together on one shared board, or observe live games.';
   coopLobby.append(head, lead);
+  if (coopSocketFailure !== '') {
+    const lost = document.createElement('p');
+    lost.id = 'coop-lobby-connection';
+    lost.className = 'coop-lobby-status';
+    lost.setAttribute('role', 'alert');
+    lost.textContent = coopSocketFailure + ' ';
+    const reconnectBtn = document.createElement('button');
+    reconnectBtn.type = 'button';
+    reconnectBtn.className = 'ui-button';
+    reconnectBtn.textContent = 'Reconnect';
+    reconnectBtn.addEventListener('click', coopConnectAndSync);
+    lost.appendChild(reconnectBtn);
+    coopLobby.appendChild(lost);
+  }
 
   const nameSec = document.createElement('div');
   nameSec.className = 'coop-lobby-section';
@@ -2957,6 +2993,11 @@ function coopSendOrConnect(action) {
   coopOpenWebSocket();
 }
 
+// Server messages about the page's room or watched game, as opposed to the
+// lobby's room list and the solo page's own presence.
+const COOP_MEMBERSHIP_MESSAGES = new Set(['room-state', 'room-meta', 'patch', 'players', 'cursor', 'noop', 'error',
+  'kicked', 'observe-solo-state', 'observe-solo-update', 'observe-solo-observers', 'observe-ended', 'invite-received']);
+
 function coopMismatchText(serverProtocol) {
   return serverProtocol > COOP_PROTOCOL_VERSION ? COOP_MISMATCH_SERVER_NEWER : COOP_MISMATCH_PAGE_NEWER;
 }
@@ -3003,15 +3044,16 @@ function coopFinishHandshake() {
     const code = coopPendingObserveCode;
     coopPendingObserveCode = null;
     coopSend({ type: 'observe', code, name: settings.coopName || '' });
-  } else if (coopViewingBoard()) {
-    coopRenderBar();
   } else if (!coopActive()) {
     coopSendSoloPresence();
   }
+  if (coopViewingBoard()) coopRenderBar();
 }
 
 function coopOpenWebSocket() {
+  const hadFailure = coopSocketFailure !== '';
   coopDisconnectSocket();
+  if (hadFailure && coopActive() && !coopViewingBoard()) coopRenderLobby();
   if (typeof location === 'undefined' || !location.host || location.protocol === 'file:') {
     coopServerState = 'unavailable';
     coopServerError = 'No HTTP server host available for WebSocket.';
@@ -3053,6 +3095,7 @@ function coopOpenWebSocket() {
       else coopEnterMismatch(COOP_MISMATCH_PAGE_NEWER);
       return;
     }
+    if (coopAwaitingLeft && COOP_MEMBERSHIP_MESSAGES.has(msg.type)) return;
     if (msg.type === 'presence-ack') {
       coopSelfPresenceCode = msg.code || null;
       coopRenderLiveRooms();
@@ -3071,6 +3114,7 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'handoff-request') {
       coopHandleHandoffRequest(msg);
     } else if (msg.type === 'observe-solo-state') {
+      coopRejoinCode = null;
       coopClearHandoffPending();
       coopJoiningCode = null;
       coopObservingCode = null;
@@ -3147,6 +3191,7 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'observe-ended') {
       coopExitToOrigin(msg.message || 'That game is no longer open to observe.', true);
     } else if (msg.type === 'room-state') {
+      coopRejoinCode = null;
       coopClearHandoffPending();
       coopJoiningCode = null;
       coopObservingCode = null;
@@ -3204,6 +3249,7 @@ function coopOpenWebSocket() {
     } else if (msg.type === 'cursor') {
       coopApplyRemoteCursor(msg);
     } else if (msg.type === 'left') {
+      coopAwaitingLeft = false;
       coopClearAllInFlightPresses(false);
       coopRoom = null;
       coopSoloWatch = null;
@@ -3238,6 +3284,12 @@ function coopOpenWebSocket() {
         coopReleaseOneInFlightPress();
       }
     } else if (msg.type === 'error') {
+      // A board shown after a drop whose rejoin the server refused (the room
+      // ended or closed to joining): it is no longer the page's to play.
+      if (coopRejoinCode !== null && coopViewingBoard()) {
+        coopExitToOrigin(`Could not rejoin ${coopRejoinCode}: ${msg.message || 'the co-op server refused.'}`, true);
+        return;
+      }
       const wasHandoff = coopHandoffPending;
       coopClearHandoffPending();
       const wasJoiningFromMain = coopJoiningCode !== null || coopObservingCode !== null;
@@ -3267,7 +3319,16 @@ function coopOpenWebSocket() {
   };
 
   const handleDisconnect = () => {
+    coopSocketFailure = coopSocketConnected
+      ? 'Lost the connection to the co-op server.'
+      : 'Could not connect to the co-op server.';
     coopSocketConnected = false;
+    coopAwaitingLeft = false;
+    // The server ends this socket's seat, watch and invitation with it; a
+    // queued create, join or watch failed and is shown, not kept for later.
+    coopPendingAction = null;
+    coopPendingInvite = null;
+    if (coopViewingBoard()) coopRejoinCode = coopSoloWatch !== null ? coopSoloWatch.code : coopRoom.code;
     coopSelfPresenceCode = null;
     coopSoloObservers = [];
     coopLastSoloPresenceSpec = '';
@@ -3280,16 +3341,20 @@ function coopOpenWebSocket() {
     else if (!coopActive()) {
       coopResumeSoloTimerIfNeeded();
       coopRenderLiveRooms();
+    } else {
+      coopRenderLobby();
     }
   };
 
-  sock.onclose = () => {
-    if (sock === coopSocket) handleDisconnect();
+  // A failed socket fires error and then close; the first one decides.
+  let sockDown = false;
+  const onSocketDown = () => {
+    if (sock !== coopSocket || sockDown) return;
+    sockDown = true;
+    handleDisconnect();
   };
-
-  sock.onerror = () => {
-    if (sock === coopSocket) handleDisconnect();
-  };
+  sock.onclose = onSocketDown;
+  sock.onerror = onSocketDown;
 }
 
 async function coopFetchInfo() {
@@ -3357,6 +3422,7 @@ async function coopFetchInfoAndRender() {
 
 async function coopConnectAndSync() {
   if (!coopActive()) return;
+  coopSocketFailure = '';
   coopServerState = 'checking';
   coopRenderLobby();
   const ok = await coopFetchInfoAndRender();
@@ -3445,7 +3511,10 @@ function coopStartOnPageReady() {
 }
 
 function coopExitMode() {
-  if (coopRoom !== null || coopSoloWatch !== null) coopSend({ type: 'leave' });
+  // Sent even with no room yet: it cancels a join or watch still unanswered,
+  // whose late reply would otherwise pull the page back into Co-op.
+  coopSendLeave();
+  coopRejoinCode = null;
   coopRoom = null;
   coopSoloWatch = null;
   coopPendingInvite = null;

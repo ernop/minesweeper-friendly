@@ -149,7 +149,17 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   earlier would mishandle. `/api/coop/info` reports it and the page sends it
   as `?protocol=` on `/api/coop/ws`. A matching connection gets `hello` first,
   and the page sends nothing (`coopSocketConnected` stays false) until it
-  does. A page of another version gets a `protocol_mismatch` error (with the
+  does. A socket the page did not close runs `handleDisconnect` once (error
+  and close both fire): it sets `coopSocketFailure` (the lobby's
+  `#coop-lobby-connection` notice with `Reconnect`, cleared by the next
+  attempt), drops `coopPendingAction` and `coopPendingInvite`, and on a board
+  sets `coopRejoinCode`, which makes `coopIsActivePlayer()` false until the
+  rejoin's `room-state` or `observe-solo-state`; an `error` while it is set
+  exits with `Could not rejoin`. Every leave goes through `coopSendLeave`,
+  and `coopExitMode` sends one even with no room yet (the server's `leave`
+  cancels a pending join, watch, or accepted invitation and always answers
+  `left`); until that `left`, `COOP_MEMBERSHIP_MESSAGES` are dropped
+  (`coopAwaitingLeft`). A page of another version gets a `protocol_mismatch` error (with the
   server's `protocol`) and stays connected, receiving the same error for every
   command and no room or `rooms` traffic, so a page loaded before the check
   keeps seeing the reason instead of "Disconnected"; pages of this version
