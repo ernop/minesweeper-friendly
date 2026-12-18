@@ -534,6 +534,7 @@ function createCoopServer({
   const manager = new CoopRoomManager({ now });
   const clients = new Set();
   const admitted = new Set(); // connections whose socket is still open (admission limits)
+  const refusing = new Set(); // { ip } of each refused upgrade whose socket is still open
   const liveSoloEntries = new Map(); // code -> { code, client, ip, name, config, generator, guardianAngel, state, observers, lastBoardView }
   const pendingHandoffs = new Map(); // code -> { handoffId, code, hostClient, joiners: [{ client, name, fromObserverId? }], timer }
   const roomCreatorIp = new Map();   // roomCode -> ip
@@ -2028,13 +2029,33 @@ function createCoopServer({
   });
 
   server.on('upgrade', (req, socket) => {
+    const clientIp = clientIpOf(req, trustProxy);
+    // The HTTP server drops its own socket listeners before 'upgrade', so a
+    // refused socket needs its own error listener: a peer resetting it would
+    // otherwise end the process. It counts against the connection limits
+    // until it is gone and gets closeDeadlineMs to finish closing, so a peer
+    // that never sends its FIN cannot pile refused sockets up; past the
+    // limits a refusal is dropped without a reply.
     const refuseUpgrade = (status, text, code) => {
       logRejection(status, code, req);
-      if (socket.writable) {
-        socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Type: text/plain\r\n\r\n${code}\n`);
-      } else {
+      socket.on('error', (error) => {
+        process.stderr.write(`[coop-server] refused_socket_error code=${error.code || 'unknown'} refusal=${code}\n`);
+      });
+      let refusingFromIp = 0;
+      for (const entry of refusing) if (entry.ip === clientIp) refusingFromIp++;
+      if (!socket.writable || refusing.size >= limits.maxTotalClients || refusingFromIp >= limits.maxClientsPerIp) {
         socket.destroy();
+        return;
       }
+      const entry = { ip: clientIp };
+      refusing.add(entry);
+      const deadline = setTimeout(() => socket.destroy(), limits.closeDeadlineMs);
+      if (typeof deadline.unref === 'function') deadline.unref();
+      socket.on('close', () => {
+        clearTimeout(deadline);
+        refusing.delete(entry);
+      });
+      socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Type: text/plain\r\n\r\n${code}\n`);
     };
 
     let pathname;
@@ -2068,7 +2089,6 @@ function createCoopServer({
       refuseUpgrade(403, 'Forbidden', 'cross_site');
       return;
     }
-    const clientIp = clientIpOf(req, trustProxy);
     const mismatched = pageProtocol !== COOP_PROTOCOL_VERSION;
     if (countClients(mismatched) >= limits.maxTotalClients
         || countClients(mismatched, clientIp) >= limits.maxClientsPerIp) {

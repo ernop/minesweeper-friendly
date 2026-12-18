@@ -319,6 +319,42 @@ function connectSilentWs(port) {
     await new Promise((resolve) => limited.close(resolve));
   }
 
+  // A refused upgrade counts until its socket is gone: a peer that never
+  // sends its FIN cannot hold refused sockets past the per-network limit or
+  // the close deadline, and one that resets its refused socket does not take
+  // the server down with an unhandled error.
+  {
+    const { server: refusing } = createCoopServer({
+      bind: '127.0.0.1', port: 0, limits: { maxClientsPerIp: 2, closeDeadlineMs: 300 },
+    });
+    await new Promise((resolve) => refusing.listen(0, '127.0.0.1', resolve));
+    const refusingPort = refusing.address().port;
+    const connections = () => new Promise((resolve, reject) => refusing.getConnections((error, count) => (error ? reject(error) : resolve(count))));
+    const refusedRequest = 'GET /not-coop HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n';
+    const openRefused = async () => {
+      const raw = net.connect({ port: refusingPort, host: '127.0.0.1', allowHalfOpen: true });
+      raw.on('error', () => {});
+      raw.on('data', () => {});
+      await new Promise((resolve) => raw.on('connect', resolve));
+      raw.write(refusedRequest);
+      return raw;
+    };
+    const held = [];
+    for (let i = 0; i < 4; i++) held.push(await openRefused());
+    await sleep(100);
+    assert.equal(await connections(), 2, 'refused sockets past the per-network limit are dropped at once');
+    await sleep(350);
+    assert.equal(await connections(), 0, 'a refused socket whose peer never closes is destroyed at the close deadline');
+    const reset = await openRefused();
+    reset.resetAndDestroy();
+    await sleep(100);
+    const after = await connectWs(refusingPort, { originHeader: `http://127.0.0.1:${refusingPort}` });
+    assert.equal((await after.nextMessage()).type, 'hello', 'the server still serves after a refused socket was reset');
+    after.close();
+    for (const raw of held) raw.destroy();
+    await new Promise((resolve) => refusing.close(resolve));
+  }
+
   // Guard unit assertions
   assert.equal(hostIsAllowed('127.0.0.1:8018'), true);
   assert.equal(hostIsAllowed('localhost:8018'), true);
