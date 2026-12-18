@@ -245,21 +245,9 @@ function loadTraining() {
   const database = { name: DB_NAME, version: db.version, recordStore: RECORD_STORE, traceStore: TRACE_STORE };
   activeDatabaseInfo = database;
 
-  readAllUserdata((got) => {
-    mentationFeedbackState = got.mentationFeedback !== undefined ? got.mentationFeedback : mentationFeedbackWith(undefined, []);
-    if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
-    const s = got.settings;
-    if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
-      playerGameCellSize = s.cellSize;
-    }
-  }, () => {
-    mentationFeedbackReadFailed = true;
-    if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
-  });
-
   // The problems page's drill counts, read whether or not the userdata read
-  // succeeds. A failure shows beside the counts (the status line is the
-  // summary's) and is thrown for the error bar.
+  // below succeeds. A failure shows beside the counts (the status line is
+  // the summary's) and is thrown for the error bar.
   const showDrillState = (state) => {
     problemsDrillState = state;
     if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
@@ -334,6 +322,21 @@ function loadTraining() {
     renderTrainingPatternsError('Patterns worker failed: ' + event.message);
   };
   patternWorker.postMessage({ database, job: 'summary' });
+
+  // Last: when the connection is already closing, creating this read's
+  // transaction throws, and the drill counts and workers above, which
+  // open their own connections, still run.
+  readAllUserdata((got) => {
+    mentationFeedbackState = got.mentationFeedback !== undefined ? got.mentationFeedback : mentationFeedbackWith(undefined, []);
+    if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
+    const s = got.settings;
+    if (s && typeof s === 'object' && Number.isInteger(s.cellSize) && s.cellSize >= 16 && s.cellSize <= 96) {
+      playerGameCellSize = s.cellSize;
+    }
+  }, () => {
+    mentationFeedbackReadFailed = true;
+    if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
+  });
 }
 
 function trainingElement(tag, className, text) {

@@ -44,8 +44,9 @@ references, the `new Worker(...)` literal, and the worker's `importScripts`.
    (`game/evaluation.js`, legacy fatal records → `undefined`). The worker loads
    `guardian-angel.js` before `solver.js` because `solver.js` expects `GuardianAngel`.
 5. `loadProblemsDrillProgress` reads the problems page's drill counts when
-   that page's database exists (started beside the userdata read, not after
-   it, so a failed userdata read leaves them read): it opens without a version and aborts the
+   that page's database exists (started before the userdata read, which
+   `loadTraining` makes last after the workers, so a userdata read that
+   fails or cannot start leaves them and the workers running): it opens without a version and aborts the
    upgrade that would create it, so an absent one (never opened, or deleted
    by another tab just after a listing named it) is never created empty
    (store names from `problems-storage.js`). The read is one transaction

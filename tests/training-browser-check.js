@@ -3,8 +3,9 @@
 // isolated profile: the empty state, then a seeded synthetic Expert history
 // whose summary the worker computes straight from IndexedDB, rendered with
 // no page errors and with black neutral text; the problems page's drill
-// counts and a failed read of them, a failed read of saved move ratings
-// (drill counts still read), a feedback import's status, a launch
+// counts and a failed read of them, a failed or unstartable read of saved
+// move ratings (drill counts and workers still run), a feedback import's
+// status, a launch
 // clicked while saved data opens, stays waiting, or has failed, and a
 // second launch click and a launch again after a back-forward restore.
 //
@@ -328,6 +329,30 @@ function fixture() {
     assert.doesNotMatch(await failedRatings.locator('#training-mind-map').innerText(), /reading\u2026/);
     assert.deepEqual(failedRatingsErrors.map((message) => /^userdata load failed: /.test(message)), [true]);
     await failedRatings.close();
+    // A read that cannot start (the connection closing, so creating its
+    // transaction throws): the same, and the workers still run.
+    const unstartedRatings = await context.newPage();
+    const unstartedErrors = [];
+    unstartedRatings.on('pageerror', (error) => unstartedErrors.push(error.message));
+    await unstartedRatings.addInitScript(() => {
+      const transaction = IDBDatabase.prototype.transaction;
+      let failed = false;
+      IDBDatabase.prototype.transaction = function (storeNames, mode, ...rest) {
+        if (!failed && storeNames === 'userdata' && (mode === undefined || mode === 'readonly')) {
+          failed = true;
+          throw new DOMException('The database connection is closing.', 'InvalidStateError');
+        }
+        return transaction.call(this, storeNames, mode, ...rest);
+      };
+    });
+    await gotoStored(unstartedRatings, ORIGIN + 'training.html');
+    await unstartedRatings.waitForFunction(() => document.getElementById('training-inspector').dataset.status === 'ready',
+      null, { timeout: 15000 }).catch((error) => { throw new Error('the mind map is not drawn after a userdata read that cannot start', { cause: error }); });
+    await unstartedRatings.waitForFunction(() => problemsDrillState === 'read', null, { timeout: 5000 });
+    assert.equal(await unstartedRatings.locator('#training-status-reload').isVisible(), true);
+    assert.match(await unstartedRatings.locator('#training-inspector').innerText(), /Your saved move ratings could not be read\./);
+    assert.deepEqual(unstartedErrors.map((message) => /^userdata load failed: .*InvalidStateError/.test(message)), [true]);
+    await unstartedRatings.close();
     assert.ok(await page.locator('#training-traits .training-val-pair').count() >= 2, 'ranked traits render aligned value/unit cells');
     assert.ok(await page.locator('#training-mind-map .training-mini-board').count() >= 2, 'technique diagrams render inline mini-boards');
     assert.equal(await page.locator('#training-mind-map .training-filter-btn').count(), 4, 'all-sizes / Exp / Int / Beg filter buttons');
