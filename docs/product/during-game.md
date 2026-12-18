@@ -22,7 +22,7 @@ Four stacked parts share one game-seconds x-axis (first click to game end, align
 | 4 | **Relative against whole game** | Pace, move usefulness/distance, board, and report rows plotted as value divided by whole-game value (`1×` black reference line). |
 
 - **Log vs linear scale (`duringGameRelativeScale`):** controlled by the `log scale` checkbox in the options row (checked by default):
-  - *Log (default):* doubling ticks (`⅛×`, `¼×`, `½×`, `1×`, `2×`, `4×`, `8×`), 1–3 doublings each way as needed; values beyond `3` doublings clamp at the edge and `0` sits on the floor. Series whose whole-game value is `0` or unmeasured draw no line (their legend still shows the value).
+  - *Log (default):* doubling ticks (`⅛×`, `¼×`, `½×`, `1×`, `2×`, `4×`, `8×`), 1–3 doublings each way as needed; values beyond `3` doublings clamp at the edge and `0` sits on the floor, so a series measured at `0` throughout still draws there (one doubling each way). Series whose whole-game value is `0` or unmeasured draw no line (their legend still shows the value).
   - *Linear:* `0` on the floor up to `2×–8×` (step `½×`, `1×`, or `2×`, `<= 6` labels, always marking `1×`), clamping out-of-range spikes at the top so one outlier never flattens other lines.
   - Plot left edges reserve room for every ratio or native-unit label so switching scales or hovering never shifts plots horizontally.
 - **Native unit y-axis on focus:** whenever one line on the relative chart is hovered/focused (via chart, legend, or its `game summary perf` row) or is the sole drawn line, the y-axis ticks relabel in that line's own units (`r × whole-game value`, e.g., `273ms` at `1×`) without moving ticks or lines.

@@ -302,10 +302,11 @@ function duringGameScale(chart, rows, relativeScale) {
     return { at: (ratio) => Math.max(0, Math.min(top, ratio)) / top, ticks, minors: [], reference: 1,
       label: duringGameLinearLabel };
   }
-  const ratios = comparable.flatMap((row) => duringGameRowValues(row).map((value) => value / row.summary))
-    .filter((ratio) => ratio > 0);
+  // A measured zero sits on the floor, so a line that is zero throughout
+  // (nothing happened in any window) still draws, on the narrowest span.
+  const ratios = comparable.flatMap((row) => duringGameRowValues(row).map((value) => value / row.summary));
   if (ratios.length === 0) return null;
-  const farthest = Math.max(...ratios.map((ratio) => Math.abs(Math.log2(ratio))));
+  const farthest = Math.max(0, ...ratios.filter((ratio) => ratio > 0).map((ratio) => Math.abs(Math.log2(ratio))));
   const span = Math.min(DURING_GAME_RELATIVE_DOUBLINGS, Math.max(1, Math.ceil(farthest - 1e-9)));
   const ticks = [];
   for (let k = -span; k <= span; k++) ticks.push(2 ** k);

@@ -393,7 +393,8 @@ every row shown; a pick of a row not in `rowIds` drops out), and
   the margin measured from every row's values fits every pick; the
   relative chart on `log` in whole doublings of 1×
   (`DURING_GAME_RATIO_LABELS`), as many each way as the farthest drawn
-  ratio needs, clamped to 1 to `DURING_GAME_RELATIVE_DOUBLINGS` (3); on
+  ratio needs, clamped to 1 to `DURING_GAME_RELATIVE_DOUBLINGS` (3), zero
+  ratios on its floor (`node tests/during-game-scale-test.js`); on
   `linear` from 0 to the farthest ratio of the rows' lines
   (`duringGameLineValues`: steps, buckets, rolling points, or the raw marks
   of a row that draws no line), clamped to `DURING_GAME_LINEAR_TOP` (2× to
