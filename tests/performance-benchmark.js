@@ -1,16 +1,26 @@
 'use strict';
-// Compare the working tree with an explicit baseline revision. Synthetic
+// Compare the working tree with baseline revisions. Synthetic
 // histories/traces stay in Node; no player storage is read or written.
+//
+// The trend-fit, streak and trace-restoration sections measure one refactor
+// and read code only its baseline had (the fit in game/charts.js, streaks in
+// game/result-ranks.js, an uncached trace recompute), so they always compare
+// with REFACTOR_BASELINE, the commit before it. The action-evidence section
+// compares the solver modules with the revision given, which must name them
+// as they are now (53555e7, 2026-11-23, or later).
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { execFileSync } = require('node:child_process');
+const REFACTOR_BASELINE = '7ca3198';
 const revision = process.argv[2];
-if (!revision) throw new Error('Usage: node tests/performance-benchmark.js BASELINE_GIT_REVISION');
+if (!revision) throw new Error('Usage: node tests/performance-benchmark.js SOLVER_BASELINE_GIT_REVISION');
 const repo = path.join(__dirname, '..');
 const current = (file) => fs.readFileSync(path.join(repo, file), 'utf8');
-const baseline = (file) => execFileSync('git', ['show', revision + ':' + file], { cwd: repo, encoding: 'utf8' });
+const at = (rev) => (file) => execFileSync('git', ['show', rev + ':' + file], { cwd: repo, encoding: 'utf8' });
+const refactorBaseline = at(REFACTOR_BASELINE);
+const solverBaseline = at(revision);
 function span(source, from, to) {
   const start = source.indexOf(from), end = source.indexOf(to, start);
   assert(start >= 0 && end > start, 'missing benchmark source span: ' + from);
@@ -20,9 +30,9 @@ function fitOf(read) {
   return vm.runInThisContext('(() => {' + span(read('game/charts.js'), 'function median(',
     "// The chart's trend lines") + ';return fitTheilSen;})()');
 }
-const oldFit = fitOf(baseline);
+const oldFit = fitOf(refactorBaseline);
 const newFit = vm.runInThisContext('(() => {' + current('trend-fit.js') + ';return fitTheilSen;})()');
-const oldRanks = baseline('game/result-ranks.js');
+const oldRanks = refactorBaseline('game/result-ranks.js');
 const oldStreaks = vm.runInThisContext(`(modeRecords, slack) => {
   ${span(oldRanks, '  const runs = [[]];', '  for (const [label, slack]')}
   ${span(oldRanks, '    const span = Math.min(slack + 1, runs.length);', '    const myIndex =')}
@@ -31,9 +41,11 @@ const oldStreaks = vm.runInThisContext(`(modeRecords, slack) => {
 const newStreaks = vm.runInThisContext('(() => {' + span(current('game/rankings.js'),
   '//-------STREAK RANKINGS: COMPUTATION-------', '//-------STREAK RANKINGS: COMPUTATION END-------')
   + ';return (records, slack) => rankedStreaks(streakRuns(records), slack);})()');
-function metricsOf(read, cached) {
-  return vm.runInThisContext('(() => {' + read('game/trace-metrics.js')
-    + ';return ' + (cached ? '{ createTraceMetricComputer, sampleTravelPx, NO_MERGED_OBSERVATIONS }'
+// The trace metrics with the scripts each revision's page loads before them
+// (board-grid.js is newer than REFACTOR_BASELINE).
+function metricsOf(read, files, cached) {
+  return vm.runInThisContext('(() => {' + files.map(read).join('\n')
+    + ';return ' + (cached ? '{ createTraceMetricComputer, computeAllTraceMetrics, sampleTravelPx, NO_MERGED_OBSERVATIONS }'
       : 'computeAllTraceMetrics') + ';})()');
 }
 const timed = (run) => {
@@ -61,10 +73,16 @@ for (const size of [1000, 2000, 4000]) {
   assert.deepEqual(after.value, before.value);
   report('trend fit', size, before, after);
 }
+// Equal streaks rank oldest first since 078a1e2 (newest first before), so
+// both revisions must find the same streaks, and the working tree must order
+// them by its rule.
+const streakOrder = (rows) => rows.slice().sort((a, b) => b.len - a.len || a.end - b.end);
 for (const size of [5000, 10000, 20000]) {
   const records = Array.from({ length: size }, (_, i) => ({ endedAt: i, outcome: i % 2 ? 'loss' : 'win' }));
   const before = timed(() => oldStreaks(records, 2)), after = timed(() => newStreaks(records, 2));
-  assert.deepEqual(after.value, before.value);
+  assert(after.value.length > 0, 'the streak fixture has streaks');
+  assert.deepEqual(after.value, streakOrder(after.value));
+  assert.deepEqual(after.value, streakOrder(before.value));
   report('near-near-streak', size, before, after);
 }
 for (const size of [20, 40, 80]) {
@@ -78,7 +96,8 @@ for (const size of [20, 40, 80]) {
     events.push({ t: click * 500 + 395, kind: 'ldown', x: x.at(-1), y: y.at(-1), index: click % 81 },
       { t: click * 500 + 400, kind: 'lup', x: x.at(-1), y: y.at(-1), index: click % 81 });
   }
-  const oldMetrics = metricsOf(baseline, false), currentMetrics = metricsOf(current, true);
+  const oldMetrics = metricsOf(refactorBaseline, ['game/trace-metrics.js'], false);
+  const currentMetrics = metricsOf(current, ['board-grid.js', 'game/trace-metrics.js'], true);
   const before = timed(() => {
     let last;
     for (let at = 0; at < size * 500; at += 100) {
@@ -101,7 +120,22 @@ for (const size of [20, 40, 80]) {
     }
     return last;
   });
-  assert.deepEqual(after.value, before.value);
+  // The baseline measures Fitts difficulty on another cell grid (a567b18),
+  // so it times the old full recompute but is no reference for values: the
+  // cached computer must equal the working tree's own full recompute at
+  // every step.
+  const checked = currentMetrics.createTraceMetricComputer();
+  let samples = 0, eventCount = 0, steps = 0;
+  const prefix = [];
+  for (let at = 0; at < size * 500; at += 100) {
+    while (samples < t.length && t[samples] <= at) samples++;
+    while (eventCount < events.length && events[eventCount].t <= at) prefix.push(events[eventCount++]);
+    const args = [sampleT.subarray(0, samples), sampleX.subarray(0, samples), sampleY.subarray(0, samples),
+      travel.subarray(0, samples), currentMetrics.NO_MERGED_OBSERVATIONS, prefix, at];
+    assert.deepEqual(checked(...args), currentMetrics.computeAllTraceMetrics(...args), 'trace metrics at ' + at + ' ms');
+    steps++;
+  }
+  assert(steps === size * 5 && after.value.fitts !== undefined, 'every step compared');
   report('trace restoration (clicks)', size, before, after);
 }
 
@@ -119,7 +153,7 @@ function solverOf(read) {
   }
   return context;
 }
-const oldSolver = solverOf(baseline), newSolver = solverOf(current);
+const oldSolver = solverOf(solverBaseline), newSolver = solverOf(current);
 function actionPositions(width, height, mines, games) {
   const { GuardianAngel, Solver } = newSolver;
   const positions = [];

@@ -313,8 +313,10 @@ Visit budgets, completeness, and every threshold decision are unchanged.
   30x24; reveals, guesses, flags, chords) give identical proofs, guess
   scores, Guardian Angel certificates, and odds (sums within 1e-9 relative; the
   former per-layout addition itself drifts up to about 3e-11).
-  `node tests/performance-benchmark.js 7ca3198` repeats this on seeded
-  games and reports totals and the slowest position.
+  `node tests/performance-benchmark.js <baseline>` repeats this on seeded
+  games against any baseline from 53555e7 (2026-11-23) on, when the solver
+  modules took their current names, and reports totals and the slowest
+  position.
 - Firefox, 4,658 positions: expert flags over 100ms fell from 179 of 891 to
   3; guess p90 from 603ms to 4ms. Positions whose exact proof exhausts its
   2,000,000-node budget (about 1% of expert positions, all incomplete) fell

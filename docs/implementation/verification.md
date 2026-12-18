@@ -90,7 +90,7 @@ node tests/latency-browser-check.js \
   - Before pushing, commit code changes first, run with `--record` against `HEAD`, and commit the single appended `tests/latency-history.jsonl` line separately as `"Record latency for <commit>: ..."`.
   - Inspect history against budgets with `node tests/latency-history.js`.
   - `windows-laptop` currently lacks `expertWinResultsMs` / `winClick*` / `afterWinFreezeMs` budgets (prints measurements until three runs set them).
-- `node tests/performance-benchmark.js <git-rev>` compares exact outputs and median-of-three Node computation times against a baseline commit (informational, not pass thresholds).
+- `node tests/performance-benchmark.js <solver-baseline-rev>` compares exact outputs and median-of-three Node computation times: the trend-fit, streak and trace-restoration sections always against `7ca3198` (the commit before the refactor they measure; streaks compared under the current equal-streak order, trace restoration checked against the working tree's own full recompute since a567b18 changed Fitts values), the action-evidence section against the revision given (53555e7 or later, where the solver modules have their current names) (informational, not pass thresholds).
 
 ## Hosting and deploy checks
 
