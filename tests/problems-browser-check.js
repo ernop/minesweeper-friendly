@@ -1,7 +1,7 @@
 'use strict';
 // Minesweeper problems page, only on the permanent test origin in an isolated
 // profile: the start ring, the preview and its cancel (also by a scroll
-// under a still cursor), the start square
+// under a still cursor and by leaving the window), the start square
 // opening by itself after one second, solving by opening the answer squares,
 // a mine, the 1.5 click (flag with the right button, chord with the left while
 // it is held), an interruption, Esc, the saved attempts, the profile and
@@ -113,6 +113,14 @@ const screenshots = process.argv[4];
     await page.mouse.move(5, 5);
     assert.equal(await phase(), 'waiting');
     assert.equal(await page.locator('#board .cell.revealed').count(), 0, 'leaving the square covers the board again');
+    // The pointer leaving the window straight from the start square sends no
+    // mousemove (only mouseout and mouseleave): the preview ends there too.
+    await moveTo(firstStart);
+    await waitPhase('preview');
+    const leftAt = await center(firstStart);
+    await page.mouse.move(-20, leftAt.y);
+    assert.deepEqual(await page.evaluate((s) => [live.phase, live.board.revealed[s], cursorClient], firstStart),
+      ['waiting', false, null], 'leaving the window ends the preview and forgets the cursor\'s point');
 
     // Problem 1: open every answer square.
     const start = await openStart();

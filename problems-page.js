@@ -52,8 +52,8 @@ let live = null;
 let squareElements = [];
 // The board's grid in page coordinates (measureGrid).
 let boardGrid = null;
-// The latest mousemove's viewport point: the board can move under a still
-// cursor, which sends no mousemove.
+// The latest mousemove's viewport point, null once the pointer leaves the
+// window: the board can move under a still cursor, which sends no mousemove.
 let cursorClient = null;
 let pointingRuns = [];
 let drillAttempts = [];
@@ -1078,6 +1078,13 @@ function onPointerMove(event) {
   if (live.phase === 'preview' && square !== live.problem.start) cancelPreview();
 }
 
+// The pointer leaving the window sends no mousemove, so the last point would
+// stay over the start square; a preview needs the cursor resting on it.
+function onPointerLeave() {
+  cursorClient = null;
+  if (live !== null && live.phase === 'preview') cancelPreview();
+}
+
 // A drill position has nothing to open first: the board appears in the frame
 // after the cursor reaches the ring, and that frame's timestamp is time zero.
 function startDrillPosition(t, position) {
@@ -1908,6 +1915,7 @@ function onInterruption() {
 }
 
 document.addEventListener('mousemove', onPointerMove);
+document.documentElement.addEventListener('mouseleave', onPointerLeave);
 document.addEventListener('mouseup', onMouseUp);
 byId('board').addEventListener('mousedown', onBoardMouseDown);
 byId('problems-board-area').addEventListener('contextmenu', (event) => event.preventDefault());

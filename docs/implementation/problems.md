@@ -135,7 +135,9 @@ Spec: [docs/product/problems.md](../product/problems.md).
     `startT`, if the latest mousemove's point (`cursorClient`) is still over
     the start square in that frame; a scroll moving the square away from a
     still cursor sends no mousemove, so otherwise that frame cancels the
-    preview;
+    preview. The pointer leaving the window sends no mousemove either (only
+    `mouseout` and `mouseleave`), so the root element's `mouseleave`
+    (`onPointerLeave`) clears `cursorClient` and cancels a preview;
   - positions come from `clientX`/`clientY` against the first square's
     rectangle read at each event (`gridPosition`), with the square size
     measured once per problem (`measureGrid`), so scrolling or the board
@@ -275,6 +277,7 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   card.
 - `node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]`
   on `http://127.0.0.1:8099/`: the ring, the preview and its cancel (also
-  when the board scrolls the start square away from a still cursor), the timed
+  when the board scrolls the start square away from a still cursor or the
+  pointer leaves the window), the timed
   opening, solving, a mine, the 1.5 click, an interruption, Esc, saved records,
   profile and history, the square size preference, and the backup round trip.

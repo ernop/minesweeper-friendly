@@ -14,7 +14,7 @@ Each problem is a real Expert replay moment immediately before a revealed number
 - **Situation classes:** `one number at a time` (repeated single-number counting) and pairwise difference families with `>= 10` fresh corpus moves at every ladder skill level (`1-1 rule`, `1-1 rule at the edge`, `1-2 rule`).
 - **Frozen protocol (`problems-v2`; any procedural change requires a new protocol id, enforced by `tests/problems-core-test.js`):**
   1. Board shows covered squares, a start-square ring (dot at the original player's cursor), and an orange **focus box** around the start square and all answer squares (+1 square border, clipped to board). Earlier `problems-v1` attempts (lacking the focus box) remain in history but stay excluded from `problems-v2` ladders.
-  2. Hovering the start square reveals the pre-click board; leaving re-covers it and resets the timer, including when a scroll moves the square away from a still cursor.
+  2. Hovering the start square reveals the pre-click board; leaving re-covers it and resets the timer, including when a scroll moves the square away from a still cursor or the pointer leaves the window.
   3. After a fixed `1 s` preview (matching in-game local familiarity without unlimited pre-study), the start square opens automatically; time zero is the paint frame drawing the new number.
   4. The player opens every safe answer square using standard reveal, flag-on-press, and single/both-button chord controls (`1.5`-click supported).
   5. Ends on all safe answer squares open (`solved`), mine hit (`mine`), `20 s` (`timeout`), `Esc` (`abandoned`), or tab hide/blur (`interrupted`).
