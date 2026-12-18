@@ -416,7 +416,9 @@ discovered bug or gap awaiting action.
   Both files are pinned by the frozen stall-fit confirmation (32 files,
   run from a worktree of 6d0a79a), so they change on `master` only with
   that confirmation's spec in mind. Every other pairing reader ends the
-  press (docs/implementation/storage-and-history.md).
+  press (docs/implementation/storage-and-history.md); `pattern-finds.js`
+  therefore differs from build-steps.js on such a sequence, which the page
+  never records (both markers clear `leftDown`).
 - **found** — **Backfill pass over all saved traces:** one worker pass to
   recompute move habits, planned-pairs fastclick gap, cadence spread,
   given-opening 3BV, and rescore historical guesses to exact `guess-ledger-v3`

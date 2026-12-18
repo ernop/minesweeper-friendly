@@ -61,14 +61,26 @@ const PATTERN_FINDS_DRILL_FAMILIES = Object.freeze(['1-1', '1-2']);
 
 // When the press that decided a move went down: the matching left press for an
 // open or a chord, the right press itself for a flag (build-steps.js pressOf).
+// A press ended by a release no page saw or one Scan shield refused is no
+// later move's press (build-steps.js does not yet apply this; BACKLOG.md).
 function patternFindsPressTimes(trace) {
-  const ldowns = trace.events.filter((e) => e.kind === 'ldown').map((e) => e.t);
+  const ldowns = [];
+  const endedAt = [];
+  for (const e of trace.events) {
+    if (e.kind === 'ldown') {
+      ldowns.push(e.t);
+      endedAt.push(Infinity);
+    } else if ((e.kind === 'left-release-unseen' || e.kind === 'left-release-refused') && ldowns.length > 0
+        && endedAt[endedAt.length - 1] === Infinity) {
+      endedAt[endedAt.length - 1] = e.t;
+    }
+  }
   let ptr = 0;
   return (step) => {
     if (step.kind === 'flag' || step.kind === 'unflag') return step.t;
     while (ptr + 1 < ldowns.length && ldowns[ptr + 1] <= step.t) ptr++;
     return ptr < ldowns.length && ldowns[ptr] <= step.t && step.t - ldowns[ptr] <= PATTERN_FINDS_PRESS_MATCH_MS
-      ? ldowns[ptr] : null;
+      && endedAt[ptr] > step.t ? ldowns[ptr] : null;
   };
 }
 

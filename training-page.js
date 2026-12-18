@@ -306,7 +306,7 @@ function loadTraining() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261216-abort-and-result-errors');
+  const patternWorker = new Worker('pattern-worker.js?v=20261217-release-markers');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

@@ -521,6 +521,24 @@ assert.equal(DuringGame.DEFAULT_RELATIVE_SCALE, 'log', 'log by default');
   assert.deepEqual(revealThenFlag(moving(2000, 2200)), [{ atMs: 1700, gapMs: 200 }]);
   assert.deepEqual(revealThenFlag([...moving(2000, 2060), ...moving(2180, 2200)]), [], 'still from 2.06 s to 2.18 s');
 
+  // A press a release marker ended is no later release's press: that click
+  // has no press time and pairs with nothing. A new press after the marker
+  // is the click's own, though not alone.
+  const afterEnded = (marker, between) => pairs([
+    { t: 4000, kind: 'ldown', index: 0 }, { t: 4060, kind: 'lup', index: 0 }, decision(4060, 'reveal', [0]),
+    { t: 4100, kind: 'ldown', index: 1 }, { t: 4150, kind: marker, index: 1 }, ...between,
+    { t: 4250, kind: 'lup', index: 1 }, decision(4250, 'reveal', [1]),
+  ], facts([[0, 2], [1, 2]]), moving(4000, 4260));
+  for (const marker of ['left-release-unseen', 'left-release-refused']) {
+    assert.deepEqual(afterEnded(marker, []), [], `${marker}: the release after it has no press`);
+    assert.deepEqual(afterEnded(marker, [{ t: 4200, kind: 'ldown', index: 1 }]), [],
+      `${marker}: a new press is not alone`);
+  }
+  assert.deepEqual(pairs([
+    { t: 4000, kind: 'ldown', index: 0 }, { t: 4060, kind: 'lup', index: 0 }, decision(4060, 'reveal', [0]),
+    { t: 4200, kind: 'ldown', index: 1 }, { t: 4250, kind: 'lup', index: 1 }, decision(4250, 'reveal', [1]),
+  ], facts([[0, 2], [1, 2]]), moving(4000, 4260)), [{ atMs: 3750, gapMs: 200 }], 'the same pair without a marker');
+
   // A two-button chord is pressed when its first button goes down.
   assert.deepEqual(pairs([
     { t: 3000, kind: 'ldown', index: 0 }, { t: 3060, kind: 'lup', index: 0 }, decision(3060, 'reveal', [0]),

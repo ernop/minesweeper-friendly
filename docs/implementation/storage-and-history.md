@@ -310,10 +310,13 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   pairs presses and releases ends the open press at either marker, so a
   later 'lup' without its own 'ldown' has no press: the click features,
   Hevelius (held-button interval, verification press, click slip), the
-  replay's press preview, `switchCostPresses`, `buildPressMap` in
-  `analysis/mentation_eval/build-corner-clue.js`, and
+  replay's press preview, `switchCostPresses`, the planned pairs'
+  `pairClickOf` in `during-game.js`, `patternFindsPressTimes`, `buildPressMap`
+  in `analysis/mentation_eval/build-corner-clue.js`, and
   `analysis/biometrics/extract_features.py` (BACKLOG holds the pinned
-  readers); `traceDecision` logs every accepted action's exact pre-action
+  readers). Both markers clear `leftDown`, so the page records no release
+  without a newer press after one: on recorded traces this changes no
+  reading; `traceDecision` logs every accepted action's exact pre-action
   visible position, measured choices, evidence, and result;
   `recordLayout` logs board-geometry events (newGame,
   scroll, resize, zoom), and `recordLayoutIfMoved` (2026-08-23)

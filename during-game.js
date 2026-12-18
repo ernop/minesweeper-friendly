@@ -184,17 +184,22 @@ const DuringGame = (() => {
   // then, in order). A flag acts at its right press; a reveal or chord at the
   // left release, pressed at the left press before it, or at the right press
   // a two-button chord began with. Null for a flag removal, a correction
-  // rather than a planned click, and for a click that changed nothing.
-  function pairClickOf(evaluation, lefts, rights) {
+  // rather than a planned click, for a click that changed nothing, and for a
+  // release whose press a release marker ended (`openLeft` null: the release
+  // no page saw, or Scan shield's refusal, ended it), which has no press.
+  function pairClickOf(evaluation, lefts, rights, openLeft) {
     const action = evaluation.action;
     if (!BOARD_CHANGING.has(action) || action === 'flag-remove') return null;
     if (action === 'flag-place') {
       return { pressT: rights[rights.length - 1].t, alone: lefts.length === 0 && rights.length === 1 };
     }
+    if (openLeft === null) return null;
     const chordRights = rights.filter((press) => press.chordGesture === true);
-    return { pressT: Math.min(lefts[lefts.length - 1].t, ...chordRights.map((press) => press.t)),
+    return { pressT: Math.min(openLeft.t, ...chordRights.map((press) => press.t)),
       alone: lefts.length === 1 && rights.length === chordRights.length };
   }
+
+  const LEFT_RELEASE_MARKERS = new Set(['left-release-unseen', 'left-release-refused']);
 
   // Whether the cursor stood still, STROKE_GAP_MS without a sample (the hand
   // at rest, game/trace-metrics.js), at some point from fromT to toT.
@@ -236,14 +241,19 @@ const DuringGame = (() => {
     let previous = null;
     let lefts = [];
     let rights = [];
+    let openLeft = null;
     for (const event of events) {
-      if (event.kind === 'ldown') lefts.push(event);
-      else if (event.kind === 'rdown') rights.push(event);
+      if (event.kind === 'ldown') {
+        lefts.push(event);
+        openLeft = event;
+      } else if (event.kind === 'rdown') rights.push(event);
+      else if (LEFT_RELEASE_MARKERS.has(event.kind)) openLeft = null;
       if (event.kind !== 'decision' || !decisionIndex.has(event)) continue;
       const { evaluation } = event;
-      const click = pairClickOf(evaluation, lefts, rights);
+      const click = pairClickOf(evaluation, lefts, rights, openLeft);
       lefts = [];
       rights = [];
+      openLeft = null;
       if (click !== null && previous !== null && click.alone
           && squareDistance(width, targetCellOf(previous.evaluation), targetCellOf(evaluation)) === 1
           && !(actionOpenedSquares(previous.evaluation) && restedBetween(sampleT, previous.t, click.pressT))
@@ -268,14 +278,19 @@ const DuringGame = (() => {
     let previous = null;
     let lefts = [];
     let rights = [];
+    let openLeft = null;
     for (const event of events) {
-      if (event.kind === 'ldown') lefts.push(event);
-      else if (event.kind === 'rdown') rights.push(event);
+      if (event.kind === 'ldown') {
+        lefts.push(event);
+        openLeft = event;
+      } else if (event.kind === 'rdown') rights.push(event);
+      else if (LEFT_RELEASE_MARKERS.has(event.kind)) openLeft = null;
       if (event.kind !== 'decision' || !decisionIndex.has(event)) continue;
       const { evaluation } = event;
-      const click = pairClickOf(evaluation, lefts, rights);
+      const click = pairClickOf(evaluation, lefts, rights, openLeft);
       lefts = [];
       rights = [];
+      openLeft = null;
       if (click !== null && previous !== null && click.alone
           && previous.evaluation.action === 'flag-place' && evaluation.action === 'chord'
           && squareDistance(width, targetCellOf(previous.evaluation), targetCellOf(evaluation)) <= NEAR_SQUARES

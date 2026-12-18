@@ -206,4 +206,18 @@ assert.strictEqual(PatternFinds.quantile([1, 2, 3, 4], 0.5), 2.5);
 assert.strictEqual(PatternFinds.quantile([0, 10], 0.025), 0.25);
 assert.strictEqual(PatternFinds.median([5, 1, 3, 2]), 2.5);
 
+// A move's press is its latest left press, unless a release marker ended
+// that press before the move: then the move has none.
+for (const marker of ['left-release-unseen', 'left-release-refused']) {
+  const pressOf = PatternFinds.pressTimes({ events: [
+    { t: 100, kind: 'ldown' }, { t: 150, kind: 'lup' },
+    { t: 300, kind: 'ldown' }, { t: 350, kind: marker }, { t: 400, kind: 'lup' },
+    { t: 600, kind: 'ldown' }, { t: 650, kind: marker }, { t: 680, kind: 'ldown' }, { t: 720, kind: 'lup' },
+  ] });
+  assert.strictEqual(pressOf({ kind: 'open', t: 150 }), 100);
+  assert.strictEqual(pressOf({ kind: 'open', t: 400 }), null, `${marker}: the release after it has no press`);
+  assert.strictEqual(pressOf({ kind: 'flag', t: 500 }), 500);
+  assert.strictEqual(pressOf({ kind: 'open', t: 720 }), 680, `${marker}: a new press is the move's own`);
+}
+
 console.log('pattern-finds-test: ok');
