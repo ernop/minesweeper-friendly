@@ -199,16 +199,18 @@ async function boxCenter(page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-// Records the time of every animation frame the page's callbacks receive,
-// so the timing below is checked against the frames the page saw.
+// Records the time of every animation frame the browser produces, from a
+// loop of its own started before any page script, so the timing below is
+// checked against all frames, not only those the page asked for: a page
+// that skipped frames would show a stimulus after the first frame due.
 function recordFrameTimes() {
   const frames = [];
   window.vigilanceCheckFrames = frames;
-  const request = window.requestAnimationFrame.bind(window);
-  window.requestAnimationFrame = (callback) => request((frameT) => {
-    if (frames.length === 0 || frames[frames.length - 1] !== frameT) frames.push(frameT);
-    callback(frameT);
-  });
+  const tick = (frameT) => {
+    frames.push(frameT);
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // The released test's timing (alertness-10-v1), read from a run the page
@@ -380,6 +382,8 @@ async function answerStimulus(page, at) {
     // the response instead ends on a different frame.
     await page.waitForTimeout(300);
     await page.mouse.click(at.x, at.y);
+    assert.equal(await page.evaluate(() => vigilanceRun.earlyPresses.length), 1,
+      'the press 300 ms after the third response came before the next stimulus');
     await page.waitForFunction(() => vigilanceRun.trials.length === 4 && vigilanceRun.trial !== null,
       null, { timeout: 10000 });
     await page.waitForFunction(() => vigilanceRun.trials.length === 5 && vigilanceRun.trial !== null,
