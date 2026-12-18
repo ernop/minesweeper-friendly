@@ -58,6 +58,9 @@ const DEFAULT_LIMITS = Object.freeze({
   // reading would otherwise grow its queue without bound. About 20 of the
   // largest room snapshot (a 100x100 board, ~53 KB), so a slow reader keeps up.
   maxBufferedBytes: 1024 * 1024,
+  // A closed socket the peer never finishes closing (it stops reading, or
+  // never sends its own FIN) is destroyed this long after its close frame.
+  closeDeadlineMs: 5000,
 });
 
 const MIME_TYPES = Object.freeze({
@@ -279,17 +282,23 @@ function buildWsFrame(opcode, payloadBuf) {
 }
 
 class WsConnection {
-  constructor(socket, { onMessage, onClose, now = Date.now, ip = 'unknown', limits = DEFAULT_LIMITS }) {
+  // onClose runs once when the connection stops serving (room cleanup);
+  // onSocketClosed runs when the socket itself is gone, which can be later:
+  // admission limits count sockets until then.
+  constructor(socket, { onMessage, onClose, onSocketClosed, now = Date.now, ip = 'unknown', limits = DEFAULT_LIMITS }) {
     this.socket = socket;
     this.onMessage = onMessage;
     this.onClose = onClose;
+    this.onSocketClosed = onSocketClosed;
     this.now = now;
     this.ip = ip;
     this.buffer = Buffer.alloc(0);
     this.fragments = [];
     this.fragmentBytes = 0;
     this.expectingContinuation = false;
-    this.closed = false;
+    this.closed = false; // no more reads or writes
+    this.finished = false; // onClose has run
+    this.closeDeadline = null;
     this.lastSeenAt = now();
     this.roomCode = null;
     this.playerId = null;
@@ -305,11 +314,20 @@ class WsConnection {
     this.cmdBucket = { tokens: limits.commandBurst, lastAt: this.lastSeenAt };
     this.rateViolations = 0;
     this.maxBufferedBytes = limits.maxBufferedBytes;
+    this.closeDeadlineMs = limits.closeDeadlineMs;
 
     socket.setNoDelay(true);
     socket.on('data', (chunk) => this._onData(chunk));
-    socket.on('close', () => this._cleanup());
-    socket.on('error', () => this._cleanup());
+    socket.on('close', () => {
+      if (this.closeDeadline !== null) clearTimeout(this.closeDeadline);
+      this.closed = true;
+      this._finish();
+      this.onSocketClosed(this);
+    });
+    socket.on('error', () => {
+      this.closed = true;
+      this._finish();
+    });
   }
 
   sendJson(obj) {
@@ -326,9 +344,16 @@ class WsConnection {
     this.socket.write(frame);
     if (this.socket.writableLength <= this.maxBufferedBytes) return;
     // Destroyed, not ended: a close frame would wait behind the backlog.
+    // Room cleanup waits for the socket's close event, after the broadcast
+    // that overflowed it, so that broadcast cannot resume on stale state.
     process.stderr.write(`[coop-server] ws_closed code=send_backlog room=${this.roomCode || '-'} bufferedBytes=${this.socket.writableLength}\n`);
     this.closed = true;
     this.socket.destroy();
+  }
+
+  _finish() {
+    if (this.finished) return;
+    this.finished = true;
     this.onClose(this);
   }
 
@@ -346,18 +371,17 @@ class WsConnection {
       const body = Buffer.allocUnsafe(2 + reasonBuf.length);
       body.writeUInt16BE(code, 0);
       reasonBuf.copy(body, 2);
-      if (this.socket.writable) this.socket.end(buildWsFrame(0x8, body));
-      else this.socket.destroy();
+      if (this.socket.writable) {
+        this.socket.end(buildWsFrame(0x8, body));
+        this.closeDeadline = setTimeout(() => this.socket.destroy(), this.closeDeadlineMs);
+        if (typeof this.closeDeadline.unref === 'function') this.closeDeadline.unref();
+      } else {
+        this.socket.destroy();
+      }
     } catch {
       this.socket.destroy();
     }
-    this.onClose(this);
-  }
-
-  _cleanup() {
-    if (this.closed) return;
-    this.closed = true;
-    this.onClose(this);
+    this._finish();
   }
 
   _onData(chunk) {
@@ -509,6 +533,7 @@ function createCoopServer({
   const rootRealPath = apiOnly ? null : fs.realpathSync(path.resolve(rootDir));
   const manager = new CoopRoomManager({ now });
   const clients = new Set();
+  const admitted = new Set(); // connections whose socket is still open (admission limits)
   const liveSoloEntries = new Map(); // code -> { code, client, ip, name, config, generator, guardianAngel, state, observers, lastBoardView }
   const pendingHandoffs = new Map(); // code -> { handoffId, code, hostClient, joiners: [{ client, name, fromObserverId? }], timer }
   const roomCreatorIp = new Map();   // roomCode -> ip
@@ -542,8 +567,8 @@ function createCoopServer({
   // current page, and both kinds stay bounded.
   function countClients(mismatched, ip = null) {
     let count = 0;
-    for (const c of clients) {
-      if (!c.closed && (c.protocolMismatch !== null) === mismatched && (ip === null || c.ip === ip)) count++;
+    for (const c of admitted) {
+      if ((c.protocolMismatch !== null) === mismatched && (ip === null || c.ip === ip)) count++;
     }
     return count;
   }
@@ -2075,8 +2100,10 @@ function createCoopServer({
         const roomChanged = detachClientFromRoom(c);
         if (obsChanged || soloChanged || roomChanged) scheduleRoomsBroadcast();
       },
+      onSocketClosed: (c) => admitted.delete(c),
     });
     clients.add(conn);
+    admitted.add(conn);
     if (mismatched) {
       // Kept open rather than refused or closed: a page loaded before this
       // check shows "Disconnected" on close, so it would lose the reason. It

@@ -188,20 +188,51 @@ class StalledSocket extends EventEmitter {
     this.writable = false;
   }
   destroy() {
+    if (this.destroyed) return;
     this.destroyed = true;
     this.writable = false;
+    // As net.Socket: 'close' follows destroy() asynchronously.
+    process.nextTick(() => this.emit('close'));
   }
 }
 
 function stalledConnection(limits = DEFAULT_LIMITS) {
   const socket = new StalledSocket();
-  const seen = { messages: [], closes: 0 };
+  const seen = { messages: [], closes: 0, socketCloses: 0 };
   const conn = new WsConnection(socket, {
     limits,
     onMessage: (c, text) => seen.messages.push(text),
     onClose: () => { seen.closes++; },
+    onSocketClosed: () => { seen.socketCloses++; },
   });
   return { socket, conn, seen };
+}
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Completes the WebSocket handshake and then neither reads frames nor ever
+// closes its side: a peer that leaves the server's close half-finished.
+function connectSilentWs(port) {
+  return new Promise((resolve, reject) => {
+    // allowHalfOpen: Node would otherwise answer the server's FIN with its own.
+    const socket = net.connect({ port, host: '127.0.0.1', allowHalfOpen: true });
+    let head = '';
+    const onData = (chunk) => {
+      head += chunk.toString('latin1');
+      if (!head.includes('\r\n\r\n')) return;
+      socket.off('data', onData);
+      if (!head.startsWith('HTTP/1.1 101')) reject(new Error('WS handshake rejected: ' + head.split('\r\n')[0]));
+      else resolve(socket);
+    };
+    socket.on('data', onData);
+    socket.on('error', reject);
+    socket.on('connect', () => socket.write([
+      `GET /api/coop/ws?protocol=${COOP_PROTOCOL_VERSION} HTTP/1.1`,
+      `Host: 127.0.0.1:${port}`, 'Upgrade: websocket', 'Connection: Upgrade',
+      `Sec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}`, 'Sec-WebSocket-Version: 13',
+      `Origin: http://127.0.0.1:${port}`, '', ''].join('\r\n')));
+  });
 }
 
 (async () => {
@@ -237,13 +268,55 @@ function stalledConnection(limits = DEFAULT_LIMITS) {
     }
     assert.equal(conn.closed, true, `${fill}: the stalled socket is closed`);
     assert.equal(socket.destroyed, true, `${fill}: destroyed, not left to drain`);
+    // Room cleanup waits for the socket's close event, so a broadcast that
+    // overflowed this socket finishes before cleanup broadcasts again.
+    assert.equal(seen.closes, 0, `${fill}: no cleanup inside the write`);
+    await tick();
     assert.equal(seen.closes, 1);
+    assert.equal(seen.socketCloses, 1);
     assert(socket.writableLength > DEFAULT_LIMITS.maxBufferedBytes
       && socket.writableLength <= DEFAULT_LIMITS.maxBufferedBytes + 4100, `${fill}: cut off at the cap`);
     const queued = socket.writableLength;
     conn.sendJson({ type: 'rooms' });
     conn.sendPing();
     assert.equal(socket.writableLength, queued, `${fill}: nothing more is queued`);
+  }
+  // A close the peer never finishes is destroyed at the deadline; until the
+  // socket is gone it still counts as open.
+  {
+    const { socket, conn, seen } = stalledConnection({ ...DEFAULT_LIMITS, closeDeadlineMs: 30 });
+    conn.close(1008, 'rate limit exceeded');
+    assert.equal(socket.ended, true);
+    assert.equal(seen.closes, 1, 'room cleanup at once');
+    assert.equal(seen.socketCloses, 0, 'the socket is still open');
+    await sleep(60);
+    assert.equal(socket.destroyed, true, 'destroyed at the deadline');
+    assert.equal(seen.socketCloses, 1);
+    assert.equal(seen.closes, 1, 'cleanup ran once');
+  }
+
+  // Admission limits count a socket until it is gone: a peer that never
+  // finishes the server's close cannot reconnect past the per-network limit.
+  {
+    const { server: limited } = createCoopServer({
+      bind: '127.0.0.1', port: 0, limits: { maxClientsPerIp: 2, closeDeadlineMs: 400 },
+    });
+    await new Promise((resolve) => limited.listen(0, '127.0.0.1', resolve));
+    const limitedPort = limited.address().port;
+    const silent = await connectSilentWs(limitedPort);
+    const second = await connectWs(limitedPort, { originHeader: `http://127.0.0.1:${limitedPort}` });
+    // An unmasked frame is a protocol error: the server closes, the peer never does.
+    silent.write(Buffer.from([0x81, 0x00]));
+    await sleep(50);
+    await assert.rejects(() => connectWs(limitedPort, { originHeader: `http://127.0.0.1:${limitedPort}` }), /429/,
+      'a half-closed socket still counts against its network');
+    await sleep(450);
+    const third = await connectWs(limitedPort, { originHeader: `http://127.0.0.1:${limitedPort}` });
+    assert.equal((await third.nextMessage()).type, 'hello', 'admitted once the stalled socket is destroyed');
+    third.close();
+    second.close();
+    silent.destroy();
+    await new Promise((resolve) => limited.close(resolve));
   }
 
   // Guard unit assertions
