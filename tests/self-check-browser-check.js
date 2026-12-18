@@ -199,6 +199,32 @@ async function boxCenter(page) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+// The released test's timing (alertness-10-v1), read from a run the page
+// saved, so a change to how the page times or reads the test fails here and
+// not only a change to its constants: each interval runs from the event that
+// ended the one before (the start, a response, a timeout, or an early press),
+// and its stimulus is dated by the first frame once the drawn interval has
+// passed; a complete test ends on the first frame once the last response's
+// feedback has shown. A frame may come up to FRAME_SLACK_MS late on a loaded
+// machine.
+const FRAME_SLACK_MS = 250;
+function assertReleasedTiming(vigilance, protocol, label) {
+  const early = vigilance.earlyPresses.slice();
+  let anchorT = vigilance.startT;
+  for (const [i, trial] of vigilance.trials.entries()) {
+    while (early.length > 0 && early[0].t < trial.onsetT) anchorT = early.shift().t;
+    const dueT = anchorT + trial.isiMs;
+    assert(trial.onsetT >= dueT && trial.onsetT < dueT + FRAME_SLACK_MS,
+      `${label}: stimulus ${i} at ${trial.onsetT}, its interval ran out at ${dueT}`);
+    anchorT = trial.responseT !== undefined ? trial.responseT : trial.onsetT + protocol.timeoutMs;
+  }
+  if (vigilance.status === 'complete') {
+    const doneT = anchorT + protocol.feedbackMs;
+    assert(vigilance.endT >= doneT && vigilance.endT < doneT + FRAME_SLACK_MS,
+      `${label}: ended at ${vigilance.endT}, the last feedback at ${doneT}`);
+  }
+}
+
 // Waits for a stimulus, then answers it after a human-like pause.
 async function answerStimulus(page, at) {
   await page.waitForFunction(() => vigilanceRun !== null && vigilanceRun.trial !== null,
@@ -354,6 +380,10 @@ async function answerStimulus(page, at) {
       assert(trial.isiMs >= 1000 && trial.isiMs < 4000);
     }
     assert(stopped.vigilance.frameIntervalMedianMs > 0);
+    const protocol = await page.evaluate(() => ALERTNESS_PROTOCOL);
+    assertReleasedTiming(stopped.vigilance, protocol, 'stopped test');
+    assert(stopped.vigilance.earlyPresses[0].t > answered[2].responseT,
+      'the press during the last feedback is early, not a response');
     assert.equal(await page.locator('#self-check-history').isVisible(), true);
     const historyRows = page.locator('#self-check-history-table tr');
     assert.equal(await historyRows.count(), 2);
@@ -371,6 +401,14 @@ async function answerStimulus(page, at) {
     assert.equal(await page.textContent('#self-check-instructions h2'), 'Alertness test: 10 counters');
     await beginTest(page);
     const shortAt = await boxCenter(page);
+    // Only a primary-button press answers: a right click or a key press on a
+    // shown stimulus leaves it showing.
+    await page.waitForFunction(() => vigilanceRun !== null && vigilanceRun.trial !== null, null, { timeout: 10000 });
+    await page.mouse.click(shortAt.x, shortAt.y, { button: 'right' });
+    await page.keyboard.press('Space');
+    assert.equal(await page.evaluate(() => vigilanceRun !== null && vigilanceRun.trial !== null
+      && vigilanceRun.trial.responseT === undefined && vigilanceRun.trials.length === 1), true,
+    'a right click or a key is no response');
     for (let i = 0; i < 10; i++) await answerStimulus(page, shortAt);
     await page.locator('#self-check-result-heading', { hasText: 'Result' }).waitFor();
     checks = await storedChecks(page);
@@ -378,6 +416,8 @@ async function answerStimulus(page, at) {
       && check.vigilance.status === 'complete');
     assert.equal(short.vigilance.trials.length, 10);
     assert.equal(short.vigilance.trials.every((trial) => trial.responseT !== undefined), true);
+    assertReleasedTiming(short.vigilance, protocol, 'complete test');
+    assert.equal(short.vigilance.earlyPresses.length, 0, 'the ignored right click and key are no early presses');
     const shortMs = short.vigilance.endT - short.vigilance.startT;
     assert(shortMs > 10000 && shortMs < 60000, 'the short test takes about half a minute: ' + shortMs);
     assert.equal(await page.locator('#self-check-result-table tr').count(), 6);
