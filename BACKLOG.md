@@ -659,11 +659,13 @@ a fresh decision.
 
 - **Load-time retired-name check:** `normalizeGameRecord` throws on a stored
   record holding a field name retired on 2026-10-27 or 2026-11-23. Only a
-  database created on a player origin by the unpushed build 6e739f4
-  (2026-12-16, from `localStorage` history, unconverted) can hold one, and
-  the 8018 server logs no successful requests, so whether any browser did
-  is unknown. Decide with the three shims below on 2027-01-16: any such
-  database has shown its load failure by then on every visit.
+  database created by build 6e739f4 from `localStorage` history,
+  unconverted, can hold one: on the player origin from 2026-12-16, or on
+  the public site from its push at 2026-12-16T22:38Z until the deploy after
+  the next push (2026-12-20T16:40Z). The 8018 server logs no successful
+  requests, so whether any browser did is unknown. Decide with the three
+  shims below on 2027-01-16: any such database has shown its load failure
+  by then on every visit.
 
 - **Single settings entry:** once every active browser has loaded the
   per-field and per-member settings save (2026-12-14) and opened the game

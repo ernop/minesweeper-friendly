@@ -28,9 +28,11 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   is refused on import by `cleanTransferredGameRecord` (counted as
   `retiredRecords`, reported by the import status), and makes
   `normalizeGameRecord` throw on load. The load check covers the one way a
-  version-9 database can hold such a record: the unpushed build 6e739f4,
-  served on the player origin on 2026-12-16, moved `localStorage` history
-  into a new database unconverted
+  version-9 database can hold such a record: build 6e739f4, served on the
+  player origin from 2026-12-16 and on the public site from its push at
+  2026-12-16T22:38Z until the deploy after the next push
+  (2026-12-20T16:40Z), moved
+  `localStorage` history into a new database unconverted
   (`tests/self-check-browser-check.js` seeds that database). The version-6 upgrade
   creates `playSpans` (`PLAY_SPAN_STORE`, keyPath `startedAt` until version
   9; read with `readPlayLimitState` on both pages, written with `persistPlaySpan`;

@@ -338,9 +338,10 @@ function normalizeHistory(raw) {
 // (Guardian Angel). The conversions were removed once every active browser
 // had run them, and storage.js refuses databases that still hold them. A
 // backup record still holding one is refused rather than stored with fields
-// nothing reads; a stored one stops the load: the unpushed build 6e739f4,
-// served on the player origin on 2026-12-16, could move localStorage history
-// into a new database without converting it.
+// nothing reads; a stored one stops the load: build 6e739f4, served on the
+// player origin from 2026-12-16 and on the public site from its push at
+// 2026-12-16T22:38Z until the deploy after the next push (2026-12-20T16:40Z),
+// could move localStorage history into a new database without converting it.
 const RETIRED_RECORD_FIELDS = ['clicks', 'wastedClicks', 'movesRanOut', 'justice', 'justiceEnabled', 'justiceVersion'];
 const RETIRED_EVIDENCE_FIELD = 'justiceProtected';
 
