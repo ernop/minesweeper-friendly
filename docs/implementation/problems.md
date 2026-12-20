@@ -84,7 +84,17 @@ Spec: [docs/product/problems.md](../product/problems.md).
     height)` (rendered by the page's `pointingSizeComparison`),
     `validPointingRun`;
   - cluttered sub-board & mentation skill drills: `SKILL_DRILL_SET_SIZE` (`8`),
-    `SKILL_DRILL_SPECS`, `SKILL_DRILL_BY_ID`,
+    `SKILL_DRILL_SPECS` (each lists its result `notes` kinds),
+    `SKILL_DRILL_BY_ID`, the rule bounds `SKILL_DRILL_SPACE_BAIL_MS`,
+    `SKILL_DRILL_CLICK_BAIL_MS`, `SKILL_DRILL_LATE_DEPARTURE_MS` and
+    `SKILL_DRILL_DRIFT_RATIO`; `SKILL_DRILL_NOTES` (every result note's text
+    and the value the page reserves it at: the rule's bound for a fast bail,
+    an eyes-ahead departure and a straight path; the round's timeout for a
+    late departure, which input handled before a delayed timeout can pass;
+    else `SKILL_DRILL_RESERVED_DIGITS` integer digits for flag and no-op
+    counts and the drifting path ratio), `skillDrillNote(kind, value)`,
+    `skillDrillResultLine(passedRule, note)` and `skillDrillResultLines(spec)`
+    (every line a round can show, numbers at their widest);
     `buildSkillDrillSet(bank, drillId, random)`, and
     `summarizeSkillDrillAttempt(bank, problem, attempt)` (rendered by
     `renderSkillDrillsHome`, `beginSkillDrill`, `finishSkillDrillAttempt`, and
@@ -201,6 +211,21 @@ Spec: [docs/product/problems.md](../product/problems.md).
     import); `renderSummary` has a
     `missed-pattern` table. After the first home render the page scrolls to
     the card named by `location.hash` (Training-page links);
+  - the play head: `#problems-play-count` and `#problems-play-instruction`
+    each share a `.problems-play-slot` grid cell with an `aria-hidden`
+    `.problems-play-sizer` (`visibility: hidden`, one span per line, all
+    overlaid), so the slot is as tall and wide as its longest line and the
+    board below never moves. `setPlayHeadReserve(counts, instructions)` fills
+    both sizers: `showProblem` with the run's count at its last round and
+    every instruction its mode shows (`PLAY_INSTRUCTIONS`, every
+    `OUTCOME_TEXT`, or for a skill drill `spec.instruction`,
+    `skillDrillResultLines(spec)` and `run.resultLines`, which
+    `renderSkillDrillResult` appends each shown line to), and `beginPointing`
+    with the pointing test's counts and instructions. The instruction uses
+    `tabular-nums`, so a number reserved at its widest digit count covers every
+    value with as many digits. Result screens focus Next with
+    `preventScroll` (`focusNext`), so a short window does not scroll the board
+    away when a round ends;
   - `boardShape` (set by `buildBoard`) sizes `measureGrid` and `squareAt`;
     the bank's problems, both bank drills, and the pointing test build the
     bank's `30x16`;
@@ -284,4 +309,11 @@ node analysis/skill-comparison/problems_bank.js SITUATIONS.json problems-bank.js
   when the board scrolls the start square away from a still cursor, and
   away and back, or the pointer leaves the window), the timed
   opening, solving, a mine, the 1.5 click, an interruption, Esc, saved records,
-  profile and history, the square size preference, and the backup round trip.
+  profile and history, the square size preference, and the backup round trip;
+  at 360, 420, 600, 700, 800, 900, 1000 and 1400 px it sets every count,
+  instruction and result line each mode can show and checks the board never
+  moves, and in a 600 px tall window at 360 and 420 px it plays a problem
+  (resting, the start square opening, the result with Next below the window,
+  the next problem) with the board fixed in the window and, at 360 px, a
+  skill-drill round whose 40-digit flag count lengthens the head, which the
+  next round keeps.

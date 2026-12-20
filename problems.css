@@ -127,8 +127,9 @@ body.problems-page .return-to-game {
 body.problems-running #problems-titlebar,
 body.problems-running #problems-header { display: none; }
 
-/* The play view: head line, board, result. The instruction line keeps one
-   height through every phase so the board never shifts. */
+/* The play view: head line, board, result. Each head slot overlays a hidden
+   sizer holding every line the run can show, so the slot keeps one size and
+   neither a wrapped line nor a rewrapped head row moves the board. */
 #problems-play { margin-top: 18px; }
 
 #problems-play-head {
@@ -140,16 +141,44 @@ body.problems-running #problems-header { display: none; }
   margin-bottom: 10px;
 }
 
-#problems-play-head h2 {
+.problems-play-slot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.problems-play-slot > *,
+.problems-play-sizer > span {
+  grid-area: 1 / 1;
+}
+
+.problems-play-sizer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+#problems-play-head h2,
+#problems-play-count-sizer {
   margin: 0;
   font-size: 19px;
+  font-weight: bold;
   font-variant-numeric: tabular-nums;
 }
 
-#problems-play-instruction {
+#problems-play-instruction,
+#problems-play-instruction-sizer {
   margin: 0;
   font-size: 16px;
   font-weight: bold;
+  /* Equal-width digits, so a note reserved at its widest number of digits
+     covers every value with as many. */
+  font-variant-numeric: tabular-nums;
 }
 
 .problems-play-size {

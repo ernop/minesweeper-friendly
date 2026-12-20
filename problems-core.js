@@ -830,6 +830,7 @@ const SKILL_DRILL_SPECS = Object.freeze([
     targetText: 'Entry <= 420 ms, follow-up <= 250 ms, 0 flags, 0 no-ops',
     description: 'Open every proven-safe counting square in a cluttered frontier by direct left-click reveals without placing flags. Trains overcoming the +269 ms no-flag counting hesitation.',
     instruction: 'Open all safe squares proven by single-number counting using direct left clicks only (place 0 flags).',
+    notes: ['clean', 'flagsPlaced', 'idleClicks'],
   },
   {
     id: 'bail-shape',
@@ -837,6 +838,7 @@ const SKILL_DRILL_SPECS = Object.freeze([
     targetText: 'Bail < 450 ms when easy moves wait; solve when alone',
     description: 'About 30% of rounds have 2 simple counting-safe squares open in another area (marked by a teal box): press Space or click an easy square within 450 ms to bail first. When no easy area exists, solve the overlap shape.',
     instruction: 'If a teal easy-counting box is open elsewhere, press Space (or click it) within 450 ms to bail first; otherwise solve the orange overlap shape.',
+    notes: ['clean', 'fastBail', 'trapMissed', 'needlessBail'],
   },
   {
     id: 'ready-high',
@@ -844,6 +846,7 @@ const SKILL_DRILL_SPECS = Object.freeze([
     targetText: 'First flag <= 550 ms, 0 wrong flags',
     description: 'Spot a high number (3, 4, 5, or 6) whose remaining covered neighbors are all mines, flag its missing mine(s), and chord open the adjacent safe square(s).',
     instruction: 'Find the number whose remaining covered neighbors must all be mines, flag its mine, and open the newly proven safe squares.',
+    notes: ['clean'],
   },
   {
     id: 'endgame-finish',
@@ -851,6 +854,7 @@ const SKILL_DRILL_SPECS = Object.freeze([
     targetText: '<= 260 ms per safe square, 0 flags placed',
     description: 'Endgame board with 2\u20134 remaining safe squares that are all provably safe right now. Left-click every remaining safe square directly to finish without placing a single flag.',
     instruction: 'Endgame: left-click all remaining safe squares directly to win. Do not place any flags.',
+    notes: ['clean', 'endgameFlags'],
   },
   {
     id: 'eyes-ahead',
@@ -858,6 +862,7 @@ const SKILL_DRILL_SPECS = Object.freeze([
     targetText: 'Departure <= 60 ms after Area A opens, path ratio <= 1.25x',
     description: 'Look at the orange target area (Area B) while resting on the blue start ring (Area A). The moment Area A opens, launch your cursor straight to Area B within 60 ms and clear its safe squares.',
     instruction: 'Fix your eyes on the orange target box now; the instant the ringed square opens, move straight to the orange box and open its safe square(s).',
+    notes: ['clean', 'lateDeparture', 'eyesAhead'],
   },
   {
     id: 'anti-drift',
@@ -865,10 +870,79 @@ const SKILL_DRILL_SPECS = Object.freeze([
     targetText: 'Cursor path ratio <= 1.25x, slow clue drift <= 60 ms, hover <= 85 ms',
     description: 'Read the cluttered clue numbers with your eyes first before moving the mouse. Move in a direct line to the safe square(s) without dragging the cursor slowly over open numbers.',
     instruction: 'Read with your eyes first: keep cursor travel straight (<= 1.25x distance) with no slow drifting over open clue numbers.',
+    notes: ['clean', 'driftedPath', 'straightPath'],
   },
 ]);
 
 const SKILL_DRILL_BY_ID = new Map(SKILL_DRILL_SPECS.map((s) => [s.id, s]));
+
+// A trap round's bail is fast within these times of the round's start.
+const SKILL_DRILL_SPACE_BAIL_MS = 550;
+const SKILL_DRILL_CLICK_BAIL_MS = 650;
+// Eyes-ahead: a departure later than this is reported as late.
+const SKILL_DRILL_LATE_DEPARTURE_MS = 120;
+// Anti-drift: a path ratio above this is reported as drifting.
+const SKILL_DRILL_DRIFT_RATIO = 1.35;
+// Counts and the drifting path ratio have no upper bound; the page reserves
+// their notes at this many integer digits (a longer one is kept by the run).
+const SKILL_DRILL_RESERVED_DIGITS = 3;
+
+// Every note a skill drill round can report, by kind (each spec's `notes`
+// lists its kinds). `widest` is the value the problems page reserves the note
+// at: the rule's own bound for a fast bail, an eyes-ahead departure and a
+// straight path; the round's timeout for a late departure, which input
+// handled before a delayed timeout can pass; else SKILL_DRILL_RESERVED_DIGITS.
+// summarizeSkillDrillAttempt writes its note from here and the page sizes the
+// line above the board from here, so the two cannot drift.
+const SKILL_DRILL_NOTES = Object.freeze({
+  clean: { text: () => 'Clean execution.', widest: null },
+  flagsPlaced: {
+    text: (n) => 'Placed ' + n + ' flag(s) \u2014 solve by direct left-click reveals only.',
+    widest: 10 ** SKILL_DRILL_RESERVED_DIGITS - 1,
+  },
+  idleClicks: { text: (n) => 'Made ' + n + ' no-op click(s).', widest: 10 ** SKILL_DRILL_RESERVED_DIGITS - 1 },
+  fastBail: {
+    text: (ms) => 'Fast bail (' + ms + ' ms) to easy counting!',
+    widest: Math.max(SKILL_DRILL_SPACE_BAIL_MS, SKILL_DRILL_CLICK_BAIL_MS),
+  },
+  trapMissed: {
+    text: () => 'Trap round: 2 easy counting moves waited in the teal box, so bailing within '
+      + SKILL_DRILL_SPACE_BAIL_MS + ' ms was faster.',
+    widest: null,
+  },
+  needlessBail: { text: () => 'Bailed with Space when no easy counting moves existed elsewhere.', widest: null },
+  endgameFlags: {
+    text: (n) => 'Placed ' + n + ' pointless endgame flag(s) instead of clicking safe squares directly.',
+    widest: 10 ** SKILL_DRILL_RESERVED_DIGITS - 1,
+  },
+  lateDeparture: {
+    text: (ms) => 'Cursor departed after ' + ms + ' ms (target <= 60 ms: shift eyes to the orange box before Area A opens).',
+    widest: Math.max(PROBLEM_TIMEOUT_MS, LAST_FLAG_TIMEOUT_MS),
+  },
+  eyesAhead: { text: (ms) => 'Eyes-ahead departure in ' + ms + ' ms!', widest: SKILL_DRILL_LATE_DEPARTURE_MS },
+  driftedPath: {
+    text: (ratio) => 'Cursor path ratio ' + ratio.toFixed(2) + '\u00d7 (target <= 1.25\u00d7: read with eyes before moving mouse).',
+    widest: 10 ** SKILL_DRILL_RESERVED_DIGITS - 0.01,
+  },
+  straightPath: { text: (ratio) => 'Straight eyes-first path (' + ratio.toFixed(2) + '\u00d7)!', widest: SKILL_DRILL_DRIFT_RATIO },
+});
+
+function skillDrillNote(kind, value) {
+  return SKILL_DRILL_NOTES[kind].text(value);
+}
+
+// The line shown above the board after a round.
+function skillDrillResultLine(passedRule, note) {
+  return (passedRule ? 'Rule passed \u2014 ' : 'Rule missed \u2014 ') + note;
+}
+
+// Every result line a round of this drill can show, each number at its widest.
+function skillDrillResultLines(spec) {
+  return spec.notes.flatMap((kind) => {
+    const note = skillDrillNote(kind, SKILL_DRILL_NOTES[kind].widest);
+    return [skillDrillResultLine(true, note), skillDrillResultLine(false, note)];
+  });
+}
 
 // Builds a set of SKILL_DRILL_SET_SIZE positions for `drillId` from the real
 // pro-game problem bank so every drill runs on authentic 30x16 board clutter.
@@ -1040,7 +1114,7 @@ function summarizeSkillDrillAttempt(bank, problem, attempt) {
   if (attempt.bailedWithSpace === true) {
     firstMs = attempt.endT - attempt.startT;
     doneMs = firstMs;
-    bailedFast = problem.isTrapBail === true && firstMs <= 550;
+    bailedFast = problem.isTrapBail === true && firstMs <= SKILL_DRILL_SPACE_BAIL_MS;
   }
 
   for (const action of attempt.actions) {
@@ -1053,7 +1127,7 @@ function summarizeSkillDrillAttempt(bank, problem, attempt) {
     if (changed) prevActionT = action.t;
 
     if (problem.isTrapBail && problem.easyElsewhereCells.includes(action.cell) && effect.opened.length > 0) {
-      bailedFast = action.t <= 650;
+      bailedFast = action.t <= SKILL_DRILL_CLICK_BAIL_MS;
       doneMs = action.t;
     }
     const targetList = problem.isTrapBail ? problem.primaryOverlapSafe : problem.freshSafe;
@@ -1107,42 +1181,42 @@ function summarizeSkillDrillAttempt(bank, problem, attempt) {
 
   const followMedMs = problemMedian(followGaps);
   let passedRule = attempt.outcome === 'solved';
-  let feedbackNote = 'Clean execution.';
+  let feedbackNote = skillDrillNote('clean');
 
   if (problem.drillId === 'cluttered-counting') {
     if (flagsPlaced > 0) {
       passedRule = false;
-      feedbackNote = 'Placed ' + flagsPlaced + ' flag(s) \u2014 solve by direct left-click reveals only.';
+      feedbackNote = skillDrillNote('flagsPlaced', flagsPlaced);
     } else if (idleClicks > 0) {
       passedRule = false;
-      feedbackNote = 'Made ' + idleClicks + ' no-op click(s).';
+      feedbackNote = skillDrillNote('idleClicks', idleClicks);
     }
   } else if (problem.drillId === 'bail-shape') {
     if (problem.isTrapBail) {
       passedRule = bailedFast;
       feedbackNote = bailedFast
-        ? 'Fast bail (' + Math.round(firstMs || 0) + ' ms) to easy counting!'
-        : 'Trap round: 2 easy counting moves waited in the teal box, so bailing within 550 ms was faster.';
+        ? skillDrillNote('fastBail', Math.round(firstMs || 0))
+        : skillDrillNote('trapMissed');
     } else if (attempt.bailedWithSpace) {
       passedRule = false;
-      feedbackNote = 'Bailed with Space when no easy counting moves existed elsewhere.';
+      feedbackNote = skillDrillNote('needlessBail');
     }
   } else if (problem.drillId === 'endgame-finish') {
     if (flagsPlaced > 0) {
       passedRule = false;
-      feedbackNote = 'Placed ' + flagsPlaced + ' pointless endgame flag(s) instead of clicking safe squares directly.';
+      feedbackNote = skillDrillNote('endgameFlags', flagsPlaced);
     }
   } else if (problem.drillId === 'eyes-ahead') {
-    if (departMs !== null && departMs > 120) {
-      feedbackNote = 'Cursor departed after ' + departMs + ' ms (target <= 60 ms: shift eyes to the orange box before Area A opens).';
+    if (departMs !== null && departMs > SKILL_DRILL_LATE_DEPARTURE_MS) {
+      feedbackNote = skillDrillNote('lateDeparture', departMs);
     } else if (departMs !== null) {
-      feedbackNote = 'Eyes-ahead departure in ' + departMs + ' ms!';
+      feedbackNote = skillDrillNote('eyesAhead', departMs);
     }
   } else if (problem.drillId === 'anti-drift') {
-    if (pathRatio !== null && pathRatio > 1.35) {
-      feedbackNote = 'Cursor path ratio ' + pathRatio.toFixed(2) + '\u00d7 (target <= 1.25\u00d7: read with eyes before moving mouse).';
+    if (pathRatio !== null && pathRatio > SKILL_DRILL_DRIFT_RATIO) {
+      feedbackNote = skillDrillNote('driftedPath', pathRatio);
     } else if (pathRatio !== null) {
-      feedbackNote = 'Straight eyes-first path (' + pathRatio.toFixed(2) + '\u00d7)!';
+      feedbackNote = skillDrillNote('straightPath', pathRatio);
     }
   }
 

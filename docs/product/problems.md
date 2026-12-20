@@ -6,6 +6,10 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 
 Provide fast, repeatable timed drills (`problems.html`, opened from `problems` in the game footer; ships as a subpage of `https://minesweeper-friendly.fuseki.net/problems.html` with `pages-redirect.js`) that measure pattern recognition, 1.5-click execution, and pure pointing speed against stronger players across skill bands. Keeps fixed classic board icons (`100%` classic numbers, flags, and mines) so cross-session comparisons stay invariant.
 
+## Play view
+
+- **The board keeps its place through a run:** the count and instruction lines above it hold, from the run's first round, the space of every line the run can show (each round's resting, running and result text), so a line that wraps at a narrow width never moves the board under the cursor, and a round's end does not scroll the page to its Next button (Enter works from it out of view). A skill-drill result whose count or path ratio outgrows that space lengthens the head once, after its round, and the rest of the run keeps the taller head.
+
 ## Pattern problems (`problems-v2`)
 
 Each problem is a real Expert replay moment immediately before a revealed number makes `1–4` covered squares provably safe.

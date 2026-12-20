@@ -652,4 +652,85 @@ check('skill drill rules pass and miss rounds exactly', () => {
   assert.equal(passed(plain, spaceBail(300)), false, 'plain: a Space bail with nothing easy elsewhere');
 });
 
+// The problems page sizes the line above the board from
+// skillDrillResultLines, so every line a round shows must match one of its
+// drill's reserved lines, with no number wider than the one reserved there.
+check('every skill drill result line matches a reserved line at most as wide', () => {
+  const shape = (text) => text.replace(/\d+(\.\d+)?/g, '#');
+  const numbers = (text) => text.match(/\d+(\.\d+)?/g) || [];
+  const kindOf = (note) => Object.keys(SKILL_DRILL_NOTES)
+    .filter((kind) => shape(skillDrillNote(kind, SKILL_DRILL_NOTES[kind].widest)) === shape(note));
+  const round = (id, r = 0.42) => buildSkillDrillSet(bank, id, () => r)[0];
+  const opens = (p, cells, t0 = 300) => {
+    const board = problemBoard(bank, p);
+    if (!p.isLastFlagStyle) applyProblemAction(board, 'reveal', p.start);
+    const actions = [];
+    for (const cell of cells) {
+      if (board.revealed[cell]) continue;
+      applyProblemAction(board, 'reveal', cell);
+      actions.push({ t: t0 + actions.length * 150, kind: 'reveal', cell });
+    }
+    return actions;
+  };
+  const noSamples = { t: [], x: [], y: [] };
+  const solved = (p, extra = {}) => ({ startT: 1000, endT: 3000, outcome: 'solved',
+    actions: opens(p, p.freshSafe), samples: noSamples, ...extra });
+  const coveredMine = (p) => p.mine.findIndex((m, i) => m && !p.opened[i] && !p.flags[i]);
+  const withFlag = (p) => ({ ...solved(p), actions: [{ t: 100, kind: 'flag', cell: coveredMine(p) }, ...opens(p, p.freshSafe)] });
+  const along = (t, x) => ({ t, x, y: t.map(() => 2.5) });
+
+  const bailRounds = [0.1, 0.42, 0.7, 0.9].flatMap((r) => buildSkillDrillSet(bank, 'bail-shape', () => r));
+  const trap = bailRounds.find((p) => p.isTrapBail);
+  const plain = bailRounds.find((p) => !p.isTrapBail);
+  const clickBail = (ms) => ({ startT: 1000, endT: 1000 + ms, outcome: 'solved',
+    actions: [{ t: ms, kind: 'reveal', cell: trap.easyElsewhereCells[0] }], samples: noSamples });
+  const spaceBail = (p, ms) => ({ startT: 1000, endT: 1000 + ms, outcome: 'solved', bailedWithSpace: true,
+    actions: [], samples: noSamples });
+  const eyes = round('eyes-ahead');
+  const drift = round('anti-drift');
+  const counting = round('cluttered-counting');
+  const finish = round('endgame-finish');
+  const cases = {
+    'cluttered-counting': [[counting, solved(counting)], [counting, withFlag(counting)],
+      [counting, { ...solved(counting), actions: [{ t: 100, kind: 'reveal', cell: counting.start }, ...opens(counting, counting.freshSafe)] }]],
+    'bail-shape': [[plain, solved(plain)], [trap, clickBail(SKILL_DRILL_CLICK_BAIL_MS)], [trap, spaceBail(trap, SKILL_DRILL_SPACE_BAIL_MS)],
+      [trap, clickBail(900)], [plain, spaceBail(plain, 300)]],
+    'ready-high': [[round('ready-high'), { ...solved(round('ready-high')), outcome: 'timeout' }]],
+    'endgame-finish': [[finish, solved(finish)], [finish, withFlag(finish)]],
+    'eyes-ahead': [[eyes, solved(eyes)],
+      [eyes, solved(eyes, { samples: along([0, 200, 250], [2.5, 2.5, 3.5]) })],
+      [eyes, solved(eyes, { samples: along([0, SKILL_DRILL_LATE_DEPARTURE_MS, 200], [2.5, 3.0, 4.0]) })]],
+    'anti-drift': [[drift, solved(drift)],
+      [drift, solved(drift, { samples: along([0, 50, 100, 150], [2.5, 3.5, 4.5, 4.5]) })],
+      [drift, solved(drift, { samples: along([0, 50, 100, 150], [2.5, 4.5, 2.5, 4.5]) })],
+      // Out 2.35 squares and back 0.35: a path ratio of 1.35, the drift bound.
+      [drift, solved(drift, { samples: along([0, 50, 100], [2.5, 4.85, 4.5]) })]],
+  };
+  for (const spec of SKILL_DRILL_SPECS) {
+    const reserved = skillDrillResultLines(spec);
+    const seen = new Set();
+    for (const [p, attempt] of cases[spec.id]) {
+      const summary = summarizeSkillDrillAttempt(bank, p, attempt);
+      const line = skillDrillResultLine(summary.passedRule, summary.feedbackNote);
+      const kinds = kindOf(summary.feedbackNote);
+      assert.equal(kinds.length, 1, spec.id + ': one note kind writes ' + JSON.stringify(summary.feedbackNote));
+      seen.add(kinds[0]);
+      const match = reserved.find((r) => shape(r) === shape(line));
+      assert.ok(match !== undefined, spec.id + ': ' + JSON.stringify(line) + ' is reserved');
+      numbers(line).forEach((n, i) => assert.ok(n.length <= numbers(match)[i].length,
+        spec.id + ': ' + n + ' fits the reserved ' + numbers(match)[i]));
+    }
+    assert.deepEqual([...seen].sort(), [...spec.notes].sort(), spec.id + ': its rounds write exactly the notes its spec lists');
+  }
+  // The exact bounds sit where the rules put them.
+  assert.equal(summarizeSkillDrillAttempt(bank, trap, clickBail(SKILL_DRILL_CLICK_BAIL_MS)).feedbackNote,
+    skillDrillNote('fastBail', SKILL_DRILL_CLICK_BAIL_MS));
+  assert.equal(summarizeSkillDrillAttempt(bank, eyes,
+    solved(eyes, { samples: along([0, SKILL_DRILL_LATE_DEPARTURE_MS, 200], [2.5, 3.0, 4.0]) })).feedbackNote,
+    skillDrillNote('eyesAhead', SKILL_DRILL_LATE_DEPARTURE_MS));
+  assert.equal(summarizeSkillDrillAttempt(bank, drift,
+    solved(drift, { samples: along([0, 50, 100], [2.5, 4.85, 4.5]) })).feedbackNote,
+    skillDrillNote('straightPath', SKILL_DRILL_DRIFT_RATIO));
+});
+
 console.log('problems core: ' + checks + ' checks passed');

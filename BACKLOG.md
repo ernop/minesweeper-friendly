@@ -399,15 +399,13 @@ discovered bug or gap awaiting action.
   same rule here, with games from before 2026-09-26 (no offset recorded)
   on no day; `training-core.js` is among the frozen confirmation specs'
   pinned files, which run from their own worktrees.
-- **found** — **On a narrow problems page the board moves down when a
-  problem starts:** at a 420 px window the running instruction ("Open
-  every square the new number proves safe.") wraps to a second line that
-  the resting one did not need, so the board shifts 18 px under the
-  cursor just as the start square opens. Clicks and recorded positions
-  stay right (`gridPosition` reads the board's rectangle at each event);
-  the jump itself is the defect. Open: reserve the instruction's height
-  for its longest text at that width, or place it where it cannot move
-  the board.
+- **found** — **Skill drill bail windows disagree:** the bail-shape drill's
+  title, target, description and running instruction say a bail must come
+  within 450 ms, but a Space bail counts as fast up to 550 ms
+  (`SKILL_DRILL_SPACE_BAIL_MS`), a click on an easy square up to 650 ms
+  (`SKILL_DRILL_CLICK_BAIL_MS`), and a missed trap round's note says 550 ms.
+  Open: which window is the rule; then make the stated texts and the two
+  constants agree.
 - **Simplify (proposal)** — **Retire the benchmark's three refactor
   sections:** trend fit, streaks and trace restoration in
   `tests/performance-benchmark.js` measure one finished refactor and read

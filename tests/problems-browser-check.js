@@ -6,7 +6,8 @@
 // opening by itself after one second, solving by opening the answer squares,
 // a mine, the 1.5 click (flag with the right button, chord with the left while
 // it is held), an interruption, Esc, the saved attempts, the profile and
-// history, the square size preference, and the backup round trip.
+// history, the square size preference, the backup round trip, and a board
+// that keeps its place through every run at eight widths.
 //
 // Usage: node tests/problems-browser-check.js PLAYWRIGHT_CORE_DIR CHROMIUM [SCREENSHOT_DIR]
 const assert = require('node:assert/strict');
@@ -830,6 +831,126 @@ const screenshots = process.argv[4];
     assert.deepEqual(narrowErrors, []);
     await narrowContext.close();
 
+    // The board keeps its place through a run at every width: the head above
+    // it reserves, when the run starts, every count, instruction and result
+    // line the run can show, so neither a wrapped line nor a rewrapped head
+    // row moves it.
+    for (const width of [360, 420, 600, 700, 800, 900, 1000, 1400]) {
+      // 600 px tall: at 360 and 420 px a round's result and Next sit below the
+      // window.
+      const steadyContext = await browser.newContext({ viewport: { width, height: 600 } });
+      const steadyPage = await steadyContext.newPage();
+      const steadyErrors = [];
+      steadyPage.on('pageerror', (error) => steadyErrors.push(error.message));
+      await gotoStored(steadyPage, ORIGIN + 'problems.html');
+      await steadyPage.waitForSelector('#problems-start:not([hidden])');
+
+      // A played round: resting on the start square, the start square
+      // opening (at 420 px the running instruction once wrapped onto a
+      // second line here and moved the board 18 px), the result and the next
+      // round all leave the board where it was in the window.
+      if (width <= 420) {
+        const top = () => steadyPage.evaluate(() => document.getElementById('board').getBoundingClientRect().top);
+        const restOnStart = async () => {
+          const at = await steadyPage.evaluate(() => {
+            const area = document.getElementById('problems-board-area');
+            const square = squareElements[live.problem.start];
+            area.scrollLeft = Math.max(0, square.offsetLeft - area.clientWidth / 2);
+            const r = square.getBoundingClientRect();
+            return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+          });
+          assert.ok(at.y < 600, 'the start square is in the window');
+          await steadyPage.mouse.move(at.x + 3, at.y + 3);
+          await steadyPage.mouse.move(at.x, at.y, { steps: 4 });
+          await steadyPage.waitForFunction(() => live.phase === 'running', null, { timeout: 5000 });
+        };
+        const playRound = async (name) => {
+          const waiting = await top();
+          await restOnStart();
+          assert.equal(await top(), waiting, name + ' at ' + width + ' px: the start square opening keeps the board in place');
+          await steadyPage.evaluate(() => finishCurrent('timeout', performance.now()));
+          await steadyPage.waitForFunction(() => live.phase === 'done' && !live.saving);
+          return waiting;
+        };
+        const nextBelowWindow = async (name) => assert.ok(await steadyPage.evaluate(() =>
+          document.getElementById('problems-next').getBoundingClientRect().top > window.innerHeight),
+        name + ' at ' + width + ' px: Next is below the window');
+        await steadyPage.click('#problems-start-set');
+        await steadyPage.waitForSelector('#problems-play:not([hidden])');
+        const setTop = await playRound('a problem');
+        assert.equal(await top(), setTop, 'a problem at ' + width + ' px: its result keeps the board in place');
+        await nextBelowWindow('a problem');
+        await steadyPage.keyboard.press('Enter');
+        await steadyPage.waitForFunction(() => run.index === 1 && live.phase === 'waiting');
+        assert.equal(await top(), setTop, 'a problem at ' + width + ' px: the next problem keeps the board in place');
+
+        // A skill drill note whose count is far past its reserved digits
+        // lengthens the head once, after its round (at 360 px a 40-digit
+        // count does); the rest of the run keeps that height.
+        if (width === 360) {
+          await reloadStored(steadyPage);
+          await steadyPage.waitForSelector('#problems-start:not([hidden])');
+          await steadyPage.evaluate(() => {
+            const summarize = summarizeSkillDrillAttempt;
+            summarizeSkillDrillAttempt = (...args) => ({ ...summarize(...args), passedRule: false,
+              feedbackNote: skillDrillNote('flagsPlaced', '1'.repeat(40)) });
+            beginSkillDrill('cluttered-counting');
+          });
+          const drillTop = await playRound('a skill drill round');
+          const resultTop = await top();
+          assert.ok(resultTop > drillTop, 'at ' + width + ' px the 40-digit count needs a taller head');
+          await steadyPage.keyboard.press('Enter');
+          await steadyPage.waitForFunction(() => run.index === 1 && live.phase === 'waiting');
+          assert.equal(await top(), resultTop, 'a skill drill at ' + width + ' px: the next round keeps the taller head');
+        }
+        await reloadStored(steadyPage);
+        await steadyPage.waitForSelector('#problems-start:not([hidden])');
+      }
+
+      const moved = await steadyPage.evaluate(() => {
+        const top = () => document.getElementById('board').getBoundingClientRect().top + window.scrollY;
+        const count = document.getElementById('problems-play-count');
+        const failures = [];
+        const sweep = (name, begin, counts, lines) => {
+          begin();
+          const at = top();
+          for (const text of counts()) {
+            count.textContent = text;
+            if (top() !== at) failures.push(name + ' count ' + JSON.stringify(text));
+          }
+          for (const text of lines()) {
+            setInstruction(text);
+            if (top() !== at) failures.push(name + ': ' + JSON.stringify(text));
+          }
+        };
+        const runCounts = () => {
+          const prefix = count.textContent.replace(/\d+ of \d+$/, '');
+          return run.problems.map((_, k) => prefix + (k + 1) + ' of ' + run.problems.length);
+        };
+        const outcomes = Object.values(OUTCOME_TEXT);
+        sweep('problems', beginSet, runCounts,
+          () => [PLAY_INSTRUCTIONS.waiting, PLAY_INSTRUCTIONS.runningProblem, ...outcomes]);
+        sweep('last-flag drill', beginDrill, runCounts,
+          () => [PLAY_INSTRUCTIONS.waiting, PLAY_INSTRUCTIONS.runningDrill, ...outcomes]);
+        missed.positions = Array.from({ length: MISSED_PATTERN_SET_SIZE }, (_, i) => ({
+          id: 'steady-' + i, width: bank.width, height: bank.height, mines: [], opened: [], flags: [], start: i,
+        }));
+        sweep('missed pattern', beginMissedDrill, runCounts,
+          () => [PLAY_INSTRUCTIONS.waitingMissed, PLAY_INSTRUCTIONS.runningMissed, ...outcomes]);
+        for (const spec of SKILL_DRILL_SPECS) {
+          sweep(spec.id, () => beginSkillDrill(spec.id), runCounts,
+            () => [PLAY_INSTRUCTIONS.waiting, spec.instruction, ...skillDrillResultLines(spec)]);
+        }
+        sweep('pointing test', beginPointing,
+          () => ['Pointing test', ...pointing.route.map((_, k) => 'Pointing test: target ' + (k + 1) + ' of ' + pointing.route.length)],
+          () => [PLAY_INSTRUCTIONS.pointingReady, PLAY_INSTRUCTIONS.pointingRunning, PLAY_INSTRUCTIONS.pointingDone]);
+        return failures;
+      });
+      assert.deepEqual(moved, [], 'at ' + width + ' px no line the run can show moves the board');
+      assert.deepEqual(steadyErrors, []);
+      await steadyContext.close();
+    }
+
     // Keys pressed while a finished attempt saves: the result shows once the
     // save commits, Enter meanwhile opens no next problem, and Esc ends the
     // set with the attempt in it, never a screen the save then replaces. The
@@ -928,7 +1049,8 @@ const screenshots = process.argv[4];
       + 'saved attempts, profile, history, square size, last-flag drill with the 1.5 click, pointing test, backup, '
       + 'multi-tab import/skill-drills, game database open failure, failed square-size sync, '
       + 'blocked upgrade, forced close, versionchange recovery, startup and missed-pattern reads queued behind another tab\'s upgrade, '
-      + 'keys pressed while an attempt or pointing run saves, and a sideways-scrolled board on a narrow screen');
+      + 'keys pressed while an attempt or pointing run saves, a sideways-scrolled board on a narrow screen, '
+      + 'and a board that keeps its place through every run at eight widths');
   } finally {
     await browser.close();
   }

@@ -31,6 +31,17 @@ const OUTCOME_TEXT = {
   abandoned: 'Stopped',
   interrupted: 'Interrupted (tab or window changed)',
 };
+const PLAY_INSTRUCTIONS = Object.freeze({
+  waiting: 'Rest the cursor on the ringed square.',
+  waitingMissed: 'Rest the cursor on the ringed square, where your cursor was in that game.',
+  runningProblem: 'Open every square the new number proves safe.',
+  runningDrill: 'Open the boxed number\'s squares: flag its missing mine and chord in one motion.',
+  runningMissed: 'No number can be counted out here. Find the pattern and open a square it proves safe.',
+  pointingReady: 'Press the ringed square to begin, then each blue square as fast as you can.',
+  pointingRunning: 'Press each blue square as fast as you can.',
+  pointingDone: 'Done',
+});
+const OUTCOME_TEXTS = Object.freeze(Object.values(OUTCOME_TEXT));
 
 // This page never reads the game's settings, so its flag is the classic one
 // and its mines and counts are at their own size.
@@ -856,6 +867,7 @@ function beginSkillDrill(drillId) {
     index: 0,
     setStartedAt: Date.now(),
     results: [],
+    resultLines: [],
   };
   hideHome();
   byId('problems-play').hidden = false;
@@ -903,8 +915,28 @@ function paintBoard(showContext) {
   for (let i = 0; i < squareElements.length; i++) paintSquare(i, showContext);
 }
 
+// Enter works from Next wherever it sits; scrolling it into view would move
+// the board mid-run on a short window.
+function focusNext() {
+  byId('problems-next').focus({ preventScroll: true });
+}
+
 function setInstruction(text) {
   byId('problems-play-instruction').textContent = text;
+}
+
+function setSizerTexts(id, texts) {
+  const sizer = byId(id);
+  sizer.replaceChildren(...texts.map((text) => {
+    const span = document.createElement('span');
+    span.textContent = text;
+    return span;
+  }));
+}
+
+function setPlayHeadReserve(counts, instructions) {
+  setSizerTexts('problems-play-count-sizer', counts);
+  setSizerTexts('problems-play-instruction-sizer', instructions);
 }
 
 function showProblem() {
@@ -936,9 +968,25 @@ function showProblem() {
       : run.mode === 'skill-drill'
         ? run.spec.title + ' \u2014 Round '
         : 'Problem ';
-  byId('problems-play-count').textContent = titlePrefix + (run.index + 1) + ' of ' + run.problems.length;
-  setInstruction(ownPosition ? 'Rest the cursor on the ringed square, where your cursor was in that game.'
-    : 'Rest the cursor on the ringed square.');
+  const countText = titlePrefix + (run.index + 1) + ' of ' + run.problems.length;
+  const maxCountText = titlePrefix + run.problems.length + ' of ' + run.problems.length;
+  const waitingText = ownPosition ? PLAY_INSTRUCTIONS.waitingMissed : PLAY_INSTRUCTIONS.waiting;
+  const runningText = ownPosition
+    ? PLAY_INSTRUCTIONS.runningMissed
+    : run.mode === 'drill'
+      ? PLAY_INSTRUCTIONS.runningDrill
+      : run.mode === 'skill-drill'
+        ? run.spec.instruction
+        : PLAY_INSTRUCTIONS.runningProblem;
+  // A drill note's count or path ratio can outgrow its reserved width, so the
+  // run also keeps every result line it has shown: one such line lengthens the
+  // head only after its round, and the rest of the run keeps that height.
+  const outcomeTexts = run.mode === 'skill-drill'
+    ? [...skillDrillResultLines(run.spec), ...run.resultLines]
+    : OUTCOME_TEXTS;
+  setPlayHeadReserve([countText, maxCountText], [waitingText, runningText, ...outcomeTexts]);
+  byId('problems-play-count').textContent = countText;
+  setInstruction(waitingText);
   if (ownPosition) buildBoard(problem.width, problem.height);
   else buildBoard(bank.width, bank.height);
   paintBoard(false);
@@ -1097,13 +1145,13 @@ function startDrillPosition(t, position) {
     live.startT = frameT;
     live.phase = 'running';
     if (live.mode === 'missed-pattern') {
-      setInstruction('No number can be counted out here. Find the pattern and open a square it proves safe.');
+      setInstruction(PLAY_INSTRUCTIONS.runningMissed);
       live.timeoutTimer = setTimeout(() => finishCurrent('timeout', performance.now()), MISSED_PATTERN_TIMEOUT_MS);
       return;
     }
     setInstruction(live.mode === 'skill-drill'
       ? run.spec.instruction
-      : 'Open the boxed number\'s squares: flag its missing mine and chord in one motion.');
+      : PLAY_INSTRUCTIONS.runningDrill);
     live.timeoutTimer = setTimeout(() => finishCurrent('timeout', performance.now()), LAST_FLAG_TIMEOUT_MS);
   });
 }
@@ -1152,7 +1200,7 @@ function previewFrame(frameT) {
   live.phase = 'running';
   setInstruction(live.mode === 'skill-drill'
     ? run.spec.instruction
-    : 'Open every square the new number proves safe.');
+    : PLAY_INSTRUCTIONS.runningProblem);
   live.timeoutTimer = setTimeout(() => finishCurrent('timeout', performance.now()), PROBLEM_TIMEOUT_MS);
 }
 
@@ -1319,7 +1367,7 @@ function renderResult(attempt) {
   byId('problems-stop').hidden = false;
   byId('problems-next').textContent = last ? 'Finish the set (Enter)' : 'Next problem (Enter)';
   byId('problems-result').hidden = false;
-  byId('problems-next').focus();
+  focusNext();
 }
 
 function nextProblem() {
@@ -1476,7 +1524,9 @@ function renderSkillDrillResult(attempt, summary) {
   for (const cell of problem.freshSafe) squareElements[cell].classList.add('problems-answer-safe');
   for (const cell of problem.freshMines || []) squareElements[cell].classList.add('problems-answer-mine');
   squareElements[problem.start].classList.add('problems-start-square');
-  setInstruction((summary.passedRule ? 'Rule passed \u2014 ' : 'Rule missed \u2014 ') + summary.feedbackNote);
+  const line = skillDrillResultLine(summary.passedRule, summary.feedbackNote);
+  run.resultLines.push(line);
+  setInstruction(line);
 
   const vals = [
     valueBlock(seconds(summary.firstMs), 'first action'),
@@ -1498,7 +1548,7 @@ function renderSkillDrillResult(attempt, summary) {
   const last = run.index === run.problems.length - 1;
   byId('problems-next').textContent = last ? 'Finish the drill (Enter)' : 'Next round (Enter)';
   byId('problems-result').hidden = false;
-  byId('problems-next').focus();
+  focusNext();
 }
 
 function renderSkillDrillsHome() {
@@ -1589,7 +1639,7 @@ function renderDrillResult(attempt) {
   const last = run.index === run.problems.length - 1;
   byId('problems-next').textContent = last ? 'Finish the drill (Enter)' : 'Next position (Enter)';
   byId('problems-result').hidden = false;
-  byId('problems-next').focus();
+  focusNext();
 }
 
 function renderDrillHome() {
@@ -1697,7 +1747,7 @@ function renderMissedPatternResult(attempt) {
   const last = run.index === run.problems.length - 1;
   byId('problems-next').textContent = last ? 'Finish the drill (Enter)' : 'Next position (Enter)';
   byId('problems-result').hidden = false;
-  byId('problems-next').focus();
+  focusNext();
 }
 
 //-------POINTING TEST-------
@@ -1710,17 +1760,21 @@ function beginPointing() {
   byId('problems-result').hidden = true;
   document.body.classList.add('problems-running');
   live = null;
+  const route = pointingTargets(bank.width, bank.height);
+  pointing = { route, index: 0, phase: 'ready', startT: null, shownT: null, targets: [], misses: [],
+    samples: { t: [], x: [], y: [] }, saving: false, homeAfterSave: false };
+  setPlayHeadReserve(
+    ['Pointing test', 'Pointing test: target ' + route.length + ' of ' + route.length],
+    [PLAY_INSTRUCTIONS.pointingReady, PLAY_INSTRUCTIONS.pointingRunning, PLAY_INSTRUCTIONS.pointingDone],
+  );
+  byId('problems-play-count').textContent = 'Pointing test';
+  setInstruction(PLAY_INSTRUCTIONS.pointingReady);
   buildBoard(bank.width, bank.height);
   for (const square of squareElements) {
     square.className = 'cell hidden';
     square.innerHTML = '';
   }
   measureGrid();
-  const route = pointingTargets(bank.width, bank.height);
-  pointing = { route, index: 0, phase: 'ready', startT: null, shownT: null, targets: [], misses: [],
-    samples: { t: [], x: [], y: [] }, saving: false, homeAfterSave: false };
-  byId('problems-play-count').textContent = 'Pointing test';
-  setInstruction('Press the ringed square to begin, then each blue square as fast as you can.');
   byId('problems-focus-box').hidden = true;
   placeRingOver(POINTING_START[1] * bank.width + POINTING_START[0], [0.5, 0.5]);
 }
@@ -1758,7 +1812,7 @@ function onPointingPress(event) {
     pointing.startT = event.timeStamp;
     pointing.samples = { t: [event.timeStamp], x: [position.x], y: [position.y] };
     byId('problems-start-ring').hidden = true;
-    setInstruction('Press each blue square as fast as you can.');
+    setInstruction(PLAY_INSTRUCTIONS.pointingRunning);
     showNextTarget();
     return;
   }
@@ -1848,14 +1902,14 @@ function pointingValues(container, summary) {
 function renderPointingResult(record) {
   const summary = summarizePointing(record, bank.width, bank.height);
   byId('problems-play-count').textContent = 'Pointing test';
-  setInstruction('Done');
+  setInstruction(PLAY_INSTRUCTIONS.pointingDone);
   pointingValues(byId('problems-result-values'), summary);
   pointingLadders(byId('problems-result-ladder'), summary);
   byId('problems-answer-key').hidden = true;
   byId('problems-stop').hidden = true;
   byId('problems-next').textContent = 'Done (Enter)';
   byId('problems-result').hidden = false;
-  byId('problems-next').focus();
+  focusNext();
 }
 
 function renderPointingHome() {
