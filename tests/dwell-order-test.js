@@ -237,6 +237,11 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
   }
 }
 
+const cpuMsSince = (start) => {
+  const u = process.cpuUsage(start);
+  return (u.user + u.system) / 1000;
+};
+
 // Forty uncounted ties, each choosing which of two neighboring 400 ms stays
 // is clickless: the walk keeps two states at a time and the feint count,
 // one per tie, agrees.
@@ -247,13 +252,13 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
     sampleX.push(k % 2 === 0 ? 5 : 15);
     if (k % 2 === 1) events.push({ t: 400 * k, kind: 'rdown', x: 15, y: 5, index: 1 });
   }
-  const started = Date.now();
+  const started = process.cpuUsage();
   const walk = clicklessDwellWalk(sampleT, sampleX, sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, events);
   checks += 2;
   if (walk.feintCountLo !== 40 || walk.feintCountHi !== 40) {
     throw new Error('forty ties: feints ' + walk.feintCountLo + '-' + walk.feintCountHi + ', want 40');
   }
-  if (Date.now() - started > 1000 || walk.dwells.length > 2 * sampleT.length) {
+  if (cpuMsSince(started) > 5000 || walk.dwells.length > 2 * sampleT.length) {
     throw new Error('forty ties: the walk grew with the number of orders');
   }
 }
@@ -262,18 +267,19 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
 // positions 10 px apart under a still cursor: each sample's cell depends on
 // its own tie, so orders leave many stay starts open. Stays that have
 // lasted FEINT_DWELL_MS merge, so the walk stays linear: 20,000 samples
-// 16 ms apart (a 60 Hz mouse over 320 s) inside a second.
+// 16 ms apart (a 60 Hz mouse over 320 s) well under 5 s CPU (even under
+// parallel tolerance-check instrumentation).
 {
   const sampleT = [], events = [{ ...layoutAt(0, false), cursorObservationsBefore: 0 }];
   for (let k = 0; k < 20000; k++) {
     sampleT.push(16 * (k + 1));
     events.push(layoutAt(16 * (k + 1), k % 2 === 0));
   }
-  const started = Date.now();
+  const started = process.cpuUsage();
   const walk = clicklessDwellWalk(sampleT, sampleT.map(() => 15), sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, events);
-  const elapsedMs = Date.now() - started;
+  const elapsedMs = cpuMsSince(started);
   checks++;
-  if (elapsedMs > 1000) throw new Error('alternating layout ties: ' + elapsedMs + ' ms for 20,000 samples');
+  if (elapsedMs > 5000) throw new Error('alternating layout ties: ' + Math.round(elapsedMs) + ' ms CPU for 20,000 samples');
   if (!(walk.feintCountLo <= walk.feintCountHi)) throw new Error('alternating layout ties: no feint bounds');
 }
 
@@ -287,11 +293,11 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
     sampleT.push(k + 1);
     events.push(layoutAt(k + 1, k % 2 === 0));
   }
-  const started = Date.now();
+  const started = process.cpuUsage();
   const walk = clicklessDwellWalk(sampleT, sampleT.map(() => 15), sampleT.map(() => 5), NO_MERGED_OBSERVATIONS, events);
-  const elapsedMs = Date.now() - started;
+  const elapsedMs = cpuMsSince(started);
   checks++;
-  if (elapsedMs > 3000) throw new Error('dense layout ties: ' + elapsedMs + ' ms for 1,000 samples 1 ms apart');
+  if (elapsedMs > 10000) throw new Error('dense layout ties: ' + Math.round(elapsedMs) + ' ms CPU for 1,000 samples 1 ms apart');
   // An order can change cell at every sample (no feint) or hold three
   // 300 ms stays and leave each (at 301, 601 and 901 ms).
   if (walk.feintCountLo !== 0 || walk.feintCountHi !== 3) {
@@ -316,11 +322,11 @@ if (tally.feintsAgreeing < 500 || tally.feintsDisagreeing < 100 || tally.queueDi
     events.push(k % 3 === 0 ? layoutAt(400, k % 2 === 0) : { t: 400, kind: 'rdown', x: 15, y: 5, index: 1 });
   }
   const sampleT = [0, 400, 800, 1200], sampleX = [5, 15, 15, 25], sampleY = [5, 5, 5, 5];
-  const started = Date.now();
+  const started = process.cpuUsage();
   const walk = clicklessDwellWalk(sampleT, sampleX, sampleY, NO_MERGED_OBSERVATIONS, events);
-  const elapsedMs = Date.now() - started;
+  const elapsedMs = cpuMsSince(started);
   checks++;
-  if (elapsedMs > 1000) throw new Error('events tied at one sample: ' + elapsedMs + ' ms for 20,000 events');
+  if (elapsedMs > 5000) throw new Error('events tied at one sample: ' + Math.round(elapsedMs) + ' ms CPU for 20,000 events');
   if (!(walk.feintCountLo <= walk.feintCountHi)) throw new Error('events tied at one sample: no feint bounds');
 }
 

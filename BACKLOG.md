@@ -399,15 +399,6 @@ discovered bug or gap awaiting action.
   same rule here, with games from before 2026-09-26 (no offset recorded)
   on no day; `training-core.js` is among the frozen confirmation specs'
   pinned files, which run from their own worktrees.
-- **found** — **`tests/tolerance-checks-test.js` can report
-  `dwell-order-test.js` as failing unchanged under its hook:** the dwell
-  test asserts wall-clock limits (1 s for 20,000 samples, 1 s for 20,000
-  tied events), and the tolerance check runs every test at once under an
-  instrumenting hook, so on a loaded machine a walk can pass 1 s. Seen once
-  in about ten CI runs on 2026-12-18 (both reruns and every direct run
-  passed). Open: bound the walk's work by a count it can assert exactly
-  (steps per sample) instead of elapsed time, or give the timed cases room
-  that holds under the tolerance check's parallel load.
 - **found** — **On a narrow problems page the board moves down when a
   problem starts:** at a 420 px window the running instruction ("Open
   every square the new number proves safe.") wraps to a second line that
