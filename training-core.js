@@ -488,10 +488,19 @@ function trainingPairedInterval(differences) {
   return { pairs: n, meanS: mean, lowS: mean - half, highS: mean + half };
 }
 
-function trainingDayStart(ms) {
-  const date = new Date(ms);
-  date.setHours(0, 0, 0, 0);
-  return date.getTime();
+// Matches validUtcOffsetMin in observation-context.js (-14h..+14h).
+const TRAINING_MAX_UTC_OFFSET_MIN = 14 * 60;
+
+// Whether a game recorded without a UTC offset could have fallen on any day
+// in `days` under some valid offset (-14h..+14h).
+function trainingCouldFallOnDay(endedAt, days) {
+  if (days.size === 0) return false;
+  const minDay = Math.floor((endedAt - TRAINING_MAX_UTC_OFFSET_MIN * 60000) / 86400000);
+  const maxDay = Math.floor((endedAt + TRAINING_MAX_UTC_OFFSET_MIN * 60000) / 86400000);
+  for (let day = minDay; day <= maxDay; day++) {
+    if (days.has(day)) return true;
+  }
+  return false;
 }
 
 // Records from before 2026-08-20 have no states field: no state existed.
@@ -530,21 +539,41 @@ function trainingGroupStats(group, fatalKindOf) {
   };
 }
 
+// A game's day is the one it was played on, by its recorded UTC offset
+// (Coach.localDay), so reading the data in another zone or after travel
+// never moves it. Games without an offset (saved before 2026-09-26, or
+// imported with an invalid one, which import drops) have no known day:
+// they count on neither side, and the comparison says how many, with the
+// state and without it on a day that could be one of the state's. Such a
+// game still ends the block it interrupts when its side differs, so the
+// games before and after it never join one block, and two blocks pair
+// only when their sides differ.
 function trainingStateComparison(sorted, state, fatalKindOf) {
-  const days = new Set(sorted.filter((r) => trainingHasState(r, state)).map((r) => trainingDayStart(r.endedAt)));
+  const stateRecords = sorted.filter((r) => trainingHasState(r, state));
+  const days = new Set(stateRecords.map(Coach.localDay).filter((day) => day !== null));
+  let unplacedWithState = 0;
+  let unplacedWithoutState = 0;
   const blocks = [];
+  let interrupted = false;
   for (const record of sorted) {
-    const day = trainingDayStart(record.endedAt);
-    if (!days.has(day)) continue;
     const withState = trainingHasState(record, state);
+    const day = Coach.localDay(record);
     const last = blocks[blocks.length - 1];
-    if (last !== undefined && last.day === day && last.withState === withState) last.records.push(record);
+    if (day === null) {
+      if (withState) unplacedWithState++;
+      else if (trainingCouldFallOnDay(record.endedAt, days)) unplacedWithoutState++;
+      if (last !== undefined && last.withState !== withState) interrupted = true;
+      continue;
+    }
+    if (!days.has(day)) continue;
+    if (!interrupted && last !== undefined && last.day === day && last.withState === withState) last.records.push(record);
     else blocks.push({ day, withState, records: [record] });
+    interrupted = false;
   }
   const pairs = [];
   for (let i = 0; i < blocks.length; i++) {
     const next = blocks[i + 1];
-    if (next === undefined || next.day !== blocks[i].day) continue;
+    if (next === undefined || next.day !== blocks[i].day || next.withState === blocks[i].withState) continue;
     const [without, withIt] = blocks[i].withState ? [next, blocks[i]] : [blocks[i], next];
     pairs.push({ without: without.records, with: withIt.records });
     i++;
@@ -573,11 +602,13 @@ function trainingStateComparison(sorted, state, fatalKindOf) {
   return {
     state,
     days: days.size,
-    lastUsedAt: Math.max(...sorted.filter((r) => trainingHasState(r, state)).map((r) => r.endedAt)),
+    lastUsedAt: stateRecords.reduce((max, r) => (r.endedAt > max ? r.endedAt : max), -Infinity),
     blocks: blocks.length,
     pairs: pairs.length,
     comparablePairs: comparable.length,
     rulePairs: TRAINING_RULE_PAIRS,
+    unplacedWithState,
+    unplacedWithoutState,
     // Every comparable pair, not only the rule's four: the interval is a
     // description of all the evidence, the rule a decision fixed in advance.
     winTimeDifference: trainingPairedInterval(comparable.map((pair) => pair.withS - pair.withoutS)),
@@ -717,6 +748,7 @@ const TrainingCore = {
   RUN_MIN_MS: TRAINING_RUN_MIN_MS,
   RECENT_RUNS: TRAINING_RECENT_RUNS,
   PAUSE_MS: TRAINING_PAUSE_MS,
+  MAX_UTC_OFFSET_MIN: TRAINING_MAX_UTC_OFFSET_MIN,
   INPUT_KINDS: TRAINING_INPUT_KINDS,
   STAGES: TRAINING_STAGES,
   AVOIDABLE_FATAL_KINDS: TRAINING_AVOIDABLE_FATAL_KINDS,

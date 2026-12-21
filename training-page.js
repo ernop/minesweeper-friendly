@@ -262,7 +262,7 @@ function loadTraining() {
     throw new Error(problemsDrillFailure);
   });
 
-  const worker = new Worker('training-worker.js?v=20261220-6e739f4-wording');
+  const worker = new Worker('training-worker.js?v=20261221-state-days');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -278,7 +278,7 @@ function loadTraining() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261218-audit-850');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261221-state-days');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
@@ -294,7 +294,7 @@ function loadTraining() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261218-angelic-redraw');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261221-state-days');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -306,7 +306,7 @@ function loadTraining() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261218-angelic-redraw');
+  const patternWorker = new Worker('pattern-worker.js?v=20261221-state-days');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);
@@ -822,6 +822,18 @@ function trainingRuleText(comparison) {
     + ' with, ' + trainingPercent(rule.lateWithout) + ' without. Result: ' + verdict + '.';
 }
 
+function trainingStateUnplacedText(comparison) {
+  const games = (count) => count + (count === 1 ? ' game' : ' games');
+  const parts = [];
+  if (comparison.unplacedWithState > 0) parts.push(games(comparison.unplacedWithState) + ' with this state');
+  if (comparison.unplacedWithoutState > 0) {
+    parts.push(games(comparison.unplacedWithoutState) + ' without it that may have been played on '
+      + (comparison.days === 1 ? 'that day' : 'those days'));
+  }
+  if (parts.length === 0) return null;
+  return 'Not counted, as no time zone was saved with them: ' + parts.join(' and ') + '.';
+}
+
 function renderTrainingStates(summary) {
   const list = document.getElementById('training-states-list');
   if (summary.stateComparisons.length === 0) {
@@ -853,6 +865,8 @@ function renderTrainingStates(summary) {
         + ', ' + difference.pairs + ' pairs).';
     block.append(heading, table, trainingElement('p', '', differenceText),
       trainingElement('p', '', trainingRuleText(comparison)));
+    const unplacedText = trainingStateUnplacedText(comparison);
+    if (unplacedText !== null) block.append(trainingElement('p', '', unplacedText));
     return block;
   }));
 }

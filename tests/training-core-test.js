@@ -265,10 +265,13 @@ console.log('stages');
 console.log('player states compared');
 {
   const base = new Date(2026, 8, 20, 10, 0, 0).getTime();
+  // The offset a browser here records with each game (observedTimeZone).
+  const offsetAt = (endedAt) => 0 - new Date(endedAt).getTimezoneOffset();
   const noop = (reason) => ({ version: 'action-evaluation-v1', action: 'no-op', result: 'continued',
     mistakes: ['no-op-click'], evidence: { reason } });
-  const records = [{ endedAt: base - 86400000, outcome: 'win', timeMs: 95000, bv3: 180, boardChangingClicks: 200, noOpClicks: 0,
-    flagsPlaced: 90, states: ['sleepy'], actionEvaluations: [] }];
+  const sleepyAt = base - 86400000;
+  const records = [{ endedAt: sleepyAt, utcOffsetMin: offsetAt(sleepyAt), outcome: 'win', timeMs: 95000, bv3: 180,
+    boardChangingClicks: 200, noOpClicks: 0, flagsPlaced: 90, states: ['sleepy'], actionEvaluations: [] }];
   // Five pairs of blocks, without the state first, each block one win and
   // one loss past 20 s. With the state the win is faster in pairs 1 and 2
   // only, so the rule's four pairs say no; pair 5 would tip a five-pair count.
@@ -277,15 +280,16 @@ console.log('player states compared');
     for (const [withState, s] of [[false, withoutS], [true, withS]]) {
       const states = withState ? ['exp'] : [];
       const endedAt = base + records.length * 300000;
-      records.push({ endedAt, outcome: 'win', timeMs: s * 1000, bv3: 180, boardChangingClicks: 200, noOpClicks: withState ? 0 : 2,
-        flagsPlaced: withState ? 60 : 90, states,
+      records.push({ endedAt, utcOffsetMin: offsetAt(endedAt), outcome: 'win', timeMs: s * 1000, bv3: 180,
+        boardChangingClicks: 200, noOpClicks: withState ? 0 : 2, flagsPlaced: withState ? 60 : 90, states,
         actionEvaluations: withState ? [] : [noop('chord-short-of-flags'), noop('chord-short-of-flags')] });
-      records.push({ endedAt: endedAt + 60000, outcome: 'loss', timeMs: 30000, bv3: 180, boardChangingClicks: 50, noOpClicks: 0,
-        flagsPlaced: 20, states, actionEvaluations: [] });
+      records.push({ endedAt: endedAt + 60000, utcOffsetMin: offsetAt(endedAt + 60000), outcome: 'loss', timeMs: 30000,
+        bv3: 180, boardChangingClicks: 50, noOpClicks: 0, flagsPlaced: 20, states, actionEvaluations: [] });
     }
   });
-  records.push({ endedAt: base + 50 * 300000, outcome: 'loss', timeMs: 25000, bv3: 180, boardChangingClicks: 60, noOpClicks: 1,
-    flagsPlaced: 20, states: [], actionEvaluations: [noop('chord-unavailable')] });
+  const unmeasuredAt = base + 50 * 300000;
+  records.push({ endedAt: unmeasuredAt, utcOffsetMin: offsetAt(unmeasuredAt), outcome: 'loss', timeMs: 25000, bv3: 180,
+    boardChangingClicks: 60, noOpClicks: 1, flagsPlaced: 20, states: [], actionEvaluations: [noop('chord-unavailable')] });
   const comparisons = TrainingCore.stateComparisons(records, deps.fatalKindOf);
   check('states listed most recently used first', comparisons.map((c) => c.state).join() === 'exp,sleepy');
   const exp = comparisons[0];
@@ -309,6 +313,103 @@ console.log('player states compared');
     && Math.abs(difference.meanS - expectedMean) < 1e-9 && difference.lowS < expectedMean && difference.highS > expectedMean);
   check('fewer than 3 pairs give no interval', sleepy.winTimeDifference === null
     && TrainingCore.pairedInterval([1, 2]) === null);
+}
+
+console.log('player states compared: recorded UTC offset and unplaced old records');
+{
+  const obsCtx = vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'observation-context.js'), 'utf8'), obsCtx);
+  const maxOffset = TrainingCore.MAX_UTC_OFFSET_MIN;
+  check('MAX_UTC_OFFSET_MIN matches validUtcOffsetMin in observation-context.js',
+    obsCtx.validUtcOffsetMin(maxOffset) && obsCtx.validUtcOffsetMin(-maxOffset)
+    && !obsCtx.validUtcOffsetMin(maxOffset + 1) && !obsCtx.validUtcOffsetMin(-maxOffset - 1));
+
+  const win = (endedAt, utcOffsetMin, states, timeMs = 90000) => ({
+    endedAt,
+    ...(utcOffsetMin === undefined ? {} : { utcOffsetMin }),
+    outcome: 'win',
+    timeMs,
+    bv3: 160,
+    boardChangingClicks: 200,
+    noOpClicks: 0,
+    flagsPlaced: 80,
+    states,
+    actionEvaluations: [],
+  });
+
+  // Two games on 2027-01-01 in Los Angeles (UTC-8): 20:00 UTC Jan 1 and
+  // 02:00 UTC Jan 2. A third game at 20:00 UTC Jan 2 is on 2027-01-02 in LA
+  // even though it shares a UTC day with the second game.
+  const tzRecords = [
+    win(Date.UTC(2027, 0, 1, 20), -480, [], 100000),
+    win(Date.UTC(2027, 0, 2, 2), -480, ['la-day'], 90000),
+    win(Date.UTC(2027, 0, 2, 20), -480, [], 80000),
+    // DST spring-forward in LA (2027-03-14): 08:30 UTC (00:30 PST, -480) and
+    // 06:30 UTC on 2027-03-15 (23:30 PDT, -420) are both 2027-03-14 local,
+    // straddling midnight in UTC and Tokyo, and must pair.
+    win(Date.UTC(2027, 2, 14, 8, 30), -480, [], 95000),
+    win(Date.UTC(2027, 2, 15, 6, 30), -420, ['dst-day'], 85000),
+    // UTC offset 0 (falsy number, must not be treated as missing) and half-hour offset (+330).
+    win(Date.UTC(2027, 3, 1, 10), 0, [], 90000),
+    win(Date.UTC(2027, 3, 1, 11), 0, ['utc-zero'], 80000),
+    win(Date.UTC(2027, 3, 2, 18, 45), 330, [], 90000), // 2027-04-03 00:15 IST
+    win(Date.UTC(2027, 3, 3, 10, 0), 330, ['ist-day'], 80000), // 2027-04-03 15:30 IST
+    // Pre-2026-09-26 records (no utcOffsetMin): excluded from both sides and counted honestly.
+    // Boundaries around 2027-01-01 (day of 'la-day'):
+    //   earliest possible +14h on 2027-01-01 is 2026-12-31 10:00:00.000Z
+    //   latest possible -14h on 2027-01-01 is 2027-01-02 13:59:59.999Z
+    win(Date.UTC(2026, 11, 31, 9, 59, 59, 999), undefined, []), // 1 ms too early
+    win(Date.UTC(2026, 11, 31, 10, 0, 0, 0), undefined, []),    // exact +14h edge (counts)
+    win(Date.UTC(2027, 0, 1, 21), undefined, ['la-day']),       // tagged, no offset
+    win(Date.UTC(2027, 0, 2, 13, 59, 59, 999), undefined, []),  // exact -14h edge (counts)
+    win(Date.UTC(2027, 0, 2, 14, 0, 0, 0), undefined, []),      // 1 ms too late
+    // A state whose only games lack utcOffsetMin: 0 days, 0 blocks, 1 unplacedWithState.
+    win(Date.UTC(2026, 7, 25, 12), undefined, ['pre-offset-only']),
+  ].sort((a, b) => a.endedAt - b.endedAt);
+
+  const readerZone = process.env.TZ;
+  for (const zone of ['UTC', 'America/Los_Angeles', 'Asia/Tokyo']) {
+    process.env.TZ = zone;
+    const byState = new Map(TrainingCore.stateComparisons(tzRecords, deps.fatalKindOf).map((c) => [c.state, c]));
+    const la = byState.get('la-day');
+    check('la-day pairs cross-midnight UTC games and excludes next local day in ' + zone,
+      la.days === 1 && la.blocks === 2 && la.pairs === 1
+      && la.without.games === 1 && la.with.games === 1
+      && la.without.medianWinS === 100 && la.with.medianWinS === 90);
+    check('la-day counts unplaced tagged and ±14h untagged games exactly in ' + zone,
+      la.unplacedWithState === 1 && la.unplacedWithoutState === 2);
+    const dst = byState.get('dst-day');
+    check('dst-day keeps spring-forward games on one calendar day in ' + zone,
+      dst.days === 1 && dst.blocks === 2 && dst.pairs === 1 && dst.without.games === 1 && dst.with.games === 1);
+    const utcZero = byState.get('utc-zero');
+    check('utcOffsetMin 0 is placed normally in ' + zone,
+      utcZero.days === 1 && utcZero.blocks === 2 && utcZero.pairs === 1 && utcZero.unplacedWithState === 0);
+    const ist = byState.get('ist-day');
+    check('half-hour offset (+330) places local day accurately in ' + zone,
+      ist.days === 1 && ist.blocks === 2 && ist.pairs === 1);
+    const oldOnly = byState.get('pre-offset-only');
+    check('state with only pre-offset games shows 0 days/blocks and reports unplaced count in ' + zone,
+      oldOnly.days === 0 && oldOnly.blocks === 0 && oldOnly.with.games === 0 && oldOnly.without.games === 0
+      && oldOnly.unplacedWithState === 1 && oldOnly.unplacedWithoutState === 0);
+  }
+  if (readerZone === undefined) delete process.env.TZ;
+  else process.env.TZ = readerZone;
+
+  // One Los Angeles morning (UTC-7); '?' marks a game saved without an offset.
+  const dayStart = Date.UTC(2027, 4, 5, 17);
+  const morning = (state, kinds) => TrainingCore.stateComparisons(kinds.map((kind, i) => win(dayStart + i * 600000,
+    kind.endsWith('?') ? undefined : -420, kind.startsWith('s') ? [state] : [], kind.startsWith('s') ? 80000 : 100000)),
+  deps.fatalKindOf)[0];
+  // W1, S?, W2 S2 W3 S3 W4 S4: the offset-less game ends W1's block, so W1
+  // pairs with nothing; three pairs, each 20 s faster with the state.
+  const split = morning('split', ['w', 's?', 'w', 's', 'w', 's', 'w', 's']);
+  check('a game saved without an offset ends the block it interrupts, and same-side blocks never pair',
+    split.days === 1 && split.blocks === 7 && split.pairs === 3 && split.winTimeDifference.meanS === -20
+    && split.unplacedWithState === 1 && split.unplacedWithoutState === 0);
+  // W, W?, W, S: an offset-less game on the open block's side leaves it whole.
+  const whole = morning('whole', ['w', 'w?', 'w', 's']);
+  check('a game saved without an offset on the open block\'s side leaves that block whole',
+    whole.blocks === 2 && whole.pairs === 1 && whole.without.games === 2 && whole.unplacedWithoutState === 1);
 }
 
 console.log('openings');

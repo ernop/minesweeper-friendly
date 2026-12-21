@@ -1,16 +1,16 @@
 "use strict";
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('analysis-worker.js?v=20261220-6e739f4-wording');
+stopUnlessPageMatches('analysis-worker.js?v=20261221-state-days');
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261220-6e739f4-wording',
-  'game/evaluation.js?v=20261220-6e739f4-wording',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261220-6e739f4-wording',
+  'game/trace-metrics.js?v=20261221-state-days',
+  'game/evaluation.js?v=20261221-state-days',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261221-state-days',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261220-6e739f4-wording',
-  'game/charts.js?v=20261220-6e739f4-wording', 'game/game-data-chart.js?v=20261220-6e739f4-wording',
+  'game/rankings.js?v=20261221-state-days',
+  'game/charts.js?v=20261221-state-days', 'game/game-data-chart.js?v=20261221-state-days',
   'guardian-angel.js?v=20261218-angelic-redraw', 'odds.js?v=20261218-audit-831', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261220-6e739f4-wording',
+  'game/replay-model.js?v=20261221-state-days',
   'during-game.js?v=20261218-audit-831');
 
 let config;

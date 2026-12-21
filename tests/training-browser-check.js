@@ -132,13 +132,17 @@ function fixture() {
   const start = Date.UTC(2026, 8, 21, 17);
   const records = [];
   const traces = [];
+  // Each game carries the UTC offset its browser saved (UTC-7), except the
+  // last loss, saved with none as games before 2026-09-26 were.
+  const utcOffsetMin = -420;
   for (let i = 0; i < 6; i++) {
     const game = flaggerGame((i + 11).toString(16).padStart(32, '7'), start + i * 600000, i % 2 === 0);
-    records.push({ ...game.record, states: i % 2 === 0 ? ['1.5 click'] : [] });
+    records.push({ ...game.record, utcOffsetMin, states: i % 2 === 0 ? ['1.5 click'] : [] });
     traces.push(game.trace);
   }
-  records.push(lossRecord(start + 100000, 34000, ['opened-proven-mine'], { safeAvailable: true, knowledge: 'proven-mine' }));
-  records.push(lossRecord(start + 200000, 41000, [], { chosenRisk: 0.5, bestRisk: 0.5, boardProgress: 0.7 }));
+  records.push({ ...lossRecord(start + 100000, 34000, ['opened-proven-mine'], { safeAvailable: true, knowledge: 'proven-mine' }),
+    utcOffsetMin });
+  records.push({ ...lossRecord(start + 200000, 41000, [], { chosenRisk: 0.5, bestRisk: 0.5, boardProgress: 0.7 }), utcOffsetMin });
   records.push(lossRecord(start + 300000, 2500, [], { boardProgress: 0.01 }));
   // Two Beginner losses where a 1-1 was the only way forward: found once, missed twice.
   const beginner = [foundGame(start - 3600000), missedGame(start - 1800000)];
@@ -388,6 +392,8 @@ function fixture() {
     assert.match(states, /^1\.5 click\s*1 day, 6 blocks/, 'three wins with the state alternate with three without');
     assert.match(states, /chords one flag short, per game/);
     assert.match(states, /Block rule: 3 of the 4 block pairs it needs so far/);
+    assert.match(states, /Not counted, as no time zone was saved with them: 1 game without it that may have been played on that day\./,
+      'the loss saved without an offset is named, not placed');
     if (process.argv[4]) await page.locator('#training-states').screenshot({ path: process.argv[4] });
 
     const nonBlack = await page.evaluate(() => {

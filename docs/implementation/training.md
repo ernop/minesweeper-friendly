@@ -141,8 +141,10 @@ mine. The page renders it in `#training-openings` with
 
 `summary.stateComparisons` holds one entry per state found on the Expert
 records, most recently used first. `trainingStateComparison` builds blocks
-from the records sorted by `endedAt` on the local days (`trainingDayStart`)
-the state was used, pairs each day's blocks in order, and computes
+from the records sorted by `endedAt` on the days the state was used, a
+game's day being `Coach.localDay` (`endedAt` shifted by its recorded
+`utcOffsetMin`, the Coach transfer table's rule), pairs each day's blocks in
+order, and computes
 `trainingGroupStats` per condition (`trainingWinPace`, `flagsPlaced` over the
 wins that carry it, `trainingShortChords`, `trainingRuns`). The rule
 constants are `TRAINING_RULE_PAIRS` (4) and `TRAINING_RULE_FASTER` (3); each
@@ -154,7 +156,20 @@ comparable pair's difference (null under 3 pairs); its quantile comes from
 `trainingIncompleteBeta` (continued fraction with a Lanczos log-gamma). `trainingShortChords` counts no-op evaluations with reason
 `chord-short-of-flags` and returns `undefined` for a record without a ledger
 or with a `chord-unavailable` no-op (the reason before the 2026-09-26 split).
-The page renders them in `#training-states` with `renderTrainingStates`.
+A record without `utcOffsetMin` (saved before 2026-09-26, or imported with an
+invalid one, which `cleanTransferredGameRecord` drops) has no day and
+joins no block: `unplacedWithState` counts those with the state, and
+`unplacedWithoutState` those without it that `trainingCouldFallOnDay` places
+within reach of a state day under some valid offset
+(`TRAINING_MAX_UTC_OFFSET_MIN`, ±14 h, which `training-core-test.js` checks
+against `validUtcOffsetMin`). A state whose games all lack an offset has 0
+days and 0 blocks. Such a record on the other side from the open block sets
+`interrupted`, so the next placed record starts a new block, and the pairing
+loop pairs two neighbouring blocks only when their sides differ. `lastUsedAt` is a
+reduce, since `Math.max(...)` throws past the engine's argument limit.
+The page renders them in `#training-states` with `renderTrainingStates`;
+`trainingStateUnplacedText` adds the not-counted line when either count is
+above 0.
 
 ## Button switch cost
 

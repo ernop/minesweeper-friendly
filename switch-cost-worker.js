@@ -10,9 +10,9 @@
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('switch-cost-worker.js?v=20261218-angelic-redraw');
+stopUnlessPageMatches('switch-cost-worker.js?v=20261221-state-days');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261218-angelic-redraw',
-  'rng.js', 'solver.js?v=20261218-angelic-redraw', 'training-core.js?v=20261125-mindmap-1',
+  'rng.js', 'solver.js?v=20261218-angelic-redraw', 'training-core.js?v=20261221-state-days',
   'board-grid.js?v=20261215-closed-reads', 'switch-cost.js?v=20261218-switch-cost-zoom');
 
 const switchCostDeps = {

@@ -61,6 +61,12 @@ discovered bug or gap awaiting action.
     review after Stage 1, backfill of pre-`firstRevealIndex` opening starts.
 - **mapped** — **Keyboard keys as mouse buttons:** separate clicking from
   aiming as an alternating-block experiment.
+- **mapped** — **Games before 2026-09-26 in Training's state comparisons:**
+  they saved no UTC offset, so the state comparisons, like the Coach
+  transfer table, put them on no day and leave them out; a state used
+  mostly before then shows few or no blocks. Open (creator's call): place
+  them by a time zone the creator states they were played in, kept as that
+  statement rather than as an observed offset.
 
 ---
 
@@ -390,15 +396,6 @@ discovered bug or gap awaiting action.
   page can tell such an abort from a real load failure (Firefox may stop the
   old page's loads before `pagehide`), and what a page restored from the
   back-forward cache with that lane dead should show.
-- **found** — **Training's state comparisons group games by the reader's
-  time zone:** `trainingDayStart` (`training-core.js`) takes local days
-  from the browser reading the data, so after travel, or read in another
-  zone, games move between the days a state was used and the pairing of
-  blocks changes. The Coach transfer table had the same defect and now uses
-  each record's `utcOffsetMin` (`coachLocalDay`, `coach.js`). Open: the
-  same rule here, with games from before 2026-09-26 (no offset recorded)
-  on no day; `training-core.js` is among the frozen confirmation specs'
-  pinned files, which run from their own worktrees.
 - **found** — **Skill drill bail windows disagree:** the bail-shape drill's
   title, target, description and running instruction say a bail must come
   within 450 ms, but a Space bail counts as fast up to 550 ms

@@ -800,6 +800,7 @@ const Coach = {
   summarizePractice: summarizeCoachPractice,
   summarizeTransfer: summarizeCoachTransfer,
   summarizeStateSamples,
+  localDay: coachLocalDay,
   diagnoseRecommendation: diagnoseCoachRecommendation,
 };
 
