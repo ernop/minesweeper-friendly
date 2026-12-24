@@ -262,7 +262,7 @@ function loadTraining() {
     throw new Error(problemsDrillFailure);
   });
 
-  const worker = new Worker('training-worker.js?v=20261224-dwell-layout');
+  const worker = new Worker('training-worker.js?v=20261224-mind-map-layouts');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -278,7 +278,7 @@ function loadTraining() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261224-dwell-layout');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261224-mind-map-layouts');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
@@ -306,7 +306,7 @@ function loadTraining() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261224-dwell-layout');
+  const patternWorker = new Worker('pattern-worker.js?v=20261224-mind-map-layouts');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

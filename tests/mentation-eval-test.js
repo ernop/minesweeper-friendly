@@ -218,7 +218,7 @@ const builtSteps = fs.readFileSync(path.join(stepsDir, 'steps.jsonl.gz'));
 assert.strictEqual(stepsGames.tracesSha256, sha256(tracesGz));
 assert.strictEqual(stepsGames.stepsSha256, sha256(builtSteps));
 assert.deepStrictEqual(stepsGames.code, Object.fromEntries(['analysis/mentation_eval/build-steps.js', 'next-move.js',
-  'guardian-angel.js', 'training-core.js', 'coach.js', 'mind-map.js', 'solver.js', 'rng.js']
+  'guardian-angel.js', 'training-core.js', 'coach.js', 'board-grid.js', 'mind-map.js', 'solver.js', 'rng.js']
   .map((file) => [file, sha256(fs.readFileSync(path.join(__dirname, '..', file)))])));
 assert.deepStrictEqual(stepsGames.games, [{ key: '9x9/10@standard', endedAt: 1, status: 'replayed', rows: result.rows.length }]);
 assert.deepStrictEqual(zlib.gunzipSync(builtSteps).toString().trim().split('\n').map((line) => JSON.parse(line)),

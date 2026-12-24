@@ -41,7 +41,7 @@ const { Worker, isMainThread, parentPort } = require('worker_threads');
 const REPO = path.join(__dirname, '..', '..');
 // Every file whose code decides the rows (coach.js is training-core.js's).
 const STEPS_CODE = Object.freeze(['analysis/mentation_eval/build-steps.js', 'next-move.js', 'guardian-angel.js',
-  'training-core.js', 'coach.js', 'mind-map.js', 'solver.js', 'rng.js']);
+  'training-core.js', 'coach.js', 'board-grid.js', 'mind-map.js', 'solver.js', 'rng.js']);
 const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
 const NextMove = require(path.join(REPO, 'next-move.js'));
 const BOARDS = Object.freeze({
@@ -57,6 +57,7 @@ const CURSOR_LEADS_MS = Object.freeze([100, 200, 400]);
 const HEADING_MS = 50;
 
 function loadModules() {
+  globalThis.BoardGrid = require(path.join(REPO, 'board-grid.js'));
   globalThis.GuardianAngel = require(path.join(REPO, 'guardian-angel.js'));
   globalThis.TrainingCore = require(path.join(REPO, 'training-core.js'));
   // mind-map.js exports only its page API; loading the source as a script

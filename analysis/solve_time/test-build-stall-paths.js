@@ -9,7 +9,7 @@ const bs = require(path.join(__dirname, 'build-stalls.js'));
 const bp = require(path.join(__dirname, 'build-stall-paths.js'));
 
 bs.loadModules();
-const B = MIND_MAP_BOARD_BORDER_CELLS; // eslint-disable-line no-undef
+const B = 1 / 8;
 const board = { width: 4, height: 3, mines: 2 };
 const CELL = 10;
 const layout = (t, left) => ({ kind: 'layout', t, left, top: 0, width: (board.width + 2 * B) * CELL,

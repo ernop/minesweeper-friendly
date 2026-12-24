@@ -9,6 +9,7 @@
 // Node tests. Never touches the DOM or IndexedDB directly.
 
 if (typeof module !== 'undefined' && module.exports) {
+  if (typeof BoardGrid === 'undefined') globalThis.BoardGrid = require('./board-grid.js');
   if (typeof GuardianAngel === 'undefined') globalThis.GuardianAngel = require('./guardian-angel.js');
   if (typeof TrainingCore === 'undefined') globalThis.TrainingCore = require('./training-core.js');
 }
@@ -30,7 +31,6 @@ const MIND_MAP_MODEL_VERSION = 'mentation-v1';
 const MIND_MAP_RECENT_EXPERT_TRACES = 12;
 const MIND_MAP_RECENT_LOSS_TRACES = 8;
 const MIND_MAP_LOSS_MIN_MS = 20000;
-const MIND_MAP_BOARD_BORDER_CELLS = 1 / 8;
 const MIND_MAP_MIN_GAP_MS = 35;
 const MIND_MAP_MAX_GAP_MS = 15000;
 const MIND_MAP_SLOW_MS = 600;
@@ -543,40 +543,44 @@ function mindMapCheckCountingFork(proof, view, board, targetIdx) {
   return null;
 }
 
-// Layout events measure #board's border box (1/8-cell bevel on each side).
-function mindMapLayoutsOf(trace, board) {
+// Layout events measure #board's border box; BoardGrid.cellGrid finds the
+// cell grid drawn inside the bevel (board-grid.js).
+function mindMapLayoutsOf(trace) {
   if (!trace || !Array.isArray(trace.events)) return [];
   const layouts = [];
   for (const e of trace.events) {
-    if (e.kind === 'layout' && e.width > 0 && e.height > 0) {
-      const bw = e.boardWidth || board.width;
-      const bh = e.boardHeight || board.height;
-      layouts.push({
-        t: e.t,
-        left: e.left,
-        top: e.top,
-        cellW: e.width / (bw + 2 * MIND_MAP_BOARD_BORDER_CELLS),
-        cellH: e.height / (bh + 2 * MIND_MAP_BOARD_BORDER_CELLS),
-      });
-    }
+    if (e.kind !== 'layout') continue;
+    const grid = BoardGrid.cellGrid(e);
+    layouts.push({
+      t: e.t,
+      left: grid.left,
+      top: grid.top,
+      cellW: grid.cellW,
+      cellH: grid.cellH,
+    });
   }
   return layouts;
 }
 
-function mindMapLayoutAt(layouts, t) {
-  if (layouts.length === 0) return null;
-  let active = layouts[0];
+function mindMapLayoutIndexAt(layouts, t) {
+  if (layouts.length === 0) return -1;
+  let active = 0;
   for (let i = 1; i < layouts.length; i++) {
-    if (layouts[i].t <= t) active = layouts[i];
+    if (layouts[i].t <= t) active = i;
     else break;
   }
   return active;
 }
 
+function mindMapLayoutAt(layouts, t) {
+  const idx = mindMapLayoutIndexAt(layouts, t);
+  return idx < 0 ? null : layouts[idx];
+}
+
 function mindMapToCell(layout, x, y) {
   return [
-    (x - layout.left) / layout.cellW - MIND_MAP_BOARD_BORDER_CELLS,
-    (y - layout.top) / layout.cellH - MIND_MAP_BOARD_BORDER_CELLS,
+    (x - layout.left) / layout.cellW,
+    (y - layout.top) / layout.cellH,
   ];
 }
 
@@ -606,8 +610,6 @@ function mindMapDissectInterval(trace, layouts, prevT, curT, prevIdx, curIdx, cu
   const sx = trace.sampleX;
   const sy = trace.sampleY;
   if (!st || !sx || !sy || st.length < 4 || layouts.length === 0) return empty;
-  const layout = mindMapLayoutAt(layouts, curT);
-  if (!layout) return empty;
 
   let lo = 0;
   let hi = st.length;
@@ -629,24 +631,65 @@ function mindMapDissectInterval(trace, layouts, prevT, curT, prevIdx, curIdx, cu
   const tcx = tx + 0.5;
   const tcy = ty + 0.5;
 
-  // Build cell-coordinate samples for [prevT, curT]
-  const startRef = lo > 0 && st[lo - 1] <= prevT ? lo - 1 : lo;
-  const [sx0, sy0] = mindMapToCell(layout, sx[startRef], sy[startRef]);
+  // Build cell-coordinate samples for [prevT, curT], mapping each sample
+  // through the layout in effect at its own time and cutting held spans at
+  // mid-interval layout changes so a scroll or zoom never blends two frames.
+  let startRef = lo;
+  if (st[lo] === prevT) {
+    while (startRef + 1 < end && st[startRef + 1] === prevT) startRef++;
+  } else if (lo > 0) {
+    startRef = lo - 1;
+  }
+  // With no sample at or before prevT, the first sample stands in for the
+  // cursor from prevT, through the layout of its own time, so no layout
+  // change is cut into the span before the cursor was first seen.
+  let curLayoutIdx = mindMapLayoutIndexAt(layouts, Math.max(prevT, st[startRef]));
+  let curSX = sx[startRef];
+  let curSY = sy[startRef];
+  const [sx0, sy0] = mindMapToCell(layouts[curLayoutIdx], curSX, curSY);
   const ptsT = [prevT];
   const ptsX = [sx0];
   const ptsY = [sy0];
+  const ptsL = [curLayoutIdx];
+
+  const advanceTo = (nextT, nextSX, nextSY) => {
+    while (curLayoutIdx + 1 < layouts.length && layouts[curLayoutIdx + 1].t <= nextT) {
+      const tL = layouts[curLayoutIdx + 1].t;
+      let newL = curLayoutIdx + 1;
+      while (newL + 1 < layouts.length && layouts[newL + 1].t <= tL) newL++;
+      // A change at the next sample's own time: the cursor reaches that
+      // sample as the board moves, so the step to it is drawn in the old
+      // layout and the board's jump, at no time, adds no path.
+      const landing = tL === nextT;
+      const [bx, by] = mindMapToCell(layouts[curLayoutIdx], landing ? nextSX : curSX, landing ? nextSY : curSY);
+      ptsT.push(tL);
+      ptsX.push(bx);
+      ptsY.push(by);
+      ptsL.push(curLayoutIdx);
+      curLayoutIdx = newL;
+      if (tL < nextT) {
+        const [ax, ay] = mindMapToCell(layouts[curLayoutIdx], curSX, curSY);
+        ptsT.push(tL);
+        ptsX.push(ax);
+        ptsY.push(ay);
+        ptsL.push(curLayoutIdx);
+      }
+    }
+    const [cx, cy] = mindMapToCell(layouts[curLayoutIdx], nextSX, nextSY);
+    ptsT.push(nextT);
+    ptsX.push(cx);
+    ptsY.push(cy);
+    ptsL.push(curLayoutIdx);
+    curSX = nextSX;
+    curSY = nextSY;
+  };
+
   for (let i = lo; i < end; i++) {
     if (st[i] > prevT && st[i] < curT) {
-      const [cx, cy] = mindMapToCell(layout, sx[i], sy[i]);
-      ptsT.push(st[i]);
-      ptsX.push(cx);
-      ptsY.push(cy);
+      advanceTo(st[i], sx[i], sy[i]);
     }
   }
-  const [ex, ey] = mindMapToCell(layout, sx[end - 1], sy[end - 1]);
-  ptsT.push(curT);
-  ptsX.push(ex);
-  ptsY.push(ey);
+  advanceTo(curT, sx[end - 1], sy[end - 1]);
   const nPts = ptsT.length;
 
   // Continuous arrival inside target cell leading up to curT
@@ -733,8 +776,8 @@ function mindMapDissectInterval(trace, layouts, prevT, curT, prevIdx, curIdx, cu
     const midT = 0.5 * (ptsT[i] + ptsT[i + 1]);
     let b = i;
     let f = i + 1;
-    while (b > 0 && midT - ptsT[b] < 20) b--;
-    while (f < nPts - 1 && ptsT[f] - midT < 20) f++;
+    while (b > 0 && ptsL[b - 1] === ptsL[i] && midT - ptsT[b] < 20) b--;
+    while (f < nPts - 1 && ptsL[f + 1] === ptsL[i] && ptsT[f] - midT < 20) f++;
     const wdt = (ptsT[f] - ptsT[b]) / 1000;
     const spd = wdt > 0.005 ? Math.hypot(ptsX[f] - ptsX[b], ptsY[f] - ptsY[b]) / wdt : 0;
 
@@ -868,22 +911,21 @@ function mindMapScanPointerBehavior(trace, layouts, stepSnapshots, board) {
     const prevT = stepSnapshots[s - 1].t;
     const curT = stepSnapshots[s].t;
     if (curT - prevT < 350) continue;
-    const layout = mindMapLayoutAt(layouts, curT);
-    if (!layout) continue;
     while (ptr < st.length && st[ptr] < prevT + 60) ptr++;
     const endT = curT - 60;
     const snap = stepSnapshots[s];
     let dwellStart = null;
     let anchorX = 0;
     let anchorY = 0;
-    for (let i = ptr; i < st.length && st[i] <= endT; i++) {
-      const [cx, cy] = mindMapToCell(layout, sx[i], sy[i]);
+    const visit = (t, cx, cy) => {
       if (dwellStart === null) {
-        dwellStart = st[i];
+        dwellStart = t;
         anchorX = cx;
         anchorY = cy;
-      } else if (Math.hypot(cx - anchorX, cy - anchorY) > 1.1) {
-        const dur = st[i] - dwellStart;
+        return false;
+      }
+      if (Math.hypot(cx - anchorX, cy - anchorY) > 1.1) {
+        const dur = t - dwellStart;
         if (dur >= MIND_MAP_HOVER_CHECK_MS) {
           const clickX = (snap.index % board.width) + 0.5;
           const clickY = Math.floor(snap.index / board.width) + 0.5;
@@ -897,13 +939,35 @@ function mindMapScanPointerBehavior(trace, layouts, stepSnapshots, board) {
                 anchorCell: regime.anchorCell,
                 crop: regime.crop,
               });
-              break;
+              return true;
             }
           }
         }
-        dwellStart = st[i];
+        dwellStart = t;
         anchorX = cx;
         anchorY = cy;
+      }
+      return false;
+    };
+    let layoutIdx = ptr < st.length && st[ptr] <= endT ? mindMapLayoutIndexAt(layouts, st[ptr]) : -1;
+    let found = false;
+    for (let i = ptr; i < st.length && st[i] <= endT && !found; i++) {
+      while (layoutIdx + 1 < layouts.length && layouts[layoutIdx + 1].t <= st[i]) layoutIdx++;
+      const [cx, cy] = mindMapToCell(layouts[layoutIdx], sx[i], sy[i]);
+      if (visit(st[i], cx, cy)) {
+        found = true;
+        break;
+      }
+      const nextT = i + 1 < st.length && st[i + 1] <= endT ? st[i + 1] : endT;
+      while (layoutIdx + 1 < layouts.length && layouts[layoutIdx + 1].t <= nextT) {
+        const tL = layouts[layoutIdx + 1].t;
+        while (layoutIdx + 1 < layouts.length && layouts[layoutIdx + 1].t <= tL) layoutIdx++;
+        if (i + 1 < st.length && st[i + 1] === tL) break;
+        const [lx, ly] = mindMapToCell(layouts[layoutIdx], sx[i], sy[i]);
+        if (visit(tL, lx, ly)) {
+          found = true;
+          break;
+        }
       }
     }
   }

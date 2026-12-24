@@ -236,22 +236,9 @@ discovered bug or gap awaiting action.
     for the stall-fit confirmation) still cuts its windows at layout
     changes itself; `nextMoveDwellByCell` now does so, so once that
     confirmation is read, `dwellSplit` reduces to `NextMove.dwellByCell`.
-  - `mind-map.js` (frozen for the two-stage confirmation) still places the
-    grid an exact eighth of a cell inside the bevel, as do `build-steps.js`
-    and the studies built on it; browsers round that bevel down to whole
-    device pixels (up to 0.035 of a square off in recorded games). Once the
-    confirmation is read, move `mind-map.js` to `BoardGrid.cellGrid`
-    (`board-grid.js`), the one mapping every other reader uses, and rerun
-    the hand-slip and landing-cue studies on the drawn grid.
-  - `mind-map.js` (frozen for the two-stage confirmation):
-    `mindMapDissectInterval` maps every cursor sample between two presses
-    through the layout in effect at the later press, so a scroll or zoom
-    inside the interval maps the earlier samples to the wrong squares
-    (moving the board down one cell puts them a row too high), skewing
-    clue-reading time, hover, and detour attribution (audit 894). Once the
-    confirmation is read, map each sample through the layout in effect at
-    its own time, as `switch-cost.js` does for each transition, with a
-    test whose trace changes layout mid-interval.
+  - `mind-map.js` and `build-steps.js` now use `BoardGrid.cellGrid`
+    (`board-grid.js`); rerun the hand-slip and landing-cue studies on the
+    drawn grid.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new

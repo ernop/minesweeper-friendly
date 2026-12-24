@@ -226,4 +226,242 @@ assert.deepStrictEqual(Style.styleOf(syn.record, syn.trace, syn.spec, deps), {
   endedAt: 1764000000000, moves: 6, chunkCount: 4, chunkMoves: 6, detourMoves: 0, detourMs: 0, pointerMs: 2700,
 });
 
-console.log('mind-map-test: all checks passed (' + MindMap.TECHNIQUES.length + ' visual techniques, synthetic replay, endgame audit, ranked traits, weekly top-3)');
+// 4. BoardGrid.cellGrid bevel mapping and per-sample mid-interval layout handling
+{
+  const BoardGrid = require('../board-grid.js');
+  const mmCtx = vm.createContext({ BoardGrid, GuardianAngel, TrainingCore, Math, Map, Set, Array, Object, Number, Uint8Array, Int32Array, Float32Array, Float64Array });
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'mind-map.js'), 'utf8'), mmCtx, { filename: 'mind-map.js' });
+  const { mindMapLayoutsOf, mindMapToCell, mindMapDissectInterval } = mmCtx;
+
+  // 4a. Browser-rounded bevel (28 px cells with 2.5 px border -> 257x257, not exact 1/8 = 3.5 px)
+  //     and 0.25x zoom recorded cellSize (16 px cells with 4 px border -> 152x152).
+  const roundedTrace = {
+    events: [
+      { t: 0, kind: 'layout', left: 10, top: 20, width: 257, height: 257, boardWidth: 9, boardHeight: 9 },
+      { t: 500, kind: 'layout', left: 10, top: 20, width: 152, height: 152, boardWidth: 9, boardHeight: 9, cellSize: 16 },
+    ],
+  };
+  const roundedLayouts = mindMapLayoutsOf(roundedTrace);
+  assert.strictEqual(roundedLayouts.length, 2);
+  const [r0x, r0y] = mindMapToCell(roundedLayouts[0], 12.5, 22.5);
+  assert(Math.abs(r0x) < 1e-9 && Math.abs(r0y) < 1e-9, '28 px cells with 2.5 px bevel start at (12.5, 22.5), not exact 1/8');
+  const [r4x, r4y] = mindMapToCell(roundedLayouts[0], 12.5 + 4.5 * 28, 22.5 + 3.5 * 28);
+  assert(Math.abs(r4x - 4.5) < 1e-9 && Math.abs(r4y - 3.5) < 1e-9);
+  const [q0x, q0y] = mindMapToCell(roundedLayouts[1], 14, 24);
+  assert(Math.abs(q0x) < 1e-9 && Math.abs(q0y) < 1e-9, 'recorded 16 px cellSize with 4 px bevel maps origin to (0, 0)');
+  const [q8x, q8y] = mindMapToCell(roundedLayouts[1], 14 + 8.5 * 16, 24 + 8.5 * 16);
+  assert(Math.abs(q8x - 8.5) < 1e-9 && Math.abs(q8y - 8.5) < 1e-9);
+  // Malformed layout (no bevel) fails loudly via BoardGrid.cellGrid.
+  assert.throws(
+    () => mindMapLayoutsOf({ events: [{ t: 0, kind: 'layout', left: 0, top: 0, width: 180, height: 180, boardWidth: 9, boardHeight: 9 }] }),
+    /fits no whole-pixel 9 x 9 grid/,
+  );
+
+  // 4b. Scroll mid-interval: hovering on open clue (2,0) before board shifts down 2 rows at t=1500.
+  const b64 = { width: 6, height: 4, mines: 1 };
+  const makeView = (clues) => {
+    const revealed = new Uint8Array(24);
+    const flagged = new Uint8Array(24);
+    const adjacent = new Uint8Array(24);
+    for (const [idx, num] of clues) {
+      revealed[idx] = 1;
+      adjacent[idx] = num;
+    }
+    return { revealed, flagged, adjacent };
+  };
+  const px20 = (cx, cy, top = 0) => [2.5 + cx * 20, top + 2.5 + cy * 20];
+  {
+    const l0 = { t: 0, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const l1 = { t: 1500, kind: 'layout', left: 0, top: 40, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const pts = [
+      [1000, px20(0.5, 0.5, 0)],
+      [1100, px20(2.5, 0.5, 0)],
+      [1200, px20(2.5, 0.5, 0)],
+      [1300, px20(2.5, 0.5, 0)],
+      [1400, px20(2.5, 0.5, 0)],
+      [1600, px20(5.5, 0.5, 40)],
+      [1700, px20(5.5, 0.5, 40)],
+      [1800, px20(5.5, 0.5, 40)],
+      [1900, px20(5.5, 0.5, 40)],
+      [2000, px20(5.5, 0.5, 40)],
+    ];
+    const tr = {
+      events: [l0, l1],
+      sampleT: pts.map((p) => p[0]),
+      sampleX: pts.map((p) => p[1][0]),
+      sampleY: pts.map((p) => p[1][1]),
+    };
+    const layouts = mindMapLayoutsOf(tr);
+    const dis = mindMapDissectInterval(tr, layouts, 1000, 2000, 0, 5, 1940, b64, makeView([[2, 2]]), true);
+    assert.strictEqual(dis.valid, true);
+    assert.strictEqual(dis.slowOnClueMs, 400, 'clue dwell before scroll must map through layout 0 (400 ms on cell (2,0))');
+    assert.strictEqual(dis.hasDetour, true, 'dwell on (2,0) before scroll must register as a detour');
+    assert.strictEqual(dis.detourMs, 400);
+    assert.strictEqual(dis.detourSpot.cellIndex, 2);
+    assert.strictEqual(dis.preDownHoverMs, 340, 'target arrival at 1600 gives 340 ms hover before curDownT=1940');
+  }
+
+  // 4c. Still cursor across a mid-interval scroll (with two layouts at t=1500 coalesced):
+  //     board scrolls up 2 rows at 1500, moving target (2,2) under the still cursor
+  //     that had rested on clue (2,0); intermediate cell (2,1) is never credited,
+  //     zero fake scroll path is added, and arrival is at 1500.
+  {
+    const l0 = { t: 0, kind: 'layout', left: 0, top: 40, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const lMid = { t: 1500, kind: 'layout', left: 0, top: 80, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const l1 = { t: 1500, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const still = px20(2.5, 0.5, 40); // (52.5, 52.5): cell (2.5, 0.5) under l0, cell (2.5, 2.5) under l1
+    const tr = {
+      events: [l0, lMid, l1],
+      sampleT: [1000, 1100, 1900, 2000],
+      sampleX: [still[0], still[0], still[0], still[0]],
+      sampleY: [still[1], still[1], still[1], still[1]],
+    };
+    const layouts = mindMapLayoutsOf(tr);
+    // Clue at (2,0) = idx 2, and another clue at (2,1) = idx 8 (between them — never visited!)
+    const dis = mindMapDissectInterval(tr, layouts, 1000, 2000, 0, 14, 1950, b64, makeView([[2, 2], [8, 1]]), true);
+    assert.strictEqual(dis.valid, true);
+    assert.strictEqual(dis.preDownHoverMs, 450, 'still cursor arrives in target (2,2) at t=1500 -> 450 ms before curDownT=1950');
+    assert.strictEqual(dis.slowOnClueMs, 500, 'only [1000, 1500] on (2,0) counts; neither (2,1) nor post-scroll target counts');
+    assert.strictEqual(dis.pathRatio, 0, 'scrolling under a still cursor adds zero hand path length');
+  }
+
+  // 4c'. A layout change at the very time of a sample: the board shifts down 2
+  //     rows at 1500 as the cursor lands on the target (3,0). The hand moved
+  //     from (0.5, 0.5) to (3.5, 2.5) in the old layout's squares over
+  //     1100-1500 (9.0 squares/s, a drift), so that step keeps its path and
+  //     speed; the board's own jump at 1500 adds none.
+  {
+    const l0 = { t: 0, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const l1 = { t: 1500, kind: 'layout', left: 0, top: 40, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const from = px20(0.5, 0.5, 0);
+    const to = px20(3.5, 0.5, 40);
+    const tr = {
+      events: [l0, l1],
+      sampleT: [1000, 1100, 1500, 2000],
+      sampleX: [from[0], from[0], to[0], to[0]],
+      sampleY: [from[1], from[1], to[1], to[1]],
+    };
+    const layouts = mindMapLayoutsOf(tr);
+    const dis = mindMapDissectInterval(tr, layouts, 1000, 2000, 0, 3, 1950, b64, makeView([]), true);
+    assert.strictEqual(dis.valid, true);
+    assert(Math.abs(dis.pathRatio - Math.hypot(3, 2) / 3) < 1e-12, 'the step that lands with the layout change keeps its path');
+    assert.strictEqual(dis.driftMs, 400, 'and its speed: 1100-1500 is a drift, not a hover');
+    assert.strictEqual(dis.hoverMs, 600);
+    assert.strictEqual(dis.preDownHoverMs, 450, 'the cursor is on the target from 1500');
+  }
+
+  // 4d. Zoom mid-interval (20 px -> 32 px with browser-rounded 3.5 px bevel)
+  {
+    const l0 = { t: 0, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const l1 = { t: 1500, kind: 'layout', left: 0, top: 0, width: 199, height: 135, boardWidth: 6, boardHeight: 4, cellSize: 32 };
+    const px32 = (cx, cy) => [3.5 + cx * 32, 3.5 + cy * 32];
+    const pts = [
+      [1000, px20(0.5, 0.5)],
+      [1100, px20(2.5, 0.5)],
+      [1200, px20(2.5, 0.5)],
+      [1300, px20(2.5, 0.5)],
+      [1400, px20(2.5, 0.5)],
+      [1600, px32(5.5, 0.5)],
+      [1800, px32(5.5, 0.5)],
+      [2000, px32(5.5, 0.5)],
+    ];
+    const tr = {
+      events: [l0, l1],
+      sampleT: pts.map((p) => p[0]),
+      sampleX: pts.map((p) => p[1][0]),
+      sampleY: pts.map((p) => p[1][1]),
+    };
+    const dis = mindMapDissectInterval(tr, mindMapLayoutsOf(tr), 1000, 2000, 0, 5, 1900, b64, makeView([[2, 2]]), true);
+    assert.strictEqual(dis.valid, true);
+    assert.strictEqual(dis.slowOnClueMs, 400, 'pre-zoom hover on clue (2,0) maps under 20 px layout');
+    assert.strictEqual(dis.preDownHoverMs, 300, 'post-zoom arrival at (5,0) maps under 32 px rounded-bevel layout');
+  }
+
+  // 4e. Exact sample at prevT is not shadowed by an earlier sample at st[lo - 1].
+  {
+    const l0 = { t: 0, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
+    const pts = [
+      [900, px20(5.5, 0.5)],
+      [1000, px20(0.5, 0.5)],
+      [1200, px20(0.5, 0.5)],
+      [1400, px20(1.5, 0.5)],
+    ];
+    const tr = {
+      events: [l0],
+      sampleT: pts.map((p) => p[0]),
+      sampleX: pts.map((p) => p[1][0]),
+      sampleY: pts.map((p) => p[1][1]),
+    };
+    const dis = mindMapDissectInterval(tr, mindMapLayoutsOf(tr), 1000, 1400, 0, 1, 1380, b64, makeView([]), true);
+    assert.strictEqual(dis.departMs, 400, 'sample exactly at prevT=1000 anchors departure, not st[lo-1]=900');
+  }
+
+  // 4f. End-to-end MindMap.analyzeGame with rounded bevel (28 px, 2.5 px border)
+  //     and a mid-interval scroll: both slowOnClueMs and abandoned frontier hover
+  //     checks (mindMapScanPointerBehavior) stay attributed to the pre-scroll board.
+  {
+    const width = 6;
+    const height = 4;
+    const mines = 4;
+    // Full mine wall at col 4: (4,0)=4, (4,1)=10, (4,2)=16, (4,3)=22.
+    // First click (0,0) opens cols 0..3 (col 3 has clues 2,3,3,2 beside col 4 mines).
+    // Right side col 5 has 4 safe cells: 5, 11, 17, 23.
+    const mineIdx = new Set([4, 10, 16, 22]);
+    const finalBoard = { cells: Array.from({ length: 24 }, (_, i) => ({ mine: mineIdx.has(i) })) };
+    const cell = 28;
+    const border = 2.5;
+    const wPx = width * cell + 2 * border; // 173
+    const hPx = height * cell + 2 * border; // 117
+    const pt = (idx, top) => ({
+      x: 50 + border + ((idx % width) + 0.5) * cell,
+      y: top + border + (Math.floor(idx / width) + 0.5) * cell,
+    });
+    const events = [
+      { t: 0, kind: 'layout', left: 50, top: 100, width: wPx, height: hPx, boardWidth: width, boardHeight: height, cellSize: cell },
+      { t: 40, kind: 'ldown', index: 0 },
+      { t: 100, kind: 'lup', index: 0 },     // opens cols 0..3; col 3 clues prove col 4 mines
+      { t: 440, kind: 'ldown', index: 5 },
+      { t: 500, kind: 'lup', index: 5 },     // move 1: (5,0)
+      // Mid-interval scroll down 3 rows (84 px) at t=1100 before move 2 at t=1600 on (5,3)=23.
+      { t: 1100, kind: 'layout', left: 50, top: 184, width: wPx, height: hPx, boardWidth: width, boardHeight: height, cellSize: cell },
+      { t: 1540, kind: 'ldown', index: 23 },
+      { t: 1600, kind: 'lup', index: 23 },   // move 2: (5,3) — 3+ cells away from frontier clue (3,0)=3
+      { t: 1940, kind: 'ldown', index: 11 },
+      { t: 2000, kind: 'lup', index: 11 },
+      { t: 2340, kind: 'ldown', index: 17 },
+      { t: 2400, kind: 'lup', index: 17 },
+    ];
+    const sampleT = [];
+    const sampleX = [];
+    const sampleY = [];
+    const push = (t0, t1, p) => {
+      for (let t = t0; t <= t1; t += 20) {
+        sampleT.push(t);
+        sampleX.push(p.x);
+        sampleY.push(p.y);
+      }
+    };
+    push(0, 100, pt(0, 100));
+    push(380, 500, pt(5, 100));
+    // Hover 360 ms on frontier clue (3,0)=3 (beside unflagged counting mine (4,0)) under top=100,
+    // then move to (5,3)=23 under scrolled top=184.
+    push(620, 980, pt(3, 100));
+    push(1300, 1600, pt(23, 184));
+    push(1880, 2000, pt(11, 184));
+    push(2280, 2400, pt(17, 184));
+    const game = MindMap.analyzeGame(
+      { endedAt: 1764000000999, outcome: 'win', timeMs: 2300, bv3: 5, boardChangingClicks: 5, noOpClicks: 0 },
+      { events, finalBoard, sampleT: Float64Array.from(sampleT), sampleX: Float32Array.from(sampleX), sampleY: Float32Array.from(sampleY) },
+      { level: 'Expert', width, height, mines },
+      deps,
+      { scanPointer: true, captureCrops: true, buildEpisodes: true },
+    );
+    assert(game !== null, 'scrolled rounded-bevel game must analyze cleanly');
+    assert(game.mentation.vel.slowOnClueMs >= 360,
+      'pre-scroll dwell over frontier clue (3,0) must count as slowOnClueMs: got ' + game.mentation.vel.slowOnClueMs);
+    assert(game.checks.some((c) => c.regime === 'unflagged-counting-mine' && c.anchorCell === 4),
+      'pre-scroll abandoned frontier hover must be detected despite scroll before click: ' + JSON.stringify(game.checks));
+  }
+}
+
+console.log('mind-map-test: all checks passed (' + MindMap.TECHNIQUES.length + ' visual techniques, synthetic replay, endgame audit, ranked traits, weekly top-3, BoardGrid & mid-interval layouts)');

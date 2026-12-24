@@ -44,10 +44,10 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `trend-fit.js` + shared modules), `board-metrics-worker.js`
   (`board-metrics-ui.js`), `archive-worker.js` (`archive.js`;
   `archive-format.js`, `problems-storage.js`), `training-worker.js`
-  (`training-core.js`), `mind-map-worker.js` (`mind-map.js`, `next-move.js`;
+  (`training-core.js`), `mind-map-worker.js` (`board-grid.js`, `mind-map.js`, `next-move.js`;
   `game/replay-view.js` also starts it for the replay next-move readout),
   `switch-cost-worker.js` (`board-grid.js`, `switch-cost.js`), `pattern-worker.js`
-  (`pattern-finds.js`; `mind-map.js`, `next-move.js`; `problems-page.js`
+  (`pattern-finds.js`; `board-grid.js`, `mind-map.js`, `next-move.js`; `problems-page.js`
   also starts it for the missed-pattern drill). These four read the game
   database through `saved-games-read.js`.
 - **Hard invariants (enforced by tests):**
