@@ -1,16 +1,16 @@
 "use strict";
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('analysis-worker.js?v=20261223-late-input');
+stopUnlessPageMatches('analysis-worker.js?v=20261224-trial-late-input');
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261223-late-input',
-  'game/evaluation.js?v=20261223-late-input',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261223-late-input',
+  'game/trace-metrics.js?v=20261224-trial-late-input',
+  'game/evaluation.js?v=20261224-trial-late-input',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261224-trial-late-input',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261223-late-input',
-  'game/charts.js?v=20261223-late-input', 'game/game-data-chart.js?v=20261223-late-input',
+  'game/rankings.js?v=20261224-trial-late-input',
+  'game/charts.js?v=20261224-trial-late-input', 'game/game-data-chart.js?v=20261224-trial-late-input',
   'guardian-angel.js?v=20261218-angelic-redraw', 'odds.js?v=20261218-audit-831', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261223-late-input',
+  'game/replay-model.js?v=20261224-trial-late-input',
   'during-game.js?v=20261218-audit-831');
 
 let config;

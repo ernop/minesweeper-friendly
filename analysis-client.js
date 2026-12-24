@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261223-late-input');
+  return new Worker('analysis-worker.js?v=20261224-trial-late-input');
 }
 
 async function analysisTask(lane, kind, payload) {
