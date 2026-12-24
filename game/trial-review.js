@@ -144,10 +144,14 @@ function renderTrialReview(session) {
   resultSummary.textContent = '';
   clearResultStats();
   // The review takes the place of the shown game's after-game report, whose
-  // per-attempt action reports it lists below, but not of that game's
-  // late-input notice (renderResultAsync): the trial's last game was late
-  // like any other.
-  resultAnalysis.replaceChildren(...resultAnalysis.querySelectorAll(':scope > .late-input'));
+  // per-attempt action reports it lists below. It keeps that game's
+  // late-input notice (renderResultAsync) when the game is one of this
+  // trial's, as the trial's last game is: a tab that took another tab's
+  // trial (takeStoredTrial) may still show a game of its own.
+  const shownGameInTrial = renderedResult !== null
+    && session.results.some((attempt) => attempt.endedAt === renderedResult.record.endedAt);
+  resultAnalysis.replaceChildren(...(shownGameInTrial
+    ? resultAnalysis.querySelectorAll(':scope > .late-input') : []));
   resultRanks.textContent = '';
   appendTrialSessionSummary(resultRanks, summary);
   const pendingOverlays = [];
