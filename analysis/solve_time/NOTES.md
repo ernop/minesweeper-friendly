@@ -200,6 +200,16 @@ of the game's IndexedDB read-only in place (about a second, writes nothing):
 .venv/bin/python ../solve_time/test_confirmation_count.py
 ```
 
+The confirming test is frozen in
+[reference/live-time-left-confirm-2026-12-24.md](../../reference/live-time-left-confirm-2026-12-24.md)
+(`time_left_confirm.py`, pinned by SHA-256 there; it runs once, on a closed
+extract taken after its endpoint):
+
+```
+.venv/bin/python ../solve_time/time_left_confirm.py data data/time-left-confirm.json
+.venv/bin/python ../solve_time/test_time_left_confirm.py
+```
+
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of the
 output (metrics, coefficients, and stall shares only).
 `tests/solve-time-boards-test.js` holds the board and progress builders' known answers.

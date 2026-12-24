@@ -144,12 +144,18 @@ Mean absolute error of the time left (seconds), held-out wins:
   games had already been used to report the models above. It needs
   confirming on games played after 2026-12-10: Standard wins that ended at
   or after 2026-12-11 00:00 PST (08:00 UTC), once at least 60 are Expert
-  wins (fixed 2026-12-13, before any of those games was scored).
+  wins (fixed 2026-12-13, before any of those games was scored). How
+  they are scored is fixed in
+  [live-time-left-confirm-2026-12-24.md](live-time-left-confirm-2026-12-24.md).
   Amended 2026-12-13, also before any was scored: recent form counts only
   wins finished before the game started, since one Expert win stayed open
   while 10 other games finished in another tab. On the 2026-12-12 data
   this moves Expert mean errors by at most 15 ms and interval ends by at
-  most 47 ms; the numbers in this report predate it.
+  most 47 ms; the numbers in this report predate it. Qualified
+  2026-12-24: "before any was scored" holds for Expert only. That
+  2026-12-12 data held no Expert win after the cutoff but 5 Beginner and
+  2 Intermediate wins, among the latest it held out, so the amendment's
+  run may have printed this contrast with them.
 - **On Intermediate and Expert it lowers the overall error by 8% and 5%.**
   Against pace only, its error is 51% / 41% / 29% lower.
 - **It helps late on every board.**

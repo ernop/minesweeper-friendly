@@ -223,6 +223,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   adding the same-size session pace to time left's
   `pace+form+board+remaining` lower the MAE, with a play-day interval
   entirely below 0?
+- `reference/live-time-left-confirm-2026-12-24.md` — the frozen confirming
+  test for time left's covered-board features: on traced Standard wins
+  ending at or after 2026-12-11 08:00 UTC (through the first finish day with
+  60 Expert wins), does `pace+form+board+remaining` lower the MAE against
+  `pace+form+board` on Intermediate and on Expert, each with a paired
+  95% win-bootstrap interval entirely below 0?
+  Harness: `analysis/solve_time/time_left_confirm.py`.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted
