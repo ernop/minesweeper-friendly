@@ -1,0 +1,123 @@
+{
+ "spec": "reference/live-two-stage-2026-12-14.md",
+ "frozenCode": {
+  "analysis/mentation_eval/two_stage_confirm.py": "312abb76aa39127c0a3e37ee8209cce2fd7cf97b22029417fa2c2b29f5608d92",
+  "analysis/mentation_eval/two_stage_jumps.py": "0ac8f1e15e24b26305575dac7062e03b87bdb881af0897dac4875d4cd45ac9e7",
+  "analysis/mentation_eval/jump_landing.py": "a0f60bf7bd6f83dec52e89cafe7b8907cf47485fbac73df2e9ebea52d058c4eb",
+  "analysis/mentation_eval/optional_jumps.py": "bd705ce0d5ae0ac44b00ca3204bcca42870667f9483360b6ad54ab18d2acdffd",
+  "analysis/mentation_eval/jump_area.py": "d0d31a8b559e05494029703653bf6955464ce1c5c07642236ac4db34db989f44",
+  "analysis/mentation_eval/loss_cue.py": "2b3ab094b6cc3a9e47c4d4e61aba197fbb58dec8af096de215dcc8fe5797cb7a",
+  "analysis/mentation_eval/state_terms.py": "973d2a7d3532ea45f1b0ac4b4e988a0586ccfc620da2619f104a9ec643c90d43",
+  "analysis/mentation_eval/patterns.py": "3a11f84bc08a06fa3a28224fa1b5f7fcf34b18de93f03f92b7ed629f83d04305",
+  "analysis/mentation_eval/evaluate.py": "62e0d437ea181276bdf4f6f52b6d19a4ab53b9ae74dc4a1fadc382442de5f053",
+  "analysis/mentation_eval/extract_idb.py": "d5505e72951c6c6019497dfe86444b97a80003348f62c24e17ed9e1e154eb8fa",
+  "analysis/mentation_eval/build-steps.js": "713ae9acddc9a5a410b904f6623be3215cfa0a6d7cff3b49d8ef5104c91aa634",
+  "analysis/mentation_eval/build-features.js": "8654368362517d0096a0eb92aa6e126ff114bbaf8a64941e1616bea6f81dc2ad",
+  "analysis/state_drift/drift.py": "74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509",
+  "analysis/solve_time/solve_time.py": "7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492",
+  "next-move.js": "179f1f3b61a7345639c15291d68a5e6a6f48404dc6b653b206fb1c2362997c5a",
+  "mind-map.js": "1b25a7576361de3afaf2f4054ee7a0a1f009d910f4840c6835571bdfbd99dfe7",
+  "training-core.js": "3dbb6463af173e1b2ddbd9bb6af554e70433e65c1e45173e0124042bd86157af",
+  "coach.js": "a5f6bec69bc2a2f6df39a4984471f961c1e4ce4c04a4d77c367c8f7f2be780df",
+  "guardian-angel.js": "dafd54d4cc05e20dd6cec024c6a4df4b2f6ec91ea839f6d31be42d0cdd830f0e",
+  "solver.js": "aacfc92fbe68681aff61de80820e60f7c22a2bff21fc14a9a2dcee6384a22206",
+  "rng.js": "a982e17264532a4492eaea5e3d4632b5ccbbf652e59b7e97a07574dd2bef9b2c"
+ },
+ "revision": "5dfa025df859e6b4c278aa6c8b17f57070924a23",
+ "cutoff": "2026-12-16T08:00:00+00:00",
+ "gamesNeeded": 200,
+ "finishDaysNeeded": 7,
+ "endpointFinishDay": "2026-12-23",
+ "endTime": "2026-12-24T12:00:00+00:00",
+ "candidateGamesBeforeT": 621,
+ "candidateFinishDays": 7,
+ "notReplayed": {},
+ "replayedWithoutRows": 0,
+ "confirmingGames": 621,
+ "bootstrap": 2000,
+ "seed": 20261228,
+ "perSize": {
+  "9x9/10@standard": {
+   "trainingGames": 1150,
+   "trainingScorableMoves": 17515,
+   "scoredGames": 63,
+   "scoredMoves": 1119,
+   "nll": {
+    "base": 1.2456017626077087,
+    "+gate + landing": 1.2194512314522163,
+    "hybrid": 1.216844420718476
+   },
+   "top1": {
+    "base": 0.5388739946380697,
+    "+gate + landing": 0.5478105451295799,
+    "hybrid": 0.5495978552278821
+   }
+  },
+  "16x16/40@standard": {
+   "trainingGames": 2192,
+   "trainingScorableMoves": 105401,
+   "scoredGames": 87,
+   "scoredMoves": 5552,
+   "nll": {
+    "base": 1.2466753518214468,
+    "+gate + landing": 1.210370342794414,
+    "hybrid": 1.1970698336988277
+   },
+   "top1": {
+    "base": 0.5538544668587896,
+    "+gate + landing": 0.5619596541786743,
+    "hybrid": 0.565021613832853
+   }
+  },
+  "30x16/99@standard": {
+   "trainingGames": 3692,
+   "trainingScorableMoves": 226931,
+   "scoredGames": 316,
+   "scoredMoves": 25151,
+   "nll": {
+    "base": 1.1882811534344089,
+    "+gate + landing": 1.156666016901468,
+    "hybrid": 1.1427791780448877
+   },
+   "top1": {
+    "base": 0.5828396485229216,
+    "+gate + landing": 0.5867758737227148,
+    "hybrid": 0.5900759413144606
+   }
+  }
+ },
+ "scoredGames": 466,
+ "moves": 31822,
+ "nll": {
+  "base": 1.2004848600244962,
+  "+gate + landing": 1.1682436384349957,
+  "hybrid": 1.1548557516965257
+ },
+ "top1": {
+  "base": 0.5762365658978066,
+  "+gate + landing": 0.5810759851674941,
+  "hybrid": 0.584281314813651
+ },
+ "contrasts": {
+  "hybrid minus +gate + landing": {
+   "nllChange": -0.013387886738470174,
+   "interval": [
+    -0.015254026831737199,
+    -0.011377795436850364
+   ],
+   "level": 0.975,
+   "top1Change": 0.0032053296461568292,
+   "confirmed": true
+  },
+  "hybrid minus base": {
+   "nllChange": -0.0456291083279705,
+   "interval": [
+    -0.049435492915007664,
+    -0.04185435449144842
+   ],
+   "level": 0.975,
+   "top1Change": 0.00804474891584439,
+   "confirmed": true
+  }
+ }
+}

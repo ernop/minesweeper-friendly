@@ -171,7 +171,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python two_stage_jumps.py data data/two-stage-jumps.json   # complete two-stage (nested) next-move model vs single-stage, held out
 .venv/bin/python test_two_stage_jumps.py   # <1 s
 .venv/bin/python two_stage_count.py <IDB_SQLITE>   # ~1 s; readiness counts for the frozen two-stage confirmation
-.venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~7 min, ~20 GB peak); W: worktree of the freeze commit (spec); checks the pinned bytes and runs from a private copy of them
+.venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~6.5 min, 27 GB peak in the 2026-12-24 run); W: worktree of the freeze commit (spec); checks the pinned bytes and runs from a private copy of them
 .venv/bin/python test_two_stage_confirm.py   # ~1 s
 node build-stall-cursor.js data     # stall-cursor.jsonl.gz; needs ../solve_time/build-stalls.js
 .venv/bin/python stall_next_move.py data data/stall-next-move.json   # next-move prediction 2 s and 3 s into a stall, held out
@@ -469,7 +469,10 @@ snapshot `two-stage-jumps-2026-12-14.json` (the output without `manifest`).
 `two_stage_confirm.py` is the confirming test of the hybrid model
 (`hybridFullGate`) against `+gate + landing` and `base`, frozen in
 [reference/live-two-stage-2026-12-14.md](../../reference/live-two-stage-2026-12-14.md)
-before any confirming game was played. It sets the endpoint from the
+before any confirming game was played. It ran on 2026-12-24 and confirmed
+both contrasts:
+[reference/two-stage-confirm-result-2026-12-24.md](../../reference/two-stage-confirm-result-2026-12-24.md),
+snapshot `two-stage-confirm-2026-12-24.json`. It sets the endpoint from the
 extract's trace inventory (200 traced Standard games ended at or after
 2026-12-16 08:00 UTC over 7 finish days at UTC-8), refuses an extract that
 is not closed, history and traces bytes the run used that are not the

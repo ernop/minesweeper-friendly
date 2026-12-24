@@ -216,6 +216,10 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `+gate + landing` and against `base`, each with a 97.5% paired
   game-bootstrap interval entirely below 0?
   Harness: `analysis/mentation_eval/two_stage_confirm.py`.
+- `reference/two-stage-confirm-result-2026-12-24.md` — that test's run:
+  both contrasts confirmed on 31,822 moves of 466 games: `-0.0134
+  [-0.0153, -0.0114]` nats per move against `+gate + landing` and
+  `-0.0456 [-0.0494, -0.0419]` against `base`.
 - `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
   for the session-pace study's one candidate: on traced Intermediate wins
   ending at or after 2026-12-14 08:00 UTC (run once there are 165 over 12

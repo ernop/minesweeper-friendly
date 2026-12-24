@@ -56,6 +56,12 @@ gain here is a candidate for a confirming test on later games.
 
 ## Result of the fixed comparison
 
+**Confirmed (2026-12-24)** on games played after this study: on 31,822
+moves of 466 games, the hybrid minus `+gate + landing` was `-0.0134
+[-0.0153, -0.0114]` and the hybrid minus `base` `-0.0456 [-0.0494,
+-0.0419]` nats per move (97.5% intervals); see
+[two-stage-confirm-result-2026-12-24.md](two-stage-confirm-result-2026-12-24.md).
+
 **An exploratory gain.** Over 67,666 held-out moves (1,034 games),
 log-loss falls from `1.2193` to `1.2054` nats per move:
 `-0.0139 [-0.0154, -0.0126]`. By size: `-0.0107 [-0.0178, -0.0033]`
@@ -143,5 +149,6 @@ move played).
 The confirming test of the hybrid design (the single model's jump
 probability with stays and jumps fit apart), on games finished after this
 run, is frozen in
-[live-two-stage-2026-12-14.md](live-two-stage-2026-12-14.md) and waits for
-its games ([BACKLOG.md](../BACKLOG.md)).
+[live-two-stage-2026-12-14.md](live-two-stage-2026-12-14.md). It ran on
+2026-12-24 and confirmed both contrasts
+([two-stage-confirm-result-2026-12-24.md](two-stage-confirm-result-2026-12-24.md)).

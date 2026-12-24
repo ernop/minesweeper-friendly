@@ -179,13 +179,14 @@ discovered bug or gap awaiting action.
   per move and raises top-1 by `+0.45` points over the best single model
   (exploratory; `reference/two-stage-jumps-2026-12-14.md`). The gain comes
   from fitting stays and jumps apart; the nested first stage shows no
-  detectable gain on whether the player jumps. Waiting for data: the
-  confirming test of the hybrid design (the single model's jump probability
-  with stays and jumps fit apart) against `+gate + landing` and `base`,
-  frozen in `reference/live-two-stage-2026-12-14.md`: 200 traced Standard
-  games ended at or after 2026-12-16 08:00 UTC over 7 finish days, run once
-  with `analysis/mentation_eval/two_stage_confirm.py` (count with
-  `two_stage_count.py`).
+  detectable gain on whether the player jumps. The hybrid design (the
+  single model's jump probability with stays and jumps fit apart) is
+  confirmed on games played after its freeze
+  (`reference/two-stage-confirm-result-2026-12-24.md`): `-0.0134 [-0.0153,
+  -0.0114]` nats per move against `+gate + landing` and `-0.0456 [-0.0494,
+  -0.0419]` against `base`, top-1 `+0.80` points over `base`. Open: moving
+  the app's next-move readout to it, which adds the jump-gate and landing
+  features to `next-move.js` and fits three models per size.
   Stalls with a counting move on offer are almost never motionless (3 of
   785); candidate age adds a small held-out gain in predicting which moves
   stall, and a counting move after a stall goes to left-behind work far
