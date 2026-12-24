@@ -143,7 +143,11 @@ function renderTrialReview(session) {
   verdict.textContent = trialRepeatComparisonCopy(summary);
   resultSummary.textContent = '';
   clearResultStats();
-  resultAnalysis.textContent = '';
+  // The review takes the place of the shown game's after-game report, whose
+  // per-attempt action reports it lists below, but not of that game's
+  // late-input notice (renderResultAsync): the trial's last game was late
+  // like any other.
+  resultAnalysis.replaceChildren(...resultAnalysis.querySelectorAll(':scope > .late-input'));
   resultRanks.textContent = '';
   appendTrialSessionSummary(resultRanks, summary);
   const pendingOverlays = [];

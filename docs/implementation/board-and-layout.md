@@ -296,8 +296,15 @@ Spec: [Late input is said](../product/board-and-layout.md#startup-readiness-and-
 `lateInputs` (`game/input-trace.js`) judges a finished game's trusted presses
 and releases apart, by handler time minus browser event time (`t - sourceT`);
 `renderResultAsync` puts `buildLateInputNotice` first in `#result-analysis`,
-after a game, a reload, and in an old game. Nothing is stored: the trace holds
-both times. Test: `tests/late-input-test.js`.
+after a game, a reload, and in an old game. A trial's last game shows it above
+the trial review: `renderTrialReview` replaces the after-game report but keeps
+the notice. Nothing is stored: the trace holds both times. Every trusted input
+has both, since the trusted flag and the event time were first saved together
+(capture version 1, 2026-09-26), `traceEventSource` refuses a non-finite event
+time, and only play writes traces (backup exports them, nothing imports them).
+Tests: `tests/late-input-test.js`; `tests/late-input-browser-check.js` (a
+trial's earlier late game, a game on time, and its last late game above the
+review, drawn again and after a reload).
 
 `LATE_INPUT_LIMITS` were set from the creator's 5,011 saved games with at
 least 10 presses or releases (2026-09-26 to 2026-12-23), all in Firefox on the

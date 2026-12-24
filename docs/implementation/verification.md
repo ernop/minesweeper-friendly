@@ -72,6 +72,7 @@ Offline metric parity checks (`tests/metrics-*-parity.js`) compare in-page metri
   - `tests/self-check-browser-check.js`
   - `tests/switch-cost-browser-check.js` (optional 3rd arg: screenshot path)
   - `tests/trial-opening-browser-check.js`
+  - `tests/late-input-browser-check.js` (~10 s) — after changing the late-input notice or what draws `#result-analysis`: plays a Test trial, two of its games with right releases sent 30 ms late (Chromium's `Input.dispatchMouseEvent` timestamp), and checks the notice after an earlier game, none after a game on time, and the last game's above the trial review, drawn again and after a reload.
   - `tests/archive-browser-check.js`
   - *Note:* Playwright request routing does not intercept worker requests in Firefox 153 (`firefox-1538`); Firefox 157 (`firefox-1555`) routes them, so run Firefox worker checks with it.
 - **Serves `8099` with `coop-server.js` (`node <check> <playwright-core> <exe> [chromium|firefox]`):**
