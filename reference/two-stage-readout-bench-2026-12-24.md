@@ -109,8 +109,9 @@ medians of the 5 complete times, in seconds.
 - **One object shape for every matrix.** The same benchmark with
   `mixed` passes today's positions and the full matrix to the logit fit as
   they are, objects of other shapes than the stay and jump subsets
-  (snapshot key `mixedShapes`). In its first round today's fit and the
-  full fit run within 7% of the uniform medians, while the stay and jump
+  (snapshot key `mixedShapes`). In its first round today's fit takes 8.0 /
+  6.9 / 2.4% longer than the uniform median and the full fit -4.1 / +4.1 /
+  +4.2% (Beginner / Intermediate / Expert), while the stay and jump
   fits that follow, the first fits after the code has seen a third shape,
   already take about twice as long. From the second round on the full fit
   takes about twice as long (7.5 s instead of 3.8 s on
