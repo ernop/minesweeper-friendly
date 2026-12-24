@@ -1,0 +1,310 @@
+{
+ "spec": "reference/live-time-left-confirm-2026-12-24.md",
+ "frozenCode": {
+  "analysis/solve_time/time_left_confirm.py": "38e53ad4b53dd25b49ca36aed1fbc9cfac557fb10c8df40367b4f5f35ea3bf72",
+  "analysis/solve_time/time_left.py": "51f55686128e9fe57f9bf3a98ac34e404f81b539d83ce14287f75f82dd38f417",
+  "analysis/solve_time/solve_time.py": "7ccd9033360fd6472136a3221ed0f031ce05cbc4438ebc59642885a0dc2ec492",
+  "analysis/solve_time/confirmation_count.py": "282244e5cc792b8e62c0c91b9df960def418cd57301e98bc99ea0e5cee8df74c",
+  "analysis/state_drift/session_pace_confirm.py": "29bb803c5b06718d28af17c89f9a75746760bf93eff011ec370d43ffacf15271",
+  "analysis/state_drift/session_pace.py": "bb74bae5eab4aa559e21d06a12cd12f28a6366487abddf1efed9048a2f51abf8",
+  "analysis/state_drift/drift.py": "74ec8933fa30a9e0d02e45319ab2211648e78eeb112a7bbdef6bffb450f73509",
+  "analysis/mentation_eval/extract_idb.py": "d5505e72951c6c6019497dfe86444b97a80003348f62c24e17ed9e1e154eb8fa",
+  "analysis/solve_time/build-progress.js": "441947127f6d3b6c7139678d59b63a834bef5755a60ee2788d72d8e4f8aa8e49",
+  "analysis/solve_time/build-boards.js": "3628054a3b94080ecf0fd4825634bc17484c8b9356400f5f0dec55092ff474ca",
+  "analysis/mentation_eval/build-steps.js": "713ae9acddc9a5a410b904f6623be3215cfa0a6d7cff3b49d8ef5104c91aa634",
+  "endgame.js": "1757617ac932acf3bc9f912437aae507a0f383491bc0c5e6e37c41ba3dc36396",
+  "next-move.js": "179f1f3b61a7345639c15291d68a5e6a6f48404dc6b653b206fb1c2362997c5a",
+  "guardian-angel.js": "11d1a745258412cac2186b855de4623724865c3f02f779a7530a2957f86de58f",
+  "training-core.js": "82f58b53bfd5cc4a7287862ed7a0c01d6c3b615e37dda0f74c4f8365de496ae1",
+  "coach.js": "9025fa6c8d22aec2967972e265f622aece5ac38d6b89ec9171251cec46ec4779",
+  "mind-map.js": "a3fe3d57dfa9945a8f4b0c2dd40d7df19f8c6742c59a9791a77a76cd3647f269",
+  "solver.js": "76a61aaf50ca9cab1b8eaba69eb8757745dd61cf3c6945408ef63eda21f4ab08",
+  "rng.js": "a982e17264532a4492eaea5e3d4632b5ccbbf652e59b7e97a07574dd2bef9b2c",
+  "board-shape.js": "eeb935ba31ba320bfc4b8e4ded97bae202feaae526a2a213441ca3f80b80a331",
+  "zini.js": "d588f58809fb3e6e32ae2a723da27a65eec65145f0808997e9c726cfc38d6d3a",
+  "reference/board-metric-calculators.js": "f84d2279dd27f64acdde7c7dc63917cd7a037679a1b64fb3a672aaf2792d49c1",
+  "reference/board-structure-metrics.js": "5ab83fc2425da9ad6613231cb1463073f1ac4d526c09d3f6be85aa20b62e007f"
+ },
+ "revision": "bb7cfa27373073f4e74675767dd397a69aa4e2a7",
+ "cutoff": "2026-12-11T08:00:00+00:00",
+ "expertWinsNeeded": 60,
+ "endpointFinishDay": "2026-12-23",
+ "endTime": "2026-12-24T12:00:00+00:00",
+ "models": [
+  "pace+form+board",
+  "pace+form+board+remaining"
+ ],
+ "bootstrap": 2000,
+ "seed": 20261224,
+ "sizes": {
+  "9x9/10@standard": {
+   "trainingWins": 719,
+   "confirmingWins": 57,
+   "confirmingCheckpoints": 1033,
+   "confirmingFinishDays": 7,
+   "alpha": {
+    "pace+form+board": 10.0,
+    "pace+form+board+remaining": 100.0
+   },
+   "maeMs": {
+    "pace+form+board": 1022.7093941735379,
+    "pace+form+board+remaining": 1056.5071751187759
+   },
+   "change": {
+    "maeChangeMs": 33.79778094523791,
+    "ci95": [
+     -49.89010748811976,
+     108.29908954436328
+    ]
+   },
+   "changeShareOfBase": 0.033047296854596946,
+   "byCheckpoint": {
+    "0.10": {
+     "checkpoints": 57,
+     "maeMs": {
+      "pace+form+board": 1226.1960151798457,
+      "pace+form+board+remaining": 1346.0184440131707
+     },
+     "maeChangeMs": 119.8224288333249,
+     "ci95": [
+      -45.817559159660114,
+      273.3613327002192
+     ]
+    },
+    "0.25": {
+     "checkpoints": 57,
+     "maeMs": {
+      "pace+form+board": 1174.5535275760687,
+      "pace+form+board+remaining": 1322.131225304678
+     },
+     "maeChangeMs": 147.57769772860965,
+     "ci95": [
+      -22.564844631346062,
+      314.511276477258
+     ]
+    },
+    "0.50": {
+     "checkpoints": 57,
+     "maeMs": {
+      "pace+form+board": 1049.1584750492748,
+      "pace+form+board+remaining": 1046.144125388241
+     },
+     "maeChangeMs": -3.0143496610335605,
+     "ci95": [
+      -152.6337244660868,
+      147.03466634735483
+     ]
+    },
+    "0.75": {
+     "checkpoints": 57,
+     "maeMs": {
+      "pace+form+board": 815.4657768094132,
+      "pace+form+board+remaining": 710.3878993795238
+     },
+     "maeChangeMs": -105.07787742988937,
+     "ci95": [
+      -176.27471160988932,
+      -36.90078164311244
+     ]
+    },
+    "0.90": {
+     "checkpoints": 52,
+     "maeMs": {
+      "pace+form+board": 439.788160345768,
+      "pace+form+board+remaining": 443.9787160058408
+     },
+     "maeChangeMs": 4.1905556600728415,
+     "ci95": [
+      -25.4169825328513,
+      31.090024959819758
+     ]
+    }
+   },
+   "finishDayResampledCi95": [
+    -11.1603200480324,
+    97.57441343732971
+   ],
+   "tested": false
+  },
+  "16x16/40@standard": {
+   "trainingWins": 825,
+   "confirmingWins": 74,
+   "confirmingCheckpoints": 1405,
+   "confirmingFinishDays": 6,
+   "alpha": {
+    "pace+form+board": 100.0,
+    "pace+form+board+remaining": 100.0
+   },
+   "maeMs": {
+    "pace+form+board": 2603.6055966869085,
+    "pace+form+board+remaining": 2474.091420292773
+   },
+   "change": {
+    "maeChangeMs": -129.51417639413555,
+    "ci95": [
+     -328.4779314074662,
+     69.95286037590743
+    ]
+   },
+   "changeShareOfBase": -0.049744161158257805,
+   "byCheckpoint": {
+    "0.10": {
+     "checkpoints": 74,
+     "maeMs": {
+      "pace+form+board": 3643.649865789312,
+      "pace+form+board+remaining": 3880.5138691662073
+     },
+     "maeChangeMs": 236.86400337689437,
+     "ci95": [
+      -269.5030179344679,
+      752.0828912057495
+     ]
+    },
+    "0.25": {
+     "checkpoints": 74,
+     "maeMs": {
+      "pace+form+board": 3172.8155256961736,
+      "pace+form+board+remaining": 2998.5029946025898
+     },
+     "maeChangeMs": -174.3125310935837,
+     "ci95": [
+      -604.2291566947166,
+      229.9981859654929
+     ]
+    },
+    "0.50": {
+     "checkpoints": 74,
+     "maeMs": {
+      "pace+form+board": 2895.34998071959,
+      "pace+form+board+remaining": 2690.0923981268415
+     },
+     "maeChangeMs": -205.2575825927476,
+     "ci95": [
+      -603.5104311905326,
+      191.43694014421402
+     ]
+    },
+    "0.75": {
+     "checkpoints": 74,
+     "maeMs": {
+      "pace+form+board": 2074.4459036169874,
+      "pace+form+board+remaining": 1727.229234725893
+     },
+     "maeChangeMs": -347.21666889109446,
+     "ci95": [
+      -543.5993007453014,
+      -146.59761865575132
+     ]
+    },
+    "0.90": {
+     "checkpoints": 74,
+     "maeMs": {
+      "pace+form+board": 1193.892340432899,
+      "pace+form+board+remaining": 1102.615434906524
+     },
+     "maeChangeMs": -91.27690552637486,
+     "ci95": [
+      -212.95198593355406,
+      33.73301313102849
+     ]
+    }
+   },
+   "finishDayResampledCi95": [
+    -211.89461972067252,
+    156.12189081490973
+   ],
+   "tested": true,
+   "confirmed": false
+  },
+  "30x16/99@standard": {
+   "trainingWins": 306,
+   "confirmingWins": 63,
+   "confirmingCheckpoints": 1197,
+   "confirmingFinishDays": 8,
+   "alpha": {
+    "pace+form+board": 100.0,
+    "pace+form+board+remaining": 10.0
+   },
+   "maeMs": {
+    "pace+form+board": 6884.09854039632,
+    "pace+form+board+remaining": 6322.365843896562
+   },
+   "change": {
+    "maeChangeMs": -561.7326964997579,
+    "ci95": [
+     -1243.9175189173639,
+     41.17622205047994
+    ]
+   },
+   "changeShareOfBase": -0.08159858450652259,
+   "byCheckpoint": {
+    "0.10": {
+     "checkpoints": 63,
+     "maeMs": {
+      "pace+form+board": 10544.010797933965,
+      "pace+form+board+remaining": 8849.371618063555
+     },
+     "maeChangeMs": -1694.6391798704103,
+     "ci95": [
+      -3164.5536965196,
+      -368.74233580909475
+     ]
+    },
+    "0.25": {
+     "checkpoints": 63,
+     "maeMs": {
+      "pace+form+board": 8660.282368745591,
+      "pace+form+board+remaining": 8115.302889536419
+     },
+     "maeChangeMs": -544.9794792091714,
+     "ci95": [
+      -2041.669413332849,
+      819.3512301804574
+     ]
+    },
+    "0.50": {
+     "checkpoints": 63,
+     "maeMs": {
+      "pace+form+board": 6688.26088092071,
+      "pace+form+board+remaining": 6137.998224844749
+     },
+     "maeChangeMs": -550.2626560759622,
+     "ci95": [
+      -1615.5484723139425,
+      478.55133369585263
+     ]
+    },
+    "0.75": {
+     "checkpoints": 63,
+     "maeMs": {
+      "pace+form+board": 4988.308550532885,
+      "pace+form+board+remaining": 4780.882061392326
+     },
+     "maeChangeMs": -207.42648914055792,
+     "ci95": [
+      -868.799345967315,
+      435.49228122838576
+     ]
+    },
+    "0.90": {
+     "checkpoints": 63,
+     "maeMs": {
+      "pace+form+board": 3545.375693108507,
+      "pace+form+board+remaining": 3413.2175294990557
+     },
+     "maeChangeMs": -132.15816360945067,
+     "ci95": [
+      -501.3432891632357,
+      228.21082712123058
+     ]
+    }
+   },
+   "finishDayResampledCi95": [
+    -1319.992041585732,
+    190.7693435730534
+   ],
+   "tested": true,
+   "confirmed": false
+  }
+ }
+}

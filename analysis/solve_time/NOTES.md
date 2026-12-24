@@ -210,6 +210,10 @@ extract taken after its endpoint):
 .venv/bin/python ../solve_time/test_time_left_confirm.py
 ```
 
+It ran once on 2026-12-24 and did not confirm the gain on either size:
+[reference/time-left-confirm-result-2026-12-24.md](../../reference/time-left-confirm-result-2026-12-24.md),
+snapshot `time-left-confirm-2026-12-24.json` beside this file.
+
 `results-YYYY-MM-DD.json` beside this file is a committed snapshot of the
 output (metrics, coefficients, and stall shares only).
 `tests/solve-time-boards-test.js` holds the board and progress builders' known answers.

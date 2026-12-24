@@ -606,6 +606,18 @@ errors, even if performance on the exercise improves.
 
 ### Other longitudinal work
 
+- **found** — **Covered-board time left, a larger second test:** the
+  confirmation of `reference/live-time-left-2026-12-10.md`'s covered-board
+  features did not confirm them
+  (`reference/time-left-confirm-result-2026-12-24.md`): `-0.13 s [-0.33,
+  +0.07]` on 74 Intermediate and `-0.56 s [-1.24, +0.04]` on 63 Expert
+  wins. A second test would use only wins that ended after 2026-12-24
+  12:00 UTC, fixed before any is scored. By a normal approximation from
+  the first run's spread (independent wins, same spread), about 170
+  Expert wins give 80% power for a -0.56 s change (several weeks at the
+  recent pace of about 5 Expert wins a day); Intermediate's -0.13 s would
+  need about 360. Not frozen.
+
 - **found** — **Confirm same-size session pace for Intermediate time left:**
   `reference/session-pace-2026-12-13.md` found the shrunk mean pace of the
   session's earlier Intermediate wins lowers held-out time-left MAE

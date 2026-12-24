@@ -230,6 +230,12 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   `pace+form+board` on Intermediate and on Expert, each with a paired
   95% win-bootstrap interval entirely below 0?
   Harness: `analysis/solve_time/time_left_confirm.py`.
+- `reference/time-left-confirm-result-2026-12-24.md` — that test's one
+  run: not confirmed on either size. The MAE change was `-0.13 s [-0.33,
+  +0.07]` on 74 Intermediate wins and `-0.56 s [-1.24, +0.04]` on 63
+  Expert wins. By a normal approximation from this run's spread, a second
+  test would need about 170 new Expert wins for 80% power if the true
+  change is -0.56 s.
 - `reference/live-time-left-2026-12-10.md` — predicting the time left
   partway through a win, at checkpoints of completed 3BV, on held-out wins:
   pace-only extrapolation is worst (MAE `1.62 / 4.77 / 14.0` s); a fitted

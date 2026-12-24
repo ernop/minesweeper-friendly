@@ -156,6 +156,10 @@ Mean absolute error of the time left (seconds), held-out wins:
   2026-12-12 data held no Expert win after the cutoff but 5 Beginner and
   2 Intermediate wins, among the latest it held out, so the amendment's
   run may have printed this contrast with them.
+  **Not confirmed (2026-12-24):** on 74 Intermediate and 63 Expert
+  confirming wins the change was -0.13 s [-0.33, +0.07] and -0.56 s
+  [-1.24, +0.04]; see
+  [time-left-confirm-result-2026-12-24.md](time-left-confirm-result-2026-12-24.md).
 - **On Intermediate and Expert it lowers the overall error by 8% and 5%.**
   Against pace only, its error is 51% / 41% / 29% lower.
 - **It helps late on every board.**
