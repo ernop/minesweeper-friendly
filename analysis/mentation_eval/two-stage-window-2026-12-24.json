@@ -1,0 +1,331 @@
+{
+ "question": "the hybrid two-stage model's gain when fitted on the readout's window",
+ "confirmation": "reference/two-stage-confirm-result-2026-12-24.md",
+ "windowPositions": 20000,
+ "logitShare": 0.8,
+ "bootstrap": 2000,
+ "seed": 20261224,
+ "level": 0.95,
+ "stepsSha256": "aac5a3d0ea32ea0e36b01d66cac31c9f9f1a9627d2313e49c1eb397bc658ea58",
+ "featureSources": {
+  "next-move.js": "a65d7a4dd7045f26f54f20863936010f33111a206e6baf1358c2a24d70c2a66d",
+  "analysis/mentation_eval/build-features.js": "8654368362517d0096a0eb92aa6e126ff114bbaf8a64941e1616bea6f81dc2ad",
+  "analysis/mentation_eval/build-steps.js": "7a5e2c3a829686a053d2fec4f3c91b650d8627671bc3a642aacc8aab54774af9"
+ },
+ "perSize": {
+  "9x9/10@standard": {
+   "all training games": {
+    "fitGames": 1150,
+    "fitScorableMoves": 17515,
+    "fitJumps": 2954,
+    "scoredGames": 63,
+    "moves": 1119,
+    "nll": {
+     "base": 1.2456415902707307,
+     "+gate + landing": 1.2194957849206796,
+     "hybrid": 1.2168904416159192
+    },
+    "top1": {
+     "base": 0.5388739946380697,
+     "+gate + landing": 0.548704200178731,
+     "hybrid": 0.5495978552278821
+    },
+    "contrasts": {
+     "hybrid minus +gate + landing": {
+      "nllChange": -0.0026053433047605896,
+      "interval": [
+       -0.011269162456971628,
+       0.005434930071125671
+      ],
+      "level": 0.95,
+      "top1Change": 0.0008936550491510653,
+      "intervalBelowZero": false
+     },
+     "hybrid minus base": {
+      "nllChange": -0.02875114865481159,
+      "interval": [
+       -0.043721154079164055,
+       -0.014721250816954896
+      ],
+      "level": 0.95,
+      "top1Change": 0.01072386058981234,
+      "intervalBelowZero": true
+     }
+    }
+   },
+   "readout window": {
+    "fitGames": 920,
+    "fitScorableMoves": 14070,
+    "fitJumps": 2373,
+    "scoredGames": 63,
+    "moves": 1119,
+    "nll": {
+     "base": 1.2346135829754303,
+     "+gate + landing": 1.2079235271779083,
+     "hybrid": 1.2050607062057068
+    },
+    "top1": {
+     "base": 0.5406613047363718,
+     "+gate + landing": 0.548704200178731,
+     "hybrid": 0.5585344057193923
+    },
+    "contrasts": {
+     "hybrid minus +gate + landing": {
+      "nllChange": -0.0028628209722014425,
+      "interval": [
+       -0.011528258855077614,
+       0.004979160975968795
+      ],
+      "level": 0.95,
+      "top1Change": 0.009830205540661274,
+      "intervalBelowZero": false
+     },
+     "hybrid minus base": {
+      "nllChange": -0.029552876769723586,
+      "interval": [
+       -0.044263748289142264,
+       -0.015484247302123595
+      ],
+      "level": 0.95,
+      "top1Change": 0.01787310098302053,
+      "intervalBelowZero": true
+     }
+    }
+   }
+  },
+  "16x16/40@standard": {
+   "all training games": {
+    "fitGames": 2192,
+    "fitScorableMoves": 105401,
+    "fitJumps": 14771,
+    "scoredGames": 87,
+    "moves": 5552,
+    "nll": {
+     "base": 1.2466824088494006,
+     "+gate + landing": 1.2103850668743648,
+     "hybrid": 1.1970896738002867
+    },
+    "top1": {
+     "base": 0.5538544668587896,
+     "+gate + landing": 0.5619596541786743,
+     "hybrid": 0.5648414985590778
+    },
+    "contrasts": {
+     "hybrid minus +gate + landing": {
+      "nllChange": -0.01329539307407784,
+      "interval": [
+       -0.01747302918640806,
+       -0.00917534907899385
+      ],
+      "level": 0.95,
+      "top1Change": 0.0028818443804035088,
+      "intervalBelowZero": true
+     },
+     "hybrid minus base": {
+      "nllChange": -0.04959273504911387,
+      "interval": [
+       -0.057528464386376266,
+       -0.04167200402763628
+      ],
+      "level": 0.95,
+      "top1Change": 0.010987031700288252,
+      "intervalBelowZero": true
+     }
+    }
+   },
+   "readout window": {
+    "fitGames": 298,
+    "fitScorableMoves": 15001,
+    "fitJumps": 2128,
+    "scoredGames": 87,
+    "moves": 5552,
+    "nll": {
+     "base": 1.2298284554967556,
+     "+gate + landing": 1.1937387163213293,
+     "hybrid": 1.1819450078954779
+    },
+    "top1": {
+     "base": 0.5597982708933718,
+     "+gate + landing": 0.571685878962536,
+     "hybrid": 0.573306916426513
+    },
+    "contrasts": {
+     "hybrid minus +gate + landing": {
+      "nllChange": -0.011793708425851382,
+      "interval": [
+       -0.016855701842070338,
+       -0.00694791270756978
+      ],
+      "level": 0.95,
+      "top1Change": 0.0016210374639770153,
+      "intervalBelowZero": true
+     },
+     "hybrid minus base": {
+      "nllChange": -0.047883447601277954,
+      "interval": [
+       -0.056423110626734885,
+       -0.039544162259148787
+      ],
+      "level": 0.95,
+      "top1Change": 0.01350864553314124,
+      "intervalBelowZero": true
+     }
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "all training games": {
+    "fitGames": 3692,
+    "fitScorableMoves": 226931,
+    "fitJumps": 32617,
+    "scoredGames": 316,
+    "moves": 25151,
+    "nll": {
+     "base": 1.1882975071763278,
+     "+gate + landing": 1.1566971797545136,
+     "hybrid": 1.142803876543029
+    },
+    "top1": {
+     "base": 0.5826010894199037,
+     "+gate + landing": 0.5867758737227148,
+     "hybrid": 0.5899964216134548
+    },
+    "contrasts": {
+     "hybrid minus +gate + landing": {
+      "nllChange": -0.013893303211484345,
+      "interval": [
+       -0.01578633718529606,
+       -0.011975201208803323
+      ],
+      "level": 0.95,
+      "top1Change": 0.00322054789074,
+      "intervalBelowZero": true
+     },
+     "hybrid minus base": {
+      "nllChange": -0.04549363063329853,
+      "interval": [
+       -0.049414541925093945,
+       -0.04163847067413902
+      ],
+      "level": 0.95,
+      "top1Change": 0.007395332193551041,
+      "intervalBelowZero": true
+     }
+    }
+   },
+   "readout window": {
+    "fitGames": 254,
+    "fitScorableMoves": 14562,
+    "fitJumps": 2149,
+    "scoredGames": 316,
+    "moves": 25151,
+    "nll": {
+     "base": 1.253908269968241,
+     "+gate + landing": 1.2234541174501872,
+     "hybrid": 1.2118399791686112
+    },
+    "top1": {
+     "base": 0.5647489165440738,
+     "+gate + landing": 0.5685658621923582,
+     "hybrid": 0.5725816070931573
+    },
+    "contrasts": {
+     "hybrid minus +gate + landing": {
+      "nllChange": -0.011614138281575835,
+      "interval": [
+       -0.01360962432798785,
+       -0.009629743941612886
+      ],
+      "level": 0.95,
+      "top1Change": 0.004015744900799145,
+      "intervalBelowZero": true
+     },
+     "hybrid minus base": {
+      "nllChange": -0.04206829079962941,
+      "interval": [
+       -0.046064203189444465,
+       -0.03826799198439913
+      ],
+      "level": 0.95,
+      "top1Change": 0.007832690549083532,
+      "intervalBelowZero": true
+     }
+    }
+   }
+  }
+ },
+ "pooled": {
+  "all training games": {
+   "scoredGames": 466,
+   "moves": 31822,
+   "nll": {
+    "base": 1.200500417209372,
+    "+gate + landing": 1.16827240407952,
+    "hybrid": 1.1548803523361555
+   },
+   "top1": {
+    "base": 0.5760480170950915,
+    "+gate + landing": 0.5811074099679467,
+    "hybrid": 0.5841870404122934
+   },
+   "contrasts": {
+    "hybrid minus +gate + landing": {
+     "nllChange": -0.013392051743364655,
+     "interval": [
+      -0.015060805025741827,
+      -0.011707259603293907
+     ],
+     "level": 0.95,
+     "top1Change": 0.0030796304443466704,
+     "intervalBelowZero": true
+    },
+    "hybrid minus base": {
+     "nllChange": -0.04562006487321682,
+     "interval": [
+      -0.048963914068218733,
+      -0.042394226320077354
+     ],
+     "level": 0.95,
+     "top1Change": 0.008139023317201954,
+     "intervalBelowZero": true
+    }
+   }
+  },
+  "readout window": {
+   "scoredGames": 466,
+   "moves": 31822,
+   "nll": {
+    "base": 1.2490285677279467,
+    "+gate + landing": 1.2177235336533767,
+    "hybrid": 1.2063858000801215
+   },
+   "top1": {
+    "base": 0.5630381497077493,
+    "+gate + landing": 0.5684117905851298,
+    "hybrid": 0.5722141914398844
+   },
+   "contrasts": {
+    "hybrid minus +gate + landing": {
+     "nllChange": -0.011337733573255423,
+     "interval": [
+      -0.013107218897467866,
+      -0.009535221097304121
+     ],
+     "level": 0.95,
+     "top1Change": 0.003802400854754584,
+     "intervalBelowZero": true
+    },
+    "hybrid minus base": {
+     "nllChange": -0.04264276764782525,
+     "interval": [
+      -0.046155393398326396,
+      -0.03918369567233161
+     ],
+     "level": 0.95,
+     "top1Change": 0.009176041732135043,
+     "intervalBelowZero": true
+    }
+   }
+  }
+ }
+}

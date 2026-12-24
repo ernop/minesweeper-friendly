@@ -173,6 +173,8 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python two_stage_count.py <IDB_SQLITE>   # ~1 s; readiness counts for the frozen two-stage confirmation
 .venv/bin/python W/analysis/mentation_eval/two_stage_confirm.py data data/two-stage-confirm.json   # once, at the endpoint (~6.5 min, 27 GB peak in the 2026-12-24 run); W: worktree of the freeze commit (spec); checks the pinned bytes and runs from a private copy of them
 .venv/bin/python test_two_stage_confirm.py   # ~1 s
+.venv/bin/python two_stage_window.py DIR data/two-stage-confirm.json DIR/two-stage-window.json   # ~8 min, 27 GB peak; the confirmation's games, models fitted on all training games vs the readout's window; DIR: rows built by the checkout (build-steps.js, build-features.js)
+.venv/bin/python test_two_stage_window.py   # <1 s
 node build-stall-cursor.js data     # stall-cursor.jsonl.gz; needs ../solve_time/build-stalls.js
 .venv/bin/python stall_next_move.py data data/stall-next-move.json   # next-move prediction 2 s and 3 s into a stall, held out
 .venv/bin/python test_stall_next_move.py   # <1 s

@@ -184,9 +184,12 @@ discovered bug or gap awaiting action.
   confirmed on games played after its freeze
   (`reference/two-stage-confirm-result-2026-12-24.md`): `-0.0134 [-0.0153,
   -0.0114]` nats per move against `+gate + landing` and `-0.0456 [-0.0494,
-  -0.0419]` against `base`, top-1 `+0.80` points over `base`. Open: moving
-  the app's next-move readout to it, which adds the jump-gate and landing
-  features to `next-move.js` and fits three models per size.
+  -0.0419]` against `base`, top-1 `+0.80` points over `base`. Fitted only
+  on the readout's 20,000-position window it keeps 93% of that gain
+  (`reference/two-stage-window-2026-12-24.md`). Open: moving the app's
+  next-move readout to it, which adds the jump-gate and landing features
+  to `next-move.js` and fits three models per size, and how the readout
+  explains a stay or a jump.
   Stalls with a counting move on offer are almost never motionless (3 of
   785); candidate age adds a small held-out gain in predicting which moves
   stall, and a counting move after a stall goes to left-behind work far
@@ -206,6 +209,14 @@ discovered bug or gap awaiting action.
   2026-12-17 08:00 UTC over 20 finish days, run once with
   `analysis/mentation_eval/stall_confirm.py` (count with
   `stall_confirm_count.py`).
+- **mapped** — **Next-move readout window size on Expert:** at the
+  20,000-position window Expert fits 0.069 nats per move worse than on all
+  its history (top-1 1.7 points lower), twice the loss measured when the
+  window was chosen (`reference/model-calibration-2026-12-10.md`); Beginner
+  and Intermediate do better at the window
+  (`reference/two-stage-window-2026-12-24.md`). Open: measure larger Expert
+  windows against the worker's fit time and memory, with a sliding window
+  as the app uses.
 - **mapped** — **Hand slips in the replay's mentation panel**
   (`reference/hand-slips-2026-12-14.md`):
   - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975
