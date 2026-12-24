@@ -6,7 +6,7 @@ was fitted once on every training game: 17,515 / 105,401 / 226,931 moves
 (Beginner / Intermediate / Expert). The app's next-move readout fits on far
 less: the newest whole games up to 20,000 positions, with the conditional
 logit on the older 80% of those games (`next-move.js`). Its jump-only model
-would then see about 2,000 jumps per size. Does the hybrid's gain hold at
+would then fit on about 2,000 jumps per size. Does the hybrid's gain hold at
 that window?
 
 ## Method
@@ -24,6 +24,9 @@ that window?
   - **Readout window:** from the training games only, the newest whole games
     up to `NEXT_MOVE_POSITION_CAP` positions, then the older
     `NEXT_MOVE_LOGIT_SHARE` of them by count (both read from `next-move.js`).
+    The window is taken from `build-steps.js`'s list of every traced game, so
+    a game without rows would count toward the split as it does in the app
+    (this extract has none).
 - **Intervals:** 95%, from 2,000 paired resamples of the scored games (seed
   20261224). Nothing here is a test.
 - Harness: `analysis/mentation_eval/two_stage_window.py`; snapshot
@@ -32,11 +35,12 @@ that window?
 
 ## The rebuilt rows reproduce the confirmation
 
-Fitted on all training games, every model's log loss equals the
-confirmation's to four decimals (`base` 1.2005, `+gate + landing` 1.1683,
-hybrid 1.1549), and both contrasts match (`-0.0134`, `-0.0456`). Top-1
-moves by at most 0.02 points. The two fixes since the confirmation do not
-move these numbers.
+Fitted on all training games, each model's pooled log loss is within 3e-5
+of the confirmation's (`base` 1.2005 both; `+gate + landing` 1.1683 here,
+1.1682 there; hybrid 1.1549 both), and within 5e-5 per size. Both contrasts
+match to four decimals (`-0.0134`, `-0.0456`), and top-1 moves by at most
+0.02 points. The two fixes since the confirmation barely move these
+numbers.
 
 ## Result
 
@@ -54,28 +58,33 @@ top-1 is in percentage points.
 
 Per size, at the readout window:
 
-| Board | Fit moves | Fit jumps | Hybrid vs base |
+| Board | Fit moves | Jump rows | Hybrid vs base |
 | --- | ---: | ---: | ---: |
-| Beginner | 14,070 | 2,373 | −0.0296 |
-| Intermediate | 15,001 | 2,128 | −0.0479 |
-| Expert | 14,562 | 2,149 | −0.0421 |
+| Beginner | 14,070 | 2,332 | −0.0296 |
+| Intermediate | 15,001 | 2,103 | −0.0479 |
+| Expert | 14,562 | 2,099 | −0.0421 |
+
+"Jump rows" are the rows the jump-only model fits on: moves that jump with
+at least two jump candidates on offer. The local-only model fits on 10,994 /
+12,137 / 11,692 stays.
 
 - **The hybrid keeps 93% of its gain over `base` at the readout's window**,
-  and its top-1 gain is no smaller. About 2,100–2,400 jumps per size are
-  enough for the jump-only model.
+  and its top-1 gain is no smaller. Both are point estimates. About 2,100
+  jump rows per size are enough for the jump-only model.
 - **The gain against `+gate + landing` shrinks from −0.0134 to −0.0113** but
   its interval stays well below zero. On Beginner alone (1,119 scored moves)
   that interval spans zero in both fits, as in the confirmation.
 
-## The window costs Expert more than when it was chosen
+## The window costs Expert accuracy
 
 Every model fits worse on Expert at the window than on all training games,
-by the same margin:
+by a similar margin (`base` +0.0656, `+gate + landing` +0.0668, hybrid
++0.0690):
 
 | Board | All training | Window | Change |
 | --- | ---: | ---: | ---: |
 | Beginner | 1.2169 | 1.2051 | −0.0118 |
-| Intermediate | 1.1971 | 1.1819 | −0.0152 |
+| Intermediate | 1.1971 | 1.1819 | −0.0151 |
 | Expert | 1.1428 | 1.2118 | +0.0690 |
 
 Hybrid log loss per move. Top-1 falls 1.7 points on Expert (59.00% to
@@ -84,16 +93,21 @@ Hybrid log loss per move. Top-1 falls 1.7 points on Expert (59.00% to
 The 20,000-position window was chosen from
 [model-calibration-2026-12-10.md](model-calibration-2026-12-10.md), where
 Expert lost 0.032 nats per move against all of its 185,000 positions and
-Intermediate did better at the window. Here the Expert loss is about
-twice that, with 227,000 training moves. This is a fact about the window
-size, not about the hybrid: `base` loses 0.066 on Expert the same way.
+Intermediate did better at the window. That study fitted on the whole
+window, not its older 80%, and scored other held-out games, so the two
+losses are not like for like: this does not show that the same window got
+worse. It is a reason to measure larger, sliding Expert windows. It
+concerns the window size, not the hybrid: `base` loses as much.
 
 ## Limits
 
 - The window is fixed before the first confirming game. The app's slides
   with each replayed game, so for later confirming games this window is
-  older than the app's would be. That works against the window, and may
-  account for part of the Expert loss.
+  older than the app's would be. Play changes over time, which can make an
+  older window predict worse or better, so this may account for part of
+  the Expert loss or hide some of it.
+- The intervals resample whole games, so they do not capture any
+  dependence between games played on the same day.
 - Only moves on a candidate are scored, as in the confirmation. The
   readout's chance of another move (its outside model, fitted on the newer
   20% of the window) is not part of this comparison.

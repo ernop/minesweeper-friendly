@@ -210,11 +210,13 @@ discovered bug or gap awaiting action.
   `analysis/mentation_eval/stall_confirm.py` (count with
   `stall_confirm_count.py`).
 - **mapped** — **Next-move readout window size on Expert:** at the
-  20,000-position window Expert fits 0.069 nats per move worse than on all
-  its history (top-1 1.7 points lower), twice the loss measured when the
-  window was chosen (`reference/model-calibration-2026-12-10.md`); Beginner
-  and Intermediate do better at the window
-  (`reference/two-stage-window-2026-12-24.md`). Open: measure larger Expert
+  20,000-position window, with the logit on its older 80%, Expert fits
+  0.069 nats per move worse than on all its history (top-1 1.7 points
+  lower); Beginner and Intermediate do better at the window
+  (`reference/two-stage-window-2026-12-24.md`). The study that chose the
+  window (`reference/model-calibration-2026-12-10.md`) measured 0.032 on
+  Expert, fitting on the whole window and scoring other games, so the two
+  are not like for like. Open: measure larger Expert
   windows against the worker's fit time and memory, with a sliding window
   as the app uses.
 - **mapped** — **Hand slips in the replay's mentation panel**

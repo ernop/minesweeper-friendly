@@ -224,8 +224,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   on the app readout's window (the newest 20,000 positions), the hybrid
   keeps 93% of its gain over `base` (`-0.0426 [-0.0462, -0.0392]`) on the
   same confirming games. At that window Expert fits 0.069 nats per move
-  worse than on all its history, twice the loss measured when the window
-  was chosen.
+  worse than on all its history, a reason to measure larger, sliding
+  Expert windows.
 - `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
   for the session-pace study's one candidate: on traced Intermediate wins
   ending at or after 2026-12-14 08:00 UTC (run once there are 165 over 12
