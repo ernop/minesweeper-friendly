@@ -1756,6 +1756,14 @@ body.coop-offboard #game-frame {
   font-family: Arial, Helvetica, sans-serif;
 }
 #result-analysis:empty { display: none; }
+#result-analysis .late-input {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border: 1px solid #b00000;
+  color: #000000;
+  font-size: 15px;
+}
+#result-analysis .late-input p { margin: 0; }
 #result-analysis .result-verdicts {
   display: grid;
   gap: 10px;

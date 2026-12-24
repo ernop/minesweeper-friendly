@@ -94,7 +94,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 | `during-game-chart.js` | live perf charts, move counts, event tracks, hover replay preview |
 | `result-ranks.js` | `renderRanks` section assembly |
 | `score-list.js` | full score-list windows, sorting, old-game comparison |
-| `input-trace.js` | raw cursor/button/layout trace capture and atomic `storeGame` |
+| `input-trace.js` | raw cursor/button/layout trace capture, late-input rule, and atomic `storeGame` |
 | `replay-model.js` | pure path and choice replay |
 | `replay-view.js` | replay transport, playback, hover preview, path canvas, legends |
 | `music.js` | music state sampling |
@@ -237,6 +237,8 @@ degrade UI; sole exception is `fuseki-stats.js` console logging).
   when code gets faster; only full-results timing may loosen while play,
   win-click, and post-game freeze budgets stay tight. `dirty: true` from another
   session's edits does not block pushing.
+- The latency check cannot see delays before the browser (mouse, driver,
+  desktop); `LATE_INPUT_LIMITS` in `game/input-trace.js` judges real play.
 - Never use environment variables for app config; keep secrets out of the repo
   (`FUSEKI_DEPLOY_SSH_KEY` lives only in GitHub Secrets).
 

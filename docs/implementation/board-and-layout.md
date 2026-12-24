@@ -290,6 +290,33 @@ without waiting for a worker reply. Its first computed values fill that reserved
 space (the box is `.idle`, invisible at full width, until the first live sample
 arrives); worker latency cannot move the board after startup reveals it.
 
+## Late input (2026-12-23)
+
+Spec: [Late input is said](../product/board-and-layout.md#startup-readiness-and-responsiveness).
+`lateInputs` (`game/input-trace.js`) judges a finished game's trusted presses
+and releases apart, by handler time minus browser event time (`t - sourceT`);
+`renderResultAsync` puts `buildLateInputNotice` first in `#result-analysis`,
+after a game, a reload, and in an old game. Nothing is stored: the trace holds
+both times. Test: `tests/late-input-test.js`.
+
+`LATE_INPUT_LIMITS` were set from the creator's 5,011 saved games with at
+least 10 presses or releases (2026-09-26 to 2026-12-23), all in Firefox on the
+Linux PC:
+
+| Games | Judged | Late |
+|---|---|---|
+| Mouse driver holding releases 12 ms (six periods) | 406 | 405 |
+| All others | 4,605 | 28 |
+
+- **Median over 8 ms:** the driver's delay gives 13 ms; no other game with 10
+  inputs passed 8. All 405 were found by it.
+- **Slowest tenth over 16 ms (two 120 Hz frames):** the other 28, days when
+  something kept the PC or the page busy.
+- **Not caught:** a stall that touches fewer than one input in ten, such as the
+  40 ms every 30 seconds that desktop screenshots cost until 2026-12-23.
+- **Not checked:** other browsers and touch screens, whose event times may be
+  set at another point.
+
 ## Click-time evidence cost (2026-09-26; moved off-thread 2026-11-03)
 
 Spec: [Input latency](../product/board-and-layout.md#startup-readiness-and-responsiveness).

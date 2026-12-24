@@ -95,6 +95,7 @@ node tests/latency-browser-check.js \
 
 - Requires `127.0.0.1:8099` server and gitignored `tests/latency-machine.txt` (`linux-pc`, `windows-laptop`, or `cloud-vm`; exits immediately if missing). Takes ~15 s on `linux-pc` (~22 s on `cloud-vm`).
 - Measures startup, new game, first click, 12 clicks, mine reveal, board-size switch to Expert, post-loss freeze (`10 ms` timer gaps over `2 s`), plus a full flagged Expert win (`229` clicks, 3BV `193`): `winClickWorkMs`, `winClickMs`, `afterWinFreezeMs`, and `expertWinResultsMs` (winning click until full results complete with no `aria-busy`, including worker tasks).
+- **Blind to real input:** its clicks are made inside the browser, so the mouse, its driver, and the desktop add nothing to them. In December 2026 real releases came 13 ms late, at times 30, while every budget passed. Real games are judged in play: [Late input](board-and-layout.md#late-input-2026-12-23).
 - **Strict pass thresholds (`tests/latency-budgets.json`, per machine):** budgets sit just above worst measured Firefox runs (tighten when faster; loosen only by recorded creator decision; only `expertWinResultsMs` may loosen while play/win-click/freeze stay tight).
   - Run unrecorded when finishing any change to gameplay, game end, storage, startup, or result layout.
   - Before pushing, commit code changes first, run with `--record` against `HEAD`, and commit the single appended `tests/latency-history.jsonl` line separately as `"Record latency for <commit>: ..."`.

@@ -261,6 +261,61 @@ function traceDecision(evaluation) {
   scheduleMetricsUpdate({ trace: true });
 }
 
+//-------LATE INPUT (how long presses and releases took to reach the game)-------
+
+// An input's delay runs from its browser event time to its handler's: what
+// the mouse driver, the desktop, the browser, and a busy page added before
+// the game could answer. The latency check's clicks are made inside the
+// browser and show none of it. A game was late when its presses or its
+// releases, each judged alone since one can be late without the other, go
+// over either limit: `medianMs` on the median delay, `slowestTenthMs` on the
+// delay from which the slowest tenth starts. Under 10 inputs a tenth is less
+// than one input, so none is judged. Why these limits:
+// docs/implementation/board-and-layout.md, "Late input".
+const LATE_INPUT_LIMITS = Object.freeze({ medianMs: 8, slowestTenthMs: 16, leastInputs: 10 });
+const PRESS_KINDS = Object.freeze(['ldown', 'right-button-down']);
+const RELEASE_KINDS = Object.freeze(['lup', 'left-release-refused', 'right-button-up']);
+
+// The delays of the player's own inputs of these kinds, smallest first. A
+// game saved before 2026-09-26 has no browser event times, so no delays.
+function inputDelaysMs(events, kinds) {
+  return events.filter((event) => kinds.includes(event.kind) && event.isTrusted === true)
+    .map((event) => event.t - event.sourceT)
+    .sort((a, b) => a - b);
+}
+
+// { name, count, medianMs, slowestTenthMs } for presses and for releases,
+// whichever were late.
+function lateInputs(events) {
+  return [['presses', PRESS_KINDS], ['releases', RELEASE_KINDS]].flatMap(([name, kinds]) => {
+    const delays = inputDelaysMs(events, kinds);
+    if (delays.length < LATE_INPUT_LIMITS.leastInputs) return [];
+    const medianMs = medianOf(delays);
+    const slowestTenthMs = delays[delays.length - Math.ceil(delays.length / 10)];
+    return medianMs > LATE_INPUT_LIMITS.medianMs || slowestTenthMs > LATE_INPUT_LIMITS.slowestTenthMs
+      ? [{ name, count: delays.length, medianMs, slowestTenthMs }] : [];
+  });
+}
+
+// One line per late kind, or null when the game's input came on time.
+function buildLateInputNotice(events) {
+  const late = lateInputs(events);
+  if (late.length === 0) return null;
+  const notice = document.createElement('div');
+  notice.className = 'late-input';
+  for (const { name, count, medianMs, slowestTenthMs } of late) {
+    const line = document.createElement('p');
+    line.textContent = 'Late mouse input: this game\u2019s ' + count + ' button ' + name + ' reached it a median '
+      + Math.round(medianMs) + ' ms after they were made (limit ' + LATE_INPUT_LIMITS.medianMs
+      + '), the slowest tenth after ' + Math.round(slowestTenthMs) + ' ms or more (limit '
+      + LATE_INPUT_LIMITS.slowestTenthMs + ').';
+    notice.append(line);
+  }
+  return notice;
+}
+
+//-------STORED TRACE-------
+
 // Capture version 2 (2026-10-26) saves each decision's board and square
 // lists as strings (positionNumbers in game/evaluation.js). Version 3
 // (2026-10-27) keeps the cursor observations a sample replaced (`merged*`)

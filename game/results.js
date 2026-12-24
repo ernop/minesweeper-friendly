@@ -1174,6 +1174,8 @@ async function renderResultAsync(record, modeRecords, options = {}) {
     const coachRecap = !historyView ? buildCoachRecap(record) : null;
     const verdicts = !historyView && settings.reportScope !== 'none' ? buildVerdictBlocks(record) : null;
     const analysisNodes = [];
+    const lateInput = historyView || trace === null ? null : buildLateInputNotice(trace.events);
+    if (lateInput !== null) analysisNodes.push(lateInput);
     if (coachRecap !== null) analysisNodes.push(coachRecap);
     if (verdicts !== null) {
       const { section, body } = buildStatSection('resultAnalysis', 'after-game report');
