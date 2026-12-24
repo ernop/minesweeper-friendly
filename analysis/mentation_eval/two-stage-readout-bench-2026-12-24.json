@@ -1,0 +1,349 @@
+{
+ "question": "the replay readout's fit in JS (Node) for today's model and the hybrid, at two_stage_outside.py's window",
+ "harness": "analysis/mentation_eval/bench-hybrid.js (next-move-hybrid.js)",
+ "repeats": 5,
+ "sizes": {
+  "16x16/40@standard": {
+   "windowGames": 373,
+   "logitGames": 298,
+   "outsideGames": 75,
+   "positions": 19950,
+   "candidates": 432456,
+   "baseNonzeros": 5548211,
+   "fullNonzeros": 13918473,
+   "stays": 12137,
+   "jumps": 2103,
+   "firstPassSeconds": {
+    "positions": 0.48493398799999976,
+    "baseFit": 1.418074729,
+    "baseOutsideFit": 0.07805949700000019,
+    "hybridMatrix": 0.5257659830000002,
+    "hybridFits": 4.747583342,
+    "hybridOutsideFit": 0.22547700599999917,
+    "hybridFitInputs": 0.10734016900000097
+   },
+   "fitSeconds": {
+    "medians": {
+     "base": 1.4623029079999978,
+     "full": 4.213558870000001,
+     "local": 0.28894024200000057,
+     "jump": 0.3478379219999988
+    },
+    "runs": {
+     "base": [
+      1.4211562859999995,
+      1.4687741599999973,
+      1.4946771470000022,
+      1.4623029079999978,
+      1.399969634000001
+     ],
+     "full": [
+      4.648558002,
+      4.213558870000001,
+      4.388024037000003,
+      3.9241949620000014,
+      3.9265406739999964
+     ],
+     "local": [
+      0.3016016169999966,
+      0.2842601770000001,
+      0.28894024200000057,
+      0.2802090970000063,
+      0.3075860329999996
+     ],
+     "jump": [
+      0.3580316459999995,
+      0.3210766919999987,
+      0.3478379219999988,
+      0.3162149480000007,
+      0.34906074299999457
+     ]
+    }
+   },
+   "memory": {
+    "start": {
+     "rssMb": 585.34375,
+     "heapUsedMb": 486.1614303588867,
+     "arrayBuffersMb": 0.2834148406982422
+    },
+    "positions": {
+     "rssMb": 633.41796875,
+     "heapUsedMb": 490.5182876586914,
+     "arrayBuffersMb": 57.1848030090332
+    },
+    "baseFit": {
+     "rssMb": 654.5390625,
+     "heapUsedMb": 478.0411682128906,
+     "arrayBuffersMb": 76.78292560577393
+    },
+    "baseOutsideFit": {
+     "rssMb": 650.75,
+     "heapUsedMb": 482.6797180175781,
+     "arrayBuffersMb": 63.56969928741455
+    },
+    "hybridMatrix": {
+     "rssMb": 751,
+     "heapUsedMb": 486.16320037841797,
+     "arrayBuffersMb": 196.50177478790283
+    },
+    "hybridFits": {
+     "rssMb": 813.25,
+     "heapUsedMb": 516.4812240600586,
+     "arrayBuffersMb": 228.2416124343872
+    },
+    "hybridOutsideFit": {
+     "rssMb": 826.25,
+     "heapUsedMb": 521.9025039672852,
+     "arrayBuffersMb": 219.12006092071533
+    },
+    "hybridFitInputs": {
+     "rssMb": 922.84375,
+     "heapUsedMb": 614.415153503418,
+     "arrayBuffersMb": 235.5172243118286
+    }
+   },
+   "scored": {
+    "base": {
+     "positions": 5792,
+     "logLoss": 1.3472110389792376,
+     "outsidePredicted": 0.04135503600691933,
+     "outsideObserved": 0.04143646408839779
+    },
+    "hybrid": {
+     "positions": 5792,
+     "logLoss": 1.3013662134811779,
+     "outsidePredicted": 0.0414164140501257,
+     "outsideObserved": 0.04143646408839779
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "windowGames": 318,
+   "logitGames": 254,
+   "outsideGames": 64,
+   "positions": 19931,
+   "candidates": 481589,
+   "baseNonzeros": 6169935,
+   "fullNonzeros": 15462772,
+   "stays": 11692,
+   "jumps": 2099,
+   "firstPassSeconds": {
+    "positions": 0.5617216839999992,
+    "baseFit": 1.5611862699999992,
+    "baseOutsideFit": 0.09845492399999967,
+    "hybridMatrix": 0.685904446999999,
+    "hybridFits": 5.385340709,
+    "hybridOutsideFit": 0.32467708400000084,
+    "hybridFitInputs": 0.239889987999999
+   },
+   "fitSeconds": {
+    "medians": {
+     "base": 1.5709951370000017,
+     "full": 4.595832415999998,
+     "local": 0.309404548999999,
+     "jump": 0.415668485000002
+    },
+    "runs": {
+     "base": [
+      1.5709951370000017,
+      1.421742420999999,
+      1.504681332,
+      1.6140723450000005,
+      1.9907765220000002
+     ],
+     "full": [
+      4.166419942,
+      4.024071936,
+      4.906812611999998,
+      4.595832415999998,
+      6.489538741000004
+     ],
+     "local": [
+      0.30456777499999954,
+      0.2953804340000024,
+      0.3492367620000005,
+      0.309404548999999,
+      0.4561100239999942
+     ],
+     "jump": [
+      0.3993066480000016,
+      0.38396997199999894,
+      0.415668485000002,
+      0.41900750100000006,
+      0.6790600689999992
+     ]
+    }
+   },
+   "memory": {
+    "start": {
+     "rssMb": 965.484375,
+     "heapUsedMb": 856.1527328491211,
+     "arrayBuffersMb": 0.5021648406982422
+    },
+    "positions": {
+     "rssMb": 1019.7578125,
+     "heapUsedMb": 869.2969360351562,
+     "arrayBuffersMb": 63.82256507873535
+    },
+    "baseFit": {
+     "rssMb": 1044.63671875,
+     "heapUsedMb": 856.4274368286133,
+     "arrayBuffersMb": 85.45185375213623
+    },
+    "baseOutsideFit": {
+     "rssMb": 1028.46484375,
+     "heapUsedMb": 859.8398361206055,
+     "arrayBuffersMb": 67.06025981903076
+    },
+    "hybridMatrix": {
+     "rssMb": 1144.01953125,
+     "heapUsedMb": 855.7454605102539,
+     "arrayBuffersMb": 218.63568687438965
+    },
+    "hybridFits": {
+     "rssMb": 1189.953125,
+     "heapUsedMb": 854.0912933349609,
+     "arrayBuffersMb": 262.04432487487793
+    },
+    "hybridOutsideFit": {
+     "rssMb": 1205.953125,
+     "heapUsedMb": 857.404052734375,
+     "arrayBuffersMb": 243.87219047546387
+    },
+    "hybridFitInputs": {
+     "rssMb": 1308.9765625,
+     "heapUsedMb": 959.2294387817383,
+     "arrayBuffersMb": 262.1630811691284
+    }
+   },
+   "scored": {
+    "base": {
+     "positions": 26235,
+     "logLoss": 1.3723227089600918,
+     "outsidePredicted": 0.035809257538512454,
+     "outsideObserved": 0.04131884886601868
+    },
+    "hybrid": {
+     "positions": 26235,
+     "logLoss": 1.3322322313828066,
+     "outsidePredicted": 0.03584247277725945,
+     "outsideObserved": 0.04131884886601868
+    }
+   }
+  },
+  "9x9/10@standard": {
+   "windowGames": 1150,
+   "logitGames": 920,
+   "outsideGames": 230,
+   "positions": 19052,
+   "candidates": 215505,
+   "baseNonzeros": 2805084,
+   "fullNonzeros": 5938688,
+   "stays": 10994,
+   "jumps": 2332,
+   "firstPassSeconds": {
+    "positions": 0.2916959710000001,
+    "baseFit": 0.7319221529999995,
+    "baseOutsideFit": 0.07025058600000011,
+    "hybridMatrix": 0.3659516569999996,
+    "hybridFits": 1.8999571690000003,
+    "hybridOutsideFit": 0.12452174999999989,
+    "hybridFitInputs": 0.09157789599999978
+   },
+   "fitSeconds": {
+    "medians": {
+     "base": 0.6342133429999994,
+     "full": 1.311940841999998,
+     "local": 0.22490841999999975,
+     "jump": 0.15212240399999974
+    },
+    "runs": {
+     "base": [
+      0.6595705939999998,
+      0.6261516929999998,
+      0.6112912840000008,
+      0.6342133429999994,
+      0.6472030059999997
+     ],
+     "full": [
+      1.3179273159999993,
+      1.2735461290000003,
+      1.6096415080000006,
+      1.311940841999998,
+      1.311090658000001
+     ],
+     "local": [
+      0.22080683099999987,
+      0.21378441300000123,
+      0.2286508730000005,
+      0.22490841999999975,
+      0.23122031399999832
+     ],
+     "jump": [
+      0.15212240399999974,
+      0.15061990499999955,
+      0.14909428600000138,
+      0.15268246,
+      0.15382888099999764
+     ]
+    }
+   },
+   "memory": {
+    "start": {
+     "rssMb": 518.703125,
+     "heapUsedMb": 308.54224395751953,
+     "arrayBuffersMb": 115.3193712234497
+    },
+    "positions": {
+     "rssMb": 540.82421875,
+     "heapUsedMb": 305.2737121582031,
+     "arrayBuffersMb": 143.8573932647705
+    },
+    "baseFit": {
+     "rssMb": 543.80859375,
+     "heapUsedMb": 304.54010009765625,
+     "arrayBuffersMb": 145.5290699005127
+    },
+    "baseOutsideFit": {
+     "rssMb": 544.69921875,
+     "heapUsedMb": 310.24415588378906,
+     "arrayBuffersMb": 143.87625312805176
+    },
+    "hybridMatrix": {
+     "rssMb": 368.171875,
+     "heapUsedMb": 203.45118713378906,
+     "arrayBuffersMb": 98.78599643707275
+    },
+    "hybridFits": {
+     "rssMb": 437.44140625,
+     "heapUsedMb": 212.44379425048828,
+     "arrayBuffersMb": 111.90345096588135
+    },
+    "hybridOutsideFit": {
+     "rssMb": 438.94140625,
+     "heapUsedMb": 221.07080841064453,
+     "arrayBuffersMb": 113.34720706939697
+    },
+    "hybridFitInputs": {
+     "rssMb": 491.765625,
+     "heapUsedMb": 267.01422119140625,
+     "arrayBuffersMb": 124.83729362487793
+    }
+   },
+   "scored": {
+    "base": {
+     "positions": 1175,
+     "logLoss": 1.3559393031236016,
+     "outsidePredicted": 0.043645161704972395,
+     "outsideObserved": 0.04765957446808511
+    },
+    "hybrid": {
+     "positions": 1175,
+     "logLoss": 1.327904877772662,
+     "outsidePredicted": 0.04394277010050279,
+     "outsideObserved": 0.04765957446808511
+    }
+   }
+  }
+ }
+}

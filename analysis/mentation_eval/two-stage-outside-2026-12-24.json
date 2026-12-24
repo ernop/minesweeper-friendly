@@ -1,0 +1,397 @@
+{
+ "question": "the readout's outside share and full log loss with the hybrid model, fitted as the app would",
+ "windowPositions": 20000,
+ "logitShare": 0.8,
+ "bootstrap": 2000,
+ "seed": 20261225,
+ "level": 0.95,
+ "stepsSha256": "aac5a3d0ea32ea0e36b01d66cac31c9f9f1a9627d2313e49c1eb397bc658ea58",
+ "featureSources": {
+  "next-move.js": "a65d7a4dd7045f26f54f20863936010f33111a206e6baf1358c2a24d70c2a66d",
+  "analysis/mentation_eval/build-features.js": "8654368362517d0096a0eb92aa6e126ff114bbaf8a64941e1616bea6f81dc2ad",
+  "analysis/mentation_eval/build-steps.js": "7a5e2c3a829686a053d2fec4f3c91b650d8627671bc3a642aacc8aab54774af9"
+ },
+ "perSize": {
+  "9x9/10@standard": {
+   "windowGames": 1150,
+   "logitGames": 920,
+   "outsideGames": 230,
+   "base": {
+    "outsideFitPositions": 3620,
+    "outsideFitShare": 0.04834254143646409,
+    "positions": 1175,
+    "logLoss": 1.355944057172164,
+    "outsideObserved": 0.04765957446808511,
+    "outsidePredicted": 0.04363925620802425,
+    "outsideAuc": 0.6687172858419507,
+    "outsideByQBand": [
+     {
+      "positions": 235,
+      "meanQ": 0.020423784798908603,
+      "observed": 0.02553191489361702
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.02789387864723751,
+      "observed": 0.02553191489361702
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.03503319836392151,
+      "observed": 0.03829787234042553
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.04762929921978495,
+      "observed": 0.05106382978723404
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.08721612001026866,
+      "observed": 0.09787234042553192
+     }
+    ],
+    "topCandidate": {
+     "ece": 0.04055274712328275,
+     "meanTopProbability": 0.5052381752329318,
+     "top1": 0.5148936170212766
+    }
+   },
+   "hybrid": {
+    "outsideFitPositions": 3620,
+    "outsideFitShare": 0.04834254143646409,
+    "positions": 1175,
+    "logLoss": 1.3279048047149817,
+    "outsideObserved": 0.04765957446808511,
+    "outsidePredicted": 0.043943439553811234,
+    "outsideAuc": 0.6611371760500446,
+    "outsideByQBand": [
+     {
+      "positions": 235,
+      "meanQ": 0.02164928882910861,
+      "observed": 0.02127659574468085
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.029028279475142603,
+      "observed": 0.0425531914893617
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.035208062779264984,
+      "observed": 0.02553191489361702
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.047426060065668095,
+      "observed": 0.05531914893617021
+     },
+     {
+      "positions": 235,
+      "meanQ": 0.08640550661987187,
+      "observed": 0.09361702127659574
+     }
+    ],
+    "topCandidate": {
+     "ece": 0.04280328887835808,
+     "meanTopProbability": 0.5167312986694896,
+     "top1": 0.5319148936170213
+    }
+   },
+   "hybridMinusBase": {
+    "games": 65,
+    "positions": 1175,
+    "logLossChange": -0.028039252457182213,
+    "interval": [
+     -0.04180571047036888,
+     -0.015176607374395235
+    ],
+    "level": 0.95
+   }
+  },
+  "16x16/40@standard": {
+   "windowGames": 373,
+   "logitGames": 298,
+   "outsideGames": 75,
+   "base": {
+    "outsideFitPositions": 3940,
+    "outsideFitShare": 0.04263959390862944,
+    "positions": 5792,
+    "logLoss": 1.3472068603907243,
+    "outsideObserved": 0.04143646408839779,
+    "outsidePredicted": 0.04135487506208954,
+    "outsideAuc": 0.6405116774735831,
+    "outsideByQBand": [
+     {
+      "positions": 1159,
+      "meanQ": 0.01585420734955672,
+      "observed": 0.011216566005176877
+     },
+     {
+      "positions": 1158,
+      "meanQ": 0.02352872243109455,
+      "observed": 0.03281519861830743
+     },
+     {
+      "positions": 1158,
+      "meanQ": 0.03370569426378749,
+      "observed": 0.044905008635578586
+     },
+     {
+      "positions": 1158,
+      "meanQ": 0.04573966563977569,
+      "observed": 0.046632124352331605
+     },
+     {
+      "positions": 1159,
+      "meanQ": 0.08792788843654249,
+      "observed": 0.07161345987920621
+     }
+    ],
+    "topCandidate": {
+     "ece": 0.02379975984462183,
+     "meanTopProbability": 0.5308591381747273,
+     "top1": 0.5366022099447514
+    }
+   },
+   "hybrid": {
+    "outsideFitPositions": 3940,
+    "outsideFitShare": 0.04263959390862944,
+    "positions": 5792,
+    "logLoss": 1.301366585540949,
+    "outsideObserved": 0.04143646408839779,
+    "outsidePredicted": 0.0414194555986601,
+    "outsideAuc": 0.6402925372238233,
+    "outsideByQBand": [
+     {
+      "positions": 1159,
+      "meanQ": 0.015957661926670766,
+      "observed": 0.011216566005176877
+     },
+     {
+      "positions": 1158,
+      "meanQ": 0.02361703815667743,
+      "observed": 0.03195164075993091
+     },
+     {
+      "positions": 1158,
+      "meanQ": 0.03384481781122453,
+      "observed": 0.047495682210708115
+     },
+     {
+      "positions": 1158,
+      "meanQ": 0.04564936231881912,
+      "observed": 0.04922279792746114
+     },
+     {
+      "positions": 1159,
+      "meanQ": 0.08801015175013364,
+      "observed": 0.06729939603106126
+     }
+    ],
+    "topCandidate": {
+     "ece": 0.020496687723992348,
+     "meanTopProbability": 0.5393297133206375,
+     "top1": 0.5495511049723757
+    }
+   },
+   "hybridMinusBase": {
+    "games": 89,
+    "positions": 5792,
+    "logLossChange": -0.045840274849775396,
+    "interval": [
+     -0.05392686315839974,
+     -0.03803968567312847
+    ],
+    "level": 0.95
+   }
+  },
+  "30x16/99@standard": {
+   "windowGames": 318,
+   "logitGames": 254,
+   "outsideGames": 64,
+   "base": {
+    "outsideFitPositions": 4392,
+    "outsideFitShare": 0.036885245901639344,
+    "positions": 26235,
+    "logLoss": 1.3723114000112564,
+    "outsideObserved": 0.04131884886601868,
+    "outsidePredicted": 0.035811254402511185,
+    "outsideAuc": 0.6125639880509178,
+    "outsideByQBand": [
+     {
+      "positions": 5247,
+      "meanQ": 0.013455150498141579,
+      "observed": 0.023060796645702306
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.022382692827918837,
+      "observed": 0.03068420049552125
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.031087736906125204,
+      "observed": 0.03964170001905851
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.04135453034774353,
+      "observed": 0.044596912521440824
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.07077616143262676,
+      "observed": 0.0686106346483705
+     }
+    ],
+    "topCandidate": {
+     "ece": 0.022957986038884437,
+     "meanTopProbability": 0.5593662995403367,
+     "top1": 0.5414141414141415
+    }
+   },
+   "hybrid": {
+    "outsideFitPositions": 4392,
+    "outsideFitShare": 0.036885245901639344,
+    "positions": 26235,
+    "logLoss": 1.3322290853282572,
+    "outsideObserved": 0.04131884886601868,
+    "outsidePredicted": 0.03584291443111711,
+    "outsideAuc": 0.6087395415821281,
+    "outsideByQBand": [
+     {
+      "positions": 5247,
+      "meanQ": 0.013582451721670755,
+      "observed": 0.023441966838193252
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.022578652376987876,
+      "observed": 0.032590051457975985
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.031268457315511165,
+      "observed": 0.038307604345340196
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.0413626120254742,
+      "observed": 0.04497808271393177
+     },
+     {
+      "positions": 5247,
+      "meanQ": 0.07042239871594155,
+      "observed": 0.06727653897465219
+     }
+    ],
+    "topCandidate": {
+     "ece": 0.02207581259594033,
+     "meanTopProbability": 0.5666435034505903,
+     "top1": 0.548923194206213
+    }
+   },
+   "hybridMinusBase": {
+    "games": 329,
+    "positions": 26235,
+    "logLossChange": -0.04008231468299907,
+    "interval": [
+     -0.043897924831500804,
+     -0.03622548062563613
+    ],
+    "level": 0.95
+   }
+  }
+ },
+ "pooled": {
+  "base": {
+   "positions": 33202,
+   "logLoss": 1.3673527492878643,
+   "outsideObserved": 0.04156376121920366,
+   "outsidePredicted": 0.03705535273941124,
+   "outsideAuc": 0.6196594576352701,
+   "outsideByQBand": [
+    {
+     "positions": 6641,
+     "meanQ": 0.014012753527793256,
+     "observed": 0.020930582743562718
+    },
+    {
+     "positions": 6640,
+     "meanQ": 0.022815775371441062,
+     "observed": 0.03162650602409638
+    },
+    {
+     "positions": 6640,
+     "meanQ": 0.031678013562122596,
+     "observed": 0.03975903614457831
+    },
+    {
+     "positions": 6640,
+     "meanQ": 0.04223641645009882,
+     "observed": 0.045180722891566265
+    },
+    {
+     "positions": 6641,
+     "meanQ": 0.07453163103874991,
+     "observed": 0.070320734829092
+    }
+   ],
+   "topCandidate": {
+    "ece": 0.020719686210053337,
+    "meanTopProbability": 0.5524777378666179,
+    "top1": 0.5396361664959942
+   }
+  },
+  "hybrid": {
+   "positions": 33202,
+   "logLoss": 1.3266921710312667,
+   "outsideObserved": 0.04156376121920366,
+   "outsidePredicted": 0.037102400108533364,
+   "outsideAuc": 0.6164935570050435,
+   "outsideByQBand": [
+    {
+     "positions": 6641,
+     "meanQ": 0.01414559992830352,
+     "observed": 0.021532901671435026
+    },
+    {
+     "positions": 6640,
+     "meanQ": 0.02303739559138263,
+     "observed": 0.03132530120481928
+    },
+    {
+     "positions": 6640,
+     "meanQ": 0.031874338965853,
+     "observed": 0.041716867469879515
+    },
+    {
+     "positions": 6640,
+     "meanQ": 0.04222964865064802,
+     "observed": 0.043674698795180725
+    },
+    {
+     "positions": 6641,
+     "meanQ": 0.07422288432153498,
+     "observed": 0.06956783616925162
+    }
+   ],
+   "topCandidate": {
+    "ece": 0.019820126888891974,
+    "meanTopProbability": 0.5601123212010126,
+    "top1": 0.5484308174206373
+   }
+  }
+ },
+ "hybridMinusBase": {
+  "games": 483,
+  "positions": 33202,
+  "logLossChange": -0.04066057825659806,
+  "interval": [
+   -0.043952248018945754,
+   -0.037383102764969554
+  ],
+  "level": 0.95
+ }
+}

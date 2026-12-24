@@ -226,6 +226,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   same confirming games. At that window Expert fits 0.069 nats per move
   worse than on all its history, a reason to measure larger, sliding
   Expert windows.
+- `reference/two-stage-readout-bench-2026-12-24.md` — exploratory, before
+  moving the replay's next-move readout to the hybrid: refitted on the
+  hybrid's probabilities, the chance of another move stays as calibrated
+  as today's, and the readout's log loss of every move falls by `-0.0407
+  [-0.0440, -0.0374]`. A JS port (`analysis/mentation_eval/next-move-hybrid.js`)
+  matches the Python features value for value; its fit takes 2.3 / 5.7 /
+  6.6 s in Node against today's 0.7 / 1.5 / 1.7 s.
 - `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
   for the session-pace study's one candidate: on traced Intermediate wins
   ending at or after 2026-12-14 08:00 UTC (run once there are 165 over 12

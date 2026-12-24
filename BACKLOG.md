@@ -186,9 +186,14 @@ discovered bug or gap awaiting action.
   -0.0114]` nats per move against `+gate + landing` and `-0.0456 [-0.0494,
   -0.0419]` against `base`, top-1 `+0.80` points over `base`. Fitted only
   on the readout's 20,000-position window it keeps 93% of that gain
-  (`reference/two-stage-window-2026-12-24.md`). Open: moving the app's
-  next-move readout to it, which adds the jump-gate and landing features
-  to `next-move.js` and fits three models per size, and how the readout
+  (`reference/two-stage-window-2026-12-24.md`). Refitted on its
+  probabilities the readout's chance of another move stays calibrated, and
+  a JS port (`analysis/mentation_eval/next-move-hybrid.js`) matches the
+  harness value for value; its fit takes 2.3 / 5.7 / 6.6 s in Node against
+  today's 0.7 / 1.5 / 1.7 s (`reference/two-stage-readout-bench-2026-12-24.md`).
+  Open: moving the app's next-move readout to it (`NextMove.gameRows` adds
+  `prevOpenedZeros` and `gapMs`; the port moves into `next-move.js` with
+  every matrix in one object shape; a Firefox timing), and how the readout
   explains a stay or a jump.
   Stalls with a counting move on offer are almost never motionless (3 of
   785); candidate age adds a small held-out gain in predicting which moves

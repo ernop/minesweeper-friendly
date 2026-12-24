@@ -53,12 +53,11 @@ def readout_window_rule() -> tuple[int, float]:
     return int(cap.group(1)), float(share.group(1))
 
 
-def window_logit_games(ended: np.ndarray, row_counts: np.ndarray, cap: int, share: float) -> np.ndarray:
-    """The games the readout's logit would fit on, from training games
-    ``ended`` (finish times, ascending) with ``row_counts`` rows each, a game
-    without rows included as the app includes it: the newest whole games
-    whose rows total at most ``cap`` (nextMoveRecentWindow), then the older
-    ``share`` of them by count (nextMoveFitSplit)."""
+def recent_window(ended: np.ndarray, row_counts: np.ndarray, cap: int) -> np.ndarray:
+    """The readout's window from training games ``ended`` (finish times,
+    ascending) with ``row_counts`` rows each, a game without rows included as
+    the app includes it: the newest whole games whose rows total at most
+    ``cap`` (nextMoveRecentWindow)."""
     if np.any(np.diff(ended) <= 0):
         raise ValueError("training games are not in strictly ascending finish order")
     kept = 0
@@ -68,7 +67,13 @@ def window_logit_games(ended: np.ndarray, row_counts: np.ndarray, cap: int, shar
             break
         total += c
         kept += 1
-    window = ended[len(ended) - kept:]
+    return ended[len(ended) - kept:]
+
+
+def window_logit_games(ended: np.ndarray, row_counts: np.ndarray, cap: int, share: float) -> np.ndarray:
+    """The games the readout's logit would fit on: the older ``share`` of the
+    window's games by count (nextMoveFitSplit)."""
+    window = recent_window(ended, row_counts, cap)
     return window[:int(np.floor(len(window) * share))]
 
 

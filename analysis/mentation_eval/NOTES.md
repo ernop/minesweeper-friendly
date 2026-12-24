@@ -175,6 +175,11 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python test_two_stage_confirm.py   # ~1 s
 .venv/bin/python two_stage_window.py DIR data/two-stage-confirm.json DIR/two-stage-window.json   # ~8 min, 27 GB peak; the confirmation's games, models fitted on all training games vs the readout's window; DIR: rows built by the checkout (build-steps.js, build-features.js)
 .venv/bin/python test_two_stage_window.py   # <1 s
+.venv/bin/python two_stage_outside.py DIR data/two-stage-confirm.json DIR/two-stage-outside.json   # ~3.5 min, 19 GB peak; both readouts with their outside share, fitted as the app fits them, scored on every move of the confirmation's games
+.venv/bin/python test_two_stage_outside.py   # <1 s
+node bench-hybrid.js DIR data/two-stage-confirm.json KEY DIR/bench   # 20-60 s per size; JS fit time and memory of today's readout and the hybrid (next-move-hybrid.js), and both scored as two_stage_outside.py scores them
+.venv/bin/python next_move_hybrid_check.py DIR DIR/bench   # ~3 min, 7 GB peak; next-move-hybrid.js's gate and landing columns against the harness's, after bench-hybrid.js on all three sizes
+node test-next-move-hybrid.js   # <1 s
 node build-stall-cursor.js data     # stall-cursor.jsonl.gz; needs ../solve_time/build-stalls.js
 .venv/bin/python stall_next_move.py data data/stall-next-move.json   # next-move prediction 2 s and 3 s into a stall, held out
 .venv/bin/python test_stall_next_move.py   # <1 s
