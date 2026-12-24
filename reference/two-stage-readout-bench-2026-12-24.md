@@ -65,8 +65,9 @@ logit fit.
   with the Python features the confirmation used, and fails on any value
   that is not finite (snapshot
   `analysis/mentation_eval/next-move-hybrid-check-2026-12-24.json`).
-  Beginner and Intermediate match bit for bit. On Expert 3 values differ, by
-  at most 1.8e-15.
+  Beginner and Intermediate are numerically identical (the check compares
+  values, so it cannot tell -0 from 0). On Expert 3 values differ, by at
+  most 1.8e-15.
 - **End to end:** fitted in JS, both readouts' log loss on the confirming
   games equals the Python harness's to within 1.2e-5 nats per move on every
   size, on the same positions (`bench-hybrid.js` against
@@ -92,8 +93,9 @@ medians of the 5 complete times, in seconds.
 | Intermediate | 2.6 | 2.0 | 5.9 |
 | Expert | 3.4 | 2.3 | 6.5 |
 
-- **The hybrid adds 1.5 / 3.9 / 4.2 s.** Replay and fit together take 2.0 /
-  4.6 / 5.7 s today and 3.5 / 8.5 / 9.9 s with the hybrid. The worker also
+- **The hybrid adds 1.5 / 3.9 / 4.2 s** (median of each round's
+  difference). Replay and fit together take 2.0 / 4.6 / 5.7 s today and
+  3.6 / 8.7 / 9.8 s with the hybrid (median of each round's sum). The worker also
   reads the traces from the browser's database first, which takes the same
   time for both and is not measured here.
 - **The full model's fit is most of it** (medians 1.3 / 3.8 / 3.9 s): 156
@@ -101,21 +103,21 @@ medians of the 5 complete times, in seconds.
   million against 6.2 million on Expert). The stay-only and jump-only fits
   take 0.1 to 0.4 s each; the new columns 0.2 / 0.7 / 1.0 s.
 - **Memory:** after a fit, the typed arrays its matrices hold come to 29 /
-  57 / 63 MB today and 110 / 212 / 236 MB with the hybrid (each buffer
+  57 / 63 MiB today and 110 / 212 / 236 MiB with the hybrid (each buffer
   counted once). That leaves out the fit's own working arrays and is not a
-  peak; the whole Node process, which holds every game, peaked at 0.8 GB on
-  Beginner.
+  peak.
 - **One object shape for every matrix.** The same benchmark with
   `mixed` passes today's positions and the full matrix to the logit fit as
   they are, objects of other shapes than the stay and jump subsets
-  (snapshot key `mixedShapes`). Its first round runs as fast as the uniform
-  one. From the second round on, after the fit code has seen several
-  shapes, the full fit takes about twice as long (7.5 s instead of 3.8 s on
+  (snapshot key `mixedShapes`). In its first round today's fit and the
+  full fit run within 7% of the uniform medians, while the stay and jump
+  fits that follow, the first fits after the code has seen a third shape,
+  already take about twice as long. From the second round on the full fit
+  takes about twice as long (7.5 s instead of 3.8 s on
   Intermediate) and today's fit about 1.5 times (2.4 s instead of 1.6 s).
   The worker fits a readout per replay opened, so a port should pass every
   matrix to the fit in one shape, as the prototype's `fitView` does. Today's
-  app passes one shape only, so its first round, which is the uniform
-  speed, is the speed it runs at.
+  app passes one shape only, so it runs at the uniform speed.
 
 ## What moving the readout would take
 
