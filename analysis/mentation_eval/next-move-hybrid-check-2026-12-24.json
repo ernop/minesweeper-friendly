@@ -1,0 +1,668 @@
+{
+ "tolerance": 1e-06,
+ "sizes": {
+  "9x9/10@standard": {
+   "candidates": 215505,
+   "jumpCandidates": 128710,
+   "jumpFlagsDiffer": 0,
+   "valuesDiffer": 0,
+   "maxDiff": 0.0,
+   "columns": {
+    "prev kind is flag": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev kind is chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev kind is unflag": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev move was a jump": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "first scored move after opening": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev opened 2-5 cells": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev opened 6+ cells": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev move opened a zero": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(prev gap seconds)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "no prev gap": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "game progress": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(1+local candidates)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "nearest local candidate is 2 cells away": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has no counting move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has only flags": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has only non-completing flags": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(1+far candidates)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has counting move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: nearest jump candidate (chebyshev)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+excess chebyshev over nearest jump)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+excess euclidean over nearest jump)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: freshest jump candidate": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: fresh candidate (age == 0)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: fresh after zero opening": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+age)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: non-counting proof level": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: chord opens log(1+cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: flag completes a number": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: reveal reachable by ready chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+other options touching)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: same frontier cluster as previous": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+cluster cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: small pocket (<=2 cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cluster has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cluster has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cell area never visited earlier": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+moves since cell area visited)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cell area visited 10+ moves ago": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: most recently visited jump candidate": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: sweep alignment cosine (4-move)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: continues 4-move sweep (cos >= 0.5)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: reverses 4-move sweep (cos <= -0.5)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board x (-0.5 left to +0.5 right)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board y (-0.5 top to +0.5 bottom)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board x*y": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: distance from board center": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: on board edge": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: horizontal direction (+1 right, -1 left)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: vertical direction (+1 below, -1 above)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    }
+   }
+  },
+  "16x16/40@standard": {
+   "candidates": 432456,
+   "jumpCandidates": 335300,
+   "jumpFlagsDiffer": 0,
+   "valuesDiffer": 0,
+   "maxDiff": 0.0,
+   "columns": {
+    "prev kind is flag": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev kind is chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev kind is unflag": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev move was a jump": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "first scored move after opening": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev opened 2-5 cells": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev opened 6+ cells": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev move opened a zero": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(prev gap seconds)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "no prev gap": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "game progress": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(1+local candidates)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "nearest local candidate is 2 cells away": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has no counting move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has only flags": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has only non-completing flags": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(1+far candidates)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has counting move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: nearest jump candidate (chebyshev)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+excess chebyshev over nearest jump)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+excess euclidean over nearest jump)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: freshest jump candidate": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: fresh candidate (age == 0)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: fresh after zero opening": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+age)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: non-counting proof level": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: chord opens log(1+cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: flag completes a number": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: reveal reachable by ready chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+other options touching)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: same frontier cluster as previous": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+cluster cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: small pocket (<=2 cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cluster has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cluster has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cell area never visited earlier": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+moves since cell area visited)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cell area visited 10+ moves ago": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: most recently visited jump candidate": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: sweep alignment cosine (4-move)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: continues 4-move sweep (cos >= 0.5)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: reverses 4-move sweep (cos <= -0.5)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board x (-0.5 left to +0.5 right)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board y (-0.5 top to +0.5 bottom)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board x*y": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: distance from board center": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: on board edge": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: horizontal direction (+1 right, -1 left)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: vertical direction (+1 below, -1 above)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    }
+   }
+  },
+  "30x16/99@standard": {
+   "candidates": 481589,
+   "jumpCandidates": 385502,
+   "jumpFlagsDiffer": 0,
+   "valuesDiffer": 3,
+   "maxDiff": 1.7763568394002505e-15,
+   "columns": {
+    "prev kind is flag": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev kind is chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev kind is unflag": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev move was a jump": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "first scored move after opening": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev opened 2-5 cells": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev opened 6+ cells": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "prev move opened a zero": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(prev gap seconds)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "no prev gap": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "game progress": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(1+local candidates)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "nearest local candidate is 2 cells away": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has no counting move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has only flags": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "local has only non-completing flags": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "log(1+far candidates)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "far has counting move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: nearest jump candidate (chebyshev)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+excess chebyshev over nearest jump)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+excess euclidean over nearest jump)": {
+     "differ": 3,
+     "maxDiff": 1.7763568394002505e-15
+    },
+    "jump: freshest jump candidate": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: fresh candidate (age == 0)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: fresh after zero opening": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+age)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: non-counting proof level": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: chord opens log(1+cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: flag completes a number": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: reveal reachable by ready chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+other options touching)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: same frontier cluster as previous": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+cluster cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: small pocket (<=2 cells)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cluster has chord": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cluster has fresh move": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cell area never visited earlier": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: log(1+moves since cell area visited)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: cell area visited 10+ moves ago": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: most recently visited jump candidate": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: sweep alignment cosine (4-move)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: continues 4-move sweep (cos >= 0.5)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: reverses 4-move sweep (cos <= -0.5)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board x (-0.5 left to +0.5 right)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board y (-0.5 top to +0.5 bottom)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: board x*y": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: distance from board center": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: on board edge": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: horizontal direction (+1 right, -1 left)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    },
+    "jump: vertical direction (+1 below, -1 above)": {
+     "differ": 0,
+     "maxDiff": 0.0
+    }
+   }
+  }
+ }
+}

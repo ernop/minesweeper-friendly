@@ -189,8 +189,8 @@ discovered bug or gap awaiting action.
   (`reference/two-stage-window-2026-12-24.md`). Refitted on its
   probabilities the readout's chance of another move stays calibrated, and
   a JS port (`analysis/mentation_eval/next-move-hybrid.js`) matches the
-  harness value for value; its fit takes 2.3 / 5.7 / 6.6 s in Node against
-  today's 0.7 / 1.5 / 1.7 s (`reference/two-stage-readout-bench-2026-12-24.md`).
+  harness value for value; its fit takes 2.4 / 5.9 / 6.5 s in Node against
+  today's 0.9 / 2.0 / 2.3 s (`reference/two-stage-readout-bench-2026-12-24.md`).
   Open: moving the app's next-move readout to it (`NextMove.gameRows` adds
   `prevOpenedZeros` and `gapMs`; the port moves into `next-move.js` with
   every matrix in one object shape; a Firefox timing), and how the readout

@@ -27,16 +27,20 @@ size. Rows: built with the code of 6e0eb8a from the 2026-12-24 extract.
 
 Harness `analysis/mentation_eval/two_stage_outside.py`; snapshot
 `analysis/mentation_eval/two-stage-outside-2026-12-24.json`. Log loss counts
-every move: `log q` for a move off the candidates, `log(1 - q) + log p` for a
-candidate. 33,202 positions of 483 games.
+every move made where the board offered at least one candidate: `log q` for a
+move off the candidates, `log(1 - q) + log p` for a candidate. That is 33,202
+of the confirming games' 33,995 positions (483 games); at the other 793
+(45 / 99 / 649 on Beginner / Intermediate / Expert) no square was proven safe
+or a mine and no number was ready to chord, and the readout says "no
+candidate move" without chances.
 
 | Readout | Log loss | Other moves predicted | Observed |
 | --- | ---: | ---: | ---: |
 | Today's model | 1.3674 | 3.71% | 4.16% |
 | Hybrid | 1.3267 | 3.71% | 4.16% |
 
-- **The hybrid lowers the log loss of every move by `-0.0407 [-0.0440,
-  -0.0374]` nats** (95% interval, paired resamples of games). Per size:
+- **The hybrid lowers that log loss by `-0.0407 [-0.0440, -0.0374]` nats
+  per move** (95% interval, paired resamples of games). Per size:
   Beginner `-0.0280 [-0.0418, -0.0152]`, Intermediate `-0.0458 [-0.0539,
   -0.0380]`, Expert `-0.0401 [-0.0439, -0.0362]`.
 - **The outside share is as calibrated as today's.** Refitted on the
@@ -58,47 +62,60 @@ logit fit.
 
 - **Features:** `next_move_hybrid_check.py` compares every one of those 53
   columns, on every candidate of the three windows (1.13 million candidates),
-  with the Python features the confirmation used. Beginner and Intermediate
-  match bit for bit. On Expert 3 values differ, by at most 1.8e-15.
+  with the Python features the confirmation used, and fails on any value
+  that is not finite (snapshot
+  `analysis/mentation_eval/next-move-hybrid-check-2026-12-24.json`).
+  Beginner and Intermediate match bit for bit. On Expert 3 values differ, by
+  at most 1.8e-15.
 - **End to end:** fitted in JS, both readouts' log loss on the confirming
   games equals the Python harness's to within 1.2e-5 nats per move on every
-  size (`bench-hybrid.js` against `two_stage_outside.py`).
+  size, on the same positions (`bench-hybrid.js` against
+  `two_stage_outside.py`, both snapshots).
 - **Unit test:** `test-next-move-hybrid.js` checks hand-worked values on a
-  three-move game and fails on each of eight altered feature definitions.
+  three-move game. Checked by hand, not scripted: it fails on each of eight
+  altered definitions of the gate and landing columns and their
+  combination.
 
-## 3. The fit takes 3 to 4 times as long and holds 4 times the arrays
+## 3. The fit takes about 3 times as long; its matrices hold about 4 times the arrays
 
 Harness `analysis/mentation_eval/bench-hybrid.js`; snapshot
 `analysis/mentation_eval/two-stage-readout-bench-2026-12-24.json`. Node 22 on
-this PC while other projects kept it busy (load average 8 to 12 on 32
-cores). Each fit was timed 5 times, alternating; the table gives medians, in
-seconds. "Fit" here is everything after the shared step that builds today's
-features (0.3 / 0.5 / 0.6 s): for today's model the logit and outside fits,
-for the hybrid the new columns, the three fits, and the outside fit.
+this PC while other projects kept it busy (load average 5 to 11 on 32
+cores). Each round replays the window's traces as `mind-map-worker.js` does,
+then runs today's readout fit and the hybrid's, each complete from today's
+features to the outside fit; 5 rounds, in that order. The table gives the
+medians of the 5 complete times, in seconds.
 
-| Board | Today | Hybrid | Extra wait |
+| Board | Replay | Today | Hybrid |
 | --- | ---: | ---: | ---: |
-| Beginner | 0.7 | 2.3 | +1.6 |
-| Intermediate | 1.5 | 5.7 | +4.2 |
-| Expert | 1.7 | 6.6 | +4.9 |
+| Beginner | 1.1 | 0.9 | 2.4 |
+| Intermediate | 2.6 | 2.0 | 5.9 |
+| Expert | 3.4 | 2.3 | 6.5 |
 
-- **The full model's fit is most of it** (1.3 / 4.2 / 4.6 s): 156 features
-  on every candidate. The stay-only and jump-only fits take 0.15 to 0.4 s
-  each.
-- **The readout's whole wait also includes replaying the games**, which the
-  hybrid does not change (measured earlier in Node on the newest 20,000
-  positions: 1.7 / 4.2 / 4.8 s). Today's whole wait is then about 3 / 6 / 7 s
-  and the hybrid's about 4 / 10 / 12 s.
-- **Memory:** typed arrays during the fit go from about 64 MB to 236 MB on
-  Intermediate and from 67 MB to 262 MB on Expert. The full matrix holds 2.5
-  times today's nonzero values (15.5 million against 6.2 million on Expert),
-  and repeats today's columns.
-- **One object shape for every matrix.** When matrices of several object
-  shapes reached the same fit code, every later fit ran about 1.6 times
-  slower (Intermediate's full fit 7.8 s instead of 4.0 s; today's fit 2.4 s
-  instead of 1.5 s). The worker fits many replays in one session, so a port
-  must pass every matrix in one shape (`fitView` in the prototype). Today's
-  app fits one shape only and is not affected.
+- **The hybrid adds 1.5 / 3.9 / 4.2 s.** Replay and fit together take 2.0 /
+  4.6 / 5.7 s today and 3.5 / 8.5 / 9.9 s with the hybrid. The worker also
+  reads the traces from the browser's database first, which takes the same
+  time for both and is not measured here.
+- **The full model's fit is most of it** (medians 1.3 / 3.8 / 3.9 s): 156
+  features on every candidate, 2.5 times today's nonzero values (15.5
+  million against 6.2 million on Expert). The stay-only and jump-only fits
+  take 0.1 to 0.4 s each; the new columns 0.2 / 0.7 / 1.0 s.
+- **Memory:** after a fit, the typed arrays its matrices hold come to 29 /
+  57 / 63 MB today and 110 / 212 / 236 MB with the hybrid (each buffer
+  counted once). That leaves out the fit's own working arrays and is not a
+  peak; the whole Node process, which holds every game, peaked at 0.8 GB on
+  Beginner.
+- **One object shape for every matrix.** The same benchmark with
+  `mixed` passes today's positions and the full matrix to the logit fit as
+  they are, objects of other shapes than the stay and jump subsets
+  (snapshot key `mixedShapes`). Its first round runs as fast as the uniform
+  one. From the second round on, after the fit code has seen several
+  shapes, the full fit takes about twice as long (7.5 s instead of 3.8 s on
+  Intermediate) and today's fit about 1.5 times (2.4 s instead of 1.6 s).
+  The worker fits a readout per replay opened, so a port should pass every
+  matrix to the fit in one shape, as the prototype's `fitView` does. Today's
+  app passes one shape only, so its first round, which is the uniform
+  speed, is the speed it runs at.
 
 ## What moving the readout would take
 
@@ -119,7 +136,8 @@ for the hybrid the new columns, the three fits, and the outside fit.
 ## Limits
 
 - Node, not Firefox, on a busy PC; one fixed window per size, before the
-  confirming games.
+  confirming games. Reading the traces from the browser's database is not
+  timed.
 - The window does not slide with each scored game as the app's does
   (two_stage_window.py's limits).
 - One player, one extract.

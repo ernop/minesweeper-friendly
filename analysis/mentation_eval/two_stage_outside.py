@@ -17,8 +17,10 @@ games (two_stage_window.py's design):
   (two_stage_confirm.score_size's fits), the outside model refitted on the
   hybrid's probabilities on the newer games.
 
-Per readout: the log loss of every move played, outside moves included
-(log q for an outside move, log(1 - q) + log p for a candidate); the mean q
+Per readout, over the moves made where the board offered at least one
+candidate (elsewhere the readout says "no candidate move" and gives no
+chances; their count is reported): the log loss of the move played, outside moves included (log q
+for an outside move, log(1 - q) + log p for a candidate); the mean q
 against the outside share observed; q's AUC; and the top candidate's
 reliability with q applied (calibration.reliability). The contrast hybrid
 minus base on that log loss has a 95% interval from paired resamples of the
@@ -177,7 +179,9 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
         scores = {"base": base_x.astype(np.float64) @ ev.fit_logit(rows, base_x, row_of, logit_rows),
                   "hybrid": hybrid_log_probs(rows, base_x, gate_x, (lf["payoff_x"], lf["frontier_x"], lf["trajectory_x"]),
                                              row_of, lf["is_jump_cand"], has_local, has_far, logit_rows, sel)}
-        per_size[key] = {"windowGames": int(len(window)), "logitGames": int(len(logit)), "outsideGames": int(len(outside))}
+        per_size[key] = {"windowGames": int(len(window)), "logitGames": int(len(logit)), "outsideGames": int(len(outside)),
+                         "confirmingPositions": int(test.sum()),
+                         "confirmingPositionsWithoutCandidates": int((test & (ncand == 0)).sum())}
         for name in READOUTS:
             part = readout_scores(rows, scores[name], np.flatnonzero(outside_rows), np.flatnonzero(test))
             parts[name].append(part)
@@ -188,7 +192,7 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
               f"{per_size[key]['base']['outsidePredicted']:.4f}, hybrid {per_size[key]['hybrid']['outsidePredicted']:.4f}", flush=True)
     rng = np.random.default_rng(SEED)
     report = {
-        "question": "the readout's outside share and full log loss with the hybrid model, fitted as the app would",
+        "question": "the readout's outside share and log loss on positions with candidates, with the hybrid model, fitted as the app would",
         "windowPositions": cap, "logitShare": share, "bootstrap": BOOTSTRAP, "seed": SEED, "level": LEVEL,
         "stepsSha256": rows_by_key[tc.KEYS[0]].steps_sha256, "featureSources": rows_by_key[tc.KEYS[0]].feature_sources,
         "perSize": per_size,
@@ -200,7 +204,7 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
         report["perSize"][key]["hybridMinusBase"] = contrast([parts["base"][i]], [parts["hybrid"][i]], rng)
     oj.publish(out_json, json.dumps(report, indent=1) + "\n")
     c = report["hybridMinusBase"]
-    print(f"hybrid minus base, every move: {c['logLossChange']:+.4f} [{c['interval'][0]:+.4f}, {c['interval'][1]:+.4f}] "
+    print(f"hybrid minus base, positions with candidates: {c['logLossChange']:+.4f} [{c['interval'][0]:+.4f}, {c['interval'][1]:+.4f}] "
           f"on {c['positions']} positions of {c['games']} games")
 
 

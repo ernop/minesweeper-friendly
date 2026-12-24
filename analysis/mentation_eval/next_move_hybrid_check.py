@@ -5,11 +5,12 @@ fitted: for every candidate of those games, the 22 gate columns
 the 31 landing columns (jump_landing.build_jump_landing_features), as
 float32, and which candidates are jumps. Prints, per column, how many values
 differ and the largest difference; raises if any column differs by more
-than TOLERANCE or any jump flag differs.
+than TOLERANCE, any value is not finite, or any jump flag differs. Writes
+the per-column counts to OUT_JSON.
 
 Usage, from analysis/mentation_eval:
 
-    .venv/bin/python next_move_hybrid_check.py DATA_DIR BENCH_DIR
+    .venv/bin/python next_move_hybrid_check.py DATA_DIR BENCH_DIR OUT_JSON
 """
 from __future__ import annotations
 
@@ -52,6 +53,10 @@ def check_size(rows: ev.Rows, bench_dir: pathlib.Path) -> dict:
     got = np.fromfile(bench_dir / f"{prefix}.hybrid-cols.f32", dtype=np.float32).reshape(len(cand), len(NAMES))
     jumps = np.fromfile(bench_dir / f"{prefix}.is-jump.u8", dtype=np.uint8).astype(bool)
     jump_diff = int((jumps != is_jump[cand]).sum())
+    for name, values in (("next-move-hybrid.js", got), ("the harness", want)):
+        bad = int((~np.isfinite(values)).sum())
+        if bad:
+            raise ValueError(f"{rows.key}: {bad} non-finite values from {name}")
     diff = np.abs(got.astype(np.float64) - want.astype(np.float64))
     columns = {name: {"differ": int((diff[:, j] > 0).sum()), "maxDiff": float(diff[:, j].max())}
                for j, name in enumerate(NAMES)}
@@ -59,22 +64,27 @@ def check_size(rows: ev.Rows, bench_dir: pathlib.Path) -> dict:
             "valuesDiffer": int((diff > 0).sum()), "maxDiff": float(diff.max()), "columns": columns}
 
 
-def main(data_dir: pathlib.Path, bench_dir: pathlib.Path) -> None:
+def main(data_dir: pathlib.Path, bench_dir: pathlib.Path, out_json: pathlib.Path) -> None:
+    if out_json.exists():
+        raise FileExistsError(f"{out_json} exists")
     rows_by_key = ev.load(data_dir)
     failed = []
+    report = {"tolerance": TOLERANCE, "sizes": {}}
     for key in oj.KEYS:
         r = check_size(rows_by_key[key], bench_dir)
+        report["sizes"][key] = r
         worst = sorted(((c["maxDiff"], n, c["differ"]) for n, c in r["columns"].items() if c["differ"]), reverse=True)[:4]
         print(f"{key}: {r['candidates']} candidates ({r['jumpCandidates']} jumps), jump flags differ {r['jumpFlagsDiffer']}, "
               f"values differ {r['valuesDiffer']}, largest {r['maxDiff']:.3g}; worst columns {worst}")
         if r["jumpFlagsDiffer"] or r["maxDiff"] > TOLERANCE:
             failed.append(key)
+    oj.publish(out_json, json.dumps(report, indent=1) + "\n")
     if failed:
         raise SystemExit(f"next-move-hybrid.js differs from the harness on {failed}")
     print("next_move_hybrid_check: every column within", TOLERANCE)
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 4:
         raise SystemExit(__doc__)
-    main(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]))
+    main(pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), pathlib.Path(sys.argv[3]))

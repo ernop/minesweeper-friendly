@@ -1,5 +1,5 @@
 {
- "question": "the readout's outside share and full log loss with the hybrid model, fitted as the app would",
+ "question": "the readout's outside share and log loss on positions with candidates, with the hybrid model, fitted as the app would",
  "windowPositions": 20000,
  "logitShare": 0.8,
  "bootstrap": 2000,
@@ -16,6 +16,8 @@
    "windowGames": 1150,
    "logitGames": 920,
    "outsideGames": 230,
+   "confirmingPositions": 1220,
+   "confirmingPositionsWithoutCandidates": 45,
    "base": {
     "outsideFitPositions": 3620,
     "outsideFitShare": 0.04834254143646409,
@@ -113,6 +115,8 @@
    "windowGames": 373,
    "logitGames": 298,
    "outsideGames": 75,
+   "confirmingPositions": 5891,
+   "confirmingPositionsWithoutCandidates": 99,
    "base": {
     "outsideFitPositions": 3940,
     "outsideFitShare": 0.04263959390862944,
@@ -210,6 +214,8 @@
    "windowGames": 318,
    "logitGames": 254,
    "outsideGames": 64,
+   "confirmingPositions": 26884,
+   "confirmingPositionsWithoutCandidates": 649,
    "base": {
     "outsideFitPositions": 4392,
     "outsideFitShare": 0.036885245901639344,
