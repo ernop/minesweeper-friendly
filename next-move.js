@@ -69,7 +69,9 @@ function nextMoveEffectiveKind(kind) {
 }
 
 // Milliseconds the cursor spent over each board cell during [t0, t1): each
-// pointer sample holds until the next one.
+// pointer sample holds until the next one. A scroll or resize while the
+// cursor holds still moves the board under it, so each sample's span is cut
+// at every layout change and each piece maps through its own layout.
 function nextMoveDwellByCell(trace, layouts, t0, t1, board) {
   const st = trace.sampleT;
   const out = new Map();
@@ -81,16 +83,28 @@ function nextMoveDwellByCell(trace, layouts, t0, t1, board) {
     if (st[mid] <= t0) lo = mid + 1;
     else hi = mid;
   }
-  for (let i = Math.max(0, lo - 1); i < st.length && st[i] < t1; i++) {
-    const from = Math.max(st[i], t0);
-    const to = Math.min(i + 1 < st.length ? st[i + 1] : t1, t1);
-    if (to <= from) continue;
-    const [x, y] = mindMapToCell(mindMapLayoutAt(layouts, from), trace.sampleX[i], trace.sampleY[i]);
+  const credit = (layout, i, ms) => {
+    const [x, y] = mindMapToCell(layout, trace.sampleX[i], trace.sampleY[i]);
     const cx = Math.floor(x);
     const cy = Math.floor(y);
-    if (cx < 0 || cy < 0 || cx >= board.width || cy >= board.height) continue;
+    if (cx < 0 || cy < 0 || cx >= board.width || cy >= board.height) return;
     const idx = cy * board.width + cx;
-    out.set(idx, (out.get(idx) || 0) + (to - from));
+    out.set(idx, (out.get(idx) || 0) + ms);
+  };
+  // layouts[next - 1] is in effect at `from` (mindMapLayoutAt: the last
+  // layout at or before it, else the first).
+  let next = 1;
+  for (let i = Math.max(0, lo - 1); i < st.length && st[i] < t1; i++) {
+    let from = Math.max(st[i], t0);
+    const to = Math.min(i + 1 < st.length ? st[i + 1] : t1, t1);
+    if (to <= from) continue;
+    for (;;) {
+      while (next < layouts.length && layouts[next].t <= from) next++;
+      if (next >= layouts.length || layouts[next].t >= to) break;
+      credit(layouts[next - 1], i, layouts[next].t - from);
+      from = layouts[next].t;
+    }
+    credit(layouts[next - 1], i, to - from);
   }
   return out;
 }

@@ -18,10 +18,10 @@
 
 // solver.js builds on GuardianAngel, so guardian-angel.js loads first (as in training-worker.js).
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('pattern-worker.js?v=20261223-late-input');
+stopUnlessPageMatches('pattern-worker.js?v=20261224-dwell-layout');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261218-angelic-redraw',
   'rng.js', 'solver.js?v=20261218-angelic-redraw', 'training-core.js?v=20261223-late-input',
-  'mind-map.js?v=20261215-audit-549', 'next-move.js?v=20261213-next-move-overlap',
+  'mind-map.js?v=20261215-audit-549', 'next-move.js?v=20261224-dwell-layout',
   'pattern-finds.js?v=20261218-pattern-input');
 
 const patternDeps = {
@@ -34,7 +34,7 @@ const patternDeps = {
 // the total (Firefox, full history: 1 thread 89 s, 4 threads 25 s, 8 threads 19 s).
 const PATTERN_MAX_CHILDREN = 8;
 // This file's own URL, cache tag included, for its child copies.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261223-late-input';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261224-dwell-layout';
 // Trace reads in flight across all children at once; the parent hands out
 // the slots. A game tab's save waits for every read transaction begun before
 // it, and the database serves those reads in no fixed order: with all 8

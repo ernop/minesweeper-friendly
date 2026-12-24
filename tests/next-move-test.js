@@ -287,4 +287,27 @@ handRows, 'each position\'s candidates, worked out by hand');
 assert.deepStrictEqual(plain.rows.map((r) => (r.target < 0 ? null : r.cands[r.target].slice(0, 2))),
   [[at(4, 0), NextMove.KIND.flag], [at(4, 1), NextMove.KIND.flag], null], 'each target is the move made, or none');
 
+// Dwell when the board moves under a still cursor: the cursor holds over
+// (4,0) from 1000 ms to 2000 ms, and at 1500 ms the board scrolls two squares
+// right, so the same point is over (2,0) for the second half. Two layout
+// changes at one instant (1700 ms, back then right again) leave no empty entry.
+const scrolled = {
+  sampleT: [1000, 2000, 2400], sampleX: [px(4.5), px(6.5), px(6.5)], sampleY: [px(0.5), px(0.5), px(0.5)],
+  events: [
+    { t: 0, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+    { t: 1500, kind: 'layout', left: 40, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+    { t: 1700, kind: 'layout', left: 0, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+    { t: 1700, kind: 'layout', left: 40, top: 0, width: 185, height: 185, boardWidth: 9, boardHeight: 9 },
+  ],
+};
+const scrolledLayouts = mindMapLayoutsOf(scrolled, board); // eslint-disable-line no-undef
+assert.strictEqual(scrolledLayouts.length, 4);
+assert.deepStrictEqual([...NextMove.dwellByCell(scrolled, scrolledLayouts, 1000, 2000, board)].sort((a, b) => a[0] - b[0]),
+  [[at(2, 0), 500], [at(4, 0), 500]], 'the second half of the span counts on the square now under the cursor');
+// A span with no layout change inside it maps through the layout in effect,
+// as mindMapLayoutAt gives it.
+assert.deepStrictEqual([...NextMove.dwellByCell(scrolled, scrolledLayouts, 2000, 2400, board)],
+  [[at(4, 0), 400]], 'after the scroll, (6,0) on screen is (4,0) on the board');
+assert.deepStrictEqual([...NextMove.dwellByCell(scrolled, scrolledLayouts, 1000, 1400, board)], [[at(4, 0), 400]]);
+
 console.log('next-move-test: ok');

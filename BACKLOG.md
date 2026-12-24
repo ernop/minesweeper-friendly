@@ -231,14 +231,11 @@ discovered bug or gap awaiting action.
     (`reference/landing-cue-2026-12-14.md`). Open: a confirmation on games
     played after its freeze (power target and stopping rule fixed in
     advance; about 48,000 scored moves beside a candidate gave an interval
-    of about 0.17 points either side), and adding it to `next-move.js` once the two-stage
-    confirmation is read and that file is no longer frozen.
-  - `next-move.js` (frozen for the two-stage confirmation):
-    `nextMoveDwellByCell` maps each cursor-sample interval through the
-    layout at its start, so a scroll or resize between samples credits the
-    next-move model's dwell features to the wrong squares. Once the
-    confirmation is read, split at layout changes as
-    `analysis/mentation_eval/build-stall-cursor.js` (`dwellSplit`) does.
+    of about 0.17 points either side), and adding it to `next-move.js`.
+  - `analysis/mentation_eval/build-stall-cursor.js` (`dwellSplit`, frozen
+    for the stall-fit confirmation) still cuts its windows at layout
+    changes itself; `nextMoveDwellByCell` now does so, so once that
+    confirmation is read, `dwellSplit` reduces to `NextMove.dwellByCell`.
   - `mind-map.js` (frozen for the two-stage confirmation) still places the
     grid an exact eighth of a cell inside the bevel, as do `build-steps.js`
     and the studies built on it; browsers round that bevel down to whole

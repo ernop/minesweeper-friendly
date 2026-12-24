@@ -6,10 +6,10 @@
 // upgrading the database and sends the names and version it opened.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('training-worker.js?v=20261224-trial-late-input');
+stopUnlessPageMatches('training-worker.js?v=20261224-dwell-layout');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261218-angelic-redraw',
   'coach.js?v=20261223-late-input', 'solver.js?v=20261218-angelic-redraw', 'rng.js',
-  'game/evaluation.js?v=20261224-trial-late-input', 'game-data.js?v=20261125-rank-r1',
+  'game/evaluation.js?v=20261224-dwell-layout', 'game-data.js?v=20261125-rank-r1',
   'training-core.js?v=20261223-late-input');
 
 // A game whose evaluation is pending (the game page saves it before judging
