@@ -350,6 +350,45 @@ assert.deepStrictEqual(Style.styleOf(syn.record, syn.trace, syn.spec, deps), {
     assert.strictEqual(dis.preDownHoverMs, 450, 'the cursor is on the target from 1500');
   }
 
+  // 4c''. The hover scan's end boundary (60 ms before the next click): a
+  //      still cursor rests on clue (1,2) from 1100, far from the click on
+  //      (5,0) at 2000 (endT 1940). The board moving 2 rows under it at
+  //      exactly endT ends the rest there, a hover check of 840 ms; a move
+  //      1 ms later, or none, ends nothing, and a sample at endT that leaves
+  //      ends it the same way.
+  {
+    const { mindMapScanPointerBehavior } = mmCtx;
+    const around = Array.from({ length: 24 }, (_, i) => {
+      const out = [];
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = (i % 6) + dx;
+          const y = Math.floor(i / 6) + dy;
+          if ((dx !== 0 || dy !== 0) && x >= 0 && x < 6 && y >= 0 && y < 4) out.push(y * 6 + x);
+        }
+      }
+      return out;
+    });
+    const view = { ...makeView([[13, 1]]), around };
+    const proof = { facts: new Map(), levelOf: new Map() };
+    const snaps = [{ t: 1000, index: 0, view, proof }, { t: 2000, index: 5, view, proof }];
+    const rest = px20(1.5, 2.5, 0);
+    const scan = (layoutT, endSample) => {
+      const events = [{ t: 0, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 }];
+      if (layoutT !== null) events.push({ t: layoutT, kind: 'layout', left: 0, top: 40, width: 125, height: 85, boardWidth: 6, boardHeight: 4 });
+      const pts = [1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900].map((t) => [t, rest]);
+      if (endSample) pts.push([1940, px20(1.5, 0.5, 0)]);
+      pts.push([2000, px20(5.5, 0.5, 0)]);
+      const tr = { events, sampleT: pts.map((p) => p[0]), sampleX: pts.map((p) => p[1][0]), sampleY: pts.map((p) => p[1][1]) };
+      // Array.from here: the scan's arrays belong to the vm context's realm.
+      return Array.from(mindMapScanPointerBehavior(tr, mindMapLayoutsOf(tr), snaps, b64).checks, (c) => [c.t, c.durMs]);
+    };
+    assert.deepStrictEqual(scan(1940, false), [[1100, 840]], 'a layout change at endT ends the rest');
+    assert.deepStrictEqual(scan(1941, false), [], 'a layout change after endT ends nothing');
+    assert.deepStrictEqual(scan(null, false), [], 'a rest still open at endT is no check');
+    assert.deepStrictEqual(scan(null, true), [[1100, 840]], 'a sample at endT that leaves ends the rest');
+  }
+
   // 4d. Zoom mid-interval (20 px -> 32 px with browser-rounded 3.5 px bevel)
   {
     const l0 = { t: 0, kind: 'layout', left: 0, top: 0, width: 125, height: 85, boardWidth: 6, boardHeight: 4 };
