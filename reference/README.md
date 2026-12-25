@@ -240,8 +240,8 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   drawn grid (6e0eb8a), against the code before it on the same extract: no
   finding changes (slip shares move by at most 0.021, the landing cue's
   top-1 gain by 0.03 points). On the larger extract the misclick label's
-  precision on opened proven mines is `0.21 [-0.01, 0.38]`, its interval
-  now reaching zero.
+  precision on opened proven mines is `0.21 [-0.01, 0.38]` on the 101 of
+  its 158 firings that can be judged, its interval now reaching zero.
 - `reference/two-stage-expert-windows-2026-12-24.md` — exploratory: with
   the readout's window sliding as the app's does, Expert at 20,000
   positions predicts as well as on all its history (hybrid 1.1422 against

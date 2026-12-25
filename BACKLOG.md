@@ -225,7 +225,8 @@ discovered bug or gap awaiting action.
     meant, such as the panel's own Accurate / Partly right / Wrong ratings
     (`mentationFeedback`), before any change to the label there. On the
     2026-12-24 extract, with rows on the drawn grid, it fires on 158 of
-    1,091 and its raw precision is `0.21 [-0.01, 0.38]`; the slip share
+    1,091; on the 101 firings the estimator can judge its raw precision is
+    `0.21 [-0.01, 0.38]`, and the slip share of the 631 identified clicks
     stays `-0.07 [-0.16, 0.04]` (`reference/drawn-grid-rerun-2026-12-24.md`).
   - Elsewhere it is right 0.49 to 0.79 of the time on guesses beside a
     safe square (calibrated and raw disagree there), 0.81 to 0.84 on flags
