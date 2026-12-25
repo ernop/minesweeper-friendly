@@ -18,17 +18,20 @@ built with the code of 6e0eb8a from the 2026-12-24 extract.
   confirming games included. 316 of the games have moves with a candidate
   that was played, 25,151 moves in all; these are the same games and moves
   the fixed-window study scored.
-- **Windows:** 20,000 positions (the app's), 40,000 and 80,000. A larger
-  window did not fit in memory on this PC.
+- **Windows:** 20,000 positions (the app's), 40,000 and 80,000. A
+  one-block trial at 160,000 was stopped by a 12 GB memory cap; larger
+  windows are not measured.
 - **Two logit splits** for the larger windows:
   - *app*: the logit on the window's older 80% of games, as the app splits
     any window. Because the newest fifth goes to the outside model, a larger
     window moves the logit's games back in time: for the first block the
     20,000 window's logit covers Dec 4 to 14, the 40,000 window's Nov 30 to
     Dec 14, and the 80,000 window's Nov 23 to Dec 4.
-  - *fixed outside*: the outside model keeps the newest games of the app's
-    own window, and the logit takes every older game of the larger window,
-    so a larger window only adds older games.
+  - *fixed outside*: the logit takes every game of the larger window older
+    than the newest fifth, by game count, of the app's own window (the
+    boundary of the app's logit split), so a larger window only adds older
+    games. The app's outside model uses those of the newest fifth that
+    started after the logit's last game ended.
 - **Both models:** today's model (base) and the hybrid two-stage model,
   scored as the confirmation scores them (log loss of the move played among
   the candidates).
@@ -55,7 +58,8 @@ built with the code of 6e0eb8a from the 2026-12-24 extract.
   window's deficit came from its age, not its size.
 - **The hybrid's gain holds at every window:** `-0.042` to `-0.045` against
   today's model.
-- **Larger windows win only while the small one's logit is stale.**
+- **Larger windows win only while the small one's logit is stale**
+  (per-block numbers: snapshot key `perBlock`).
   Through the fifth block (4,036 moves) the 20,000 window's logit holds no
   confirming game (any in the window sit in its newest fifth, which goes to
   the outside model), and every larger window does better (hybrid 1.1734 at 20,000,
@@ -75,14 +79,14 @@ Node, medians of 5 rounds, in seconds. The PC was busier than for
 [two-stage-readout-bench-2026-12-24.md](two-stage-readout-bench-2026-12-24.md)
 (load average 17, 23 and 31 at the start of the three runs, against 5 to
 11 there): at 20,000 the replay took 7.3 s against 3.4 s there and the
-hybrid's fit 8.3 s against 6.5 s, and the larger windows ran under more
+hybrid's fit 8.2 s against 6.5 s, and the larger windows ran under more
 load.
 
 | Window | Replay | Today's fit | Hybrid fit |
 | --- | ---: | ---: | ---: |
-| 20,000 | 7.3 | 2.7 | 8.3 |
+| 20,000 | 7.3 | 2.7 | 8.2 |
 | 40,000 | 17.3 | 6.0 | 15.7 |
-| 80,000 | 26.3 | 9.3 | 27.9 |
+| 80,000 | 26.3 | 9.2 | 27.9 |
 
 - **Time grows roughly in proportion to the window:** replay plus the
   hybrid's fit takes 15.5 / 33.0 / 54.2 s (median of each round's sum).

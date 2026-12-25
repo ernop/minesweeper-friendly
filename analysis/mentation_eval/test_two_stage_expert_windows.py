@@ -33,6 +33,9 @@ def test_block_range() -> None:
     # From game 2's first row through game 3's last.
     assert tx.block_range(rows, 2, [3]) == (2, 6)
     assert tx.block_range(rows, 1, [3, 4]) == (0, 7)
+    # A block in start order whose last-starting game finished first still reaches its last row.
+    assert tx.block_range(rows, 2, [4, 3]) == (2, 7)
+    raises(lambda: tx.block_range(rows, 2, [3, 9]), "must have rows")
     raises(lambda: tx.block_range(rows, 9, [3]), "must have rows")
 
 

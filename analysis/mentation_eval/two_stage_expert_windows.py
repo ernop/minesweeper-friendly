@@ -15,7 +15,9 @@ app's cap, split two ways for the logit:
   splits any window. A larger window then moves the logit's games back in
   time, since its newest fifth goes to the outside model.
 - ``fixed outside`` (larger caps only): every game of the window older than
-  the games the app's own window gives the outside model, so a larger cap
+  the newest fifth of the app's own window by game count (the boundary of
+  the app's logit split; the app's outside model uses those of the newest
+  fifth that started after the logit's last game ended), so a larger cap
   adds only older games to the logit.
 
 The app's window slides with each replayed game, so a game here sees a
@@ -40,6 +42,7 @@ import hashlib
 import json
 import pathlib
 import sys
+import time
 
 import numpy as np
 
@@ -68,12 +71,13 @@ def blocks(order: list[int], size: int) -> list[list[int]]:
 
 
 def block_range(rows: ev.Rows, oldest_game: int, block: list[int]) -> tuple[int, int]:
-    """The rows from ``oldest_game``'s first to the last of ``block``'s games."""
+    """The rows from ``oldest_game``'s first through the last row of any of
+    ``block``'s games (rows are in finish order, blocks in start order)."""
     first = np.flatnonzero(rows.game == oldest_game)
-    last = np.flatnonzero(rows.game == block[-1])
-    if len(first) == 0 or len(last) == 0:
-        raise ValueError("a block's oldest window game and last game must have rows")
-    return int(first[0]), int(last[-1]) + 1
+    in_block = np.flatnonzero(np.isin(rows.game, block))
+    if len(first) == 0 or len(np.unique(rows.game[in_block])) != len(block):
+        raise ValueError("a block's oldest window game and each of its games must have rows")
+    return int(first[0]), int(in_block[-1]) + 1
 
 
 def paired_contrast(game_of: np.ndarray, picks: np.ndarray, new: dict, old: dict, level: float) -> dict:
@@ -93,8 +97,9 @@ def paired_contrast(game_of: np.ndarray, picks: np.ndarray, new: dict, old: dict
 def logit_games(ended: np.ndarray, counts: np.ndarray, cap: int, app_cap: int, share: float, split: str) -> np.ndarray:
     """The logit's games of a ``cap`` window. ``app``: its older ``share``
     of games, as the app splits any window. ``fixed outside``: every game of
-    it older than the games the app's own window gives the outside model, so
-    a larger cap adds only older games."""
+    it older than the newest games of the app's own window that its split
+    leaves out of the logit (a game-count boundary), so a larger cap adds
+    only older games."""
     if split == "app":
         return tw.window_logit_games(ended, counts, cap, share)
     if split == "fixed outside":
@@ -106,7 +111,7 @@ def logit_games(ended: np.ndarray, counts: np.ndarray, cap: int, app_cap: int, s
 
 
 def score_block(rows: ev.Rows, steps_games: dict, block: list[int], start: int, arms: dict[str, dict],
-                app_cap: int, share: float) -> dict:
+                app_cap: int, share: float, confirming: list[int]) -> dict:
     """Both models' per-move scores on ``block``'s games for each arm
     (label: {cap, split}), and each window's size."""
     ended, counts = tw.training_inventory(steps_games, KEY, start)
@@ -126,6 +131,8 @@ def score_block(rows: ev.Rows, steps_games: dict, block: list[int], start: int, 
         raise RuntimeError("jump candidate mask differs between optional_jumps and jump_landing")
     landing_x = (lf["payoff_x"], lf["frontier_x"], lf["trajectory_x"])
     test = np.isin(sub.game, block)
+    if int(test.sum()) != int(np.isin(rows.game, block).sum()):
+        raise RuntimeError("the block's row range misses some of its games' rows")
     out = {"games": None, "caps": {}}
     for label in arms:
         window, counts_in, logit = windows[label]
@@ -139,6 +146,8 @@ def score_block(rows: ev.Rows, steps_games: dict, block: list[int], start: int, 
             raise RuntimeError("arms scored different moves")
         out["caps"][label] = {
             "windowGames": len(window), "windowPositions": int(counts_in.sum()), "logitGames": len(logit),
+            "logitFirstEndedAt": int(logit.min()), "logitLastEndedAt": int(logit.max()),
+            "logitConfirmingGames": int(np.isin(logit, confirming).sum()),
             "fitScorableMoves": int((fit_rows & (sub.target >= 0)).sum()),
             **{name: {m: part[name][m].tolist() for m in ("nll", "top1")} for name in SCORED}}
     out["games"] = out["games"].tolist()
@@ -178,10 +187,17 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
     cache = out_json.parent / (out_json.stem + ".blocks")
     cache.mkdir(exist_ok=True)
     fams = families(app_cap)
+    # Everything a kept block's scores depend on: data, feature code, this
+    # harness's Python modules, the window rule and the blocks.
+    study_code = {pathlib.Path(m.__file__).name: hashlib.sha256(pathlib.Path(m.__file__).read_bytes()).hexdigest()
+                  for m in list(sys.modules.values())
+                  if getattr(m, "__file__", None) and pathlib.Path(m.__file__).resolve().parent == HERE}
+    steps_games_sha = hashlib.sha256((data_dir / "steps-games.json").read_bytes()).hexdigest()
     for fam in fams.values():
-        caps = [arm["cap"] for arm in fam["arms"].values()]
-        fam["hash"] = hashlib.sha256(json.dumps({"steps": rows.steps_sha256, "sources": rows.feature_sources, "caps": caps,
-                                                 "share": share, "blocks": runs, **fam["inputs"]}).encode()).hexdigest()
+        fam["hash"] = hashlib.sha256(json.dumps({
+            "steps": rows.steps_sha256, "history": rows.history_sha256, "stepsGames": steps_games_sha,
+            "sources": rows.feature_sources, "studyCode": dict(sorted(study_code.items())), "share": share,
+            "blocks": runs, "arms": fam["arms"]}).encode()).hexdigest()
     scored = []
     for i, run in enumerate(runs):
         kept, missing = {}, {}
@@ -195,7 +211,7 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
                 missing[name] = f
         if missing:
             arms = {label: arm for name in missing for label, arm in fams[name]["arms"].items()}
-            b = score_block(rows, steps_games, run, start_of[run[0]], arms, app_cap, share)
+            b = score_block(rows, steps_games, run, start_of[run[0]], arms, app_cap, share, confirming)
             for name, f in missing.items():
                 kept[name] = {"inputs": fams[name]["hash"], "games": b["games"],
                               "caps": {label: b["caps"][label] for label in fams[name]["arms"]}}
@@ -228,6 +244,13 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
     against_app = {f"{label} minus {app_label}": {name: paired_contrast(game_of, picks, pooled[label][name],
                                                                          pooled[app_label][name], LEVEL) for name in SCORED}
                    for label in labels if label != app_label}
+    utc8_day = lambda ms: time.strftime("%Y-%m-%d", time.gmtime(ms / 1000 - 8 * 3600))
+    per_block = [{
+        "games": len(runs[i]), "scoredMoves": len(b["games"]),
+        "arms": {label: {"logitDays": [utc8_day(c["logitFirstEndedAt"]), utc8_day(c["logitLastEndedAt"])],
+                         "logitConfirmingGames": c["logitConfirmingGames"],
+                         "nll": {name: float(np.mean(c[name]["nll"])) for name in SCORED}}
+                 for label, c in b["caps"].items()}} for i, b in enumerate(scored)]
     report = {
         "question": "Expert next-move log loss with sliding readout windows of several sizes and two fit splits, today's model and the hybrid",
         "key": KEY, "appCap": app_cap, "logitShare": share, "blockGames": BLOCK_GAMES,
@@ -235,6 +258,7 @@ def main(data_dir: pathlib.Path, confirm_json: pathlib.Path, out_json: pathlib.P
         "blocks": len(runs), "confirmingGames": len(order), "scoredGames": int(len(unique)), "moves": int(len(games)),
         "bootstrap": BOOTSTRAP, "seed": SEED, "level": LEVEL, "stepsSha256": rows.steps_sha256,
         "featureSources": rows.feature_sources, "perArm": per_arm, "againstAppCap": against_app,
+        "perBlock": per_block,
     }
     oj.publish(out_json, json.dumps(report, indent=1) + "\n")
     for label in labels:

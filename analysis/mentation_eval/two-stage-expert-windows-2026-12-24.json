@@ -62,18 +62,18 @@
     "max": 16089
    },
    "nll": {
-    "base": 1.184614725655891,
-    "hybrid": 1.1421895132380513
+    "base": 1.1846147256559965,
+    "hybrid": 1.1421895129212947
    },
    "top1": {
     "base": 0.5843505228420341,
     "hybrid": 0.5899964216134548
    },
    "hybrid minus base": {
-    "nllChange": -0.042425212417839774,
+    "nllChange": -0.04242521273470189,
     "interval": [
-     -0.046622549825641756,
-     -0.038515414236158556
+     -0.046622550353421575,
+     -0.03851541465425855
     ],
     "level": 0.95,
     "top1Change": 0.005645898771420632,
@@ -102,18 +102,18 @@
     "max": 31519
    },
    "nll": {
-    "base": 1.2090981323030254,
-    "hybrid": 1.1657859320695194
+    "base": 1.2090981323029786,
+    "hybrid": 1.165785936329497
    },
    "top1": {
     "base": 0.5774720687050217,
     "hybrid": 0.5841517235895193
    },
    "hybrid minus base": {
-    "nllChange": -0.043312200233506,
+    "nllChange": -0.043312195973481765,
     "interval": [
-     -0.04726623041888462,
-     -0.03947820729067671
+     -0.04726622486332301,
+     -0.03947820058652145
     ],
     "level": 0.95,
     "top1Change": 0.006679654884497621,
@@ -142,18 +142,18 @@
     "max": 61361
    },
    "nll": {
-    "base": 1.1946149759044151,
-    "hybrid": 1.1501796898347927
+    "base": 1.194614975904216,
+    "hybrid": 1.1501796895646488
    },
    "top1": {
     "base": 0.5825613295694008,
     "hybrid": 0.5889626655003777
    },
    "hybrid minus base": {
-    "nllChange": -0.044435286069622486,
+    "nllChange": -0.04443528633956734,
     "interval": [
-     -0.048269674089987266,
-     -0.04064025563739877
+     -0.04826967458796494,
+     -0.04064025566906273
     ],
     "level": 0.95,
     "top1Change": 0.006401335930976915,
@@ -244,20 +244,20 @@
  "againstAppCap": {
   "40000 minus 20000": {
    "base": {
-    "nllChange": 0.02448340664713457,
+    "nllChange": 0.024483406646982137,
     "interval": [
-     0.020181979020767793,
-     0.02885627998111437
+     0.020181979020451768,
+     0.02885627998103368
     ],
     "level": 0.95,
     "top1Change": -0.006878454137012491,
     "intervalBelowZero": false
    },
    "hybrid": {
-    "nllChange": 0.02359641883146834,
+    "nllChange": 0.023596423408202255,
     "interval": [
-     0.019162540269069616,
-     0.02801455158067147
+     0.019162547628332013,
+     0.028014564535906707
     ],
     "level": 0.95,
     "top1Change": -0.005844698023935502,
@@ -266,20 +266,20 @@
   },
   "80000 minus 20000": {
    "base": {
-    "nllChange": 0.0100002502485242,
+    "nllChange": 0.010000250248219527,
     "interval": [
-     0.0058960289474184755,
-     0.01396519482623143
+     0.0058960289466926715,
+     0.013965194825786051
     ],
     "level": 0.95,
     "top1Change": -0.0017891932726333826,
     "intervalBelowZero": false
    },
    "hybrid": {
-    "nllChange": 0.007990176596741479,
+    "nllChange": 0.007990176643354076,
     "interval": [
-     0.003778964907596932,
-     0.012093392231094355
+     0.0037789643616536702,
+     0.012093392335562076
     ],
     "level": 0.95,
     "top1Change": -0.0010337561130771,
@@ -288,20 +288,20 @@
   },
   "40000 fixed outside minus 20000": {
    "base": {
-    "nllChange": 0.020206096307108304,
+    "nllChange": 0.020206096307002715,
     "interval": [
-     0.01605481061680684,
-     0.024422091061415442
+     0.016054810616389043,
+     0.024422091061335856
     ],
     "level": 0.95,
     "top1Change": -0.005685658621923606,
     "intervalBelowZero": false
    },
    "hybrid": {
-    "nllChange": 0.019174121870310576,
+    "nllChange": 0.019174122187067107,
     "interval": [
-     0.014921092344932286,
-     0.02346629559217981
+     0.014921092515050702,
+     0.023466296075744002
     ],
     "level": 0.95,
     "top1Change": -0.004850701761361376,
@@ -310,25 +310,1735 @@
   },
   "80000 fixed outside minus 20000": {
    "base": {
-    "nllChange": 0.005700343019785838,
+    "nllChange": 0.005700343019680248,
     "interval": [
-     0.0017666135174036147,
-     0.009518742345048951
+     0.0017666135171753195,
+     0.009518742345093261
     ],
     "level": 0.95,
     "top1Change": -0.0010337561130771,
     "intervalBelowZero": false
    },
    "hybrid": {
-    "nllChange": 0.003568190191272418,
+    "nllChange": 0.0035681905080289507,
     "interval": [
-     -0.00040001995131473314,
-     0.007497126292764987
+     -0.0004000192320450158,
+     0.00749712678778139
     ],
     "level": 0.95,
     "top1Change": 0.0012325553655917476,
     "intervalBelowZero": false
    }
   }
- }
+ },
+ "perBlock": [
+  {
+   "games": 16,
+   "scoredMoves": 462,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2884203491767536,
+      "hybrid": 1.2358093117704811
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2450619107655856,
+      "hybrid": 1.1976108230813063
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-04"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.21822787823736,
+      "hybrid": 1.1692984795617667
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2417903982326803,
+      "hybrid": 1.193538884688806
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2197396110437513,
+      "hybrid": 1.1705025531789757
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 753,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2062804170990076,
+      "hybrid": 1.173704782008014
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1727656705737162,
+      "hybrid": 1.13343507096709
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-04"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1559761790905807,
+      "hybrid": 1.114335827327986
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1701549101114388,
+      "hybrid": 1.131293044431485
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1521461354488376,
+      "hybrid": 1.1116301305599186
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1140,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1434273201865295,
+      "hybrid": 1.1187256749883507
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1168377993200513,
+      "hybrid": 1.0953182055678983
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-04"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1037324484322695,
+      "hybrid": 1.0810708991564955
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.113345024357942,
+      "hybrid": 1.0916894898857352
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.0999077899861676,
+      "hybrid": 1.0772037203720584
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 750,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2172311813176737,
+      "hybrid": 1.1884947987623231
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2021192082707162,
+      "hybrid": 1.1760727682700143
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-07"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1849506942021273,
+      "hybrid": 1.1597904078400543
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1974809478828332,
+      "hybrid": 1.1710476076108947
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1816384726936426,
+      "hybrid": 1.1549022575362708
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 931,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-15"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.249222426082084,
+      "hybrid": 1.196831138162163
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.251110774975137,
+      "hybrid": 1.195158142412486
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-08"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2329477908571849,
+      "hybrid": 1.1731637214723043
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-15"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2468722493656843,
+      "hybrid": 1.190427817004583
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-15"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.229629328935145,
+      "hybrid": 1.1707932271896386
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1232,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 13,
+     "nll": {
+      "base": 1.220408360459692,
+      "hybrid": 1.1670131099717347
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.258708366346845,
+      "hybrid": 1.2015808017849132
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-09"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2383391503812675,
+      "hybrid": 1.1795023067531965
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 13,
+     "nll": {
+      "base": 1.2537087882084055,
+      "hybrid": 1.1974677648957488
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-23",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 13,
+     "nll": {
+      "base": 1.2342685849950996,
+      "hybrid": 1.1756898764245305
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1033,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-05",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 32,
+     "nll": {
+      "base": 1.191424539765057,
+      "hybrid": 1.150732327196818
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2299616414334194,
+      "hybrid": 1.1861601134787827
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-24",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.209356975783608,
+      "hybrid": 1.1652650205176684
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 32,
+     "nll": {
+      "base": 1.2253305151956746,
+      "hybrid": 1.1817634194705238
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-24",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 32,
+     "nll": {
+      "base": 1.2047046829058672,
+      "hybrid": 1.1600766980447728
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 909,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-08",
+      "2026-12-17"
+     ],
+     "logitConfirmingGames": 47,
+     "nll": {
+      "base": 1.206060360736393,
+      "hybrid": 1.1763230507386253
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2504879545455616,
+      "hybrid": 1.217106213306184
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-24",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2267837081017825,
+      "hybrid": 1.1883365460807254
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-17"
+     ],
+     "logitConfirmingGames": 47,
+     "nll": {
+      "base": 1.2458972424026684,
+      "hybrid": 1.2117751009717477
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-24",
+      "2026-12-17"
+     ],
+     "logitConfirmingGames": 47,
+     "nll": {
+      "base": 1.222579534953818,
+      "hybrid": 1.1852406368554618
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1415,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-08",
+      "2026-12-18"
+     ],
+     "logitConfirmingGames": 62,
+     "nll": {
+      "base": 1.1874546210170847,
+      "hybrid": 1.1400494140522217
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 2,
+     "nll": {
+      "base": 1.2180517940309845,
+      "hybrid": 1.1660067189155185
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-24",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2029999082313747,
+      "hybrid": 1.1515943667856408
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-18"
+     ],
+     "logitConfirmingGames": 62,
+     "nll": {
+      "base": 1.2147241376765598,
+      "hybrid": 1.1631191071336664
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-24",
+      "2026-12-18"
+     ],
+     "logitConfirmingGames": 62,
+     "nll": {
+      "base": 1.1992845631521307,
+      "hybrid": 1.1477230202898576
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 910,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-10",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 80,
+     "nll": {
+      "base": 1.169111837558938,
+      "hybrid": 1.1320635012008273
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 19,
+     "nll": {
+      "base": 1.2119028154516926,
+      "hybrid": 1.1776529247837335
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-25",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.190136538789977,
+      "hybrid": 1.151876394630078
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 80,
+     "nll": {
+      "base": 1.206351458544987,
+      "hybrid": 1.1720791805647692
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-25",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 80,
+     "nll": {
+      "base": 1.1855306405953412,
+      "hybrid": 1.1471632818742856
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 972,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 97,
+     "nll": {
+      "base": 1.1541261724873162,
+      "hybrid": 1.1103694063135219
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 36,
+     "nll": {
+      "base": 1.187813031187344,
+      "hybrid": 1.1452648507154248
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-25",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.169601063576142,
+      "hybrid": 1.1250617470831312
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-11-30",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 97,
+     "nll": {
+      "base": 1.1831931981943873,
+      "hybrid": 1.1390096175423943
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-25",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 97,
+     "nll": {
+      "base": 1.1656641251253734,
+      "hybrid": 1.1204998765423777
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1374,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 112,
+     "nll": {
+      "base": 1.1387102317969702,
+      "hybrid": 1.08722107378205
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-18"
+     ],
+     "logitConfirmingGames": 54,
+     "nll": {
+      "base": 1.180746502433454,
+      "hybrid": 1.1274816780505927
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1623552152842842,
+      "hybrid": 1.110596034692178
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 112,
+     "nll": {
+      "base": 1.1751668239813986,
+      "hybrid": 1.1207583451680936
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 112,
+     "nll": {
+      "base": 1.1577163306449996,
+      "hybrid": 1.1053275226784682
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1082,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 131,
+     "nll": {
+      "base": 1.1069854883168149,
+      "hybrid": 1.0556328998842583
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 70,
+     "nll": {
+      "base": 1.1570341581878167,
+      "hybrid": 1.110516613697433
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1355188114774886,
+      "hybrid": 1.086285944962174
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 131,
+     "nll": {
+      "base": 1.1504621331896459,
+      "hybrid": 1.102120489064717
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 131,
+     "nll": {
+      "base": 1.1293326574593736,
+      "hybrid": 1.0792573023118646
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1107,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 147,
+     "nll": {
+      "base": 1.0990996041503898,
+      "hybrid": 1.0633840108291885
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 85,
+     "nll": {
+      "base": 1.1377399869709113,
+      "hybrid": 1.1032565344185756
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.117346216239961,
+      "hybrid": 1.0832401444765904
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 147,
+     "nll": {
+      "base": 1.1311435567977768,
+      "hybrid": 1.0960844089817852
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 147,
+     "nll": {
+      "base": 1.1126264798921501,
+      "hybrid": 1.0781508770118395
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 641,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 164,
+     "nll": {
+      "base": 1.2106838344295452,
+      "hybrid": 1.1659629997404455
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 102,
+     "nll": {
+      "base": 1.2512381438197286,
+      "hybrid": 1.2042994523802057
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.2302798704805002,
+      "hybrid": 1.182149485286621
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 164,
+     "nll": {
+      "base": 1.24482887514153,
+      "hybrid": 1.1983069092568162
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 164,
+     "nll": {
+      "base": 1.2252737987716356,
+      "hybrid": 1.17710770592395
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 430,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 179,
+     "nll": {
+      "base": 1.1074965089987978,
+      "hybrid": 1.0569570562184627
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 117,
+     "nll": {
+      "base": 1.1474683034002102,
+      "hybrid": 1.0943840795076014
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-14"
+     ],
+     "logitConfirmingGames": 0,
+     "nll": {
+      "base": 1.1260654482497068,
+      "hybrid": 1.0740927598294916
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 179,
+     "nll": {
+      "base": 1.1419244827981645,
+      "hybrid": 1.088635780354291
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 179,
+     "nll": {
+      "base": 1.1221800662337744,
+      "hybrid": 1.0700732719412112
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 740,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 194,
+     "nll": {
+      "base": 1.1953461235188683,
+      "hybrid": 1.1506171817959951
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 130,
+     "nll": {
+      "base": 1.2433137447652944,
+      "hybrid": 1.199427532219704
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 1,
+     "nll": {
+      "base": 1.2232294189599822,
+      "hybrid": 1.1788269429224358
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 194,
+     "nll": {
+      "base": 1.2381490883089807,
+      "hybrid": 1.1944601126992695
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 194,
+     "nll": {
+      "base": 1.2176883542830932,
+      "hybrid": 1.1725346818604594
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 691,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 208,
+     "nll": {
+      "base": 1.0508699185698798,
+      "hybrid": 1.019988257571483
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 146,
+     "nll": {
+      "base": 1.0970405907086271,
+      "hybrid": 1.0666867054687597
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 17,
+     "nll": {
+      "base": 1.0750482615996617,
+      "hybrid": 1.044600643541111
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 208,
+     "nll": {
+      "base": 1.090372275844669,
+      "hybrid": 1.0602468600676729
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 208,
+     "nll": {
+      "base": 1.0693943389714315,
+      "hybrid": 1.0385775714445564
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1080,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 223,
+     "nll": {
+      "base": 1.285379395951652,
+      "hybrid": 1.2247424933062894
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 161,
+     "nll": {
+      "base": 1.3188059231692937,
+      "hybrid": 1.2576654003866699
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-16"
+     ],
+     "logitConfirmingGames": 32,
+     "nll": {
+      "base": 1.3014748597968255,
+      "hybrid": 1.2417381034028367
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 223,
+     "nll": {
+      "base": 1.3140620855180978,
+      "hybrid": 1.252628870336771
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 223,
+     "nll": {
+      "base": 1.2966852396745894,
+      "hybrid": 1.2362364781416406
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1168,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-14",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 240,
+     "nll": {
+      "base": 1.1430207669467287,
+      "hybrid": 1.0966861922205027
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 177,
+     "nll": {
+      "base": 1.1861065198053953,
+      "hybrid": 1.1398614378948657
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-17"
+     ],
+     "logitConfirmingGames": 48,
+     "nll": {
+      "base": 1.1669985649064931,
+      "hybrid": 1.1222699545838826
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-02",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 240,
+     "nll": {
+      "base": 1.1804875819187077,
+      "hybrid": 1.134452034923672
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-26",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 240,
+     "nll": {
+      "base": 1.1616813981647511,
+      "hybrid": 1.1160697632956895
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 514,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-16",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 252,
+     "nll": {
+      "base": 1.0976084640098318,
+      "hybrid": 1.0631362292586939
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 192,
+     "nll": {
+      "base": 1.1421690465888572,
+      "hybrid": 1.108293895356696
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 69,
+     "nll": {
+      "base": 1.1183651368089484,
+      "hybrid": 1.0817700646951982
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 257,
+     "nll": {
+      "base": 1.137146739080204,
+      "hybrid": 1.103674426898557
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 257,
+     "nll": {
+      "base": 1.113780446706639,
+      "hybrid": 1.0774144682074702
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 512,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-16",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 252,
+     "nll": {
+      "base": 1.1855240003864083,
+      "hybrid": 1.1310187334443866
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 207,
+     "nll": {
+      "base": 1.2170382190476592,
+      "hybrid": 1.1605546141923246
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 83,
+     "nll": {
+      "base": 1.2007504379248213,
+      "hybrid": 1.1397842990774847
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 273,
+     "nll": {
+      "base": 1.2129091595429393,
+      "hybrid": 1.1568357964033549
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 273,
+     "nll": {
+      "base": 1.1967074908294255,
+      "hybrid": 1.136324865948946
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1244,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-16",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 256,
+     "nll": {
+      "base": 1.1603801315376405,
+      "hybrid": 1.125993957127684
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 221,
+     "nll": {
+      "base": 1.1872524174851917,
+      "hybrid": 1.1554695506072292
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 97,
+     "nll": {
+      "base": 1.1711874110229585,
+      "hybrid": 1.1391373807601324
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 287,
+     "nll": {
+      "base": 1.1842238034799122,
+      "hybrid": 1.1522959151667063
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 287,
+     "nll": {
+      "base": 1.1676943353971163,
+      "hybrid": 1.1347488787298385
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 808,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-17",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 252,
+     "nll": {
+      "base": 1.2306596605849687,
+      "hybrid": 1.2013158357531122
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 237,
+     "nll": {
+      "base": 1.2612394159480327,
+      "hybrid": 1.2293260607726855
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-19"
+     ],
+     "logitConfirmingGames": 115,
+     "nll": {
+      "base": 1.2512559943478336,
+      "hybrid": 1.218128894055318
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 304,
+     "nll": {
+      "base": 1.257148448288679,
+      "hybrid": 1.2268209493516742
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 304,
+     "nll": {
+      "base": 1.2465644766596686,
+      "hybrid": 1.214199104061726
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 591,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-19",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 255,
+     "nll": {
+      "base": 1.2708216903231349,
+      "hybrid": 1.220210650279
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 254,
+     "nll": {
+      "base": 1.26841170044567,
+      "hybrid": 1.2206082334625712
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 131,
+     "nll": {
+      "base": 1.2747757547477083,
+      "hybrid": 1.2276685960944609
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 320,
+     "nll": {
+      "base": 1.2665955323723774,
+      "hybrid": 1.2176476718603533
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 320,
+     "nll": {
+      "base": 1.2710694314480424,
+      "hybrid": 1.223355510139824
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1180,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-19",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 256,
+     "nll": {
+      "base": 1.2767517418694978,
+      "hybrid": 1.226965861097256
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 268,
+     "nll": {
+      "base": 1.2871209743498095,
+      "hybrid": 1.2327856979321525
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 145,
+     "nll": {
+      "base": 1.3028471780694086,
+      "hybrid": 1.2464867542981422
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-04",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 335,
+     "nll": {
+      "base": 1.2853046384179,
+      "hybrid": 1.2310009910195356
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 335,
+     "nll": {
+      "base": 1.2981734370186175,
+      "hybrid": 1.2423496276961608
+     }
+    }
+   }
+  },
+  {
+   "games": 16,
+   "scoredMoves": 1477,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-19",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 260,
+     "nll": {
+      "base": 1.1995899480711092,
+      "hybrid": 1.1659909862797762
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-05",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 287,
+     "nll": {
+      "base": 1.1987282742981884,
+      "hybrid": 1.1604351956856007
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 162,
+     "nll": {
+      "base": 1.216636511030418,
+      "hybrid": 1.1754324166198362
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-05",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 350,
+     "nll": {
+      "base": 1.1990142438283526,
+      "hybrid": 1.1610575751218803
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 350,
+     "nll": {
+      "base": 1.2122044088041557,
+      "hybrid": 1.171925451316493
+     }
+    }
+   }
+  },
+  {
+   "games": 3,
+   "scoredMoves": 5,
+   "arms": {
+    "20000": {
+     "logitDays": [
+      "2026-12-19",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 254,
+     "nll": {
+      "base": 2.183264407220187,
+      "hybrid": 2.0125971173956323
+     }
+    },
+    "40000": {
+     "logitDays": [
+      "2026-12-08",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 304,
+     "nll": {
+      "base": 2.217616558587131,
+      "hybrid": 2.0527148444440417
+     }
+    },
+    "80000": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-22"
+     ],
+     "logitConfirmingGames": 180,
+     "nll": {
+      "base": 1.6075019381285607,
+      "hybrid": 1.2927004467559666
+     }
+    },
+    "40000 fixed outside": {
+     "logitDays": [
+      "2026-12-08",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 368,
+     "nll": {
+      "base": 2.2022418168918882,
+      "hybrid": 2.036122267771717
+     }
+    },
+    "80000 fixed outside": {
+     "logitDays": [
+      "2026-11-27",
+      "2026-12-23"
+     ],
+     "logitConfirmingGames": 368,
+     "nll": {
+      "base": 1.6607902595763142,
+      "hybrid": 1.3550854602049502
+     }
+    }
+   }
+  }
+ ]
 }
