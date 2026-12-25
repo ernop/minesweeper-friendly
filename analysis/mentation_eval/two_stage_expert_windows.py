@@ -17,7 +17,7 @@ app's cap, split two ways for the logit:
 - ``fixed outside`` (larger caps only): every game of the window older than
   the newest fifth of the app's own window by game count (the boundary of
   the app's logit split; the app's outside model uses those of the newest
-  fifth that started after the logit's last game ended), so a larger cap
+  fifth that started at or after the logit's last game ended), so a larger cap
   adds only older games to the logit.
 
 The app's window slides with each replayed game, so a game here sees a

@@ -19,7 +19,7 @@ still hold:
 Both readouts are fitted as the app fits them: on the newest whole games that
 ended before the confirmation's first confirming game started, up to 20,000
 positions; the logit on the older 80% of those games, the outside share on
-the newer games that started after the last of those ended
+the newer games that started at or after the last of those ended
 (`nextMoveFitSplit`). They are scored on the confirmation's games of each
 size. Rows: built with the code of 6e0eb8a from the 2026-12-24 extract.
 

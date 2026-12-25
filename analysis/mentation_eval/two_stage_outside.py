@@ -65,7 +65,7 @@ def outside_games(window: np.ndarray, logit: np.ndarray, start_of: dict[int, int
         raise ValueError("the window has no logit game")
     rest = [int(g) for g in window[len(logit):] if int(g) in start_of and start_of[int(g)] >= int(logit[-1])]
     if not rest:
-        raise ValueError("no outside-model game started after the last logit game ended")
+        raise ValueError("no outside-model game started at or after the last logit game ended")
     return np.array(rest, dtype=np.int64)
 
 

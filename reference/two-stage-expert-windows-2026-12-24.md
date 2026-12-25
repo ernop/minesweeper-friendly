@@ -31,7 +31,7 @@ built with the code of 6e0eb8a from the 2026-12-24 extract.
     than the newest fifth, by game count, of the app's own window (the
     boundary of the app's logit split), so a larger window only adds older
     games. The app's outside model uses those of the newest fifth that
-    started after the logit's last game ended.
+    started at or after the logit's last game ended.
 - **Both models:** today's model (base) and the hybrid two-stage model,
   scored as the confirmation scores them (log loss of the move played among
   the candidates).
