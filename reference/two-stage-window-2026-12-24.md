@@ -97,7 +97,10 @@ Intermediate did better at the window. That study fitted on the whole
 window, not its older 80%, and scored other held-out games, so the two
 losses are not like for like: this does not show that the same window got
 worse. It is a reason to measure larger, sliding Expert windows. It
-concerns the window size, not the hybrid: `base` loses as much.
+concerns the window size, not the hybrid: `base` loses as much. Measured
+in [two-stage-expert-windows-2026-12-24.md](two-stage-expert-windows-2026-12-24.md):
+with the window sliding, the 20,000 window scores as well as all history
+and no larger window does better.
 
 ## Limits
 

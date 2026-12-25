@@ -1,0 +1,334 @@
+{
+ "question": "Expert next-move log loss with sliding readout windows of several sizes and two fit splits, today's model and the hybrid",
+ "key": "30x16/99@standard",
+ "appCap": 20000,
+ "logitShare": 0.8,
+ "blockGames": 16,
+ "arms": {
+  "20000": {
+   "cap": 20000,
+   "split": "app"
+  },
+  "40000": {
+   "cap": 40000,
+   "split": "app"
+  },
+  "80000": {
+   "cap": 80000,
+   "split": "app"
+  },
+  "40000 fixed outside": {
+   "cap": 40000,
+   "split": "fixed outside"
+  },
+  "80000 fixed outside": {
+   "cap": 80000,
+   "split": "fixed outside"
+  }
+ },
+ "blocks": 28,
+ "confirmingGames": 435,
+ "scoredGames": 316,
+ "moves": 25151,
+ "bootstrap": 2000,
+ "seed": 20261226,
+ "level": 0.95,
+ "stepsSha256": "aac5a3d0ea32ea0e36b01d66cac31c9f9f1a9627d2313e49c1eb397bc658ea58",
+ "featureSources": {
+  "next-move.js": "a65d7a4dd7045f26f54f20863936010f33111a206e6baf1358c2a24d70c2a66d",
+  "analysis/mentation_eval/build-features.js": "8654368362517d0096a0eb92aa6e126ff114bbaf8a64941e1616bea6f81dc2ad",
+  "analysis/mentation_eval/build-steps.js": "7a5e2c3a829686a053d2fec4f3c91b650d8627671bc3a642aacc8aab54774af9"
+ },
+ "perArm": {
+  "20000": {
+   "windowPositions": {
+    "min": 19807,
+    "median": 19922.0,
+    "max": 19994
+   },
+   "windowGames": {
+    "min": 296,
+    "median": 318.5,
+    "max": 335
+   },
+   "logitGames": {
+    "min": 236,
+    "median": 254.5,
+    "max": 268
+   },
+   "fitScorableMoves": {
+    "min": 14182,
+    "median": 14968.0,
+    "max": 16089
+   },
+   "nll": {
+    "base": 1.184614725655891,
+    "hybrid": 1.1421895132380513
+   },
+   "top1": {
+    "base": 0.5843505228420341,
+    "hybrid": 0.5899964216134548
+   },
+   "hybrid minus base": {
+    "nllChange": -0.042425212417839774,
+    "interval": [
+     -0.046622549825641756,
+     -0.038515414236158556
+    ],
+    "level": 0.95,
+    "top1Change": 0.005645898771420632,
+    "intervalBelowZero": true
+   }
+  },
+  "40000": {
+   "windowPositions": {
+    "min": 39766,
+    "median": 39924.5,
+    "max": 40000
+   },
+   "windowGames": {
+    "min": 607,
+    "median": 630.0,
+    "max": 658
+   },
+   "logitGames": {
+    "min": 485,
+    "median": 503.5,
+    "max": 526
+   },
+   "fitScorableMoves": {
+    "min": 29185,
+    "median": 30275.0,
+    "max": 31519
+   },
+   "nll": {
+    "base": 1.2090981323030254,
+    "hybrid": 1.1657859320695194
+   },
+   "top1": {
+    "base": 0.5774720687050217,
+    "hybrid": 0.5841517235895193
+   },
+   "hybrid minus base": {
+    "nllChange": -0.043312200233506,
+    "interval": [
+     -0.04726623041888462,
+     -0.03947820729067671
+    ],
+    "level": 0.95,
+    "top1Change": 0.006679654884497621,
+    "intervalBelowZero": true
+   }
+  },
+  "80000": {
+   "windowPositions": {
+    "min": 79815,
+    "median": 79940.0,
+    "max": 79995
+   },
+   "windowGames": {
+    "min": 1255,
+    "median": 1273.0,
+    "max": 1304
+   },
+   "logitGames": {
+    "min": 1004,
+    "median": 1018.0,
+    "max": 1043
+   },
+   "fitScorableMoves": {
+    "min": 58871,
+    "median": 59925.0,
+    "max": 61361
+   },
+   "nll": {
+    "base": 1.1946149759044151,
+    "hybrid": 1.1501796898347927
+   },
+   "top1": {
+    "base": 0.5825613295694008,
+    "hybrid": 0.5889626655003777
+   },
+   "hybrid minus base": {
+    "nllChange": -0.044435286069622486,
+    "interval": [
+     -0.048269674089987266,
+     -0.04064025563739877
+    ],
+    "level": 0.95,
+    "top1Change": 0.006401335930976915,
+    "intervalBelowZero": true
+   }
+  },
+  "40000 fixed outside": {
+   "windowPositions": {
+    "min": 39766,
+    "median": 39924.5,
+    "max": 40000
+   },
+   "windowGames": {
+    "min": 607,
+    "median": 630.0,
+    "max": 658
+   },
+   "logitGames": {
+    "min": 543,
+    "median": 565.5,
+    "max": 593
+   },
+   "fitScorableMoves": {
+    "min": 33000,
+    "median": 33710.5,
+    "max": 34902
+   },
+   "nll": {
+    "base": 1.2048208219629992,
+    "hybrid": 1.1613636351083616
+   },
+   "top1": {
+    "base": 0.5786648642201105,
+    "hybrid": 0.5851457198520934
+   },
+   "hybrid minus base": {
+    "nllChange": -0.0434571868546375,
+    "interval": [
+     -0.04740331178717775,
+     -0.03961228448847925
+    ],
+    "level": 0.95,
+    "top1Change": 0.0064808556319828625,
+    "intervalBelowZero": true
+   }
+  },
+  "80000 fixed outside": {
+   "windowPositions": {
+    "min": 79815,
+    "median": 79940.0,
+    "max": 79995
+   },
+   "windowGames": {
+    "min": 1255,
+    "median": 1273.0,
+    "max": 1304
+   },
+   "logitGames": {
+    "min": 1192,
+    "median": 1208.5,
+    "max": 1237
+   },
+   "fitScorableMoves": {
+    "min": 70347,
+    "median": 71192.0,
+    "max": 72402
+   },
+   "nll": {
+    "base": 1.1903150686756767,
+    "hybrid": 1.1457577034293236
+   },
+   "top1": {
+    "base": 0.583316766728957,
+    "hybrid": 0.5912289769790465
+   },
+   "hybrid minus base": {
+    "nllChange": -0.04455736524635318,
+    "interval": [
+     -0.04838657361857952,
+     -0.04080901360785428
+    ],
+    "level": 0.95,
+    "top1Change": 0.00791221025008948,
+    "intervalBelowZero": true
+   }
+  }
+ },
+ "againstAppCap": {
+  "40000 minus 20000": {
+   "base": {
+    "nllChange": 0.02448340664713457,
+    "interval": [
+     0.020181979020767793,
+     0.02885627998111437
+    ],
+    "level": 0.95,
+    "top1Change": -0.006878454137012491,
+    "intervalBelowZero": false
+   },
+   "hybrid": {
+    "nllChange": 0.02359641883146834,
+    "interval": [
+     0.019162540269069616,
+     0.02801455158067147
+    ],
+    "level": 0.95,
+    "top1Change": -0.005844698023935502,
+    "intervalBelowZero": false
+   }
+  },
+  "80000 minus 20000": {
+   "base": {
+    "nllChange": 0.0100002502485242,
+    "interval": [
+     0.0058960289474184755,
+     0.01396519482623143
+    ],
+    "level": 0.95,
+    "top1Change": -0.0017891932726333826,
+    "intervalBelowZero": false
+   },
+   "hybrid": {
+    "nllChange": 0.007990176596741479,
+    "interval": [
+     0.003778964907596932,
+     0.012093392231094355
+    ],
+    "level": 0.95,
+    "top1Change": -0.0010337561130771,
+    "intervalBelowZero": false
+   }
+  },
+  "40000 fixed outside minus 20000": {
+   "base": {
+    "nllChange": 0.020206096307108304,
+    "interval": [
+     0.01605481061680684,
+     0.024422091061415442
+    ],
+    "level": 0.95,
+    "top1Change": -0.005685658621923606,
+    "intervalBelowZero": false
+   },
+   "hybrid": {
+    "nllChange": 0.019174121870310576,
+    "interval": [
+     0.014921092344932286,
+     0.02346629559217981
+    ],
+    "level": 0.95,
+    "top1Change": -0.004850701761361376,
+    "intervalBelowZero": false
+   }
+  },
+  "80000 fixed outside minus 20000": {
+   "base": {
+    "nllChange": 0.005700343019785838,
+    "interval": [
+     0.0017666135174036147,
+     0.009518742345048951
+    ],
+    "level": 0.95,
+    "top1Change": -0.0010337561130771,
+    "intervalBelowZero": false
+   },
+   "hybrid": {
+    "nllChange": 0.003568190191272418,
+    "interval": [
+     -0.00040001995131473314,
+     0.007497126292764987
+    ],
+    "level": 0.95,
+    "top1Change": 0.0012325553655917476,
+    "intervalBelowZero": false
+   }
+  }
+ }
+}

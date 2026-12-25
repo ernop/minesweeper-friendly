@@ -214,16 +214,6 @@ discovered bug or gap awaiting action.
   2026-12-17 08:00 UTC over 20 finish days, run once with
   `analysis/mentation_eval/stall_confirm.py` (count with
   `stall_confirm_count.py`).
-- **mapped** — **Next-move readout window size on Expert:** at the
-  20,000-position window, with the logit on its older 80%, Expert fits
-  0.069 nats per move worse than on all its history (top-1 1.7 points
-  lower); Beginner and Intermediate do better at the window
-  (`reference/two-stage-window-2026-12-24.md`). The study that chose the
-  window (`reference/model-calibration-2026-12-10.md`) measured 0.032 on
-  Expert, fitting on the whole window and scoring other games, so the two
-  are not like for like. Open: measure larger Expert
-  windows against the worker's fit time and memory, with a sliding window
-  as the app uses.
 - **mapped** — **Hand slips in the replay's mentation panel**
   (`reference/hand-slips-2026-12-14.md`):
   - The "Likely MISCLICK (spatial aim slip)" label fires on 140 of 975

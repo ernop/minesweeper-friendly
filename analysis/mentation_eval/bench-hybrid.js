@@ -2,14 +2,15 @@
 // Measures the replay readout's fit in JS (Node) for today's model and for
 // the hybrid two-stage model (next-move-hybrid.js) on one board size, at the
 // window two_stage_outside.py uses: the newest whole games that ended before
-// the confirmation's first confirming game started, up to
+// the confirmation's first confirming game started, up to CAP_MULTIPLE times
 // NextMove.POSITION_CAP positions, split by NextMove.fitSplit. Then scores
 // both readouts on that size's confirming games as two_stage_outside.py does
-// (log loss of every move, outside moves included), so its numbers can be
+// (log loss of the moves with candidates, outside moves included), so its numbers can be
 // checked against the Python harness, and writes the window's gate and
 // landing columns for next_move_hybrid_check.py.
 //
-// Usage: node bench-hybrid.js DATA_DIR CONFIRM_JSON KEY OUT_DIR uniform|mixed
+// Usage: node bench-hybrid.js DATA_DIR CONFIRM_JSON KEY OUT_DIR uniform|mixed CAP_MULTIPLE
+// (CAP_MULTIPLE times NextMove.POSITION_CAP is the window; 1 is the app's.)
 // (DATA_DIR as for two_stage_window.py; OUT_DIR gets KEY's bench JSON and dump.
 // `mixed` passes today's positions and the full matrix to the fit as they
 // are, objects of other shapes than the subsets', to measure what one shape
@@ -99,8 +100,11 @@ function scoreReadout(m, scores, outsideModel) {
   return { positions: logP.length, logLoss: -mean(logP), outsidePredicted: mean(qs), outsideObserved: mean(out.outside) };
 }
 
-async function main([dataDir, confirmJson, key, outDir, shapes]) {
-  if (!['uniform', 'mixed'].includes(shapes)) throw new Error('usage: node bench-hybrid.js DATA_DIR CONFIRM_JSON KEY OUT_DIR uniform|mixed');
+async function main([dataDir, confirmJson, key, outDir, shapes, multipleArg]) {
+  const capMultiple = Number(multipleArg);
+  if (!['uniform', 'mixed'].includes(shapes) || !(Number.isInteger(capMultiple) && capMultiple >= 1)) {
+    throw new Error('usage: node bench-hybrid.js DATA_DIR CONFIRM_JSON KEY OUT_DIR uniform|mixed CAP_MULTIPLE');
+  }
   const board = BOARDS[key];
   if (board === undefined) throw new Error(`no board ${key}`);
   const history = JSON.parse(fs.readFileSync(path.join(dataDir, 'history.json')));
@@ -123,7 +127,8 @@ async function main([dataDir, confirmJson, key, outDir, shapes]) {
 
   // The traces of the window's games, replayed as mind-map-worker.js replays
   // them (parsing included, as the worker parses what it reads).
-  const window = NextMove.recentWindow(training, NextMove.POSITION_CAP);
+  const cap = NextMove.POSITION_CAP * capMultiple;
+  const window = NextMove.recentWindow(training, cap);
   const split = NextMove.fitSplit(window);
   const used = split.logit.concat(split.outside);
   const traceLines = await traceLinesOf(dataDir, key, new Set(window.map((g) => g.endedAt)));
@@ -225,7 +230,7 @@ async function main([dataDir, confirmJson, key, outDir, shapes]) {
   fs.writeFileSync(path.join(outDir, `${prefix}.hybrid-cols.f32`), Buffer.from(dense.buffer));
   fs.writeFileSync(path.join(outDir, `${prefix}.is-jump.u8`), Buffer.from(h.isJump.buffer));
   const report = {
-    key, firstStart, windowGames: window.length, logitGames: split.logit.length, outsideGames: split.outside.length,
+    key, firstStart, cap, windowGames: window.length, logitGames: split.logit.length, outsideGames: split.outside.length,
     usedGameEndedAt: used.map((g) => g.endedAt),
     positions: pos.positionCount, candidates: pos.candidateCount, baseNonzeros: pos.indptr[pos.candidateCount],
     fullNonzeros: h.full.indptr[h.full.candidateCount], stays: model.stays, jumps: model.jumps, shapes, repeats: REPEATS,

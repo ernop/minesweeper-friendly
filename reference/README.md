@@ -235,6 +235,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   features value for value; its fit takes 2.4 / 5.9 / 6.5 s in Node against
   today's 0.9 / 2.0 / 2.3 s. Matrices of several object shapes slow
   every later fit, so a port should give them one.
+- `reference/two-stage-expert-windows-2026-12-24.md` — exploratory: with
+  the readout's window sliding as the app's does, Expert at 20,000
+  positions predicts as well as on all its history (hybrid 1.1422 against
+  1.1428), and windows of 40,000 and 80,000 do worse with either logit
+  split (`+0.0036` to `+0.0236` nats per move) while their replay and fit
+  take about 2 and 3.5 times as long. Larger windows win only while the
+  20,000 window's logit holds no recent game.
 - `reference/live-session-pace-2026-12-14.md` — the frozen confirming test
   for the session-pace study's one candidate: on traced Intermediate wins
   ending at or after 2026-12-14 08:00 UTC (run once there are 165 over 12

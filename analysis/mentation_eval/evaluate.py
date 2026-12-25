@@ -47,6 +47,7 @@ Usage: .venv/bin/python evaluate.py DATA_DIR OUT_JSON
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import gzip
 import hashlib
 import io
@@ -234,6 +235,35 @@ def load(data_dir: pathlib.Path) -> dict[str, Rows]:
             feature_sources=feature_sources, row_first=0,
         )
     return out
+
+
+ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_extra", "c_tech")
+ROW_FIELDS_SHARED = ("key", "data_dir", "steps_sha256", "history_sha256", "feature_sources", "tech_names")
+
+
+def row_range(rows: Rows, first: int, stop: int) -> Rows:
+    """Rows ``first`` to ``stop - 1`` with their candidates, reading their
+    slice of the feature matrix. A range of whole games scores exactly as
+    inside the full set: every feature is computed within a game."""
+    if not 0 <= first < stop <= len(rows.k):
+        raise ValueError(f"row range {first}..{stop} is not inside {len(rows.k)} rows")
+    if first > 0 and rows.game[first - 1] == rows.game[first] or stop < len(rows.k) and rows.game[stop] == rows.game[stop - 1]:
+        raise ValueError(f"row range {first}..{stop} splits a game")
+    a, b = int(rows.offsets[first]), int(rows.offsets[stop])
+    fields = {}
+    for f in dataclasses.fields(rows):
+        value = getattr(rows, f.name)
+        if f.name in ROW_FIELDS_SHARED:
+            fields[f.name] = value
+        elif f.name == "row_first":
+            fields[f.name] = value + first
+        elif f.name == "offsets":
+            fields[f.name] = value[first:stop + 1] - a
+        elif f.name in ROW_FIELDS_PER_CANDIDATE:
+            fields[f.name] = value[a:b]
+        else:
+            fields[f.name] = value[first:stop]
+    return Rows(**fields)
 
 
 def check_no_overlap(rows: Rows, fit: np.ndarray, held_out: np.ndarray, what: str) -> None:

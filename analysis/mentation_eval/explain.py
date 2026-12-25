@@ -22,7 +22,6 @@ Usage: .venv/bin/python explain.py DATA_DIR CALIBRATION_JSON KEY GAME_INDEX [--t
 from __future__ import annotations
 
 import argparse
-import dataclasses
 import json
 import pathlib
 
@@ -31,36 +30,16 @@ import numpy as np
 import calibration as cal
 import evaluate as ev
 
-ROW_FIELDS_PER_CANDIDATE = ("c_index", "c_kind", "c_age", "c_level", "c_extra", "c_tech")
 GROUPS_SHOWN = 3
 
 
 def game_rows(rows: ev.Rows, game: int) -> ev.Rows:
-    """The rows of one game; every feature is computed within a row, so a
+    """The rows of one game; every feature is computed within a game, so a
     one-game Rows scores exactly as it does inside the full set."""
     idx = np.flatnonzero(rows.game == game)
-    # A game's rows are contiguous, so its features are one slice of the
-    # feature matrix.
     if not np.array_equal(idx, np.arange(idx[0], idx[-1] + 1)):
         raise ValueError(f"game {game}: rows are not contiguous")
-    starts, ends = rows.offsets[idx], rows.offsets[idx + 1]
-    take = np.concatenate([np.arange(a, b) for a, b in zip(starts, ends)])
-    fields = {}
-    for f in dataclasses.fields(rows):
-        value = getattr(rows, f.name)
-        if f.name in ("key", "data_dir", "steps_sha256", "history_sha256", "feature_sources", "tech_names"):
-            fields[f.name] = value
-        elif f.name == "row_first":
-            fields[f.name] = value + int(idx[0])
-        elif f.name == "offsets":
-            fields[f.name] = np.r_[0, np.cumsum(ends - starts)]
-        elif f.name in ROW_FIELDS_PER_CANDIDATE:
-            fields[f.name] = value[take]
-        elif f.name == "tech":
-            fields[f.name] = [value[i] for i in idx]
-        else:
-            fields[f.name] = value[idx]
-    return ev.Rows(**fields)
+    return ev.row_range(rows, int(idx[0]), int(idx[-1]) + 1)
 
 
 def cell(index: int, width: int) -> str:
