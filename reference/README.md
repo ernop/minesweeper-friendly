@@ -235,6 +235,13 @@ Research notes and external references. Index: [AGENTS.md](../AGENTS.md).
   features value for value; its fit takes 2.4 / 5.9 / 6.5 s in Node against
   today's 0.9 / 2.0 / 2.3 s. Matrices of several object shapes slow
   every later fit, so a port should give them one.
+- `reference/drawn-grid-rerun-2026-12-24.md` — the hand-slip and
+  landing-cue studies rerun on rows that map cursor samples through the
+  drawn grid (6e0eb8a), against the code before it on the same extract: no
+  finding changes (slip shares move by at most 0.021, the landing cue's
+  top-1 gain by 0.03 points). On the larger extract the misclick label's
+  precision on opened proven mines is `0.21 [-0.01, 0.38]`, its interval
+  now reaching zero.
 - `reference/two-stage-expert-windows-2026-12-24.md` — exploratory: with
   the readout's window sliding as the app's does, Expert at 20,000
   positions predicts as well as on all its history (hybrid 1.1422 against

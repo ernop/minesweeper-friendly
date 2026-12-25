@@ -161,6 +161,7 @@ node build-features.js data         # ~50 s; next-move.js features for every Pyt
 .venv/bin/python prev_guess.py data data/prev-guess.json   # previous-move-was-a-guess term, held out
 .venv/bin/python test_prev_guess.py   # <1 s
 .venv/bin/python landing_cue.py data landing-cue-2026-12-14.json   # ~3 min, ~12 GB peak; previous click's landing toward each candidate as a next-move cue, held out
+# Drawn-grid rerun (reference/drawn-grid-rerun-2026-12-24.md): the same two scripts on DIR = data/window-2026-12-24 (rows by the current code; ~80 s and ~5 min, 14 GB peak), and from a worktree of 102f9cd (git worktree add --detach WT 102f9cd) on a directory of links to the same extract with rows built there (node WT/analysis/mentation_eval/build-steps.js DIR2; build-features.js DIR2), run with this .venv's Python.
 .venv/bin/python test_landing_cue.py   # <1 s
 .venv/bin/python jump_area.py data data/jump-area.json   # frontier-cluster + board-scan jump-area features, held out
 .venv/bin/python test_jump_area.py   # <1 s

@@ -223,7 +223,10 @@ discovered bug or gap awaiting action.
     about 0.27 `[0.06, 0.43]` of them, but no calibration checks that model
     on clicks that end the game. Validate with labels of what the player
     meant, such as the panel's own Accurate / Partly right / Wrong ratings
-    (`mentationFeedback`), before any change to the label there.
+    (`mentationFeedback`), before any change to the label there. On the
+    2026-12-24 extract, with rows on the drawn grid, it fires on 158 of
+    1,091 and its raw precision is `0.21 [-0.01, 0.38]`; the slip share
+    stays `-0.07 [-0.16, 0.04]` (`reference/drawn-grid-rerun-2026-12-24.md`).
   - Elsewhere it is right 0.49 to 0.79 of the time on guesses beside a
     safe square (calibrated and raw disagree there), 0.81 to 0.84 on flags
     on a proven-safe square, and 0.95 to 0.97 on flags beside a proven
@@ -236,7 +239,8 @@ discovered bug or gap awaiting action.
     is played next. As a next-move feature, the previous click's landing
     toward each adjacent candidate raises held-out top-1 by `+0.27 [+0.11,
     +0.44]` points where it applies, exploratory
-    (`reference/landing-cue-2026-12-14.md`). Open: a confirmation on games
+    (`reference/landing-cue-2026-12-14.md`; `+0.32 [+0.18, +0.45]` on the
+    2026-12-24 extract with rows on the drawn grid). Open: a confirmation on games
     played after its freeze (power target and stopping rule fixed in
     advance; about 48,000 scored moves beside a candidate gave an interval
     of about 0.17 points either side), and adding it to `next-move.js`.
@@ -244,9 +248,6 @@ discovered bug or gap awaiting action.
     for the stall-fit confirmation) still cuts its windows at layout
     changes itself; `nextMoveDwellByCell` now does so, so once that
     confirmation is read, `dwellSplit` reduces to `NextMove.dwellByCell`.
-  - `mind-map.js` and `build-steps.js` now use `BoardGrid.cellGrid`
-    (`board-grid.js`); rerun the hand-slip and landing-cue studies on the
-    drawn grid.
 - **creator** — **More board generators:** threshold blobs (edge-softness
   parameter), toroidal wrap, black noise (sparse tight bursts), chosen words
   in letterforms (part of the score key), flag/emblem region geometries, new
