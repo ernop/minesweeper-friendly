@@ -5169,6 +5169,11 @@ body.vigilance-running #self-check-header {
   background: #ffffff;
 }
 
+#coop-main-notice[hidden],
+#coop-solo-observers[hidden] {
+  display: none;
+}
+
 #coop-main-notice {
   font-weight: bold;
 }

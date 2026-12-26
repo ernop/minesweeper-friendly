@@ -158,7 +158,7 @@ assertEq('deferred record retains the actual game-end timestamp',
   const document = { visibilityState: 'hidden',
     addEventListener: (name, handler) => { handlers[name] = handler; } };
   const window = { addEventListener: (name, handler) => { handlers[name] = handler; } };
-  const start = source.indexOf("document.addEventListener('visibilitychange'");
+  const start = source.indexOf("document.addEventListener('visibilitychange', (event)");
   const endMarker = "window.addEventListener('pageshow',";
   const endAt = source.indexOf(endMarker, start);
   if (start < 0 || endAt < 0) throw new Error('page lifecycle handlers not found in game source');

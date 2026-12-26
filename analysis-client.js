@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261224-mind-map-layouts');
+  return new Worker('analysis-worker.js?v=20261225-coop-single-tab');
 }
 
 async function analysisTask(lane, kind, payload) {

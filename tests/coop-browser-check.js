@@ -924,6 +924,69 @@ async function ensureCoopOnTestPort() {
       await ctxC.close();
       console.log('I observe, passive solo observation, Invite/Decline/Accept handoff, and room observe/invite verified');
     }
+
+    // 6. Multiple solo tabs in one browser context publish only one Open games row (no doubling)
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const tab1 = await ctx.newPage();
+      const errs = [];
+      tab1.on('pageerror', (e) => errs.push(e.message));
+
+      await gotoStored(tab1, ORIGIN);
+      await tab1.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && document.getElementById('coop-live-rooms').hidden === false
+        && coopSelfPresenceCode !== null);
+      await tab1.fill('#coop-main-name-input', 'ErnieTabs');
+      await tab1.waitForFunction(() => coopLiveRooms.length === 1 && coopLiveRooms[0].hostName === 'ErnieTabs');
+
+      // Hidden notice and observer strips must not render as empty boxes
+      const hiddenDisplay = await tab1.evaluate(() => ({
+        notice: getComputedStyle(document.getElementById('coop-main-notice')).display,
+        observers: getComputedStyle(document.getElementById('coop-solo-observers')).display,
+      }));
+      assert.deepEqual(hiddenDisplay, { notice: 'none', observers: 'none' });
+
+      // Opening a second tab in the same browser claims solo presence and withdraws tab 1
+      const tab2 = await ctx.newPage();
+      tab2.on('pageerror', (e) => errs.push(e.message));
+      await gotoStored(tab2, ORIGIN);
+      await tab2.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && coopSelfPresenceCode !== null
+        && coopLiveRooms.length === 1
+        && coopLiveRooms[0].code === coopSelfPresenceCode);
+      await tab1.waitForFunction(() => coopSelfPresenceCode === null && coopLiveRooms.length === 1);
+      assert.equal(await tab2.locator('#coop-live-rooms tbody tr').count(), 1);
+      assert.equal(await tab2.locator('#coop-live-rooms .coop-live-self').innerText(), 'Your game');
+
+      // Focusing tab 1 moves solo presence back to tab 1 (still 1 row total)
+      await tab1.bringToFront();
+      await tab1.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await tab1.waitForFunction(() => coopSelfPresenceCode !== null
+        && coopLiveRooms.length === 1
+        && coopLiveRooms[0].code === coopSelfPresenceCode);
+      await tab2.waitForFunction(() => coopSelfPresenceCode === null && coopLiveRooms.length === 1);
+      const tab1Code = await tab1.evaluate(() => coopSelfPresenceCode);
+
+      // Switching status to Private in tab 1 syncs to tab 2 and leaves 0 rows
+      await tab1.click('#coop-status-private-btn');
+      await tab1.waitForFunction(() => settings.coopStatus === 'private' && coopSelfPresenceCode === null && coopLiveRooms.length === 0);
+      await tab2.waitForFunction(() => settings.coopStatus === 'private' && coopLiveRooms.length === 0);
+
+      // Switching back to Open in tab 1 restores 1 row; closing tab 1 hands presence to tab 2
+      await tab1.click('#coop-status-open-btn');
+      await tab1.waitForFunction(() => coopSelfPresenceCode !== null && coopLiveRooms.length === 1);
+      await tab2.waitForFunction(() => settings.coopStatus === 'open' && coopLiveRooms.length === 1);
+      await tab1.close();
+      await tab2.bringToFront();
+      await tab2.waitForFunction((oldCode) => coopSelfPresenceCode !== null
+        && coopSelfPresenceCode !== oldCode
+        && coopLiveRooms.length === 1
+        && coopLiveRooms[0].code === coopSelfPresenceCode, tab1Code);
+
+      assert.deepEqual(errs, []);
+      await ctx.close();
+      console.log('Multi-tab single solo presence and hidden notice/observer layout verified');
+    }
   } finally {
     await browser.close();
     await new Promise((resolve) => lanSrv.close(resolve));

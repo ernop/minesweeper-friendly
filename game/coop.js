@@ -15,6 +15,7 @@ const COOP_PULSE_DURATION_MS = 380;
 const COOP_RESTART_CONFIRM_MS = 2500;
 const COOP_HANDOFF_TIMEOUT_MS = 4000;
 const COOP_LOCKOUT_TICK_MS = 200;
+const COOP_PRESENCE_CHANNEL = 'minesweeper-coop-presence';
 const COOP_CURSOR_SVG = '<svg viewBox="0 0 14 16" aria-hidden="true"><path d="M1 1 L1 14 L4.6 10.6 L7.6 15 L9.4 13.8 L6.4 9.5 L11.5 9.2 Z" stroke="#000000" stroke-width="1.1" stroke-linejoin="round" fill="currentColor"/></svg>';
 
 // Equal to coop-server.js COOP_PROTOCOL_VERSION (tests/coop-server-test.js).
@@ -45,6 +46,14 @@ let coopSoloWatch = null;       // { code, hostName, selfId, config, generator, 
 let coopLanUrls = [];
 let coopLiveRooms = [];
 let coopSelfPresenceCode = null;
+// Only one open tab per browser publishes solo presence to Open games: the
+// active tab claims the slot over BroadcastChannel and background tabs
+// withdraw theirs so open tabs never double-list one player.
+const coopPresenceChannel = new BroadcastChannel(COOP_PRESENCE_CHANNEL);
+const coopTabId = Array.from(crypto.getRandomValues(new Uint32Array(2)), (n) => n.toString(36)).join('-');
+let coopPresenceOwner = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+let coopOwnClaimTs = 0;
+let coopLastClaimTs = 0;
 let coopSoloObservers = [];     // observers currently watching our solo game
 let coopSoloGameSeq = 1;
 let coopLastSoloHitMines = [];
@@ -144,13 +153,14 @@ function coopRestoreSoloState() {
 function coopPersistSettingPatch(patch) {
   if (coopSoloReturn === null) {
     updateSettings(patch);
-    return;
+  } else {
+    const cloned = structuredClone(patch);
+    const validated = settingsFrom({ ...settings, ...cloned });
+    for (const field of Object.keys(patch)) settings[field] = validated[field];
+    // Storage keeps the solo board choices while a co-op board is on screen.
+    saveSettingsFields(settingsFrom({ ...settings, ...coopSoloReturn }));
   }
-  const cloned = structuredClone(patch);
-  const validated = settingsFrom({ ...settings, ...cloned });
-  for (const field of Object.keys(patch)) settings[field] = validated[field];
-  // Storage keeps the solo board choices while a co-op board is on screen.
-  saveSettingsFields(settingsFrom({ ...settings, ...coopSoloReturn }));
+  if ('coopStatus' in patch || 'coopName' in patch) coopBroadcastPrefs();
 }
 
 function coopDetectUrlJoin() {
@@ -1757,11 +1767,48 @@ function coopBuildSoloViewPayload() {
   };
 }
 
+function coopWithdrawSoloPresence() {
+  if (coopSoloPresenceTimer !== null) {
+    clearTimeout(coopSoloPresenceTimer);
+    coopSoloPresenceTimer = null;
+    coopSoloPresenceDelay = Infinity;
+  }
+  coopSoloObservers = [];
+  coopLastSoloPresenceSpec = '';
+  if (coopSocketConnected && coopSelfPresenceCode !== null) {
+    coopSend({ type: 'presence', active: false });
+  }
+}
+
+function coopClaimPresenceSlot() {
+  coopPresenceOwner = true;
+  coopOwnClaimTs = Math.max(Date.now(), coopLastClaimTs + 1);
+  coopLastClaimTs = coopOwnClaimTs;
+  coopPresenceChannel.postMessage({ type: 'claim', tabId: coopTabId, ts: coopOwnClaimTs });
+}
+
+function coopClaimSoloPresence() {
+  coopClaimPresenceSlot();
+  if (!coopActive() && !coopViewingBoard()) {
+    coopSendSoloPresence();
+  }
+}
+
+function coopBroadcastPrefs() {
+  if (settings === null) return;
+  coopPresenceChannel.postMessage({
+    type: 'prefs',
+    tabId: coopTabId,
+    coopStatus: settings.coopStatus,
+    coopName: settings.coopName || '',
+  });
+}
+
 function coopSendSoloPresence() {
   if (coopViewingBoard() || coopActive()) return;
   coopRenderLiveRooms();
   if (!coopSocketConnected) return;
-  if (!coopAllowsOthersToJoin() || !coopCanPublishSolo()) {
+  if (!coopPresenceOwner || !coopAllowsOthersToJoin() || !coopCanPublishSolo()) {
     coopLastSoloPresenceSpec = '';
     if (coopSelfPresenceCode !== null) {
       coopSend({ type: 'presence', active: false });
@@ -1790,7 +1837,7 @@ function coopNotifySoloBoardChange(hitIndices = null, isNewBoard = false) {
   if (coopSoloObservers.length === 0) return;
   if (coopActive() || coopViewingBoard() || coopHandoffPending) return;
   if (!coopSocketConnected || coopSelfPresenceCode === null) return;
-  if (!coopAllowsOthersToJoin() || !coopCanPublishSolo()) return;
+  if (!coopPresenceOwner || !coopAllowsOthersToJoin() || !coopCanPublishSolo()) return;
   if (coopCurrentSoloPresenceKey() !== coopLastSoloPresenceSpec) {
     coopSendSoloPresence();
   }
@@ -1802,6 +1849,9 @@ function coopNotifySoloBoardChange(hitIndices = null, isNewBoard = false) {
 }
 
 function coopScheduleSoloPresence(delayMs = 0) {
+  if (typeof document !== 'undefined' && document.visibilityState !== 'hidden' && !coopPresenceOwner) {
+    coopClaimPresenceSlot();
+  }
   if (coopSoloPresenceTimer !== null) {
     if (delayMs >= coopSoloPresenceDelay) return;
     clearTimeout(coopSoloPresenceTimer);
@@ -1948,13 +1998,13 @@ function coopPatchLiveRoomsTableInPlace(listEl, rooms) {
 function coopSetStatusPreference(nextStatus) {
   if (!['open', 'observe', 'private'].includes(nextStatus)) return;
   updateSettings({ coopStatus: nextStatus });
+  coopBroadcastPrefs();
   if (nextStatus !== 'open') {
-    coopSoloObservers = [];
-    coopLastSoloPresenceSpec = '';
-    if (coopSelfPresenceCode !== null) {
-      coopSend({ type: 'presence', active: false });
-    }
+    coopWithdrawSoloPresence();
   } else {
+    if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+      coopClaimPresenceSlot();
+    }
     coopScheduleSoloPresence();
   }
   coopRenderLiveRooms();
@@ -2003,6 +2053,7 @@ function coopRenderLiveRooms() {
       const cleaned = nameInput.value.slice(0, 20);
       if (cleaned !== settings.coopName) {
         updateSettings({ coopName: cleaned });
+        coopBroadcastPrefs();
         coopScheduleSoloPresence();
       }
     };
@@ -2862,7 +2913,10 @@ function coopRenderLobby() {
   nameInput.value = settings.coopName || '';
   nameInput.addEventListener('input', () => {
     const cleaned = nameInput.value.slice(0, 20);
-    if (cleaned !== settings.coopName) updateSettings({ coopName: cleaned });
+    if (cleaned !== settings.coopName) {
+      updateSettings({ coopName: cleaned });
+      coopBroadcastPrefs();
+    }
   });
   nameLabel.appendChild(nameInput);
   nameRow.appendChild(nameLabel);
@@ -2905,6 +2959,7 @@ function coopRenderLobby() {
   lobbyAllowBtn.addEventListener('click', () => {
     const next = !coopAllowsOthersToJoin();
     updateSettings({ coopStatus: next ? 'open' : 'private' });
+    coopBroadcastPrefs();
     lobbyAllowBtn.textContent = 'Allow others to join: ' + (next ? 'on' : 'off');
     lobbyAllowBtn.classList.toggle('coop-private-active', !next);
   });
@@ -3033,6 +3088,9 @@ function coopReloadButton() {
 function coopFinishHandshake() {
   coopSocketConnected = true;
   coopServerState = 'ready';
+  if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+    coopClaimPresenceSlot();
+  }
   if (coopPendingAction !== null) {
     const action = coopPendingAction;
     coopPendingAction = null;
@@ -3787,4 +3845,48 @@ boardElement.addEventListener('mouseleave', () => {
   coopFlushCursor();
 });
 
-window.addEventListener('pagehide', coopDisconnectSocket);
+coopPresenceChannel.addEventListener('message', ({ data }) => {
+  if (!data || data.tabId === coopTabId) return;
+  if (data.type === 'claim') {
+    const ts = Number.isFinite(data.ts) ? data.ts : 0;
+    if (ts > coopLastClaimTs) coopLastClaimTs = ts;
+    if (ts > coopOwnClaimTs || (ts === coopOwnClaimTs && String(data.tabId) > coopTabId)) {
+      coopPresenceOwner = false;
+      coopWithdrawSoloPresence();
+      coopRenderLiveRooms();
+    }
+  } else if (data.type === 'release') {
+    if (document.visibilityState !== 'hidden' && !coopActive() && !coopViewingBoard()
+        && coopAllowsOthersToJoin() && coopCanPublishSolo()) {
+      coopClaimSoloPresence();
+    }
+  } else if (data.type === 'prefs') {
+    if (settings !== null) {
+      if (['open', 'observe', 'private'].includes(data.coopStatus)) {
+        settings.coopStatus = data.coopStatus;
+      }
+      if (typeof data.coopName === 'string') {
+        settings.coopName = data.coopName.slice(0, 20);
+      }
+      if (settings.coopStatus !== 'open') coopWithdrawSoloPresence();
+      if (!coopActive() && !coopViewingBoard()) coopRenderLiveRooms();
+    }
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') coopClaimSoloPresence();
+});
+
+window.addEventListener('focus', () => {
+  if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+    coopClaimSoloPresence();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  if (coopPresenceOwner) {
+    coopPresenceChannel.postMessage({ type: 'release', tabId: coopTabId });
+  }
+  coopDisconnectSocket();
+});
