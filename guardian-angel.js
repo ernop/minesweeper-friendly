@@ -4,32 +4,28 @@ const VISIBLE_PROOF_VERSION = 'all-consistent-layouts-v1';
 
 //-------GUARDIAN ANGEL: SEALED-POCKET MERCY (pure logic, no DOM, no hidden-state judgment)-------
 //
-// A Guardian Angel event is a bare click into a certified sealed pocket: a group
-// of still-unknown cells whose possible mine arrangements all look
-// identical from everywhere outside the group. No outside play can make
-// the first entry knowable, so that entry is guaranteed safe.
+// A Guardian Angel event is a bare click into a certified sealed pocket: a
+// minimal group of still-unknown cells whose valid mine layouts all have the
+// same mine total, give every cell in the group the same mine odds, and look
+// identical from everywhere outside the group. No outside play can make the
+// first entry knowable, so that entry is guaranteed safe.
 //
 // Qualification uses only the player's information:
 //   { width, height, mines, revealed: bool[], adjacent: int[] }
 // Flags are annotations, not evidence. The current hidden layout is not an
 // input to certifyEntry. Chords never call this module.
 //
-// V1 deliberately recognizes only three families with short, exact
-// certificates:
-//   1. cardinality pockets: every k-of-n placement is possible;
-//   2. complement pockets: exactly two alternating pair/chain layouts, the
-//      chain's sides equal or, since 2026-10-26, the smaller side completed
-//      by the whole sea when the mine total fixes both together;
-//   3. one sealed sea remnant with a fixed mine count.
-// The first two are found per group inside a clue component
-// (componentGroups), so a pocket qualifies even when a number it shares
-// with another pocket joins them into one component.
-//
-// Certification is deduction, graph traversal, and integer counting. It
-// never enumerates mine layouts, estimates probabilities, or needs a work
-// budget. An exotic ambiguous region without one of these certificates is
-// ordinary Minesweeper in v1; that is the rule's explicit boundary, not a
-// timeout or degraded answer.
+// Certification runs in two stages, without layout enumeration:
+//   1. Independent placement groups: pinned k-of-n twin groups, invariant
+//      balanced alternating chains, sea-completed uneven chains, the pinned
+//      untouched sea as one k-of-n blind group (even across disconnected
+//      walled-off sea islands), and DP-counted equal-odds pinned or
+//      mine-total-coupled regions.
+//   2. Directed observation dependencies: an edge X -> Y means an openable
+//      square in Y can distinguish X's layouts. Minimal sink strongly
+//      connected components (no outgoing dependency and no external observer)
+//      whose members share exact equal mine odds are certified — singly or as
+//      a compound product of independent factors.
 
 function guardianAngelNeighbors(index, width, height) {
   const x = index % width;
@@ -1033,165 +1029,701 @@ function chainCluesAreInvariant(structure, chain) {
   return true;
 }
 
-function cardinalityBoundaryIsSealed(structure, cells) {
-  const inPocket = new Set(cells);
-  const touches = new Map();
-  const { width, height, revealed } = structure.view;
-  for (const cell of cells) {
-    for (const neighbor of guardianAngelNeighbors(cell, width, height)) {
-      if (revealed[neighbor] || inPocket.has(neighbor) || structure.facts.get(neighbor) === 1) continue;
-      touches.set(neighbor, (touches.get(neighbor) || 0) + 1);
+function gcdInt(a, b) {
+  let x = a;
+  let y = b;
+  while (y !== 0) {
+    const t = x % y;
+    x = y;
+    y = t;
+  }
+  return x;
+}
+
+function multiplyCountRows(a, b, maxMines) {
+  const length = Math.min(maxMines + 1, a.length + b.length - 1);
+  const out = new Array(Math.max(0, length)).fill(0n);
+  for (let i = 0; i < a.length && i < length; i++) {
+    if (a[i] === 0n) continue;
+    for (let j = 0; j < b.length && i + j < length; j++) {
+      if (b[j] !== 0n) out[i + j] += a[i] * b[j];
     }
   }
-  for (const count of touches.values()) if (count !== cells.length) return false;
+  return out;
+}
+
+// Values proportional to choose(n, k) for k in [from, to], scaled by
+// prod_{j=from+1..to} j so every step divides evenly without ever forming
+// choose(n, from) on a large sea.
+function relativeSeaWays(n, from, to) {
+  if (from > to || from < 0 || to > n) return [];
+  let scale = 1n;
+  for (let k = from + 1; k <= to; k++) scale *= BigInt(k);
+  const out = new Array(to - from + 1);
+  out[0] = scale;
+  for (let k = from; k < to; k++) {
+    out[k - from + 1] = out[k - from] * BigInt(n - k) / BigInt(k + 1);
+  }
+  return out;
+}
+
+function isContiguousCounts(counts) {
+  for (let i = 1; i < counts.length; i++) {
+    if (counts[i] !== counts[i - 1] + 1) return false;
+  }
   return true;
 }
 
-function complementBoundaryIsSealed(structure, shape) {
-  const inPocket = new Set(shape.cells);
-  const diff = new Map();
+function buildLocalClueIndex(clues) {
+  const needs = clues.map((clue) => clue.count);
+  const covered = clues.map((clue) => clue.covered);
+  const cluesOfCell = new Map();
+  clues.forEach((clue, clueIndex) => {
+    for (const cell of clue.covered) {
+      let list = cluesOfCell.get(cell);
+      if (list === undefined) {
+        list = [];
+        cluesOfCell.set(cell, list);
+      }
+      list.push(clueIndex);
+    }
+  });
+  return { needs, covered, cluesOfCell };
+}
+
+// Peels every pinned twin group and invariant balanced chain out of a
+// residual clue component. Each peeled group contributes a constant mine
+// count to every shared clue, so subtracting them leaves self-contained
+// residual sub-components for the remaining unpinned cells.
+function peelComponent(cells, clues, pinnedGroups, remParts) {
+  const { needs, cluesOfCell } = buildLocalClueIndex(clues);
+  const mini = { clues, cluesOfCell };
+  const groups = componentGroups(mini, { cells, clues: clues.map((_, i) => i) });
+  const localPinned = [];
+  const twinOwner = new Map();
+  const chainSideA = new Set();
+  const pinnedCells = new Set();
+  const seenTwins = new Set();
+  for (const cell of cells) {
+    const twins = groups.twinOfCell.get(cell);
+    if (seenTwins.has(twins)) continue;
+    seenTwins.add(twins);
+    if (twins.mineCount === null || twins.mineCount <= 0
+        || twins.mineCount >= twins.cells.length) continue;
+    const group = {
+      kind: 'cardinality',
+      cells: twins.cells.slice().sort((a, b) => a - b),
+      mineCount: twins.mineCount,
+    };
+    localPinned.push(group);
+    for (const member of group.cells) {
+      pinnedCells.add(member);
+      twinOwner.set(member, group);
+    }
+  }
+  const seenChains = new Set();
+  for (const cell of cells) {
+    if (pinnedCells.has(cell)) continue;
+    const chain = groups.chainOfCell.get(cell);
+    if (seenChains.has(chain)) continue;
+    seenChains.add(chain);
+    if (!balancedChain(chain) || !chainCluesAreInvariant(mini, chain)) continue;
+    if (chain.cells.some((member) => pinnedCells.has(member))) continue;
+    const partitionA = chain.partitionA.slice().sort((a, b) => a - b);
+    const partitionB = chain.partitionB.slice().sort((a, b) => a - b);
+    const group = {
+      kind: 'complement',
+      cells: chain.cells.slice().sort((a, b) => a - b),
+      mineCount: partitionA.length,
+      partitionA,
+      partitionB,
+    };
+    localPinned.push(group);
+    for (const member of group.cells) pinnedCells.add(member);
+    for (const member of partitionA) chainSideA.add(member);
+  }
+
+  if (localPinned.length === 0) {
+    remParts.push({
+      cells: cells.slice().sort((a, b) => a - b),
+      clues,
+      cluesOfCell,
+      needs,
+    });
+    return;
+  }
+
+  for (const group of localPinned) pinnedGroups.push(group);
+  if (pinnedCells.size === cells.length) return;
+
+  const remClues = [];
+  for (const clue of clues) {
+    let count = clue.count;
+    const countedTwins = new Set();
+    const remCovered = [];
+    for (const cell of clue.covered) {
+      if (!pinnedCells.has(cell)) {
+        remCovered.push(cell);
+        continue;
+      }
+      const twin = twinOwner.get(cell);
+      if (twin !== undefined) {
+        if (!countedTwins.has(twin)) {
+          countedTwins.add(twin);
+          count -= twin.mineCount;
+        }
+      } else if (chainSideA.has(cell)) {
+        count--;
+      }
+    }
+    if (remCovered.length === 0) {
+      if (count !== 0) throw new Error('visible clues are inconsistent');
+      continue;
+    }
+    if (count < 0 || count > remCovered.length) {
+      throw new Error('visible clues are inconsistent');
+    }
+    remClues.push({ covered: remCovered, count });
+  }
+  const remIndex = buildLocalClueIndex(remClues);
+  const { components: subComponents } = linkedComponents(remIndex.covered, remIndex.cluesOfCell);
+  for (const sub of subComponents) {
+    const subClues = sub.clues.map((clueIndex) => remClues[clueIndex]);
+    peelComponent(sub.cells, subClues, pinnedGroups, remParts);
+  }
+}
+
+// Fast recognition for an uneven alternating chain whose shortfall is made up
+// by the whole untouched sea, preserving its compact complement certificate
+// without requiring boundary isolation before stage 2.
+function trySeaCompletedChain(structure, remParts, remainingMines) {
+  const sea = structure.seaCells;
+  if (remParts.length !== 1 || sea.length === 0 || sea.length >= structure.cluesOfCell.size) {
+    return null;
+  }
+  const part = remParts[0];
+  const groups = componentGroups(part, {
+    cells: part.cells,
+    clues: part.clues.map((_, i) => i),
+  });
+  const chain = groups.chainOfCell.get(part.cells[0]);
+  if (chain.cells.length !== part.cells.length
+      || chain.partitionA.length === chain.partitionB.length) return null;
+  const [larger, smaller] = chain.partitionA.length > chain.partitionB.length
+    ? [chain.partitionA, chain.partitionB]
+    : [chain.partitionB, chain.partitionA];
+  if (larger.length - smaller.length !== sea.length) return null;
+  if (remainingMines !== larger.length) return null;
+  if (!chainCluesAreInvariant(part, chain)) return null;
+  return {
+    kind: 'complement',
+    cells: [...chain.cells, ...sea].sort((a, b) => a - b),
+    mineCount: larger.length,
+    partitionA: larger.slice().sort((a, b) => a - b),
+    partitionB: [...smaller, ...sea].sort((a, b) => a - b),
+  };
+}
+
+// Exact DP analysis of any remaining unpinned sub-components and the sea
+// (zero layout enumeration). Peels any sub-component whose globally feasible
+// mine count is unique, treats an uncoupled sea as one k-of-n blind group,
+// and emits a coupled equal-odds region when the remaining coupled parts and
+// sea give every cell the same exact mine probability.
+function analyzeUnpinnedRemainder(structure, remParts, remainingMines, groups) {
+  const seaCells = structure.seaCells;
+  const seaLen = seaCells.length;
+  const counted = remParts.map((part) => {
+    const dp = countGroup(part.cells, part.cluesOfCell, part.needs, null);
+    const layouts = dp.layouts[0];
+    const mineCounts = [];
+    for (let k = 0; k < layouts.length; k++) if (layouts[k] > 0n) mineCounts.push(k);
+    return { part, boxes: dp.boxes, layouts, mineLayouts: dp.mineLayouts, mineCounts };
+  });
+
+  const count = counted.length;
+  const base = new Uint8Array(remainingMines + 1);
+  base[0] = 1;
+  const prefixReach = new Array(count + 1);
+  prefixReach[0] = base;
+  for (let i = 0; i < count; i++) {
+    prefixReach[i + 1] = addMineCounts(prefixReach[i], counted[i].mineCounts, remainingMines);
+  }
+  const suffixReach = new Array(count + 1);
+  suffixReach[count] = base;
+  for (let i = count - 1; i >= 0; i--) {
+    suffixReach[i] = addMineCounts(suffixReach[i + 1], counted[i].mineCounts, remainingMines);
+  }
+
+  const sufPref = new Int32Array(remainingMines + 2);
+  const feasibleOf = counted.map((item, i) => {
+    const pre = prefixReach[i];
+    const suf = suffixReach[i + 1];
+    sufPref[0] = 0;
+    for (let s = 0; s <= remainingMines; s++) sufPref[s + 1] = sufPref[s] + suf[s];
+    const counts = [];
+    for (const localCount of item.mineCounts) {
+      const high = remainingMines - localCount;
+      if (high < 0) continue;
+      const low = high - seaLen;
+      for (let a = 0; a <= high; a++) {
+        if (pre[a] === 0) continue;
+        const from = Math.max(0, low - a);
+        const to = Math.min(remainingMines, high - a);
+        if (from <= to && sufPref[to + 1] > sufPref[from]) {
+          counts.push(localCount);
+          break;
+        }
+      }
+    }
+    return counts;
+  });
+
+  const feasibleSea = [];
+  if (seaLen > 0) {
+    const allSums = prefixReach[count];
+    const maxSea = Math.min(seaLen, remainingMines);
+    for (let s = 0; s <= maxSea; s++) {
+      if (allSums[remainingMines - s] === 1) feasibleSea.push(s);
+    }
+  }
+
+  const coupled = [];
+  let minesLeft = remainingMines;
+  for (let i = 0; i < count; i++) {
+    const item = counted[i];
+    const feasible = feasibleOf[i];
+    if (feasible.length === 1) {
+      const k = feasible[0];
+      minesLeft -= k;
+      const n = item.part.cells.length;
+      const total = item.layouts[k];
+      if (k > 0 && k < n && total > 1n) {
+        const bigN = BigInt(n);
+        const targetMineWays = total * BigInt(k);
+        let equalOdds = true;
+        for (let b = 0; b < item.boxes.length; b++) {
+          const ways = item.mineLayouts[b][0][k] || 0n;
+          if (ways * bigN !== targetMineWays) {
+            equalOdds = false;
+            break;
+          }
+        }
+        if (equalOdds) {
+          groups.push({
+            kind: 'region',
+            cells: item.part.cells.slice(),
+            mineCount: k,
+            components: [item],
+            seaCells: [],
+            contiguous: true,
+          });
+        }
+      }
+    } else if (feasible.length >= 2) {
+      coupled.push({ item, feasible });
+    }
+  }
+
+  if (coupled.length === 0) {
+    if (seaLen >= 2 && minesLeft > 0 && minesLeft < seaLen) {
+      groups.push({
+        kind: 'sea',
+        cells: seaCells.slice(),
+        mineCount: minesLeft,
+      });
+    }
+    return;
+  }
+
+  let coupledSea = seaCells;
+  if (seaLen > 0 && feasibleSea.length === 1) {
+    const s = feasibleSea[0];
+    minesLeft -= s;
+    coupledSea = [];
+    if (seaLen >= 2 && s > 0 && s < seaLen) {
+      groups.push({
+        kind: 'sea',
+        cells: seaCells.slice(),
+        mineCount: s,
+      });
+    }
+  }
+
+  const coupledCount = coupled.length;
+  const uCells = [];
+  for (const { item } of coupled) for (const cell of item.part.cells) uCells.push(cell);
+  for (const cell of coupledSea) uCells.push(cell);
+  uCells.sort((a, b) => a - b);
+  const uCellCount = uCells.length;
+  if (!(minesLeft > 0 && minesLeft < uCellCount)) return;
+
+  const prefix = new Array(coupledCount + 1);
+  prefix[0] = [1n];
+  for (let i = 0; i < coupledCount; i++) {
+    prefix[i + 1] = multiplyCountRows(prefix[i], coupled[i].item.layouts, minesLeft);
+  }
+  const suffix = new Array(coupledCount + 1);
+  suffix[coupledCount] = [1n];
+  for (let i = coupledCount - 1; i >= 0; i--) {
+    suffix[i] = multiplyCountRows(coupled[i].item.layouts, suffix[i + 1], minesLeft);
+  }
+  const front = prefix[coupledCount];
+
+  let seaMin = 0;
+  let seaMax = 0;
+  let relSea = null;
+  let total = 0n;
+  const bigU = BigInt(uCellCount);
+  const bigM = BigInt(minesLeft);
+
+  if (coupledSea.length > 0) {
+    let minFront = Infinity;
+    let maxFront = -1;
+    for (let f = 0; f < front.length; f++) {
+      if (front[f] === 0n) continue;
+      const s = minesLeft - f;
+      if (s < 0 || s > coupledSea.length) continue;
+      if (f < minFront) minFront = f;
+      if (f > maxFront) maxFront = f;
+    }
+    if (maxFront < 0) return;
+    seaMin = minesLeft - maxFront;
+    seaMax = minesLeft - minFront;
+    relSea = relativeSeaWays(coupledSea.length, seaMin, seaMax);
+    let seaMineSum = 0n;
+    for (let s = seaMin; s <= seaMax; s++) {
+      const f = minesLeft - s;
+      const fw = f < front.length ? front[f] : 0n;
+      if (fw === 0n) continue;
+      const term = fw * relSea[s - seaMin];
+      total += term;
+      seaMineSum += BigInt(s) * term;
+    }
+    if (total === 0n) return;
+    if (seaMineSum * bigU !== total * bigM * BigInt(coupledSea.length)) return;
+  } else {
+    total = minesLeft < front.length ? front[minesLeft] : 0n;
+    if (total <= 1n) return;
+  }
+
+  const targetMineWays = total * bigM;
+  for (let i = 0; i < coupledCount; i++) {
+    const { item, feasible } = coupled[i];
+    const others = multiplyCountRows(prefix[i], suffix[i + 1], minesLeft);
+    const rest = new Map();
+    for (const k of feasible) {
+      let ways = 0n;
+      if (coupledSea.length > 0) {
+        for (let s = seaMin; s <= seaMax; s++) {
+          const o = minesLeft - k - s;
+          if (o >= 0 && o < others.length && others[o] !== 0n) {
+            ways += others[o] * relSea[s - seaMin];
+          }
+        }
+      } else {
+        const o = minesLeft - k;
+        if (o >= 0 && o < others.length) ways = others[o];
+      }
+      rest.set(k, ways);
+    }
+    for (let b = 0; b < item.boxes.length; b++) {
+      const mined = item.mineLayouts[b][0];
+      let boxMineWays = 0n;
+      for (const k of feasible) {
+        const mk = k < mined.length ? mined[k] : 0n;
+        if (mk !== 0n) boxMineWays += mk * rest.get(k);
+      }
+      if (boxMineWays * bigU !== targetMineWays) return;
+    }
+  }
+
+  const partCount = coupledCount + (coupledSea.length > 0 ? 1 : 0);
+  const contiguous = partCount <= 3
+    || (coupled.every(({ feasible }) => isContiguousCounts(feasible))
+      && (coupledSea.length === 0 || isContiguousCounts(feasibleSea)));
+  groups.push({
+    kind: 'region',
+    cells: uCells,
+    mineCount: minesLeft,
+    components: coupled.map(({ item }) => item),
+    seaCells: coupledSea.slice(),
+    contiguous,
+  });
+}
+
+function buildPlacementGroups(structure) {
+  const groups = [];
+  const remParts = [];
+  for (const component of structure.components) {
+    const compClues = component.clues.map((clueIndex) => structure.clues[clueIndex]);
+    peelComponent(component.cells, compClues, groups, remParts);
+  }
+  let pinnedMines = 0;
+  for (const group of groups) pinnedMines += group.mineCount;
+  const remainingMines = structure.view.mines - structure.provenMineCount - pinnedMines;
+
+  if (remParts.length === 0) {
+    if (structure.seaCells.length >= 2 && remainingMines > 0
+        && remainingMines < structure.seaCells.length) {
+      groups.push({
+        kind: 'sea',
+        cells: structure.seaCells.slice(),
+        mineCount: remainingMines,
+      });
+    }
+    return groups;
+  }
+
+  const seaChain = trySeaCompletedChain(structure, remParts, remainingMines);
+  if (seaChain !== null) {
+    groups.push(seaChain);
+    return groups;
+  }
+
+  analyzeUnpinnedRemainder(structure, remParts, remainingMines, groups);
+  return groups;
+}
+
+// Covered non-proven-mine cells outside the sea: unresolved frontier cells
+// plus any covered proven-safe cells. Used as a fast scan set when checking
+// distinguishing observers of a large sea or sea-containing region.
+function nonSeaOpenableCells(structure) {
+  const { revealed } = structure.view;
+  const list = [];
+  const seen = new Set();
+  for (const cell of structure.cluesOfCell.keys()) {
+    seen.add(cell);
+    list.push(cell);
+  }
+  for (const [cell, fact] of structure.facts) {
+    if (fact === 2 && !revealed[cell] && !seen.has(cell)) {
+      seen.add(cell);
+      list.push(cell);
+    }
+  }
+  return list;
+}
+
+function cardinalityObservers(structure, cells, cellSet, fastOutside) {
   const { width, height, revealed } = structure.view;
+  const observers = [];
+  if (fastOutside !== null && cells.length > fastOutside.length) {
+    for (const cell of fastOutside) {
+      if (cellSet.has(cell)) continue;
+      let count = 0;
+      for (const neighbor of guardianAngelNeighbors(cell, width, height)) {
+        if (cellSet.has(neighbor)) count++;
+      }
+      if (count > 0 && count < cells.length) observers.push(cell);
+    }
+    return observers;
+  }
+  const touches = new Map();
+  for (const cell of cells) {
+    for (const neighbor of guardianAngelNeighbors(cell, width, height)) {
+      if (revealed[neighbor] || cellSet.has(neighbor) || structure.facts.get(neighbor) === 1) continue;
+      touches.set(neighbor, (touches.get(neighbor) || 0) + 1);
+    }
+  }
+  for (const [observer, count] of touches) {
+    if (count !== cells.length) observers.push(observer);
+  }
+  return observers;
+}
+
+function complementObservers(structure, shape, cellSet) {
+  const { width, height, revealed } = structure.view;
+  const diff = new Map();
   const markSide = (sideCells, delta) => {
     for (const cell of sideCells) {
       for (const neighbor of guardianAngelNeighbors(cell, width, height)) {
-        if (revealed[neighbor] || inPocket.has(neighbor) || structure.facts.get(neighbor) === 1) continue;
+        if (revealed[neighbor] || cellSet.has(neighbor) || structure.facts.get(neighbor) === 1) continue;
         diff.set(neighbor, (diff.get(neighbor) || 0) + delta);
       }
     }
   };
   markSide(shape.partitionA, 1);
   markSide(shape.partitionB, -1);
-  for (const balance of diff.values()) if (balance !== 0) return false;
-  return true;
+  const observers = [];
+  for (const [observer, balance] of diff) {
+    if (balance !== 0) observers.push(observer);
+  }
+  return observers;
 }
 
-// Walks the whole frontier: the mines of every pinned twin group and pair
-// chain with equal sides, and the one uneven chain left open (null when
-// none is). Null when two parts are open. Every cell of a twin group no
-// clue pins lies on an uneven chain (its own one-cell chain when no pair
-// clue touches it), so open chains are the only open parts. No chain
-// mixes pinned and unpinned twin groups: a pair clue touching a twin group
-// covers it whole, so pinning passes along every pair clue.
-function frontierBesideOpenChain(structure, groupsOf) {
-  let pinnedMines = 0;
-  let openChain = null;
-  const counted = new Set();
-  for (let index = 0; index < structure.components.length; index++) {
-    const groups = groupsOf(index);
-    for (const cell of structure.components[index].cells) {
-      const twins = groups.twinOfCell.get(cell);
-      const chain = groups.chainOfCell.get(cell);
-      let group;
-      let mines;
-      if (twins.mineCount !== null) {
-        group = twins;
-        mines = twins.mineCount;
-      } else if (balancedChain(chain)) {
-        group = chain;
-        mines = chain.partitionA.length;
-      } else if (openChain === null || openChain === chain) {
-        openChain = chain;
-        continue;
-      } else {
-        return null;
+function regionObservers(structure, group, cellSet, fastOutside) {
+  const { width, height, revealed } = structure.view;
+  const candidates = new Set();
+  if (group.seaCells.length > 0 && fastOutside !== null && group.cells.length > fastOutside.length) {
+    for (const cell of fastOutside) {
+      if (cellSet.has(cell)) continue;
+      for (const neighbor of guardianAngelNeighbors(cell, width, height)) {
+        if (cellSet.has(neighbor)) {
+          candidates.add(cell);
+          break;
+        }
       }
-      if (counted.has(group)) continue;
-      counted.add(group);
-      pinnedMines += mines;
+    }
+  } else {
+    for (const cell of group.cells) {
+      for (const neighbor of guardianAngelNeighbors(cell, width, height)) {
+        if (revealed[neighbor] || cellSet.has(neighbor) || structure.facts.get(neighbor) === 1) continue;
+        candidates.add(neighbor);
+      }
     }
   }
-  return { pinnedMines, openChain };
+  if (candidates.size === 0) return [];
+
+  const partSets = group.components.map((item) => new Set(item.part.cells));
+  const seaSet = group.seaCells.length > 0 ? new Set(group.seaCells) : null;
+  const observers = [];
+
+  for (const observer of candidates) {
+    const nbs = guardianAngelNeighbors(observer, width, height);
+    let acc = [[1n]];
+    for (let p = 0; p < group.components.length; p++) {
+      const item = group.components[p];
+      const partSet = partSets[p];
+      const tracked = [];
+      for (const nb of nbs) if (partSet.has(nb)) tracked.push(nb);
+      let poly;
+      if (tracked.length > 0) {
+        const sweep = sweepGroup(item.part.cells, item.part.cluesOfCell, item.part.needs, new Set(tracked));
+        poly = sweep.layers[0].get('').completions;
+      } else {
+        poly = [item.layouts];
+      }
+      acc = multiplyCounts(acc, poly, group.mineCount);
+    }
+
+    const achievable = new Set();
+    if (seaSet !== null) {
+      let trackedSea = 0;
+      for (const nb of nbs) if (seaSet.has(nb)) trackedSea++;
+      const untrackedSea = group.seaCells.length - trackedSea;
+      outer:
+      for (let j0 = 0; j0 < acc.length; j0++) {
+        const row = acc[j0];
+        const limit = Math.min(group.mineCount, row.length - 1);
+        for (let k0 = 0; k0 <= limit; k0++) {
+          if (row[k0] === 0n) continue;
+          const sNeed = group.mineCount - k0;
+          const jtMin = Math.max(0, sNeed - untrackedSea);
+          const jtMax = Math.min(trackedSea, sNeed);
+          for (let jt = jtMin; jt <= jtMax; jt++) {
+            achievable.add(j0 + jt);
+            if (achievable.size >= 2) break outer;
+          }
+        }
+      }
+    } else {
+      for (let j0 = 0; j0 < acc.length; j0++) {
+        if (countAt(acc, j0, group.mineCount) > 0n) {
+          achievable.add(j0);
+          if (achievable.size >= 2) break;
+        }
+      }
+    }
+    if (achievable.size >= 2) observers.push(observer);
+  }
+  return observers;
 }
 
-// Every k-of-n layout of a twin group is possible when its count is pinned
-// strictly between none and all of it.
-function twinCertificate(structure, twins) {
-  if (twins.mineCount === null || twins.mineCount === 0
-      || twins.mineCount === twins.cells.length) return null;
-  if (!cardinalityBoundaryIsSealed(structure, twins.cells)) return null;
-  return {
-    type: 'cardinality',
-    cells: twins.cells,
-    mineCount: twins.mineCount,
-    clearWays: twins.cells.length - twins.mineCount,
-    totalWays: twins.cells.length,
+function tarjanSccs(nodeCount, edges) {
+  let nextIndex = 0;
+  const indexOf = new Int32Array(nodeCount).fill(-1);
+  const lowlink = new Int32Array(nodeCount);
+  const onStack = new Uint8Array(nodeCount);
+  const stack = [];
+  const sccs = [];
+
+  const visit = (start) => {
+    const frames = [{ u: start, iter: edges[start].values() }];
+    indexOf[start] = lowlink[start] = nextIndex++;
+    stack.push(start);
+    onStack[start] = 1;
+
+    while (frames.length > 0) {
+      const frame = frames[frames.length - 1];
+      const next = frame.iter.next();
+      if (!next.done) {
+        const v = next.value;
+        if (indexOf[v] === -1) {
+          indexOf[v] = lowlink[v] = nextIndex++;
+          stack.push(v);
+          onStack[v] = 1;
+          frames.push({ u: v, iter: edges[v].values() });
+        } else if (onStack[v] === 1 && indexOf[v] < lowlink[frame.u]) {
+          lowlink[frame.u] = indexOf[v];
+        }
+      } else {
+        frames.pop();
+        const u = frame.u;
+        if (frames.length > 0) {
+          const parent = frames[frames.length - 1].u;
+          if (lowlink[u] < lowlink[parent]) lowlink[parent] = lowlink[u];
+        }
+        if (lowlink[u] === indexOf[u]) {
+          const scc = [];
+          for (;;) {
+            const w = stack.pop();
+            onStack[w] = 0;
+            scc.push(w);
+            if (w === u) break;
+          }
+          sccs.push(scc);
+        }
+      }
+    }
   };
+
+  for (let u = 0; u < nodeCount; u++) if (indexOf[u] === -1) visit(u);
+  return sccs;
 }
 
-function chainCertificate(structure, chain) {
-  if (!balancedChain(chain) || !chainCluesAreInvariant(structure, chain)
-      || !complementBoundaryIsSealed(structure, chain)) return null;
+function makeFactorCertificate(group) {
+  if (group.kind === 'cardinality') {
+    return {
+      type: 'cardinality',
+      cells: group.cells.slice(),
+      mineCount: group.mineCount,
+      clearWays: group.cells.length - group.mineCount,
+      totalWays: group.cells.length,
+    };
+  }
+  if (group.kind === 'sea') {
+    return {
+      type: 'sea',
+      cells: group.cells.slice(),
+      mineCount: group.mineCount,
+      clearWays: group.cells.length - group.mineCount,
+      totalWays: group.cells.length,
+    };
+  }
+  if (group.kind === 'complement') {
+    return {
+      type: 'complement',
+      cells: group.cells.slice(),
+      mineCount: group.mineCount,
+      partitionA: group.partitionA.slice(),
+      partitionB: group.partitionB.slice(),
+      clearWays: 1,
+      totalWays: 2,
+    };
+  }
+  const n = group.cells.length;
+  const g = gcdInt(group.mineCount, n);
   return {
-    type: 'complement',
-    cells: chain.cells,
-    mineCount: chain.partitionA.length,
-    partitionA: chain.partitionA,
-    partitionB: chain.partitionB,
-    clearWays: 1,
-    totalWays: 2,
-  };
-}
-
-function certifySeaEntry(structure, clicked, frontierOf) {
-  const seaIndex = structure.seaComponentOfCell.get(clicked);
-  if (seaIndex === undefined || structure.seaComponents.length !== 1) return null;
-  const cells = structure.seaComponents[seaIndex];
-  if (cells.length < 2) return null;
-
-  const frontier = frontierOf();
-  if (frontier === null || frontier.openChain !== null) return null;
-  const mineCount = structure.view.mines - structure.provenMineCount - frontier.pinnedMines;
-  if (!(mineCount > 0 && mineCount < cells.length)) return null;
-  if (!cardinalityBoundaryIsSealed(structure, cells)) return null;
-
-  return {
-    type: 'sea',
-    cells: cells.slice(),
-    mineCount,
-    clearWays: cells.length - mineCount,
-    totalWays: cells.length,
-  };
-}
-
-// An uneven chain the sea completes (creator report 2026-10-26: a loss in
-// a 2-by-2 block walled off by flags, the clicked square against the
-// squares above it and beside it, with the block's fourth square, which no
-// number touches, making up the difference). When the chain's sides differ
-// by exactly the sea's size, every other part of the frontier is pinned,
-// and the mine total leaves the larger side's count to the chain and the
-// sea together, two layouts remain: the larger side mined and the sea
-// clear, or the smaller side and the whole sea mined. A complement pocket,
-// then, whose smaller side the mine total extends over the sea.
-function seaCompletedChainCertificate(structure, frontierOf) {
-  const sea = structure.seaCells;
-  // The sea makes up the difference between two sides of one chain, so it
-  // is smaller than the frontier; the early game, with its open field,
-  // skips the walk over every component.
-  if (sea.length === 0 || sea.length >= structure.cluesOfCell.size) return null;
-  const frontier = frontierOf();
-  if (frontier === null || frontier.openChain === null) return null;
-  const chain = frontier.openChain;
-  const [larger, smaller] = chain.partitionA.length > chain.partitionB.length
-    ? [chain.partitionA, chain.partitionB]
-    : [chain.partitionB, chain.partitionA];
-  if (larger.length - smaller.length !== sea.length) return null;
-  const mineCount = structure.view.mines - structure.provenMineCount - frontier.pinnedMines;
-  if (mineCount !== larger.length) return null;
-  if (!chainCluesAreInvariant(structure, chain)) return null;
-  const shape = {
-    cells: [...chain.cells, ...sea],
-    partitionA: larger,
-    partitionB: [...smaller, ...sea],
-  };
-  if (!complementBoundaryIsSealed(structure, shape)) return null;
-  return {
-    type: 'complement',
-    cells: shape.cells,
-    mineCount,
-    partitionA: shape.partitionA,
-    partitionB: shape.partitionB,
-    clearWays: 1,
-    totalWays: 2,
+    type: 'region',
+    cells: group.cells.slice(),
+    mineCount: group.mineCount,
+    clearWays: (n - group.mineCount) / g,
+    totalWays: n / g,
+    components: group.components.map((item) => ({
+      cells: item.part.cells.slice(),
+      clues: item.part.clues.map((clue) => ({ covered: clue.covered.slice(), count: clue.count })),
+    })),
+    seaCells: group.seaCells.slice(),
   };
 }
 
@@ -1204,70 +1736,126 @@ function validateEntryIndex(view, clicked) {
 
 // Returns compact proofs for qualifying entries while constructing the
 // visible constraint structure only once. Every cell in one certified
-// pocket shares its certificate, so each component's groups, each group,
-// the frontier summary, and the sea are also checked only once.
+// pocket shares its certificate.
 // heldStructure: buildStructure's for this view when the caller already
 // holds it, else built here.
 function certifyEntries(view, entries, heldStructure) {
   for (const entry of entries) validateEntryIndex(view, entry);
   const structure = heldStructure === undefined ? buildStructure(view) : heldStructure;
-  const groupsByComponent = new Map();
-  const groupsOf = (componentIndex) => {
-    if (!groupsByComponent.has(componentIndex)) {
-      groupsByComponent.set(componentIndex,
-        componentGroups(structure, structure.components[componentIndex]));
-    }
-    return groupsByComponent.get(componentIndex);
-  };
-  const groupCertificates = new Map();
-  const certificateOf = (group, certify) => {
-    if (!groupCertificates.has(group)) groupCertificates.set(group, certify(structure, group));
-    return groupCertificates.get(group);
-  };
-  let frontierSummary;
-  let frontierChecked = false;
-  const frontierOf = () => {
-    if (!frontierChecked) {
-      frontierSummary = frontierBesideOpenChain(structure, groupsOf);
-      frontierChecked = true;
-    }
-    return frontierSummary;
-  };
   const certificates = new Map();
-  let seaCertificate;
-  let seaChecked = false;
-  let seaCompletedChain;
-  let seaCompletedChainChecked = false;
-  const seaCompletedChainOf = () => {
-    if (!seaCompletedChainChecked) {
-      seaCompletedChain = seaCompletedChainCertificate(structure, frontierOf);
-      seaCompletedChainChecked = true;
+  let hasUnproven = false;
+  for (const entry of entries) {
+    if (!view.revealed[entry] && !structure.facts.has(entry)) {
+      hasUnproven = true;
+      break;
     }
-    return seaCompletedChain;
+  }
+  if (!hasUnproven) return certificates;
+
+  const groups = buildPlacementGroups(structure);
+  if (groups.length === 0) return certificates;
+
+  const groupOfCell = new Map();
+  const cellSets = groups.map((group, index) => {
+    const set = new Set(group.cells);
+    for (const cell of group.cells) groupOfCell.set(cell, index);
+    return set;
+  });
+
+  let nonSeaOpenable = null;
+  const getNonSeaOpenable = () => {
+    if (nonSeaOpenable === null) nonSeaOpenable = nonSeaOpenableCells(structure);
+    return nonSeaOpenable;
   };
 
-  for (const entry of entries) {
-    if (view.revealed[entry] || structure.facts.has(entry)) continue;
-    const componentIndex = structure.componentOfCell.get(entry);
-    let certificate = null;
-    if (componentIndex !== undefined) {
-      const groups = groupsOf(componentIndex);
-      certificate = certificateOf(groups.twinOfCell.get(entry), twinCertificate);
-      if (certificate === null) {
-        certificate = certificateOf(groups.chainOfCell.get(entry), chainCertificate);
-      }
-      if (certificate === null) {
-        const completed = seaCompletedChainOf();
-        if (completed !== null && completed.cells.includes(entry)) certificate = completed;
-      }
-    } else if (structure.seaComponentOfCell.has(entry)) {
-      if (!seaChecked) {
-        seaCertificate = certifySeaEntry(structure, entry, frontierOf);
-        seaChecked = true;
-      }
-      certificate = seaCertificate === null ? seaCompletedChainOf() : seaCertificate;
+  const blocked = new Uint8Array(groups.length);
+  const edges = groups.map(() => new Set());
+  for (let u = 0; u < groups.length; u++) {
+    const group = groups[u];
+    const cellSet = cellSets[u];
+    let observers;
+    if (group.kind === 'cardinality') {
+      observers = cardinalityObservers(structure, group.cells, cellSet, null);
+    } else if (group.kind === 'sea') {
+      observers = cardinalityObservers(structure, group.cells, cellSet, getNonSeaOpenable());
+    } else if (group.kind === 'complement') {
+      observers = complementObservers(structure, group, cellSet);
+    } else {
+      observers = regionObservers(
+        structure, group, cellSet, group.seaCells.length > 0 ? getNonSeaOpenable() : null);
     }
-    if (certificate !== null) certificates.set(entry, certificate);
+    for (const observer of observers) {
+      const v = groupOfCell.get(observer);
+      if (v === undefined) {
+        blocked[u] = 1;
+        break;
+      }
+      if (v !== u) edges[u].add(v);
+    }
+    if (group.kind === 'region' && !group.contiguous && edges[u].size > 0) {
+      blocked[u] = 1;
+    }
+  }
+
+  const certByCell = new Map();
+  for (const scc of tarjanSccs(groups.length, edges)) {
+    const sccSet = new Set(scc);
+    let isSink = true;
+    for (const u of scc) {
+      if (blocked[u] === 1) {
+        isSink = false;
+        break;
+      }
+      for (const v of edges[u]) {
+        if (!sccSet.has(v)) {
+          isSink = false;
+          break;
+        }
+      }
+      if (!isSink) break;
+    }
+    if (!isSink) continue;
+
+    const first = groups[scc[0]];
+    let equalOdds = true;
+    for (let i = 1; i < scc.length; i++) {
+      const other = groups[scc[i]];
+      if (other.mineCount * first.cells.length !== first.mineCount * other.cells.length) {
+        equalOdds = false;
+        break;
+      }
+    }
+    if (!equalOdds) continue;
+
+    let certificate;
+    if (scc.length === 1) {
+      certificate = makeFactorCertificate(first);
+    } else {
+      const ordered = scc.slice().sort((a, b) => groups[a].cells[0] - groups[b].cells[0]);
+      const factors = ordered.map((idx) => makeFactorCertificate(groups[idx]));
+      const cells = [];
+      let mineCount = 0;
+      for (const factor of factors) {
+        mineCount += factor.mineCount;
+        for (const cell of factor.cells) cells.push(cell);
+      }
+      cells.sort((a, b) => a - b);
+      const g = gcdInt(mineCount, cells.length);
+      certificate = {
+        type: 'compound',
+        cells,
+        mineCount,
+        clearWays: (cells.length - mineCount) / g,
+        totalWays: cells.length / g,
+        factors,
+      };
+    }
+    for (const cell of certificate.cells) certByCell.set(cell, certificate);
+  }
+
+  for (const entry of entries) {
+    const cert = certByCell.get(entry);
+    if (cert !== undefined) certificates.set(entry, cert);
   }
   return certificates;
 }
@@ -1291,11 +1879,119 @@ function layoutMatchesComplement(currentMines, shape) {
   return layoutA || layoutB;
 }
 
-function shuffle(list, random) {
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
+function validateFactorWitness(certificate, currentMines, label = certificate.type) {
+  if (certificate.type === 'complement') {
+    if (!layoutMatchesComplement(currentMines, certificate)) {
+      throw new Error('hidden layout does not match ' + label + ' certificate');
+    }
+    return;
   }
+  let currentCount = 0;
+  for (const cell of certificate.cells) if (currentMines[cell]) currentCount++;
+  if (certificate.type === 'region') {
+    if (currentCount !== certificate.mineCount) {
+      throw new Error('hidden layout does not match ' + label + ' certificate');
+    }
+    for (const part of certificate.components) {
+      for (const clue of part.clues) {
+        let mines = 0;
+        for (const cell of clue.covered) if (currentMines[cell]) mines++;
+        if (mines !== clue.count) {
+          throw new Error('hidden layout does not match ' + label + ' certificate');
+        }
+      }
+    }
+    return;
+  }
+  if (currentCount !== certificate.mineCount) {
+    throw new Error('hidden layout does not match ' + (label === 'sea' ? 'cardinality' : label) + ' certificate');
+  }
+}
+
+function drawRegionLayout(certificate, clearSet, random, result) {
+  for (const cell of certificate.cells) result[cell] = false;
+  const sweeps = certificate.components.map((part) => {
+    const { needs, cluesOfCell } = buildLocalClueIndex(part.clues);
+    return sweepGroup(part.cells, cluesOfCell, needs, clearSet.size > 0 ? clearSet : null);
+  });
+  const rows = sweeps.map((sweep) => {
+    const completions = sweep.layers[0].get('').completions;
+    return (completions && completions[0]) || [];
+  });
+  const minesLeft = certificate.mineCount;
+  const after = new Array(rows.length + 1);
+  after[rows.length] = [[1n]];
+  for (let g = rows.length - 1; g >= 0; g--) {
+    after[g] = multiplyCounts([rows[g]], after[g + 1], minesLeft);
+  }
+  const sea = certificate.seaCells.filter((cell) => !clearSet.has(cell));
+  const frontRow = (after[0] && after[0][0]) || [];
+  let minFront = Infinity;
+  let maxFront = -1;
+  for (let k = 0; k <= minesLeft && k < frontRow.length; k++) {
+    if (frontRow[k] === 0n) continue;
+    const s = minesLeft - k;
+    if (s < 0 || s > sea.length) continue;
+    if (k < minFront) minFront = k;
+    if (k > maxFront) maxFront = k;
+  }
+  if (maxFront < 0) throw new Error('region certificate has no valid clear layout');
+  const seaMin = minesLeft - maxFront;
+  const seaMax = minesLeft - minFront;
+  const relSea = sea.length > 0 ? relativeSeaWays(sea.length, seaMin, seaMax) : null;
+  const splits = new Array(minesLeft + 1).fill(0n);
+  for (let k = minFront; k <= maxFront; k++) {
+    const ways = k < frontRow.length ? frontRow[k] : 0n;
+    if (ways === 0n) continue;
+    const s = minesLeft - k;
+    if (s < 0 || s > sea.length) continue;
+    splits[k] = relSea !== null ? ways * relSea[s - seaMin] : ways;
+  }
+  if (splits.every((ways) => ways === 0n)) {
+    throw new Error('region certificate has no valid clear layout');
+  }
+  let left = pickWeighted(splits, random);
+  if (minesLeft - left > 0) {
+    for (const cell of drawSubset(sea, minesLeft - left, random)) result[cell] = true;
+  }
+  sweeps.forEach((sweep, g) => {
+    const weights = rows[g].map((ways, k) => ways * countAt(after[g + 1], 0, left - k));
+    const k = pickWeighted(weights, random);
+    drawGroupLayout(sweep, k, random, result);
+    left -= k;
+  });
+}
+
+function redrawFactorConditioned(factor, clicked, result, random) {
+  if (factor.type === 'complement') {
+    const clickedInA = factor.partitionA.includes(clicked);
+    const clearLayout = clickedInA
+      ? new Set(factor.partitionB)
+      : new Set(factor.partitionA);
+    for (const cell of factor.cells) result[cell] = clearLayout.has(cell);
+    return;
+  }
+  if (factor.type === 'region') {
+    drawRegionLayout(factor, new Set([clicked]), random, result);
+    return;
+  }
+  const pool = factor.cells.filter((cell) => cell !== clicked);
+  for (const cell of factor.cells) result[cell] = false;
+  for (const cell of drawSubset(pool, factor.mineCount, random)) result[cell] = true;
+}
+
+function sampleFactorUnconditional(factor, result, random) {
+  if (factor.type === 'complement') {
+    const chosen = new Set(randomBelow(2n, random) === 0n ? factor.partitionA : factor.partitionB);
+    for (const cell of factor.cells) result[cell] = chosen.has(cell);
+    return;
+  }
+  if (factor.type === 'region') {
+    drawRegionLayout(factor, new Set(), random, result);
+    return;
+  }
+  for (const cell of factor.cells) result[cell] = false;
+  for (const cell of drawSubset(factor.cells, factor.mineCount, random)) result[cell] = true;
 }
 
 // Applies a certificate to the hidden witness. A currently safe entry
@@ -1307,30 +2003,24 @@ function redrawEntry(certificate, clicked, currentMines, random) {
   }
   const result = currentMines.slice();
 
-  if (certificate.type === 'complement') {
-    if (!layoutMatchesComplement(currentMines, certificate)) {
-      throw new Error('hidden layout does not match complement certificate');
+  if (certificate.type === 'compound') {
+    for (const factor of certificate.factors) {
+      validateFactorWitness(factor, currentMines, 'compound');
     }
     if (!currentMines[clicked]) return result;
-    const clickedInA = certificate.partitionA.includes(clicked);
-    const clearLayout = clickedInA
-      ? new Set(certificate.partitionB)
-      : new Set(certificate.partitionA);
-    for (const cell of certificate.cells) result[cell] = clearLayout.has(cell);
+    for (const factor of certificate.factors) {
+      if (factor.cells.includes(clicked)) {
+        redrawFactorConditioned(factor, clicked, result, random);
+      } else {
+        sampleFactorUnconditional(factor, result, random);
+      }
+    }
     return result;
   }
 
-  let currentCount = 0;
-  for (const cell of certificate.cells) if (currentMines[cell]) currentCount++;
-  if (currentCount !== certificate.mineCount) {
-    throw new Error('hidden layout does not match cardinality certificate');
-  }
+  validateFactorWitness(certificate, currentMines);
   if (!currentMines[clicked]) return result;
-
-  const pool = certificate.cells.filter((cell) => cell !== clicked);
-  shuffle(pool, random);
-  for (const cell of certificate.cells) result[cell] = false;
-  for (let i = 0; i < certificate.mineCount; i++) result[pool[i]] = true;
+  redrawFactorConditioned(certificate, clicked, result, random);
   return result;
 }
 

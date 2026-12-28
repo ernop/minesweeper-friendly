@@ -25,44 +25,42 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   component's layouts coupled by total mines and sea through prefix/suffix
   mine-sum reachability), `buildStructure` (reusing `residualNumbers` and
   `linkedComponents` for residual clue components and `cluesOfCell`, plus
-  8-connected sea components), then `componentGroups` splits the clicked
-  cell's component into two kinds of group (per group since 2026-10-21;
-  whole components only before, which refused two boxed-in 50/50s joined
-  by a shared number):
-  - twin groups, the cells touched by exactly the same residual clues,
-    whose mine count is pinned by a clue covering only that group or by
-    peeling (subtracting already pinned groups until a clue has one open
-    group left). A pinned count strictly between none and all of the
-    group, with every external covered cell proved a mine or touching all
-    or none of the group (`cardinalityBoundaryIsSealed`, single-pass neighbor
-    tally), certifies a cardinality pocket.
-  - pair chains, the cells linked by x+y=1 clues, two-colored (an odd cycle
-    throws: the clues would be inconsistent). Equal sides
-    (`balancedChain`), every residual clue touching the chain seeing as
-    many cells of one side as of the other (`chainCluesAreInvariant`),
-    and the same rule for external covered cells
-    (`complementBoundaryIsSealed`, single-pass side-balance tally) certify a
-    complement pocket.
-  The sea qualifies when it is the only sea component, sealed, and every
-  frontier cell lies in a pinned twin group or an equal-sided chain
-  (`frontierBesideOpenChain`, memoized once per `certifyEntries` call, finds
-  no open chain), which fixes the sea's count. Pinning passes along every
-  pair clue, so no chain mixes pinned and unpinned twin groups and nothing is
-  counted twice. When one uneven chain is the frontier's only open part
-  instead (2026-10-26, `seaCompletedChainCertificate`), its sides differ by
-  exactly the number of sea cells (every sea component), and the mine total
-  leaves the larger side's count, the chain and the whole sea form one
-  complement pocket: `partitionA` the larger side, `partitionB` the smaller
-  side plus the sea. It needs `chainCluesAreInvariant` on the chain (no clue
-  touches the sea) and `complementBoundaryIsSealed` on the whole shape;
-  a sea at least as large as the frontier fails first, so the early game
-  skips the walk over every component. `certifyEntries` builds it at most
-  once per call and hands the one certificate to each of its chain and
-  sea entries. `countComponent` is shared with `odds.js` so unchanged
+  8-connected sea components). Since `guardian-angel-v5` (`2026-12-28`, after a
+  reported loss on two diagonally touching 50/50s), `certifyEntries` separates
+  placement recognition from boundary certification in two stages (linear in
+  groups and observation edges, zero layout enumeration):
+  - **Stage 1 (`buildPlacementGroups`):** peels pinned twin groups
+    (`k`-of-`n`, `0 < k < n`) and invariant balanced alternating chains
+    (`chainCluesAreInvariant`) out of each residual component (`peelComponent`),
+    subtracting their constant clue contributions so remaining unpinned cells
+    form self-contained sub-components. When no unpinned frontier remains, all
+    `seaCells` together form one `M`-of-`N` `'sea'` placement group even when
+    walled off into multiple disconnected sea islands (or a large blind board
+    after a corner 3). One remaining uneven chain matching `seaCells.length`
+    keeps its compact `'complement'` group (`trySeaCompletedChain`). Any other
+    unpinned sub-components and sea go through exact DP (`analyzeUnpinnedRemainder`,
+    using `countGroup`, boolean reachability, and scaled sea ratios
+    `relativeSeaWays` to avoid big binomials): sub-components with a single
+    globally feasible mine count peel out as equal-odds `'region'` groups (or
+    unassigned blockers if unequal-odds), and any remaining coupled parts + sea
+    form one `'region'` group when exact `BigInt` counts give every cell inside
+    it the exact same mine odds (`mineWays * n === total * k`).
+  - **Stage 2 (directed observation graph + Tarjan sink SCCs):** each placement
+    group collects its distinguishing external covered non-proven-mine observers
+    (`cardinalityObservers`, `complementObservers`, `regionObservers`; large
+    seas scan `nonSeaOpenableCells` instead of the sea). An observer outside
+    recognized groups (including covered proven-safe squares) blocks the group;
+    an observer in group `Y` adds a directed edge `X -> Y`. Minimal sink SCCs
+    (no blocked member, no outgoing edge) whose members share exact equal mine
+    odds (`mineCount_u * n_v === mineCount_v * n_u`) certify — singly as
+    `'cardinality'`, `'complement'`, `'sea'`, or `'region'`, or together as
+    `'compound'` holding disjoint `factors`. One-way dependencies (`X -> Y` with
+    `Y` a sink) certify only `Y`.
+  `countComponent` is shared with `odds.js` so unchanged
   components already counted during `proveLevels` are read back from
   `groupCounts` instead of recounted by `Odds.analyzeView`. The swap of a
   certified group's layout keeps every clue count and the mine total, so the
-  redraw stays valid. Unsupported asymmetric/exotic ambiguity is outside the
+  redraw stays valid. Unsupported unequal-odds ambiguity stays outside the
   product rule.
   This replaced two model-enumeration implementations on 2026-08-20: the
   first hung mid-game; the second's sparse benchmark falsely supported a
@@ -85,8 +83,13 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   then neither mark nor contradict).
   `redrawEntry(certificate, clicked, currentMines, random)` consults the
   witness only after certification: an already-clear entry returns it
-  unchanged; a mined cardinality/sea entry directly samples k locations
-  excluding the click; a mined complement entry switches partitions.
+  unchanged; a mined cardinality/sea entry samples `k` locations excluding the
+  click via unbiased `drawSubset`; a mined complement entry switches
+  partitions; a mined `'region'` entry runs region-scoped `drawRegionLayout`
+  (`sweepGroup` + `drawGroupLayout` + `drawSubset`, leaving outside mines
+  untouched); and a mined `'compound'` entry redraws the clicked factor
+  conditioned on safety while sampling its other independent factors
+  unconditionally.
   `drawLayout(view, clear, random)` serves Angelic saves: a mine map uniform
   over every layout the visible numbers and mine total allow with no mine
   in the Set `clear`, or null when none. It sweeps each residual component
@@ -131,7 +134,7 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   `showGuardianAngelSurvivals(0)`, nothing pops up mid-game, and no chip
   appears when the count is zero (2026-08-23; wording updated 2026-11-23). `reportResult` stores
   `guardianAngelEnabled`, `seed`, `rngVersion`, `boardVersion`,
-  and `guardianAngelVersion` (`guardian-angel-v4`); rankings intentionally remain mixed (confirmed
+  and `guardianAngelVersion` (`guardian-angel-v5`); rankings intentionally remain mixed (confirmed
   as the product 2026-08-23, no longer a deferral). `rng.js`
   exports `GameRandom`: `createSeed` obtains 128
   bits from `crypto.getRandomValues`, and `fromSeed` implements
@@ -144,17 +147,17 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   `node tests/guardian-angel-test.js`
   (deterministic fixtures including safe-entry counting semantics, the
   chord-origin rule, the 2026-10-21 board with two 50/50s sharing a number,
-  a 50/50 pinned only by subtraction, and the 2026-10-26 corner with its
-  refusals: the same corner twice, a corner group a square outside can
-  tell apart, and a corner the mine count settles read through a stopped
-  proof; then 800 random small boards
+  a 50/50 pinned only by subtraction, the 2026-10-26 corner plus its
+  two-corner and mutually-observing corner+chain cases, the 2026-12-26
+  diagonally touching 50/50s (and three-way cluster, one-way dependency
+  refusal, unequal-odds refusal, proven-safe observer refusal, large corner-3
+  blind sea, and disconnected blind sea islands); then 800 random small boards
   played by opening proven-safe cells until stuck, where every certificate
-  is checked against brute force over every layout the view allows: the
-  family holds, each member can replace the group, no openable outside
-  cell tells the members apart, and every redraw is valid — removing the
-  invariance, balance, or twin sealing check each fails it, as does
-  removing the sea-completed chain's invariance, boundary, size, or mine
-  count check);
+  (including `'compound'` Cartesian products and `'region'` DP layouts)
+  is checked against brute force over every layout the view allows: exact equal
+  mine odds, the family holds, each member can replace the group, no openable
+  outside cell tells the members apart, every redraw is valid without changing
+  outside cells, and zero all-equal-odds stuck boards are missed);
   `node tests/rng-test.js` freezes the RNG version's
   output sequence; scale: `node tests/guardian-angel-bench.js` (100x100 boards,
   10,000-cell structural proof and direct redraw; no timing threshold).

@@ -119,14 +119,17 @@ way to learn that before clicking. This is stricter than an ordinary
 &ldquo;forced guess&rdquo;: a corner 1 may force you to gamble somewhere, yet it
 does not force you into one particular guess that can never be settled.</p>
 
-<p>What it covers: 50/50s, chains of 50/50s, groups where every arrangement of
-their mines is possible (like 1 mine among 3 squares), and the last squares no
-number touches once the mine count fixes how many mines they hold, or once it
-leaves only two layouts for them and a chain of 50/50s together. Each guess is
-judged on its own, even when a number it shares links it to other unknown
-squares. Before deciding, the game works out everything the numbers and the mine
-count prove. A guess that matches none of these exact patterns plays as ordinary
-Minesweeper.</p>
+<p>What it covers: 50/50s, chains of 50/50s, touching equal-odds groups that
+only see each other (like two 50/50s meeting at a corner), groups where every
+arrangement of their mines is possible (like 1 mine among 3 squares), equal-odds
+groups linked by the total mine count, and any untouched squares no number sees
+once the rest of the board fixes how many mines they hold (including a large
+untouched area after a corner 3 or several separate walled-off areas sharing one
+mine count). Each guess is judged on its own whenever it can stand alone, and
+together only when its pieces block each other. Before deciding, the game works
+out everything the numbers and the mine count prove. Guesses where one square is
+safer than another, or where opening elsewhere could still help, play as
+ordinary Minesweeper.</p>
 
 <h2 class="saves">Guaranteed safe</h2>
 

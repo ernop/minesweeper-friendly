@@ -252,22 +252,306 @@ function validRedraw(board, redrawn, clicked) {
   check('corner 50/50: mined entry redrawn clear', validRedraw(board, redrawn, c)
     && redrawn[a] && redrawn[b] && !redrawn[d]);
 
-  // The same corner twice: the mine count no longer settles either one.
+  // The same corner twice: coupled by the mine count into 6 layouts over all
+  // 8 squares, every square 50% mined, and nothing outside them can settle it.
   const mirrored = (row) => row.split('').reverse().join('');
   const twice = makeBoard([
     '.**#..', '.*#*..', '.*..*.', '...*..',
   ].map((row) => row + '.' + mirrored(row)));
-  check('two corners open at once: not certified',
-    GuardianAngel.certifyEntry(twice.view, twice.at(3, 1)) === null
-      && GuardianAngel.certifyEntry(twice.view, twice.at(2, 0)) === null);
+  const twiceCells = [
+    twice.at(2, 0), twice.at(3, 0), twice.at(2, 1), twice.at(3, 1),
+    twice.at(9, 0), twice.at(10, 0), twice.at(9, 1), twice.at(10, 1),
+  ];
+  const twiceCert = GuardianAngel.certifyEntry(twice.view, twice.at(3, 1));
+  const twiceBatch = GuardianAngel.certifyEntries(twice.view, twiceCells);
+  check('two corners coupled by mine total: certified together as one equal-odds region',
+    twiceCert !== null && twiceCert.type === 'region'
+      && twiceCert.cells.length === 8 && twiceCert.mineCount === 4
+      && twiceCert.clearWays === 1 && twiceCert.totalWays === 2
+      && twiceBatch.size === 8 && twiceCells.every((cell) => twiceBatch.get(cell) === twiceBatch.get(twiceCells[0])));
+  const twiceRedrawn = GuardianAngel.redrawEntry(twiceCert, twice.at(3, 1), twice.mines, () => 0);
+  check('two corners coupled by mine total: mined entry redrawn clear',
+    validRedraw(twice, twiceRedrawn, twice.at(3, 1)));
 
-  // A corner group a square outside could still tell apart: the 50/50 at
-  // the lower left may leave the square below the group's middle square
-  // safe, and opened, it would count that middle square and no other.
+  // A corner group and a balanced 50/50 chain that distinguish each other:
+  // neither is sealed alone, but together they have 4 equal-odds layouts
+  // that nothing outside the 8 squares can settle.
   const seen = makeBoard(['....*#', '**..#*', '..#*..', '..*#..']);
-  check('corner group that a square outside can tell apart: not certified',
-    GuardianAngel.certifyEntry(seen.view, seen.at(4, 0)) === null
-      && GuardianAngel.certifyEntry(seen.view, seen.at(5, 0)) === null);
+  const seenCells = [
+    seen.at(4, 0), seen.at(5, 0), seen.at(4, 1), seen.at(5, 1),
+    seen.at(2, 2), seen.at(3, 2), seen.at(2, 3), seen.at(3, 3),
+  ];
+  const seenCert = GuardianAngel.certifyEntry(seen.view, seen.at(4, 0));
+  const seenBatch = GuardianAngel.certifyEntries(seen.view, seenCells);
+  check('mutually observing corner and chain: certified together as one compound pocket',
+    seenCert !== null && seenCert.type === 'compound'
+      && seenCert.cells.length === 8 && seenCert.mineCount === 4
+      && seenCert.clearWays === 1 && seenCert.totalWays === 2
+      && seenCert.factors.length === 2
+      && seenBatch.size === 8 && seenCells.every((cell) => seenBatch.get(cell) === seenBatch.get(seenCells[0])));
+  const seenRedrawn = GuardianAngel.redrawEntry(seenCert, seen.at(4, 0), seen.mines, () => 0);
+  check('mutually observing corner and chain: mined entry redrawn clear',
+    validRedraw(seen, seenRedrawn, seen.at(4, 0)));
+}
+
+// 8e. Directed observation dependencies (guardian-angel-v5): mutually blocking
+// equal-risk groups, one-way dependencies, unequal-odds refusal, proven-safe
+// observer refusal, and blind untouched regions (single large sea,
+// disconnected walled-off sea islands, and global-mine-count coupling).
+{
+  // Reported loss (2026-12-26): two diagonally touching 50/50 pairs
+  // A=(3,2)/B=(3,3) and C=(4,4)/D=(5,4). Neither pair is sealed alone
+  // because B and C are diagonal neighbors; together all 4 squares have
+  // 4 equal-odds layouts (AC, AD, BC, BD) that nothing outside can settle.
+  const touching = makeBoard([
+    '......',
+    '..***.',
+    '...*..',
+    '.*.#..',
+    '..***#',
+    '...*..',
+    '......',
+  ]);
+  const [cellA, cellB, cellC, cellD] = [
+    touching.at(3, 2), touching.at(3, 3), touching.at(4, 4), touching.at(5, 4),
+  ];
+  const certA = GuardianAngel.certifyEntry(touching.view, cellA);
+  const touchingBatch = GuardianAngel.certifyEntries(touching.view, [cellA, cellB, cellC, cellD]);
+  check('touching 50/50s (reported board): all four certified as one compound pocket',
+    certA !== null && certA.type === 'compound'
+      && certA.cells.length === 4 && certA.mineCount === 2
+      && certA.clearWays === 1 && certA.totalWays === 2
+      && certA.factors.length === 2
+      && touchingBatch.size === 4
+      && [cellA, cellB, cellC, cellD].every((c) => touchingBatch.get(c) === touchingBatch.get(cellA))
+      && [cellA, cellB, cellC, cellD].every((c) =>
+        JSON.stringify(GuardianAngel.certifyEntry(touching.view, c)) === JSON.stringify(certA)));
+
+  // Every valid layout x every entry: safe leaves layout untouched, mined redraws
+  // validly while leaving every outside mine unchanged.
+  const fourLayouts = [
+    [cellA, cellC], [cellA, cellD], [cellB, cellC], [cellB, cellD],
+  ];
+  let allFourValid = true;
+  for (const pair of fourLayouts) {
+    const mines = touching.mines.slice();
+    for (const c of [cellA, cellB, cellC, cellD]) mines[c] = pair.includes(c);
+    for (const entry of [cellA, cellB, cellC, cellD]) {
+      const redrawn = GuardianAngel.redrawEntry(certA, entry, mines, () => 0);
+      if (!mines[entry]) {
+        if (!redrawn.every((m, idx) => m === mines[idx])) allFourValid = false;
+      } else {
+        if (!validRedraw(touching, redrawn, entry)) allFourValid = false;
+        for (let i = 0; i < mines.length; i++) {
+          if (!certA.cells.includes(i) && redrawn[i] !== mines[i]) allFourValid = false;
+        }
+      }
+    }
+  }
+  check('touching 50/50s: all four entries and all four layouts redraw validly', allFourValid);
+
+  // Conditional redraw on mined A resamples C/D unconditionally (produces both BC and BD).
+  let drawState = 0x12345678;
+  const drawRandom = () => {
+    drawState = (Math.imul(drawState, 1664525) + 1013904223) >>> 0;
+    return drawState / 4294967296;
+  };
+  let bcCount = 0;
+  let bdCount = 0;
+  for (let draw = 0; draw < 200; draw++) {
+    const r = GuardianAngel.redrawEntry(certA, cellA, touching.mines, drawRandom);
+    if (r[cellB] && r[cellC] && !r[cellD]) bcCount++;
+    if (r[cellB] && !r[cellC] && r[cellD]) bdCount++;
+  }
+  check('touching 50/50s: mined A redraw samples both BC and BD evenly (' + bcCount + '/' + bdCount + ')',
+    bcCount + bdCount === 200 && bcCount >= 70 && bdCount >= 70);
+
+  // Strategic post-click difference: opening A leaves {C, D} as a second
+  // standalone 50/50; opening B settles C and D immediately by counting.
+  const afterA = {
+    ...touching.view,
+    revealed: touching.view.revealed.slice(),
+    adjacent: touching.view.adjacent.slice(),
+  };
+  const minesBC = touching.mines.slice();
+  minesBC[cellA] = false; minesBC[cellB] = true; minesBC[cellC] = true; minesBC[cellD] = false;
+  afterA.revealed[cellA] = true;
+  afterA.adjacent[cellA] = GuardianAngel.neighbors(cellA, 6, 7).filter((n) => minesBC[n]).length;
+  const certAfterA = GuardianAngel.certifyEntry(afterA, cellC);
+  check('touching 50/50s: after safe A, C/D remains a standalone certified 50/50',
+    certAfterA !== null && certAfterA.type === 'cardinality' && certAfterA.cells.length === 2);
+
+  const afterB = {
+    ...touching.view,
+    revealed: touching.view.revealed.slice(),
+    adjacent: touching.view.adjacent.slice(),
+  };
+  afterB.revealed[cellB] = true;
+  afterB.adjacent[cellB] = GuardianAngel.neighbors(cellB, 6, 7).filter((n) => touching.mines[n]).length;
+  const factsAfterB = GuardianAngel.proveFacts(afterB, GuardianAngel.rawClues(afterB));
+  check('touching 50/50s: after safe B, C and D are both proven',
+    factsAfterB.get(cellC) === 1 && factsAfterB.get(cellD) === 2);
+
+  // One-way observation dependency: {A,B} -> {C,D} (C and D distinguish B from A,
+  // while B sees both C and D together and A sees neither). Only {C,D} qualifies.
+  const oneWay = makeBoard([
+    '.*.',
+    '.#*',
+    '*#*',
+    '..*',
+  ]);
+  const owA = oneWay.at(1, 0);
+  const owB = oneWay.at(1, 1);
+  const owC = oneWay.at(0, 2);
+  const owD = oneWay.at(1, 2);
+  const owCertC = GuardianAngel.certifyEntry(oneWay.view, owC);
+  check('one-way dependency: lower sealed pair certified alone',
+    owCertC !== null && owCertC.type === 'cardinality'
+      && owCertC.cells.length === 2 && owCertC.cells.includes(owD));
+  check('one-way dependency: upper dependent pair refused',
+    GuardianAngel.certifyEntry(oneWay.view, owA) === null
+      && GuardianAngel.certifyEntry(oneWay.view, owB) === null);
+
+  // Three mutually touching 50/50 pairs (P1 <-> P2 <-> P3): all 6 squares
+  // certified as one 3-factor compound pocket.
+  const triple = makeBoard([
+    '.........',
+    '..***....',
+    '...*.....',
+    '.*.#..**.',
+    '..***#**.',
+    '...*..*..',
+    '......#..',
+    '.....***.',
+    '.........',
+  ]);
+  const tripleCells = [
+    triple.at(3, 2), triple.at(3, 3),
+    triple.at(4, 4), triple.at(5, 4),
+    triple.at(6, 5), triple.at(6, 6),
+  ];
+  const tripleCert = GuardianAngel.certifyEntry(triple.view, tripleCells[0]);
+  const tripleBatch = GuardianAngel.certifyEntries(triple.view, tripleCells);
+  check('three touching 50/50s: all six certified as one 3-factor compound pocket',
+    tripleCert !== null && tripleCert.type === 'compound'
+      && tripleCert.cells.length === 6 && tripleCert.mineCount === 3
+      && tripleCert.clearWays === 1 && tripleCert.totalWays === 2
+      && tripleCert.factors.length === 3
+      && tripleBatch.size === 6
+      && tripleCells.every((c) => tripleBatch.get(c) === tripleBatch.get(tripleCells[0])));
+  check('three touching 50/50s: mined entry redrawn clear',
+    validRedraw(triple, GuardianAngel.redrawEntry(tripleCert, tripleCells[0], triple.mines, () => 0), tripleCells[0]));
+
+  // Unequal-odds mutually observing groups: 1-of-2 touching 1-of-3 -> refused.
+  const unequalTouch = makeBoard([
+    '......',
+    '..***.',
+    '...*..',
+    '.*.#..',
+    '..**##',
+    '...*#.',
+    '......',
+  ]);
+  check('unequal-odds touching groups (1-of-2 beside 1-of-3): refused',
+    GuardianAngel.certifyEntry(unequalTouch.view, unequalTouch.at(3, 2)) === null
+      && GuardianAngel.certifyEntry(unequalTouch.view, unequalTouch.at(4, 4)) === null);
+
+  // Covered proven-safe observer distinguishing a 50/50 -> refused.
+  const safeObs = makeBoard([
+    '.*...',
+    '.#...',
+    '**#..',
+    '.....',
+  ]);
+  check('covered proven-safe observer distinguishing a 50/50: refused',
+    GuardianAngel.certifyEntry(safeObs.view, safeObs.at(1, 0)) === null
+      && GuardianAngel.certifyEntry(safeObs.view, safeObs.at(1, 1)) === null);
+
+  // Blind untouched sea ("Type 2"): corner 3 on a 10x10 board leaves 96 blind
+  // squares with 17 mines. Protected on the first entry; after revealing a safe
+  // square with a 1 inside it, subsequent clicks are ordinary risk.
+  {
+    const width = 10;
+    const height = 10;
+    const mines = new Array(width * height).fill(false);
+    mines[1] = true; mines[10] = true; mines[11] = true;
+    for (let i = 0; i < 17; i++) mines[20 + i * 4] = true;
+    const revealed = new Array(width * height).fill(false);
+    revealed[0] = true;
+    const adjacent = mines.map((m, idx) => (m ? 0
+      : GuardianAngel.neighbors(idx, width, height).filter((n) => mines[n]).length));
+    const view = { width, height, mines: 20, revealed, adjacent };
+    const cert = GuardianAngel.certifyEntry(view, 55);
+    check('corner 3 large blind sea: certified as k-of-n sea without enumeration',
+      cert !== null && cert.type === 'sea' && cert.cells.length === 96
+        && cert.mineCount === 17 && cert.clearWays === 79 && cert.totalWays === 96);
+    const redrawn = GuardianAngel.redrawEntry(cert, 20, mines, () => 0);
+    check('corner 3 large blind sea: mined entry redrawn clear',
+      validRedraw({ view }, redrawn, 20));
+    const afterFirst = { ...view, revealed: revealed.slice(), adjacent: adjacent.slice() };
+    afterFirst.revealed[55] = true;
+    afterFirst.adjacent[55] = 1;
+    check('corner 3 large blind sea: second click after revealing a 1 is not certified',
+      GuardianAngel.certifyEntry(afterFirst, 99) === null);
+  }
+
+  // Disconnected walled-off blind sea islands sharing a fixed mine count:
+  // two isolated 2-square untouched rooms behind proven mine walls, 2 mines total.
+  {
+    const twoSea = makeBoard([
+      '**....**',
+      '#*....*#',
+      '**....**',
+      '........',
+    ]);
+    const twoSeaCells = [twoSea.at(0, 0), twoSea.at(0, 1), twoSea.at(7, 0), twoSea.at(7, 1)];
+    const cert = GuardianAngel.certifyEntry(twoSea.view, twoSeaCells[0]);
+    const batch = GuardianAngel.certifyEntries(twoSea.view, twoSeaCells);
+    check('disconnected blind sea islands: certified together as one k-of-n sea',
+      cert !== null && cert.type === 'sea' && cert.cells.length === 4 && cert.mineCount === 2
+        && cert.clearWays === 2 && cert.totalWays === 4
+        && batch.size === 4 && twoSeaCells.every((c) => batch.get(c) === batch.get(twoSeaCells[0])));
+    check('disconnected blind sea islands: mined entry redrawn clear',
+      validRedraw(twoSea, GuardianAngel.redrawEntry(cert, twoSeaCells[0], twoSea.mines, () => 0), twoSeaCells[0]));
+
+    // Same two sea islands, but a covered proven-safe square touches island 2:
+    // global mine counting links the two islands, so neither qualifies.
+    const twoSeaBlocked = makeBoard([
+      '**....#*',
+      '#*....**',
+      '**....**',
+      '........',
+    ]);
+    check('disconnected sea islands with proven-safe observer on one island: refused',
+      GuardianAngel.certifyEntry(twoSeaBlocked.view, twoSeaBlocked.at(0, 0)) === null
+        && GuardianAngel.certifyEntry(twoSeaBlocked.view, twoSeaBlocked.at(7, 0)) === null);
+
+    // Blind sea coupled via global mine total to an uneven chain with unequal odds -> refused.
+    const seaUnpinned = makeBoard([
+      '#*...**#..',
+      '#*...*#*..',
+      '**...*..*.',
+      '........*.',
+    ]);
+    check('blind sea coupled to unpinned frontier with unequal odds: refused',
+      GuardianAngel.certifyEntry(seaUnpinned.view, seaUnpinned.at(0, 0)) === null
+        && GuardianAngel.certifyEntry(seaUnpinned.view, seaUnpinned.at(7, 0)) === null);
+
+    // Same shape with one more mine (3 mines across 3 sea + uneven 3-cell chain):
+    // all 6 squares have exact 50% mine risk -> certified as one region.
+    const seaSym = makeBoard([
+      '**...**#..',
+      '#*...*#*..',
+      '**...*..*.',
+      '........*.',
+    ]);
+    const symCert = GuardianAngel.certifyEntry(seaSym.view, seaSym.at(0, 0));
+    check('symmetric sea + uneven chain coupled by mine total (all 50%): certified as one region',
+      symCert !== null && symCert.type === 'region' && symCert.cells.length === 6
+        && symCert.mineCount === 3 && symCert.clearWays === 1 && symCert.totalWays === 2);
+    check('symmetric sea + uneven chain: mined entry redrawn clear',
+      validRedraw(seaSym, GuardianAngel.redrawEntry(symCert, seaSym.at(0, 0), seaSym.mines, () => 0), seaSym.at(0, 0)));
+  }
 }
 
 // 9. Equal-sized overlapping constraints can prove their one-sided cells.
@@ -501,14 +785,43 @@ function levelsInOnePassAgree(view, clues, proven = GuardianAngel.proveLevels(vi
     const [first, ...rest] = cells;
     return [...subsets(rest, k - 1).map((tail) => [first, ...tail]), ...subsets(rest, k)];
   };
-  const members = (certificate) => (certificate.type === 'complement'
-    ? [certificate.partitionA, certificate.partitionB]
-    : subsets(certificate.cells, certificate.mineCount)).map((mined) => new Set(mined));
+  const members = (certificate) => {
+    if (certificate.type === 'complement') {
+      return [certificate.partitionA, certificate.partitionB].map((mined) => new Set(mined));
+    }
+    if (certificate.type === 'compound') {
+      let acc = [new Set()];
+      for (const factor of certificate.factors) {
+        const next = [];
+        const factorMembers = members(factor);
+        for (const base of acc) {
+          for (const fm of factorMembers) {
+            const merged = new Set(base);
+            for (const cell of fm) merged.add(cell);
+            next.push(merged);
+          }
+        }
+        acc = next;
+      }
+      return acc;
+    }
+    if (certificate.type === 'region') {
+      return subsets(certificate.cells, certificate.mineCount)
+        .map((mined) => new Set(mined))
+        .filter((mined) => certificate.components.every((part) =>
+          part.clues.every((clue) =>
+            clue.covered.filter((cell) => mined.has(cell)).length === clue.count)));
+    }
+    return subsets(certificate.cells, certificate.mineCount).map((mined) => new Set(mined));
+  };
   let failure = null;
   let positions = 0;
   let certified = 0;
   let partOfComponent = 0;
   let seaCompleted = 0;
+  let compoundCount = 0;
+  let regionCount = 0;
+  let zeroCertifiedEqualOdds = 0;
   const checkPosition = (label, view, structure) => {
     const { width, height, revealed, adjacent } = view;
     const neighbors = (cell) => GuardianAngel.neighbors(cell, width, height);
@@ -525,15 +838,33 @@ function levelsInOnePassAgree(view, clues, proven = GuardianAngel.proveLevels(vi
       covered.forEach((cell, bit) => { layout[cell] = ((mask >> bit) & 1) === 1; });
       if (consistent(layout)) layouts.push(layout);
     }
+    const certMap = GuardianAngel.certifyEntries(view, covered);
+    const unproven = covered.filter((cell) =>
+      layouts.some((layout) => layout[cell]) && layouts.some((layout) => !layout[cell]));
+    if (unproven.length >= 2 && certMap.size === 0) {
+      const counts = unproven.map((cell) => layouts.filter((layout) => layout[cell]).length);
+      if (counts.every((count) => count === counts[0])) zeroCertifiedEqualOdds++;
+    }
     const seen = new Set();
-    for (const [entry, certificate] of GuardianAngel.certifyEntries(view, covered)) {
+    for (const [entry, certificate] of certMap) {
       if (!layouts.some((layout) => layout[entry]) || !layouts.some((layout) => !layout[entry])) {
         failure = label + ': certified a proven cell ' + entry;
         return;
       }
+      const minedLayouts = layouts.filter((layout) => layout[entry]).length;
+      if (minedLayouts * certificate.totalWays !== (certificate.totalWays - certificate.clearWays) * layouts.length) {
+        failure = label + ': wrong mine odds on ' + entry;
+        return;
+      }
       for (const layout of layouts.filter((candidate) => candidate[entry])) {
-        if (!validRedraw({ view }, GuardianAngel.redrawEntry(certificate, entry, layout, random), entry)) {
+        const redrawn = GuardianAngel.redrawEntry(certificate, entry, layout, random);
+        if (!validRedraw({ view }, redrawn, entry)) {
           failure = label + ': invalid redraw of entry ' + entry;
+        }
+        for (let c = 0; c < layout.length; c++) {
+          if (!certificate.cells.includes(c) && redrawn[c] !== layout[c]) {
+            failure = label + ': redraw changed outside cell ' + c;
+          }
         }
       }
       if (seen.has(certificate)) continue;
@@ -542,6 +873,8 @@ function levelsInOnePassAgree(view, clues, proven = GuardianAngel.proveLevels(vi
       const component = structure.components[structure.componentOfCell.get(entry)];
       if (component !== undefined && component.cells.length > certificate.cells.length) partOfComponent++;
       if (certificate.type === 'complement' && certificate.cells.some((cell) => structure.seaSet.has(cell))) seaCompleted++;
+      if (certificate.type === 'compound') compoundCount++;
+      if (certificate.type === 'region') regionCount++;
       const family = members(certificate);
       const inFamily = (layout) => family.some((mined) => certificate.cells.every((cell) => layout[cell] === mined.has(cell)));
       if (!layouts.every(inFamily)) failure = label + ': a layout outside the ' + certificate.type + ' family';
@@ -606,6 +939,10 @@ function levelsInOnePassAgree(view, clues, proven = GuardianAngel.proveLevels(vi
     partOfComponent >= 15);
   check('stuck positions: uneven chains completed by the squares no number touches certified ('
     + seaCompleted + ')', seaCompleted >= 10);
+  check('stuck positions: compound and DP-region certificates exercised ('
+    + compoundCount + ' compound, ' + regionCount + ' region)', compoundCount >= 1 && regionCount >= 1);
+  check('stuck positions: zero all-equal-odds positions missed (' + zeroCertifiedEqualOdds + ')',
+    zeroCertifiedEqualOdds === 0);
 }
 
 // 11c. A proof as the game's end proves each board, resumed from the game's
