@@ -42,9 +42,17 @@ function pathDecisionEvents(events) {
     .sort((a, b) => a.t - b.t);
 }
 
+function replayEventActed(event) {
+  return event.kind === 'lup'
+    || event.kind === 'rup'
+    || event.kind === 'kdown'
+    || (event.kind === 'rdown' && event.actsOnRelease !== true)
+    || (event.kind === 'ldown' && event.actedOnDown === true);
+}
+
 function pathClickEvents(events) {
   return events
-    .filter((event) => (event.kind === 'lup' || event.kind === 'rdown')
+    .filter((event) => replayEventActed(event)
       && Number.isFinite(event.x) && Number.isFinite(event.y))
     .sort((a, b) => a.t - b.t);
 }
@@ -554,7 +562,11 @@ const REPLAY_LEAD_IN_MS = 2000;
 const REPLAY_BEFORE_ACTION_MS = 1;
 // The button events that start, move, or end the live board's press preview
 // (game/controls.js).
-const REPLAY_BUTTON_KINDS = new Set(['ldown', 'lup', 'rdown', 'left-release-unseen', 'left-release-refused']);
+const REPLAY_BUTTON_KINDS = new Set([
+  'ldown', 'lup', 'rdown', 'rup', 'kdown',
+  'left-release-unseen', 'left-release-refused',
+  'right-release-unseen', 'right-release-refused',
+]);
 
 // The index of the last value at or before `at` in ascending `values`, -1
 // when none is.
@@ -685,32 +697,65 @@ function replayPointerAt(timeline, sampleT, sampleX, sampleY, timeMs) {
 // (1 click in 400), so samples move the press only once one maps away from
 // where the press itself maps.
 function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, width, height) {
-  let press = lastIndexAtOrBefore(timeline.buttonT, timeMs);
-  while (press >= 0 && timeline.buttons[press].kind === 'rdown') press--;
-  if (press < 0 || timeline.buttons[press].kind !== 'ldown') return [];
+  const lastBtn = lastIndexAtOrBefore(timeline.buttonT, timeMs);
+  if (lastBtn < 0) return [];
+  const resolveHoverIndex = (down, startIdx, startT) => {
+    let index = startIdx;
+    let indexT = startT;
+    const downCell = layoutCellAt(replayLayoutAt(timeline, down.t), down.x, down.y);
+    let moved = false;
+    const last = lastIndexAtOrBefore(sampleT, timeMs);
+    for (let i = lastIndexAtOrBefore(sampleT, down.t) + 1; i <= last; i++) {
+      const cell = layoutCellAt(replayLayoutAt(timeline, sampleT[i]), sampleX[i], sampleY[i]);
+      if (cell === null || (!moved && cell === downCell)) continue;
+      moved = true;
+      if (sampleT[i] >= indexT) {
+        index = cell;
+        indexT = sampleT[i];
+      }
+    }
+    return index;
+  };
+  let heldRight = -1;
+  for (let i = lastBtn; i >= 0; i--) {
+    const k = timeline.buttons[i].kind;
+    if (k === 'rup' || k === 'right-release-unseen' || k === 'right-release-refused') break;
+    if (k === 'rdown' && timeline.buttons[i].actsOnRelease === true) {
+      heldRight = i;
+      break;
+    }
+  }
+  if (heldRight >= 0) {
+    const down = timeline.buttons[heldRight];
+    const index = resolveHoverIndex(down, down.index, down.t);
+    const cell = cells[index];
+    return !cell.revealed && !cell.flagged ? [index] : [];
+  }
+  let press = -1;
+  for (let i = lastBtn; i >= 0; i--) {
+    const ev = timeline.buttons[i];
+    if (ev.kind === 'lup' || ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') break;
+    if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true) break;
+    if (ev.kind === 'ldown') {
+      if (ev.actedOnDown !== true) press = i;
+      break;
+    }
+  }
+  if (press < 0) return [];
   const down = timeline.buttons[press];
-  let chord = (down.buttons & 2) !== 0;
+  let chord = (down.buttons & 2) !== 0 || down.chordGesture === true;
   let index = down.index;
   let indexT = down.t;
-  for (let i = press + 1; i < timeline.buttons.length && timeline.buttons[i].t <= timeMs; i++) {
+  for (let i = press + 1; i <= lastBtn; i++) {
+    const ev = timeline.buttons[i];
+    if (ev.kind !== 'rdown' || ev.actsOnRelease === true) continue;
     chord = true;
-    if (timeline.buttons[i].index !== null) {
-      index = timeline.buttons[i].index;
-      indexT = timeline.buttons[i].t;
+    if (ev.index !== null) {
+      index = ev.index;
+      indexT = ev.t;
     }
   }
-  const downCell = layoutCellAt(replayLayoutAt(timeline, down.t), down.x, down.y);
-  let moved = false;
-  const last = lastIndexAtOrBefore(sampleT, timeMs);
-  for (let i = lastIndexAtOrBefore(sampleT, down.t) + 1; i <= last; i++) {
-    const cell = layoutCellAt(replayLayoutAt(timeline, sampleT[i]), sampleX[i], sampleY[i]);
-    if (cell === null || (!moved && cell === downCell)) continue;
-    moved = true;
-    if (sampleT[i] >= indexT) {
-      index = cell;
-      indexT = sampleT[i];
-    }
-  }
+  index = resolveHoverIndex(down, index, indexT);
   const cell = cells[index];
   if (!cell.revealed && !cell.flagged && !chord) return [index];
   if (!cell.revealed || cell.adjacent === 0) return [];

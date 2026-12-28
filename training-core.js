@@ -73,21 +73,31 @@ function trainingMineLayout(trace, board, firstRevealIndex, deps) {
 function trainingFirstRevealIndex(inputs) {
   const flaggedBeforeStart = new Set();
   for (const event of inputs) {
-    if (event.kind === 'rdown') {
+    const isFlag = (event.kind === 'rdown' && event.chordGesture !== true)
+      || (event.kind === 'ldown' && event.actedOnDown === true && event.chordGesture !== true);
+    const isRevealCapable = event.kind === 'rup'
+      || (event.kind === 'lup' && event.chordGesture !== true);
+    if (isFlag) {
       if (flaggedBeforeStart.has(event.index)) flaggedBeforeStart.delete(event.index);
       else flaggedBeforeStart.add(event.index);
-    } else if (event.chordGesture !== true && !flaggedBeforeStart.has(event.index)) {
+    } else if (isRevealCapable && !flaggedBeforeStart.has(event.index)) {
       return event.index;
     }
   }
   return null;
 }
 
-// Board inputs in trace order. A right press marked as half of a both-button
-// chord is not an input of its own: the chord is its left release.
+// Board inputs in trace order. Press events that only begin a release-acting
+// gesture (release-acting `ldown` / swapped-mode `rdown` / non-acting half of
+// a both-button chord) are skipped in favor of the acting event.
 function trainingBoardInputs(trace) {
   return trace.events.filter((event) => Number.isInteger(event.index)
-    && (event.kind === 'lup' || (event.kind === 'rdown' && event.chordGesture !== true)));
+    && (event.kind === 'lup'
+      || event.kind === 'rup'
+      || event.kind === 'kdown'
+      || (event.kind === 'ldown' && event.actedOnDown === true)
+      || (event.kind === 'rdown' && event.actsOnRelease !== true
+        && (event.chordGesture !== true || event.actedOnDown === true))));
 }
 
 // Each step records the cells its input opened (`opened`, of them `openedZeros`
@@ -149,36 +159,52 @@ function trainingReplay(trace, outcome, board, deps, beforeInput) {
     openedZeros = 0;
     let kind;
     let episode = null;
-    if (event.kind === 'lup' && event.chordGesture === true && !revealed[index]) {
-      kind = 'noop-chord-on-unopened';
-    } else if (event.kind === 'lup') {
+    const isChordOnly = event.kind === 'kdown'
+      || ((event.kind === 'lup' || event.kind === 'ldown' || event.kind === 'rdown') && event.chordGesture === true)
+      || (event.kind === 'ldown' && event.actedOnDown === true && revealed[index]);
+    const isRevealOnly = event.kind === 'rup';
+    const isLeftClassic = event.kind === 'lup' && event.chordGesture !== true;
+    const runChord = () => {
+      if (adjacent[index] === 0) return 'noop-blank';
+      let flags = 0;
+      const targets = [];
+      for (const neighbor of around[index]) {
+        if (flagged[neighbor]) flags++;
+        else if (!revealed[neighbor]) targets.push(neighbor);
+      }
+      if (targets.length === 0) return 'noop-finished';
+      if (flags < adjacent[index]) return 'noop-missing-flag';
+      if (flags > adjacent[index]) return 'noop-extra-flag';
+      const chordKind = targets.length === 1 ? 'chord-single' : 'chord-multi';
+      for (const neighbor of around[index]) {
+        if (!flagged[neighbor]) continue;
+        if (chordKind === 'chord-single') standingFlag[neighbor].singleChordUses++;
+        else standingFlag[neighbor].multiChordUses++;
+      }
+      for (const target of targets) open(target);
+      return chordKind;
+    };
+    if (isChordOnly) {
+      kind = revealed[index] ? runChord() : 'noop-chord-on-unopened';
+    } else if (isRevealOnly) {
       if (!revealed[index] && !flagged[index]) {
         kind = startedAtT === null ? 'first-reveal' : 'reveal';
         open(index);
         if (startedAtT === null) startedAtT = event.t;
       } else if (flagged[index]) {
         kind = 'noop-on-flag';
-      } else if (adjacent[index] === 0) {
-        kind = 'noop-blank';
       } else {
-        let flags = 0;
-        const targets = [];
-        for (const neighbor of around[index]) {
-          if (flagged[neighbor]) flags++;
-          else if (!revealed[neighbor]) targets.push(neighbor);
-        }
-        if (targets.length === 0) kind = 'noop-finished';
-        else if (flags < adjacent[index]) kind = 'noop-missing-flag';
-        else if (flags > adjacent[index]) kind = 'noop-extra-flag';
-        else {
-          kind = targets.length === 1 ? 'chord-single' : 'chord-multi';
-          for (const neighbor of around[index]) {
-            if (!flagged[neighbor]) continue;
-            if (kind === 'chord-single') standingFlag[neighbor].singleChordUses++;
-            else standingFlag[neighbor].multiChordUses++;
-          }
-          for (const target of targets) open(target);
-        }
+        kind = 'noop-right-on-open';
+      }
+    } else if (isLeftClassic) {
+      if (!revealed[index] && !flagged[index]) {
+        kind = startedAtT === null ? 'first-reveal' : 'reveal';
+        open(index);
+        if (startedAtT === null) startedAtT = event.t;
+      } else if (flagged[index]) {
+        kind = 'noop-on-flag';
+      } else {
+        kind = runChord();
       }
     } else if (revealed[index]) {
       kind = 'noop-right-on-open';

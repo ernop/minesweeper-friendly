@@ -314,32 +314,40 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
     unmarkedAt.push(unmarkedNow());
   }
 
-  // As in live play (game/controls.js), half of a two-button chord is no
-  // flag or reveal: the right press joined to a held left press flags
-  // nothing, and the chord's left release chords a number or opens nothing.
+  // As in live play (game/controls.js), supports classic left-open/right-flag,
+  // swapped left-flag/right-open (`rup` / `ldown` with `actedOnDown`),
+  // chord-on-press, and Ctrl-chord (`kdown`).
   for (const ev of events) {
+    const acted = ev.kind === 'lup'
+      || ev.kind === 'rup'
+      || ev.kind === 'kdown'
+      || (ev.kind === 'ldown' && ev.actedOnDown === true)
+      || (ev.kind === 'rdown' && ev.actsOnRelease !== true
+        && (ev.chordGesture !== true || ev.actedOnDown === true));
+    if (!acted || ev.index === null || ev.index === undefined) continue;
     if (dead) {
-      if ((ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null && ev.index !== undefined) {
-        playedOn = true;
-        break;
-      }
-      continue;
+      playedOn = true;
+      break;
     }
-    if (ev.kind === 'rdown' && ev.index !== null && ev.index !== undefined) {
-      if (ev.chordGesture !== true && !revealed[ev.index]) {
+    const isFlag = (ev.kind === 'rdown' && ev.chordGesture !== true)
+      || (ev.kind === 'ldown' && ev.actedOnDown === true && ev.chordGesture !== true && !revealed[ev.index]);
+    const isReveal = ((ev.kind === 'lup' && ev.chordGesture !== true) || ev.kind === 'rup')
+      && !revealed[ev.index] && !flagged[ev.index];
+    const isChord = revealed[ev.index] && ev.kind !== 'rup' && !isFlag;
+    if (isFlag) {
+      if (!revealed[ev.index]) {
         flagged[ev.index] = !flagged[ev.index];
         flags += flagged[ev.index] ? 1 : -1;
         stamp(ev.t);
       }
-    } else if (ev.kind === 'lup' && ev.index !== null && ev.index !== undefined) {
-      if (ev.chordGesture !== true && !revealed[ev.index] && !flagged[ev.index]) {
-        reveal(ev.index);
-        stamp(ev.t);
-      } else if (revealed[ev.index]) {
-        const before = openedNow();
-        chord(ev.index);
-        if (dead || openedNow() !== before) stamp(ev.t);
-      }
+    } else if (isReveal) {
+      reveal(ev.index);
+      stamp(ev.t);
+      if (dead) stopT = ev.t;
+    } else if (isChord) {
+      const before = openedNow();
+      chord(ev.index);
+      if (dead || openedNow() !== before) stamp(ev.t);
       if (dead) stopT = ev.t;
     }
   }

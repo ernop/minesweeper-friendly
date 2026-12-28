@@ -262,7 +262,7 @@ function loadTraining() {
     throw new Error(problemsDrillFailure);
   });
 
-  const worker = new Worker('training-worker.js?v=20261225-coop-single-tab');
+  const worker = new Worker('training-worker.js?v=20261228-input-controls');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -278,7 +278,7 @@ function loadTraining() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261224-mind-map-layouts');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261228-input-controls');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
@@ -294,7 +294,7 @@ function loadTraining() {
   };
   mindMapWorker.postMessage({ database });
 
-  const switchWorker = new Worker('switch-cost-worker.js?v=20261223-late-input');
+  const switchWorker = new Worker('switch-cost-worker.js?v=20261228-input-controls');
   switchWorker.onmessage = ({ data }) => {
     switchWorker.terminate();
     if (data.error !== undefined) renderTrainingSwitchCostError('Button switch cost failed: ' + data.error);
@@ -306,7 +306,7 @@ function loadTraining() {
   };
   switchWorker.postMessage({ database });
 
-  const patternWorker = new Worker('pattern-worker.js?v=20261224-mind-map-layouts');
+  const patternWorker = new Worker('pattern-worker.js?v=20261228-input-controls');
   patternWorker.onmessage = ({ data }) => {
     if (data.progress !== undefined) {
       renderTrainingPatternsProgress(data.progress);

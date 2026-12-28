@@ -122,6 +122,17 @@ function traceUnseenLeftRelease(event) {
   });
 }
 
+function traceUnseenRightRelease(event) {
+  if (!tracing()) return;
+  trace.events.push({
+    t: performance.now() - trace.t0,
+    kind: 'right-release-unseen',
+    ...traceEventSource(event),
+    buttons: event.buttons,
+    cursorObservationsBefore: cursorObservationsReceived(),
+  });
+}
+
 function liveMergedObservations() {
   return { sample: trace.mergedSample, x: trace.mergedX, y: trace.mergedY };
 }
@@ -194,14 +205,14 @@ function recordLayoutIfMoved() {
   recordLayout();
 }
 
-// kind: 'ldown' | 'lup' | 'rdown'. index is the board cell the event hit,
-// or null (an 'lup' released off the cells while the button was down). The
-// board's release handler relabels an 'lup' Scan shield refused
-// 'left-release-refused' (game/controls.js).
-// 'rdown' is the right press, which flags a covered cell. `chordGesture: true`
-// marks a right press that was part of a both-button chord and the left
-// release that attempted that chord (game/controls.js); such a release never
-// reveals. Returns the logged event.
+// kind: 'ldown' | 'lup' | 'rdown' | 'rup' | 'kdown'. index is the board cell
+// the event hit, or null (a release off the cells while the button was down).
+// Scan shield relabels a refused reveal release 'left-release-refused' or
+// 'right-release-refused' (game/controls.js).
+// `actedOnDown: true` marks a press that acted immediately (swapped-mode
+// left-flag, chord-on-press, or Ctrl-chord); `actsOnRelease: true` marks a
+// right press that begins a swapped-mode reveal-on-release gesture.
+// `chordGesture: true` marks a press/release that only chords and never reveals.
 function traceEvent(kind, event, index) {
   recordLayoutIfMoved();
   const logged = {
@@ -220,13 +231,40 @@ function traceEvent(kind, event, index) {
   return logged;
 }
 
-// The input an accepted board action answers: the latest release or right
-// press on a cell before events[end] (its index in events). The replay's
-// next-move readout finds a decision's input with it too.
+function traceKeyChordEvent(event, index, clientX, clientY) {
+  recordLayoutIfMoved();
+  const logged = {
+    t: performance.now() - trace.t0,
+    atMs: gameState === 'playing' ? elapsedMs() : 0,
+    kind: 'kdown',
+    key: event.key,
+    actedOnDown: true,
+    ...traceEventSource(event),
+    x: clientX,
+    y: clientY,
+    index: index,
+    cursorObservationsBefore: cursorObservationsReceived(),
+  };
+  trace.events.push(logged);
+  scheduleMetricsUpdate({ trace: true });
+  return logged;
+}
+
+function inputEventActed(event) {
+  return event.kind === 'lup'
+    || event.kind === 'rup'
+    || event.kind === 'kdown'
+    || (event.kind === 'rdown' && event.actsOnRelease !== true)
+    || (event.kind === 'ldown' && event.actedOnDown === true);
+}
+
+// The input an accepted board action answers: the latest acting board input on
+// a cell before events[end] (its index in events). The replay's next-move
+// readout finds a decision's input with it too.
 function boardInputIndexBefore(events, end) {
   for (let i = end - 1; i >= 0; i--) {
     const event = events[i];
-    if ((event.kind === 'lup' || event.kind === 'rdown') && event.index !== null) return i;
+    if (inputEventActed(event) && event.index !== null) return i;
   }
   throw new Error('accepted board action has no input trace event');
 }
@@ -325,8 +363,10 @@ function buildLateInputNotice(events) {
 // (2026-12-15) records each button event's `cursorObservationsBefore`, and
 // version 7 (2026-12-15) every event's; version 8 (2026-12-17) keeps the
 // release of a click Scan shield refused (`left-release-refused`), which
-// earlier traces leave out, so that press stays open until the next one.
-const TRACE_CAPTURE_VERSION = 8;
+// earlier traces leave out, so that press stays open until the next one;
+// version 9 (2026-12-28) records optional input controls (`inputControls`)
+// plus `actedOnDown`/`actsOnRelease`, `rup`, `right-release-*`, and `kdown`.
+const TRACE_CAPTURE_VERSION = 9;
 
 // Traces saved before capture version 2 keep their decisions' boards and
 // square lists as arrays. Temporary, with stringFormatEvaluation (BACKLOG.md,
@@ -356,6 +396,11 @@ function storedTraceOf(record, key) {
     clock: { timeOriginMs: performance.timeOrigin, traceStartMs: trace.t0 },
     initialPageState: trace.initialPageState,
     environment: trace.environment,
+    inputControls: {
+      leftClickFlags: Boolean(settings && settings.leftClickFlags),
+      chordOnPress: Boolean(settings && settings.chordOnPress),
+      ctrlChord: Boolean(settings && settings.ctrlChord),
+    },
     sampleSourceT: Float64Array.from(trace.sourceT),
     sampleTrusted: Uint8Array.from(trace.sampleTrusted),
     mergedSample: Uint32Array.from(trace.mergedSample),

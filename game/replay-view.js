@@ -571,7 +571,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
   }
   if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
   if (nextMoveWorker === null) {
-    nextMoveWorker = new Worker('mind-map-worker.js?v=20261224-mind-map-layouts');
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261228-input-controls');
     nextMoveWorker.onmessage = ({ data }) => {
       if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
       nextMoveShown.reply = data;
@@ -1368,7 +1368,8 @@ function paintPathCanvas() {
     for (let i = 0; i < state.clicks.length; i++) {
       const click = state.clicks[i];
       if (click.t > state.cutoff) continue;
-      const color = click.kind === 'rdown' ? '#c62828'
+      const color = (click.action === 'flag-place' || click.action === 'flag-remove'
+        || (click.action === undefined && click.kind === 'rdown')) ? '#c62828'
         : click.action === 'chord' ? '#2e7d32' : '#174ea6';
       drawDot(click.px, click.py, color, settings.pathView === 'click-locations' ? 4.5 : 4);
       if (settings.pathView === 'click-locations') {

@@ -839,9 +839,11 @@ function actionEvaluationText(evaluation) {
       'chord-short-of-flags': 'The number was still short of flags, so nothing opened. The 1.5 click flags its last mine and chords in one motion.',
       'chord-nothing-to-open': 'The number had nothing left to open.',
       'chord-too-many-flags': 'The number had more flags than its count, so nothing opened.',
-      'chord-over-covered': 'Both buttons were released over a covered square; a chord needs a number.',
+      'chord-over-covered': 'A chord was attempted over a covered square; a chord needs a number.',
       'chord-unavailable': 'The chord conditions were not met, so the board did not change.',
       'left-clicked-flag': 'Left-clicking a flagged square did not change the board.',
+      'right-clicked-flag': 'Right-clicking a flagged square did not change the board.',
+      'right-clicked-revealed': 'Right-clicking a revealed square did not change the board.',
       'flagged-revealed-cell': 'A revealed square cannot be flagged, so the board did not change.',
     }[evidence.reason];
     parts.push(reason || 'The click did not change the board.');
@@ -924,9 +926,11 @@ const NO_OP_AGGREGATE_LABELS = {
   'chord-short-of-flags': 'Chord clicks on numbers still short of flags',
   'chord-nothing-to-open': 'Clicks on finished numbers',
   'chord-too-many-flags': 'Chord clicks with too many flags',
-  'chord-over-covered': 'Chords released over covered squares',
+  'chord-over-covered': 'Chords attempted over covered squares',
   'chord-unavailable': 'Unsatisfied chord clicks',
   'left-clicked-flag': 'Left-clicks on flagged squares',
+  'right-clicked-flag': 'Right-clicks on flagged squares',
+  'right-clicked-revealed': 'Right-clicks on revealed squares',
   'flagged-revealed-cell': 'Flag attempts on revealed squares',
 };
 
@@ -935,9 +939,11 @@ const NO_OP_REASON_PHRASES = {
   'chord-short-of-flags': 'number still short of flags',
   'chord-nothing-to-open': 'number had nothing left to open',
   'chord-too-many-flags': 'number had too many flags',
-  'chord-over-covered': 'chord released over a covered square',
+  'chord-over-covered': 'chord attempted over a covered square',
   'chord-unavailable': 'chord conditions were not met',
   'left-clicked-flag': 'left-clicked a flagged square',
+  'right-clicked-flag': 'right-clicked a flagged square',
+  'right-clicked-revealed': 'right-clicked a revealed square',
   'flagged-revealed-cell': 'tried to flag a revealed square',
 };
 

@@ -37,6 +37,18 @@ const NO_MERGED_OBSERVATIONS = Object.freeze({ sample: [], x: [], y: [] });
 
 const NO_TRAVEL = new Float64Array(0);
 
+function traceEventIsPress(ev) {
+  return ev.kind === 'ldown' || ev.kind === 'rdown' || ev.kind === 'kdown';
+}
+
+function traceEventActed(ev) {
+  return ev.kind === 'lup'
+    || ev.kind === 'rup'
+    || ev.kind === 'kdown'
+    || (ev.kind === 'rdown' && ev.actsOnRelease !== true)
+    || (ev.kind === 'ldown' && ev.actedOnDown === true);
+}
+
 function storedMergedObservations(stored) {
   return stored.captureVersion >= 3
     ? { sample: stored.mergedSample, x: stored.mergedX, y: stored.mergedY } : NO_MERGED_OBSERVATIONS;
@@ -202,26 +214,28 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
     }
   }
 
-  // Click features from the button-event stream. Pairing rule: each
-  // 'ldown' matches the next 'lup'; an 'lup' with no open 'ldown' began
-  // off the board cells and completes no measured click. A release no page
-  // saw or one Scan shield refused ends the open 'ldown' as no click. Pause-and-click
-  // (Zheng et al. CCS 2011): stillness between the last movement sample
-  // and each press, left and right pooled.
+  // Click features from the button-event stream. Pairing rule: each release-
+  // acting 'ldown' matches the next 'lup' and each release-acting 'rdown'
+  // (swapped mode) matches the next 'rup'; an unseen/refused release ends the
+  // open press as no click. Press-acting 'rdown' / 'ldown' count directly.
+  // Pause-and-click (Zheng et al. CCS 2011): stillness between the last
+  // movement sample and each press, pooled across mouse buttons and key chords.
   let leftClickCount = 0;
   let rightClickCount = 0;
   const holdsMs = [];
   const pausesMs = [];
   let openLdownT = null;
+  let openRdownT = null;
   let si = 0; // events and samples are both time-ordered
   for (const ev of events) {
     if (ev.kind === 'layout') continue;
-    if (ev.kind === 'ldown' || ev.kind === 'rdown') {
+    if (traceEventIsPress(ev)) {
       while (si < n && sampleT[si] <= ev.t) si++;
       if (si > 0) pausesMs.push(ev.t - sampleT[si - 1]);
     }
     if (ev.kind === 'ldown') {
-      openLdownT = ev.t;
+      if (ev.actedOnDown === true) leftClickCount++;
+      else openLdownT = ev.t;
     } else if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') {
       openLdownT = null;
     } else if (ev.kind === 'lup') {
@@ -231,7 +245,19 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
         leftClickCount++;
       }
     } else if (ev.kind === 'rdown') {
-      rightClickCount++;
+      if (ev.actsOnRelease === true) openRdownT = ev.t;
+      else {
+        if (ev.actedOnDown === true && ev.chordGesture === true) openLdownT = null;
+        rightClickCount++;
+      }
+    } else if (ev.kind === 'right-release-unseen' || ev.kind === 'right-release-refused') {
+      openRdownT = null;
+    } else if (ev.kind === 'rup') {
+      if (openRdownT !== null) {
+        holdsMs.push(ev.t - openRdownT);
+        openRdownT = null;
+        rightClickCount++;
+      }
     }
   }
 
@@ -295,7 +321,7 @@ function traceSegments(sampleT, sampleX, sampleY, events) {
   let prev = null;
   let si = 0; // events and samples are both time-ordered
   for (const [clickIndex, ev] of events.entries()) {
-    if (ev.kind !== 'lup' && ev.kind !== 'rdown') continue;
+    if (!traceEventActed(ev)) continue;
     const t = [];
     const x = [];
     const y = [];
@@ -752,49 +778,73 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
   const per = [];
   let eventIndex = 0;
   let layout = null;
-  let openDown = null;
-  let lastDown = null;
+  let openLeftDown = null;
+  let lastLeftDown = null;
+  let openRightDown = null;
+  let lastRightDown = null;
   for (const seg of segments) {
     const windowLo = seg.startT;
     const windowHi = seg.click.t;
     const buttonIntervals = [];
     // Segments have nonoverlapping time windows. Completed holds before
     // this window cannot contribute; a hold crossing the boundary remains
-    // in openDown. The window takes the events through its own click, in
+    // open. The window takes the events through its own click, in
     // their order of receipt: one logged after the click at the same
     // instant (the next press, a layout) belongs to the next movement.
     while (eventIndex <= seg.clickIndex) {
       const ev = events[eventIndex++];
       if (ev.kind === 'layout') layout = ev;
-      else if (ev.kind === 'ldown') {
-        openDown = ev.t;
-        lastDown = ev.t;
+      else if (ev.kind === 'ldown' && ev.actedOnDown !== true) {
+        openLeftDown = ev.t;
+        lastLeftDown = ev.t;
       } else if ((ev.kind === 'lup' || ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused')
-          && openDown !== null) {
-        if (ev.t > windowLo) buttonIntervals.push([openDown, ev.t]);
-        openDown = null;
+          && openLeftDown !== null) {
+        if (ev.t > windowLo) buttonIntervals.push([openLeftDown, ev.t]);
+        openLeftDown = null;
+      } else if (ev.kind === 'rdown' && ev.actsOnRelease === true) {
+        openRightDown = ev.t;
+        lastRightDown = ev.t;
+      } else if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true && openLeftDown !== null) {
+        if (ev.t > windowLo) buttonIntervals.push([openLeftDown, ev.t]);
+        openLeftDown = null;
+      } else if ((ev.kind === 'rup' || ev.kind === 'right-release-unseen' || ev.kind === 'right-release-refused')
+          && openRightDown !== null) {
+        if (ev.t > windowLo) buttonIntervals.push([openRightDown, ev.t]);
+        openRightDown = null;
       }
-      // An ended press is no release's press: a later 'lup' without its own
-      // 'ldown' has none.
-      if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') lastDown = null;
+      // An ended press is no release's press: a later release without its own
+      // press has none.
+      if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') lastLeftDown = null;
+      if (ev.kind === 'right-release-unseen' || ev.kind === 'right-release-refused') lastRightDown = null;
     }
-    if (openDown !== null) buttonIntervals.push([openDown, windowHi]);
-    const pressT = seg.click.kind === 'rdown' ? seg.click.t
-      : lastDown !== null && lastDown >= windowLo ? lastDown : null;
+    if (openLeftDown !== null) buttonIntervals.push([openLeftDown, windowHi]);
+    if (openRightDown !== null) buttonIntervals.push([openRightDown, windowHi]);
+    const pressT = seg.click.kind === 'lup'
+      ? (lastLeftDown !== null && lastLeftDown >= windowLo ? lastLeftDown : null)
+      : seg.click.kind === 'rup'
+        ? (lastRightDown !== null && lastRightDown >= windowLo ? lastRightDown : null)
+        : seg.click.t;
     const targetRect = cellRectAt(layout, seg.click.index);
     per.push(heveliusMovement(seg, buttonIntervals, pressT, targetRect));
   }
 
   // Click slip (26): distance between press and release of each completed
-  // left click, from the event stream directly (independent of segments).
+  // release-acting click, from the event stream directly (independent of segments).
   const slips = [];
-  let down = null;
+  let downLeft = null;
+  let downRight = null;
   for (const ev of events) {
-    if (ev.kind === 'ldown') down = ev;
-    else if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') down = null;
-    else if (ev.kind === 'lup' && down !== null) {
-      slips.push(Math.hypot(ev.x - down.x, ev.y - down.y));
-      down = null;
+    if (ev.kind === 'ldown' && ev.actedOnDown !== true) downLeft = ev;
+    else if (ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') downLeft = null;
+    else if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true) downLeft = null;
+    else if (ev.kind === 'lup' && downLeft !== null) {
+      slips.push(Math.hypot(ev.x - downLeft.x, ev.y - downLeft.y));
+      downLeft = null;
+    } else if (ev.kind === 'rdown' && ev.actsOnRelease === true) downRight = ev;
+    else if (ev.kind === 'right-release-unseen' || ev.kind === 'right-release-refused') downRight = null;
+    else if (ev.kind === 'rup' && downRight !== null) {
+      slips.push(Math.hypot(ev.x - downRight.x, ev.y - downRight.y));
+      downRight = null;
     }
   }
 
@@ -877,7 +927,7 @@ function computeWasteMetrics(sampleT, sampleX, sampleY, merged, events, dwellWal
   const mergedSample = merged.sample;
   const mergedX = merged.x;
   const mergedY = merged.y;
-  const clicks = events.filter((ev) => ev.kind === 'lup' || ev.kind === 'rdown');
+  const clicks = events.filter(traceEventActed);
   const counted = clicks.length > 0 && clicks[0].cursorObservationsBefore !== undefined;
   let clickTravelPx = 0;
   let clicksSeen = 0;
@@ -1100,7 +1150,7 @@ function gapSpreadRatioOf(gaps) {
 function computeClickCadence(sampleT, events) {
   const presses = [];
   for (const ev of events) {
-    if (ev.kind === 'ldown' || ev.kind === 'rdown') presses.push(ev.t);
+    if (traceEventIsPress(ev)) presses.push(ev.t);
   }
   const m = {};
   if (presses.length > 0) {
@@ -1170,15 +1220,15 @@ const QUEUE_LEAD_MS = 500; // dwell must end this long before the click
 // samples in different orders; queued clicks need only the cell and exit).
 function clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events) {
   const n = sampleT.length;
-  const walked = events.filter((ev) => ev.kind === 'layout' || ev.kind === 'lup' || ev.kind === 'rdown'
+  const walked = events.filter((ev) => ev.kind === 'layout' || traceEventActed(ev)
     || (ev.kind !== 'decision' && ev.cursorObservationsBefore !== undefined));
   // A walk state: the layout in force (an index into walked, -1 before any),
   // the cell of the current stay, when it began, whether a click fell in it,
   // and the fewest and most feints the orders reaching it have completed.
   const apply = (state, e) => {
-    const kind = walked[e].kind;
-    if (kind === 'layout') return { ...state, layout: e };
-    if ((kind === 'lup' || kind === 'rdown') && !state.clicked) return { ...state, clicked: true };
+    const ev = walked[e];
+    if (ev.kind === 'layout') return { ...state, layout: e };
+    if (traceEventActed(ev) && !state.clicked) return { ...state, clicked: true };
     return state;
   };
   // The state after sample i, and the dwell it completes (or null).
@@ -1243,9 +1293,9 @@ function clicklessDwellWalk(sampleT, sampleX, sampleY, merged, events) {
     let anyClick = false;
     for (let split = end; split >= forced; split--) {
       if (split < end) {
-        const kind = walked[split].kind;
-        if (kind === 'layout' && lastLayout < 0) lastLayout = split;
-        if (kind === 'lup' || kind === 'rdown') anyClick = true;
+        const ev = walked[split];
+        if (ev.kind === 'layout' && lastLayout < 0) lastLayout = split;
+        if (traceEventActed(ev)) anyClick = true;
       }
       layoutAfter[split - forced] = lastLayout;
       clickAfter[split - forced] = anyClick;
@@ -1315,7 +1365,7 @@ function possibleQueueWaits(dwells, press) {
 // every combination of the orders.
 function computeQueueMetrics(dwellWalk, events) {
   const presses = events.filter((ev) =>
-    (ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null
+    traceEventActed(ev) && ev.index !== null
     && ev.index !== undefined);
   const possible = presses.map((press) => possibleQueueWaits(dwellWalk.dwells, press));
   const queuedSomewhere = possible.filter((press) => press.waits.length > 0);
@@ -1353,7 +1403,7 @@ const RECOVERY_PACE_RATIO = 1.5; // back at pace: a gap within 1.5x the median
 
 function computeRecoveryMetrics(events) {
   const actions = events.filter((ev) =>
-    (ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null
+    traceEventActed(ev) && ev.index !== null
     && ev.index !== undefined);
   const m = {};
   if (actions.length < 3) return m;
@@ -1362,14 +1412,14 @@ function computeRecoveryMetrics(events) {
   const baseline = medianOf(gaps);
   if (!(baseline > 0)) return m;
   // Each mistake's input action: a decision is logged after its input,
-  // which is the latest release or right press on a cell before it
+  // which is the latest acting board input on a cell before it
   // (boardInputIndexBefore in game/input-trace.js). Its time cannot tell
   // two actions in one millisecond apart; its place in events does.
   const mistakeInputs = [];
   let input = -1;
   let actionCount = 0;
   for (const ev of events) {
-    if ((ev.kind === 'lup' || ev.kind === 'rdown') && ev.index !== null) {
+    if (traceEventActed(ev) && ev.index !== null) {
       input = ev.index === undefined ? -1 : actionCount++;
     } else if (ev.kind === 'decision' && ev.evaluation && Array.isArray(ev.evaluation.mistakes)
       && ev.evaluation.mistakes.length > 0 && ev.evaluation.result !== 'death') {
@@ -1425,7 +1475,7 @@ function computeFittsMetrics(sampleT, sampleX, sampleY, events) {
       layout = ev;
       continue;
     }
-    if (ev.kind !== 'ldown' && ev.kind !== 'rdown') continue;
+    if (!traceEventIsPress(ev)) continue;
     const press = ev;
     if (prevPress !== null && layout !== null && layout.boardWidth > 0) {
       const cellW = BoardGrid.cellGrid(layout).cellW;
@@ -1474,7 +1524,7 @@ function computeSpatialBias(events) {
   const actions = [];
   for (const ev of events) {
     if (ev.kind === 'layout') layout = ev;
-    else if ((ev.kind === 'lup' || ev.kind === 'rdown')
+    else if (traceEventActed(ev)
         && ev.index !== null && ev.index !== undefined && layout !== null) {
       actions.push({ ev: ev, boardWidth: layout.boardWidth, boardHeight: layout.boardHeight });
     }
@@ -1557,7 +1607,7 @@ function createTraceMetricComputer() {
     // samples at or before its instant.
     while (eventIndex < events.length) {
       const event = events[eventIndex++];
-      if (event.kind === 'lup' || event.kind === 'rdown') {
+      if (traceEventActed(event)) {
         lastClickT = event.t;
         measuredEvents = eventIndex;
       }

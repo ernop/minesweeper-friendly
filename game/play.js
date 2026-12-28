@@ -323,6 +323,7 @@ function newGame(deal = true) {
   clearInterval(timerInterval);
   timerInterval = null;
   leftDown = false;
+  rightDown = false;
   chordGesture = false;
   pendingRightPress = null;
   pressedIndices = [];

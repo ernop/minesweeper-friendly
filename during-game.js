@@ -188,27 +188,53 @@ const DuringGame = (() => {
   // ended (`openLeft` null: the release no page saw, or Scan shield's
   // refusal, ended it), which has no press.
   function pairClickOf(evaluation, presses) {
-    const { lefts, rights, openLeft, openChordRights } = presses;
+    const { lefts, rights, keys, openLeft, openRight, openChordRights } = presses;
     const action = evaluation.action;
     if (!BOARD_CHANGING.has(action) || action === 'flag-remove') return null;
     if (action === 'flag-place') {
-      return { pressT: rights[rights.length - 1].t, alone: lefts.length === 0 && rights.length === 1 };
+      if (rights.length > 0 && lefts.length === 0 && keys.length === 0) {
+        return { pressT: rights[rights.length - 1].t, alone: rights.length === 1 };
+      }
+      if (lefts.length > 0 && rights.length === 0 && keys.length === 0) {
+        return { pressT: lefts[lefts.length - 1].t, alone: lefts.length === 1 };
+      }
+      const latestR = rights.length > 0 ? rights[rights.length - 1] : null;
+      const latestL = lefts.length > 0 ? lefts[lefts.length - 1] : null;
+      const picked = latestR !== null && (latestL === null || latestR.t >= latestL.t) ? latestR : latestL;
+      return picked === null ? null : { pressT: picked.t, alone: false };
     }
-    if (openLeft === null) return null;
-    return { pressT: Math.min(openLeft.t, ...openChordRights.map((press) => press.t)),
-      alone: lefts.length === 1 && rights.length === openChordRights.length };
+    if (action === 'chord' && keys.length > 0) {
+      const latestK = keys[keys.length - 1];
+      if (openLeft === null || latestK.t >= openLeft.t) {
+        return { pressT: latestK.t, alone: keys.length === 1 && lefts.length === 0 && rights.length === 0 };
+      }
+    }
+    if (openLeft !== null) {
+      return {
+        pressT: Math.min(openLeft.t, ...openChordRights.map((press) => press.t)),
+        alone: lefts.length === 1 && rights.length === openChordRights.length && keys.length === 0,
+      };
+    }
+    if (openRight !== null && action !== 'chord') {
+      return {
+        pressT: openRight.t,
+        alone: rights.length === 1 && lefts.length === 0 && keys.length === 0,
+      };
+    }
+    return null;
   }
 
   const LEFT_RELEASE_MARKERS = new Set(['left-release-unseen', 'left-release-refused']);
+  const RIGHT_RELEASE_MARKERS = new Set(['right-release-unseen', 'right-release-refused']);
 
   // The presses since the decision before, as pairClickOf reads them, kept
-  // by seePress for each event: every left and right press in order (any
-  // beyond the click's own make it not alone), the left press still open,
-  // and the two-button chord's right presses still open. A release marker
-  // ends both of those: that chord was let go, so a chord pressed again
-  // after it is timed from its own presses.
+  // by seePress for each event: every left, right, and keyboard chord press in
+  // order (any beyond the click's own make it not alone), the left/right press
+  // still open, and the two-button chord's right presses still open. A release
+  // marker ends its open press so a press made again after it is timed from
+  // its own presses.
   function pressesSince() {
-    return { lefts: [], rights: [], openLeft: null, openChordRights: [] };
+    return { lefts: [], rights: [], keys: [], openLeft: null, openRight: null, openChordRights: [] };
   }
 
   function seePress(presses, event) {
@@ -218,9 +244,14 @@ const DuringGame = (() => {
     } else if (event.kind === 'rdown') {
       presses.rights.push(event);
       if (event.chordGesture === true) presses.openChordRights.push(event);
+      if (event.actsOnRelease === true) presses.openRight = event;
+    } else if (event.kind === 'kdown') {
+      presses.keys.push(event);
     } else if (LEFT_RELEASE_MARKERS.has(event.kind)) {
       presses.openLeft = null;
       presses.openChordRights = [];
+    } else if (RIGHT_RELEASE_MARKERS.has(event.kind)) {
+      presses.openRight = null;
     }
   }
 
@@ -756,7 +787,7 @@ const DuringGame = (() => {
     const presses = [];
     let pressT = null;
     for (const event of game.events) {
-      if (event.kind !== 'ldown' && event.kind !== 'rdown') continue;
+      if (event.kind !== 'ldown' && event.kind !== 'rdown' && event.kind !== 'kdown') continue;
       if (pressT !== null) presses.push({ atMs: event.t - startT, value: event.t - pressT });
       pressT = event.t;
     }

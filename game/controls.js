@@ -16,7 +16,15 @@ function pressAt(index) {
   if (gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
   let targets = [];
-  if (!cell.revealed && !cell.flagged && !cell.exploded && !chordGesture) {
+  if (settings && settings.leftClickFlags && !coopActive()) {
+    if (rightDown) {
+      if (!cell.revealed && !cell.flagged && !cell.exploded) targets = [index];
+    } else if (leftDown) {
+      if (cell.revealed && cell.adjacent > 0) {
+        targets = neighbors(index).filter((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded);
+      }
+    }
+  } else if (!cell.revealed && !cell.flagged && !cell.exploded && !chordGesture) {
     targets = [index];
   } else if (cell.revealed && cell.adjacent > 0) {
     targets = neighbors(index).filter((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded);
@@ -25,6 +33,28 @@ function pressAt(index) {
     cellElements[i].className = 'cell pressed';
     pressedIndices.push(i);
   }
+}
+
+function trackPointerPosition(event) {
+  if (Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+    lastPointerClientX = event.clientX;
+    lastPointerClientY = event.clientY;
+  }
+}
+
+function clearPointerPosition() {
+  lastPointerClientX = null;
+  lastPointerClientY = null;
+}
+
+function hoveredBoardCell() {
+  if (lastPointerClientX === null || lastPointerClientY === null) return null;
+  if (typeof document.elementFromPoint !== 'function') return null;
+  const hit = document.elementFromPoint(lastPointerClientX, lastPointerClientY);
+  if (hit === null) return null;
+  const el = hit.closest('.cell');
+  if (el === null || !boardElement.contains(el)) return null;
+  return Number(el.dataset.index);
 }
 
 //-------EVENTS-------
@@ -64,7 +94,11 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) refreshPlayLimitsInBackground();
 });
 window.addEventListener('focus', tracePageEvent);
-window.addEventListener('blur', tracePageEvent);
+window.addEventListener('blur', (event) => {
+  clearPointerPosition();
+  tracePageEvent(event);
+});
+document.addEventListener('mouseleave', clearPointerPosition);
 document.addEventListener('mousedown', traceRightButton, true);
 document.addEventListener('mouseup', traceRightButton, true);
 
@@ -92,18 +126,30 @@ function joinChordGesture() {
 // first one showing the left button up, or a new left press, ends the press
 // there, before any handler (co-op's included) reads it. Only the browser's
 // own events report the buttons; a script's event reports none held.
-function endUnseenLeftRelease(event) {
-  if (!leftDown || !event.isTrusted) return;
-  const newLeftPress = event.type === 'mousedown' && event.button === 0;
-  const leftRelease = event.type === 'mouseup' && event.button === 0;
-  if (!newLeftPress && (leftRelease || (event.buttons & 1) !== 0)) return;
-  traceUnseenLeftRelease(event);
-  leftDown = false;
-  chordGesture = chordGesture && (event.buttons & 2) !== 0;
-  clearPresses();
+function endUnseenButtonRelease(event) {
+  if (!event.isTrusted) return;
+  if (leftDown) {
+    const newLeftPress = event.type === 'mousedown' && event.button === 0;
+    const leftRelease = event.type === 'mouseup' && event.button === 0;
+    if (newLeftPress || (!leftRelease && (event.buttons & 1) === 0)) {
+      traceUnseenLeftRelease(event);
+      leftDown = false;
+      chordGesture = !(settings && settings.leftClickFlags) && chordGesture && (event.buttons & 2) !== 0;
+      clearPresses();
+    }
+  }
+  if (rightDown) {
+    const newRightPress = event.type === 'mousedown' && event.button === 2;
+    const rightRelease = event.type === 'mouseup' && event.button === 2;
+    if (newRightPress || (!rightRelease && (event.buttons & 2) === 0)) {
+      traceUnseenRightRelease(event);
+      rightDown = false;
+      clearPresses();
+    }
+  }
 }
 for (const type of ['mousedown', 'mouseover', 'mousemove', 'mouseup']) {
-  document.addEventListener(type, endUnseenLeftRelease, true);
+  document.addEventListener(type, endUnseenButtonRelease, true);
 }
 
 function recordNoOp(index, reason) {
@@ -139,6 +185,23 @@ function flagCell(index) {
   else coachOnFlagPlaced(index);
 }
 
+function tryFlagOnPress(event, index, kind, extra = undefined) {
+  // A refused input is never traced, as while a board is closed.
+  if (!cells[index].flagged && flagPlacementBlocked()) {
+    showFlagRefused();
+    return;
+  }
+  if (!cells[index].flagged && coachFlagBudgetBlocks()) {
+    coachOnFlagBudgetRefused();
+    return;
+  }
+  settlePendingRightPress();
+  const logged = traceEvent(kind, event, index);
+  if (extra !== undefined) Object.assign(logged, extra);
+  inputActionCount++;
+  flagCell(index);
+}
+
 function rightPress(event) {
   if (coopHandoffPending) return;
   if (coopActive()) { coopHandleRightPress(event); return; }
@@ -146,29 +209,32 @@ function rightPress(event) {
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
-  // A refused input is never traced, as while a board is closed.
-  if (!leftDown && !cells[index].revealed && !cells[index].flagged && flagPlacementBlocked()) {
-    showFlagRefused();
-    return;
-  }
-  if (!leftDown && !cells[index].revealed && !cells[index].flagged && coachFlagBudgetBlocks()) {
-    coachOnFlagBudgetRefused();
-    return;
-  }
-  settlePendingRightPress();
-  const logged = traceEvent('rdown', event, index);
-  inputActionCount++;
   if (leftDown) {
+    settlePendingRightPress();
+    const logged = traceEvent('rdown', event, index);
     logged.chordGesture = true;
     chordGesture = true;
+    if (settings && settings.chordOnPress) {
+      logged.actedOnDown = true;
+      leftDown = false;
+      clearPresses();
+      inputActionCount++;
+      if (cells[index].revealed) chordFromNumber(index);
+      else recordNoOp(index, 'chord-over-covered');
+      return;
+    }
+    inputActionCount++;
     pressAt(index);
     return;
   }
   if (cells[index].revealed) {
+    settlePendingRightPress();
+    const logged = traceEvent('rdown', event, index);
+    inputActionCount++;
     pendingRightPress = { logged, evaluation: captureNoOpAction(index, 'flagged-revealed-cell') };
     return;
   }
-  flagCell(index);
+  tryFlagOnPress(event, index, 'rdown');
 }
 
 function chordFromNumber(index) {
@@ -181,8 +247,40 @@ function chordFromNumber(index) {
 }
 
 boardElement.addEventListener('mousedown', (event) => {
+  trackPointerPosition(event);
   if (coopHandoffPending) return;
   if (coopActive()) { coopHandleMouseDown(event); return; }
+  if (settings && settings.leftClickFlags) {
+    if (event.button !== 0 && event.button !== 2) return;
+    if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart() || boardGeneratorBlocked) return;
+    if (gameState === 'won' || gameState === 'lost') return;
+    const index = cellIndexFromEvent(event);
+    if (index === null) return;
+    if (event.button === 0) {
+      if (!cells[index].revealed) {
+        tryFlagOnPress(event, index, 'ldown', { actedOnDown: true });
+        return;
+      }
+      if (settings.chordOnPress) {
+        const logged = traceEvent('ldown', event, index);
+        logged.actedOnDown = true;
+        inputActionCount++;
+        chordFromNumber(index);
+        return;
+      }
+      const logged = traceEvent('ldown', event, index);
+      logged.chordGesture = true;
+      leftDown = true;
+      chordGesture = true;
+      pressAt(index);
+      return;
+    }
+    const logged = traceEvent('rdown', event, index);
+    logged.actsOnRelease = true;
+    rightDown = true;
+    pressAt(index);
+    return;
+  }
   if (event.button === 2) {
     rightPress(event);
     return;
@@ -199,6 +297,18 @@ boardElement.addEventListener('mousedown', (event) => {
     settlePendingRightPress();
     chordGesture = false;
   }
+  if (settings && settings.chordOnPress && (cells[index].revealed || rightHeld)) {
+    const logged = traceEvent('ldown', event, index);
+    logged.actedOnDown = true;
+    if (rightHeld) {
+      joinChordGesture();
+      logged.chordGesture = true;
+    }
+    inputActionCount++;
+    if (cells[index].revealed) chordFromNumber(index);
+    else recordNoOp(index, 'chord-over-covered');
+    return;
+  }
   traceEvent('ldown', event, index);
   leftDown = true;
   if (rightHeld) joinChordGesture();
@@ -206,15 +316,39 @@ boardElement.addEventListener('mousedown', (event) => {
 });
 
 boardElement.addEventListener('mouseover', (event) => {
+  trackPointerPosition(event);
   if (coopActive()) { coopHandleMouseOver(event); return; }
-  if (!leftDown) return;
+  if (!leftDown && !rightDown) return;
   const index = cellIndexFromEvent(event);
   if (index !== null) pressAt(index);
 });
 
 boardElement.addEventListener('mouseup', (event) => {
+  trackPointerPosition(event);
   if (coopHandoffPending) return;
   if (coopActive()) { coopHandleMouseUp(event); return; }
+  if (event.button === 2 && rightDown) {
+    const index = cellIndexFromEvent(event);
+    if (index === null) return;
+    if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
+        || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
+    const cell = cells[index];
+    const logged = traceEvent('rup', event, index);
+    if (!cell.revealed && !cell.flagged && coachInterceptReveal(index)) {
+      logged.kind = 'right-release-refused';
+      return;
+    }
+    inputActionCount++;
+    if (!cell.revealed && !cell.flagged) {
+      boardChangingClicks++;
+      revealCell(index);
+    } else if (cell.flagged) {
+      recordNoOp(index, 'right-clicked-flag');
+    } else {
+      recordNoOp(index, 'right-clicked-revealed');
+    }
+    return;
+  }
   if (event.button !== 0 || !leftDown) return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
@@ -249,8 +383,17 @@ boardElement.addEventListener('mouseup', (event) => {
 });
 
 document.addEventListener('mouseup', (event) => {
+  trackPointerPosition(event);
   if (coopActive()) { coopHandleDocumentMouseUp(event); return; }
   if (event.button === 2) {
+    if (rightDown) {
+      if (tracing() && cellIndexFromEvent(event) === null) {
+        traceEvent('rup', event, null);
+      }
+      rightDown = false;
+      clearPresses();
+      return;
+    }
     settlePendingRightPress();
     if (!leftDown) {
       chordGesture = false;
@@ -266,12 +409,13 @@ document.addEventListener('mouseup', (event) => {
     traceEvent('lup', event, null);
   }
   leftDown = false;
-  // Still holding right: the next left press chords again.
-  chordGesture = chordGesture && (event.buttons & 2) !== 0;
+  // Still holding right in classic mode: the next left press chords again.
+  chordGesture = !(settings && settings.leftClickFlags) && chordGesture && (event.buttons & 2) !== 0;
   clearPresses();
 });
 
 document.addEventListener('mousemove', (event) => {
+  trackPointerPosition(event);
   if (coopActive()) { coopHandleMouseMove(event); return; }
   if (tracing()) traceMove(event);
   coopHandleSoloMouseMove(event);
@@ -333,6 +477,33 @@ document.getElementById('trial-start-btn').addEventListener('click', startTrial)
 // A focused link is not excluded: Space never activates a link, its default
 // only scrolls the page, and a difficulty tab keeps focus after its click.
 document.addEventListener('keydown', (event) => {
+  if (event.key === 'Control') {
+    if (!settings || !settings.ctrlChord || event.repeat || event.altKey || event.metaKey) return;
+    if (document.documentElement.classList.contains('game-booting')) return;
+    if (event.target && typeof event.target.closest === 'function'
+        && event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (coopHandoffPending) return;
+    const index = hoveredBoardCell();
+    if (index === null) return;
+    if (coopActive()) {
+      if (!coopIsActivePlayer() || gameState !== 'playing' || coopSelfLockedOut()) return;
+      if (cells[index].revealed && chordTargets(index) !== null) {
+        if (coopSend({ type: 'chord', index, seenSeq: coopRoom.board.seq, gameNumber: coopRoom.board.gameNumber })) {
+          coopHoldPressedUntilReply();
+        }
+      }
+      return;
+    }
+    if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart() || boardGeneratorBlocked) return;
+    if (gameState === 'won' || gameState === 'lost') return;
+    if (gameState === 'ready' && !cells[index].revealed) return;
+    settlePendingRightPress();
+    traceKeyChordEvent(event, index, lastPointerClientX, lastPointerClientY);
+    inputActionCount++;
+    if (cells[index].revealed) chordFromNumber(index);
+    else recordNoOp(index, 'chord-over-covered');
+    return;
+  }
   if (event.code !== 'Space' || ['INPUT', 'TEXTAREA', 'BUTTON'].includes(event.target.tagName)) return;
   event.preventDefault();
   requestNewGame();

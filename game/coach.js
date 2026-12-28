@@ -44,8 +44,10 @@ const COACH_NOOP_LABELS = {
   'chord-short-of-flags': 'chord short of flags',
   'chord-too-many-flags': 'chord has too many flags',
   'chord-nothing-to-open': 'number already finished',
-  'chord-over-covered': 'both-button release on covered square',
+  'chord-over-covered': 'chord on covered square',
   'left-clicked-flag': 'left click on a flag',
+  'right-clicked-flag': 'right click on a flag',
+  'right-clicked-revealed': 'right click on an open square',
   'flagged-revealed-cell': 'right click on an open square',
 };
 

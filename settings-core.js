@@ -310,6 +310,7 @@ function validShownThings(value) {
 // schema entry's `group` names its section. Entries with control 'none'
 // carry a group only for coherence (they never render).
 const SETTINGS_GROUPS = [
+  ['input', 'input'],
   ['gameplay', 'gameplay'],
   ['after-game', 'after a game'],
 ];
@@ -592,6 +593,33 @@ const SETTINGS_SCHEMA = [
     label: 'cell size',
     describe: 'cell size in pixels; chosen with Zoom in the settings row at the foot of the game page and remembered between visits',
     control: 'none',
+  },
+  {
+    field: 'leftClickFlags',
+    default: false,
+    valid: (v) => typeof v === 'boolean',
+    group: 'input',
+    label: 'left-click marks, right-click opens',
+    hint: 'left-click flags covered squares and chords numbers; right-click opens covered squares',
+    describe: 'swap which button marks and which opens: left-clicking a covered square toggles a flag immediately, left-clicking an open number chords it, and right-clicking a covered square opens it on release so you can drag off to cancel',
+  },
+  {
+    field: 'chordOnPress',
+    default: false,
+    valid: (v) => typeof v === 'boolean',
+    group: 'input',
+    label: 'chord on button down',
+    hint: 'chording opens surrounding squares as soon as the button goes down instead of waiting for release',
+    describe: 'off (default) = chords open squares on button release; on = chords open squares immediately when the button is pressed (direct reveals still act on release)',
+  },
+  {
+    field: 'ctrlChord',
+    default: false,
+    valid: (v) => typeof v === 'boolean',
+    group: 'input',
+    label: 'Ctrl key chords under cursor',
+    hint: 'pressing Ctrl chords the square the mouse pointer is currently over',
+    describe: 'pressing Ctrl on the keyboard while the mouse pointer rests over a revealed number chords it immediately; key repeat is ignored and Ctrl never opens a covered square',
   },
   {
     field: 'guardianAngel',

@@ -117,6 +117,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         events: saved.events.filter(e => !['page-state', 'right-button-down', 'right-button-up'].includes(e.kind)) });
       return { version: saved.captureVersion, clock: saved.clock,
         initialPageState: saved.initialPageState,
+        inputControls: saved.inputControls,
         arrayTypes: [saved.sampleSourceT, saved.sampleTrusted, saved.mergedSample, saved.mergedX,
           saved.mergedY, saved.mergedSourceT, saved.mergedTrusted].map(a => a.constructor.name),
         sampleLengths: [saved.sampleT, saved.sampleX, saved.sampleY, saved.sampleSourceT,
@@ -126,7 +127,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         mergedOwners: Array.from(saved.mergedSample),
         events: saved.events, enriched, original };
     });
-    assert.equal(captured.version, 8);
+    assert.equal(captured.version, 9);
+    assert.deepEqual(captured.inputControls, { leftClickFlags: false, chordOnPress: false, ctrlChord: false });
     const observations = captured.sampleLengths[0] + captured.mergedLengths[0];
     assert(captured.events.every((e) => Number.isInteger(e.cursorObservationsBefore)
       && e.cursorObservationsBefore <= observations), 'every event places itself in the cursor observation stream');

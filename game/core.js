@@ -40,13 +40,17 @@ let lastTrialReview = null;   // ended session waiting to be shown
 let pregenBatch = null;       // ten seed-backed candidates in descending 3BV order
 let pregenCurrent = null;     // rank/3BV of the candidate currently being played
 
-// Press-preview state (left button held down)
+// Press-preview state (held mouse button and last known viewport pointer)
 let leftDown = false;
+let rightDown = false;
 let pressedIndices = [];
+let lastPointerClientX = null;
+let lastPointerClientY = null;
 // Both-button chords (game/controls.js). chordGesture: both buttons have been
-// down together since the left or right press that began the gesture, so the
-// left release chords and never reveals. pendingRightPress: a right press on
-// an open cell, a no-op only if it ends without a left press joining it.
+// down together since the left or right press that began the gesture (or a
+// swapped-mode left chord press is held), so the left release chords and never
+// reveals. pendingRightPress: a right press on an open cell, a no-op only if it
+// ends without a left press joining it.
 let chordGesture = false;
 let pendingRightPress = null;
 
