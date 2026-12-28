@@ -119,8 +119,9 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = false; settings.ctrlChord = true; });
     await page.keyboard.press('Space');
 
-    // On a ready board, Ctrl over a covered square does nothing (0 no-ops)
+    // When actOnPress = false, hovering a covered cell does NOT depress it
     await moveTo(0);
+    assert.equal(await page.evaluate(() => pressedIndices.length), 0, 'hovering without actOnPress does not depress squares');
     await page.keyboard.down('Control');
     await page.keyboard.up('Control');
     assert.equal(await page.evaluate(() => noOpClicks), 0, 'Ctrl on ready board covered square logs no no-op');
@@ -188,27 +189,52 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => rightDown === false && pressedIndices.length === 0), true, 'unseen right release clears rightDown');
     await cdp.detach();
 
-    // 3. Test actOnPress = true in swapped mode: BOTH right-open AND left-chord act immediately on mousedown
+    // 3. Test actOnPress = true in swapped mode: hover preview + instant right-open AND left-chord on mousedown
     await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = false; });
     const p2 = await openFirstWithRight();
     const swappedPair = await findTwoSafeCovered([p2.number, p2.mine, ...p2.safe]);
     assert.equal(swappedPair.length, 2, 'found two safe covered number squares for swapped instant open test');
+    // Hovering a covered unflagged square depresses it immediately; leaving board clears it
+    await moveTo(swappedPair[0]);
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [swappedPair[0]],
+      'actOnPress mouseover depresses covered square (swapped)');
+    assert.equal(await page.evaluate((i) => cellElements[i].classList.contains('pressed'), swappedPair[0]), true);
+    await page.mouse.move(5, 5);
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
+      'leaving board clears actOnPress hover preview');
+    // Hovering a revealed number depresses all covered unflagged neighbors
+    await moveTo(p2.number);
+    const expectedP2Hover = await page.evaluate((n) => neighbors(n).filter((m) => !cells[m].revealed && !cells[m].flagged), p2.number);
+    assert.deepEqual(await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+      expectedP2Hover.sort((a, b) => a - b),
+      'actOnPress mouseover on revealed number depresses covered unflagged neighbors (swapped)');
     await moveTo(swappedPair[0]);
     await page.mouse.down({ button: 'right' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[0]), true,
       'actOnPress opens covered square immediately on right mousedown before mouseup (swapped)');
     assert.equal(await page.evaluate(() => rightDown), false, 'actOnPress right open never enters held rightDown state');
-    // Moving mouse to a second covered square before mouseup does NOT open the second square
+    // Lifting mouse button while still over the newly opened number keeps its chord hover preview intact
+    const expectedAfterOpen = await page.evaluate((i) => neighbors(i).filter((m) => !cells[m].revealed && !cells[m].flagged), swappedPair[0]);
+    assert.deepEqual(await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+      expectedAfterOpen.sort((a, b) => a - b),
+      'newly opened number refreshes hover preview immediately on mousedown');
+    // Moving mouse to a second covered square before mouseup does NOT open the second square (only hover-previews it)
     await moveTo(swappedPair[1]);
     await page.mouse.up({ button: 'right' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[1]), false,
       'moving mouse before mouseup after actOnPress right-open does not open second square');
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [swappedPair[1]],
+      'mouseup after actOnPress click keeps hover preview on the square under pointer');
 
-    // Left-flag mine, then left-mousedown chords immediately before mouseup
+    // Left-flag mine: clears pressed preview on that flagged cell; then hovering revealed number previews only unflagged safe neighbors; left-mousedown chords immediately
     await moveTo(p2.mine);
     await page.mouse.down({ button: 'left' });
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'flagging hovered cell clears pressed preview');
     await page.mouse.up({ button: 'left' });
     await moveTo(p2.number);
+    assert.deepEqual(await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+      [...p2.safe].sort((a, b) => a - b),
+      'actOnPress hover on satisfied number previews only unflagged covered neighbors');
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), p2.safe), true,
       'actOnPress opens chord immediately on left mousedown before mouseup (swapped)');
@@ -216,12 +242,14 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate(() => chordClicks), chordsAfterDown, 'mouseup after down-chord does not double-chord');
 
-    // 4. Test actOnPress = true in classic mode: direct left-open, left-chord, AND 1.5-click all fire on mousedown
+    // 4. Test actOnPress = true in classic mode: hover preview + direct left-open, left-chord, AND 1.5-click all fire on mousedown
     await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = true; settings.ctrlChord = true; });
     const p3 = await openFirstClassic();
     const classicPair = await findTwoSafeCovered([p3.number, p3.mine, ...p3.safe]);
     assert.equal(classicPair.length, 2, 'found two safe covered number squares for classic instant open test');
     await moveTo(classicPair[0]);
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [classicPair[0]],
+      'actOnPress mouseover depresses covered square (classic)');
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, classicPair[0]), true,
       'actOnPress opens covered square immediately on left mousedown before mouseup (classic)');
@@ -230,6 +258,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, classicPair[1]), false,
       'moving mouse before mouseup after actOnPress left-open does not open second square');
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [classicPair[1]],
+      'mouseup after classic actOnPress click keeps hover preview on current square');
 
     // 1.5-click with actOnPress = true: right-down flags, keep right held, left-down chords IMMEDIATELY!
     await moveTo(p3.mine);
@@ -281,8 +311,10 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await moveTo(p5.mine);
     await page.mouse.down({ button: 'right' });
     assert.equal(await page.evaluate(() => gameState), 'lost', 'actOnPress right-down on mine ends game immediately on mousedown');
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'loss clears hover preview');
     await page.mouse.up({ button: 'right' });
     await page.waitForFunction(() => gameState === 'lost' && history[modeKey()]?.length >= 1);
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'finished board keeps zero pressed squares on mouseup');
     // Wait for analysis worker completion (evaluationPending cleared)
     const saved = await page.evaluate(async () => {
       const record = history[modeKey()][history[modeKey()].length - 1];

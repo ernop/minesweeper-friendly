@@ -4,11 +4,31 @@
 // the new-game shortcut, the game choice (the three presets, the other modes
 // menu, the custom board form), and the see-scores button.
 
-//-------PRESS PREVIEW (held left button)-------
+//-------PRESS AND HOVER PREVIEW-------
 
 function clearPresses() {
-  for (const i of pressedIndices) updateCell(i);
+  for (const i of pressedIndices) {
+    const el = cellElements[i];
+    if (!el) continue;
+    if (cells[i].revealed || cells[i].flagged || cells[i].exploded) updateCell(i);
+    else {
+      el.classList.remove('pressed');
+      el.classList.add('hidden');
+    }
+  }
   pressedIndices = [];
+}
+
+function hoverPreviewActive() {
+  return Boolean(settings && settings.actOnPress)
+    && !coopActive()
+    && !coopHandoffPending
+    && !trialBlocksPlay()
+    && !boardLabActive()
+    && !playLimitBlocksStart()
+    && !boardGeneratorBlocked
+    && gameState !== 'won'
+    && gameState !== 'lost';
 }
 
 function pressAt(index) {
@@ -16,7 +36,7 @@ function pressAt(index) {
   if (gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
   let targets = [];
-  if (settings && settings.leftClickFlags && !coopActive()) {
+  if (settings && settings.leftClickFlags && !coopActive() && (leftDown || rightDown)) {
     if (rightDown) {
       if (!cell.revealed && !cell.flagged && !cell.exploded) targets = [index];
     } else if (leftDown) {
@@ -30,9 +50,16 @@ function pressAt(index) {
     targets = neighbors(index).filter((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded);
   }
   for (const i of targets) {
-    cellElements[i].className = 'cell pressed';
+    cellElements[i].classList.remove('hidden');
+    cellElements[i].classList.add('pressed');
     pressedIndices.push(i);
   }
+}
+
+function refreshHoverPreview(index = hoveredBoardCell()) {
+  if (!hoverPreviewActive() || leftDown || rightDown) return;
+  if (index === null) clearPresses();
+  else pressAt(index);
 }
 
 function trackPointerPosition(event) {
@@ -45,6 +72,7 @@ function trackPointerPosition(event) {
 function clearPointerPosition() {
   lastPointerClientX = null;
   lastPointerClientY = null;
+  if (!coopActive() && !leftDown && !rightDown && pressedIndices.length > 0) clearPresses();
 }
 
 function hoveredBoardCell() {
@@ -196,10 +224,12 @@ function tryFlagOnPress(event, index, kind, extra = undefined) {
     return;
   }
   settlePendingRightPress();
+  clearPresses();
   const logged = traceEvent(kind, event, index);
   if (extra !== undefined) Object.assign(logged, extra);
   inputActionCount++;
   flagCell(index);
+  refreshHoverPreview(index);
 }
 
 function rightPress(event) {
@@ -221,6 +251,7 @@ function rightPress(event) {
       inputActionCount++;
       if (cells[index].revealed) chordFromNumber(index);
       else recordNoOp(index, 'chord-over-covered');
+      refreshHoverPreview(index);
       return;
     }
     inputActionCount++;
@@ -258,6 +289,7 @@ function performOpenOnlyAction(logged, index, refusedKind) {
     delete logged.openGesture;
     return;
   }
+  clearPresses();
   inputActionCount++;
   if (!cell.revealed && !cell.flagged) {
     boardChangingClicks++;
@@ -267,6 +299,7 @@ function performOpenOnlyAction(logged, index, refusedKind) {
   } else {
     recordNoOp(index, 'right-clicked-revealed');
   }
+  refreshHoverPreview(index);
 }
 
 // Standard left action (or chord-only when both buttons overlapped / swapped
@@ -280,11 +313,13 @@ function performClassicLeftAction(logged, index, chordOnly, refusedKind) {
     delete logged.actedOnDown;
     return;
   }
+  clearPresses();
   inputActionCount++;
   if (chordOnly) {
     logged.chordGesture = true;
     if (cell.revealed) chordFromNumber(index);
     else recordNoOp(index, 'chord-over-covered');
+    refreshHoverPreview(index);
     return;
   }
   if (!cell.revealed && !cell.flagged) {
@@ -296,6 +331,7 @@ function performClassicLeftAction(logged, index, chordOnly, refusedKind) {
     // Left-clicking a flagged cell does nothing.
     recordNoOp(index, 'left-clicked-flag');
   }
+  refreshHoverPreview(index);
 }
 
 boardElement.addEventListener('mousedown', (event) => {
@@ -314,11 +350,13 @@ boardElement.addEventListener('mousedown', (event) => {
         return;
       }
       if (settings.actOnPress) {
+        clearPresses();
         const logged = traceEvent('ldown', event, index);
         logged.actedOnDown = true;
         logged.chordGesture = true;
         inputActionCount++;
         chordFromNumber(index);
+        refreshHoverPreview(index);
         return;
       }
       const logged = traceEvent('ldown', event, index);
@@ -372,9 +410,20 @@ boardElement.addEventListener('mousedown', (event) => {
 boardElement.addEventListener('mouseover', (event) => {
   trackPointerPosition(event);
   if (coopActive()) { coopHandleMouseOver(event); return; }
-  if (!leftDown && !rightDown) return;
   const index = cellIndexFromEvent(event);
-  if (index !== null) pressAt(index);
+  if (leftDown || rightDown) {
+    if (index !== null) pressAt(index);
+    return;
+  }
+  if (hoverPreviewActive()) {
+    if (index !== null) pressAt(index);
+    else clearPresses();
+  }
+});
+
+boardElement.addEventListener('mouseleave', () => {
+  if (coopActive()) return;
+  if (!leftDown && !rightDown) clearPresses();
 });
 
 boardElement.addEventListener('mouseup', (event) => {
@@ -410,12 +459,14 @@ document.addEventListener('mouseup', (event) => {
       }
       rightDown = false;
       clearPresses();
+      refreshHoverPreview(cellIndexFromEvent(event));
       return;
     }
     settlePendingRightPress();
     if (!leftDown) {
       chordGesture = false;
       clearPresses();
+      refreshHoverPreview(cellIndexFromEvent(event));
     }
     return;
   }
@@ -430,6 +481,7 @@ document.addEventListener('mouseup', (event) => {
   // Still holding right in classic mode: the next left press chords again.
   chordGesture = !(settings && settings.leftClickFlags) && chordGesture && (event.buttons & 2) !== 0;
   clearPresses();
+  refreshHoverPreview(cellIndexFromEvent(event));
 });
 
 document.addEventListener('mousemove', (event) => {
@@ -516,10 +568,12 @@ document.addEventListener('keydown', (event) => {
     if (gameState === 'won' || gameState === 'lost') return;
     if (gameState === 'ready' && !cells[index].revealed) return;
     settlePendingRightPress();
+    clearPresses();
     traceKeyChordEvent(event, index, lastPointerClientX, lastPointerClientY);
     inputActionCount++;
     if (cells[index].revealed) chordFromNumber(index);
     else recordNoOp(index, 'chord-over-covered');
+    refreshHoverPreview(index);
     return;
   }
   if (event.code !== 'Space' || ['INPUT', 'TEXTAREA', 'BUTTON'].includes(event.target.tagName)) return;

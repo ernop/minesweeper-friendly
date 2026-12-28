@@ -1015,7 +1015,7 @@ function renderReplayMoment() {
   const position = timeline.decisions[replayStep].evaluation.position;
   const board = replayPlainFrameModel(position);
   paintReplayPressed(replayPressedAt(timeline, trace.t, trace.x, trace.y, replayTimeMs,
-    board.cells, position.width, position.height));
+    board.cells, position.width, position.height, Boolean(trace.inputControls && trace.inputControls.actOnPress)));
   paintReplayPointer(replayPointerAt(timeline, trace.t, trace.x, trace.y, replayTimeMs));
   paintReplayCounters(board.flagCount, replayClockMs(timeline, replayTimeMs));
 }

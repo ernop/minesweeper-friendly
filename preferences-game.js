@@ -198,6 +198,7 @@ function showSavedGame(record, key, stored, step, reviewList) {
   trace = { startedAt: stored.startedAt, t0: performance.now() - (stored.endedAt - stored.startedAt),
     t: Array.from(stored.sampleT), x: Array.from(stored.sampleX), y: Array.from(stored.sampleY),
     mergedSample: Array.from(merged.sample), mergedX: Array.from(merged.x), mergedY: Array.from(merged.y),
+    inputControls: stored.inputControls,
     events: stringFormatTraceEvents(stored) };
   const mine = mineSvg(settings.mineStyle);
   const wrongFlag = wrongFlagSvg(settings.mineStyle);

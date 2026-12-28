@@ -23,6 +23,14 @@
 
 let trace = null;
 
+function currentInputControls() {
+  return {
+    leftClickFlags: Boolean(settings && settings.leftClickFlags),
+    actOnPress: Boolean(settings && settings.actOnPress),
+    ctrlChord: Boolean(settings && settings.ctrlChord),
+  };
+}
+
 function beginTrace() {
   trace = {
     startedAt: Date.now(),
@@ -32,6 +40,7 @@ function beginTrace() {
     mergedSample: [], mergedX: [], mergedY: [], mergedSourceT: [], mergedTrusted: [],
     initialPageState: tracePageState(),
     environment: observedEnvironment(),
+    inputControls: currentInputControls(),
     events: [],
   };
   recordLayout();
@@ -385,6 +394,8 @@ function stringFormatTraceEvents(stored) {
 // like its record, until the game's evaluation completes
 // (completionOf).
 function storedTraceOf(record, key) {
+  const inputControls = currentInputControls();
+  trace.inputControls = inputControls;
   return {
     endedAt: record.endedAt,
     mode: key,
@@ -399,11 +410,7 @@ function storedTraceOf(record, key) {
     clock: { timeOriginMs: performance.timeOrigin, traceStartMs: trace.t0 },
     initialPageState: trace.initialPageState,
     environment: trace.environment,
-    inputControls: {
-      leftClickFlags: Boolean(settings && settings.leftClickFlags),
-      actOnPress: Boolean(settings && settings.actOnPress),
-      ctrlChord: Boolean(settings && settings.ctrlChord),
-    },
+    inputControls: inputControls,
     sampleSourceT: Float64Array.from(trace.sourceT),
     sampleTrusted: Uint8Array.from(trace.sampleTrusted),
     mergedSample: Uint32Array.from(trace.mergedSample),

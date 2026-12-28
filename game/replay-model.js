@@ -696,9 +696,26 @@ function replayPointerAt(timeline, sampleT, sampleX, sampleY, timeMs) {
 // with the browser's own hit test by a fraction of a pixel at a square's edge
 // (1 click in 400), so samples move the press only once one maps away from
 // where the press itself maps.
-function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, width, height) {
+function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, width, height, hoverPreview = false) {
+  const previewTargets = (index, chordOnly) => {
+    const cell = cells[index];
+    if (!cell.revealed && !cell.flagged && !chordOnly) return [index];
+    if (!cell.revealed || cell.adjacent === 0) return [];
+    const pressed = [];
+    const col = index % width;
+    const row = Math.floor(index / width);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const x = col + dx;
+        const y = row + dy;
+        if ((dx === 0 && dy === 0) || x < 0 || x >= width || y < 0 || y >= height) continue;
+        const neighbor = y * width + x;
+        if (!cells[neighbor].revealed && !cells[neighbor].flagged) pressed.push(neighbor);
+      }
+    }
+    return pressed;
+  };
   const lastBtn = lastIndexAtOrBefore(timeline.buttonT, timeMs);
-  if (lastBtn < 0) return [];
   const resolveHoverIndex = (down, startIdx, startT) => {
     let index = startIdx;
     let indexT = startT;
@@ -716,62 +733,55 @@ function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, wid
     }
     return index;
   };
-  let heldRight = -1;
-  for (let i = lastBtn; i >= 0; i--) {
-    const k = timeline.buttons[i].kind;
-    if (k === 'rup' || k === 'right-release-unseen' || k === 'right-release-refused') break;
-    if (k === 'rdown' && timeline.buttons[i].actsOnRelease === true) {
-      heldRight = i;
-      break;
+  if (lastBtn >= 0) {
+    let heldRight = -1;
+    for (let i = lastBtn; i >= 0; i--) {
+      const k = timeline.buttons[i].kind;
+      if (k === 'rup' || k === 'right-release-unseen' || k === 'right-release-refused') break;
+      if (k === 'rdown' && timeline.buttons[i].actsOnRelease === true) {
+        heldRight = i;
+        break;
+      }
+    }
+    if (heldRight >= 0) {
+      const down = timeline.buttons[heldRight];
+      const index = resolveHoverIndex(down, down.index, down.t);
+      const cell = cells[index];
+      return !cell.revealed && !cell.flagged ? [index] : [];
+    }
+    let press = -1;
+    for (let i = lastBtn; i >= 0; i--) {
+      const ev = timeline.buttons[i];
+      if (ev.kind === 'lup' || ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') break;
+      if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true) break;
+      if (ev.kind === 'ldown') {
+        if (ev.actedOnDown !== true) press = i;
+        break;
+      }
+    }
+    if (press >= 0) {
+      const down = timeline.buttons[press];
+      let chord = (down.buttons & 2) !== 0 || down.chordGesture === true;
+      let index = down.index;
+      let indexT = down.t;
+      for (let i = press + 1; i <= lastBtn; i++) {
+        const ev = timeline.buttons[i];
+        if (ev.kind !== 'rdown' || ev.actsOnRelease === true) continue;
+        chord = true;
+        if (ev.index !== null) {
+          index = ev.index;
+          indexT = ev.t;
+        }
+      }
+      index = resolveHoverIndex(down, index, indexT);
+      return previewTargets(index, chord);
     }
   }
-  if (heldRight >= 0) {
-    const down = timeline.buttons[heldRight];
-    const index = resolveHoverIndex(down, down.index, down.t);
-    const cell = cells[index];
-    return !cell.revealed && !cell.flagged ? [index] : [];
-  }
-  let press = -1;
-  for (let i = lastBtn; i >= 0; i--) {
-    const ev = timeline.buttons[i];
-    if (ev.kind === 'lup' || ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') break;
-    if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true) break;
-    if (ev.kind === 'ldown') {
-      if (ev.actedOnDown !== true) press = i;
-      break;
-    }
-  }
-  if (press < 0) return [];
-  const down = timeline.buttons[press];
-  let chord = (down.buttons & 2) !== 0 || down.chordGesture === true;
-  let index = down.index;
-  let indexT = down.t;
-  for (let i = press + 1; i <= lastBtn; i++) {
-    const ev = timeline.buttons[i];
-    if (ev.kind !== 'rdown' || ev.actsOnRelease === true) continue;
-    chord = true;
-    if (ev.index !== null) {
-      index = ev.index;
-      indexT = ev.t;
-    }
-  }
-  index = resolveHoverIndex(down, index, indexT);
-  const cell = cells[index];
-  if (!cell.revealed && !cell.flagged && !chord) return [index];
-  if (!cell.revealed || cell.adjacent === 0) return [];
-  const pressed = [];
-  const col = index % width;
-  const row = Math.floor(index / width);
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      const x = col + dx;
-      const y = row + dy;
-      if ((dx === 0 && dy === 0) || x < 0 || x >= width || y < 0 || y >= height) continue;
-      const neighbor = y * width + x;
-      if (!cells[neighbor].revealed && !cells[neighbor].flagged) pressed.push(neighbor);
-    }
-  }
-  return pressed;
+  if (!hoverPreview) return [];
+  const sampleIndex = lastIndexAtOrBefore(sampleT, timeMs);
+  if (sampleIndex < 0) return [];
+  const hoverCell = layoutCellAt(replayLayoutAt(timeline, sampleT[sampleIndex]), sampleX[sampleIndex], sampleY[sampleIndex]);
+  return hoverCell === null ? [] : previewTargets(hoverCell, false);
 }
 
 // The status line at `timeMs`: actions done of all, and the game clock (null

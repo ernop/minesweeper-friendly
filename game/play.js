@@ -412,6 +412,7 @@ function newGame(deal = true) {
   renderPlayLimits();
   coopScheduleSoloPresence();
   coopNotifySoloBoardChange(null, true);
+  if (deal && typeof refreshHoverPreview === 'function') refreshHoverPreview();
 }
 
 //-------BOARD PLAY (timer, face, reveal, flag, chord, win, loss)-------
