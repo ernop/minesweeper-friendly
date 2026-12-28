@@ -12,13 +12,10 @@ function clearPresses() {
   for (const i of pressedIndices) {
     const el = cellElements[i];
     if (!el) continue;
-    el.classList.remove('hover-preview');
-    if (el.classList.contains('pressed')) {
-      if (cells[i].revealed || cells[i].flagged || cells[i].exploded) updateCell(i);
-      else {
-        el.classList.remove('pressed');
-        el.classList.add('hidden');
-      }
+    if (cells[i].revealed || cells[i].flagged || cells[i].exploded) updateCell(i);
+    else {
+      el.classList.remove('pressed');
+      el.classList.add('hidden');
     }
   }
   pressedIndices = [];
@@ -46,10 +43,6 @@ function pressAt(index) {
     if (!cell.revealed && !cell.flagged && !cell.exploded && !chordGesture) {
       cellElements[index].classList.remove('hidden');
       cellElements[index].classList.add('pressed');
-      pressedIndices.push(index);
-    } else if (cell.revealed && cell.adjacent > 0
-        && neighbors(index).some((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded)) {
-      cellElements[index].classList.add('hover-preview');
       pressedIndices.push(index);
     }
     return;

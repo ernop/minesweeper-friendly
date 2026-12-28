@@ -1645,13 +1645,6 @@ body.coop-offboard #game-frame {
   overflow: clip;
 }
 
-/* Subtle 1x1 hover cue on an active open number when actOnPress is enabled:
-   marks only the pointed open square without flattening its neighbors. */
-.cell.revealed.hover-preview {
-  background: #d2d2d2;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.24);
-}
-
 /* Mines, crossed out or not, at the player's mine size (set by setMineSize). */
 .cell svg {
   width: calc(var(--cell-size) * 0.72 * var(--mine-size));

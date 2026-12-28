@@ -202,44 +202,38 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.move(5, 5);
     assert.deepEqual(await page.evaluate(() => pressedIndices), [],
       'leaving board clears actOnPress hover preview');
-    // Hovering a revealed number subtly highlights ONLY that single open square (never flattening neighbors)
+    // Hovering a revealed number does NOT preview anything (only unclicked covered squares preview)
     await moveTo(p2.number);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [p2.number],
-      'actOnPress mouseover on revealed number marks only that open square (swapped)');
-    assert.equal(await page.evaluate((n) => cellElements[n].classList.contains('hover-preview')
-      && neighbors(n).every((m) => !cellElements[m].classList.contains('pressed')), p2.number), true,
-      'revealed number gets subtle hover-preview class while neighbors stay unflattened');
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
+      'actOnPress mouseover on revealed number previews nothing (swapped)');
     await moveTo(swappedPair[0]);
     await page.mouse.down({ button: 'right' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[0]), true,
       'actOnPress opens covered square immediately on right mousedown before mouseup (swapped)');
     assert.equal(await page.evaluate(() => rightDown), false, 'actOnPress right open never enters held rightDown state');
-    // Newly opened number refreshes to subtle 1x1 hover-preview if it still has covered unflagged neighbors
-    const hasCoveredAroundSwapped = await page.evaluate((i) => neighbors(i).some((m) => !cells[m].revealed && !cells[m].flagged), swappedPair[0]);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), hasCoveredAroundSwapped ? [swappedPair[0]] : [],
-      'newly opened number refreshes 1x1 hover preview immediately on mousedown');
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
+      'opening a hovered square clears its covered hover preview immediately');
     // Moving mouse to a second covered square before mouseup does NOT open the second square (only hover-previews it)
     await moveTo(swappedPair[1]);
     await page.mouse.up({ button: 'right' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[1]), false,
       'moving mouse before mouseup after actOnPress right-open does not open second square');
     assert.deepEqual(await page.evaluate(() => pressedIndices), [swappedPair[1]],
-      'mouseup after actOnPress click keeps hover preview on the square under pointer');
+      'mouseup after actOnPress click keeps hover preview on the covered square under pointer');
 
-    // Left-flag mine: clears pressed preview on that flagged cell; hovering revealed number highlights that single open square; left-mousedown chords immediately and clears highlight once finished
+    // Left-flag mine: clears pressed preview on that flagged cell; hovering revealed number stays quiet; left-mousedown chords immediately
     await moveTo(p2.mine);
     await page.mouse.down({ button: 'left' });
     assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'flagging hovered cell clears pressed preview');
     await page.mouse.up({ button: 'left' });
     await moveTo(p2.number);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [p2.number],
-      'actOnPress hover on satisfied number highlights only that single open square');
-    assert.equal(await page.evaluate((n) => cellElements[n].classList.contains('hover-preview'), p2.number), true);
+    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
+      'actOnPress hover on satisfied number leaves nothing depressed');
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), p2.safe), true,
       'actOnPress opens chord immediately on left mousedown before mouseup (swapped)');
     assert.deepEqual(await page.evaluate(() => pressedIndices), [],
-      'finished number clears hover-preview once all covered unflagged neighbors open');
+      'chording leaves no hover preview on open square');
     const chordsAfterDown = await page.evaluate(() => chordClicks);
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate(() => chordClicks), chordsAfterDown, 'mouseup after down-chord does not double-chord');
