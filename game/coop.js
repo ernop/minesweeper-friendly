@@ -2040,6 +2040,7 @@ function coopRenderLiveRooms() {
 
     const title = document.createElement('strong');
     title.id = 'coop-live-title';
+    title.textContent = 'Open games';
 
     const nameWrap = document.createElement('label');
     nameWrap.className = 'coop-inline-name';
@@ -2104,13 +2105,6 @@ function coopRenderLiveRooms() {
     listEl.id = 'coop-live-list';
 
     coopLiveRoomsEl.replaceChildren(head, noticeEl, obsEl, listEl);
-  }
-
-  const titleEl = document.getElementById('coop-live-title');
-  if (titleEl) {
-    titleEl.textContent = coopLiveRooms.length > 0
-      ? `Open games (${coopLiveRooms.length})`
-      : 'Open games';
   }
 
   const mainNameInput = document.getElementById('coop-main-name-input');
