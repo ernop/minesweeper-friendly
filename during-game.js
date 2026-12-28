@@ -224,8 +224,8 @@ const DuringGame = (() => {
     return null;
   }
 
-  const LEFT_RELEASE_MARKERS = new Set(['left-release-unseen', 'left-release-refused']);
-  const RIGHT_RELEASE_MARKERS = new Set(['right-release-unseen', 'right-release-refused']);
+  const LEFT_RELEASE_MARKERS = new Set(['left-release-unseen', 'left-release-refused', 'left-press-refused']);
+  const RIGHT_RELEASE_MARKERS = new Set(['right-release-unseen', 'right-release-refused', 'right-press-refused']);
 
   // The presses since the decision before, as pairClickOf reads them, kept
   // by seePress for each event: every left, right, and keyboard chord press in
@@ -244,7 +244,7 @@ const DuringGame = (() => {
     } else if (event.kind === 'rdown') {
       presses.rights.push(event);
       if (event.chordGesture === true) presses.openChordRights.push(event);
-      if (event.actsOnRelease === true) presses.openRight = event;
+      if (event.actsOnRelease === true || event.openGesture === true) presses.openRight = event;
     } else if (event.kind === 'kdown') {
       presses.keys.push(event);
     } else if (LEFT_RELEASE_MARKERS.has(event.kind)) {

@@ -68,7 +68,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   unbroken groups. Each switch from
   `buildSettingRow` is one wide label with its name left, checkbox at the
   far right, and an optional schema `hint` in a dedicated middle column
-  (`leftClickFlags`, `chordOnPress`, `ctrlChord`, `guardianAngel`); `describe`
+  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `guardianAngel`); `describe`
   remains the name's title tooltip.
   `buildChoiceRow` puts its radio group to the right of the setting name.
   A field listed in `CHOICE_PREVIEWS` (`numberDisplay`, `flagStyle`,
@@ -94,7 +94,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `#results-config-btn` ("configure results") button in `#settings-row`, or
   any result section's right-click menu. `settings-page.js` renders only
   global settings (`control !== 'none'`: the `input` group — `leftClickFlags`,
-  `chordOnPress`, `ctrlChord` — plus `guardianAngel`, board look/sizes,
+  `actOnPress`, `ctrlChord` — plus `guardianAngel`, board look/sizes,
   and `reportScope`, alongside Daily limits, Preferences backup, and
   Archive). `tests/report-settings-test.js` checks that every result-section
   switch is in exactly one group and has schema `control: 'none'`;

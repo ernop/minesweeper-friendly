@@ -214,7 +214,7 @@ function rightPress(event) {
     const logged = traceEvent('rdown', event, index);
     logged.chordGesture = true;
     chordGesture = true;
-    if (settings && settings.chordOnPress) {
+    if (settings && settings.actOnPress) {
       logged.actedOnDown = true;
       leftDown = false;
       clearPresses();
@@ -246,6 +246,58 @@ function chordFromNumber(index) {
   chord(index);
 }
 
+// Swapped-mode right click: opens covered unflagged squares only; flagged and
+// revealed squares are safe no-ops. Scan shield refusal relabels the logged
+// event so no reader replays it as an action.
+function performOpenOnlyAction(logged, index, refusedKind) {
+  const cell = cells[index];
+  logged.openGesture = true;
+  if (!cell.revealed && !cell.flagged && coachInterceptReveal(index)) {
+    logged.kind = refusedKind;
+    delete logged.actedOnDown;
+    delete logged.openGesture;
+    return;
+  }
+  inputActionCount++;
+  if (!cell.revealed && !cell.flagged) {
+    boardChangingClicks++;
+    revealCell(index);
+  } else if (cell.flagged) {
+    recordNoOp(index, 'right-clicked-flag');
+  } else {
+    recordNoOp(index, 'right-clicked-revealed');
+  }
+}
+
+// Standard left action (or chord-only when both buttons overlapped / swapped
+// left-chord): shared by release-acting and actOnPress down-acting paths.
+function performClassicLeftAction(logged, index, chordOnly, refusedKind) {
+  const cell = cells[index];
+  // Scan shield refuses an unproven reveal: the event stays in the trace,
+  // relabeled so no reader replays it as a reveal, and ends its press.
+  if (!chordOnly && !cell.revealed && !cell.flagged && coachInterceptReveal(index)) {
+    logged.kind = refusedKind;
+    delete logged.actedOnDown;
+    return;
+  }
+  inputActionCount++;
+  if (chordOnly) {
+    logged.chordGesture = true;
+    if (cell.revealed) chordFromNumber(index);
+    else recordNoOp(index, 'chord-over-covered');
+    return;
+  }
+  if (!cell.revealed && !cell.flagged) {
+    boardChangingClicks++;
+    revealCell(index);
+  } else if (cell.revealed) {
+    chordFromNumber(index);
+  } else {
+    // Left-clicking a flagged cell does nothing.
+    recordNoOp(index, 'left-clicked-flag');
+  }
+}
+
 boardElement.addEventListener('mousedown', (event) => {
   trackPointerPosition(event);
   if (coopHandoffPending) return;
@@ -258,12 +310,13 @@ boardElement.addEventListener('mousedown', (event) => {
     if (index === null) return;
     if (event.button === 0) {
       if (!cells[index].revealed) {
-        tryFlagOnPress(event, index, 'ldown', { actedOnDown: true });
+        tryFlagOnPress(event, index, 'ldown', { actedOnDown: true, flagGesture: true });
         return;
       }
-      if (settings.chordOnPress) {
+      if (settings.actOnPress) {
         const logged = traceEvent('ldown', event, index);
         logged.actedOnDown = true;
+        logged.chordGesture = true;
         inputActionCount++;
         chordFromNumber(index);
         return;
@@ -273,6 +326,12 @@ boardElement.addEventListener('mousedown', (event) => {
       leftDown = true;
       chordGesture = true;
       pressAt(index);
+      return;
+    }
+    if (settings.actOnPress) {
+      const logged = traceEvent('rdown', event, index);
+      logged.actedOnDown = true;
+      performOpenOnlyAction(logged, index, 'right-press-refused');
       return;
     }
     const logged = traceEvent('rdown', event, index);
@@ -297,16 +356,11 @@ boardElement.addEventListener('mousedown', (event) => {
     settlePendingRightPress();
     chordGesture = false;
   }
-  if (settings && settings.chordOnPress && (cells[index].revealed || rightHeld)) {
+  if (settings && settings.actOnPress) {
     const logged = traceEvent('ldown', event, index);
     logged.actedOnDown = true;
-    if (rightHeld) {
-      joinChordGesture();
-      logged.chordGesture = true;
-    }
-    inputActionCount++;
-    if (cells[index].revealed) chordFromNumber(index);
-    else recordNoOp(index, 'chord-over-covered');
+    if (rightHeld) joinChordGesture();
+    performClassicLeftAction(logged, index, rightHeld, 'left-press-refused');
     return;
   }
   traceEvent('ldown', event, index);
@@ -332,21 +386,8 @@ boardElement.addEventListener('mouseup', (event) => {
     if (index === null) return;
     if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
         || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
-    const cell = cells[index];
     const logged = traceEvent('rup', event, index);
-    if (!cell.revealed && !cell.flagged && coachInterceptReveal(index)) {
-      logged.kind = 'right-release-refused';
-      return;
-    }
-    inputActionCount++;
-    if (!cell.revealed && !cell.flagged) {
-      boardChangingClicks++;
-      revealCell(index);
-    } else if (cell.flagged) {
-      recordNoOp(index, 'right-clicked-flag');
-    } else {
-      recordNoOp(index, 'right-clicked-revealed');
-    }
+    performOpenOnlyAction(logged, index, 'right-release-refused');
     return;
   }
   if (event.button !== 0 || !leftDown) return;
@@ -354,32 +395,9 @@ boardElement.addEventListener('mouseup', (event) => {
   if (index === null) return;
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
-  const cell = cells[index];
   // Logged before acting so a game-ending click is inside its own trace.
   const logged = traceEvent('lup', event, index);
-  // Scan shield refuses an unproven reveal: the release stays in the trace,
-  // relabeled so no reader replays it as a reveal, and ends its press. It is
-  // logged before the shield's check, so its time is the release's own.
-  if (!chordGesture && !cell.revealed && !cell.flagged && coachInterceptReveal(index)) {
-    logged.kind = 'left-release-refused';
-    return;
-  }
-  inputActionCount++;
-  if (chordGesture) {
-    logged.chordGesture = true;
-    if (cell.revealed) chordFromNumber(index);
-    else recordNoOp(index, 'chord-over-covered');
-    return;
-  }
-  if (!cell.revealed && !cell.flagged) {
-    boardChangingClicks++;
-    revealCell(index);
-  } else if (cell.revealed) {
-    chordFromNumber(index);
-  } else {
-    // Left-clicking a flagged cell does nothing.
-    recordNoOp(index, 'left-clicked-flag');
-  }
+  performClassicLeftAction(logged, index, chordGesture, 'left-release-refused');
 });
 
 document.addEventListener('mouseup', (event) => {

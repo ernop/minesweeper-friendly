@@ -315,8 +315,9 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
   }
 
   // As in live play (game/controls.js), supports classic left-open/right-flag,
-  // swapped left-flag/right-open (`rup` / `ldown` with `actedOnDown`),
-  // chord-on-press, and Ctrl-chord (`kdown`).
+  // swapped left-flag/right-open, act-on-press (`actedOnDown`), and Ctrl-chord
+  // (`kdown`) via explicit gesture markers (`flagGesture`, `openGesture`,
+  // `chordGesture`).
   for (const ev of events) {
     const acted = ev.kind === 'lup'
       || ev.kind === 'rup'
@@ -329,22 +330,22 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
       playedOn = true;
       break;
     }
-    const isFlag = (ev.kind === 'rdown' && ev.chordGesture !== true)
-      || (ev.kind === 'ldown' && ev.actedOnDown === true && ev.chordGesture !== true && !revealed[ev.index]);
-    const isReveal = ((ev.kind === 'lup' && ev.chordGesture !== true) || ev.kind === 'rup')
-      && !revealed[ev.index] && !flagged[ev.index];
-    const isChord = revealed[ev.index] && ev.kind !== 'rup' && !isFlag;
+    const isFlag = ev.flagGesture === true
+      || (ev.kind === 'rdown' && ev.openGesture !== true && ev.chordGesture !== true);
+    const isRevealOnly = ev.openGesture === true || ev.kind === 'rup';
+    const isChordOnly = ev.chordGesture === true || ev.kind === 'kdown';
+    const isClassicLeft = !isFlag && !isRevealOnly && !isChordOnly;
     if (isFlag) {
       if (!revealed[ev.index]) {
         flagged[ev.index] = !flagged[ev.index];
         flags += flagged[ev.index] ? 1 : -1;
         stamp(ev.t);
       }
-    } else if (isReveal) {
+    } else if ((isRevealOnly || isClassicLeft) && !revealed[ev.index] && !flagged[ev.index]) {
       reveal(ev.index);
       stamp(ev.t);
       if (dead) stopT = ev.t;
-    } else if (isChord) {
+    } else if ((isChordOnly || isClassicLeft) && revealed[ev.index]) {
       const before = openedNow();
       chord(ev.index);
       if (dead || openedNow() !== before) stamp(ev.t);

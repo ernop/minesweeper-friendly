@@ -207,12 +207,14 @@ function recordLayoutIfMoved() {
 
 // kind: 'ldown' | 'lup' | 'rdown' | 'rup' | 'kdown'. index is the board cell
 // the event hit, or null (a release off the cells while the button was down).
-// Scan shield relabels a refused reveal release 'left-release-refused' or
-// 'right-release-refused' (game/controls.js).
-// `actedOnDown: true` marks a press that acted immediately (swapped-mode
-// left-flag, chord-on-press, or Ctrl-chord); `actsOnRelease: true` marks a
-// right press that begins a swapped-mode reveal-on-release gesture.
-// `chordGesture: true` marks a press/release that only chords and never reveals.
+// Scan shield relabels a refused reveal 'left-release-refused',
+// 'right-release-refused', 'left-press-refused', or 'right-press-refused'
+// (game/controls.js).
+// `actedOnDown: true` marks a press that acted immediately (`actOnPress`,
+// swapped-mode left-flag, or Ctrl-chord); `actsOnRelease: true` marks a right
+// press that begins a swapped-mode reveal-on-release gesture.
+// `flagGesture: true`, `openGesture: true`, and `chordGesture: true` declare
+// explicit single-role semantics so offline replay needs no external mode state.
 function traceEvent(kind, event, index) {
   recordLayoutIfMoved();
   const logged = {
@@ -239,6 +241,7 @@ function traceKeyChordEvent(event, index, clientX, clientY) {
     kind: 'kdown',
     key: event.key,
     actedOnDown: true,
+    chordGesture: true,
     ...traceEventSource(event),
     x: clientX,
     y: clientY,
@@ -311,7 +314,7 @@ function traceDecision(evaluation) {
 // than one input, so none is judged. Why these limits:
 // docs/implementation/board-and-layout.md, "Late input".
 const LATE_INPUT_LIMITS = Object.freeze({ medianMs: 8, slowestTenthMs: 16, leastInputs: 10 });
-const PRESS_KINDS = Object.freeze(['ldown', 'right-button-down']);
+const PRESS_KINDS = Object.freeze(['ldown', 'left-press-refused', 'right-button-down']);
 const RELEASE_KINDS = Object.freeze(['lup', 'left-release-refused', 'right-button-up']);
 
 // The delays of the player's own inputs of these kinds, smallest first. A
@@ -398,7 +401,7 @@ function storedTraceOf(record, key) {
     environment: trace.environment,
     inputControls: {
       leftClickFlags: Boolean(settings && settings.leftClickFlags),
-      chordOnPress: Boolean(settings && settings.chordOnPress),
+      actOnPress: Boolean(settings && settings.actOnPress),
       ctrlChord: Boolean(settings && settings.ctrlChord),
     },
     sampleSourceT: Float64Array.from(trace.sourceT),

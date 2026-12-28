@@ -1,7 +1,7 @@
 'use strict';
 
 // Unit tests for the three personal input settings (`leftClickFlags`,
-// `chordOnPress`, `ctrlChord`) across settings-core, during-game,
+// `actOnPress`, `ctrlChord`) across settings-core, during-game,
 // trace-metrics, replay-model, training-core, and trial replay.
 
 const assert = require('node:assert/strict');
@@ -25,44 +25,44 @@ const source = require('./game-source.js').source;
     "SETTINGS_SCHEMA.filter((s) => s.group === 'input' && s.control !== 'none').map((s) => s.field)",
     ctx,
   )));
-  assert.deepEqual(inputFields, ['leftClickFlags', 'chordOnPress', 'ctrlChord']);
+  assert.deepEqual(inputFields, ['leftClickFlags', 'actOnPress', 'ctrlChord']);
 
   const defaults = JSON.parse(JSON.stringify(vm.runInContext('settingsFrom({})', ctx)));
   assert.equal(defaults.leftClickFlags, false);
-  assert.equal(defaults.chordOnPress, false);
+  assert.equal(defaults.actOnPress, false);
   assert.equal(defaults.ctrlChord, false);
 
   const valid = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: true, chordOnPress: true, ctrlChord: true })', ctx,
+    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true })', ctx,
   )));
   assert.equal(valid.leftClickFlags, true);
-  assert.equal(valid.chordOnPress, true);
+  assert.equal(valid.actOnPress, true);
   assert.equal(valid.ctrlChord, true);
 
   const rejected = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: "yes", chordOnPress: 1, ctrlChord: null })', ctx,
+    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null })', ctx,
   )));
   assert.equal(rejected.leftClickFlags, false);
-  assert.equal(rejected.chordOnPress, false);
+  assert.equal(rejected.actOnPress, false);
   assert.equal(rejected.ctrlChord, false);
 
   const exported = JSON.parse(JSON.stringify(vm.runInContext(
-    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, chordOnPress: false, ctrlChord: true }), false).settings',
+    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true }), false).settings',
     ctx,
   )));
   assert.equal(exported.leftClickFlags, true);
-  assert.equal(exported.chordOnPress, false);
+  assert.equal(exported.actOnPress, false);
   assert.equal(exported.ctrlChord, true);
 }
 
-// 2. Trace metrics, Hevelius, cadence, waste, recovery on swapped + chord-on-press + Ctrl-chord events
+// 2. Trace metrics, Hevelius, cadence, waste, recovery on swapped + act-on-press + Ctrl-chord events
 {
   const ctx = vm.createContext({});
   vm.runInContext(fs.readFileSync(path.join(repo, 'trend-fit.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(repo, 'board-grid.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(repo, 'game/trace-metrics.js'), 'utf8'), ctx);
 
-  const sampleT = [0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400];
+  const sampleT = Array.from({ length: 26 }, (_, i) => i * 20);
   const sampleX = sampleT.map((t) => 10 + t * 0.2);
   const sampleY = sampleT.map(() => 15);
   const merged = { sample: [], x: [], y: [] };
@@ -72,28 +72,30 @@ const source = require('./game-source.js').source;
     layout,
     // Swapped right-press -> right-release reveal on cell 0 (hold 40ms, slip 2px)
     { t: 60, kind: 'rdown', actsOnRelease: true, x: 10, y: 15, index: 0, cursorObservationsBefore: 4 },
-    { t: 100, kind: 'rup', x: 12, y: 15, index: 0, cursorObservationsBefore: 6 },
+    { t: 100, kind: 'rup', openGesture: true, x: 12, y: 15, index: 0, cursorObservationsBefore: 6 },
+    // Swapped instant right-open on cell 5 (actOnPress = true, no hold)
+    { t: 180, kind: 'rdown', actedOnDown: true, openGesture: true, x: 30, y: 15, index: 5, cursorObservationsBefore: 10 },
     // Swapped left-press flag on cell 1 (instant on down)
-    { t: 180, kind: 'ldown', actedOnDown: true, x: 30, y: 15, index: 1, cursorObservationsBefore: 10 },
-    // Chord-on-press left-press on cell 2 (instant on down)
-    { t: 260, kind: 'ldown', actedOnDown: true, x: 50, y: 15, index: 2, cursorObservationsBefore: 14 },
+    { t: 260, kind: 'ldown', actedOnDown: true, flagGesture: true, x: 50, y: 15, index: 1, cursorObservationsBefore: 14 },
+    // Act-on-press left-press open/chord on cell 2 (instant on down)
+    { t: 340, kind: 'ldown', actedOnDown: true, x: 70, y: 15, index: 2, cursorObservationsBefore: 18 },
     // Ctrl-chord on cell 3
-    { t: 360, kind: 'kdown', key: 'Control', actedOnDown: true, x: 70, y: 15, index: 3, cursorObservationsBefore: 19 },
+    { t: 440, kind: 'kdown', key: 'Control', actedOnDown: true, chordGesture: true, x: 90, y: 15, index: 3, cursorObservationsBefore: 23 },
     // Unseen right release ends an abandoned right press cleanly
-    { t: 380, kind: 'rdown', actsOnRelease: true, x: 80, y: 15, index: 4, cursorObservationsBefore: 20 },
-    { t: 390, kind: 'right-release-unseen', buttons: 0, cursorObservationsBefore: 20 },
+    { t: 460, kind: 'rdown', actsOnRelease: true, x: 95, y: 15, index: 4, cursorObservationsBefore: 24 },
+    { t: 470, kind: 'right-release-unseen', buttons: 0, cursorObservationsBefore: 24 },
   ];
 
-  const all = ctx.computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, 400);
-  assert.equal(all.bio.rightClickCount, 1, 'completed swapped right-open counts once; abandoned right press does not');
-  assert.equal(all.bio.leftClickCount, 2, 'instant left flag + chord-on-press count as two left clicks');
-  assert.equal(all.bio.clickDurationMeanMs, 40, 'swapped right-open hold duration is measured');
+  const all = ctx.computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, 500);
+  assert.equal(all.bio.rightClickCount, 2, 'completed swapped release right-open + instant right-open count; abandoned right press does not');
+  assert.equal(all.bio.leftClickCount, 2, 'instant left flag + act-on-press left click count as two left clicks');
+  assert.equal(all.bio.clickDurationMeanMs, 40, 'only release-acting holds contribute to click duration');
   assert.equal(all.hev.clickSlipPx, 2, 'swapped right-open click slip is measured');
-  assert.equal(all.hev.movementCount, 4, 'all four acting events (rup, 2x ldown actedOnDown, kdown) form movements');
+  assert.equal(all.hev.movementCount, 5, 'all five acting events (rup, instant rdown, 2x ldown actedOnDown, kdown) form movements');
   assert.equal(all.cad.fastestGapMs, 20, 'press cadence sees rdown, ldown, and kdown');
 }
 
-// 3. DuringGame plannedPairs and flagChordPairs (inside analysis-worker.js) with swapped mode, chord-on-press, and Ctrl-chord
+// 3. DuringGame plannedPairs and flagChordPairs (inside analysis-worker.js) with swapped mode, act-on-press, and Ctrl-chord
 {
   const workerUrl = new URL(
     /'(analysis-worker\.js\?v=[^']+)'/.exec(fs.readFileSync(path.join(repo, 'analysis-client.js'), 'utf8'))[1],
@@ -129,34 +131,52 @@ const source = require('./game-source.js').source;
   });
   const emptyMerged = { sample: [], x: [], y: [] };
 
-  // 3a. Swapped mode + chord-on-press: rdown/rup open -> ldown(actedOnDown) flag -> ldown(actedOnDown) chord
-  const eventsSwapped = [
-    { t: 1000, kind: 'rdown', actsOnRelease: true, x: 25, y: 25, index: 3 },
-    { t: 1040, kind: 'rup', x: 25, y: 25, index: 3 },
-    { t: 1040, kind: 'decision', x: 25, y: 25, evaluation: mkEval('reveal', [3], { width: w, height: h, mines: 2, cells: '........' }, { atMs: 0 }) },
-    { t: 1200, kind: 'ldown', actedOnDown: true, x: 5, y: 5, index: 0 },
-    { t: 1200, kind: 'decision', x: 5, y: 5, evaluation: mkEval('flag-place', [0], posAfterOpen, { atMs: 160 }) },
-    { t: 1330, kind: 'ldown', actedOnDown: true, x: 5, y: 25, index: 2 },
-    { t: 1330, kind: 'decision', x: 5, y: 25, evaluation: mkEval('chord', [4], posAfterFlag, { triggerCell: 2, atMs: 290 }) },
+  // 3a. Swapped mode + actOnPress: instant rdown(openGesture) open -> ldown(flagGesture) flag -> ldown(chordGesture) chord
+  const eventsSwappedFast = [
+    { t: 1000, kind: 'rdown', actedOnDown: true, openGesture: true, x: 25, y: 25, index: 3 },
+    { t: 1000, kind: 'decision', x: 25, y: 25, evaluation: mkEval('reveal', [3], { width: w, height: h, mines: 2, cells: '........' }, { atMs: 0 }) },
+    { t: 1200, kind: 'ldown', actedOnDown: true, flagGesture: true, x: 5, y: 5, index: 0 },
+    { t: 1200, kind: 'decision', x: 5, y: 5, evaluation: mkEval('flag-place', [0], posAfterOpen, { atMs: 200 }) },
+    { t: 1330, kind: 'ldown', actedOnDown: true, chordGesture: true, x: 5, y: 25, index: 2 },
+    { t: 1330, kind: 'decision', x: 5, y: 25, evaluation: mkEval('chord', [4], posAfterFlag, { triggerCell: 2, atMs: 330 }) },
   ];
   const swappedModel = proved({
-    width: w, height: h, mines, revealedAtEnd: mines.map((m) => !m), events: eventsSwapped,
-    t: [1000, 1040, 1120, 1200, 1260, 1330],
-    x: [25, 25, 15, 5, 5, 5],
-    y: [25, 25, 15, 5, 15, 25],
+    width: w, height: h, mines, revealedAtEnd: mines.map((m) => !m), events: eventsSwappedFast,
+    t: [1000, 1080, 1140, 1200, 1260, 1330],
+    x: [25, 20, 12, 5, 5, 5],
+    y: [25, 20, 12, 5, 15, 25],
     merged: emptyMerged,
-    timeMs: 290, outcome: 'win',
+    timeMs: 330, outcome: 'win',
   });
-  assert.equal(DuringGame.flagChordGap(swappedModel).flagChordGapMs, 130, 'swapped mode flag-to-chord gap measures ldown-to-ldown cleanly');
+  assert.equal(DuringGame.flagChordGap(swappedModel).flagChordGapMs, 130, 'swapped actOnPress flag-to-chord gap measures ldown-to-ldown cleanly');
 
-  // 3b. Ctrl-chord: rdown flag -> kdown chord
+  // 3b. Classic mode + actOnPress: instant ldown open -> rdown flag -> instant ldown chord
+  const eventsClassicFast = [
+    { t: 1000, kind: 'ldown', actedOnDown: true, x: 25, y: 25, index: 3 },
+    { t: 1000, kind: 'decision', x: 25, y: 25, evaluation: mkEval('reveal', [3], { width: w, height: h, mines: 2, cells: '........' }, { atMs: 0 }) },
+    { t: 1200, kind: 'rdown', x: 5, y: 5, index: 0 },
+    { t: 1200, kind: 'decision', x: 5, y: 5, evaluation: mkEval('flag-place', [0], posAfterOpen, { atMs: 200 }) },
+    { t: 1320, kind: 'ldown', actedOnDown: true, x: 5, y: 25, index: 2 },
+    { t: 1320, kind: 'decision', x: 5, y: 25, evaluation: mkEval('chord', [4], posAfterFlag, { triggerCell: 2, atMs: 320 }) },
+  ];
+  const classicFastModel = proved({
+    width: w, height: h, mines, revealedAtEnd: mines.map((m) => !m), events: eventsClassicFast,
+    t: [1000, 1080, 1140, 1200, 1260, 1320],
+    x: [25, 20, 12, 5, 5, 5],
+    y: [25, 20, 12, 5, 15, 25],
+    merged: emptyMerged,
+    timeMs: 320, outcome: 'win',
+  });
+  assert.equal(DuringGame.flagChordGap(classicFastModel).flagChordGapMs, 120, 'classic actOnPress flag-to-chord gap measures rdown-to-ldown cleanly');
+
+  // 3c. Ctrl-chord: rdown flag -> kdown chord
   const eventsCtrl = [
     { t: 1000, kind: 'ldown', x: 25, y: 25, index: 3 },
     { t: 1040, kind: 'lup', x: 25, y: 25, index: 3 },
     { t: 1040, kind: 'decision', x: 25, y: 25, evaluation: mkEval('reveal', [3], { width: w, height: h, mines: 2, cells: '........' }, { atMs: 0 }) },
     { t: 1200, kind: 'rdown', x: 5, y: 5, index: 0 },
     { t: 1200, kind: 'decision', x: 5, y: 5, evaluation: mkEval('flag-place', [0], posAfterOpen, { atMs: 160 }) },
-    { t: 1315, kind: 'kdown', key: 'Control', actedOnDown: true, x: 5, y: 25, index: 2 },
+    { t: 1315, kind: 'kdown', key: 'Control', actedOnDown: true, chordGesture: true, x: 5, y: 25, index: 2 },
     { t: 1315, kind: 'decision', x: 5, y: 25, evaluation: mkEval('chord', [4], posAfterFlag, { triggerCell: 2, atMs: 275 }) },
   ];
   const ctrlModel = proved({
@@ -200,26 +220,29 @@ const source = require('./game-source.js').source;
   const events = [
     layout,
     { t: 100, kind: 'rdown', actsOnRelease: true, x: 50, y: 30, index: 5, buttons: 2 },
-    { t: 150, kind: 'rup', x: 50, y: 30, index: 5, buttons: 0 },
+    { t: 150, kind: 'rup', openGesture: true, x: 50, y: 30, index: 5, buttons: 0 },
     decision(150),
-    { t: 200, kind: 'ldown', actedOnDown: true, x: 50, y: 10, index: 2, buttons: 1 },
+    { t: 200, kind: 'ldown', actedOnDown: true, flagGesture: true, x: 50, y: 10, index: 2, buttons: 1 },
     decision(200),
+    { t: 250, kind: 'rdown', actedOnDown: true, openGesture: true, x: 50, y: 30, index: 5, buttons: 2 },
+    decision(250),
     { t: 300, kind: 'ldown', chordGesture: true, x: 30, y: 30, index: 4, buttons: 1 },
     { t: 350, kind: 'lup', chordGesture: true, x: 30, y: 30, index: 4, buttons: 0 },
     decision(350),
-    { t: 400, kind: 'kdown', key: 'Control', actedOnDown: true, x: 30, y: 30, index: 4 },
+    { t: 400, kind: 'kdown', key: 'Control', actedOnDown: true, chordGesture: true, x: 30, y: 30, index: 4 },
     decision(400),
   ];
   const tl = ctx.replayTimeline(events);
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 125, cells, 3, 2)), [5], 'swapped right-open depresses covered cell while held');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 160, cells, 3, 2)), [], 'swapped right-open clears on rup');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 210, cells, 3, 2)), [], 'instant left flag leaves no held preview');
+  assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 260, cells, 3, 2)), [], 'instant right open leaves no held preview');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 325, cells, 3, 2)), [2, 5], 'swapped down+up left chord previews unflagged covered neighbors');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 410, cells, 3, 2)), [], 'Ctrl-chord leaves no held preview');
-  assert.equal(ctx.pathClickEvents(events).length, 4, 'pathClickEvents finds rup, ldown(actedOnDown), lup, and kdown');
+  assert.equal(ctx.pathClickEvents(events).length, 5, 'pathClickEvents finds rup, ldown(actedOnDown), rdown(actedOnDown), lup, and kdown');
 }
 
-// 5. TrainingCore and Trial replay of swapped + chord-on-press + Ctrl-chord games
+// 5. TrainingCore and Trial replay of swapped + act-on-press + Ctrl-chord games
 {
   const TrainingCore = require(path.join(repo, 'training-core.js'));
   const Trial = require(path.join(repo, 'trial.js'));
@@ -229,31 +252,46 @@ const source = require('./game-source.js').source;
   const board = { width: w, height: h, mines: 1 };
   const deps = { randomPlacement: () => mines, fromSeed: () => null, rngVersion: 1 };
 
-  // Swapped mode win: rdown/rup open cell 3 -> ldown(actedOnDown) flag cell 2 -> kdown Ctrl-chord cell 4 (wins!)
-  const swappedEvents = [
+  // 5a. Swapped mode (release-open) win: rdown/rup open cell 3 -> ldown(flagGesture) flag cell 2 -> kdown Ctrl-chord cell 4 (wins!)
+  const swappedReleaseEvents = [
     { t: 50, kind: 'rdown', actsOnRelease: true, index: 3 },
-    { t: 100, kind: 'rup', index: 3 },
-    { t: 250, kind: 'ldown', actedOnDown: true, index: 2 },
-    { t: 380, kind: 'kdown', key: 'Control', actedOnDown: true, index: 4 },
+    { t: 100, kind: 'rup', openGesture: true, index: 3 },
+    { t: 250, kind: 'ldown', actedOnDown: true, flagGesture: true, index: 2 },
+    { t: 380, kind: 'kdown', key: 'Control', actedOnDown: true, chordGesture: true, index: 4 },
   ];
-  const tr = TrainingCore.replay({ events: swappedEvents, finalBoard }, 'win', board, deps);
+  const tr = TrainingCore.replay({ events: swappedReleaseEvents, finalBoard }, 'win', board, deps);
   assert.equal(tr.status, 'replayed', 'TrainingCore replays swapped + Ctrl-chord win cleanly');
   assert.deepEqual(tr.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
 
-  const trial = Trial.replayProgress(w, h, mines, 3, swappedEvents, { givenOpening: false });
+  const trial = Trial.replayProgress(w, h, mines, 3, swappedReleaseEvents, { givenOpening: false });
   assert.equal(trial.opened[trial.opened.length - 1], 5, 'Trial.replayProgress opens all 5 safe cells in swapped + Ctrl-chord game');
   assert.equal(trial.flags[trial.flags.length - 1], 1, 'Trial.replayProgress tracks swapped left-flag');
 
-  // Chord-on-press win in classic mode: ldown/lup open cell 3 -> rdown flag cell 2 -> ldown(actedOnDown) chord cell 4
-  const pressEvents = [
-    { t: 50, kind: 'ldown', index: 3 },
-    { t: 100, kind: 'lup', index: 3 },
+  // 5b. Swapped mode + actOnPress win: instant rdown(openGesture) open cell 3 -> ldown(flagGesture) flag cell 2 -> ldown(chordGesture) chord cell 4
+  const swappedFastEvents = [
+    { t: 100, kind: 'rdown', actedOnDown: true, openGesture: true, index: 3 },
+    { t: 250, kind: 'ldown', actedOnDown: true, flagGesture: true, index: 2 },
+    { t: 380, kind: 'ldown', actedOnDown: true, chordGesture: true, index: 4 },
+  ];
+  const trSwappedFast = TrainingCore.replay({ events: swappedFastEvents, finalBoard }, 'win', board, deps);
+  assert.equal(trSwappedFast.status, 'replayed', 'TrainingCore replays swapped actOnPress win cleanly');
+  assert.deepEqual(trSwappedFast.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
+  const trialSwappedFast = Trial.replayProgress(w, h, mines, 3, swappedFastEvents, { givenOpening: false });
+  assert.equal(trialSwappedFast.opened[trialSwappedFast.opened.length - 1], 5, 'Trial.replayProgress replays swapped actOnPress win');
+  assert.equal(trialSwappedFast.flags[trialSwappedFast.flags.length - 1], 1);
+
+  // 5c. Classic mode + actOnPress win: instant ldown open cell 3 -> rdown flag cell 2 -> instant ldown chord cell 4
+  const classicFastEvents = [
+    { t: 100, kind: 'ldown', actedOnDown: true, index: 3 },
     { t: 250, kind: 'rdown', index: 2 },
     { t: 380, kind: 'ldown', actedOnDown: true, index: 4 },
   ];
-  const trPress = TrainingCore.replay({ events: pressEvents, finalBoard }, 'win', board, deps);
-  assert.equal(trPress.status, 'replayed', 'TrainingCore replays chord-on-press win cleanly');
-  assert.deepEqual(trPress.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
+  const trClassicFast = TrainingCore.replay({ events: classicFastEvents, finalBoard }, 'win', board, deps);
+  assert.equal(trClassicFast.status, 'replayed', 'TrainingCore replays classic actOnPress win cleanly');
+  assert.deepEqual(trClassicFast.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
+  const trialClassicFast = Trial.replayProgress(w, h, mines, 3, classicFastEvents, { givenOpening: false });
+  assert.equal(trialClassicFast.opened[trialClassicFast.opened.length - 1], 5, 'Trial.replayProgress replays classic actOnPress win');
+  assert.equal(trialClassicFast.flags[trialClassicFast.flags.length - 1], 1);
 }
 
 console.log('input-controls-test: all checks passed');

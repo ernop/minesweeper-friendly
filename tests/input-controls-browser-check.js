@@ -1,16 +1,17 @@
 'use strict';
 
 // Browser verification for the three personal input settings (`leftClickFlags`,
-// `chordOnPress`, `ctrlChord`) on the permanent test origin:
+// `actOnPress`, `ctrlChord`) on the permanent test origin:
 // - settings.html renders one dedicated `input` group with all three toggles,
 //   persists changes to IndexedDB, and index.html applies them on load;
-// - leftClickFlags: right-click opens on release (with drag-off cancel), left
-//   press flags/unflags covered squares immediately, left click on revealed
-//   number chords (and never reveals if dragged onto a covered square), right
-//   click on a flag/open cell is a safe no-op, unseen right release clears;
-// - chordOnPress: chords fire immediately on mousedown before mouseup (both
-//   classic and swapped, plus 1.5-click), while direct reveals still wait for
-//   release;
+// - leftClickFlags: right-click opens on release when actOnPress is off (with
+//   drag-off cancel), left press flags/unflags covered squares immediately,
+//   left click on revealed number chords (and never reveals if dragged onto a
+//   covered square), right click on a flag/open cell is a safe no-op, unseen
+//   right release clears;
+// - actOnPress: both opens and chords fire immediately on mousedown before
+//   mouseup in both standard and swapped schemes (plus 1.5-click), and moving
+//   before mouseup never redirects the action to a second square;
 // - ctrlChord: pressing Ctrl chords the hovered revealed number immediately,
 //   ignores key repeat, never reveals covered squares, ignores ready boards and
 //   focused text inputs;
@@ -45,11 +46,11 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       return { groups, inputRows, uniqueCount: new Set(allRows).size, totalCount: allRows.length };
     });
     assert.equal(settingsLayout.groups[0], 'input', 'input section is rendered first');
-    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'chordOnPress', 'ctrlChord']);
+    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'actOnPress', 'ctrlChord']);
     assert.equal(settingsLayout.uniqueCount, settingsLayout.totalCount, 'no setting is duplicated on settings.html');
 
     // Toggle all three on via the real Settings UI and verify persistence on index.html
-    for (const field of ['leftClickFlags', 'chordOnPress', 'ctrlChord']) {
+    for (const field of ['leftClickFlags', 'actOnPress', 'ctrlChord']) {
       await page.click(`[data-setting="${field}"] input`);
     }
     await page.waitForTimeout(150);
@@ -57,10 +58,10 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
     const loadedPrefs = await page.evaluate(() => ({
       leftClickFlags: settings.leftClickFlags,
-      chordOnPress: settings.chordOnPress,
+      actOnPress: settings.actOnPress,
       ctrlChord: settings.ctrlChord,
     }));
-    assert.deepEqual(loadedPrefs, { leftClickFlags: true, chordOnPress: true, ctrlChord: true });
+    assert.deepEqual(loadedPrefs, { leftClickFlags: true, actOnPress: true, ctrlChord: true });
 
     const center = async (index) => page.evaluate((i) => {
       const r = document.querySelectorAll('#board .cell')[i].getBoundingClientRect();
@@ -81,6 +82,16 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       }
       return null;
     });
+    const findTwoSafeCovered = (exclude = []) => page.evaluate((skip) => {
+      const skipSet = new Set(skip);
+      const out = [];
+      for (let i = 0; i < cells.length && out.length < 2; i++) {
+        if (!skipSet.has(i) && !cells[i].revealed && !cells[i].flagged && !cells[i].mine && cells[i].adjacent > 0) {
+          out.push(i);
+        }
+      }
+      return out;
+    }, exclude);
     const openFirstWithRight = async () => {
       for (let deal = 0; deal < 40; deal++) {
         const p = await findPlan();
@@ -92,9 +103,20 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       }
       throw new Error('no board with a single-mine number to chord in 40 deals');
     };
+    const openFirstClassic = async () => {
+      for (let deal = 0; deal < 40; deal++) {
+        const p = await findPlan();
+        if (await page.evaluate(() => gameState === 'playing') && p !== null) return p;
+        await page.keyboard.press('Space');
+        await moveTo(0);
+        await page.mouse.down({ button: 'left' });
+        await page.mouse.up({ button: 'left' });
+      }
+      throw new Error('no classic board with a chordable number');
+    };
 
-    // 2. Test swapped mode with chordOnPress = false (down+up chord) + ctrlChord = true
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.chordOnPress = false; settings.ctrlChord = true; });
+    // 2. Test swapped mode with actOnPress = false (down+up open and chord) + ctrlChord = true
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = false; settings.ctrlChord = true; });
     await page.keyboard.press('Space');
 
     // On a ready board, Ctrl over a covered square does nothing (0 no-ops)
@@ -114,7 +136,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate(() => cells[1].flagged), false, 'second left click unflags');
 
-    // Swapped mode: right press depresses preview WITHOUT opening until release; dragging off cancels
+    // Swapped mode (actOnPress = false): right press previews WITHOUT opening until release; dragging off cancels
     await moveTo(0);
     await page.mouse.down({ button: 'right' });
     assert.equal(await page.evaluate(() => !cells[0].revealed && pressedIndices.includes(0)), true, 'right press previews covered cell');
@@ -139,7 +161,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => gameState), 'playing');
     assert.equal(await lastReason(), 'right-clicked-flag');
 
-    // Left press on satisfied number (chordOnPress = false): previews on down, does NOT open until up
+    // Left press on satisfied number (actOnPress = false): previews on down, does NOT open until up
     await moveTo(p1.number);
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((s) => s.every((i) => !cells[i].revealed), p1.safe), true, 'down+up chord waits for release');
@@ -166,51 +188,68 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => rightDown === false && pressedIndices.length === 0), true, 'unseen right release clears rightDown');
     await cdp.detach();
 
-    // 3. Test chordOnPress = true in swapped mode
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.chordOnPress = true; settings.ctrlChord = false; });
+    // 3. Test actOnPress = true in swapped mode: BOTH right-open AND left-chord act immediately on mousedown
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = false; });
     const p2 = await openFirstWithRight();
+    const swappedPair = await findTwoSafeCovered([p2.number, p2.mine, ...p2.safe]);
+    assert.equal(swappedPair.length, 2, 'found two safe covered number squares for swapped instant open test');
+    await moveTo(swappedPair[0]);
+    await page.mouse.down({ button: 'right' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[0]), true,
+      'actOnPress opens covered square immediately on right mousedown before mouseup (swapped)');
+    assert.equal(await page.evaluate(() => rightDown), false, 'actOnPress right open never enters held rightDown state');
+    // Moving mouse to a second covered square before mouseup does NOT open the second square
+    await moveTo(swappedPair[1]);
+    await page.mouse.up({ button: 'right' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[1]), false,
+      'moving mouse before mouseup after actOnPress right-open does not open second square');
+
+    // Left-flag mine, then left-mousedown chords immediately before mouseup
     await moveTo(p2.mine);
     await page.mouse.down({ button: 'left' });
     await page.mouse.up({ button: 'left' });
     await moveTo(p2.number);
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), p2.safe), true,
-      'chordOnPress opens chord immediately on mousedown before mouseup (swapped)');
+      'actOnPress opens chord immediately on left mousedown before mouseup (swapped)');
     const chordsAfterDown = await page.evaluate(() => chordClicks);
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate(() => chordClicks), chordsAfterDown, 'mouseup after down-chord does not double-chord');
 
-    // 4. Test chordOnPress = true in classic mode (including 1.5-click and direct reveal still waiting for release)
-    await page.evaluate(() => { settings.leftClickFlags = false; settings.chordOnPress = true; settings.ctrlChord = true; });
-    const openFirstClassic = async () => {
-      for (let deal = 0; deal < 40; deal++) {
-        const p = await findPlan();
-        if (await page.evaluate(() => gameState === 'playing') && p !== null) return p;
-        await page.keyboard.press('Space');
-        await moveTo(0);
-        await page.mouse.down({ button: 'left' });
-        await page.mouse.up({ button: 'left' });
-      }
-      throw new Error('no classic board with a chordable number');
-    };
+    // 4. Test actOnPress = true in classic mode: direct left-open, left-chord, AND 1.5-click all fire on mousedown
+    await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = true; settings.ctrlChord = true; });
     const p3 = await openFirstClassic();
-    // Direct reveal still waits for release even when chordOnPress is true
-    await moveTo(p3.safe[0]);
+    const classicPair = await findTwoSafeCovered([p3.number, p3.mine, ...p3.safe]);
+    assert.equal(classicPair.length, 2, 'found two safe covered number squares for classic instant open test');
+    await moveTo(classicPair[0]);
     await page.mouse.down({ button: 'left' });
-    assert.equal(await page.evaluate((i) => cells[i].revealed, p3.safe[0]), false, 'direct reveal still waits for release with chordOnPress');
-    await page.mouse.move(5, 5);
+    assert.equal(await page.evaluate((i) => cells[i].revealed, classicPair[0]), true,
+      'actOnPress opens covered square immediately on left mousedown before mouseup (classic)');
+    assert.equal(await page.evaluate(() => leftDown), false, 'actOnPress left open never enters held leftDown state');
+    await moveTo(classicPair[1]);
     await page.mouse.up({ button: 'left' });
-    assert.equal(await page.evaluate((i) => cells[i].revealed, p3.safe[0]), false);
+    assert.equal(await page.evaluate((i) => cells[i].revealed, classicPair[1]), false,
+      'moving mouse before mouseup after actOnPress left-open does not open second square');
 
-    // 1.5-click with chordOnPress = true: right-down flags, keep right held, left-down chords IMMEDIATELY!
+    // 1.5-click with actOnPress = true: right-down flags, keep right held, left-down chords IMMEDIATELY!
     await moveTo(p3.mine);
     await page.mouse.down({ button: 'right' });
     await moveTo(p3.number);
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), p3.safe), true,
-      '1.5-click with chordOnPress opens immediately on left mousedown');
+      '1.5-click with actOnPress opens immediately on left mousedown');
     await page.mouse.up({ button: 'left' });
     await page.mouse.up({ button: 'right' });
+
+    // Classic mode with actOnPress = false still waits for release (drag-to-cancel intact)
+    await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = false; settings.ctrlChord = true; });
+    const p3b = await openFirstClassic();
+    await moveTo(p3b.safe[0]);
+    await page.mouse.down({ button: 'left' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, p3b.safe[0]), false, 'classic direct reveal waits for release when actOnPress is off');
+    await page.mouse.move(5, 5);
+    await page.mouse.up({ button: 'left' });
+    assert.equal(await page.evaluate((i) => cells[i].revealed, p3b.safe[0]), false, 'dragging off board cancels classic direct reveal when actOnPress is off');
 
     // 5. Test ctrlChord = true: hover revealed number + press Control -> chords immediately!
     const p4 = await openFirstClassic();
@@ -235,12 +274,13 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeRepeat, 'Control key repeat is ignored');
     await page.keyboard.up('Control');
 
-    // 6. Complete a full game (hit a mine to finish cleanly) under swapped + chordOnPress + ctrlChord and verify worker + saved trace
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.chordOnPress = true; settings.ctrlChord = true; });
+    // 6. Complete a full game (hit a mine to finish cleanly) under swapped + actOnPress + ctrlChord and verify worker + saved trace
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = true; });
     const p5 = await openFirstWithRight();
-    // Right-click a known mine to end the game and trigger full worker evaluation + trace save
+    // Right-click a known mine to end the game on mousedown and trigger full worker evaluation + trace save
     await moveTo(p5.mine);
     await page.mouse.down({ button: 'right' });
+    assert.equal(await page.evaluate(() => gameState), 'lost', 'actOnPress right-down on mine ends game immediately on mousedown');
     await page.mouse.up({ button: 'right' });
     await page.waitForFunction(() => gameState === 'lost' && history[modeKey()]?.length >= 1);
     // Wait for analysis worker completion (evaluationPending cleared)
@@ -254,11 +294,11 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       throw new Error('trace evaluation did not complete');
     });
     assert.equal(saved.version, 9);
-    assert.deepEqual(saved.inputControls, { leftClickFlags: true, chordOnPress: true, ctrlChord: true });
+    assert.deepEqual(saved.inputControls, { leftClickFlags: true, actOnPress: true, ctrlChord: true });
 
     assert.deepEqual(errors, [], 'no uncaught page errors');
     assert.deepEqual(refused, [], 'no request left the test origin');
-    console.log('input-controls-browser-check: settings UI, leftClickFlags, chordOnPress, ctrlChord, and trace/worker completion all passed');
+    console.log('input-controls-browser-check: settings UI, leftClickFlags, actOnPress, ctrlChord, and trace/worker completion all passed');
   } finally {
     await browser.close();
   }

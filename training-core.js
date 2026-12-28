@@ -73,10 +73,12 @@ function trainingMineLayout(trace, board, firstRevealIndex, deps) {
 function trainingFirstRevealIndex(inputs) {
   const flaggedBeforeStart = new Set();
   for (const event of inputs) {
-    const isFlag = (event.kind === 'rdown' && event.chordGesture !== true)
-      || (event.kind === 'ldown' && event.actedOnDown === true && event.chordGesture !== true);
-    const isRevealCapable = event.kind === 'rup'
-      || (event.kind === 'lup' && event.chordGesture !== true);
+    const isFlag = event.flagGesture === true
+      || (event.kind === 'rdown' && event.openGesture !== true && event.chordGesture !== true);
+    const isRevealCapable = event.openGesture === true
+      || event.kind === 'rup'
+      || ((event.kind === 'lup' || (event.kind === 'ldown' && event.actedOnDown === true))
+        && event.chordGesture !== true && event.flagGesture !== true);
     if (isFlag) {
       if (flaggedBeforeStart.has(event.index)) flaggedBeforeStart.delete(event.index);
       else flaggedBeforeStart.add(event.index);
@@ -159,11 +161,11 @@ function trainingReplay(trace, outcome, board, deps, beforeInput) {
     openedZeros = 0;
     let kind;
     let episode = null;
-    const isChordOnly = event.kind === 'kdown'
-      || ((event.kind === 'lup' || event.kind === 'ldown' || event.kind === 'rdown') && event.chordGesture === true)
-      || (event.kind === 'ldown' && event.actedOnDown === true && revealed[index]);
-    const isRevealOnly = event.kind === 'rup';
-    const isLeftClassic = event.kind === 'lup' && event.chordGesture !== true;
+    const isFlag = event.flagGesture === true
+      || (event.kind === 'rdown' && event.openGesture !== true && event.chordGesture !== true);
+    const isRevealOnly = event.openGesture === true || event.kind === 'rup';
+    const isChordOnly = event.chordGesture === true || event.kind === 'kdown';
+    const isLeftClassic = !isFlag && !isRevealOnly && !isChordOnly;
     const runChord = () => {
       if (adjacent[index] === 0) return 'noop-blank';
       let flags = 0;

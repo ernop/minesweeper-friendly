@@ -128,7 +128,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         events: saved.events, enriched, original };
     });
     assert.equal(captured.version, 9);
-    assert.deepEqual(captured.inputControls, { leftClickFlags: false, chordOnPress: false, ctrlChord: false });
+    assert.deepEqual(captured.inputControls, { leftClickFlags: false, actOnPress: false, ctrlChord: false });
     const observations = captured.sampleLengths[0] + captured.mergedLengths[0];
     assert(captured.events.every((e) => Number.isInteger(e.cursorObservationsBefore)
       && e.cursorObservationsBefore <= observations), 'every event places itself in the cursor observation stream');
