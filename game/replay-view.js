@@ -951,7 +951,10 @@ function renderReplayFrame() {
 function paintReplayPressed(pressed) {
   for (const i of replayPressedCells) cellElements[i].className = replayPaintedClasses[i];
   for (const i of pressed) {
-    cellElements[i].className = replayPaintedClasses[i].replace(/\bhidden\b/, 'pressed');
+    const base = replayPaintedClasses[i];
+    cellElements[i].className = /\bhidden\b/.test(base)
+      ? base.replace(/\bhidden\b/, 'pressed')
+      : base + ' hover-preview';
   }
   replayPressedCells = pressed;
 }

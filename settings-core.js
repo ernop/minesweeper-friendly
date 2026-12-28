@@ -609,8 +609,8 @@ const SETTINGS_SCHEMA = [
     valid: (v) => typeof v === 'boolean',
     group: 'input',
     label: 'act on button down',
-    hint: 'opens and chords act immediately on press instead of release, and hovering previews the target square or chord',
-    describe: 'off (default) = opens and chords wait for button release so moving the mouse while holding can shift or cancel the square; on = opens, flags, and chords act immediately as soon as the button goes down in both the standard and swapped button schemes, and hovering shows the depressed preview on the square or chord neighbors',
+    hint: 'opens and chords act immediately on press instead of release, and hovering marks the square under the pointer',
+    describe: 'off (default) = opens and chords wait for button release so moving the mouse while holding can shift or cancel the square; on = opens, flags, and chords act immediately as soon as the button goes down in both the standard and swapped button schemes, and hovering depresses a covered square or subtly highlights an active open number',
   },
   {
     field: 'ctrlChord',

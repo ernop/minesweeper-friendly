@@ -241,15 +241,15 @@ const source = require('./game-source.js').source;
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 410, cells, 3, 2)), [], 'Ctrl-chord leaves no held preview');
   assert.equal(ctx.pathClickEvents(events).length, 5, 'pathClickEvents finds rup, ldown(actedOnDown), rdown(actedOnDown), lup, and kdown');
 
-  // With hoverPreview = true (actOnPress replays): cursor position previews covered square or chord neighbors without a held button
+  // With hoverPreview = true (actOnPress replays): cursor position previews only the single pointed square (depressed covered square or subtle highlight on active open number)
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 25, cells, 3, 2, true)),
     [5], 'hoverPreview depresses covered cell under pointer even before first button press');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 265, cells, 3, 2, true)),
-    [2, 5], 'hoverPreview depresses unflagged covered neighbors when hovering a revealed number');
+    [4], 'hoverPreview marks only the hovered active open number itself, never flattening its neighbors');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 415, cells, 3, 2, true)),
-    [], 'hoverPreview depresses nothing over a revealed blank');
+    [], 'hoverPreview marks nothing over a revealed blank');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 460, cells, 3, 2, true)),
-    [], 'hoverPreview depresses nothing when pointer is off the board');
+    [], 'hoverPreview marks nothing when pointer is off the board');
 }
 
 // 5. TrainingCore and Trial replay of swapped + act-on-press + Ctrl-chord games

@@ -38,7 +38,8 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   pre-action board and is truncated at the next action's input without
   changing its full-game color scale.
   The moment's own layer: `paintReplayPressed` swaps `hidden` for
-  `pressed` in the painted classes (`replayPaintedClasses`) of the squares
+  `pressed` (or adds `hover-preview` on an active open number under `actOnPress`)
+  in the painted classes (`replayPaintedClasses`) of the squares
   `replayPressedAt` returns, which mirrors `pressAt` in `game/controls.js`
   from the last `ldown`/`lup`/`left-release-unseen`/`left-release-refused`, later `rdown`s (a
   chord), and cursor samples

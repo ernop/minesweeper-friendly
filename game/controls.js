@@ -6,17 +6,23 @@
 
 //-------PRESS AND HOVER PREVIEW-------
 
+let hoverPreviewCell = null;
+
 function clearPresses() {
   for (const i of pressedIndices) {
     const el = cellElements[i];
     if (!el) continue;
-    if (cells[i].revealed || cells[i].flagged || cells[i].exploded) updateCell(i);
-    else {
-      el.classList.remove('pressed');
-      el.classList.add('hidden');
+    el.classList.remove('hover-preview');
+    if (el.classList.contains('pressed')) {
+      if (cells[i].revealed || cells[i].flagged || cells[i].exploded) updateCell(i);
+      else {
+        el.classList.remove('pressed');
+        el.classList.add('hidden');
+      }
     }
   }
   pressedIndices = [];
+  hoverPreviewCell = null;
 }
 
 function hoverPreviewActive() {
@@ -35,8 +41,21 @@ function pressAt(index) {
   clearPresses();
   if (gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
+  if (!leftDown && !rightDown && !coopActive()) {
+    hoverPreviewCell = index;
+    if (!cell.revealed && !cell.flagged && !cell.exploded && !chordGesture) {
+      cellElements[index].classList.remove('hidden');
+      cellElements[index].classList.add('pressed');
+      pressedIndices.push(index);
+    } else if (cell.revealed && cell.adjacent > 0
+        && neighbors(index).some((n) => !cells[n].revealed && !cells[n].flagged && !cells[n].exploded)) {
+      cellElements[index].classList.add('hover-preview');
+      pressedIndices.push(index);
+    }
+    return;
+  }
   let targets = [];
-  if (settings && settings.leftClickFlags && !coopActive() && (leftDown || rightDown)) {
+  if (settings && settings.leftClickFlags && !coopActive()) {
     if (rightDown) {
       if (!cell.revealed && !cell.flagged && !cell.exploded) targets = [index];
     } else if (leftDown) {
@@ -57,7 +76,10 @@ function pressAt(index) {
 }
 
 function refreshHoverPreview(index = hoveredBoardCell()) {
-  if (!hoverPreviewActive() || leftDown || rightDown) return;
+  if (!hoverPreviewActive() || leftDown || rightDown) {
+    hoverPreviewCell = null;
+    return;
+  }
   if (index === null) clearPresses();
   else pressAt(index);
 }
@@ -419,6 +441,14 @@ boardElement.addEventListener('mouseover', (event) => {
     if (index !== null) pressAt(index);
     else clearPresses();
   }
+});
+
+boardElement.addEventListener('mousemove', (event) => {
+  if (coopActive() || leftDown || rightDown || !hoverPreviewActive()) return;
+  const index = cellIndexFromEvent(event);
+  if (index === hoverPreviewCell) return;
+  if (index !== null) pressAt(index);
+  else clearPresses();
 });
 
 boardElement.addEventListener('mouseleave', () => {

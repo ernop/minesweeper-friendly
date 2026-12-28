@@ -781,7 +781,11 @@ function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, wid
   const sampleIndex = lastIndexAtOrBefore(sampleT, timeMs);
   if (sampleIndex < 0) return [];
   const hoverCell = layoutCellAt(replayLayoutAt(timeline, sampleT[sampleIndex]), sampleX[sampleIndex], sampleY[sampleIndex]);
-  return hoverCell === null ? [] : previewTargets(hoverCell, false);
+  if (hoverCell === null) return [];
+  const cell = cells[hoverCell];
+  if (!cell.revealed && !cell.flagged) return [hoverCell];
+  if (cell.revealed && cell.adjacent > 0 && previewTargets(hoverCell, true).length > 0) return [hoverCell];
+  return [];
 }
 
 // The status line at `timeMs`: actions done of all, and the game clock (null
