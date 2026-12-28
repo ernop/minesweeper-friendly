@@ -15,7 +15,7 @@ const assert = require('node:assert/strict');
 
 const repo = path.join(__dirname, '..');
 const READERS = ['mind-map-worker.js', 'pattern-worker.js', 'switch-cost-worker.js', 'training-worker.js'];
-const OWN_READS = new Set(['archive-worker.js', ...READERS]);
+const OWN_READS = new Set(['archive-worker.js', 'coaches-worker.js', ...READERS]);
 
 for (const name of READERS) {
   const source = fs.readFileSync(path.join(repo, name), 'utf8');
@@ -35,12 +35,12 @@ for (const name of READERS) {
   }
 }
 
-// The archive sync reads the game and problems databases only through
-// readRequests and readTraces.
-{
-  const source = fs.readFileSync(path.join(repo, 'archive-worker.js'), 'utf8');
-  assert.match(source, /^importScripts\('saved-games-read\.js\?v=[0-9a-z-]+'/m, 'archive-worker.js imports saved-games-read.js first');
-  assert.doesNotMatch(source, /\.transaction\(/, 'archive-worker.js opens no transaction of its own');
+// The archive and coaching workers read the game and auxiliary databases only
+// through readRequests and readTraces.
+for (const name of ['archive-worker.js', 'coaches-worker.js']) {
+  const source = fs.readFileSync(path.join(repo, name), 'utf8');
+  assert.match(source, /^importScripts\('saved-games-read\.js\?v=[0-9a-z-]+'/m, `${name} imports saved-games-read.js first`);
+  assert.doesNotMatch(source, /\.transaction\(/, `${name} opens no transaction of its own`);
 }
 
 // Patterns children read traces only inside one of the parent's read slots.

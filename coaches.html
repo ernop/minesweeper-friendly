@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="pages-redirect.js?v=20260926-pages-redirect-2"></script>
+<script src="page-errors.js?v=20261218-load-errors"></script>
+<title>Minesweeper - AI Coaches</title>
+<link rel="stylesheet" href="style.css?v=20261225-coop-single-tab">
+<link rel="stylesheet" href="coaches.css?v=20261228-coaches">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+</head>
+<body class="coaches-page">
+<div id="coaches-titlebar">
+  <span id="coaches-titlebar-name">minesweeper</span>
+</div>
+<main id="coaches-layout">
+  <header id="coaches-header">
+    <nav class="coaches-nav-row" aria-label="Site pages">
+      <a class="return-to-game" href="index.html">&larr; Play Game</a>
+      <a class="return-to-game" href="training.html">Training &amp; Mentation</a>
+      <a class="return-to-game" href="problems.html">Problems &amp; Drills</a>
+      <a class="return-to-game" href="coaches.html" aria-current="page">AI Coaches</a>
+      <a class="return-to-game" href="self-check.html">30s Self-Check</a>
+      <a class="return-to-game" href="settings.html">Settings</a>
+    </nav>
+    <h1>AI Coaching Programs</h1>
+    <p class="coaches-subtitle">
+      Model-authored study plans, targeted sub-skill drills, and live correlation tracking against saved Expert (30&times;16/99) games. All drill runs and check-ins save to this browser&rsquo;s <code>minesweeper-coaching</code> database and sync automatically when an archive folder is enabled.
+    </p>
+  </header>
+
+  <section id="coaches-switcher" class="coaches-card" aria-label="Coaching program selector">
+    <div class="coaches-switcher-row">
+      <label class="coaches-picker-label" for="coaches-program-select">
+        <span>Program</span>
+        <select id="coaches-program-select" class="ui-select"></select>
+      </label>
+      <div class="coaches-switcher-actions">
+        <span id="coaches-db-summary" class="coaches-meta"></span>
+        <button type="button" id="coaches-export-btn" class="ui-button">Export coaching JSON</button>
+      </div>
+    </div>
+    <p id="coaches-program-meta" class="coaches-meta"></p>
+  </section>
+
+  <p id="coaches-status" role="status">Loading coaching programs&hellip;</p>
+  <div id="coaches-program-mount"></div>
+</main>
+<script defer src="coaches-storage.js?v=20261228-coaches"></script>
+<script defer src="coaches-page.js?v=20261228-coaches"></script>
+<script defer src="fuseki-stats.js?v=20261011-play-statistics"></script>
+</body>
+</html>

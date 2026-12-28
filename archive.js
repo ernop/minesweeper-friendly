@@ -63,14 +63,15 @@ function describeArchiveCounts(counts) {
     return total + ' ' + (total === 1 ? singular : plural);
   };
   const written = Object.values(counts).reduce((sum, entry) => sum + entry.written, 0);
-  // The problems page's kinds appear once the folder holds any of them.
-  const problemKinds = [['problemAttempts', 'problem attempt', 'problem attempts'],
-    ['pointingRuns', 'pointing run', 'pointing runs'], ['drillAttempts', 'drill attempt', 'drill attempts']]
-    .filter(([kind]) => counts[kind].written + counts[kind].present > 0)
+  // Secondary pages' kinds appear once the folder holds any of them.
+  const extraKinds = [['problemAttempts', 'problem attempt', 'problem attempts'],
+    ['pointingRuns', 'pointing run', 'pointing runs'], ['drillAttempts', 'drill attempt', 'drill attempts'],
+    ['coachingEvents', 'coaching event', 'coaching events']]
+    .filter(([kind]) => counts[kind] && counts[kind].written + counts[kind].present > 0)
     .map(([kind, singular, plural]) => ', ' + amount(counts[kind], singular, plural));
   return amount(counts.records, 'game record', 'game records') + ', '
     + amount(counts.traces, 'trace', 'traces') + ', '
-    + amount(counts.selfChecks, 'self-check', 'self-checks') + problemKinds.join('')
+    + amount(counts.selfChecks, 'self-check', 'self-checks') + extraKinds.join('')
     + ' (' + written + ' newly archived)';
 }
 
@@ -114,7 +115,11 @@ function loadArchive(render) {
 // no lock while it waits (archive-worker.js) and goes on once the open
 // settles; an open still waiting after this says so in the status.
 const ARCHIVE_OPEN_NOTICE_MS = 10000;
-const ARCHIVE_DATABASE_WORDS = { games: 'your saved games', problems: 'the problems page\u2019s saved attempts' };
+const ARCHIVE_DATABASE_WORDS = {
+  games: 'your saved games',
+  problems: 'the problems page\u2019s saved attempts',
+  coaching: 'the AI coaches page\u2019s saved events',
+};
 
 function stopArchiveWorker() {
   clearTimeout(archiveState.openNotice);
@@ -169,7 +174,7 @@ function runArchiveSync() {
   archiveState.running = true;
   setArchiveStatus('syncing', '');
   if (archiveState.worker === null) {
-    archiveState.worker = new Worker('archive-worker.js?v=20261218-audit-982');
+    archiveState.worker = new Worker('archive-worker.js?v=20261228-coaching-archive');
     archiveState.worker.onmessage = onArchiveWorkerMessage;
     archiveState.worker.onerror = (event) => {
       event.preventDefault();

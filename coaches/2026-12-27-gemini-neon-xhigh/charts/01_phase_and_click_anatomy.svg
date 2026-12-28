@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 355" width="960" height="355" style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#ffffff;">
+<rect width="960" height="355" fill="#ffffff" rx="8" stroke="#d8dee6" stroke-width="1"/>
+<text x="24" y="30" font-size="16" font-weight="700" fill="#18202c">Expert Win Time &amp; Click Anatomy (Recent 200 Wins &lt;=180s)</text>
+<text x="24" y="58" font-size="13" font-weight="700" fill="#334155">A. Time &amp; Click Rate by Board Progress</text>
+<text x="24" y="74" font-size="11" fill="#64748b">Last 20% consumes 29% of total clock while click rate drops 14%</text>
+<rect x="46" y="218.8" width="58" height="71.2" rx="4" fill="#2563eb" opacity="0.88"/>
+<text x="75.0" y="200.8" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">13.0s</text>
+<text x="75.0" y="213.8" text-anchor="middle" font-size="10.5" fill="#475569">(13%)</text>
+<text x="75.0" y="306" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">0–20%</text>
+<text x="75.0" y="321" text-anchor="middle" font-size="10.5" fill="#64748b">3.15 clk/s</text>
+<rect x="126" y="199.5" width="58" height="90.5" rx="4" fill="#2563eb" opacity="0.88"/>
+<text x="155.0" y="181.5" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">16.6s</text>
+<text x="155.0" y="194.5" text-anchor="middle" font-size="10.5" fill="#475569">(17%)</text>
+<text x="155.0" y="306" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">20–40%</text>
+<text x="155.0" y="321" text-anchor="middle" font-size="10.5" fill="#64748b">3.06 clk/s</text>
+<rect x="206" y="183.4" width="58" height="106.6" rx="4" fill="#2563eb" opacity="0.88"/>
+<text x="235.0" y="165.4" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">19.5s</text>
+<text x="235.0" y="178.4" text-anchor="middle" font-size="10.5" fill="#475569">(20%)</text>
+<text x="235.0" y="306" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">40–60%</text>
+<text x="235.0" y="321" text-anchor="middle" font-size="10.5" fill="#64748b">3.06 clk/s</text>
+<rect x="286" y="183.7" width="58" height="106.3" rx="4" fill="#2563eb" opacity="0.88"/>
+<text x="315.0" y="165.7" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">19.4s</text>
+<text x="315.0" y="178.7" text-anchor="middle" font-size="10.5" fill="#475569">(20%)</text>
+<text x="315.0" y="306" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">60–80%</text>
+<text x="315.0" y="321" text-anchor="middle" font-size="10.5" fill="#64748b">2.95 clk/s</text>
+<rect x="366" y="136.2" width="58" height="153.8" rx="4" fill="#b91c1c" opacity="0.88"/>
+<text x="395.0" y="118.2" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">28.1s</text>
+<text x="395.0" y="131.2" text-anchor="middle" font-size="10.5" fill="#475569">(29%)</text>
+<text x="395.0" y="306" text-anchor="middle" font-size="11" font-weight="600" fill="#1e293b">80–100%</text>
+<text x="395.0" y="321" text-anchor="middle" font-size="10.5" fill="#64748b">2.72 clk/s</text>
+<line x1="36" y1="290" x2="445" y2="290" stroke="#94a3b8" stroke-width="1"/>
+<text x="490" y="58" font-size="13" font-weight="700" fill="#334155">B. Click Budget: Player (277) vs 3BV (173) vs HZiNi (129)</text>
+<text x="490" y="74" font-size="11" fill="#64748b">IOE = 0.62 | 2.19x HZiNi | 13 unused flags + 39 no-op clicks per win</text>
+<text x="490" y="108" font-size="11.5" font-weight="700" fill="#1e293b">Player Actual (277 total clicks)</text>
+<rect x="490.0" y="115" width="147.0" height="34" fill="#2563eb" opacity="0.9"/>
+<text x="563.5" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">105</text>
+<rect x="637.0" y="115" width="123.2" height="34" fill="#0d9488" opacity="0.9"/>
+<text x="698.6" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">88</text>
+<rect x="760.2" y="115" width="40.6" height="34" fill="#64748b" opacity="0.9"/>
+<text x="780.5" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">29</text>
+<rect x="800.8" y="115" width="22.4" height="34" fill="#d97706" opacity="0.9"/>
+<text x="812.0" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">16</text>
+<rect x="823.2" y="115" width="54.6" height="34" fill="#dc2626" opacity="0.9"/>
+<text x="850.5" y="136" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">39</text>
+<text x="490" y="178" font-size="11.5" font-weight="600" fill="#334155">Pure No-Flag Minimum (3BV = 173)</text>
+<rect x="490" y="185" width="242.2" height="28" rx="3" fill="#94a3b8"/>
+<text x="740.2" y="203" font-size="11" font-weight="600" fill="#475569">173 clicks</text>
+<text x="490" y="238" font-size="11.5" font-weight="600" fill="#15803d">Human Flagger Benchmark (HZiNi = 129)</text>
+<rect x="490" y="245" width="180.6" height="28" rx="3" fill="#16a34a" opacity="0.85"/>
+<text x="678.6" y="263" font-size="11" font-weight="600" fill="#15803d">129 clicks</text>
+<rect x="490" y="302" width="10" height="10" rx="2" fill="#2563eb"/>
+<text x="504" y="311" font-size="10.5" fill="#334155">Chords</text>
+<rect x="576" y="302" width="10" height="10" rx="2" fill="#0d9488"/>
+<text x="590" y="311" font-size="10.5" fill="#334155">Used Flags</text>
+<rect x="662" y="302" width="10" height="10" rx="2" fill="#64748b"/>
+<text x="676" y="311" font-size="10.5" fill="#334155">Direct LMB</text>
+<rect x="748" y="302" width="10" height="10" rx="2" fill="#d97706"/>
+<text x="762" y="311" font-size="10.5" fill="#334155">Unused+Rem Flags</text>
+<rect x="490" y="320" width="10" height="10" rx="2" fill="#dc2626"/>
+<text x="504" y="329" font-size="10.5" fill="#334155">No-Op Clicks</text>
+</svg>

@@ -24,32 +24,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `play-limits.js`); worker/preference glue (`analysis-client.js`,
   `preferences-game.js`); `fuseki-stats.js`; then `game/*.js` in exact
   `index.html` load order.
-- **Companion pages:**
-  - `settings.html` + `settings-page.js` (`style.css`, `storage.js`,
-    `archive.js`, `generators.js`, `game-data.js`, `during-game.js`,
-    `board-icons.js`, `settings-core.js`, `play-limits.js`).
-  - `training.html` + `training-page.js` (`style.css`, `training.css`,
-    `storage.js`, `board-icons.js`, `problems-storage.js`; runs read-only workers `training-worker.js`,
-    `mind-map-worker.js`, `switch-cost-worker.js`, `pattern-worker.js` in
-    parallel).
-  - `problems.html` + `problems-page.js` (`style.css`, `problems.css`,
-    `board-icons.js`, `guardian-angel.js`, `problems-core.js`, `problems-storage.js`,
-    `problems-bank.json`; separate `minesweeper-problems` IndexedDB, does not
-    load `storage.js`; reads the game database through `pattern-worker.js`).
-  - `self-check.html` + `self-check-page.js` (`style.css`, `storage.js`,
-    `observation-context.js`, `archive.js`, `self-check-core.js`).
-  - `guardian-angel-help.html` (static diagrams; loads only
-    `pages-redirect.js` and `fuseki-stats.js`, runs no game code).
-- **Workers:** `analysis-worker.js` (named queues from `analysis-client.js`;
-  `trend-fit.js` + shared modules), `board-metrics-worker.js`
-  (`board-metrics-ui.js`), `archive-worker.js` (`archive.js`;
-  `archive-format.js`, `problems-storage.js`), `training-worker.js`
-  (`training-core.js`), `mind-map-worker.js` (`board-grid.js`, `mind-map.js`, `next-move.js`;
-  `game/replay-view.js` also starts it for the replay next-move readout),
-  `switch-cost-worker.js` (`board-grid.js`, `switch-cost.js`), `pattern-worker.js`
-  (`pattern-finds.js`; `board-grid.js`, `mind-map.js`, `next-move.js`; `problems-page.js`
-  also starts it for the missed-pattern drill). These four read the game
-  database through `saved-games-read.js`.
+- **Companion pages:** see [docs/implementation/runtime.md](docs/implementation/runtime.md) for the complete companion-page and worker script inventory (`settings.html`, `training.html`, `problems.html`, `coaches.html`, `self-check.html`, `guardian-angel-help.html`, and the 8 root workers). Per-program coaching assets live under `coaches/` and are indexed in `coaches/registry.js`.
 - **Hard invariants (enforced by tests):**
   - Every shipped page/worker/asset must be listed in `deploy/runtime-files.json`
     (`python3 tests/hosting-release-test.py`).
@@ -192,6 +167,8 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 | Self-check reference tests | [self-check.md](docs/product/self-check.md) | [self-check.md](docs/implementation/self-check.md) |
 | Training & trace mind-map | [training.md](docs/product/training.md) | [training.md](docs/implementation/training.md) |
 | Minesweeper problems | [problems.md](docs/product/problems.md) | [problems.md](docs/implementation/problems.md) |
+| AI coaching programs | [coaches.md](docs/product/coaches.md) | [coaches.md](docs/implementation/coaches.md) |
+| Runtime companion/worker inventory | — | [runtime.md](docs/implementation/runtime.md) |
 
 Verification, browsers, and promo screenshots: [docs/implementation/verification.md](docs/implementation/verification.md).
 Research notes: [reference/README.md](reference/README.md).

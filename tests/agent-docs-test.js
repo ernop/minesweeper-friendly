@@ -93,15 +93,34 @@ check(
   `AGENTS=[${documentedNonGame.join(', ')}] vs index.html=[${indexNonGameFiles.join(', ')}]`
 );
 
-// 4. Every shipped runtime file (outside game/ and favicon.svg) appears in AGENTS.md
+// 4. Every shipped runtime file (outside game/ and favicon.svg) is covered by
+//    AGENTS.md, docs/implementation/runtime.md, or coaches/registry.js, and
+//    registered program assets match deploy/runtime-files.json exactly.
 const runtimeFiles = JSON.parse(readText('deploy/runtime-files.json'));
+const runtimeInventoryText = agentsText + '\n' + readText('docs/implementation/runtime.md') + '\n' + readText('coaches/registry.js');
 const missingRuntime = runtimeFiles.filter(
-  (file) => !file.startsWith('game/') && file !== 'favicon.svg' && !agentsText.includes(file)
+  (file) => !file.startsWith('game/') && file !== 'favicon.svg' && !runtimeInventoryText.includes(file)
 );
 check(
-  'AGENTS.md mentions every non-game file in deploy/runtime-files.json',
+  'AGENTS.md, docs/implementation/runtime.md, and coaches/registry.js cover every non-game file in deploy/runtime-files.json',
   missingRuntime.length === 0,
   `missing: ${missingRuntime.join(', ')}`
+);
+
+const registryText = readText('coaches/registry.js');
+const registryAssets = new Set();
+for (const m of registryText.matchAll(/['"](coaches\/[^'"?]+)(?:\?v=[^'"]*)?['"]/g)) {
+  registryAssets.add(m[1]);
+}
+const runtimeCoachAssets = new Set(
+  runtimeFiles.filter((file) => file.startsWith('coaches/') && file !== 'coaches/registry.js')
+);
+const missingFromRuntime = [...registryAssets].filter((f) => !runtimeCoachAssets.has(f));
+const extraInRuntime = [...runtimeCoachAssets].filter((f) => !registryAssets.has(f));
+check(
+  'coaches/registry.js assets match deploy/runtime-files.json exactly',
+  missingFromRuntime.length === 0 && extraInRuntime.length === 0,
+  `missingFromRuntime=[${missingFromRuntime.join(', ')}] extraInRuntime=[${extraInRuntime.join(', ')}]`
 );
 
 // 5. Every docs/product/*.md and docs/implementation/*.md is indexed in AGENTS.md,
@@ -190,17 +209,34 @@ check(
 // Every tagged URL string in a script counts, however it reaches a Worker or
 // importScripts: a constant such as problems-page.js's PATTERN_WORKER_URL
 // left behind would keep serving a stale worker.
+function collectJsRecursive(relDir) {
+  const out = [];
+  const absDir = path.join(repo, relDir);
+  if (!fs.existsSync(absDir)) return out;
+  for (const entry of fs.readdirSync(absDir, { withFileTypes: true })) {
+    const rel = path.posix.join(relDir, entry.name);
+    if (entry.isDirectory()) out.push(...collectJsRecursive(rel));
+    else if (entry.name.endsWith('.js')) out.push(rel);
+  }
+  return out;
+}
+
 const rootEntries = fs.readdirSync(repo);
 const htmlFiles = rootEntries.filter((f) => f.endsWith('.html')).sort();
 const pageScripts = rootEntries.filter((f) => f.endsWith('.js'))
   .concat(fs.readdirSync(path.join(repo, 'game')).filter((f) => f.endsWith('.js')).map((f) => 'game/' + f))
+  .concat(collectJsRecursive('coaches'))
   .sort();
 
 const tagsByAsset = new Map();
 function recordAsset(asset, file, tag) {
   if (/^(?:https?:|data:|\/)/.test(asset)) return;
-  if (!tagsByAsset.has(asset)) tagsByAsset.set(asset, []);
-  const list = tagsByAsset.get(asset);
+  let normalized = asset;
+  if (asset.startsWith('./') || asset.startsWith('../')) {
+    normalized = path.posix.normalize(path.posix.join(path.posix.dirname(file), asset));
+  }
+  if (!tagsByAsset.has(normalized)) tagsByAsset.set(normalized, []);
+  const list = tagsByAsset.get(normalized);
   if (!list.some((e) => e.file === file && e.tag === tag)) {
     list.push({ file, tag });
   }

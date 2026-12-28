@@ -21,7 +21,7 @@ if (!['chromium', 'firefox'].includes(engine) || !executablePath) {
 }
 const browserType = require(playwrightPath)[engine];
 const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStored, onTestOrigin } = require('./test-origin.js');
-const PAGES = ['index.html', 'settings.html', 'training.html', 'self-check.html', 'problems.html'];
+const PAGES = ['index.html', 'settings.html', 'training.html', 'self-check.html', 'problems.html', 'coaches.html'];
 const PROBE_SCRIPT = [
   '"use strict";',
   'function probeThrow() {',

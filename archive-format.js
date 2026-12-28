@@ -4,7 +4,7 @@
 // (docs/product/storage-and-history.md "Archive folder"). Shared by
 // archive-worker.js and tests/archive-format-test.js; no DOM, no storage.
 
-const ARCHIVE_FORMAT_VERSION = 3;
+const ARCHIVE_FORMAT_VERSION = 4;
 const ARCHIVE_README_NAME = 'README.txt';
 
 // UTC year and month, so an item's path never depends on the reader's zone.
@@ -70,6 +70,15 @@ function archiveSelfCheckDocument(selfCheck) {
   return { format: 'minesweeper-friendly-self-check', formatVersion: ARCHIVE_FORMAT_VERSION, selfCheck };
 }
 
+function archiveCoachingEventPath(event) {
+  return ['coaching', ...archiveMonthDirectories(event.startedAt),
+    event.startedAt + '-' + archiveNameSlug(event.id) + '.json.gz'];
+}
+
+function archiveCoachingEventDocument(event) {
+  return { format: 'minesweeper-coaching-event', formatVersion: ARCHIVE_FORMAT_VERSION, event };
+}
+
 const ARCHIVE_README_TEXT = [
   'minesweeper-friendly archive, format version ' + ARCHIVE_FORMAT_VERSION,
   '',
@@ -89,6 +98,7 @@ const ARCHIVE_README_TEXT = [
   '  problem-attempts/YYYY/MM/<startedAt>.json.gz  one attempt at a Minesweeper problem',
   '  pointing-runs/YYYY/MM/<startedAt>.json.gz     one pointing test run',
   '  drill-attempts/YYYY/MM/<startedAt>.json.gz    one last-flag drill attempt',
+  '  coaching/YYYY/MM/<startedAt>-<id>.json.gz     one AI coaching event',
   '<endedAt> and <startedAt> are Unix epoch milliseconds; a record and its trace',
   'share endedAt. In a file name, every character of the board key <mode> outside',
   'A-Z a-z 0-9 . - is written as _ plus its four-digit hexadecimal code; the exact',
@@ -101,6 +111,7 @@ const ARCHIVE_README_TEXT = [
   '  minesweeper-problems-attempt       { attempt }',
   '  minesweeper-problems-pointing-run  { run }',
   '  minesweeper-problems-drill-attempt { attempt }',
+  '  minesweeper-coaching-event         { event }',
   '',
   'Field meanings are specified in the repository: docs/product/per-game-stats.md',
   'and docs/product/storage-and-history.md for records and traces,',

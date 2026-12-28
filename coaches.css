@@ -1,0 +1,169 @@
+/* Shared host styling for coaches.html (light mode, fixed-width tabular tables).
+   Individual coaching programs scope their own rules inside coaches/<id>/program.css. */
+
+body.coaches-page {
+  margin: 0;
+  background: #f4f6f9;
+  color: #161d27;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.48;
+  color-scheme: light;
+}
+
+#coaches-titlebar {
+  background: #e2e7ef;
+  border-bottom: 1px solid #c8d1de;
+  padding: 5px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #324054;
+}
+
+#coaches-layout {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 16px 18px 48px;
+}
+
+#coaches-header h1 {
+  margin: 10px 0 6px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.coaches-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.coaches-subtitle {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: #4b5563;
+  max-width: 920px;
+}
+
+.coaches-card {
+  background: #ffffff;
+  border: 1px solid #d5dce6;
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.coaches-switcher-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.coaches-picker-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.coaches-switcher-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.coaches-meta {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.coaches-switcher-actions .coaches-meta {
+  margin: 0;
+}
+
+#coaches-status {
+  margin: 10px 0;
+  font-size: 14px;
+  color: #374151;
+}
+
+.coaches-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.coaches-table-scroll {
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.coaches-table {
+  width: 100%;
+  min-width: 580px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.coaches-table th,
+.coaches-table td {
+  padding: 7px 9px;
+  border-bottom: 1px solid #e5e9f0;
+  text-align: left;
+  vertical-align: top;
+  word-wrap: break-word;
+}
+
+.coaches-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.coaches-table th.num,
+.coaches-table td.num {
+  text-align: right;
+}
+
+.coaches-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.coaches-pill.pass {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.coaches-pill.open {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.coaches-pill.low-n {
+  background: #eff6ff;
+  color: #1e40af;
+}
+
+.coaches-pill.fail {
+  background: #fee2e2;
+  color: #991b1b;
+}

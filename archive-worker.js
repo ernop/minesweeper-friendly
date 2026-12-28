@@ -11,9 +11,9 @@
 // a game tab's save back.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('archive-worker.js?v=20261218-audit-982');
-importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261215-archive-sizes',
-  'problems-storage.js?v=20260927-archive');
+stopUnlessPageMatches('archive-worker.js?v=20261228-coaching-archive');
+importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'archive-format.js?v=20261228-coaching-archive',
+  'problems-storage.js?v=20260927-archive', 'coaches-storage.js?v=20261228-coaches');
 
 const ARCHIVE_PROGRESS_EVERY = 25;
 
@@ -66,8 +66,8 @@ function requestResult(request) {
 // connection, after which a read fails. Opening without a version aborts an
 // oldVersion === 0 upgrade so an absent database is never created (even if
 // another tab deletes it before the open settles).
-async function openProblemsDatabase() {
-  const request = indexedDB.open(PROBLEM_DB_NAME);
+async function openOptionalDatabase(name) {
+  const request = indexedDB.open(name);
   let existed = true;
   request.onupgradeneeded = (event) => {
     if (event.oldVersion === 0) {
@@ -84,6 +84,25 @@ async function openProblemsDatabase() {
   }
   db.onversionchange = () => db.close();
   return db;
+}
+
+async function openProblemsDatabase() {
+  return openOptionalDatabase(PROBLEM_DB_NAME);
+}
+
+async function readCoachingItems() {
+  postMessage({ type: 'opening', database: 'coaching' });
+  const db = await openOptionalDatabase(COACHING_DB_NAME);
+  postMessage({ type: 'opened' });
+  if (db === null) return [];
+  try {
+    if (!db.objectStoreNames.contains(COACHING_EVENT_STORE)) return [];
+    const [events] = await readRequests(db, COACHING_EVENT_STORE,
+      (tx) => [tx.objectStore(COACHING_EVENT_STORE).getAll()]);
+    return events;
+  } finally {
+    db.close();
+  }
 }
 
 // The saved games in one transaction, so a game the page saves meanwhile is
@@ -243,6 +262,10 @@ async function readItems(db, database) {
         document: async () => archiveProblemItemDocument(kind, item) });
     }
   }
+  for (const event of await readCoachingItems()) {
+    items.push({ kind: 'coachingEvents', path: archiveCoachingEventPath(event),
+      document: async () => archiveCoachingEventDocument(event) });
+  }
   return items;
 }
 
@@ -269,6 +292,7 @@ async function writeMissing(handle, items, recheck) {
     problemAttempts: { written: 0, present: 0 },
     pointingRuns: { written: 0, present: 0 },
     drillAttempts: { written: 0, present: 0 },
+    coachingEvents: { written: 0, present: 0 },
   };
   const missing = [];
   for (const item of items) {
