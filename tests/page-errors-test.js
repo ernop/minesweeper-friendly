@@ -12,16 +12,14 @@ const path = require('path');
 const { activeScripts, runsAsClassicScript } = require('./html-scripts.js');
 
 const root = path.join(__dirname, '..');
-const PAGES_WITHOUT_CODE = ['guardian-angel-help.html'];
-
 let checks = 0;
 function check(name, condition) {
   checks++;
   if (!condition) throw new Error(name);
 }
 
-const pages = fs.readdirSync(root).filter((file) => file.endsWith('.html') && !PAGES_WITHOUT_CODE.includes(file));
-check('the pages are found', pages.includes('index.html') && pages.length >= 5);
+const pages = fs.readdirSync(root).filter((file) => file.endsWith('.html'));
+check('the pages are found', pages.includes('index.html') && pages.includes('guardian-angel-help.html') && pages.length >= 6);
 for (const page of pages) {
   const html = fs.readFileSync(path.join(root, page), 'utf8');
   const scripts = activeScripts(html);
@@ -35,10 +33,6 @@ for (const page of pages) {
   const firstStylesheet = html.search(/<link\b[^>]*\brel="stylesheet"/);
   check(page + ' runs the error bar before any stylesheet', firstStylesheet === -1 || bar.index < firstStylesheet);
 }
-const helpSources = activeScripts(fs.readFileSync(path.join(root, 'guardian-angel-help.html'), 'utf8'))
-  .map((script) => script.path);
-check('the help page runs no game code',
-  helpSources.every((source) => ['pages-redirect.js', 'fuseki-stats.js'].includes(source)));
 const runtimeFiles = JSON.parse(fs.readFileSync(path.join(root, 'deploy', 'runtime-files.json'), 'utf8'));
 check('the release ships the error bar', runtimeFiles.includes('page-errors.js'));
 

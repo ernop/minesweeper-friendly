@@ -9,7 +9,7 @@ Canonical inventory of companion pages, workers, and shared runtime assets outsi
 - **`problems.html` + `problems-page.js`:** loads `style.css`, `problems.css`, `board-icons.js`, `guardian-angel.js`, `problems-core.js`, `problems-storage.js`, `problems-bank.json`, `fuseki-stats.js`; owns separate `minesweeper-problems` IndexedDB and reads games through `pattern-worker.js`.
 - **`coaches.html` + `coaches-page.js`:** loads `style.css`, `coaches.css`, `coaches-storage.js`, `fuseki-stats.js`; lazy-loads `coaches/registry.js` and per-program modules under `coaches/<program-id>/`; owns separate `minesweeper-coaching` IndexedDB and runs read-only correlation evaluation in `coaches-worker.js` (`coaches-eval-core.js`).
 - **`self-check.html` + `self-check-page.js`:** loads `style.css`, `storage.js`, `observation-context.js`, `archive.js`, `self-check-core.js`, `fuseki-stats.js`.
-- **`guardian-angel-help.html`:** static diagrams; loads only `pages-redirect.js` and `fuseki-stats.js`, runs no game code.
+- **`guardian-angel-help.html` + `guardian-angel-help-page.js`:** playable interactive guide linked from `#site-footer` and subpage navigation; loads `style.css`, `guardian-angel-help.css`, `rng.js`, `guardian-angel.js`, `solver.js`, `odds.js`, `board-icons.js`, `fuseki-stats.js`, and runs no IndexedDB storage.
 
 ## Web Workers
 

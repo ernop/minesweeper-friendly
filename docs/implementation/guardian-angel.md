@@ -141,9 +141,13 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   `xoshiro128ss-v1`, the single stream used by `placeMines` and Guardian Angel.
   Initial-board replay needs mode + first click + seed + RNG/board versions;
   Guardian Angel replay also needs the input trace and Guardian Angel version.
-  `guardian-angel-help.html` is a standalone explainer document (its "?"
-  popover on the settings row was removed in the 2026-08-23 caption
-  purge; the schema no longer carries `helpFile`). Correctness:
+  `guardian-angel-help.html` (+ `guardian-angel-help.css`,
+  `guardian-angel-help-page.js`) is the interactive playable guide linked from
+  `#site-footer` and subpage navigation, running every curated example live
+  against `GuardianAngel`, `Solver`, `Odds`, `board-icons.js`, and `GameRandom`
+  without opening IndexedDB (`tests/guardian-angel-help-test.js` verifies every
+  example mathematically; the "?" popover on the settings row remains removed
+  and the schema carries no `helpFile`). Correctness:
   `node tests/guardian-angel-test.js`
   (deterministic fixtures including safe-entry counting semantics, the
   chord-origin rule, the 2026-10-21 board with two 50/50s sharing a number,

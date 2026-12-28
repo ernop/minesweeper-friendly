@@ -60,6 +60,8 @@
   "game/trace-metrics.js",
   "game/trial-review.js",
   "generators.js",
+  "guardian-angel-help-page.js",
+  "guardian-angel-help.css",
   "guardian-angel-help.html",
   "guardian-angel.js",
   "index.html",

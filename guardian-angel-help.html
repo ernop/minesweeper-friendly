@@ -4,281 +4,146 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="pages-redirect.js?v=20260926-pages-redirect-2"></script>
-<title>Guardian Angel — help</title>
-<style>
-  body {
-    font-family: Arial, Helvetica, sans-serif;
-    color: #000000;
-    background: #ffffff;
-    margin: 0;
-    padding: 14px 18px 18px;
-    font-size: 13px;
-    line-height: 1.45;
-  }
-  h1 {
-    font-family: "Arial Black", "Arial Bold", Arial, sans-serif;
-    font-size: 19px;
-    margin: 0 0 6px;
-  }
-  h2 {
-    font-size: 15px;
-    margin: 18px 0 6px;
-    padding-bottom: 2px;
-    border-bottom: 1px solid #e0e6ec;
-  }
-  h2.saves { color: #2e7d32; }
-  h2.kills { color: #b3121b; }
-  p { margin: 6px 0; }
-  .lead {
-    background: #f7f9fb;
-    border: 1px solid #e0e6ec;
-    padding: 8px 10px;
-    margin: 8px 0 4px;
-  }
-  .rule { font-weight: bold; }
-  .example {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    margin: 10px 0;
-  }
-  .example p { margin: 0 0 4px; }
-  .example .name { font-weight: bold; }
-  .verdict-save { color: #2e7d32; font-weight: bold; }
-  .verdict-kill { color: #b3121b; font-weight: bold; }
-
-  /* Mini boards in the classic skin */
-  .mini {
-    display: grid;
-    grid-template-columns: repeat(var(--w), 22px);
-    border: 2px solid;
-    border-color: #808080 #ffffff #ffffff #808080;
-    flex: none;
-  }
-  .mc {
-    width: 22px;
-    height: 22px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: "Arial Black", "Arial Bold", Arial, sans-serif;
-    font-weight: 900;
-    font-size: 14px;
-    background: #c0c0c0;
-  }
-  .mc.r {
-    border-top: 1px solid #808080;
-    border-left: 1px solid #808080;
-  }
-  .mc.h {
-    border: 3px solid;
-    border-color: #ffffff #808080 #808080 #ffffff;
-  }
-  .mc.n1 { color: #0000ff; }
-  .mc.n2 { color: #008000; }
-  .mc.n3 { color: #ff0000; }
-  .mc.n4 { color: #000080; }
-  .mc.n5 { color: #800000; }
-  /* The squares the guess is between */
-  .mc.cand {
-    color: #b3121b;
-    font-size: 11px;
-    box-shadow: inset 0 0 0 2px #e0a000;
-  }
-  /* A square the numbers prove is a mine (it can never be opened) */
-  .mc.mine { color: #000000; font-size: 12px; }
-  .legend {
-    font-size: 11px;
-    margin: 2px 0 0;
-  }
-  .footer {
-    margin-top: 16px;
-    background: #f7f9fb;
-    border: 1px solid #e0e6ec;
-    padding: 8px 10px;
-  }
-</style>
+<script src="page-errors.js?v=20261218-load-errors"></script>
+<title>Minesweeper - Guardian Angel</title>
+<link rel="stylesheet" href="style.css?v=20261225-coop-single-tab">
+<link rel="stylesheet" href="guardian-angel-help.css?v=20261228-ga-guide">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<script defer src="rng.js"></script>
+<script defer src="guardian-angel.js?v=20261228-guardian-angel-v5"></script>
+<script defer src="solver.js?v=20261218-angelic-redraw"></script>
+<script defer src="odds.js?v=20261218-audit-831"></script>
+<script defer src="board-icons.js?v=20261105-glyph-sizes"></script>
+<script defer src="guardian-angel-help-page.js?v=20261228-ga-guide"></script>
+<script defer src="fuseki-stats.js?v=20261011-play-statistics"></script>
 </head>
-<body>
+<body class="ga-help-page">
+<div id="ga-help-titlebar">minesweeper</div>
+<main id="ga-help-layout">
+  <header id="ga-help-header">
+    <nav class="site-subpage-nav" aria-label="Site pages">
+      <a class="return-to-game" href="index.html">&larr; Play Game</a>
+      <a class="return-to-game" href="training.html">Training &amp; Mentation</a>
+      <a class="return-to-game" href="problems.html">Problems &amp; Drills</a>
+      <a class="return-to-game" href="coaches.html">AI Coaches</a>
+      <a class="return-to-game" href="self-check.html">30s Self-Check</a>
+      <a class="return-to-game" href="guardian-angel-help.html" aria-current="page">Guardian Angel</a>
+      <a class="return-to-game" href="settings.html">Settings</a>
+    </nav>
+    <h1>Guardian Angel</h1>
+  </header>
 
-<h1>Guardian Angel</h1>
-
-<div class="lead">
-  <p><span class="rule">When you click a square in a guess that nothing else on
-  the board could ever settle, that square is guaranteed safe.</span>
-  Such a guess is a group of unknown squares whose possible mine layouts all show
-  the same numbers everywhere outside the group, so nothing you could open first
-  would tell you which of its squares is safe. A 50/50 boxed in by mines or the
-  board's edge is the common case. Every number already shown and the total mine
-  count stay true.</p>
-</div>
-
-<p>The test is what the <em>rest</em> of the board could tell you. A safe click
-inside the group may show a number that settles the rest of it, but there was no
-way to learn that before clicking. This is stricter than an ordinary
-&ldquo;forced guess&rdquo;: a corner 1 may force you to gamble somewhere, yet it
-does not force you into one particular guess that can never be settled.</p>
-
-<p>What it covers: 50/50s, chains of 50/50s, touching equal-odds groups that
-only see each other (like two 50/50s meeting at a corner), groups where every
-arrangement of their mines is possible (like 1 mine among 3 squares), equal-odds
-groups linked by the total mine count, and any untouched squares no number sees
-once the rest of the board fixes how many mines they hold (including a large
-untouched area after a corner 3 or several separate walled-off areas sharing one
-mine count). Each guess is judged on its own whenever it can stand alone, and
-together only when its pieces block each other. Before deciding, the game works
-out everything the numbers and the mine count prove. Guesses where one square is
-safer than another, or where opening elsewhere could still help, play as
-ordinary Minesweeper.</p>
-
-<h2 class="saves">Guaranteed safe</h2>
-
-<div class="example">
-  <div class="mini" style="--w:3">
-    <span class="mc r n2">2</span><span class="mc h mine">&#9679;</span><span class="mc h cand">A</span>
-    <span class="mc r n2">2</span><span class="mc h mine">&#9679;</span><span class="mc h cand">B</span>
+  <div class="ga-lead">
+    <p><span class="ga-rule">When you open a square in a guess that nothing else on the board could ever settle, and every square in that guess carries the same mine risk, that square is guaranteed safe.</span></p>
+    <p>Hidden mines shift if needed, while every revealed number and the board's total mine count remain true. Chords and flags are never covered.</p>
   </div>
-  <div>
-    <p><span class="name">The endgame 50/50.</span> One mine left, two squares it
-    could be in, and no number will ever see either square: proven mines wall them
-    off. The whole game comes down to a coin you were always going to have to flip.
-    <span class="verdict-save">Guaranteed safe.</span> Click either square: the flip
-    goes your way and counts once.</p>
-    <p class="legend">&#9679; = a square the numbers prove is a mine (it can never be
-    opened, so it can never tell you anything). Gold outline = the squares the guess
-    is between.</p>
-  </div>
-</div>
 
-<div class="example">
-  <div class="mini" style="--w:3">
-    <span class="mc r"></span><span class="mc r n1">1</span><span class="mc h cand">A</span>
-    <span class="mc r n1">1</span><span class="mc r n3">3</span><span class="mc h cand">B</span>
-    <span class="mc r n1">1</span><span class="mc h mine">&#9679;</span><span class="mc h mine">&#9679;</span>
-    <span class="mc r n1">1</span><span class="mc r n2">2</span><span class="mc r n2">2</span>
-  </div>
-  <div>
-    <p><span class="name">The boxed-in pair, even mid-game.</span> The 1 proves
-    exactly one mine in A/B; the 3 and its neighbors prove the two mines below.
-    Every number that touches A also touches B, and the only squares that could ever
-    have told them apart are proven mines, so no later play anywhere on the board
-    can break the tie. You will have to flip this coin sooner or later; flipping it
-    now costs nothing. <span class="verdict-save">Guaranteed safe.</span></p>
-  </div>
-</div>
+  <div class="ga-prose">
+    <h2>Why break the fixed-board rule?</h2>
+    <p>Moving hidden mines after a click is a major departure from standard Minesweeper, yet it fixes the game's one unplayable failure mode without weakening skill play. Random boards routinely produce positions where no deduction can avoid a coin flip. Unlike No-Guess generators, Guardian Angel keeps the genuine patterns and densities of standard random deals; unlike modes that save every non-proven click, careless guessing remains fatal.</p>
+    <p>Every real test of Minesweeper skill stays in place: deduction mistakes, wrong flags, mis-chords, open-field gambles, premature guesses before clearing an open flank, and forced guesses where one square is safer than another can still lose the game. Only unavoidable equal-risk guesses disappear — including mid-game, so you can resolve a boxed-in 50/50 as soon as you see it instead of solving the rest of the board only to lose at the end.</p>
 
-<div class="example">
-  <div class="mini" style="--w:4">
-    <span class="mc h mine">&#9679;</span><span class="mc h mine">&#9679;</span><span class="mc h mine">&#9679;</span><span class="mc h mine">&#9679;</span>
-    <span class="mc h cand">A</span><span class="mc r n5">5</span><span class="mc h cand">C</span><span class="mc r n3">3</span>
-    <span class="mc h cand">B</span><span class="mc r n2">2</span><span class="mc h cand">D</span><span class="mc r n1">1</span>
-  </div>
-  <div>
-    <p><span class="name">Two 50/50s that share a number.</span> The 1 sees only C
-    and D: one mine there. The 2 sees A, B, C, and D, so the other mine is in A/B.
-    The 2 and the 5 tie the two pairs together, but neither pair can ever be settled:
-    every number sees A and B alike and C and D alike, and every other square
-    around them is a proven mine. These are two separate coins.
-    <span class="verdict-save">Guaranteed safe</span>, each of them.</p>
-  </div>
-</div>
+    <h2>Counting and settings</h2>
+    <p>Every qualifying click adds one to the game's Guardian Angel count (shown only after the game ends), whether mines moved or the square was already clear. Picking a square that reveals more information still keeps that intervention count lower: in two touching 50/50s, an inner square settles all four squares in one intervention, while an outer square leaves a second 50/50. The setting is fixed at the first reveal and can be turned off in <a href="settings.html">Settings</a> for standard fixed-mine play.</p>
 
-<div class="example">
-  <div class="mini" style="--w:7">
-    <span class="mc h cand">a</span><span class="mc r n1">1</span><span class="mc h cand">b</span><span class="mc r n1">1</span><span class="mc h cand">c</span><span class="mc r n1">1</span><span class="mc h cand">d</span>
+    <h2>Boundary at a glance</h2>
+    <div class="ga-table-scroll">
+      <table class="ga-summary-table">
+        <colgroup>
+          <col class="col-situation">
+          <col class="col-verdict">
+          <col class="col-reason">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>Situation</th>
+            <th>Guardian Angel</th>
+            <th>Why</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Boxed-in 50/50, 1-in-3, or chain</td>
+            <td><span class="ga-verdict-tag ga-verdict-save">Protected</span></td>
+            <td>Isolated by proven mines or edges; every square in the group has identical odds.</td>
+          </tr>
+          <tr>
+            <td>Mutually blocking equal-risk groups</td>
+            <td><span class="ga-verdict-tag ga-verdict-save">Protected</span></td>
+            <td>Each piece can inform the other, so together they form one forced equal-risk cluster.</td>
+          </tr>
+          <tr>
+            <td>Equal-risk corners linked by mine total</td>
+            <td><span class="ga-verdict-tag ga-verdict-save">Protected</span></td>
+            <td>Separate corners coupled only by remaining mines still have equal risk on every square.</td>
+          </tr>
+          <tr>
+            <td>Blind untouched area with fixed mine count</td>
+            <td><span class="ga-verdict-tag ga-verdict-save">Protected (1st click)</span></td>
+            <td>Nothing is known beyond M mines in N squares across one or more walled-off rooms.</td>
+          </tr>
+          <tr>
+            <td>Open field or open flank</td>
+            <td><span class="ga-verdict-tag ga-verdict-kill">Real risk</span></td>
+            <td>Outside play can still inform the guess, or choosing where to explore is skill.</td>
+          </tr>
+          <tr>
+            <td>Walled-off area with unequal risk</td>
+            <td><span class="ga-verdict-tag ga-verdict-kill">Real risk</span></td>
+            <td>One option is safer than another (such as 33% vs 50%); spotting it is skill.</td>
+          </tr>
+          <tr>
+            <td>One-way dependency</td>
+            <td><span class="ga-verdict-tag ga-verdict-mixed">Independent side only</span></td>
+            <td>Entering the self-contained side settles the dependent side without guessing there.</td>
+          </tr>
+          <tr>
+            <td>Provable mine or any chord</td>
+            <td><span class="ga-verdict-tag ga-verdict-kill">Real risk</span></td>
+            <td>Provable mines are mistakes; flags are player claims, not board evidence.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-  <div>
-    <p><span class="name">The 50/50 chain.</span> Each 1 links its two covered
-    neighbors: exactly one mine in a&ndash;b, one in b&ndash;c, one in c&ndash;d.
-    Only two layouts fit, mines at a and c or mines at b and d, and the one-square-high
-    strip has no other square that could tell them apart. The whole chain is
-    <em>one</em> guess: the first click inside it may show a number that settles the
-    rest. <span class="verdict-save">Guaranteed safe.</span></p>
-  </div>
-</div>
 
-<div class="example">
-  <div class="mini" style="--w:6">
-    <span class="mc r n2">2</span><span class="mc h mine">&#9679;</span><span class="mc h cand">D</span><span class="mc h cand">A</span><span class="mc r n1">1</span><span class="mc r"></span>
-    <span class="mc r n3">3</span><span class="mc h mine">&#9679;</span><span class="mc h cand">B</span><span class="mc h cand">C</span><span class="mc r n2">2</span><span class="mc r n1">1</span>
-    <span class="mc r n2">2</span><span class="mc h mine">&#9679;</span><span class="mc r n4">4</span><span class="mc r n3">3</span><span class="mc h mine">&#9679;</span><span class="mc r n1">1</span>
-    <span class="mc r n1">1</span><span class="mc r n1">1</span><span class="mc r n2">2</span><span class="mc h mine">&#9679;</span><span class="mc r n2">2</span><span class="mc r n1">1</span>
-  </div>
-  <div>
-    <p><span class="name">The 50/50 the mine count finishes.</span> The 1 and the 2
-    on the right put one mine in A/C; the 4 and the 3 below put one in B/C. So
-    either C holds a mine alone, or A and B both do. D touches no number at all.
-    With the rest of the board solved, the mine count says 2 mines are left: C and
-    D, or A and B. Two layouts, and no square outside these four could ever tell
-    them apart. <span class="verdict-save">Guaranteed safe</span>, whichever of the
-    four you click.</p>
-  </div>
-</div>
+  <nav class="ga-jump-nav" aria-label="Example sections">
+    <a class="return-to-game" href="#protected-common">Common protected (4)</a>
+    <a class="return-to-game" href="#protected-complex">Complex &amp; coupled (6)</a>
+    <a class="return-to-game" href="#protected-large">Large blind areas (2)</a>
+    <a class="return-to-game" href="#not-protected">Not protected (8)</a>
+  </nav>
 
-<p>Groups with more than two layouts count too: when 1 mine sits among 3 squares
-that every number sees alike, each square has the same 1-in-3 risk, and a click on
-any of them is guaranteed safe.</p>
+  <p class="ga-controls-note">Every board below runs the live Guardian Angel rules. Left-click opens a square, right-click toggles a flag, clicking a satisfied number chords, and <strong>Show protected</strong> highlights which covered squares currently qualify as you play.</p>
 
-<h2 class="kills">Not covered</h2>
+  <section class="ga-section" id="protected-common">
+    <h2 class="ga-section-heading ga-saves">Protected &mdash; common situations</h2>
+    <p class="ga-section-intro">The everyday forced equal-risk patterns that occur regularly on standard boards.</p>
+    <div id="ga-grid-common" class="ga-grid"></div>
+  </section>
 
-<div class="example">
-  <div class="mini" style="--w:3">
-    <span class="mc r n1">1</span><span class="mc h"></span><span class="mc h"></span>
-    <span class="mc h"></span><span class="mc h"></span><span class="mc h"></span>
-    <span class="mc h"></span><span class="mc h"></span><span class="mc h"></span>
-  </div>
-  <div>
-    <p><span class="name">The early-game open guess.</span> A lone corner 1 and a
-    field of unknowns: you do have to guess <em>something</em>, but no particular
-    square is forced on you. Any square you pick could, in some other line of play,
-    have been worked out from its neighbors first. That is the ordinary price of
-    exploring a random board. <span class="verdict-kill">Real risk.</span>
-    (Clicking next to the 1 at worse odds than the open field is also real risk.)</p>
-  </div>
-</div>
+  <section class="ga-section" id="protected-complex">
+    <h2 class="ga-section-heading ga-saves">Protected &mdash; complex and coupled situations</h2>
+    <p class="ga-section-intro">Harder positions where chains, touching groups, or the global mine count join multiple squares into one unavoidable equal-risk guess.</p>
+    <div id="ga-grid-complex" class="ga-grid"></div>
+  </section>
 
-<div class="example">
-  <div class="mini" style="--w:4">
-    <span class="mc r"></span><span class="mc r n1">1</span><span class="mc h cand">A</span><span class="mc h"></span>
-    <span class="mc r n1">1</span><span class="mc r n3">3</span><span class="mc h cand">B</span><span class="mc h"></span>
-    <span class="mc r n1">1</span><span class="mc h mine">&#9679;</span><span class="mc h mine">&#9679;</span><span class="mc h"></span>
-    <span class="mc r n1">1</span><span class="mc r n2">2</span><span class="mc r n2">2</span><span class="mc h"></span>
-  </div>
-  <div>
-    <p><span class="name">The pair that could still be settled.</span> Same shape as
-    the boxed-in pair, but here the board goes on to the right, and those squares are
-    unopened, not proven mines. Open them later (the right-hand 2 already proves the
-    two beside it are safe) and their numbers begin to tell A from B. You can still
-    learn something about this pair, so it is not a coin yet.
-    <span class="verdict-kill">Real risk.</span></p>
-  </div>
-</div>
+  <section class="ga-section" id="protected-large">
+    <h2 class="ga-section-heading ga-saves">Protected &mdash; large blind areas</h2>
+    <p class="ga-section-intro">Regions of any size where no clues reach inside and the rest of the board fixes the exact remaining mine count. Only the first opening into the blind area is protected.</p>
+    <div id="ga-grid-large" class="ga-grid"></div>
+  </section>
 
-<div class="example">
-  <div class="mini" style="--w:3">
-    <span class="mc r n1">1</span><span class="mc r n2">2</span><span class="mc r n1">1</span>
-    <span class="mc h cand">x</span><span class="mc h"></span><span class="mc h cand">z</span>
-  </div>
-  <div>
-    <p><span class="name">The knowable mine, and every chord.</span> 1-2-1: the
-    numbers already prove x and z are mines and the middle is safe. Clicking a
-    provable mine is a mistake. Chords are never covered: a flag is your claim, not
-    something the board told you, and a wrong flag can kill even when the
-    uncertainty around it was unavoidable.
-    <span class="verdict-kill">Not covered.</span></p>
-  </div>
-</div>
+  <section class="ga-section" id="not-protected">
+    <h2 class="ga-section-heading ga-kills">Not protected &mdash; where risk stays real</h2>
+    <p class="ga-section-intro">Contrasting positions that define the boundary: open exploration, solvable flanks, one-way dependencies, unequal odds, global mine-count coupling with uneven odds, deduction mistakes, and chords.</p>
+    <div id="ga-grid-unprotected" class="ga-grid"></div>
+  </section>
 
-<div class="footer">
-  <p><span class="rule">In one sentence:</span> when you click a square in a guess
-  that nothing else on the board could ever settle, that square is guaranteed
-  safe.</p>
-  <p>Each such click counts once. When the game ends, the count appears once to the
-  board's right: <b>your Guardian Angel intervened once to keep you safe</b>. The setting is fixed at the first
-  reveal and cannot change until the game ends; switch it off before starting for
-  ordinary Minesweeper.</p>
-</div>
-
-<script src="fuseki-stats.js?v=20261011-play-statistics"></script>
+  <footer id="ga-help-footer">
+    <a class="return-to-game" href="index.html">&larr; return to game</a>
+    <a class="return-to-game" href="settings.html">Settings</a>
+  </footer>
+</main>
 </body>
 </html>
