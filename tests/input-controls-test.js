@@ -75,7 +75,7 @@ const source = require('./game-source.js').source;
   vm.runInContext(fs.readFileSync(path.join(repo, 'board-grid.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(repo, 'game/trace-metrics.js'), 'utf8'), ctx);
 
-  const sampleT = Array.from({ length: 26 }, (_, i) => i * 20);
+  const sampleT = Array.from({ length: 28 }, (_, i) => i * 20);
   const sampleX = sampleT.map((t) => 10 + t * 0.2);
   const sampleY = sampleT.map(() => 15);
   const merged = { sample: [], x: [], y: [] };
@@ -97,14 +97,17 @@ const source = require('./game-source.js').source;
     // Unseen right release ends an abandoned right press cleanly
     { t: 460, kind: 'rdown', actsOnRelease: true, x: 95, y: 15, index: 4, cursorObservationsBefore: 24 },
     { t: 470, kind: 'right-release-unseen', buttons: 0, cursorObservationsBefore: 24 },
+    // Classic flag-on-release: right press landed on revealed cell 3, released on covered cell 2 (hold 30ms, slip 20px)
+    { t: 480, kind: 'rdown', flagOnRelease: true, x: 70, y: 15, index: 3, cursorObservationsBefore: 25 },
+    { t: 510, kind: 'rup', flagGesture: true, x: 50, y: 15, index: 2, cursorObservationsBefore: 26 },
   ];
 
-  const all = ctx.computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, 500);
-  assert.equal(all.bio.rightClickCount, 2, 'completed swapped release right-open + instant right-open count; abandoned right press does not');
+  const all = ctx.computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, 540);
+  assert.equal(all.bio.rightClickCount, 3, 'completed swapped release right-open + instant right-open + release-flag count once each; abandoned right press does not');
   assert.equal(all.bio.leftClickCount, 2, 'instant left flag + act-on-press left click count as two left clicks');
-  assert.equal(all.bio.clickDurationMeanMs, 40, 'only release-acting holds contribute to click duration');
-  assert.equal(all.hev.clickSlipPx, 2, 'swapped right-open click slip is measured');
-  assert.equal(all.hev.movementCount, 5, 'all five acting events (rup, instant rdown, 2x ldown actedOnDown, kdown) form movements');
+  assert.equal(all.bio.clickDurationMeanMs, 35, 'release-acting right-open (40ms) and release-flag (30ms) contribute to click duration');
+  assert.equal(all.hev.clickSlipPx, 11, 'swapped right-open (2px) and release-flag (20px) click slips are measured');
+  assert.equal(all.hev.movementCount, 6, 'all six acting events (rup open, instant rdown, 2x ldown actedOnDown, kdown, rup flag) form movements');
   assert.equal(all.cad.fastestGapMs, 20, 'press cadence sees rdown, ldown, and kdown');
 }
 
@@ -335,6 +338,20 @@ const source = require('./game-source.js').source;
   const trialClassicFast = Trial.replayProgress(w, h, mines, 3, classicFastEvents, { givenOpening: false });
   assert.equal(trialClassicFast.opened[trialClassicFast.opened.length - 1], 5, 'Trial.replayProgress replays classic actOnPress win');
   assert.equal(trialClassicFast.flags[trialClassicFast.flags.length - 1], 1);
+
+  // 5d. Classic mode release-flag win: rdown on revealed cell 4 -> rup(flagGesture) flags mine cell 2 -> chord cell 4
+  const releaseFlagEvents = [
+    { t: 100, kind: 'ldown', actedOnDown: true, index: 3 },
+    { t: 210, kind: 'rdown', flagOnRelease: true, index: 4 },
+    { t: 270, kind: 'rup', flagGesture: true, index: 2 },
+    { t: 380, kind: 'ldown', actedOnDown: true, index: 4 },
+  ];
+  const trReleaseFlag = TrainingCore.replay({ events: releaseFlagEvents, finalBoard }, 'win', board, deps);
+  assert.equal(trReleaseFlag.status, 'replayed', 'TrainingCore replays classic release-flag win as flag (not reveal)');
+  assert.deepEqual(trReleaseFlag.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
+  const trialReleaseFlag = Trial.replayProgress(w, h, mines, 3, releaseFlagEvents, { givenOpening: false });
+  assert.equal(trialReleaseFlag.opened[trialReleaseFlag.opened.length - 1], 5, 'Trial.replayProgress replays release-flag win cleanly');
+  assert.equal(trialReleaseFlag.flags[trialReleaseFlag.flags.length - 1], 1);
 }
 
 console.log('input-controls-test: all checks passed');

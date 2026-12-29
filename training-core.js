@@ -76,7 +76,7 @@ function trainingFirstRevealIndex(inputs) {
     const isFlag = event.flagGesture === true
       || (event.kind === 'rdown' && event.openGesture !== true && event.chordGesture !== true);
     const isRevealCapable = event.openGesture === true
-      || event.kind === 'rup'
+      || (event.kind === 'rup' && event.flagGesture !== true)
       || ((event.kind === 'lup' || (event.kind === 'ldown' && event.actedOnDown === true))
         && event.chordGesture !== true && event.flagGesture !== true);
     if (isFlag) {
@@ -98,7 +98,7 @@ function trainingBoardInputs(trace) {
       || event.kind === 'rup'
       || event.kind === 'kdown'
       || (event.kind === 'ldown' && event.actedOnDown === true)
-      || (event.kind === 'rdown' && event.actsOnRelease !== true
+      || (event.kind === 'rdown' && event.actsOnRelease !== true && event.flagOnRelease !== true
         && (event.chordGesture !== true || event.actedOnDown === true))));
 }
 
@@ -163,7 +163,7 @@ function trainingReplay(trace, outcome, board, deps, beforeInput) {
     let episode = null;
     const isFlag = event.flagGesture === true
       || (event.kind === 'rdown' && event.openGesture !== true && event.chordGesture !== true);
-    const isRevealOnly = event.openGesture === true || event.kind === 'rup';
+    const isRevealOnly = event.openGesture === true || (event.kind === 'rup' && event.flagGesture !== true);
     const isChordOnly = event.chordGesture === true || event.kind === 'kdown';
     const isLeftClassic = !isFlag && !isRevealOnly && !isChordOnly;
     const runChord = () => {

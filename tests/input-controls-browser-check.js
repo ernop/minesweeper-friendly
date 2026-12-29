@@ -304,6 +304,63 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.up({ button: 'left' });
     await page.mouse.up({ button: 'right' });
 
+    // 4b. Classic right-click flag-on-down-or-up rules & sub-pixel seam hit testing
+    {
+      await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = true; settings.ctrlChord = false; settings.hoverStyle = 'off'; });
+      const pf = await openFirstClassic();
+      const extraCov = await findTwoSafeCovered([pf.number, pf.mine, ...pf.safe]);
+      assert.equal(extraCov.length, 2, 'found two extra covered squares for flag-on-down-or-up test');
+
+      // Case A: right-down on revealed number -> drag onto unmarked covered square -> right-up flags it (no revealed-cell no-op!)
+      const noOpsBeforeA = await page.evaluate(() => noOpClicks);
+      await moveTo(pf.number);
+      await page.mouse.down({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, pf.mine), false, 'right-down on revealed square does not flag yet');
+      await moveTo(pf.mine);
+      await page.mouse.up({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, pf.mine), true, 'right-up on unmarked covered square after revealed-cell right-down flags it');
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeA, 'successful release-flag cancels flagged-revealed-cell no-op');
+
+      // Case B: right-down on revealed number -> drag onto ALREADY-FLAGGED square -> right-up does NOT unflag it!
+      await moveTo(pf.number);
+      await page.mouse.down({ button: 'right' });
+      await moveTo(pf.mine);
+      await page.mouse.up({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, pf.mine), true, 'right-up on already-flagged square after revealed-cell right-down never unflags it');
+      assert.equal(await lastReason(), 'flagged-revealed-cell');
+
+      // Case C: right-down on UNMARKED covered square -> flags IMMEDIATELY on down; dragging to another unmarked square and releasing has NO effect!
+      await moveTo(extraCov[0]);
+      await page.mouse.down({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[0]), true, 'right-down on unmarked square flags immediately on down');
+      await moveTo(extraCov[1]);
+      await page.mouse.up({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[1]), false, 'right-up after covered-square down-flag never flags a second square');
+
+      // Case D: right-down on FLAGGED square -> unflags IMMEDIATELY on down; releasing on the same now-unmarked square has NO effect (never re-flags!)
+      await moveTo(extraCov[0]);
+      await page.mouse.down({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[0]), false, 'right-down on flagged square unflags immediately on down');
+      await page.mouse.up({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[0]), false, 'right-up after down-unflag never re-flags the square');
+
+      // Case E: right-down on revealed number + left-down joins (1.5-click) -> releasing right on unmarked square never drops a stray flag
+      await moveTo(pf.number);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.down({ button: 'left' });
+      await page.mouse.up({ button: 'left' });
+      await moveTo(extraCov[1]);
+      await page.mouse.up({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[1]), false, '1.5-click cancels pending release-flag');
+
+      // Case F: sub-pixel seam hit targeting #board itself still resolves the cell inside the inner grid
+      const seamResolved = await page.evaluate((idx) => {
+        const r = cellElements[idx].getBoundingClientRect();
+        return cellIndexFromEvent({ target: boardElement, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
+      }, extraCov[1]);
+      assert.equal(seamResolved, extraCov[1], 'sub-pixel seam targeting #board resolves exact cell index inside inner grid');
+    }
+
     // Classic mode with actOnPress = false still waits for release (drag-to-cancel intact)
     await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = false; settings.ctrlChord = true; });
     const p3b = await openFirstClassic();

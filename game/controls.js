@@ -112,8 +112,28 @@ function hoveredBoardCell() {
 //-------EVENTS-------
 
 function cellIndexFromEvent(event) {
-  const el = event.target.closest('.cell');
-  return el === null ? null : Number(el.dataset.index);
+  const target = event.target;
+  if (target && typeof target.closest === 'function') {
+    const el = target.closest('.cell');
+    if (el !== null && boardElement.contains(el)) return Number(el.dataset.index);
+  }
+  // At fractional browser zoom or display scale, a pointer on a sub-pixel seam
+  // between grid cells can hit #board itself instead of either .cell. Resolve
+  // coordinates strictly inside the inner cell grid (leaving the outer bevel null).
+  if (target === boardElement && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)
+      && config && settings && settings.cellSize > 0) {
+    const rect = boardElement.getBoundingClientRect();
+    const borderX = (rect.width - config.width * settings.cellSize) / 2;
+    const borderY = (rect.height - config.height * settings.cellSize) / 2;
+    const gx = event.clientX - (rect.left + borderX);
+    const gy = event.clientY - (rect.top + borderY);
+    const gridW = config.width * settings.cellSize;
+    const gridH = config.height * settings.cellSize;
+    if (gx >= 0 && gx < gridW && gy >= 0 && gy < gridH) {
+      return Math.floor(gy / settings.cellSize) * config.width + Math.floor(gx / settings.cellSize);
+    }
+  }
+  return null;
 }
 
 // Ordinarily the queued timer completes before another human input. If it
@@ -166,7 +186,7 @@ document.addEventListener('mouseup', traceRightButton, true);
 function joinChordGesture() {
   chordGesture = true;
   if (pendingRightPress !== null) {
-    pendingRightPress.logged.chordGesture = true;
+    if (pendingRightPress.logged !== null) pendingRightPress.logged.chordGesture = true;
     pendingRightPress = null;
   }
 }
@@ -199,6 +219,13 @@ function endUnseenButtonRelease(event) {
       clearPresses();
     }
   }
+  if (pendingRightPress !== null) {
+    const newRightPress = event.type === 'mousedown' && event.button === 2;
+    const rightRelease = event.type === 'mouseup' && event.button === 2;
+    if (newRightPress || (!rightRelease && (event.buttons & 2) === 0)) {
+      settlePendingRightPress();
+    }
+  }
 }
 for (const type of ['mousedown', 'mouseover', 'mousemove', 'mouseup']) {
   document.addEventListener(type, endUnseenButtonRelease, true);
@@ -211,11 +238,13 @@ function recordNoOp(index, reason) {
 }
 
 // A right press on an open cell that ended without a left press joining it
-// changed nothing: count it as the no-op it was, at the time it happened.
+// or a covered-square flag on release changed nothing: count it as the no-op
+// it was, at the time it happened.
 function settlePendingRightPress() {
   if (pendingRightPress === null) return;
   const { evaluation } = pendingRightPress;
   pendingRightPress = null;
+  if (evaluation === null) return;
   noOpClicks++;
   recordActionEvaluation(evaluation, 'continued');
   coachOnNoOp(evaluation.selected[0], evaluation.evidence.reason);
@@ -263,7 +292,15 @@ function rightPress(event) {
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
   const index = cellIndexFromEvent(event);
-  if (index === null) return;
+  if (index === null) {
+    // Pressing right on the board's outer bevel border while moving onto an edge
+    // square can still place a flag if released on an unmarked covered square.
+    if (!leftDown) {
+      settlePendingRightPress();
+      pendingRightPress = { logged: null, evaluation: null };
+    }
+    return;
+  }
   if (leftDown) {
     settlePendingRightPress();
     const logged = traceEvent('rdown', event, index);
@@ -471,6 +508,36 @@ boardElement.addEventListener('mouseup', (event) => {
         || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
     const logged = traceEvent('rup', event, index);
     performOpenOnlyAction(logged, index, 'right-release-refused');
+    return;
+  }
+  if (event.button === 2 && pendingRightPress !== null && !leftDown) {
+    const index = cellIndexFromEvent(event);
+    if (index !== null
+        && !trialBlocksPlay() && !boardLabActive() && !playLimitBlocksStart()
+        && !boardGeneratorBlocked && gameState !== 'won' && gameState !== 'lost'
+        && !cells[index].revealed && !cells[index].flagged && !cells[index].exploded) {
+      if (flagPlacementBlocked()) {
+        pendingRightPress = null;
+        showFlagRefused();
+        return;
+      }
+      if (coachFlagBudgetBlocks()) {
+        pendingRightPress = null;
+        coachOnFlagBudgetRefused();
+        return;
+      }
+      const pending = pendingRightPress;
+      pendingRightPress = null;
+      if (pending.logged !== null) pending.logged.flagOnRelease = true;
+      else inputActionCount++;
+      clearHover();
+      clearPresses();
+      const logged = traceEvent('rup', event, index);
+      logged.flagGesture = true;
+      flagCell(index);
+      refreshHoverPreview(index);
+      return;
+    }
     return;
   }
   if (event.button !== 0 || !leftDown) return;

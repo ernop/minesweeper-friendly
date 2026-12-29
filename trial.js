@@ -323,7 +323,7 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
       || ev.kind === 'rup'
       || ev.kind === 'kdown'
       || (ev.kind === 'ldown' && ev.actedOnDown === true)
-      || (ev.kind === 'rdown' && ev.actsOnRelease !== true
+      || (ev.kind === 'rdown' && ev.actsOnRelease !== true && ev.flagOnRelease !== true
         && (ev.chordGesture !== true || ev.actedOnDown === true));
     if (!acted || ev.index === null || ev.index === undefined) continue;
     if (dead) {
@@ -332,7 +332,7 @@ function replayProgress(width, height, mineAt, firstClick, events, opts) {
     }
     const isFlag = ev.flagGesture === true
       || (ev.kind === 'rdown' && ev.openGesture !== true && ev.chordGesture !== true);
-    const isRevealOnly = ev.openGesture === true || ev.kind === 'rup';
+    const isRevealOnly = ev.openGesture === true || (ev.kind === 'rup' && ev.flagGesture !== true);
     const isChordOnly = ev.chordGesture === true || ev.kind === 'kdown';
     const isClassicLeft = !isFlag && !isRevealOnly && !isChordOnly;
     if (isFlag) {

@@ -245,6 +245,8 @@ const DuringGame = (() => {
       presses.rights.push(event);
       if (event.chordGesture === true) presses.openChordRights.push(event);
       if (event.actsOnRelease === true || event.openGesture === true) presses.openRight = event;
+    } else if (event.kind === 'rup') {
+      if (event.flagGesture === true && presses.rights.length === 0) presses.rights.push(event);
     } else if (event.kind === 'kdown') {
       presses.keys.push(event);
     } else if (LEFT_RELEASE_MARKERS.has(event.kind)) {

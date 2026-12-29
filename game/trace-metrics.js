@@ -45,7 +45,7 @@ function traceEventActed(ev) {
   return ev.kind === 'lup'
     || ev.kind === 'rup'
     || ev.kind === 'kdown'
-    || (ev.kind === 'rdown' && ev.actsOnRelease !== true)
+    || (ev.kind === 'rdown' && ev.actsOnRelease !== true && ev.flagOnRelease !== true)
     || (ev.kind === 'ldown' && ev.actedOnDown === true);
 }
 
@@ -245,7 +245,7 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
         leftClickCount++;
       }
     } else if (ev.kind === 'rdown') {
-      if (ev.actsOnRelease === true) openRdownT = ev.t;
+      if (ev.actsOnRelease === true || ev.flagOnRelease === true) openRdownT = ev.t;
       else {
         if (ev.actedOnDown === true && ev.chordGesture === true) openLdownT = null;
         rightClickCount++;
@@ -256,6 +256,8 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
       if (openRdownT !== null) {
         holdsMs.push(ev.t - openRdownT);
         openRdownT = null;
+        rightClickCount++;
+      } else if (ev.flagGesture === true) {
         rightClickCount++;
       }
     }
@@ -801,7 +803,7 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
           && openLeftDown !== null) {
         if (ev.t > windowLo) buttonIntervals.push([openLeftDown, ev.t]);
         openLeftDown = null;
-      } else if (ev.kind === 'rdown' && ev.actsOnRelease === true) {
+      } else if (ev.kind === 'rdown' && (ev.actsOnRelease === true || ev.flagOnRelease === true)) {
         openRightDown = ev.t;
         lastRightDown = ev.t;
       } else if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true && openLeftDown !== null) {
@@ -840,7 +842,7 @@ function computeHevelius(sampleT, sampleX, sampleY, events) {
     else if (ev.kind === 'lup' && downLeft !== null) {
       slips.push(Math.hypot(ev.x - downLeft.x, ev.y - downLeft.y));
       downLeft = null;
-    } else if (ev.kind === 'rdown' && ev.actsOnRelease === true) downRight = ev;
+    } else if (ev.kind === 'rdown' && (ev.actsOnRelease === true || ev.flagOnRelease === true)) downRight = ev;
     else if (ev.kind === 'right-release-unseen' || ev.kind === 'right-release-refused') downRight = null;
     else if (ev.kind === 'rup' && downRight !== null) {
       slips.push(Math.hypot(ev.x - downRight.x, ev.y - downRight.y));

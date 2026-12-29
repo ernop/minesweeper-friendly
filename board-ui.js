@@ -258,6 +258,7 @@ const BoardUI = (() => {
   function bindInput(gridEl, cellEls, opts) {
     let leftDown = false;
     let rightDown = false;
+    let pendingRightFlag = false;
     let chordGesture = false;
     let hoveredIndex = null;
     let pressedIndices = [];
@@ -270,9 +271,30 @@ const BoardUI = (() => {
 
     const cellIndexFromEvent = (event) => {
       const target = event.target && event.target.closest ? event.target.closest('.cell') : null;
-      if (!target || !gridEl.contains(target)) return null;
-      const idx = Number(target.dataset.index);
-      return Number.isInteger(idx) ? idx : null;
+      if (target && gridEl.contains(target)) {
+        const idx = Number(target.dataset.index);
+        return Number.isInteger(idx) ? idx : null;
+      }
+      if (event.target === gridEl && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+        const width = Number.isInteger(opts.width) && opts.width > 0
+          ? opts.width : Number(gridEl.style.getPropertyValue('--board-width'));
+        const height = width > 0 ? Math.floor(cellEls.length / width) : 0;
+        const innerW = gridEl.clientWidth;
+        const innerH = gridEl.clientHeight;
+        if (width > 0 && height > 0 && innerW > 0 && innerH > 0) {
+          const rect = gridEl.getBoundingClientRect();
+          const borderX = (rect.width - innerW) / 2;
+          const borderY = (rect.height - innerH) / 2;
+          const gx = event.clientX - (rect.left + borderX);
+          const gy = event.clientY - (rect.top + borderY);
+          if (gx >= 0 && gx < innerW && gy >= 0 && gy < innerH) {
+            const col = Math.min(width - 1, Math.floor(gx * width / innerW));
+            const row = Math.min(height - 1, Math.floor(gy * height / innerH));
+            return row * width + col;
+          }
+        }
+      }
+      return null;
     };
 
     const clearHoverState = () => {
@@ -350,6 +372,13 @@ const BoardUI = (() => {
           clearPresses();
         }
       }
+      if (pendingRightFlag) {
+        const newRightPress = event.type === 'mousedown' && event.button === 2;
+        const rightRelease = event.type === 'mouseup' && event.button === 2;
+        if (newRightPress || (!rightRelease && (event.buttons & 2) === 0)) {
+          pendingRightFlag = false;
+        }
+      }
     };
 
     const onContextMenu = (event) => {
@@ -360,9 +389,12 @@ const BoardUI = (() => {
       syncButtons(event);
       if (!opts.isActive()) return;
       const index = cellIndexFromEvent(event);
-      if (index === null) return;
-      hoveredIndex = index;
       const controls = opts.getControls();
+      if (index === null) {
+        if (!controls.leftClickFlags && event.button === 2 && !leftDown) pendingRightFlag = true;
+        return;
+      }
+      hoveredIndex = index;
       const c = opts.getCell(index);
       if (!c) return;
 
@@ -406,6 +438,7 @@ const BoardUI = (() => {
       // Standard button scheme
       if (event.button === 2) {
         if (leftDown) {
+          pendingRightFlag = false;
           chordGesture = true;
           if (controls.actOnPress) {
             leftDown = false;
@@ -419,17 +452,21 @@ const BoardUI = (() => {
           return;
         }
         if (!c.revealed && !c.exploded) {
+          pendingRightFlag = false;
           clearHoverState();
           clearPresses();
           if (opts.onFlag) opts.onFlag(index);
           refreshHover(index);
+        } else if (c.revealed) {
+          pendingRightFlag = true;
         }
         return;
       }
 
       if (event.button !== 0) return;
       const rightHeld = (event.buttons & 2) !== 0;
-      if (!rightHeld) chordGesture = false;
+      if (rightHeld) pendingRightFlag = false;
+      else chordGesture = false;
       if (controls.actOnPress) {
         clearHoverState();
         clearPresses();
@@ -481,6 +518,16 @@ const BoardUI = (() => {
         refreshHover(index);
         return;
       }
+      if (event.button === 2 && pendingRightFlag && !leftDown) {
+        pendingRightFlag = false;
+        if (isCoveredUnflagged(index)) {
+          clearHoverState();
+          clearPresses();
+          if (opts.onFlag) opts.onFlag(index);
+          refreshHover(index);
+        }
+        return;
+      }
       if (event.button !== 0 || !leftDown) return;
       const wasChord = chordGesture;
       leftDown = false;
@@ -499,6 +546,7 @@ const BoardUI = (() => {
     const onDocMouseUp = (event) => {
       const controls = opts.getControls();
       if (event.button === 2) {
+        pendingRightFlag = false;
         if (rightDown) {
           rightDown = false;
           clearPresses();
@@ -524,6 +572,7 @@ const BoardUI = (() => {
     const onDocBlur = () => {
       leftDown = false;
       rightDown = false;
+      pendingRightFlag = false;
       chordGesture = false;
       hoveredIndex = null;
       clearHoverState();

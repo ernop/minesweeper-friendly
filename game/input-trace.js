@@ -267,7 +267,7 @@ function inputEventActed(event) {
   return event.kind === 'lup'
     || event.kind === 'rup'
     || event.kind === 'kdown'
-    || (event.kind === 'rdown' && event.actsOnRelease !== true)
+    || (event.kind === 'rdown' && event.actsOnRelease !== true && event.flagOnRelease !== true)
     || (event.kind === 'ldown' && event.actedOnDown === true);
 }
 

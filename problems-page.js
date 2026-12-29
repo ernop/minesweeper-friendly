@@ -16,7 +16,7 @@ const GAME_RECORD_STORE = 'records';
 const GAME_TRACE_STORE = 'traces';
 const OLDEST_GAME_DB_VERSION = 8;
 // Replays the player's games for the missed-pattern drill's positions.
-const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261228-act-on-press';
+const PATTERN_WORKER_URL = 'pattern-worker.js?v=20261228-flag-on-release';
 // The start ring's dot in a missed-pattern position: the middle of the square.
 const MISSED_RING_AT = Object.freeze([0.5, 0.5]);
 const HISTORY_ROWS = 30;
@@ -1298,6 +1298,7 @@ function onBoardMouseDown(event) {
   }
   if (event.button === 2) {
     if (live.leftDown) {
+      live.pendingRightFlag = false;
       live.chordGesture = true;
       if (boardPrefs.actOnPress) {
         live.leftDown = false;
@@ -1310,14 +1311,18 @@ function onBoardMouseDown(event) {
       return;
     }
     if (cell !== null && !live.board.revealed[cell]) {
+      live.pendingRightFlag = false;
       clearProblemPresses();
       act(live.board.flagged[cell] ? 'unflag' : 'flag', cell, event.timeStamp);
       refreshProblemHoverPreview(cell);
+    } else {
+      live.pendingRightFlag = true;
     }
     return;
   }
   if (event.button !== 0) return;
   const rightHeld = (event.buttons & 2) !== 0;
+  if (rightHeld) live.pendingRightFlag = false;
   if (boardPrefs.actOnPress) {
     clearProblemPresses();
     if (cell !== null) {
@@ -1348,6 +1353,17 @@ function onMouseUp(event) {
       }
       refreshProblemHoverPreview(cell);
       return;
+    }
+    if (live.pendingRightFlag) {
+      live.pendingRightFlag = false;
+      if (!live.leftDown) {
+        const cell = squareAt(gridPosition(event));
+        if (cell !== null && !live.board.revealed[cell] && !live.board.flagged[cell]) {
+          clearProblemPresses();
+          act('flag', cell, event.timeStamp);
+          refreshProblemHoverPreview(cell);
+        }
+      }
     }
     if (!live.leftDown) live.chordGesture = false;
     return;
