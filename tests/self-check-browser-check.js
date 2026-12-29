@@ -318,8 +318,9 @@ async function answerStimulus(page, at) {
     }
 
     // A version-9 database holding a record under retired names (what
-    // 6e739f4 left after moving localStorage history unconverted) stops the
-    // game page's load with the record and its names, and stays as it was.
+    // 6e739f4 left after moving localStorage history unconverted) refuses
+    // background history loading with the record and its names, and stays as
+    // it was.
     {
       const context = await browser.newContext();
       await serveWorkingTree(context);
@@ -345,7 +346,8 @@ async function answerStimulus(page, at) {
       await gotoStored(retiredPage, ORIGIN + '/index.html');
       const stopped = 'game record 1 uses field names this version no longer converts: '
         + 'clicks, wastedClicks, movesRanOut, justice, justiceEnabled, justiceVersion, actionEvaluations[].evidence.justiceProtected';
-      await retiredPage.locator('#startup-status', { hasText: 'The game failed to start: ' + stopped }).waitFor();
+      await retiredPage.locator('#backup-status', { hasText: 'Could not load your saved history: ' + stopped }).waitFor();
+      assert.equal(await retiredPage.evaluate(() => history), null, 'refused history stays null');
       assert.deepEqual(await seededState(retiredPage), before, 'version 9 with retired names: left unchanged');
       assert.deepEqual(before.records, [SEEDED_RECORD]);
       assert.deepEqual(pageErrors, [stopped]);

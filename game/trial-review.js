@@ -286,6 +286,7 @@ function appendTrialAttemptCharts(box, attempts) {
 // trial's board and mode (a generator suffix may follow); undefined until
 // the game's evaluation has added it.
 function trialAttemptRecord(session, endedAt) {
+  if (history === null) return undefined;
   const key = modeKeyOf(session, playModeOfTrial(session));
   for (const [historyKey, records] of Object.entries(history)) {
     if (historyKey !== key && !historyKey.startsWith(key + '+')) continue;

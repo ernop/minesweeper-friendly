@@ -315,23 +315,46 @@ function persistSettingsEntries(entries, onStored, onFailed) {
   }
 }
 
+// Reads one saved game record by its [history key, endedAt] key. Startup
+// uses it to restore a saved finished board without waiting for the full
+// history scan.
+function readGameRecord(historyKey, endedAt, onLoaded) {
+  const tx = storageTransaction('game record load failed', RECORD_STORE);
+  tx.onabort = () => storageFailure('game record load failed: ' + transactionAbortError(tx));
+  const request = tx.objectStore(RECORD_STORE).get([historyKey, endedAt]);
+  tx.oncomplete = () => onLoaded(request.result);
+}
+
 // Reads every saved game record into the RAM history shape: history key to
 // records in play order. Keys sort by history key and then endedAt, so each
-// list arrives chronological.
+// list arrives chronological. Reads in batches of 100 with a macrotask yield
+// between batches so deserializing tens of thousands of records in the
+// background never freezes an active board on the main thread.
+const RECORD_READ_BATCH = 100;
 function readGameRecords(onLoaded) {
-  const tx = storageTransaction('game history load failed', RECORD_STORE);
-  tx.onabort = () => storageFailure('game history load failed: ' + transactionAbortError(tx));
-  const store = tx.objectStore(RECORD_STORE);
-  const keys = store.getAllKeys();
-  const records = store.getAll();
-  tx.oncomplete = () => {
-    const history = {};
-    keys.result.forEach(([historyKey], i) => {
-      if (!Object.hasOwn(history, historyKey)) history[historyKey] = [];
-      history[historyKey].push(records.result[i]);
-    });
-    onLoaded(history);
-  };
+  const history = {};
+  let after = null;
+  function readBatch() {
+    const tx = storageTransaction('game history load failed', RECORD_STORE);
+    tx.onabort = () => storageFailure('game history load failed: ' + transactionAbortError(tx));
+    const store = tx.objectStore(RECORD_STORE);
+    const range = after === null ? undefined : IDBKeyRange.lowerBound(after, true);
+    const keys = store.getAllKeys(range, RECORD_READ_BATCH);
+    const records = store.getAll(range, RECORD_READ_BATCH);
+    tx.oncomplete = () => {
+      keys.result.forEach(([historyKey], i) => {
+        if (!Object.hasOwn(history, historyKey)) history[historyKey] = [];
+        history[historyKey].push(records.result[i]);
+      });
+      if (keys.result.length < RECORD_READ_BATCH) {
+        onLoaded(history);
+        return;
+      }
+      after = keys.result[keys.result.length - 1];
+      setTimeout(readBatch, 0);
+    };
+  }
+  readBatch();
 }
 
 // Adds imported game records ([history key, record]) in one transaction,

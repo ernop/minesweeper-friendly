@@ -57,9 +57,6 @@ function showStartupFailure(text) {
 // database; this page reads them fresh on every load, and the return
 // trip from settings.html is a load.
 
-// Reads every userdata kind, game record, and play span into RAM, then
-// finishes startup: init() builds the states panel and the first board, all
-// of which read RAM.
 // A blocked upgrade that the other tab let through: the notice it showed no
 // longer holds, and the startup line must be free for a later failure.
 function clearStorageOpenFailure() {
@@ -70,29 +67,79 @@ function clearStorageOpenFailure() {
   document.body.setAttribute('aria-busy', 'true');
 }
 
+function historyLoadFailure(error) {
+  if (document.documentElement.classList.contains('game-booting')) {
+    startupFailure(error);
+  }
+  if (databaseClosedReason === null) {
+    backupStatus.replaceChildren('Could not load your saved history: ' + error.message + ' ', gameReloadButton());
+    backupStatus.setAttribute('role', 'alert');
+  }
+  throw error;
+}
+
+// Loads the full saved history and older play spans off the critical boot
+// path: called once init() clears game-booting (or earlier only when a
+// fallback needs full history), so small databases settle almost immediately
+// while large ones (16k+ games) never hold up first paint.
+async function loadHistoryInBackground() {
+  try {
+    const [storedHistory, allSpans] = await Promise.all([
+      new Promise((resolve) => readGameRecords(resolve)),
+      new Promise((resolve) => readPlayLimitState(null, (stored, spans) => resolve(spans))),
+    ]);
+    await completePendingGames(storedHistory);
+    const settledHistory = Object.fromEntries(Object.entries(storedHistory).map(([k, list]) =>
+      [k, list.filter((r) => !inFlightGameEnds.has(r.endedAt) && r.evaluationPending !== true)]));
+    const loaded = await normalizeHistoryAsync(settledHistory);
+    history = loaded.history;
+    for (const span of allSpans) {
+      if (playSpanFurtherOn(playSpans.get(span.id), span)) playSpans.set(span.id, span);
+    }
+    const normalized = (stored) => normalizeGameRecord(stored).record;
+    if (loaded.moves.length > 0) moveGameRecords(loaded.moves.map((move) => [...move, normalized]));
+    if (loaded.rewrites.length > 0) {
+      updateGameRecords(loaded.rewrites.map(([key, endedAt]) => [key, endedAt, normalized]));
+    }
+    if (pregenActive() && pregenBatch !== null) renderPregenCharts();
+    if (lastTrialReview !== null && trialPhase() === 'review'
+        && resultRanks.querySelector('.trial-session-summary') !== null) {
+      renderTrialReview(lastTrialReview);
+    }
+    // After history is settled, so archive sync never contends with startup reads.
+    loadArchive(renderArchiveChip);
+  } catch (error) {
+    historyLoadFailure(error);
+  }
+}
+
+// Starts the background history load once and returns its promise. Called
+// after init() clears game-booting (or earlier only when a fallback needs
+// the full history), so point lookups during startup never queue behind a
+// multi-second full-store scan in Firefox's per-database SQLite thread.
+function ensureHistoryReady() {
+  if (historyReady === null) historyReady = loadHistoryInBackground();
+  return historyReady;
+}
+
 function userdataReady() {
   if (storageOpenFailureShown) clearStorageOpenFailure();
   listenPlayLimits();
-  readAllUserdata((got) => readGameRecords((storedHistory) => {
-    completePendingGames(storedHistory, got.trial).then(() => {
-      const loaded = normalizeHistory(storedHistory);
-      history = loaded.history;
-      const normalized = (stored) => normalizeGameRecord(stored).record;
-      if (loaded.moves.length > 0) moveGameRecords(loaded.moves.map((move) => [...move, normalized]));
-      if (loaded.rewrites.length > 0) {
-        updateGameRecords(loaded.rewrites.map(([key, endedAt]) => [key, endedAt, normalized]));
-      }
-      // An absent kind is a player who never stored it, not an error.
-      loadSettings(got);
-      trialSession = got.trial === undefined ? null : got.trial;
-      loadReplayFeedback(got.mentationFeedback);
-      // The daily limits are read last, with nothing but microtasks between
-      // this read and init dealing the first board, so a mode that opens
-      // its own board (3BV countdown) never starts one on limits another
-      // tab stored before this read, announced or not.
-      return new Promise((resolve) => readPlayLimitState(null, (stored, spans) => resolve({ stored, spans })));
-    }).then(({ stored, spans }) => loadPlayLimits(stored, spans)).then(() => init()).catch(startupFailure);
-  }));
+  // Read only what the first playable board needs: userdata, then today's play
+  // spans last so nothing but microtasks sits between the limits read and init
+  // dealing the first board (3BV countdown never starts on limits another tab
+  // stored before this read, announced or not). The full game history and older
+  // spans load in the background once startup's own reads finish.
+  new Promise((resolve) => readAllUserdata(resolve)).then((got) => {
+    // An absent kind is a player who never stored it, not an error.
+    loadSettings(got);
+    trialSession = got.trial === undefined ? null : got.trial;
+    loadReplayFeedback(got.mentationFeedback);
+    return new Promise((resolve) => readPlayLimitState(playDayStart(Date.now()),
+      (stored, spans) => resolve({ stored, spans })));
+  }).then(({ stored, spans }) => loadPlayLimits(stored, spans))
+    .then(() => init())
+    .catch(startupFailure);
 }
 
 // A game whose page closed before the reports worker had judged it is still
@@ -103,6 +150,7 @@ async function completePendingGames(storedHistory) {
   for (const [key, records] of Object.entries(storedHistory)) {
     for (const record of records) {
       if (record.evaluationPending !== true) continue;
+      if (typeof inFlightGameEnds !== 'undefined' && inFlightGameEnds.has(record.endedAt)) continue;
       const stored = await readStoredTrace(record.endedAt);
       if (stored === undefined) {
         throw new Error('the ' + key + ' game that ended ' + new Date(record.endedAt).toISOString()
@@ -167,7 +215,7 @@ async function init() {
     };
     if (trialSession.endedHow !== null) lastTrialReview = trialSession;
   }
-  const savedResult = savedResultToShow();
+  const savedResult = await savedResultToShow();
   newGame(savedResult === null);
   await restorePreferredResult(savedResult);
   // A restored finished board is not a ready one, so no closed notice.
@@ -180,7 +228,6 @@ async function init() {
   boardElement.removeAttribute('aria-describedby');
   document.body.removeAttribute('aria-busy');
   document.documentElement.classList.remove('game-booting');
+  ensureHistoryReady();
   setTimeout(coopStartOnPageReady, 0);
-  // After startup, so catching up on older data never delays the first board.
-  loadArchive(renderArchiveChip);
 }

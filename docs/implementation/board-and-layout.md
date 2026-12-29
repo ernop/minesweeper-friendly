@@ -6,17 +6,31 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   and “Preparing your game…” status. While `.game-booting` is present,
   `style.css` reserves the empty board's Beginner footprint and conceals
   `#game-frame` with `visibility: hidden`, so the real board remains
-  measurable for saved layout restoration. `init` in `game/main.js` removes
-  that class only after `newGame`, `restorePreferredResult`, and
+  measurable for saved layout restoration. `init` in `game/main.js` starts
+  after `readAllUserdata` and today's `readPlayLimitState(playDayStart(...))`
+  resolve — full `records` and older `playSpans` start loading off the boot
+  path via `ensureHistoryReady` (`loadHistoryInBackground`) right after `init`
+  removes `.game-booting` (so point lookups during startup never queue behind a
+  full-store scan on Firefox's per-database IndexedDB thread), reading in
+  cooperative 100-record batches (`readGameRecords`) and normalizing in
+  250-record slices (`normalizeHistoryAsync`) so large histories neither delay
+  first paint nor freeze an active board; restoring a saved finished board
+  (`savedResultToShow`) uses a single-record point lookup (`readGameRecord` /
+  `readStoredTrace`) while full rankings await `historyReady`. `init` removes
+  `.game-booting` only after `newGame`, `restorePreferredResult`, and
   `initGamePreferences` finish their board/control setup; statistical report
-  reconstruction continues independently in `restoredAnalysisReady`; the same transition reveals the frame and
-  permits pointer input. `requestNewGame` in `game/controls.js` rejects
-  restarts while booting, including Space before settings exist. Failures
-  retain the concealed frame and use the existing visible startup error.
-  `tests/startup-presentation-test.js` checks the static contract;
-  `tests/startup-browser-check.js` holds script/result/preference restoration
-  separately and verifies concealment, ignored early input, stable geometry,
-  and a working first click/restart after readiness.
+  reconstruction continues independently in `restoredAnalysisReady`; the same
+  transition reveals the frame and permits pointer input. `requestNewGame` in
+  `game/controls.js` rejects restarts while booting, including Space before
+  settings exist. Failures retain the concealed frame and use the existing
+  visible startup error (post-boot history load failures surface in
+  `#backup-status` and `page-errors.js`). `tests/startup-presentation-test.js`
+  checks the static contract; `tests/startup-browser-check.js` holds
+  script/result/preference restoration separately and verifies concealment,
+  ignored early input, stable geometry, and a working first click/restart after
+  readiness; `tests/fast-startup-browser-check.js` gates `readGameRecords` to
+  verify immediate board playability, early-finish deduplication, point-lookup
+  saved-board restore, and score-list / high-scores waits.
 - Board position: `settings.boardOffsetX/Y` are independent persistent pixel
   preferences. `syncBoardLayout` calls `measureTopStage` once, updates
   `--stage-width` and `--board-frame-width` directly on `#replay-controls`

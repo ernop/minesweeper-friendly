@@ -123,13 +123,18 @@ const shots = process.argv[4];
     assert.equal(await gamePage.evaluate(() => flagsCount), 0, 'no flag once the no-flags board is in play');
     assert.equal(await gamePage.locator('#play-limits-use').innerText(),
       'limit reached: 3 of 2 games and 1 without flags');
-    // Lose on a mine beside an open number, outside any sealed pocket, so the
-    // record is written: it states that flags were blocked. A real click, as
-    // the game end judges each decision from the press that made it.
-    await clickCell(await gamePage.evaluate(() => cells.findIndex((cell, index) => cell.mine
-      && neighbors(index).some((n) => cells[n].revealed))));
+    // Lose on a mine beside an open number so the record is written: it states
+    // that flags were blocked. Under Guardian Angel v5 a symmetric first-click
+    // mine can be saved once, so click again if the game is still playing.
+    while (await gamePage.evaluate(() => gameState === 'playing')) {
+      const target = await gamePage.evaluate(() => {
+        const adj = cells.findIndex((cell, index) => cell.mine && neighbors(index).some((n) => cells[n].revealed));
+        return adj !== -1 ? adj : cells.findIndex((cell) => cell.mine);
+      });
+      await clickCell(target);
+    }
     await gamePage.waitForFunction(() => gameState === 'lost'
-      && history[modeKey()] !== undefined && history[modeKey()].at(-1).flagsBlocked === true);
+      && history !== null && history[modeKey()] !== undefined && history[modeKey()].at(-1).flagsBlocked === true);
     // Each saved span says how its board left play, which the session
     // results count abandoned boards by.
     assert.deepEqual(await gamePage.evaluate(() => new Promise((resolve) => readPlayLimitState(null, (stored, spans) =>
@@ -738,7 +743,7 @@ const shots = process.argv[4];
       assert.equal(await game.locator('#play-limits-use').innerText(), 'limit reached: 1 of 1 games');
       await context.close();
     }
-    await startupCase(['records'], false);
+    await startupCase(['userdata'], false);
     await startupCase(['userdata', 'playSpans'], true);
 
     assert.deepEqual(errors, []);

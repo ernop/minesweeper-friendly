@@ -97,6 +97,7 @@ Object.assign(game, {
   RNG_VERSION: 'rng-test',
   GUARDIAN_ANGEL_VERSION: 'guardian-angel-test',
   boardMetricJobs: new Map(),
+  inFlightGameEnds: new Set(),
   duringGameSourceId: null,
   observedTimeZone: () => ({ timeZone: 'America/Los_Angeles', utcOffsetMin: -420 }),
   computeBoardShape: () => ({ maxAdjacent: 5, hasSeven: false, zeroCount: 150, islandCount: 31, largestIsland: 9 }),

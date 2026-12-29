@@ -111,33 +111,52 @@ function rememberReplayPosition() {
 
 let urlReplayRequest = null;
 
-// The finished game a reload shows again, as { record, key } with the key
-// of the history holding it: either an explicit ?replay=<endedAt> link from
+function applyReplayBoardFromKey(key) {
+  const m = key.match(/^(\d+)x(\d+)\/(\d+)@(.+)$/);
+  if (!m) return;
+  const w = Number(m[1]);
+  const h = Number(m[2]);
+  const mines = Number(m[3]);
+  config = { width: w, height: h, mines };
+  const diff = Object.entries(DIFFICULTIES).find(([, d]) => d.width === w && d.height === h && d.mines === mines);
+  settings.difficulty = diff ? diff[0] : 'custom';
+  if (!diff) settings.customBoard = { width: w, height: h, mines };
+  syncGameChoice();
+}
+
+// The finished game a reload shows again, as { record, key, stored? } with the
+// key of the history holding it: either an explicit ?replay=<endedAt> link from
 // Training & Mentation, of any mode, or the saved view's replayPosition when
-// this history holds it. Its board takes the place of a newly dealt one.
-function savedResultToShow() {
+// this history holds it. Uses a single-record point lookup while full history
+// loads in the background so restoring a finished board never blocks on 16k+
+// records; falls back to historyReady if the record is pending or on a legacy key.
+async function savedResultToShow() {
   urlReplayRequest = null;
   if (typeof URLSearchParams !== 'undefined') {
     const params = new URLSearchParams(location.search);
     const wantedReplay = params.has('replay') ? Number(params.get('replay')) : NaN;
     if (Number.isFinite(wantedReplay) && wantedReplay > 0) {
+      const wantedStep = params.has('step') ? Number(params.get('step')) : 0;
+      const step = Number.isInteger(wantedStep) && wantedStep >= 0 ? wantedStep : 0;
+      if (history === null) {
+        const stored = await readStoredTrace(wantedReplay);
+        if (stored !== undefined && typeof stored.mode === 'string') {
+          const rawRec = await new Promise((resolve) => readGameRecord(stored.mode, wantedReplay, resolve));
+          if (rawRec !== undefined && rawRec.evaluationPending !== true) {
+            const key = normalizeHistoryKey(stored.mode);
+            applyReplayBoardFromKey(key);
+            urlReplayRequest = { step };
+            return { record: normalizeGameRecord(rawRec).record, key, stored };
+          }
+        }
+        await ensureHistoryReady();
+      }
       for (const [key, list] of Object.entries(history)) {
         if (!Array.isArray(list)) continue;
         const found = list.find((r) => r && r.endedAt === wantedReplay);
         if (found) {
-          const m = key.match(/^(\d+)x(\d+)\/(\d+)@(.+)$/);
-          if (m) {
-            const w = Number(m[1]);
-            const h = Number(m[2]);
-            const mines = Number(m[3]);
-            config = { width: w, height: h, mines };
-            const diff = Object.entries(DIFFICULTIES).find(([, d]) => d.width === w && d.height === h && d.mines === mines);
-            settings.difficulty = diff ? diff[0] : 'custom';
-            if (!diff) settings.customBoard = { width: w, height: h, mines };
-            syncGameChoice();
-          }
-          const wantedStep = params.has('step') ? Number(params.get('step')) : 0;
-          urlReplayRequest = { step: Number.isInteger(wantedStep) && wantedStep >= 0 ? wantedStep : 0 };
+          applyReplayBoardFromKey(key);
+          urlReplayRequest = { step };
           return { record: found, key };
         }
       }
@@ -147,6 +166,13 @@ function savedResultToShow() {
   if (settings.resultView === 'scores' || endedAt === null || trialIsActive() || boardLabActive() || coopActive()) return null;
   // Before the first board froze its generator, the chosen mode's history.
   const key = topScoreKeyOf(config, settings.playMode, activeGenerator());
+  if (history === null) {
+    const rawRec = await new Promise((resolve) => readGameRecord(key, endedAt, resolve));
+    if (rawRec !== undefined && rawRec.evaluationPending !== true) {
+      return { record: normalizeGameRecord(rawRec).record, key };
+    }
+    await ensureHistoryReady();
+  }
   const record = (history[key] || []).find((r) => r.endedAt === endedAt);
   if (record === undefined) {
     backupStatus.textContent = 'Saved replay is not present in this game history.';
@@ -164,7 +190,7 @@ async function restorePreferredResult(saved) {
   }
   if (saved === null) return;
   const { record, key } = saved;
-  const stored = await readStoredTrace(record.endedAt);
+  const stored = saved.stored !== undefined ? saved.stored : await readStoredTrace(record.endedAt);
   if (!stored || !stored.finalBoard) {
     backupStatus.textContent = 'Saved game has no completed-board replay snapshot.';
     newGame();
@@ -183,7 +209,7 @@ async function restorePreferredResult(saved) {
 // game, is the full list it came from (game/score-list.js). Returns the
 // restored analysis and result.
 function showSavedGame(record, key, stored, step, reviewList) {
-  const modeRecords = history[key];
+  let modeRecords = history !== null ? history[key] : null;
   clearInterval(timerInterval);
   timerInterval = null;
   cells = structuredClone(stored.finalBoard.cells);
@@ -241,6 +267,21 @@ function showSavedGame(record, key, stored, step, reviewList) {
       needGivenOpeningBv3: hadGivenOpening(record) && record.givenOpeningBv3 === undefined,
       timeMs: record.timeMs, outcome: record.outcome },
   }).then(async (restored) => {
+    if (history === null) await ensureHistoryReady();
+    modeRecords = history[key];
+    const canonical = (modeRecords || []).find((r) => r.endedAt === record.endedAt) || record;
+    if (canonical !== record) {
+      if (boardMetricJobs.has(record)) {
+        boardMetricJobs.set(canonical, boardState);
+        boardMetricJobs.delete(record);
+      }
+      if (renderedResult !== null && renderedResult.record === record) {
+        renderedResult = { record: canonical, modeRecords, options };
+      }
+      record = canonical;
+    } else if (renderedResult !== null && renderedResult.record === record && renderedResult.modeRecords !== modeRecords) {
+      renderedResult = { record, modeRecords, options };
+    }
     let saved = true;
     let measured = false;
     if (Object.entries(restored.measurements).some(([field, value]) => record[field] !== value)) {

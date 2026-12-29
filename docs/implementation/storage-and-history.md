@@ -40,8 +40,8 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   creates `records` and `selfChecks` (`SELF_CHECK_STORE`, keyPath `startedAt`,
   [self-check implementation](self-check.md)). The open, upgrade,
   `readAllUserdata`, `updateUserdataKinds`/`updateUserdata`, `claimUserdata`,
-  `readGameRecords`, `addGameRecords`, `updateGameRecords`, and
-  `moveGameRecords` live in `storage.js`
+  `readGameRecord`, `readGameRecords`, `addGameRecords`, `updateGameRecords`,
+  and `moveGameRecords` live in `storage.js`
   (2026-08-23, shared with the settings page and, since 2026-09-26, the
   self-check page). Its open success also calls `navigator.storage.persist()`;
   a rejection is a `storageFailure`. `settings-page.js` reads

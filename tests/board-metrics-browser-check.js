@@ -78,7 +78,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await oldPage.close();
     await page.waitForFunction(() => preferenceUIReady);
     // The upgrade went through once the old tab closed, so its notice is gone.
-    await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
+    await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting') && history !== null);
     assert.equal(await page.locator('#backup-status').innerText(), '');
     assert.equal(await page.locator('#startup-status').innerText(), 'Ready.');
     assert.equal(await page.locator('#startup-status.startup-error').count(), 0);
@@ -131,7 +131,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert(Number.isSafeInteger(saved.metrics.zeroOpenedCells));
     assert(!saved.metrics.chord && !saved.metrics.logic);
     await reloadStored(page);
-    await page.waitForFunction(() => preferenceUIReady);
+    await page.waitForFunction(() => preferenceUIReady && history !== null);
     const restored = await page.evaluate(({ key, endedAt }) =>
       history[key].find((r) => r.endedAt === endedAt).boardMetrics, saved);
     assert.deepEqual(restored, saved.metrics);
@@ -235,7 +235,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       return stored.slice(-3).filter((r) => BoardMetrics.hasFractions(r.boardMetrics)).length;
     }, saved.key), 1);
     await reloadStored(page);
-    await page.waitForFunction(() => preferenceUIReady);
+    await page.waitForFunction(() => preferenceUIReady && history !== null);
     await page.evaluate(async ({ key, endedAt }) => {
       settings.playMode = 'standard';
       await renderResult(history[key].find((r) => r.endedAt === endedAt), history[key]);
@@ -261,7 +261,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       tx.onabort = () => reject(tx.error);
     }), saved.key);
     const showSavedResult = async () => {
-      await page.waitForFunction(() => preferenceUIReady);
+      await page.waitForFunction(() => preferenceUIReady && history !== null);
       await page.evaluate(async ({ key, endedAt }) => {
         settings.playMode = 'standard';
         await renderResult(history[key].find((r) => r.endedAt === endedAt), history[key]);
@@ -335,7 +335,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     // repeated reloads, even though one historic win has no saved board.
     for (let i = 0; i < 2; i++) {
       await reloadStored(page);
-      await page.waitForFunction(() => preferenceUIReady);
+      await page.waitForFunction(() => preferenceUIReady && history !== null);
       await page.evaluate(async ({ key, endedAt }) => {
         settings.playMode = 'standard';
         await renderResult(history[key].find((r) => r.endedAt === endedAt), history[key]);
@@ -429,7 +429,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       'restoring a board clears an earlier unavailable result in the same page');
     assert.equal(await page.locator('.board-metric-backfill').innerText(), 'Backfill saved wins (1)');
     await reloadStored(page);
-    await page.waitForFunction(() => preferenceUIReady);
+    await page.waitForFunction(() => preferenceUIReady && history !== null);
     await page.evaluate(async ({ key, endedAt }) => {
       await renderResult(history[key].find((r) => r.endedAt === endedAt), history[key]);
     }, saved);

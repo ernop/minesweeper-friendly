@@ -112,15 +112,35 @@ let scoreListOpenRequest = 0;
 // otherwise.
 function openScoreList(list) {
   hideChartHelpTip();
+  const request = ++scoreListOpenRequest;
+  if (history === null) {
+    scoreListShown = null;
+    scoreListTitle.textContent = 'Scores';
+    scoreListCount.textContent = '';
+    scoreListStatus.textContent = 'Loading history\u2026';
+    scoreListScroll.replaceChildren();
+    scoreListColumnsButton.disabled = true;
+    setScoreListChoicesOpen(false);
+    if (!scoreListDialog.open) scoreListDialog.showModal();
+    ensureHistoryReady().then(() => {
+      scoreListColumnsButton.disabled = false;
+      if (scoreListOpenRequest !== request || !scoreListDialog.open) return;
+      openScoreList(list);
+    });
+    return;
+  }
+  scoreListColumnsButton.disabled = false;
   const { label, wins } = scoreListOf(list);
-  const pageGame = renderedResult !== null && !renderedResult.options.historyView ? renderedResult.record : null;
+  const shownRecord = renderedResult !== null && !renderedResult.options.historyView ? renderedResult.record : null;
+  const pageGame = shownRecord === null ? null
+    : (wins.includes(shownRecord) ? shownRecord : wins.find((r) => r.endedAt === shownRecord.endedAt) || null);
   scoreListShown = { list, wins, columns: scoreListColumns(Date.now()), pageGame, rows: [] };
   scoreListTitle.textContent = label;
   scoreListCount.textContent = wins.length.toLocaleString() + (wins.length === 1 ? ' win' : ' wins');
   scoreListStatus.textContent = '';
   setScoreListChoicesOpen(false);
   renderScoreListTable(null);
-  scoreListDialog.showModal();
+  if (!scoreListDialog.open) scoreListDialog.showModal();
   focusScoreRow(Math.max(0, scoreListShown.rows.findIndex((row) => row.record === pageGame)), 'center');
 }
 
@@ -405,6 +425,7 @@ scoreListColumnsButton.addEventListener('click', () => {
 document.getElementById('score-list-close').addEventListener('click', () => scoreListDialog.close());
 scoreListDialog.addEventListener('close', () => {
   scoreListOpenRequest++;
+  scoreListColumnsButton.disabled = false;
   hideChartHelpTip();
   closeContextMenu();
 });

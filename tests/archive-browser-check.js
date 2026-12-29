@@ -83,8 +83,15 @@ function storedGames(page) {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    const keys = await read(RECORD_STORE, 'getAllKeys');
-    const records = await read(RECORD_STORE, 'getAll');
+    const [keys, records] = await new Promise((resolve, reject) => {
+      const tx = db.transaction(RECORD_STORE);
+      const store = tx.objectStore(RECORD_STORE);
+      const k = store.getAllKeys();
+      const r = store.getAll();
+      tx.oncomplete = () => resolve([k.result, r.result]);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
     return Promise.all(records.map(async (record, i) => {
       const trace = await read(TRACE_STORE, 'get', record.endedAt);
       return { mode: keys[i][0], record, sampleT: Array.from(trace.sampleT), sampleX: Array.from(trace.sampleX),

@@ -104,6 +104,7 @@ function reportResult(outcome, endedAt = Date.now()) {
   };
   // Saved before the worker judges the game, so a page closed meanwhile
   // loses nothing: the next load completes it (completePendingGames).
+  inFlightGameEnds.add(record.endedAt);
   let initialSaveSettled;
   const initialSave = new Promise((resolve) => { initialSaveSettled = resolve; });
   try {
@@ -111,10 +112,12 @@ function reportResult(outcome, endedAt = Date.now()) {
       boardMetricSourceSaved(key, record.endedAt);
       initialSaveSettled(true);
     }, (reason) => {
+      inFlightGameEnds.delete(record.endedAt);
       failResult(reason);
       initialSaveSettled(false);
     });
   } catch (failure) {
+    inFlightGameEnds.delete(record.endedAt);
     failResult(failure.message);
     throw failure;
   }
@@ -179,8 +182,12 @@ function reportResult(outcome, endedAt = Date.now()) {
     let committed;
     const commit = new Promise((resolve) => { committed = resolve; });
     try {
-      storeCompletedGame(key, record.endedAt, complete, stored, committed, failResult);
+      storeCompletedGame(key, record.endedAt, complete, stored, committed, (reason) => {
+        inFlightGameEnds.delete(record.endedAt);
+        failResult(reason);
+      });
     } catch (failure) {
+      inFlightGameEnds.delete(record.endedAt);
       failResult(failure.message);
       queueMicrotask(() => { throw failure; });
       return;
@@ -188,7 +195,9 @@ function reportResult(outcome, endedAt = Date.now()) {
     await commit;
     requestArchiveSync();
     complete(record);
+    if (history === null) await ensureHistoryReady();
     const modeRecords = addGameRecord(key, record);
+    inFlightGameEnds.delete(record.endedAt);
     // The trial review reads the game's move evaluations from its record,
     // which addGameRecord has just put in history.
     if (trialResult !== null && lastTrialReview === trialOf && trialPhase() === 'review') renderTrialReview(trialOf);
@@ -208,6 +217,7 @@ function reportResult(outcome, endedAt = Date.now()) {
     renderMotionStats();
     renderResult(record, modeRecords);
   }).catch((error) => {
+    inFlightGameEnds.delete(record.endedAt);
     // A failure after the game was filed with its measurements leaves them done.
     if (boardState.status === 'running') {
       boardState.status = 'error'; boardState.error = error.message;
@@ -220,7 +230,8 @@ function reportResult(outcome, endedAt = Date.now()) {
   // board type; filing them while the worker judges this one keeps that work
   // out of the result's own tasks. It stops with the view, a new game's
   // included; the summary files what is left.
-  if (settings.shownThings.sessionSummary && settings.shownThings.sessionEndings && key in history) {
+  if (settings.shownThings.sessionSummary && settings.shownThings.sessionEndings
+      && history !== null && key in history) {
     fileSessionGameResults(history[key], () => resultViewRevision === resultRevision);
   }
 }
@@ -1207,10 +1218,25 @@ async function renderResultAsync(record, modeRecords, options = {}) {
 
 function showScoresForCurrentMode() {
   resultViewRevision++;
+  const myRevision = resultViewRevision;
   coopScheduleSoloPresence();
   showGuardianAngelSurvivals(0);
   rememberPreference('resultView', 'scores');
   rememberPreference('reviewList', null);
+  if (history === null) {
+    renderedResult = null;
+    setHighScoresSummary('Loading high scores\u2026');
+    clearResultStats();
+    resultAnalysis.textContent = '';
+    resultRanks.textContent = '';
+    resultRanks.setAttribute('aria-busy', 'true');
+    syncGameSidebar();
+    syncResultClearance();
+    return ensureHistoryReady().then(() => {
+      if (resultViewRevision !== myRevision) return;
+      return showScoresForCurrentMode();
+    });
+  }
   const modeRecords = history[modeKey()] || [];
   const wins = modeRecords.filter((record) => record.outcome === 'win');
   if (wins.length === 0) {

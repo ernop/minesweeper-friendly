@@ -146,10 +146,14 @@ function isMarkless(record) {
 }
 
 // Records are grouped by mode key and kept in chronological order. The RAM
-// copy of the whole history (the 'records' store, filled by userdataReady);
-// scalar records are small enough that all of them stay in RAM — revisit
-// only if that ever stops being true.
+// copy of the whole history (the 'records' store, filled in the background
+// while the first board is already playable); scalar records are small enough
+// that all of them stay in RAM — revisit only if that ever stops being true.
 let history = null;
+let historyReady = null;
+// Games finished on this page whose evaluation/save is still in flight; the
+// background history loader skips them so reportResult adds each once.
+const inFlightGameEnds = new Set();
 
 // Appends a finished game whose evaluation has completed to the history of
 // its mode key and returns that mode's full record list (the appended object
@@ -157,8 +161,14 @@ let history = null;
 // Games complete in the order they ended: one worker queue judges them.
 function addGameRecord(key, record) {
   if (!(key in history)) history[key] = [];
-  history[key].push(record);
-  return history[key];
+  const list = history[key];
+  if (list.length === 0 || list[list.length - 1].endedAt <= record.endedAt) {
+    list.push(record);
+  } else {
+    list.push(record);
+    list.sort((a, b) => a.endedAt - b.endedAt);
+  }
+  return list;
 }
 
 // The top score key: everything that determines how a board is made and
@@ -310,27 +320,45 @@ function normalizeGameRecord(record) {
 // when it writes (updateGameRecords, moveGameRecords), so neither a game
 // nor a measurement another open tab saved meanwhile is erased.
 function normalizeHistory(raw) {
-  const history = {};
-  const rewrites = [];
-  const moves = [];
+  const out = { history: {}, rewrites: [], moves: [] };
+  for (const _ of normalizeHistorySlices(raw, out, Infinity)) {}
+  return out;
+}
+
+const NORMALIZE_HISTORY_SLICE = 250;
+
+function* normalizeHistorySlices(raw, out, sliceSize) {
+  let processed = 0;
   for (const [key, list] of Object.entries(raw)) {
     const norm = normalizeHistoryKey(key);
-    if (!history[norm]) history[norm] = [];
+    if (!out.history[norm]) out.history[norm] = [];
     // A record already under the modern key is newer than a legacy copy
     // of the same game, so the legacy copy is only deleted.
     const modernEndedAt = norm === key ? null : new Set((raw[norm] ?? []).map((r) => r.endedAt));
     for (const sourceRecord of list) {
-      if (norm !== key) moves.push([key, norm, sourceRecord.endedAt]);
-      if (modernEndedAt?.has(sourceRecord.endedAt)) continue;
-      const modern = normalizeGameRecord(sourceRecord);
-      history[norm].push(modern.record);
-      if (norm === key && modern.changed) rewrites.push([key, sourceRecord.endedAt]);
+      if (norm !== key) out.moves.push([key, norm, sourceRecord.endedAt]);
+      if (!modernEndedAt?.has(sourceRecord.endedAt)) {
+        const modern = normalizeGameRecord(sourceRecord);
+        out.history[norm].push(modern.record);
+        if (norm === key && modern.changed) out.rewrites.push([key, sourceRecord.endedAt]);
+      }
+      if (++processed >= sliceSize) {
+        processed = 0;
+        yield;
+      }
     }
   }
-  for (const key of Object.keys(history)) {
-    history[key].sort((a, b) => a.endedAt - b.endedAt);
+  for (const key of Object.keys(out.history)) {
+    out.history[key].sort((a, b) => a.endedAt - b.endedAt);
   }
-  return { history, rewrites, moves };
+}
+
+async function normalizeHistoryAsync(raw) {
+  const out = { history: {}, rewrites: [], moves: [] };
+  for (const _ of normalizeHistorySlices(raw, out, NORMALIZE_HISTORY_SLICE)) {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return out;
 }
 
 //-------PLAY HISTORY: TRANSFER CLEANING (pure)-------

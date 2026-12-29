@@ -18,7 +18,11 @@ function showBackupPanel(panel, opener, open) {
   opener.setAttribute('aria-expanded', String(open));
 }
 
-document.getElementById('export-btn').addEventListener('click', () => {
+document.getElementById('export-btn').addEventListener('click', async () => {
+  if (history === null) {
+    backupStatus.textContent = 'loading history\u2026';
+    await ensureHistoryReady();
+  }
   const games = cleanTransferredHistory(history);
   const json = JSON.stringify(games.history);
   const cleanup = [];
@@ -84,6 +88,14 @@ function importHistory(text, importNumber = undefined) {
   if (importNumber !== undefined && importNumber !== historyImportsStarted) return;
   requireOpenDatabase('games not imported');
   if (importNumber === undefined) importNumber = ++historyImportsStarted;
+  if (history === null) {
+    backupStatus.textContent = 'loading history\u2026';
+    ensureHistoryReady().then(() => {
+      if (importNumber !== historyImportsStarted || databaseClosedReason !== null) return;
+      importHistory(text, importNumber);
+    });
+    return;
+  }
   let parsed;
   try {
     parsed = JSON.parse(text);
