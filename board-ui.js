@@ -391,7 +391,7 @@ const BoardUI = (() => {
       const index = cellIndexFromEvent(event);
       const controls = opts.getControls();
       if (index === null) {
-        if (!controls.leftClickFlags && event.button === 2 && !leftDown) pendingRightFlag = true;
+        if (!controls.leftClickFlags && controls.recoverEarlyMineMarkings && event.button === 2 && !leftDown) pendingRightFlag = true;
         return;
       }
       hoveredIndex = index;
@@ -457,7 +457,7 @@ const BoardUI = (() => {
           clearPresses();
           if (opts.onFlag) opts.onFlag(index);
           refreshHover(index);
-        } else if (c.revealed) {
+        } else if (c.revealed && controls.recoverEarlyMineMarkings) {
           pendingRightFlag = true;
         }
         return;
@@ -518,7 +518,7 @@ const BoardUI = (() => {
         refreshHover(index);
         return;
       }
-      if (event.button === 2 && pendingRightFlag && !leftDown) {
+      if (event.button === 2 && pendingRightFlag && !leftDown && controls.recoverEarlyMineMarkings) {
         pendingRightFlag = false;
         if (isCoveredUnflagged(index)) {
           clearHoverState();

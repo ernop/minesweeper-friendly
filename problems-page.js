@@ -1315,7 +1315,7 @@ function onBoardMouseDown(event) {
       clearProblemPresses();
       act(live.board.flagged[cell] ? 'unflag' : 'flag', cell, event.timeStamp);
       refreshProblemHoverPreview(cell);
-    } else {
+    } else if (boardPrefs.recoverEarlyMineMarkings) {
       live.pendingRightFlag = true;
     }
     return;
@@ -1356,7 +1356,7 @@ function onMouseUp(event) {
     }
     if (live.pendingRightFlag) {
       live.pendingRightFlag = false;
-      if (!live.leftDown) {
+      if (!live.leftDown && boardPrefs.recoverEarlyMineMarkings) {
         const cell = squareAt(gridPosition(event));
         if (cell !== null && !live.board.revealed[cell] && !live.board.flagged[cell]) {
           clearProblemPresses();

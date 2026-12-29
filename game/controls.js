@@ -298,7 +298,7 @@ function rightPress(event) {
   if (index === null) {
     // Pressing right on the board's outer bevel border while moving onto an edge
     // square can still place a flag if released on an unmarked covered square.
-    if (!leftDown) {
+    if (!leftDown && settings && settings.recoverEarlyMineMarkings) {
       settlePendingRightPress();
       pendingRightPress = { logged: null, evaluation: null };
     }
@@ -513,7 +513,8 @@ boardElement.addEventListener('mouseup', (event) => {
     performOpenOnlyAction(logged, index, 'right-release-refused');
     return;
   }
-  if (event.button === 2 && pendingRightPress !== null && !leftDown) {
+  if (event.button === 2 && pendingRightPress !== null && !leftDown
+      && settings && settings.recoverEarlyMineMarkings) {
     const index = cellIndexFromEvent(event);
     if (index !== null
         && !trialBlocksPlay() && !boardLabActive() && !playLimitBlocksStart()

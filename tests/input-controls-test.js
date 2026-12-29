@@ -1,7 +1,7 @@
 'use strict';
 
 // Unit tests for the personal input settings (`leftClickFlags`, `actOnPress`,
-// `ctrlChord`, `hoverStyle`) across settings-core, board-ui, during-game,
+// `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle`) across settings-core, board-ui, during-game,
 // trace-metrics, replay-model, training-core, and trial replay.
 
 const assert = require('node:assert/strict');
@@ -25,20 +25,22 @@ const source = require('./game-source.js').source;
     "SETTINGS_SCHEMA.filter((s) => s.group === 'input' && s.control !== 'none').map((s) => s.field)",
     ctx,
   )));
-  assert.deepEqual(inputFields, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'hoverStyle']);
+  assert.deepEqual(inputFields, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'hoverStyle']);
 
   const defaults = JSON.parse(JSON.stringify(vm.runInContext('settingsFrom({})', ctx)));
   assert.equal(defaults.leftClickFlags, false);
   assert.equal(defaults.actOnPress, false);
   assert.equal(defaults.ctrlChord, false);
+  assert.equal(defaults.recoverEarlyMineMarkings, true);
   assert.equal(defaults.hoverStyle, 'off');
 
   const valid = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true, hoverStyle: "corner-brackets" })', ctx,
+    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: "corner-brackets" })', ctx,
   )));
   assert.equal(valid.leftClickFlags, true);
   assert.equal(valid.actOnPress, true);
   assert.equal(valid.ctrlChord, true);
+  assert.equal(valid.recoverEarlyMineMarkings, false);
   assert.equal(valid.hoverStyle, 'corner-brackets');
 
   const allHoverIds = JSON.parse(JSON.stringify(vm.runInContext(
@@ -51,20 +53,22 @@ const source = require('./game-source.js').source;
   }
 
   const rejected = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null, hoverStyle: "neon-strobe" })', ctx,
+    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null, recoverEarlyMineMarkings: "no", hoverStyle: "neon-strobe" })', ctx,
   )));
   assert.equal(rejected.leftClickFlags, false);
   assert.equal(rejected.actOnPress, false);
   assert.equal(rejected.ctrlChord, false);
+  assert.equal(rejected.recoverEarlyMineMarkings, true);
   assert.equal(rejected.hoverStyle, 'off');
 
   const exported = JSON.parse(JSON.stringify(vm.runInContext(
-    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true, hoverStyle: "crosshair" }), false).settings',
+    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: "crosshair" }), false).settings',
     ctx,
   )));
   assert.equal(exported.leftClickFlags, true);
   assert.equal(exported.actOnPress, false);
   assert.equal(exported.ctrlChord, true);
+  assert.equal(exported.recoverEarlyMineMarkings, false);
   assert.equal(exported.hoverStyle, 'crosshair');
 }
 

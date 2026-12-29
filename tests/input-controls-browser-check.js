@@ -48,7 +48,9 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       return { groups, inputRows, hoverValues, uniqueCount: new Set(allRows).size, totalCount: allRows.length };
     });
     assert.equal(settingsLayout.groups[0], 'input', 'input section is rendered first');
-    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'hoverStyle']);
+    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'hoverStyle']);
+    assert.equal(await page.locator('[data-setting="recoverEarlyMineMarkings"] input').isChecked(), true,
+      'recover early mine markings defaults to checked');
     assert.equal(settingsLayout.hoverValues[0], 'off', 'off is the first mouseover option');
     assert.ok(settingsLayout.hoverValues.length >= 8, 'variety of mouseover options rendered with previews');
     assert.equal(settingsLayout.uniqueCount, settingsLayout.totalCount, 'no setting is duplicated on settings.html');
@@ -62,8 +64,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await bracketPreview.locator('.cell[data-index="8"]').evaluate((el) => el.classList.contains('hover-corner-brackets')), true,
       'leaving the preview restores its default demo hover square');
 
-    // Toggle all three checkboxes on and pick a non-default hoverStyle via the real Settings UI
-    for (const field of ['leftClickFlags', 'actOnPress', 'ctrlChord']) {
+    // Toggle all four checkboxes from their defaults and pick a non-default hoverStyle via the real Settings UI
+    for (const field of ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings']) {
       await page.click(`[data-setting="${field}"] input`);
     }
     await page.locator('.setting-choice:has(.setting-choice-preview[data-field="hoverStyle"][data-value="corner-brackets"]) input[type="radio"]').check();
@@ -74,9 +76,12 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       leftClickFlags: settings.leftClickFlags,
       actOnPress: settings.actOnPress,
       ctrlChord: settings.ctrlChord,
+      recoverEarlyMineMarkings: settings.recoverEarlyMineMarkings,
       hoverStyle: settings.hoverStyle,
     }));
-    assert.deepEqual(loadedPrefs, { leftClickFlags: true, actOnPress: true, ctrlChord: true, hoverStyle: 'corner-brackets' });
+    assert.deepEqual(loadedPrefs, {
+      leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: 'corner-brackets',
+    });
 
     const center = async (index) => page.evaluate((i) => {
       const r = document.querySelectorAll('#board .cell')[i].getBoundingClientRect();
@@ -304,9 +309,15 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.up({ button: 'left' });
     await page.mouse.up({ button: 'right' });
 
-    // 4b. Classic right-click flag-on-down-or-up rules & sub-pixel seam hit testing
+    // 4b. Classic right-click flag-on-down-or-up rules (on & off) & sub-pixel seam hit testing
     {
-      await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = true; settings.ctrlChord = false; settings.hoverStyle = 'off'; });
+      await page.evaluate(() => {
+        settings.leftClickFlags = false;
+        settings.actOnPress = true;
+        settings.ctrlChord = false;
+        settings.recoverEarlyMineMarkings = true;
+        settings.hoverStyle = 'off';
+      });
       const pf = await openFirstClassic();
       const extraCov = await findTwoSafeCovered([pf.number, pf.mine, ...pf.safe]);
       assert.equal(extraCov.length, 2, 'found two extra covered squares for flag-on-down-or-up test');
@@ -359,6 +370,22 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         return cellIndexFromEvent({ target: boardElement, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
       }, extraCov[1]);
       assert.equal(seamResolved, extraCov[1], 'sub-pixel seam targeting #board resolves exact cell index inside inner grid');
+
+      // Case G: recoverEarlyMineMarkings = false disables release-flagging while preserving immediate covered-square down-flagging
+      await page.evaluate(() => { settings.recoverEarlyMineMarkings = false; });
+      const noOpsBeforeG = await page.evaluate(() => noOpClicks);
+      await moveTo(pf.number);
+      await page.mouse.down({ button: 'right' });
+      await moveTo(extraCov[1]);
+      await page.mouse.up({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[1]), false, 'recoverEarlyMineMarkings=false does not flag on release after revealed-cell right-down');
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeG + 1, 'recoverEarlyMineMarkings=false records flagged-revealed-cell no-op');
+      assert.equal(await lastReason(), 'flagged-revealed-cell');
+      await moveTo(extraCov[1]);
+      await page.mouse.down({ button: 'right' });
+      assert.equal(await page.evaluate((i) => cells[i].flagged, extraCov[1]), true, 'recoverEarlyMineMarkings=false still flags immediately on covered-square right-down');
+      await page.mouse.up({ button: 'right' });
+      await page.evaluate(() => { settings.recoverEarlyMineMarkings = true; });
     }
 
     // Classic mode with actOnPress = false still waits for release (drag-to-cancel intact)
@@ -395,7 +422,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.keyboard.up('Control');
 
     // 6. Complete a full game (hit a mine to finish cleanly) under swapped + actOnPress + ctrlChord + hoverStyle and verify worker + saved trace
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = true; settings.hoverStyle = 'corner-brackets'; });
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = true; settings.recoverEarlyMineMarkings = false; settings.hoverStyle = 'corner-brackets'; });
     const p5 = await openFirstWithRight();
     // Right-click a known mine to end the game on mousedown and trigger full worker evaluation + trace save
     await moveTo(p5.mine);
@@ -416,7 +443,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       throw new Error('trace evaluation did not complete');
     });
     assert.equal(saved.version, 9);
-    assert.deepEqual(saved.inputControls, { leftClickFlags: true, actOnPress: true, ctrlChord: true, hoverStyle: 'corner-brackets' });
+    assert.deepEqual(saved.inputControls, { leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: 'corner-brackets' });
 
     assert.deepEqual(errors, [], 'no uncaught page errors');
     assert.deepEqual(refused, [], 'no request left the test origin');

@@ -85,6 +85,15 @@ const BoardSettings = (() => {
       hint: 'pressing Ctrl chords the square the mouse pointer is currently over',
       describe: 'pressing Ctrl on the keyboard while the mouse pointer rests over a revealed number chords it immediately; key repeat is ignored and Ctrl never opens a covered square',
     }],
+    ['recoverEarlyMineMarkings', {
+      field: 'recoverEarlyMineMarkings',
+      default: true,
+      valid: (v) => typeof v === 'boolean',
+      group: 'input',
+      label: 'recover early mine markings',
+      hint: 'if a right-press lands early on an open square or the board border, releasing over an unmarked square still marks it',
+      describe: 'on (default) = in the standard button scheme, if right-down lands on an already-open square or the board border without a left-press joining a 1.5-click and right-up lands on an unmarked covered square, that square is marked on release (never unmarking an already-marked square); if right-down lands on a covered square, it marks or unmarks immediately and button release does nothing. off = right-click acts only on button down',
+    }],
     ['hoverStyle', {
       field: 'hoverStyle',
       default: 'off',
@@ -171,7 +180,7 @@ const BoardSettings = (() => {
   const LOOK_FIELDS = Object.freeze([
     'numberDisplay', 'numberSize', 'flagStyle', 'flagSize', 'flagIntensity', 'mineStyle', 'mineSize',
   ]);
-  const INPUT_FIELDS = Object.freeze(['leftClickFlags', 'actOnPress', 'ctrlChord', 'hoverStyle']);
+  const INPUT_FIELDS = Object.freeze(['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'hoverStyle']);
 
   const DEFAULTS = Object.freeze(Object.fromEntries(
     FIELD_NAMES.map((name) => [name, SCHEMA_MAP.get(name).default])
