@@ -97,26 +97,42 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   `me` marker during the next game. This is deal order, so the percentage
   and podium treatments used for performance rankings do not apply.
   `node tests/pregen-test.js`.
-- Coaching practice modes (`coach-no-waste`, `coach-early-bail`,
-  `coach-scan-shield`, `coach-full`): `coach.js` holds the pure engine
-  (`Coach`: mode registry, `validCoachRecord`, `evaluateFlagPlacement`,
-  `evaluateChordEfficiency`, `analyzeBoardState`, `classifyPatternAt`,
-  `checkScanShield`, plus `summarizePractice`, `summarizeTransfer`,
-  `summarizeStateSamples`, `diagnoseRecommendation`). `game/coach.js` wires
-  `#coach-bar`, zero-reflow inset-ring cell cues, off-frame (`setTimeout(..., 0)`)
-  counting+overlap analysis for Early bail and blind spots, reveal
-  interception for Scan shield (its release traced as `left-release-refused`,
-  no reveal, so saved traces stay replayable and its press ends), and
-  `buildCoachRecap` with 1-click `setReplayStep` buttons. Every gameplay hook
-  fast-path returns immediately when `!coachActive()`, adding zero overhead to
-  Standard play. `analyzeBoardState` lists a ready chord only when overlap
-  proof (which includes counting) proves every square it opens safe;
-  `evaluateFlagPlacement` sets `wrongFlag` only for a new flag proven safe
-  and returns `overflaggedNumbers` with all their `conflictingFlags`;
+- Coaching practice modes (`coach-no-waste`, `coach-strict-hybrid`,
+  `coach-early-bail`, `coach-scan-shield`, `coach-full`): `coach.js` holds the
+  pure engine (`Coach`: mode registry, `validCoachRecord`,
+  `evaluateFlagPlacement`, `checkStrictFlagPlacement`,
+  `hasNonAdjacentOpeningTarget`, `checkOpeningTrap`, `isExhaustiveHighNumber`,
+  `findSkippedHighNumbers`, `evaluateChordEfficiency`, `analyzeBoardState`,
+  `classifyPatternAt`, `checkScanShield`, plus `summarizePractice`,
+  `summarizeTransfer`, `summarizeStateSamples`, `diagnoseRecommendation`).
+  `game/coach.js` wires `#coach-bar` (including `#coach-penalty-select` and
+  always-reserved `#coach-penalty-status`), zero-reflow inset-ring cell cues,
+  non-spoiling off-frame (`setTimeout(..., 0)`) counting+overlap analysis for
+  Early bail and blind spots (skipped entirely in live `coach-strict-hybrid` so
+  it performs zero live solver proofs), synchronous visible-geometry
+  `findSkippedHighNumbers` evaluation from `coachLastAnchors` (with `4–7`
+  bounds, simultaneous-skip accounting, flag-prohibition exemption, and endgame
+  precedence), flag interception (`coachInterceptFlag` for Flag cap and Strict
+  hybrid's pure visible-geometry `maxChordOpens <= 1` refusal, clearing any
+  pending recovered right press via `refusePendingRightPress` so zero phantom
+  inputs are traced or counted), reveal interception (`coachInterceptReveal`
+  for move-2 opening-trap blocking and Scan shield; releases traced as
+  `*-refused`, no reveal, so saved traces stay replayable), discipline penalty
+  tracking (`disciplinePenaltyMs`, keeping raw `timeMs` untouched and verified
+  against charged counters in `validCoachRecord`), and `buildCoachRecap` with
+  time-exact `coachJumpToMoment` replay buttons that also highlight saved
+  target cells. Every gameplay hook fast-path returns immediately when
+  `!coachActive()`, adding zero overhead to Standard play. `analyzeBoardState`
+  lists a ready chord only when overlap proof (which includes counting) proves
+  every square it opens safe; `evaluateFlagPlacement` sets `wrongFlag` only for
+  a new flag proven safe and returns `overflaggedNumbers` with all their
+  `conflictingFlags`; `summarizePractice` averages optional counters strictly
+  over measured records (never diluting with absent legacy v1 fields);
   `summarizeTransfer` buckets coach days with `coachLocalDay` (`endedAt`
   shifted by the record's `utcOffsetMin`). `node tests/coach-test.js`;
-  `node tests/coach-bail-test.js` runs `game/coach.js`'s Early bail timing
-  with stand-in analysis and timers.
+  `node tests/coach-bail-test.js` runs `game/coach.js`'s Early bail timing,
+  wrong-flag exclusion, and non-spoiling marks with stand-in analysis and
+  timers.
 - Mine-marking mode (`mine-marking`): `mineMarkingActive`
   (`game/play-modes.js`), `runMineMarkingAutoChords` (`game/play.js`, called
   from `revealCell` on newly revealed numbers and from `flagCell` in

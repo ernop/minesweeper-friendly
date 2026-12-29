@@ -28,15 +28,16 @@ discovered bug or gap awaiting action.
   with blocked-to-interleaved ARTS response-time scheduling, multi-orientation
   board symmetries, and automated before/after `Fresh Local P2P` latency & skip
   checks across `100` Intermediate games in `mind-map.js`.
-- **creator** — **Shield mode `+20 s` discipline penalty & exhaustive `4/5/6/7`
-  rule:** keep death protection in `Coach: Scan shield`, add a configurable
-  time penalty (default `+20 s`) when skipping a ready `4/5/6/7`, jumping past
-  easy local counting moves, guessing past a proven-safe square, or placing
-  pointless flags with `<= 5` safe squares left.
-- **creator** — **Slow-pattern Early Bail (no target-cell hints):** replace
-  target-cell highlighting in `Coach: Early bail` with a non-spoiling nudge
-  when lingering on a `bail first` shape (`>= 450 ms`) while counting moves
-  wait elsewhere.
+- **creator** — **Shield mode easy-local counting-skip penalty:** extend
+  `Coach: Scan shield`'s discipline penalty (`+20 s` default, already wired for
+  shield saves, opening traps, wrong flags, skipped ready `4/5/6/7`s, and
+  endgame low-value flags) to also penalize jumping past easy local counting
+  moves.
+- **creator** — **Slow-pattern Early Bail (`bail first` shape gating):**
+  `Coach: Early bail` now delivers a non-spoiling local nudge instead of
+  highlighting remote target squares; remaining work is gating the nudge
+  specifically on `bail first` slow-pattern shapes (`>= 450 ms`) rather than
+  every `state-b` position.
 - **creator** — **No-Mark sharpening experiment protocol:** run alternating
   tagged blocks (`15–20 min` Intermediate no-mark warmup via `Coach: No-waste`
   `Flag cap = 0` vs standard warmup) and score Expert 3BV/s, IOE, and late

@@ -171,6 +171,7 @@ function showReplayStep(step) {
 function showReplayTime(timeMs) {
   const count = replayDecisionCount();
   if (count === 0) return;
+  if (typeof coachClearBoardMarks === 'function') coachClearBoardMarks();
   const timeline = currentReplayTimeline();
   replayTimeMs = Math.max(timeline.startT, Math.min(timeline.endT, timeMs));
   const step = replayActionsDone(timeline, replayTimeMs);
@@ -580,7 +581,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
   }
   if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
   if (nextMoveWorker === null) {
-    nextMoveWorker = new Worker('mind-map-worker.js?v=20261228-flag-on-release');
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261228-coach-habits');
     nextMoveWorker.onmessage = ({ data }) => {
       if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
       nextMoveShown.reply = data;

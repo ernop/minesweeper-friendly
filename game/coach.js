@@ -14,7 +14,9 @@ let coachAnalysisState = null;
 let coachPrevKnownFacts = null;
 let coachLastActionAtMs = null;
 let coachLastFlag = null;
+let coachLastAnchors = [];
 let coachPendingStateB = null;
+let coachPenalizedHighNumbers = new Set();
 let coachBailTimer = null;
 let coachBlindSpotTimer = null;
 let coachScheduleTimer = null;
@@ -26,7 +28,10 @@ const coachFlagBudgetWrap = document.getElementById('coach-flag-budget-wrap');
 const coachFlagBudgetSelect = document.getElementById('coach-flag-budget-select');
 const coachBailDelayWrap = document.getElementById('coach-bail-delay-wrap');
 const coachBailDelaySelect = document.getElementById('coach-bail-delay-select');
+const coachShieldPenaltyWrap = document.getElementById('coach-penalty-wrap');
+const coachShieldPenaltySelect = document.getElementById('coach-penalty-select');
 const coachBudgetStatus = document.getElementById('coach-budget-status');
+const coachPenaltyStatus = document.getElementById('coach-penalty-status');
 const coachCheckInBtn = document.getElementById('coach-checkin-btn');
 const coachStateReadout = document.getElementById('coach-state-readout');
 const coachLiveCue = document.getElementById('coach-live-cue');
@@ -110,15 +115,49 @@ function coachCurrentDecisionCount() {
 }
 
 function coachAddMoment(kind, label, cell, targetCells) {
-  if (coachMoments.length >= 40) return;
   coachMoments.push({
     step: coachCurrentDecisionCount(),
-    atMs: Math.round(elapsedMs()),
+    atMs: elapsedMs(),
     kind,
     label,
     cell,
-    targetCells,
+    targetCells: Array.isArray(targetCells) ? targetCells.slice() : [],
   });
+}
+
+function coachMarkReplayMoment(moment) {
+  coachClearBoardMarks();
+  if (!replayEnabled) return;
+  const targetClass = moment.kind === 'early-bail' || moment.kind === 'opening-trap'
+    ? 'coach-bail-target'
+    : moment.kind === 'shield-save' ? 'coach-shield-safe'
+      : moment.kind === 'wrong-flag' ? 'coach-wrong-flag'
+        : moment.kind === 'blind-spot' ? 'coach-easy-local'
+          : 'coach-warn';
+  const marks = [];
+  if (Number.isInteger(moment.cell)) marks.push({ index: moment.cell, className: 'coach-warn' });
+  if (Array.isArray(moment.targetCells)) {
+    for (const c of moment.targetCells) {
+      if (Number.isInteger(c)) marks.push({ index: c, className: targetClass });
+    }
+  }
+  for (const { index, className } of marks) {
+    const el = cellElements[index];
+    if (el === undefined) continue;
+    el.classList.add(className);
+    coachBoardMarks.push(index);
+  }
+}
+
+function coachJumpToMoment(moment) {
+  if (!pathViewAvailable() || replayDecisionCount() === 0) return;
+  const timeline = currentReplayTimeline();
+  const rawT = replayTimeAtClockMs(moment.atMs);
+  // Keep strictly below endT so jumping to a moment always opens replay frame mode.
+  const maxFrameT = Math.max(timeline.startT, timeline.endT - 0.5);
+  const clampedT = Math.max(timeline.startT, Math.min(maxFrameT, rawT));
+  setReplayTime(clampedT);
+  coachMarkReplayMoment(moment);
 }
 
 function coachBuildControls() {
@@ -147,9 +186,43 @@ function coachBuildControls() {
     newGame();
   });
 
+  coachShieldPenaltySelect.replaceChildren(...Coach.SHIELD_PENALTY_CHOICES.map((sec) => {
+    const option = document.createElement('option');
+    option.value = String(sec);
+    option.textContent = sec === 0 ? 'off' : '+' + sec + ' s';
+    return option;
+  }));
+  coachShieldPenaltySelect.addEventListener('change', () => {
+    updateSettings({ coachShieldPenaltyS: Number(coachShieldPenaltySelect.value) });
+    newGame();
+  });
+
   coachCheckInBtn.addEventListener('click', () => {
     setStatesMenuOpen(true);
   });
+}
+
+function renderCoachPenaltyStatus() {
+  if (!coachActive() || !coachFeatures().scanShield || coachCounters === null
+      || !(coachCounters.shieldPenaltyS > 0)) {
+    coachPenaltyStatus.hidden = true;
+    coachPenaltyStatus.textContent = '';
+    coachPenaltyStatus.classList.remove('coach-penalty-hit');
+    return;
+  }
+  const sec = Math.round(coachCounters.disciplinePenaltyMs / 1000);
+  coachPenaltyStatus.hidden = false;
+  coachPenaltyStatus.textContent = sec > 0 ? 'penalty +' + sec + ' s' : 'penalty 0 s';
+  coachPenaltyStatus.classList.toggle('coach-penalty-hit', sec > 0);
+}
+
+function coachApplyDisciplinePenalty() {
+  if (!coachActive() || coachCounters === null || !coachFeatures().scanShield) return 0;
+  const sec = coachCounters.shieldPenaltyS || 0;
+  if (sec <= 0) return 0;
+  coachCounters.disciplinePenaltyMs += sec * 1000;
+  renderCoachPenaltyStatus();
+  return sec;
 }
 
 function renderCoachBudgetStatus() {
@@ -204,7 +277,12 @@ function renderCoachBar() {
   if (features.earlyBail) {
     coachBailDelaySelect.value = String(settings.coachBailDelayMs);
   }
+  coachShieldPenaltyWrap.hidden = !features.scanShield;
+  if (features.scanShield) {
+    coachShieldPenaltySelect.value = String(settings.coachShieldPenaltyS);
+  }
   renderCoachBudgetStatus();
+  renderCoachPenaltyStatus();
   renderCoachStatePrompt();
 }
 
@@ -216,29 +294,48 @@ function coachReset() {
   coachPrevKnownFacts = null;
   coachLastActionAtMs = null;
   coachLastFlag = null;
+  coachLastAnchors = [];
   coachPendingStateB = null;
+  coachPenalizedHighNumbers = new Set();
   coachMoments = [];
   coachMomentsEndedAt = null;
   coachCounters = coachActive()
     ? Coach.emptyCounters(settings.playMode, {
       flagBudget: settings.coachFlagBudget,
       bailDelayMs: settings.coachBailDelayMs,
+      shieldPenaltyS: settings.coachShieldPenaltyS,
     })
     : null;
   coachSetCue('');
   renderCoachBar();
 }
 
-function coachFlagBudgetBlocks() {
-  if (!coachActive() || !coachFeatures().noWaste || settings.coachFlagBudget === null) return false;
-  return flagsPlaced >= settings.coachFlagBudget;
-}
-
-function coachOnFlagBudgetRefused() {
-  if (coachCounters === null) return;
-  coachCounters.flagBudgetRefusals++;
-  renderCoachBudgetStatus();
-  coachSetCue('flag cap reached (' + flagsPlaced + '/' + settings.coachFlagBudget + ') \u2014 reveal directly');
+// Intercepts new flag placements in Coach modes (flag cap in No-waste / Strict
+// hybrid / Full mix; pure visible-geometry low-value flag refusal in Strict
+// hybrid). Refused flags are never traced.
+function coachInterceptFlag(index) {
+  if (!coachActive() || coachCounters === null) return false;
+  const features = coachFeatures();
+  if (features.noWaste && settings.coachFlagBudget !== null && flagsPlaced >= settings.coachFlagBudget) {
+    coachCounters.flagBudgetRefusals++;
+    renderCoachBudgetStatus();
+    coachSetCue('flag cap reached (' + flagsPlaced + '/' + settings.coachFlagBudget + ')');
+    return true;
+  }
+  if (features.strictFlags && minesPlaced && gameState === 'playing') {
+    const strict = Coach.checkStrictFlagPlacement(playerView(), cells.map((c) => c.flagged), index);
+    if (strict.block) {
+      coachCounters.blockedLowValueFlags++;
+      coachMarkCells([{ index, className: 'coach-warn' }], 900);
+      const cue = strict.reason === 'no-chord-target'
+        ? 'dead flag blocked (no chord target \u00b7 ' + coachCounters.blockedLowValueFlags + ')'
+        : '1-cell flag blocked (nearby numbers open at most 1 square \u00b7 ' + coachCounters.blockedLowValueFlags + ')';
+      coachSetCue(cue);
+      coachAddMoment('blocked-flag', cue, index, [index]);
+      return true;
+    }
+  }
+  return false;
 }
 
 function coachOnNoOp(index, reason) {
@@ -250,20 +347,44 @@ function coachOnNoOp(index, reason) {
 }
 
 function coachInterceptReveal(index) {
-  if (!coachActive() || coachCounters === null || !coachFeatures().scanShield) return false;
+  if (!coachActive() || coachCounters === null) return false;
+  const features = coachFeatures();
+  if (!features.scanShield && !features.openingDiscipline) return false;
   if (!minesPlaced || gameState !== 'playing') return false;
-  const shield = Coach.checkScanShield(playerView(), index);
+  const view = playerView();
+
+  if (features.openingDiscipline) {
+    const trap = Coach.checkOpeningTrap(view, index, cells.map((c) => c.flagged));
+    if (trap.block) {
+      coachStopTimers();
+      coachCounters.openingTrapBlocks++;
+      const penaltyS = coachApplyDisciplinePenalty();
+      const marks = [{ index, className: 'coach-warn' },
+        ...trap.suggestedCorners.map((cell) => ({ index: cell, className: 'coach-bail-target' }))];
+      coachMarkCells(marks, 1500);
+      const suffix = penaltyS > 0 ? ' \u00b7 +' + penaltyS + ' s' : '';
+      const cue = 'opening trap blocked: adjacent to numbered start (' + coachCounters.openingTrapBlocks + ')' + suffix;
+      coachSetCue(cue);
+      coachAddMoment('opening-trap', cue, index, trap.suggestedCorners);
+      return true;
+    }
+  }
+
+  if (!features.scanShield) return false;
+  const shield = Coach.checkScanShield(view, index);
   if (!shield.block) return false;
   coachStopTimers();
   coachCounters.shieldSaves++;
   if (shield.clickedWasMine) coachCounters.shieldMineSaves++;
+  const penaltyS = coachApplyDisciplinePenalty();
   const marks = [{ index, className: 'coach-warn' },
     ...shield.safeCells.map((cell) => ({ index: cell, className: 'coach-shield-safe' }))];
   coachMarkCells(marks, 1500);
   const tierLabel = shield.tier === 'counting' ? 'easy' : shield.tier;
-  const cue = shield.reason === 'missed-safe'
+  const suffix = penaltyS > 0 ? ' \u00b7 +' + penaltyS + ' s' : '';
+  const cue = (shield.reason === 'missed-safe'
     ? 'shield saved: ' + tierLabel + ' safe move elsewhere (' + coachCounters.shieldSaves + ')'
-    : 'shield saved: that square is a proven mine (' + coachCounters.shieldSaves + ')';
+    : 'shield saved: that square is a proven mine (' + coachCounters.shieldSaves + ')') + suffix;
   coachSetCue(cue);
   coachAddMoment('shield-save', cue, index, shield.safeCells);
   return true;
@@ -290,15 +411,18 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
   if (kind !== 'flag') coachLastFlag = null;
 
   // Fast is before the game's cue delay has passed, whether or not the cue
-  // showed: a Scan shield save cancels its timer.
+  // showed: a Scan shield save cancels its timer. Only reveals and chords
+  // execute a remote easy move (never a flag placement, which can be wrong).
   if (features.earlyBail && coachPendingStateB !== null) {
-    const hitRemote = coachPendingStateB.remoteSet.has(index)
-      || (Array.isArray(extraTargets) && extraTargets.some((c) => coachPendingStateB.remoteSet.has(c)));
-    if (hitRemote && nowMs - coachPendingStateB.startedAtMs < coachCounters.bailDelayMs) {
-      coachCounters.earlyBailFastJumps++;
-      const bailMs = Math.round(nowMs - coachPendingStateB.startedAtMs);
-      coachSetCue('fast bail (' + bailMs + ' ms \u00b7 '
-        + coachCounters.earlyBailFastJumps + '/' + coachCounters.earlyBailOpportunities + ')');
+    if (kind === 'reveal' || kind === 'chord') {
+      const hitRemote = coachPendingStateB.remoteSet.has(index)
+        || (Array.isArray(extraTargets) && extraTargets.some((c) => coachPendingStateB.remoteSet.has(c)));
+      if (hitRemote && nowMs - coachPendingStateB.startedAtMs < coachCounters.bailDelayMs) {
+        coachCounters.earlyBailFastJumps++;
+        const bailMs = Math.round(nowMs - coachPendingStateB.startedAtMs);
+        coachSetCue('fast bail (' + bailMs + ' ms \u00b7 '
+          + coachCounters.earlyBailFastJumps + '/' + coachCounters.earlyBailOpportunities + ')');
+      }
     }
     coachPendingStateB = null;
   }
@@ -317,6 +441,43 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
     if (wasQueued) {
       coachCounters.queuedMoves++;
       if (gapMs !== null && gapMs <= Coach.LOOKAHEAD_FAST_MS) coachCounters.fastQueuedMoves++;
+    }
+  }
+
+  if (features.scanShield && minesPlaced && coachLastAnchors.length > 0) {
+    const flagsProhibited = features.strictFlags
+      || (typeof flagPlacementBlocked === 'function' && flagPlacementBlocked())
+      || (features.noWaste && settings.coachFlagBudget !== null && flagsPlaced >= settings.coachFlagBudget);
+    const skippedList = Coach.findSkippedHighNumbers(
+      playerView(),
+      cells.map((c) => c.flagged),
+      coachLastAnchors,
+      index,
+      extraTargets,
+      coachPenalizedHighNumbers,
+      { flagsProhibited },
+    );
+    if (skippedList.length > 0) {
+      let totalPenaltyS = 0;
+      const marked = [];
+      for (const skipped of skippedList) {
+        coachPenalizedHighNumbers.add(skipped.highNumber);
+        coachCounters.skippedHighNumbers++;
+        const pen = coachApplyDisciplinePenalty();
+        totalPenaltyS += pen;
+        marked.push({ index: skipped.highNumber, className: 'coach-warn' });
+        const itemSuffix = pen > 0 ? ' \u00b7 +' + pen + ' s' : '';
+        coachAddMoment(
+          'skipped-high-number',
+          'skipped ready ' + skipped.adjacent + ' (' + coachCounters.skippedHighNumbers + ')' + itemSuffix,
+          skipped.highNumber,
+          [skipped.highNumber],
+        );
+      }
+      coachMarkCells(marked, 1200);
+      const suffix = totalPenaltyS > 0 ? ' \u00b7 +' + totalPenaltyS + ' s' : '';
+      const nums = skippedList.map((s) => s.adjacent).join('/');
+      coachSetCue('skipped ready ' + nums + ' (' + coachCounters.skippedHighNumbers + ')' + suffix);
     }
   }
 
@@ -349,9 +510,14 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
 function coachOnFirstReveal(index) {
   if (!coachActive() || coachCounters === null) return;
   coachLastActionAtMs = elapsedMs();
+  coachLastAnchors = [index];
   if (cells[index].adjacent > 0) {
     coachCounters.numberedStartNoted = true;
-    coachSetCue('numbered start \u00b7 Space to restart');
+    const blocksAdjacent = coachFeatures().openingDiscipline
+      && Coach.hasNonAdjacentOpeningTarget(playerView(), index, cells.map((c) => c.flagged));
+    coachSetCue(blocksAdjacent
+      ? 'numbered start (' + cells[index].adjacent + ') \u00b7 adjacent clicks blocked'
+      : 'numbered start \u00b7 Space to restart');
   }
   coachScheduleAnalysis([index]);
 }
@@ -362,38 +528,60 @@ function coachOnFlagPlaced(index) {
   renderCoachBudgetStatus();
   if (!minesPlaced || gameState !== 'playing') return;
   coachLastFlag = { index, atMs: elapsedMs() };
+  coachLastAnchors = [index];
 
-  if (features.scanShield || features.noWaste) {
+  // Strict hybrid enforces flag economy strictly through pre-placement visible
+  // geometry and never runs live solver proofs on accepted flags.
+  if (features.scanShield || (features.noWaste && !features.strictFlags)) {
     const res = Coach.evaluateFlagPlacement(playerView(), cells.map((c) => c.flagged), index);
     // A flag proven safe is named; a number with too many flags shows only
     // that one of its flags is wrong, so all of them are marked.
     if (features.scanShield && (res.wrongFlag || res.overflaggedNumbers.length > 0)) {
       coachCounters.wrongFlagWarnings++;
+      const penaltyS = coachApplyDisciplinePenalty();
       const flags = res.wrongFlag ? [index] : res.conflictingFlags;
       coachMarkCells([...flags, ...res.overflaggedNumbers].map((n) => ({ index: n, className: 'coach-wrong-flag' })), 1600);
-      const cue = (res.wrongFlag ? 'wrong flag \u2014 remove before chording (' : 'too many flags around a number (')
-        + coachCounters.wrongFlagWarnings + ')';
+      const suffix = penaltyS > 0 ? ' \u00b7 +' + penaltyS + ' s' : '';
+      const cue = (res.wrongFlag ? 'wrong flag (' : 'too many flags around a number (')
+        + coachCounters.wrongFlagWarnings + ')' + suffix;
       coachSetCue(cue);
       coachAddMoment('wrong-flag', cue, res.wrongFlag ? index : res.overflaggedNumbers[0], [...flags, ...res.overflaggedNumbers]);
+    } else if (features.scanShield && res.endgamePointless) {
+      coachCounters.endgamePointlessFlags++;
+      if (features.noWaste) coachCounters.lowValueFlagCues++;
+      const penaltyS = coachApplyDisciplinePenalty();
+      coachMarkCells([{ index, className: 'coach-warn' }], 1200);
+      const suffix = penaltyS > 0 ? ' \u00b7 +' + penaltyS + ' s' : '';
+      const cue = 'endgame low-value flag (\u22645 safe left \u00b7 ' + coachCounters.endgamePointlessFlags + ')' + suffix;
+      coachSetCue(cue);
+      coachAddMoment('endgame-pointless-flag', cue, index, [index]);
     } else if (features.noWaste && res.lowValueFlag) {
       coachCounters.lowValueFlagCues++;
       coachMarkCells([{ index, className: 'coach-warn' }], 900);
       const cue = res.lowValueReason === 'no-chord-target'
         ? 'unused flag \u2014 no chord target (' + coachCounters.lowValueFlagCues + ')'
-        : '1-cell flag \u2014 direct click saves 1 input (' + coachCounters.lowValueFlagCues + ')';
+        : '1-cell flag \u2014 nearby numbers open at most 1 square (' + coachCounters.lowValueFlagCues + ')';
       coachSetCue(cue);
     }
   }
   coachScheduleAnalysis([index]);
 }
 
-function coachOnFlagRemoved() {
+function coachOnFlagRemoved(index) {
   if (!coachActive()) return;
   renderCoachBudgetStatus();
+  coachAnalysisState = null;
+  coachPendingStateB = null;
+  if (!minesPlaced || gameState !== 'playing') return;
+  const anchors = Number.isInteger(index) ? [index] : coachLastAnchors;
+  coachLastAnchors = anchors.slice();
+  coachScheduleAnalysis(anchors);
 }
 
 function coachOnChordComplete(index, openedTargets) {
   if (!coachActive() || coachCounters === null) return;
+  const anchors = [index, ...openedTargets];
+  coachLastAnchors = anchors;
   if (coachFeatures().noWaste) {
     const res = Coach.evaluateChordEfficiency(playerView(), index, openedTargets);
     if (res.oneCellChord) {
@@ -401,20 +589,22 @@ function coachOnChordComplete(index, openedTargets) {
       if (res.onOpeningRim) coachCounters.openingRimOneCellChords++;
       coachMarkCells([{ index, className: 'coach-warn' }], 900);
       coachSetCue(res.onOpeningRim
-        ? '1-cell chord on opening rim \u2014 direct click is faster (' + coachCounters.oneCellChordCues + ')'
-        : '1-cell chord \u2014 direct click is faster (' + coachCounters.oneCellChordCues + ')');
+        ? '1-cell chord on opening rim (' + coachCounters.oneCellChordCues + ')'
+        : '1-cell chord (' + coachCounters.oneCellChordCues + ')');
     }
   }
-  coachScheduleAnalysis([index, ...openedTargets]);
+  coachScheduleAnalysis(anchors);
 }
 
 function coachAfterReveal(openedCells) {
   if (!coachActive() || gameState !== 'playing') return;
+  coachLastAnchors = openedCells.slice();
   coachScheduleAnalysis(openedCells);
 }
 
 // Runs fast local counting + overlap analysis off the click frame so click
-// latency stays untouched even during Coach modes.
+// latency stays untouched even during Coach modes. Skipped in pure
+// visible-geometry Strict hybrid (when neither Early bail nor Scan shield runs).
 function coachScheduleAnalysis(anchorCells) {
   if (!coachActive() || gameState !== 'playing') return;
   clearTimeout(coachScheduleTimer);
@@ -422,6 +612,8 @@ function coachScheduleAnalysis(anchorCells) {
   clearTimeout(coachBlindSpotTimer);
   coachBailTimer = null;
   coachBlindSpotTimer = null;
+  const features = coachFeatures();
+  if (features.strictFlags && !features.earlyBail && !features.scanShield) return;
   const scheduledTrace = trace;
   const anchors = anchorCells.slice();
   coachScheduleTimer = setTimeout(() => {
@@ -435,7 +627,7 @@ function coachScheduleAnalysis(anchorCells) {
       coachCounters.earlyBailOpportunities++;
       const remoteSet = new Set();
       for (const c of state.countingSafe) {
-        if (anchors.every((a) => squareDistance(config.width, c, a) > 2)) remoteSet.add(c);
+        if (!cells[c].flagged && anchors.every((a) => squareDistance(config.width, c, a) > 2)) remoteSet.add(c);
       }
       for (const c of state.readyChords) {
         if (anchors.every((a) => squareDistance(config.width, c, a) > 2)) remoteSet.add(c);
@@ -446,11 +638,13 @@ function coachScheduleAnalysis(anchorCells) {
         coachBailTimer = null;
         if (gameState !== 'playing' || trace !== scheduledTrace || coachPendingStateB !== pending) return;
         coachCounters.earlyBailNudges++;
-        coachMarkCells(state.remoteClusterCells.map((c) => ({ index: c, className: 'coach-bail-target' })), 0);
+        // Non-spoiling nudge: mark only the lingering local anchor(s), never
+        // the remote target square, so the player scans for the easy area.
+        coachMarkCells(anchors.slice(0, 3).map((c) => ({ index: c, className: 'coach-warn' })), 0);
         const cue = 'bail: easy move elsewhere (' + coachCounters.earlyBailFastJumps + ' fast / '
           + coachCounters.earlyBailOpportunities + ')';
         coachSetCue(cue);
-        coachAddMoment('early-bail', 'bail cue (easy move elsewhere)', state.remoteClusterCells[0],
+        coachAddMoment('early-bail', 'bail cue (easy move elsewhere)', anchors[0],
           state.remoteClusterCells);
       }, coachCounters.bailDelayMs);
     } else if (state.regime === 'easy-local') {
@@ -479,12 +673,16 @@ function coachRecordForGame(endedAt) {
 
 //-------POST-GAME COACH RECAP (with 1-click replay jumps)-------
 
-function coachSummaryItems(coach) {
+function coachSummaryItems(coach, timeMs) {
   const features = Coach.featuresOf(coach.mode);
   const items = [];
   if (features.noWaste) {
     items.push(['No-op cues', String(coach.noOpCues)]);
-    items.push(['1-cell / unused flags', String(coach.lowValueFlagCues)]);
+    if (features.strictFlags) {
+      items.push(['Blocked low-value flags', String(coach.blockedLowValueFlags || 0)]);
+    } else {
+      items.push(['1-cell / unused flags', String(coach.lowValueFlagCues)]);
+    }
     items.push(['1-cell chords', coach.oneCellChordCues + (coach.openingRimOneCellChords > 0
       ? ' (' + coach.openingRimOneCellChords + ' on opening rim)' : '')]);
     if (coach.flagChordPairs > 0) {
@@ -495,6 +693,9 @@ function coachSummaryItems(coach) {
       items.push(['Flag cap', String(coach.flagBudget) + (coach.flagBudgetRefusals > 0
         ? ' (' + coach.flagBudgetRefusals + ' blocked)' : '')]);
     }
+  }
+  if (features.openingDiscipline) {
+    items.push(['Opening traps blocked', String(coach.openingTrapBlocks || 0)]);
   }
   if (features.earlyBail) {
     if (coach.earlyBailOpportunities > 0) {
@@ -514,6 +715,19 @@ function coachSummaryItems(coach) {
     items.push(['Shield saves', coach.shieldSaves + (coach.shieldMineSaves > 0
       ? ' (' + coach.shieldMineSaves + ' proven mine)' : '')]);
     items.push(['Wrong-flag warnings', String(coach.wrongFlagWarnings)]);
+    if ((coach.skippedHighNumbers || 0) > 0) {
+      items.push(['Skipped ready 4/5/6/7', String(coach.skippedHighNumbers)]);
+    }
+    if ((coach.endgamePointlessFlags || 0) > 0) {
+      items.push(['Endgame low-value flags', String(coach.endgamePointlessFlags)]);
+    }
+    if ((coach.disciplinePenaltyMs || 0) > 0) {
+      const penS = Math.round(coach.disciplinePenaltyMs / 1000);
+      const effText = typeof timeMs === 'number'
+        ? ' (effective ' + ((timeMs + coach.disciplinePenaltyMs) / 1000).toFixed(1) + ' s)'
+        : '';
+      items.push(['Discipline penalty', '+' + penS + ' s' + effText]);
+    }
   }
   const slowParts = Coach.PATTERN_FAMILIES
     .filter((f) => (coach.slowPatterns[f] || 0) > 0)
@@ -542,7 +756,7 @@ function buildCoachRecap(record) {
 
   const grid = document.createElement('dl');
   grid.className = 'coach-recap-grid';
-  for (const [label, value] of coachSummaryItems(record.coach)) {
+  for (const [label, value] of coachSummaryItems(record.coach, record.timeMs)) {
     const dt = document.createElement('dt');
     dt.textContent = label;
     const dd = document.createElement('dd');
@@ -558,13 +772,13 @@ function buildCoachRecap(record) {
     heading.className = 'coach-recap-moments-label';
     heading.textContent = 'Jump replay to moment:';
     momentsBox.appendChild(heading);
-    for (const moment of coachMoments.slice(0, 12)) {
+    for (const moment of coachMoments) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ui-button coach-moment-btn';
       btn.textContent = (moment.atMs / 1000).toFixed(1) + 's ' + moment.label;
       btn.addEventListener('click', () => {
-        setReplayStep(moment.step);
+        coachJumpToMoment(moment);
       });
       momentsBox.appendChild(btn);
     }

@@ -41,14 +41,19 @@ const PLAY_MODES = [
     description: 'Practice mode: cues wasted clicks, 1-cell flags and chords, 1.5-click pairs, and optional flag caps; stored separately from Standard.',
   },
   {
+    id: 'coach-strict-hybrid',
+    label: 'Coach: Strict hybrid',
+    description: 'Practice mode: refuses dead and 1-cell flags and move-2 clicks beside a numbered start using visible geometry only, while cueing no-ops and 1-cell chords; stored separately from Standard.',
+  },
+  {
     id: 'coach-early-bail',
     label: 'Coach: Early bail',
-    description: 'Practice mode: cues when local work turns hard while an easy move sits elsewhere, flags easy local blind spots, and tracks lookahead; stored separately from Standard.',
+    description: 'Practice mode: gives a non-spoiling nudge when local work turns hard while an easy move sits elsewhere, flags easy local blind spots, and tracks lookahead; stored separately from Standard.',
   },
   {
     id: 'coach-scan-shield',
     label: 'Coach: Scan shield',
-    description: 'Practice mode: intercepts guesses when a proven-safe square exists elsewhere, warns on wrong flags before you chord, and notes numbered starts; stored separately from Standard.',
+    description: 'Practice mode: intercepts guesses when a proven-safe square exists elsewhere and move-2 clicks beside a numbered start, warns on wrong flags, and tracks a configurable discipline penalty for shield saves, wrong flags, skipped ready 4/5/6/7s, and pointless endgame flags; stored separately from Standard.',
   },
   {
     id: 'coach-full',
@@ -370,6 +375,7 @@ const STATE_CHECKIN_FOCUS_LEVELS = [1, 2, 3, 4, 5];
 const STATE_CHECKIN_PACE_CHOICES = ['calm', 'flowing', 'rushed', 'tilted'];
 const COACH_FLAG_BUDGET_PREFS = [null, 50, 35, 20, 0];
 const COACH_BAIL_DELAY_PREFS = [300, 450, 600, 800];
+const COACH_SHIELD_PENALTY_PREFS = [0, 10, 20, 30];
 function validStateCheckInObject(v) {
   return preferenceObject(v)
     && Object.keys(v).length === 3
@@ -434,7 +440,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => COACH_FLAG_BUDGET_PREFS.includes(v),
     group: 'gameplay',
     label: 'coach flag cap',
-    describe: 'optional per-board flag cap in Coach: No-waste and Coach: Full mix (null = unlimited, or 50, 35, 20, 0)',
+    describe: 'optional per-board flag cap in Coach: No-waste, Coach: Strict hybrid, and Coach: Full mix (null = unlimited, or 50, 35, 20, 0)',
     control: 'none',
   },
   {
@@ -443,7 +449,16 @@ const SETTINGS_SCHEMA = [
     valid: (v) => COACH_BAIL_DELAY_PREFS.includes(v),
     group: 'gameplay',
     label: 'coach early-bail cue delay',
-    describe: 'delay in milliseconds before Coach: Early bail highlights an easy move elsewhere when local easy work runs out',
+    describe: 'delay in milliseconds before Coach: Early bail nudges when local easy work runs out while easy moves wait elsewhere',
+    control: 'none',
+  },
+  {
+    field: 'coachShieldPenaltyS',
+    default: 20,
+    valid: (v) => COACH_SHIELD_PENALTY_PREFS.includes(v),
+    group: 'gameplay',
+    label: 'coach shield discipline penalty',
+    describe: 'discipline penalty in seconds (0 = off, or 10, 20, 30) added per shield save, opening trap block, wrong flag, skipped ready 4/5/6/7, or pointless endgame flag in Coach: Scan shield and Coach: Full mix',
     control: 'none',
   },
   {
@@ -719,7 +734,7 @@ const SETTINGS_SCHEMA = [
     valid: (v) => PLAY_MODE_IDS.has(v),
     group: 'gameplay',
     label: 'play mode',
-    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Co-op, Endgame drill, Coach modes (No-waste, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; Co-op stores results in the room session).',
+    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Co-op, Endgame drill, Coach modes (No-waste, Strict hybrid, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; Co-op stores results in the room session).',
     control: 'none',
   },
   {

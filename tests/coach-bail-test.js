@@ -34,28 +34,35 @@ function coachGame(delayMs) {
   const listeners = new Map();
   const control = (id) => ({ id, value: '', replaceChildren: () => {},
     addEventListener: (type, fn) => listeners.set(id + ':' + type, fn) });
+  const markedCalls = [];
   const context = vm.createContext({
     now: 0,
     newGames: 0,
-    settings: { playMode: 'coach-full', coachBailDelayMs: delayMs, coachFlagBudget: null },
+    markedCalls,
+    settings: { playMode: 'coach-full', coachBailDelayMs: delayMs, coachFlagBudget: null, coachShieldPenaltyS: 20 },
     Coach: { ...Coach, analyzeBoardState: () => STATE_B,
+      checkOpeningTrap: () => ({ block: false }),
+      findSkippedHighNumbers: () => [],
       checkScanShield: () => ({ block: true, clickedWasMine: false, safeCells: [REMOTE], tier: 'counting', reason: 'missed-safe' }) },
     setTimeout: (fn, ms) => { timers.set(nextTimer, { fn, at: context.now + ms }); return nextTimer++; },
     clearTimeout: (id) => { timers.delete(id); },
     document: { createElement: () => ({}) },
     coachFlagBudgetSelect: control('budget'),
     coachBailDelaySelect: control('delay'),
+    coachShieldPenaltySelect: control('penalty'),
     coachCheckInBtn: control('checkin'),
+    coachPenaltyStatus: { hidden: true, textContent: '', classList: { toggle: () => {}, remove: () => {} } },
     gameState: 'playing',
     minesPlaced: true,
     trace: {},
-    cells: [],
+    cells: Array.from({ length: WIDTH }, () => ({ flagged: false })),
     flagsPlaced: 0,
+    flagPlacementBlocked: () => false,
     config: { width: WIDTH },
     playerView: () => ({}),
     elapsedMs: () => context.now,
     coachSetCue: () => {},
-    coachMarkCells: () => {},
+    coachMarkCells: (entries) => { markedCalls.push(entries); },
     coachClearBoardMarks: () => {},
     coachAddMoment: () => {},
     renderCoachBar: () => {},
@@ -70,10 +77,12 @@ function coachGame(delayMs) {
   });
   vm.runInContext(['let coachCounters = null;', 'let coachMoments = [];', 'let coachMomentsEndedAt = null;',
     'let coachAnalysisState = null;', 'let coachPrevKnownFacts = null;', 'let coachLastActionAtMs = null;',
-    'let coachLastFlag = null;', 'let coachPendingStateB = null;', 'let coachBailTimer = null;',
-    'let coachBlindSpotTimer = null;', 'let coachScheduleTimer = null;', 'let coachCueClearTimer = null;',
-    'let coachBoardMarks = [];', 'const coachBar = { hidden: false };',
-    ...['coachActive', 'coachFeatures', 'coachStopTimers', 'coachReset', 'coachBuildControls', 'coachScheduleAnalysis',
+    'let coachLastFlag = null;', 'let coachLastAnchors = [];', 'let coachPendingStateB = null;',
+    'let coachPenalizedHighNumbers = new Set();',
+    'let coachBailTimer = null;', 'let coachBlindSpotTimer = null;', 'let coachScheduleTimer = null;',
+    'let coachCueClearTimer = null;', 'let coachBoardMarks = [];', 'const coachBar = { hidden: false };',
+    ...['coachActive', 'coachFeatures', 'coachStopTimers', 'coachReset', 'coachBuildControls',
+      'renderCoachPenaltyStatus', 'coachApplyDisciplinePenalty', 'coachScheduleAnalysis',
       'coachInterceptReveal', 'coachBeforeAction', 'squareDistance'].map(functionSource)].join('\n'), context);
   vm.runInContext('coachBuildControls(); coachReset();', context);
   const advance = (ms) => {
@@ -130,12 +139,26 @@ function coachGame(delayMs) {
   const after = game.counters();
   assert.equal(game.context.newGames, 1, 'a new delay starts a new game');
   assert.deepEqual([after.bailDelayMs, after.earlyBailFastJumps, after.earlyBailOpportunities], [300, 0, 0]);
-  // In the new game the cue waits the new delay.
+  // In the new game the cue waits the new delay and pulses only the local anchor (non-spoiling).
+  game.context.markedCalls.length = 0;
   game.run('coachScheduleAnalysis([0])');
   game.advance(299);
   assert.equal(game.counters().earlyBailNudges, 0);
   game.advance(1);
   assert.equal(game.counters().earlyBailNudges, 1, 'the cue shows at 300 ms');
+  assert.deepEqual(structuredClone(game.context.markedCalls.at(-1)), [{ index: 0, className: 'coach-warn' }],
+    'early bail nudges only the local anchor, never spoiling the remote target');
 }
 
-console.log('coach-bail: fast bails measured against the game\'s own delay, a new delay starting a new game');
+// A wrong flag placed on a remote easy square must NOT earn fast-bail credit (Astra #5).
+{
+  const game = coachGame(450);
+  game.run('coachScheduleAnalysis([0])');
+  game.advance(100);
+  game.run(`coachBeforeAction('flag', ${REMOTE}, [], false)`);
+  const counters = game.counters();
+  assert.deepEqual([counters.earlyBailOpportunities, counters.earlyBailFastJumps], [1, 0],
+    'placing a flag on a remote easy square never counts as a fast bail');
+}
+
+console.log('coach-bail: fast bails measured against the game\'s own delay, wrong-flag exclusion and non-spoiling nudge verified, a new delay starting a new game');

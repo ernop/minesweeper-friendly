@@ -77,9 +77,97 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => coachCounters.noOpCues), 1);
     console.log('Coach: No-waste flag cap and no-op cues verified');
 
-    // 4. Coach: Scan shield intercepts unproven click / proven mine and warns on wrong flag.
+    // 3b. Coach: Strict hybrid blocks move-2 adjacent opening trap and low-value flags, while allowing 2+-cell flags.
+    await page.selectOption('#play-mode-select', 'coach-strict-hybrid');
+    assert.equal(await page.locator('#coach-flag-budget-wrap').isVisible(), true, 'Strict hybrid shows Flag cap');
+    assert.equal(await page.locator('#coach-penalty-wrap').isVisible(), false, 'Strict hybrid hides Shield penalty');
+    // Find a numbered start at (0,0) to verify move-2 opening-trap block.
+    let numberedStart = false;
+    for (let attempt = 0; attempt < 40 && !numberedStart; attempt++) {
+      if (attempt > 0) await page.keyboard.press('Space');
+      await page.locator('#board .cell').nth(0).click();
+      numberedStart = await page.evaluate(() => gameState === 'playing' && cells[0].revealed && cells[0].adjacent > 0);
+    }
+    assert.equal(numberedStart, true, 'found a numbered start at (0,0)');
+    await page.locator('#board .cell').nth(1).click();
+    assert.equal(await page.evaluate(() => cells[1].revealed), false, 'Strict hybrid blocked move-2 adjacent click');
+    assert.equal(await page.evaluate(() => coachCounters.openingTrapBlocks), 1);
+    assert.match(await page.locator('#coach-live-cue').innerText(), /^opening trap blocked:/);
+    // Jumping to an untouched corner (index 8) is allowed.
+    await page.locator('#board .cell').nth(8).click();
+    assert.equal(await page.evaluate(() => cells[8].revealed || gameState === 'lost'), true, 'far corner move-2 click proceeds');
+
+    // Find a board with both a low-value flag candidate (maxChordOpens <= 1) and a useful flag candidate (maxChordOpens >= 2).
+    let flagTargets = null;
+    for (let attempt = 0; attempt < 40 && flagTargets === null; attempt++) {
+      await page.keyboard.press('Space');
+      await page.locator('#board .cell').nth(40).click();
+      flagTargets = await page.evaluate(() => {
+        if (gameState !== 'playing') return null;
+        const view = playerView();
+        const flagged = cells.map((c) => c.flagged);
+        let low = -1;
+        let useful = -1;
+        for (let i = 0; i < cells.length; i++) {
+          if (cells[i].revealed || cells[i].flagged) continue;
+          const res = Coach.checkStrictFlagPlacement(view, flagged, i);
+          if (res.block && low === -1) low = i;
+          if (!res.block && res.maxChordOpens >= 2 && useful === -1) useful = i;
+        }
+        return low !== -1 && useful !== -1 ? { low, useful } : null;
+      });
+    }
+    assert.notEqual(flagTargets, null, 'found both a low-value and a useful flag target');
+    await page.locator('#board .cell').nth(flagTargets.low).click({ button: 'right' });
+    assert.equal(await page.evaluate((i) => cells[i].flagged, flagTargets.low), false, 'Strict hybrid blocked low-value flag');
+    assert.equal(await page.evaluate(() => coachCounters.blockedLowValueFlags), 1);
+    assert.match(await page.locator('#coach-live-cue').innerText(), /flag blocked/);
+    // Strict hybrid must execute zero live GuardianAngel.proveFacts calls on accepted flags (Astra #9),
+    // and refusing a recovered early right-press flag from an open square must leave zero phantom inputs (Astra #1).
+    const beforeStrict = await page.evaluate(() => ({
+      inputActionCount,
+      rdowns: trace.events.filter((e) => e.kind === 'rdown').length,
+      openIdx: cells.findIndex((c) => c.revealed),
+    }));
+    const openBox = await page.locator('#board .cell').nth(beforeStrict.openIdx).boundingBox();
+    const lowBox = await page.locator('#board .cell').nth(flagTargets.low).boundingBox();
+    await page.mouse.move(openBox.x + openBox.width / 2, openBox.y + openBox.height / 2);
+    await page.mouse.down({ button: 'right' });
+    await page.mouse.move(lowBox.x + lowBox.width / 2, lowBox.y + lowBox.height / 2);
+    await page.mouse.up({ button: 'right' });
+    const afterRefusedRecovery = await page.evaluate((lowIdx) => ({
+      flagged: cells[lowIdx].flagged,
+      inputActionCount,
+      actingRdowns: trace.events.filter((e) => e.kind === 'rdown' && e.actsOnRelease !== true && e.flagOnRelease !== true).length,
+      refusedRdowns: trace.events.filter((e) => e.kind === 'right-press-refused').length,
+      blockedLow: coachCounters.blockedLowValueFlags,
+    }), flagTargets.low);
+    assert.equal(afterRefusedRecovery.flagged, false, 'recovered low-value flag is refused in Strict hybrid');
+    assert.equal(afterRefusedRecovery.inputActionCount, beforeStrict.inputActionCount, 'refused recovered flag leaves zero phantom inputActionCount');
+    assert.equal(afterRefusedRecovery.actingRdowns, beforeStrict.rdowns, 'refused recovered flag leaves zero acting rdown events');
+    assert.equal(afterRefusedRecovery.refusedRdowns, 1, 'refused recovered flag relabels pending rdown to right-press-refused');
+    assert.equal(afterRefusedRecovery.blockedLow, 2);
+
+    const proveCallsOnAcceptedFlag = await page.evaluate((usefulIdx) => {
+      const orig = GuardianAngel.proveFacts;
+      let calls = 0;
+      GuardianAngel.proveFacts = (...args) => { calls++; return orig(...args); };
+      try {
+        flagCell(usefulIdx);
+      } finally {
+        GuardianAngel.proveFacts = orig;
+      }
+      return calls;
+    }, flagTargets.useful);
+    assert.equal(proveCallsOnAcceptedFlag, 0, 'Strict hybrid accepted flag invokes zero GuardianAngel.proveFacts calls');
+    assert.equal(await page.evaluate((i) => cells[i].flagged, flagTargets.useful), true, 'Strict hybrid allowed useful 2+-cell flag');
+    console.log('Coach: Strict hybrid opening-trap, recovered-flag refusal, zero live solver, and low-value flag blocking verified');
+
+    // 4. Coach: Scan shield intercepts unproven click / proven mine, warns on wrong flag, and tracks discipline penalty.
     await page.selectOption('#play-mode-select', 'coach-scan-shield');
     assert.equal(await page.locator('#coach-flag-budget-wrap').isVisible(), false);
+    assert.equal(await page.locator('#coach-penalty-wrap').isVisible(), true, 'Scan shield shows Shield penalty');
+    assert.equal(await page.locator('#coach-penalty-select').inputValue(), '20', 'default shield penalty is +20 s');
     // Find a board position with at least one counting-safe cell and one mine cell.
     let targets = null;
     for (let attempt = 0; attempt < 25 && targets === null; attempt++) {
@@ -119,6 +207,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.locator('#board .cell').nth(targets.safeCell).click({ button: 'right' });
     assert.match(await page.locator('#coach-live-cue').innerText(), /^wrong flag/);
     assert.equal(await page.evaluate(() => coachCounters.wrongFlagWarnings), 1);
+    assert.match(await page.locator('#coach-penalty-status').innerText(), /penalty \+40 s/);
 
     // Unflag it, then win the board without another shield save: each click
     // is a safe square the shield lets through (proven safe, or a forced
@@ -143,12 +232,14 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.match(recapText, /Coach: Scan shield recap/);
     assert.match(recapText, /Shield saves\s+1/);
     assert.match(recapText, /Wrong-flag warnings\s+1/);
+    assert.match(recapText, /Discipline penalty\s+\+\d+ s \(effective /);
 
-    // Click the first replay jump chip and verify replay enters frame mode.
+    // Click the first replay jump chip and verify replay enters frame mode and marks target cells (Astra #8).
     const momentCount = await page.locator('.coach-moment-btn').count();
     assert.ok(momentCount >= 2, 'recap lists clickable shield-save and wrong-flag moments');
     await page.locator('.coach-moment-btn').first().click();
     assert.equal(await page.evaluate(() => replayEnabled), true, 'moment button jumped into replay frame');
+    assert.ok(await page.evaluate(() => coachBoardMarks.length > 0), 'moment jump highlights saved target cells on replay board');
 
     // Confirm record saved under coach key (not standard) with coach + stateSample!
     const saved = await page.evaluate(() => ({
@@ -204,8 +295,11 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.locator('#training-coach').isVisible(), true);
     const coachSectionText = await page.locator('#training-coach').innerText();
     assert.match(coachSectionText, /Recommended next drill:/);
-    assert.match(coachSectionText, /Practice drills played \(1 games/);
+    assert.match(coachSectionText, /Practice drills played \([12] games/);
     assert.match(coachSectionText, /Coach: Scan shield/);
+    const expectedPenaltyS = Math.round(saved.coachRecords[0].coach.disciplinePenaltyMs / 1000);
+    assert.ok(expectedPenaltyS >= 40, 'Scan shield recorded at least +40 s for shield save + wrong flag');
+    assert.match(coachSectionText, new RegExp('penalty/game: \\+' + expectedPenaltyS + ' s'));
     assert.match(coachSectionText, /Transfer to Standard Expert/);
     assert.match(coachSectionText, /Comparing 5 pre-coach Standard Expert wins against 10 post-coach wins/);
     assert.match(coachSectionText, /Sampled state vs Standard Expert \(15 sampled games\)/);

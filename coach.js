@@ -11,28 +11,35 @@ const COACH_MODES = [
     label: 'Coach: No-waste',
     shortLabel: 'No-waste',
     description: 'Practice mode: cues wasted clicks, 1-cell flags and chords, 1.5-click pairs, and optional flag caps; stored separately from Standard.',
-    features: { noWaste: true, earlyBail: false, scanShield: false },
+    features: { noWaste: true, strictFlags: false, openingDiscipline: false, earlyBail: false, scanShield: false },
+  },
+  {
+    id: 'coach-strict-hybrid',
+    label: 'Coach: Strict hybrid',
+    shortLabel: 'Strict hybrid',
+    description: 'Practice mode: refuses dead and 1-cell flags and move-2 clicks beside a numbered start using visible geometry only, while cueing no-ops and 1-cell chords; stored separately from Standard.',
+    features: { noWaste: true, strictFlags: true, openingDiscipline: true, earlyBail: false, scanShield: false },
   },
   {
     id: 'coach-early-bail',
     label: 'Coach: Early bail',
     shortLabel: 'Early bail',
-    description: 'Practice mode: cues when local work turns hard while an easy move sits elsewhere, flags easy local blind spots, and tracks lookahead; stored separately from Standard.',
-    features: { noWaste: false, earlyBail: true, scanShield: false },
+    description: 'Practice mode: gives a non-spoiling nudge when local work turns hard while an easy move sits elsewhere, flags easy local blind spots, and tracks lookahead; stored separately from Standard.',
+    features: { noWaste: false, strictFlags: false, openingDiscipline: false, earlyBail: true, scanShield: false },
   },
   {
     id: 'coach-scan-shield',
     label: 'Coach: Scan shield',
     shortLabel: 'Scan shield',
-    description: 'Practice mode: intercepts guesses when a proven-safe square exists elsewhere, warns on wrong flags before you chord, and notes numbered starts; stored separately from Standard.',
-    features: { noWaste: false, earlyBail: false, scanShield: true },
+    description: 'Practice mode: intercepts guesses when a proven-safe square exists elsewhere and move-2 clicks beside a numbered start, warns on wrong flags, and tracks a configurable discipline penalty for shield saves, wrong flags, skipped ready 4/5/6/7s, and pointless endgame flags; stored separately from Standard.',
+    features: { noWaste: false, strictFlags: false, openingDiscipline: true, earlyBail: false, scanShield: true },
   },
   {
     id: 'coach-full',
     label: 'Coach: Full mix',
     shortLabel: 'Full mix',
     description: 'Practice mode: runs No-waste, Early bail, and Scan shield together; stored separately from Standard.',
-    features: { noWaste: true, earlyBail: true, scanShield: true },
+    features: { noWaste: true, strictFlags: false, openingDiscipline: true, earlyBail: true, scanShield: true },
   },
 ];
 
@@ -40,7 +47,9 @@ const COACH_MODE_BY_ID = new Map(COACH_MODES.map((mode) => [mode.id, mode]));
 const COACH_RECORD_VERSION = 1;
 const COACH_FLAG_BUDGET_CHOICES = [null, 50, 35, 20, 0];
 const COACH_BAIL_DELAY_CHOICES = [300, 450, 600, 800];
+const COACH_SHIELD_PENALTY_CHOICES = [0, 10, 20, 30];
 const COACH_DEFAULT_BAIL_DELAY_MS = 450;
+const COACH_DEFAULT_SHIELD_PENALTY_S = 20;
 const COACH_BLIND_SPOT_DELAY_MS = 550;
 const COACH_LOOKAHEAD_FAST_MS = 220;
 const COACH_SLOW_PATTERN_MIN_MS = 450;
@@ -91,6 +100,7 @@ function validCoachRecord(value) {
   if (value.flagBudget !== undefined && value.flagBudget !== null
       && !COACH_FLAG_BUDGET_CHOICES.includes(value.flagBudget)) return false;
   if (value.bailDelayMs !== undefined && !COACH_BAIL_DELAY_CHOICES.includes(value.bailDelayMs)) return false;
+  if (value.shieldPenaltyS !== undefined && !COACH_SHIELD_PENALTY_CHOICES.includes(value.shieldPenaltyS)) return false;
   const countFields = [
     'noOpCues', 'lowValueFlagCues', 'oneCellChordCues', 'openingRimOneCellChords',
     'flagBudgetRefusals', 'flagChordPairs', 'flagChord15Clicks',
@@ -100,6 +110,29 @@ function validCoachRecord(value) {
   ];
   for (const field of countFields) {
     if (!coachNonNegInt(value[field])) return false;
+  }
+  const optionalCountFields = [
+    'blockedLowValueFlags', 'openingTrapBlocks', 'skippedHighNumbers',
+    'endgamePointlessFlags', 'disciplinePenaltyMs',
+  ];
+  for (const field of optionalCountFields) {
+    if (value[field] !== undefined && !coachNonNegInt(value[field])) return false;
+  }
+  const features = coachFeaturesOf(value.mode);
+  const hasNewDisciplineFields = value.disciplinePenaltyMs !== undefined || value.shieldPenaltyS !== undefined;
+  if (hasNewDisciplineFields) {
+    if (!features.scanShield) {
+      if (value.shieldPenaltyS !== undefined) return false;
+      if (value.disciplinePenaltyMs !== undefined && value.disciplinePenaltyMs !== 0) return false;
+    } else {
+      if (value.shieldPenaltyS === undefined || value.disciplinePenaltyMs === undefined) return false;
+      const chargedEvents = value.shieldSaves
+        + value.wrongFlagWarnings
+        + (value.openingTrapBlocks || 0)
+        + (value.skippedHighNumbers || 0)
+        + (value.endgamePointlessFlags || 0);
+      if (value.disciplinePenaltyMs !== value.shieldPenaltyS * 1000 * chargedEvents) return false;
+    }
   }
   if (typeof value.numberedStartNoted !== 'boolean') return false;
   if (value.slowPatterns === null || typeof value.slowPatterns !== 'object' || Array.isArray(value.slowPatterns)) {
@@ -118,8 +151,10 @@ function emptyCoachCounters(mode, options = {}) {
     mode,
     ...(features.noWaste ? { flagBudget: options.flagBudget === undefined ? null : options.flagBudget } : {}),
     ...(features.earlyBail ? { bailDelayMs: options.bailDelayMs === undefined ? COACH_DEFAULT_BAIL_DELAY_MS : options.bailDelayMs } : {}),
+    ...(features.scanShield ? { shieldPenaltyS: options.shieldPenaltyS === undefined ? COACH_DEFAULT_SHIELD_PENALTY_S : options.shieldPenaltyS } : {}),
     noOpCues: 0,
     lowValueFlagCues: 0,
+    blockedLowValueFlags: 0,
     oneCellChordCues: 0,
     openingRimOneCellChords: 0,
     flagBudgetRefusals: 0,
@@ -134,6 +169,10 @@ function emptyCoachCounters(mode, options = {}) {
     shieldSaves: 0,
     shieldMineSaves: 0,
     wrongFlagWarnings: 0,
+    openingTrapBlocks: 0,
+    skippedHighNumbers: 0,
+    endgamePointlessFlags: 0,
+    disciplinePenaltyMs: 0,
     numberedStartNoted: false,
     slowPatterns: Object.fromEntries(COACH_PATTERN_FAMILIES.map((family) => [family, 0])),
   };
@@ -239,6 +278,159 @@ function evaluateFlagPlacement(view, flagged, index, ga) {
   };
 }
 
+// Pure visible-geometry check run before placing a flag in Strict hybrid:
+// refuses a flag when every adjacent revealed number can open at most 1 safe
+// square by chording (dead flag or 1-for-1 flag+chord). Never calls the solver
+// or inspects hidden mines, so it never leaks whether the square is safe.
+// Allows placing a flag that overflags a number so a player can still swap an
+// earlier wrong flag before removing it.
+function checkStrictFlagPlacement(view, flagged, index, ga) {
+  if (view.revealed[index] || flagged[index]) return { block: false, reason: null, maxChordOpens: 0 };
+  const engine = coachGuardianAngel(ga);
+  const around = engine.neighbors(index, view.width, view.height);
+  let adjacentNumbers = 0;
+  let maxChordOpens = 0;
+
+  for (const n of around) {
+    if (!view.revealed[n] || view.adjacent[n] <= 0) continue;
+    adjacentNumbers++;
+    const nAround = engine.neighbors(n, view.width, view.height);
+    let flaggedNeighbors = 0;
+    let coveredTotal = 0;
+    let unflaggedCovered = 0;
+    for (const nb of nAround) {
+      if (view.revealed[nb]) continue;
+      coveredTotal++;
+      if (nb === index || flagged[nb]) flaggedNeighbors++;
+      else unflaggedCovered++;
+    }
+    if (flaggedNeighbors > view.adjacent[n]) {
+      return { block: false, reason: null, maxChordOpens: 0 };
+    }
+    const safeCapacity = coveredTotal - view.adjacent[n];
+    const openable = Math.max(0, Math.min(safeCapacity, unflaggedCovered));
+    if (openable > maxChordOpens) maxChordOpens = openable;
+  }
+
+  if (adjacentNumbers === 0 || maxChordOpens >= 2) {
+    return { block: false, reason: null, maxChordOpens };
+  }
+  return {
+    block: true,
+    reason: maxChordOpens === 0 ? 'no-chord-target' : 'single-cell-chord',
+    maxChordOpens,
+  };
+}
+
+function hasNonAdjacentOpeningTarget(view, firstIndex, flagged) {
+  const size = view.width * view.height;
+  for (let i = 0; i < size; i++) {
+    if (view.revealed[i] || (flagged && flagged[i])) continue;
+    if (coachChebyshev(view.width, i, firstIndex) > 1) return true;
+  }
+  return false;
+}
+
+// Pure visible-geometry check for the move-2 adjacent-to-number trap:
+// when exactly one cell is revealed and it is a positive number, clicking any
+// covered square adjacent (Chebyshev <= 1) to it is refused as long as at least
+// one non-adjacent covered unflagged cell exists on the board.
+function checkOpeningTrap(view, clickedIndex, flagged) {
+  if (view.revealed[clickedIndex] || (flagged && flagged[clickedIndex])) return { block: false };
+  const size = view.width * view.height;
+  let firstIndex = -1;
+  let revealedCount = 0;
+  for (let i = 0; i < size; i++) {
+    if (!view.revealed[i]) continue;
+    revealedCount++;
+    firstIndex = i;
+    if (revealedCount > 1) return { block: false };
+  }
+  if (revealedCount !== 1 || view.adjacent[firstIndex] <= 0) return { block: false };
+  if (coachChebyshev(view.width, clickedIndex, firstIndex) > 1) return { block: false };
+  if (!hasNonAdjacentOpeningTarget(view, firstIndex, flagged)) return { block: false };
+
+  const corners = [0, view.width - 1, (view.height - 1) * view.width, size - 1];
+  const suggestedCorners = [];
+  const seen = new Set();
+  for (const c of corners) {
+    if (seen.has(c)) continue;
+    seen.add(c);
+    if (!view.revealed[c] && !(flagged && flagged[c]) && coachChebyshev(view.width, c, firstIndex) > 1) {
+      suggestedCorners.push(c);
+    }
+  }
+  return { block: true, firstIndex, suggestedCorners };
+}
+
+// Shared predicate for ready exhaustive 4/5/6/7 numbers: revealed 4..7 whose
+// remaining covered neighbors are all mines, with at least one still unflagged.
+function isExhaustiveHighNumber(view, flagged, index, engine) {
+  const adj = view.adjacent[index];
+  if (!view.revealed[index] || adj < 4 || adj > 7) return false;
+  const around = engine.neighbors(index, view.width, view.height);
+  let flaggedCount = 0;
+  let unflaggedCovered = 0;
+  for (const n of around) {
+    if (view.revealed[n]) continue;
+    if (flagged[n]) flaggedCount++;
+    else unflaggedCovered++;
+  }
+  return unflaggedCovered > 0 && flaggedCount + unflaggedCovered === adj;
+}
+
+// Synchronous pure visible-geometry detector for skipped locally ready
+// exhaustive 4/5/6/7 numbers. Evaluates directly against current visible board
+// geometry around `prevAnchors` (never depends on async solver scheduling),
+// returns ALL simultaneously skipped qualifying numbers, suppresses penalties
+// when flagging is prohibited, and exempts high numbers in the <= 5 safe-cell
+// endgame whose every remaining flag would violate the endgame low-value rule.
+function findSkippedHighNumbers(view, flagged, prevAnchors, actionIndex, extraTargets,
+    penalizedSet, options = {}, ga = undefined) {
+  if (options && options.flagsProhibited) return [];
+  if (!Array.isArray(prevAnchors) || prevAnchors.length === 0) return [];
+  const engine = coachGuardianAngel(ga);
+  const targets = [actionIndex, ...(Array.isArray(extraTargets) ? extraTargets : [])];
+  const size = view.width * view.height;
+
+  let revealedCount = 0;
+  for (let i = 0; i < size; i++) if (view.revealed[i]) revealedCount++;
+  const remSafe = typeof view.mines === 'number'
+    ? Math.max(0, size - view.mines - revealedCount)
+    : null;
+  const inEndgame = remSafe !== null && remSafe <= 5;
+
+  const candidates = new Set();
+  for (const anchor of prevAnchors) {
+    const ax = anchor % view.width;
+    const ay = Math.floor(anchor / view.width);
+    const minY = Math.max(0, ay - 2);
+    const maxY = Math.min(view.height - 1, ay + 2);
+    const minX = Math.max(0, ax - 2);
+    const maxX = Math.min(view.width - 1, ax + 2);
+    for (let y = minY; y <= maxY; y++) {
+      for (let x = minX; x <= maxX; x++) {
+        candidates.add(y * view.width + x);
+      }
+    }
+  }
+
+  const skipped = [];
+  for (const h of [...candidates].sort((a, b) => a - b)) {
+    if (penalizedSet && penalizedSet.has(h)) continue;
+    if (!isExhaustiveHighNumber(view, flagged, h, engine)) continue;
+    if (!targets.every((t) => coachChebyshev(view.width, t, h) > 2)) continue;
+    if (inEndgame) {
+      const unflaggedAround = engine.neighbors(h, view.width, view.height)
+        .filter((n) => !view.revealed[n] && !flagged[n]);
+      const allLowValue = unflaggedAround.every((n) => checkStrictFlagPlacement(view, flagged, n, engine).block);
+      if (allLowValue) continue;
+    }
+    skipped.push({ highNumber: h, adjacent: view.adjacent[h] });
+  }
+  return skipped;
+}
+
 function evaluateChordEfficiency(view, triggerIndex, openedTargets, ga) {
   const engine = coachGuardianAngel(ga);
   const oneCellChord = openedTargets.length === 1;
@@ -297,7 +489,7 @@ function analyzeBoardState(view, flagged, anchorCells, ga) {
     }
     if (flaggedCount === view.adjacent[i] && unflaggedCovered > 0) {
       if (targetsProvenSafe) readyChords.push(i);
-    } else if (view.adjacent[i] >= 4 && unflaggedCovered > 0
+    } else if (view.adjacent[i] >= 4 && view.adjacent[i] <= 7 && unflaggedCovered > 0
       && flaggedCount + unflaggedCovered === view.adjacent[i]) {
       readyHighNumbers.push(i);
     }
@@ -587,6 +779,14 @@ function summarizePracticeSlice(records) {
   const wins = records.filter((r) => r.outcome === 'win');
   const withCoach = records.filter((r) => r.coach !== undefined);
   const sum = (field) => withCoach.reduce((acc, r) => acc + r.coach[field], 0);
+  // Optional newer counters are averaged strictly over records that measured
+  // them, never turning absent legacy fields into observed zeros.
+  const meanMeasured = (field) => {
+    const measured = withCoach.filter((r) => typeof r.coach[field] === 'number');
+    return measured.length === 0 ? null : measured.reduce((acc, r) => acc + r.coach[field], 0) / measured.length;
+  };
+  const penaltyEnabled = withCoach.filter((r) => typeof r.coach.disciplinePenaltyMs === 'number'
+    && typeof r.coach.shieldPenaltyS === 'number' && r.coach.shieldPenaltyS > 0);
   const flagChordPairs = sum('flagChordPairs');
   const flagChord15 = sum('flagChord15Clicks');
   const bailOpps = sum('earlyBailOpportunities');
@@ -598,6 +798,8 @@ function summarizePracticeSlice(records) {
     wins: wins.length,
     noopsPerGame: coachMean(records.filter((r) => typeof r.noOpClicks === 'number').map((r) => r.noOpClicks)),
     lowValueFlagsPerGame: withCoach.length === 0 ? null : sum('lowValueFlagCues') / withCoach.length,
+    blockedLowValueFlagsPerGame: meanMeasured('blockedLowValueFlags'),
+    openingTrapBlocksPerGame: meanMeasured('openingTrapBlocks'),
     oneCellChordsPerGame: withCoach.length === 0 ? null : sum('oneCellChordCues') / withCoach.length,
     click15Share: flagChordPairs === 0 ? null : flagChord15 / flagChordPairs,
     flagChordPairs,
@@ -608,6 +810,12 @@ function summarizePracticeSlice(records) {
     queuedMoves: queued,
     shieldSavesPerGame: withCoach.length === 0 ? null : sum('shieldSaves') / withCoach.length,
     wrongFlagWarningsPerGame: withCoach.length === 0 ? null : sum('wrongFlagWarnings') / withCoach.length,
+    skippedHighNumbersPerGame: meanMeasured('skippedHighNumbers'),
+    endgamePointlessFlagsPerGame: meanMeasured('endgamePointlessFlags'),
+    disciplinePenaltyGames: penaltyEnabled.length,
+    disciplinePenaltySPerGame: penaltyEnabled.length === 0
+      ? null
+      : (penaltyEnabled.reduce((acc, r) => acc + r.coach.disciplinePenaltyMs, 0) / 1000) / penaltyEnabled.length,
   };
 }
 
@@ -776,7 +984,9 @@ const Coach = {
   RECORD_VERSION: COACH_RECORD_VERSION,
   FLAG_BUDGET_CHOICES: COACH_FLAG_BUDGET_CHOICES,
   BAIL_DELAY_CHOICES: COACH_BAIL_DELAY_CHOICES,
+  SHIELD_PENALTY_CHOICES: COACH_SHIELD_PENALTY_CHOICES,
   DEFAULT_BAIL_DELAY_MS: COACH_DEFAULT_BAIL_DELAY_MS,
+  DEFAULT_SHIELD_PENALTY_S: COACH_DEFAULT_SHIELD_PENALTY_S,
   BLIND_SPOT_DELAY_MS: COACH_BLIND_SPOT_DELAY_MS,
   LOOKAHEAD_FAST_MS: COACH_LOOKAHEAD_FAST_MS,
   SLOW_PATTERN_MIN_MS: COACH_SLOW_PATTERN_MIN_MS,
@@ -793,6 +1003,11 @@ const Coach = {
   validCoachRecord,
   emptyCounters: emptyCoachCounters,
   evaluateFlagPlacement,
+  checkStrictFlagPlacement,
+  hasNonAdjacentOpeningTarget,
+  checkOpeningTrap,
+  isExhaustiveHighNumber,
+  findSkippedHighNumbers,
   evaluateChordEfficiency,
   analyzeBoardState,
   classifyPatternAt,

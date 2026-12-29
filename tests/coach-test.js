@@ -56,22 +56,39 @@ function check(name, condition) {
 
 //-------MODES & VALIDATION-------
 
-check('four coach modes exist', Coach.MODES.length === 4);
-for (const id of ['coach-no-waste', 'coach-early-bail', 'coach-scan-shield', 'coach-full']) {
+check('five coach modes exist', Coach.MODES.length === 5);
+for (const id of ['coach-no-waste', 'coach-strict-hybrid', 'coach-early-bail', 'coach-scan-shield', 'coach-full']) {
   check('recognizes ' + id, Coach.isPlayMode(id));
 }
 check('standard is not a coach mode', !Coach.isPlayMode('standard'));
 assert.throws(() => Coach.featuresOf('standard'), /unknown coach play mode/);
-check('full mix enables all three features',
+check('strict hybrid enables noWaste, strictFlags, and openingDiscipline without scanShield',
+  Coach.featuresOf('coach-strict-hybrid').noWaste
+  && Coach.featuresOf('coach-strict-hybrid').strictFlags
+  && Coach.featuresOf('coach-strict-hybrid').openingDiscipline
+  && !Coach.featuresOf('coach-strict-hybrid').scanShield);
+check('full mix enables noWaste, openingDiscipline, earlyBail, and scanShield',
   Coach.featuresOf('coach-full').noWaste
+  && Coach.featuresOf('coach-full').openingDiscipline
   && Coach.featuresOf('coach-full').earlyBail
   && Coach.featuresOf('coach-full').scanShield);
 
-const validRecord = Coach.emptyCounters('coach-full', { flagBudget: 35, bailDelayMs: 450 });
+const validRecord = Coach.emptyCounters('coach-full', { flagBudget: 35, bailDelayMs: 450, shieldPenaltyS: 20 });
 check('emptyCounters passes validCoachRecord', Coach.validCoachRecord(validRecord));
 check('rejects wrong version', !Coach.validCoachRecord({ ...validRecord, version: 2 }));
 check('rejects invalid flagBudget', !Coach.validCoachRecord({ ...validRecord, flagBudget: 99 }));
+check('rejects invalid shieldPenaltyS', !Coach.validCoachRecord({ ...validRecord, shieldPenaltyS: 15 }));
 check('rejects negative count', !Coach.validCoachRecord({ ...validRecord, noOpCues: -1 }));
+check('rejects negative blockedLowValueFlags', !Coach.validCoachRecord({ ...validRecord, blockedLowValueFlags: -1 }));
+// Legacy v1 Coach records without the newer optional counters stay valid.
+const legacyV1 = { ...validRecord };
+delete legacyV1.blockedLowValueFlags;
+delete legacyV1.openingTrapBlocks;
+delete legacyV1.skippedHighNumbers;
+delete legacyV1.endgamePointlessFlags;
+delete legacyV1.disciplinePenaltyMs;
+delete legacyV1.shieldPenaltyS;
+check('legacy v1 coach record without newer optional fields stays valid', Coach.validCoachRecord(legacyV1));
 check('rejects unknown pattern family', !Coach.validCoachRecord({
   ...validRecord,
   slowPatterns: { ...validRecord.slowPatterns, bogus: 1 },
@@ -513,6 +530,157 @@ check('rejects unknown pattern family', !Coach.validCoachRecord({
   }
   if (readerZone === undefined) delete process.env.TZ;
   else process.env.TZ = readerZone;
+}
+
+{
+  // Strict hybrid pure visible-geometry flag blocking (never leaks hidden mines/proof)
+  // 1) Dead mine (0 openable cells) -> blocked with 'no-chord-target'
+  const dead = buildBoard(['*..', '...', '...'], ['.oo', 'ooo', 'ooo']);
+  const deadRes = Coach.checkStrictFlagPlacement(dead.view, dead.flagged, 0);
+  check('strict hybrid blocks dead flag (0 chord targets)',
+    deadRes.block === true && deadRes.reason === 'no-chord-target' && deadRes.maxChordOpens === 0);
+
+  // 2) 1-for-1 flag (1 openable cell): both the actual mine (0,0) and the actual safe cell (1,0)
+  //    must receive the IDENTICAL block decision (zero solver/mine leak!).
+  const oneCell = buildBoard(['*..', '...', '...'], ['..o', 'ooo', 'ooo']);
+  const oneMine = Coach.checkStrictFlagPlacement(oneCell.view, oneCell.flagged, 0);
+  const oneSafe = Coach.checkStrictFlagPlacement(oneCell.view, oneCell.flagged, 1);
+  check('strict hybrid blocks 1-for-1 flag identically on mine and safe square (zero leak)',
+    oneMine.block === true && oneMine.reason === 'single-cell-chord'
+    && oneSafe.block === true && oneSafe.reason === 'single-cell-chord');
+
+  // 3) Useful 2+-cell chord flag -> allowed!
+  const useful = buildBoard(['*..', '...', '...'], ['...', 'ooo', 'ooo']);
+  const usefulRes = Coach.checkStrictFlagPlacement(useful.view, useful.flagged, 0);
+  check('strict hybrid allows flag that enables a 2+-cell chord',
+    usefulRes.block === false && usefulRes.maxChordOpens === 2);
+
+  // 4) Overflagging an already-flagged number stays unblocked so a wrong flag can be swapped
+  const over = buildBoard(['*..', '...', '...'], ['.Fo', 'ooo', 'ooo']);
+  const overRes = Coach.checkStrictFlagPlacement(over.view, over.flagged, 0);
+  check('strict hybrid does not block swapping an overflagged number', overRes.block === false);
+
+  // 5) Opening trap: move 2 adjacent to a single revealed number is blocked; far corner allowed.
+  const trapBoard = buildBoard(
+    ['.*....', '......', '......', '......'],
+    ['o.....', '......', '......', '......'],
+  );
+  const adjBlock = Coach.checkOpeningTrap(trapBoard.view, 1, trapBoard.flagged);
+  const diagBlock = Coach.checkOpeningTrap(trapBoard.view, 7, trapBoard.flagged);
+  const cornerOk = Coach.checkOpeningTrap(trapBoard.view, 5, trapBoard.flagged);
+  check('opening trap blocks move-2 orthogonal and diagonal clicks beside numbered start',
+    adjBlock.block === true && adjBlock.firstIndex === 0 && adjBlock.suggestedCorners.includes(5)
+    && diagBlock.block === true && cornerOk.block === false);
+
+  // 6) Opening trap never deadlocks a tiny 2x2 board where every covered square is adjacent.
+  const tiny = buildBoard(['.*', '..'], ['o.', '..']);
+  check('opening trap allows adjacent move when no non-adjacent covered square exists',
+    Coach.checkOpeningTrap(tiny.view, 1, tiny.flagged).block === false);
+
+  // 7) Exhaustive 4/5/6/7 skip detection (playable board with remaining safe squares,
+  //    exact 4..7 range excluding 8, simultaneous skips, endgame precedence, and flag prohibition).
+  // 8x3 board with mines at 0,1,2,8 (4 mines around cell 9='4') and safe cells at 7, 15, 23 still covered.
+  const fourBoard = buildBoard(
+    ['***.....', '*.......', '........'],
+    ['...oooo.', '.oooooo.', 'ooooooo.'],
+  );
+  // 3 safe squares remain (7, 15, 23) — WAIT: add more covered safe squares so remSafe > 5 first!
+  const midGameFour = buildBoard(
+    ['***.......', '*.........', '..........'],
+    ['...ooo....', '.ooooo....', 'oooooo....'],
+  );
+  // Cell 11 = (1,1) has adjacent === 4 and 4 covered mines (0,1,2,10); remSafe = 12 (> 5).
+  const state4 = Coach.analyzeBoardState(midGameFour.view, midGameFour.flagged, [11]);
+  check('analyzeBoardState detects ready exhaustive 4', state4.readyHighNumbers.includes(11));
+  const stayLocal = Coach.findSkippedHighNumbers(midGameFour.view, midGameFour.flagged,
+    [11], 0, [], new Set());
+  check('flagging a neighbor of ready 4 is not a skip', stayLocal.length === 0);
+  const jumpAway = Coach.findSkippedHighNumbers(midGameFour.view, midGameFour.flagged,
+    [11], 9, [], new Set());
+  check('jumping >2 cells away from locally ready 4 is detected synchronously',
+    jumpAway.length === 1 && jumpAway[0].highNumber === 11 && jumpAway[0].adjacent === 4);
+  const alreadyPenalized = Coach.findSkippedHighNumbers(midGameFour.view, midGameFour.flagged,
+    [11], 9, [], new Set([11]));
+  check('already-penalized high number is not penalized a second time', alreadyPenalized.length === 0);
+  const flagsOff = Coach.findSkippedHighNumbers(midGameFour.view, midGameFour.flagged,
+    [11], 9, [], new Set(), { flagsProhibited: true });
+  check('flag prohibition suppresses skipped-high-number penalty', flagsOff.length === 0);
+
+  // Endgame precedence (Astra #3): 8x3 board with mines at 0,1,2,8,15; reveal 16 and 12 (2 safe left: 7, 14? Wait: make <=5 safe left)
+  const endgameFour = buildBoard(
+    ['***.....', '*......*', '........'],
+    ['...oooo.', '.ooooo..', 'oooooooo'],
+  );
+  // Cell 9=(1,1) is exhaustive 4; mines at 0,1,2,8,15; covered cells = 0,1,2,7,8,14,15 (2 safe left: 7,14 <= 5).
+  // Every unflagged mine around 9 (0,1,2,8) has maxChordOpens <= 1 (dead flag in endgame).
+  const egSkip = Coach.findSkippedHighNumbers(endgameFour.view, endgameFour.flagged,
+    [9], 7, [], new Set());
+  check('endgame precedence exempts exhaustive 4 whose remaining flags are all low-value',
+    egSkip.length === 0);
+
+  // Range 4..7 excludes 8 (Astra #7): 5x3 with 8 mines around (1,1)=index 6 and >5 safe left.
+  const eightBoard = buildBoard(
+    ['***.....', '*.*.....', '***.....'],
+    ['........', '.o......', '........'],
+  );
+  const state8 = Coach.analyzeBoardState(eightBoard.view, eightBoard.flagged, [6]);
+  check('exhaustive 8 is excluded from 4..7 high-number rule',
+    !state8.readyHighNumbers.includes(6)
+    && Coach.findSkippedHighNumbers(eightBoard.view, eightBoard.flagged, [6], 7, [], new Set()).length === 0);
+
+  // Simultaneous skips (Astra #7): two ready 4s at (1,1)=11 and (2,1)=12 on 10x3 board.
+  const twoFours = buildBoard(
+    ['****......', '*..*......', '..........'],
+    ['....oo....', '.oo.oo....', 'oooooo....'],
+  );
+  // Wait: check exact adjacents: (1,1)=11 touches (0,0)*,(1,0)*,(2,0)*,(0,1)* -> 4 mines, 4 covered!
+  // (2,1)=12 touches (1,0)*,(2,0)*,(3,0)*,(3,1)* -> 4 mines, 4 covered!
+  const bothSkipped = Coach.findSkippedHighNumbers(twoFours.view, twoFours.flagged,
+    [11, 12], 9, [], new Set());
+  check('simultaneous skip of two locally ready 4s returns both numbers',
+    bothSkipped.length === 2 && bothSkipped[0].highNumber === 11 && bothSkipped[1].highNumber === 12);
+
+  // Contradictory penalty records rejected (Astra #10)
+  const badZeroRate = { ...Coach.emptyCounters('coach-scan-shield', { shieldPenaltyS: 0 }), shieldSaves: 1, disciplinePenaltyMs: 1 };
+  const badMismatch = { ...Coach.emptyCounters('coach-scan-shield', { shieldPenaltyS: 20 }), shieldSaves: 1, disciplinePenaltyMs: 40000 };
+  const goodPenalty = { ...Coach.emptyCounters('coach-scan-shield', { shieldPenaltyS: 20 }), shieldSaves: 1, wrongFlagWarnings: 1, disciplinePenaltyMs: 40000 };
+  check('validCoachRecord rejects nonzero penalty when shieldPenaltyS is 0', !Coach.validCoachRecord(badZeroRate));
+  check('validCoachRecord rejects penalty total mismatching charged counters', !Coach.validCoachRecord(badMismatch));
+  check('validCoachRecord accepts exact penalty total matching charged counters', Coach.validCoachRecord(goodPenalty));
+
+  // Legacy records never dilute new optional counters (Astra #6)
+  const legacyShield = { ...Coach.emptyCounters('coach-scan-shield', { shieldPenaltyS: 20 }), shieldSaves: 1 };
+  delete legacyShield.disciplinePenaltyMs;
+  delete legacyShield.shieldPenaltyS;
+  delete legacyShield.openingTrapBlocks;
+  delete legacyShield.skippedHighNumbers;
+  delete legacyShield.endgamePointlessFlags;
+  delete legacyShield.blockedLowValueFlags;
+  const newShield = { ...Coach.emptyCounters('coach-scan-shield', { shieldPenaltyS: 20 }), shieldSaves: 1, disciplinePenaltyMs: 20000 };
+  const offShield = { ...Coach.emptyCounters('coach-scan-shield', { shieldPenaltyS: 0 }), shieldSaves: 1, disciplinePenaltyMs: 0 };
+  const prac = Coach.summarizePractice([
+    { endedAt: 1000, outcome: 'win', timeMs: 50000, playMode: 'coach-scan-shield', coach: legacyShield },
+    { endedAt: 2000, outcome: 'win', timeMs: 50000, playMode: 'coach-scan-shield', coach: offShield },
+    { endedAt: 3000, outcome: 'win', timeMs: 50000, playMode: 'coach-scan-shield', coach: newShield },
+  ]);
+  const shieldRow = prac.byMode.find((m) => m.mode === 'coach-scan-shield');
+  check('disciplinePenaltySPerGame averages only penalty-enabled measured games (no legacy or penalty-off dilution)',
+    shieldRow.overall.disciplinePenaltyGames === 1 && shieldRow.overall.disciplinePenaltySPerGame === 20);
+
+  // Settings-core preference choices stay synced with Coach constants
+  const fs = require('node:fs');
+  const vm = require('node:vm');
+  const path = require('node:path');
+  const sCtx = vm.createContext({ BoardGenerators: require('../generators.js') });
+  for (const f of ['game-data.js', 'during-game.js', 'board-icons.js', 'board-settings.js', 'settings-core.js']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), sCtx);
+  }
+  const penaltySchema = vm.runInContext('SETTINGS_SCHEMA', sCtx).find((s) => s.field === 'coachShieldPenaltyS');
+  check('settings-core coach choices and defaults match coach.js',
+    JSON.stringify(vm.runInContext('COACH_FLAG_BUDGET_PREFS', sCtx)) === JSON.stringify(Coach.FLAG_BUDGET_CHOICES)
+    && JSON.stringify(vm.runInContext('COACH_BAIL_DELAY_PREFS', sCtx)) === JSON.stringify(Coach.BAIL_DELAY_CHOICES)
+    && JSON.stringify(vm.runInContext('COACH_SHIELD_PENALTY_PREFS', sCtx)) === JSON.stringify(Coach.SHIELD_PENALTY_CHOICES)
+    && penaltySchema.default === Coach.DEFAULT_SHIELD_PENALTY_S);
 }
 
 console.log(`coach: all ${checks} checks passed`);

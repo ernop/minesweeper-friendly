@@ -1086,7 +1086,9 @@ main {
 #coach-bar[hidden],
 #coach-flag-budget-wrap[hidden],
 #coach-bail-delay-wrap[hidden],
+#coach-penalty-wrap[hidden],
 #coach-budget-status[hidden],
+#coach-penalty-status[hidden],
 #coach-state-readout[hidden],
 #coach-checkin-btn[hidden] { display: none; }
 
@@ -1109,18 +1111,21 @@ main {
 }
 
 #coach-flag-budget-wrap,
-#coach-bail-delay-wrap {
+#coach-bail-delay-wrap,
+#coach-penalty-wrap {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
 
-#coach-budget-status {
+#coach-budget-status,
+#coach-penalty-status {
   font-weight: bold;
   font-variant-numeric: tabular-nums;
 }
 
-#coach-budget-status.coach-budget-hit {
+#coach-budget-status.coach-budget-hit,
+#coach-penalty-status.coach-penalty-hit {
   color: #a40000;
 }
 
@@ -1128,10 +1133,14 @@ main {
   font-variant-numeric: tabular-nums;
 }
 
-/* Fixed line height prevents live coaching messages from nudging the board. */
+/* Fixed single-line height prevents live coaching messages from wrapping and nudging the board. */
 #coach-live-cue {
-  min-height: 18px;
+  height: 18px;
   line-height: 18px;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   text-align: center;

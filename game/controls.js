@@ -248,9 +248,22 @@ function settlePendingRightPress() {
   const { evaluation } = pendingRightPress;
   pendingRightPress = null;
   if (evaluation === null) return;
+  inputActionCount++;
+  evaluation.actionNumber = inputActionCount;
   noOpClicks++;
   recordActionEvaluation(evaluation, 'continued');
   coachOnNoOp(evaluation.selected[0], evaluation.evidence.reason);
+}
+
+// Common refusal path when a recovered right-release flag is refused by a
+// daily limit or Coach mode: keep the physical button trace intact while
+// marking any pending board rdown non-acting so replay, training, and
+// inputActionCount record zero phantom inputs.
+function refusePendingRightPress() {
+  if (pendingRightPress === null) return;
+  const { logged } = pendingRightPress;
+  pendingRightPress = null;
+  if (logged !== null) logged.kind = 'right-press-refused';
 }
 
 function flagCell(index) {
@@ -265,7 +278,7 @@ function flagCell(index) {
   }
   recordActionEvaluation(actionEvaluation, 'continued');
   if (mineMarkingActive() && gameState === 'playing') checkWin();
-  if (wasFlagged) coachOnFlagRemoved();
+  if (wasFlagged) coachOnFlagRemoved(index);
   else coachOnFlagPlaced(index);
 }
 
@@ -275,8 +288,7 @@ function tryFlagOnPress(event, index, kind, extra = undefined) {
     showFlagRefused();
     return;
   }
-  if (!cells[index].flagged && coachFlagBudgetBlocks()) {
-    coachOnFlagBudgetRefused();
+  if (!cells[index].flagged && coachInterceptFlag(index)) {
     return;
   }
   settlePendingRightPress();
@@ -327,7 +339,6 @@ function rightPress(event) {
   if (cells[index].revealed) {
     settlePendingRightPress();
     const logged = traceEvent('rdown', event, index);
-    inputActionCount++;
     pendingRightPress = { logged, evaluation: captureNoOpAction(index, 'flagged-revealed-cell') };
     return;
   }
@@ -521,19 +532,18 @@ boardElement.addEventListener('mouseup', (event) => {
         && !boardGeneratorBlocked && gameState !== 'won' && gameState !== 'lost'
         && !cells[index].revealed && !cells[index].flagged && !cells[index].exploded) {
       if (flagPlacementBlocked()) {
-        pendingRightPress = null;
+        refusePendingRightPress();
         showFlagRefused();
         return;
       }
-      if (coachFlagBudgetBlocks()) {
-        pendingRightPress = null;
-        coachOnFlagBudgetRefused();
+      if (coachInterceptFlag(index)) {
+        refusePendingRightPress();
         return;
       }
       const pending = pendingRightPress;
       pendingRightPress = null;
       if (pending.logged !== null) pending.logged.flagOnRelease = true;
-      else inputActionCount++;
+      inputActionCount++;
       clearHover();
       clearPresses();
       const logged = traceEvent('rup', event, index);

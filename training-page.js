@@ -265,7 +265,7 @@ function loadTraining() {
     throw new Error(problemsDrillFailure);
   });
 
-  const worker = new Worker('training-worker.js?v=20261228-recover-early-flags');
+  const worker = new Worker('training-worker.js?v=20261228-coach-habits');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -281,7 +281,7 @@ function loadTraining() {
   };
   worker.postMessage({ database });
 
-  const mindMapWorker = new Worker('mind-map-worker.js?v=20261228-flag-on-release');
+  const mindMapWorker = new Worker('mind-map-worker.js?v=20261228-coach-habits');
   mindMapWorker.onmessage = ({ data }) => {
     mindMapWorker.terminate();
     if (data.error !== undefined) renderTrainingMindMapError('Mind-map failed: ' + data.error);
@@ -900,8 +900,12 @@ function trainingCoachModeSummary(row) {
   };
   if (f.noWaste) {
     add('no-ops/game', 'noopsPerGame', (v) => v.toFixed(1));
-    add('1-cell flags/game', 'lowValueFlagsPerGame', (v) => v.toFixed(1));
+    if (f.strictFlags) add('blocked low-value flags/game', 'blockedLowValueFlagsPerGame', (v) => v.toFixed(1));
+    else add('1-cell flags/game', 'lowValueFlagsPerGame', (v) => v.toFixed(1));
     if (o.flagChordPairs > 0) add('1.5-click', 'click15Share', (v) => Math.round(v * 100) + '%');
+  }
+  if (f.openingDiscipline) {
+    add('opening traps/game', 'openingTrapBlocksPerGame', (v) => v.toFixed(1));
   }
   if (f.earlyBail) {
     if (o.earlyBailOpportunities > 0) add('fast bail', 'fastBailShare', (v) => Math.round(v * 100) + '%');
@@ -911,6 +915,9 @@ function trainingCoachModeSummary(row) {
   if (f.scanShield) {
     add('shield saves/game', 'shieldSavesPerGame', (v) => v.toFixed(1));
     add('wrong-flag warnings/game', 'wrongFlagWarningsPerGame', (v) => v.toFixed(1));
+    if (o.skippedHighNumbersPerGame > 0) add('skipped 4\u20137/game', 'skippedHighNumbersPerGame', (v) => v.toFixed(1));
+    if (o.endgamePointlessFlagsPerGame > 0) add('endgame flags/game', 'endgamePointlessFlagsPerGame', (v) => v.toFixed(1));
+    if (o.disciplinePenaltySPerGame > 0) add('penalty/game', 'disciplinePenaltySPerGame', (v) => '+' + v.toFixed(0) + ' s');
   }
   return parts.join(' \u00b7 ');
 }

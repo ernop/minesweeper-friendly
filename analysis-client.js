@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261228-recover-early-flags');
+  return new Worker('analysis-worker.js?v=20261228-coach-habits');
 }
 
 async function analysisTask(lane, kind, payload) {
