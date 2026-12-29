@@ -1,16 +1,16 @@
 "use strict";
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('analysis-worker.js?v=20261228-coach-habits');
+stopUnlessPageMatches('analysis-worker.js?v=20261228-coop-transient');
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261228-coach-habits',
-  'game/evaluation.js?v=20261228-coach-habits',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261228-coach-habits',
+  'game/trace-metrics.js?v=20261228-coop-transient',
+  'game/evaluation.js?v=20261228-coop-transient',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261228-coop-transient',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261228-coach-habits',
-  'game/charts.js?v=20261228-coach-habits', 'game/game-data-chart.js?v=20261228-coach-habits',
+  'game/rankings.js?v=20261228-coop-transient',
+  'game/charts.js?v=20261228-coop-transient', 'game/game-data-chart.js?v=20261228-coop-transient',
   'guardian-angel.js?v=20261228-guardian-angel-v5', 'odds.js?v=20261218-audit-831', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261228-coach-habits',
+  'game/replay-model.js?v=20261228-coop-transient',
   'during-game.js?v=20261228-flag-on-release');
 
 let config;

@@ -214,4 +214,4 @@ Spec: [docs/product/play-modes.md](../product/play-modes.md). Index: [AGENTS.md]
   queued intents, and any info reply still in flight (`coopInfoRequest`) and shows the reason with `Reload page` in the lobby
   (`mismatch` state, plus `Back to Normal`), on a room's status line, or in
   place of the main page's `Open games`, so either deploy order between page
-  and server leaves a reload prompt, not a broken game.
+  and server leaves a reload prompt, not a broken game. Co-op never persists across bare-URL reloads: `STORED_PLAY_MODE_IDS` (`settings-core.js`) excludes `'coop'`, `coopRememberSoloReturn` stores the solo board/mode choices in `settingsStorageOverlay` for every entry path (`coopEnterLobby`, `coopDetectUrlJoin`, main-page `Join`/`Observe`, and solo handoff) while `coopReturnToSoloOnLeave` decides whether leaving a room returns to solo play or to `#coop-lobby`, and `saveSettings` writes `settingsForStorage()` so scrolling (`flushViewPosition`) or changing Zoom/name/status in Co-op never leaks `playMode: 'coop'` or room dimensions into IndexedDB.

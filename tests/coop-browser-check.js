@@ -50,7 +50,8 @@ function startStaticFallbackServer() {
 // API, and the co-op steps would time out far from the cause, so it is
 // refused up front.
 async function ensureCoopOnTestPort() {
-  const { server } = createCoopServer({ bind: '127.0.0.1', port: TEST_PORT });
+  // Sequential test sections all connect from 127.0.0.1 inside EMPTY_ROOM_TTL_MS.
+  const { server } = createCoopServer({ bind: '127.0.0.1', port: TEST_PORT, limits: { maxRoomsPerIp: 16 } });
   const started = await new Promise((resolve, reject) => {
     server.once('error', (err) => {
       if (err.code === 'EADDRINUSE') resolve(false);
@@ -804,6 +805,107 @@ async function ensureCoopOnTestPort() {
       await ctx2.close();
       await ctx3.close();
       console.log('Public main-page Open games, live handoff, privacy status, and kick verified');
+    }
+
+    // 4b. Co-op never persists across bare-URL reloads (lobby entry, main-page join + scroll/Zoom, and legacy stored playMode:'coop')
+    {
+      const ctxHost = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const ctxSolo = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const pHost = await ctxHost.newPage();
+      const pSolo = await ctxSolo.newPage();
+      const errs = [];
+      for (const p of [pHost, pSolo]) p.on('pageerror', (e) => errs.push(e.message));
+
+      // Solo Intermediate -> Play mode: Co-op -> custom room -> scroll + Zoom -> reload bare ORIGIN lands back in solo Intermediate
+      await gotoStored(pSolo, ORIGIN);
+      await pSolo.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      await pSolo.click('[data-difficulty="intermediate"]');
+      await pSolo.waitForFunction(() => settings.difficulty === 'intermediate' && settings.playMode === 'standard');
+
+      await pSolo.selectOption('#play-mode-select', 'coop');
+      await pSolo.waitForSelector('#coop-create-btn');
+      await pSolo.fill('#coop-name-input', 'ReturnSolo');
+      await pSolo.click('[data-difficulty="custom"]');
+      await pSolo.fill('#custom-width', '8');
+      await pSolo.fill('#custom-height', '2');
+      await pSolo.fill('#custom-mines', '1');
+      await pSolo.click('#custom-form button[type="submit"]');
+      await pSolo.click('#coop-create-btn');
+      await pSolo.waitForFunction(() => coopInRoom() && document.querySelectorAll('#board .cell').length === 16);
+      await pSolo.selectOption('#zoom-select', '32');
+      await pSolo.evaluate(() => {
+        window.scrollTo(0, 80);
+        flushViewPosition();
+      });
+
+      await gotoStored(pSolo, ORIGIN);
+      await pSolo.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      assert.deepEqual(await pSolo.evaluate(() => ({
+        playMode: settings.playMode,
+        difficulty: settings.difficulty,
+        cellSize: settings.cellSize,
+        coopName: settings.coopName,
+        boardHidden: document.getElementById('game-frame').hidden,
+        lobbyHidden: document.getElementById('coop-lobby').hidden,
+        state: gameState,
+      })), {
+        playMode: 'standard',
+        difficulty: 'intermediate',
+        cellSize: 32,
+        coopName: 'ReturnSolo',
+        boardHidden: false,
+        lobbyHidden: true,
+        state: 'ready',
+      }, 'reloading bare origin after Co-op lobby/room drops immediately into solo game with personal prefs kept');
+
+      // Join a Beginner room from main-page Open games while on solo Intermediate -> scroll/flush -> reload bare ORIGIN keeps solo Intermediate
+      await gotoStored(pHost, ORIGIN);
+      await pHost.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady
+        && coopSelfPresenceCode !== null);
+      await pHost.fill('#coop-main-name-input', 'BegHost');
+      await pSolo.waitForFunction(() => document.getElementById('coop-live-rooms').innerText.includes('BegHost'));
+      await pSolo.locator('#coop-live-rooms tr', { hasText: 'BegHost' }).locator('button.coop-live-join-btn').click();
+      await pSolo.waitForFunction(() => coopInRoom() && config.width === 9 && config.height === 9);
+      await pSolo.evaluate(() => {
+        window.scrollTo(0, 60);
+        flushViewPosition();
+      });
+      await gotoStored(pSolo, ORIGIN);
+      await pSolo.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      assert.deepEqual(await pSolo.evaluate(() => ({
+        playMode: settings.playMode,
+        difficulty: settings.difficulty,
+        boardHidden: document.getElementById('game-frame').hidden,
+        lobbyHidden: document.getElementById('coop-lobby').hidden,
+      })), {
+        playMode: 'standard',
+        difficulty: 'intermediate',
+        boardHidden: false,
+        lobbyHidden: true,
+      }, 'scrolling inside a joined Co-op room never leaks playMode or room size into storage');
+
+      // Legacy IndexedDB row storing playMode:'coop' still boots immediately into a playable solo board
+      await pSolo.evaluate(() => new Promise((resolve, reject) => {
+        persistSettingsEntries([[['playMode'], 'coop']], resolve, () => reject(new Error('seed failed')));
+      }));
+      await gotoStored(pSolo, ORIGIN);
+      await pSolo.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+      assert.deepEqual(await pSolo.evaluate(() => ({
+        playMode: settings.playMode,
+        boardHidden: document.getElementById('game-frame').hidden,
+        lobbyHidden: document.getElementById('coop-lobby').hidden,
+        state: gameState,
+      })), {
+        playMode: 'standard',
+        boardHidden: false,
+        lobbyHidden: true,
+        state: 'ready',
+      }, 'legacy stored playMode:coop boots immediately into a playable Normal board');
+
+      assert.deepEqual(errs, []);
+      await ctxHost.close();
+      await ctxSolo.close();
+      console.log('Transient Co-op persistence and bare-URL solo startup verified');
     }
 
     // 5. "I observe" mode, passive solo observation, Invite/Decline/Accept handoff, and non-host invite in room

@@ -66,6 +66,8 @@ const PLAY_MODES = [
   { id: 'board-lab', label: 'Board lab' },
 ];
 const PLAY_MODE_IDS = new Set(PLAY_MODES.map((m) => m.id));
+// Co-op is a live session mode, never a persistent startup mode.
+const STORED_PLAY_MODE_IDS = new Set(PLAY_MODES.filter((m) => m.id !== 'coop').map((m) => m.id));
 
 // The no-guess modes, removed 2026-10-21 (creator decision,
 // docs/product/play-modes.md). They can no longer be chosen; games saved
@@ -731,10 +733,10 @@ const SETTINGS_SCHEMA = [
   {
     field: 'playMode',
     default: 'standard',
-    valid: (v) => PLAY_MODE_IDS.has(v),
+    valid: (v) => STORED_PLAY_MODE_IDS.has(v),
     group: 'gameplay',
     label: 'play mode',
-    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Co-op, Endgame drill, Coach modes (No-waste, Strict hybrid, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; Co-op stores results in the room session).',
+    describe: 'Normal, 3BV countdown, Angelic, Mine-marking, Endgame drill, Coach modes (No-waste, Strict hybrid, Early bail, Scan shield, Full mix), Trial, Short trial, Test trial, or Board lab, chosen from the play-mode menu beside the board sizes. Each mode stores and ranks its own results on every size (Board lab records nothing; Co-op is a live session mode and is not saved across reloads).',
     control: 'none',
   },
   {
@@ -849,9 +851,29 @@ function settingsFrom(stored) {
   return filled;
 }
 
+// Underlying persistent values for fields temporarily overridden in RAM by a
+// transient session (Co-op: playMode and live room board/generator choices).
+// Every saveSettings() and exportPreferences() writes these underlying values
+// while unrelated edits (Zoom, board position, coopName, coopStatus, scroll)
+// still persist normally.
+let settingsStorageOverlay = null;
+
+function settingsForStorage() {
+  return settingsStorageOverlay === null
+    ? settingsFrom(settings)
+    : settingsFrom({ ...settings, ...settingsStorageOverlay });
+}
+
 function saveSettings(onSettled = undefined) {
-  settings = settingsFrom(settings);
-  saveSettingsFields(settings, onSettled);
+  const persisted = settingsForStorage();
+  if (settingsStorageOverlay === null) {
+    settings = persisted;
+  } else {
+    const live = {};
+    for (const field of Object.keys(settingsStorageOverlay)) live[field] = settings[field];
+    settings = { ...persisted, ...live };
+  }
+  saveSettingsFields(persisted, onSettled);
 }
 
 // Writes the fields and members of values (a whole settings object) that
@@ -948,6 +970,7 @@ function updateSettings(patch) {
 }
 
 function loadSettings(got) {
+  settingsStorageOverlay = null;
   const stored = got.settings === undefined ? {} : got.settings;
   const carryStates = got.states !== undefined && !(preferenceObject(stored) && Object.hasOwn(stored, 'playerStates'));
   settings = settingsFrom(carryStates ? { ...stored, playerStates: got.states } : stored);
@@ -972,7 +995,7 @@ function reportInvalidGeneratorParams(stored) {
 }
 
 function exportPreferences() {
-  return JSON.stringify(settingsFrom(settings), null, 2);
+  return JSON.stringify(settingsForStorage(), null, 2);
 }
 
 // The preferences a transferred text sets; it throws on anything that is

@@ -749,6 +749,10 @@ function chooseGame(difficulty, playMode) {
   } else if (coopActive() && coopViewingBoard()) {
     if (coopHandleDifficultyChoice(difficulty)) return;
   }
+  if (playMode === 'coop') {
+    coopEnterLobby(difficulty);
+    return;
+  }
   updateSettings({ difficulty, playMode });
   config = boardFromPreferences();
   syncGameChoice();

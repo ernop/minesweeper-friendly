@@ -70,7 +70,7 @@ let coopExplodedCount = 0;
 let coopPendingJoinCode = null;
 let coopPendingObserveCode = null;
 let coopAutoJoinSingleRoom = false;
-let coopSoloReturn = null;
+let coopReturnToSoloOnLeave = false;
 let coopPendingAction = null; // { type: 'create'|'join'|'observe', code? }
 let coopJoiningCode = null;
 let coopObservingCode = null;
@@ -126,41 +126,41 @@ function coopIsLanHost() {
   return false;
 }
 
-function coopRememberSoloReturn() {
-  if (coopSoloReturn !== null || coopActive()) return;
-  coopSoloReturn = {
+function coopRememberSoloReturn(returnToSolo = true) {
+  if (returnToSolo) coopReturnToSoloOnLeave = true;
+  if (settingsStorageOverlay !== null || coopActive()) return;
+  settingsStorageOverlay = {
     playMode: settings.playMode,
     difficulty: settings.difficulty,
     customBoard: { ...settings.customBoard },
     customBoardDraft: { ...settings.customBoardDraft },
     boardGenerator: settings.boardGenerator,
+    boardGeneratorParams: structuredClone(settings.boardGeneratorParams),
   };
 }
 
 function coopRestoreSoloState() {
-  if (coopSoloReturn === null) return null;
-  const saved = coopSoloReturn;
-  coopSoloReturn = null;
+  if (settingsStorageOverlay === null) return null;
+  const saved = settingsStorageOverlay;
+  settingsStorageOverlay = null;
+  coopReturnToSoloOnLeave = false;
   settings.customBoard = { ...saved.customBoard };
   settings.customBoardDraft = { ...saved.customBoardDraft };
   settings.boardGenerator = saved.boardGenerator;
+  settings.boardGeneratorParams = structuredClone(saved.boardGeneratorParams);
   document.getElementById('custom-width').value = settings.customBoardDraft.width;
   document.getElementById('custom-height').value = settings.customBoardDraft.height;
   document.getElementById('custom-mines').value = settings.customBoardDraft.mines;
   return { playMode: saved.playMode, difficulty: saved.difficulty };
 }
 
-function coopPersistSettingPatch(patch) {
-  if (coopSoloReturn === null) {
-    updateSettings(patch);
-  } else {
-    const cloned = structuredClone(patch);
-    const validated = settingsFrom({ ...settings, ...cloned });
-    for (const field of Object.keys(patch)) settings[field] = validated[field];
-    // Storage keeps the solo board choices while a co-op board is on screen.
-    saveSettingsFields(settingsFrom({ ...settings, ...coopSoloReturn }));
-  }
-  if ('coopStatus' in patch || 'coopName' in patch) coopBroadcastPrefs();
+function coopEnterLobby(difficulty) {
+  coopRememberSoloReturn(false);
+  settings.playMode = 'coop';
+  settings.difficulty = difficulty;
+  config = boardFromPreferences();
+  syncGameChoice();
+  newGame();
 }
 
 function coopDetectUrlJoin() {
@@ -184,7 +184,7 @@ function coopDetectUrlJoin() {
     return null;
   }
   const targetCode = code || observeCode;
-  if (!onLanHost && targetCode !== null) coopRememberSoloReturn();
+  coopRememberSoloReturn(!onLanHost && targetCode !== null);
   settings.playMode = 'coop';
   return targetCode;
 }
@@ -2282,6 +2282,7 @@ function coopHandleHandoffRequest(msg) {
     coopHandoffTimer = null;
     if (coopHandoffPending) {
       coopHandoffPending = false;
+      coopRestoreSoloState();
       coopResumeSoloTimerIfNeeded();
       coopSetMainNotice('Join request timed out.', true);
       coopScheduleSoloPresence();
@@ -2384,7 +2385,10 @@ function coopRenderBar() {
     nameInput.maxLength = 20;
     const commitRename = () => {
       const val = nameInput.value.trim().slice(0, 20);
-      if (val !== settings.coopName) coopPersistSettingPatch({ coopName: val });
+      if (val !== settings.coopName) {
+        updateSettings({ coopName: val });
+        coopBroadcastPrefs();
+      }
       coopSend({ type: 'rename', name: val });
     };
     nameInput.addEventListener('change', commitRename);
@@ -2414,7 +2418,8 @@ function coopRenderBar() {
       allowJoinBtn.addEventListener('click', () => {
         if (!coopRoom || coopRoom.selfId !== coopRoom.hostId) return;
         const next = !coopRoom.allowJoin;
-        coopPersistSettingPatch({ coopStatus: next ? 'open' : 'private' });
+        updateSettings({ coopStatus: next ? 'open' : 'private' });
+        coopBroadcastPrefs();
         coopSend({ type: 'set-allow-join', allowJoin: next });
       });
 
@@ -2707,11 +2712,13 @@ function coopExitToOrigin(noticeText = '', isError = false) {
   coopClearHandoffPending();
   coopUpdateUrlCode(null);
   coopResetGameShell();
-  const saved = coopRestoreSoloState();
-  if (saved !== null && saved.playMode !== 'coop') {
-    chooseGame(saved.difficulty, saved.playMode);
-    if (noticeText) coopSetMainNotice(noticeText, isError);
-    return;
+  if (coopReturnToSoloOnLeave) {
+    const saved = coopRestoreSoloState();
+    if (saved !== null && saved.playMode !== 'coop') {
+      chooseGame(saved.difficulty, saved.playMode);
+      if (noticeText) coopSetMainNotice(noticeText, isError);
+      return;
+    }
   }
   coopSyncBoardVisibility();
   if (coopActive()) {
@@ -3575,7 +3582,8 @@ function coopExitMode() {
   coopPendingObserveCode = null;
   coopAutoJoinSingleRoom = false;
   coopPendingAction = null;
-  coopSoloReturn = null;
+  settingsStorageOverlay = null;
+  coopReturnToSoloOnLeave = false;
   coopCustomEditing = false;
   coopJoiningCode = null;
   coopObservingCode = null;

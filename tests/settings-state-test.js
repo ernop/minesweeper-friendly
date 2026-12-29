@@ -483,6 +483,57 @@ run(`loadSettings({ settings: ${JSON.stringify(saved.get('settings'))} })`);
 assert.deepEqual(reportedErrors, [], 'once saved without it, nothing is reported');
 const beforeBadImport = run('exportPreferences()');
 assert.throws(() => run(`preferencesFromText('{"difficulty":"not-a-preset"}')`), /invalid preference/);
+assert.throws(() => run(`preferencesFromText('{"playMode":"coop"}')`), /invalid preference/);
 assert.throws(() => run(`preferencesFromText('{"history":{}}')`), /unknown preference/);
 assert.equal(run('exportPreferences()'), beforeBadImport, 'invalid imports are atomic');
+
+// Co-op is a transient live session: legacy stored playMode:'coop' normalizes
+// to standard on load, updateSettings rejects playMode:'coop', and
+// settingsStorageOverlay keeps solo board/mode fields in storage while
+// unrelated edits (Zoom, viewPosition, coopName, coopStatus) still save.
+run('loadSettings({ settings: { difficulty: "expert", playMode: "coop" } })');
+assert.deepEqual(plain(run('[settings.difficulty, settings.playMode]')), ['expert', 'standard'],
+  'legacy stored playMode:coop normalizes to standard');
+assert.throws(() => run('updateSettings({ playMode: "coop" })'), /invalid preference/);
+
+saved.set('settings', {
+  difficulty: 'intermediate',
+  playMode: 'angelic',
+  customBoard: { width: 12, height: 10, mines: 18 },
+  customBoardDraft: { width: '12', height: '10', mines: '18' },
+  boardGenerator: 'pink-noise',
+  boardGeneratorParams: { 'pink-noise': { scale: 12 } },
+  cellSize: 28,
+  coopName: 'SoloName',
+  coopStatus: 'open',
+});
+run(`loadSettings({ settings: ${JSON.stringify(saved.get('settings'))} })`);
+run(`settingsStorageOverlay = {
+  playMode: settings.playMode,
+  difficulty: settings.difficulty,
+  customBoard: { ...settings.customBoard },
+  customBoardDraft: { ...settings.customBoardDraft },
+  boardGenerator: settings.boardGenerator,
+  boardGeneratorParams: structuredClone(settings.boardGeneratorParams),
+};
+settings.playMode = 'coop';
+settings.difficulty = 'custom';
+settings.customBoard = { width: 8, height: 2, mines: 1 };
+settings.customBoardDraft = { width: '8', height: '2', mines: '1' };
+settings.boardGenerator = 'uniform';
+settings.boardGeneratorParams['pink-noise'].scale = 20;`);
+run('settings.cellSize = 32; saveSettings();');
+run('updateSettings({ coopName: "CoopName", coopStatus: "private", viewPosition: { pageX: 0, pageY: 140, focusId: null } });');
+assert.deepEqual(plain(run('[settings.playMode, settings.difficulty, settings.customBoard, settings.boardGenerator, settings.cellSize, settings.coopName, settings.coopStatus]')),
+  ['coop', 'custom', { width: 8, height: 2, mines: 1 }, 'uniform', 32, 'CoopName', 'private'],
+  'live Co-op RAM fields stay active across saves');
+assert.deepEqual(
+  [saved.get('settings').playMode, saved.get('settings').difficulty, saved.get('settings').customBoard,
+    saved.get('settings').boardGenerator, saved.get('settings').boardGeneratorParams['pink-noise'].scale,
+    saved.get('settings').cellSize, saved.get('settings').coopName, saved.get('settings').coopStatus],
+  ['angelic', 'intermediate', { width: 12, height: 10, mines: 18 }, 'pink-noise', 12, 32, 'CoopName', 'private'],
+  'storage keeps solo mode/board/generator while persisting non-overlaid prefs');
+assert.equal(JSON.parse(run('exportPreferences()')).playMode, 'angelic', 'export never writes playMode:coop');
+run(`loadSettings({ settings: ${JSON.stringify(saved.get('settings'))} })`);
+assert.equal(run('settingsStorageOverlay'), null, 'loadSettings resets transient overlay');
 console.log('settings-state: all board, view, draft, tag, and independent preference-transfer choices passed');

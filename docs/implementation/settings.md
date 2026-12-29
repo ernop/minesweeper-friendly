@@ -154,7 +154,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `panels` members (`replay`, `reviewOptions`, `gameDetails`) stay stored
   but never reach RAM (`knownMembers`). `difficulty` and `playMode` are
   independent preferences (decoupled 2026-12-01; previously `saveSettings`
-  restricted preset difficulties to `standard` via `presetModeAsCustom`).
+  restricted preset difficulties to `standard` via `presetModeAsCustom`). `STORED_PLAY_MODE_IDS` excludes `'coop'`, so `settingsFrom` normalizes any legacy stored `playMode: 'coop'` to `'standard'` and `preferencesFromText` rejects it on import; while a Co-op session is active in RAM, `settingsStorageOverlay` holds the underlying solo `playMode`, `difficulty`, `customBoard`, `customBoardDraft`, `boardGenerator`, and `boardGeneratorParams` so `saveSettings` and `exportPreferences` persist unrelated edits (`cellSize`, `coopName`, `coopStatus`, `viewPosition`, etc.) without overwriting stored solo board/mode choices.
   `guardianAngel` is frozen into `guardianAngelEnabledForGame` at first reveal —
   a change on the settings page applies from the next game (the old
   drawer's mid-game lock UI retired with the drawer).
