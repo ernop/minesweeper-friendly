@@ -10,10 +10,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `resultSectionShown`, `setResultSectionShown`), `REPORT_SCOPE_CHOICES`,
   `settingsFrom`, `saveSettings`, `cleanTransferredSettings`, and non-board
   preference choices/bounds live in `settings-core.js`, shared by both pages.
-  The 11 board look/size/input field definitions (`cellSize`, `leftClickFlags`,
-  `actOnPress`, `ctrlChord`, `numberDisplay`, `numberSize`, `flagStyle`,
+  The 12 board look/size/input field definitions (`cellSize`, `leftClickFlags`,
+  `actOnPress`, `ctrlChord`, `hoverStyle`, `numberDisplay`, `numberSize`, `flagStyle`,
   `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`), their choices/scales
-  (`CELL_SIZE_CHOICES`, `NUMBER_DISPLAY_CHOICES`, `FLAG_STYLE_CHOICES`,
+  (`CELL_SIZE_CHOICES`, `HOVER_STYLE_CHOICES`, `NUMBER_DISPLAY_CHOICES`, `FLAG_STYLE_CHOICES`,
   `MINE_STYLE_CHOICES`, `*_SCALE`), `BoardSettings.fromStored`, and the
   non-creating readonly reader `BoardSettings.readExisting()` live once in
   `board-settings.js` (pulled into `SETTINGS_SCHEMA` via
@@ -78,9 +78,10 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   (`leftClickFlags`, `actOnPress`, `ctrlChord`, `guardianAngel`); `describe`
   remains the name's title tooltip.
   `buildChoiceRow` puts its radio group to the right of the setting name.
-  A field listed in `CHOICE_PREVIEWS` (`numberDisplay`, `flagStyle`,
+  A field listed in `CHOICE_PREVIEWS` (`hoverStyle`, `numberDisplay`, `flagStyle`,
   `mineStyle`) also shows each choice as `.cell` squares in a
-  `.setting-choice-preview` grid at 36 px between the radio and the label:
+  `.setting-choice-preview` grid (28 px for `hoverStyle`, 36 px for look styles) between the radio and the label:
+  a live-hoverable board in play (`HOVER_STYLE_DEMO_BOARD`, applying each style through `BoardUI.applyHover`),
   the counts 1–8 through `BoardUI.paintCell`, or a demo board
   (`FLAG_STYLE_DEMO_BOARD` in play, `MINE_STYLE_DEMO_BOARD` lost; counts
   computed from their mines) drawn by `demoBoardCells` with the player's
@@ -100,7 +101,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `#results-config-btn` ("configure results") button in `#settings-row`, or
   any result section's right-click menu. `settings-page.js` renders only
   global settings (`control !== 'none'`: the `input` group — `leftClickFlags`,
-  `actOnPress`, `ctrlChord` — plus `guardianAngel`, board look/sizes,
+  `actOnPress`, `ctrlChord`, `hoverStyle` — plus `guardianAngel`, board look/sizes,
   and `reportScope`, alongside Daily limits, Preferences backup, and
   Archive). `tests/report-settings-test.js` checks that every result-section
   switch is in exactly one group and has schema `control: 'none'`;

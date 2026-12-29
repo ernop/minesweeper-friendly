@@ -35,24 +35,38 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
 
-    // 1. Settings page: dedicated `input` group with 3 booleans, no duplicates, persists across reload
+    // 1. Settings page: dedicated `input` group with 3 toggles + hoverStyle choice, no duplicates, persists across reload
     await gotoStored(page, ORIGIN + '/settings.html', { waitUntil: 'domcontentloaded' });
-    await page.waitForSelector('[data-schema-group="input"] [data-setting="ctrlChord"] input');
+    await page.waitForSelector('[data-schema-group="input"] [data-setting="hoverStyle"] .setting-choice-preview');
     const settingsLayout = await page.evaluate(() => {
       const groups = [...document.querySelectorAll('[data-schema-group]')].map((el) => el.dataset.schemaGroup);
       const inputRows = [...document.querySelectorAll('[data-schema-group="input"] [data-setting]')]
         .map((el) => el.dataset.setting);
+      const hoverValues = [...document.querySelectorAll('.setting-choice-preview[data-field="hoverStyle"]')]
+        .map((el) => el.dataset.value);
       const allRows = [...document.querySelectorAll('[data-setting]')].map((el) => el.dataset.setting);
-      return { groups, inputRows, uniqueCount: new Set(allRows).size, totalCount: allRows.length };
+      return { groups, inputRows, hoverValues, uniqueCount: new Set(allRows).size, totalCount: allRows.length };
     });
     assert.equal(settingsLayout.groups[0], 'input', 'input section is rendered first');
-    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'actOnPress', 'ctrlChord']);
+    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'hoverStyle']);
+    assert.equal(settingsLayout.hoverValues[0], 'off', 'off is the first mouseover option');
+    assert.ok(settingsLayout.hoverValues.length >= 8, 'variety of mouseover options rendered with previews');
     assert.equal(settingsLayout.uniqueCount, settingsLayout.totalCount, 'no setting is duplicated on settings.html');
 
-    // Toggle all three on via the real Settings UI and verify persistence on index.html
+    // Interactive mini-board hover preview on settings.html responds live and restores default demo square on leave
+    const bracketPreview = page.locator('.setting-choice-preview[data-field="hoverStyle"][data-value="corner-brackets"]');
+    await bracketPreview.locator('.cell[data-index="7"]').hover();
+    assert.equal(await bracketPreview.locator('.cell[data-index="7"]').evaluate((el) => el.classList.contains('hover-corner-brackets')), true,
+      'hovering a revealed number inside the corner-brackets preview highlights it live');
+    await page.mouse.move(5, 5);
+    assert.equal(await bracketPreview.locator('.cell[data-index="8"]').evaluate((el) => el.classList.contains('hover-corner-brackets')), true,
+      'leaving the preview restores its default demo hover square');
+
+    // Toggle all three checkboxes on and pick a non-default hoverStyle via the real Settings UI
     for (const field of ['leftClickFlags', 'actOnPress', 'ctrlChord']) {
       await page.click(`[data-setting="${field}"] input`);
     }
+    await page.locator('.setting-choice:has(.setting-choice-preview[data-field="hoverStyle"][data-value="corner-brackets"]) input[type="radio"]').check();
     await page.waitForTimeout(150);
     await gotoStored(page, ORIGIN);
     await page.waitForFunction(() => !document.documentElement.classList.contains('game-booting'));
@@ -60,8 +74,9 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       leftClickFlags: settings.leftClickFlags,
       actOnPress: settings.actOnPress,
       ctrlChord: settings.ctrlChord,
+      hoverStyle: settings.hoverStyle,
     }));
-    assert.deepEqual(loadedPrefs, { leftClickFlags: true, actOnPress: true, ctrlChord: true });
+    assert.deepEqual(loadedPrefs, { leftClickFlags: true, actOnPress: true, ctrlChord: true, hoverStyle: 'corner-brackets' });
 
     const center = async (index) => page.evaluate((i) => {
       const r = document.querySelectorAll('#board .cell')[i].getBoundingClientRect();
@@ -115,16 +130,26 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       throw new Error('no classic board with a chordable number');
     };
 
-    // 2. Test swapped mode with actOnPress = false (down+up open and chord) + ctrlChord = true
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = false; settings.ctrlChord = true; });
+    // 2. Test swapped mode with actOnPress = false (down+up open and chord) + ctrlChord = true + hoverStyle = 'off'
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = false; settings.ctrlChord = true; settings.hoverStyle = 'off'; });
     await page.keyboard.press('Space');
 
-    // When actOnPress = false, hovering a covered cell does NOT depress it
+    // When hoverStyle = 'off', hovering a covered cell applies zero hover or pressed classes
     await moveTo(0);
-    assert.equal(await page.evaluate(() => pressedIndices.length), 0, 'hovering without actOnPress does not depress squares');
+    assert.equal(await page.evaluate(() => pressedIndices.length === 0 && hoverPreviewState === null), true, 'hovering with hoverStyle=off marks nothing');
     await page.keyboard.down('Control');
     await page.keyboard.up('Control');
     assert.equal(await page.evaluate(() => noOpClicks), 0, 'Ctrl on ready board covered square logs no no-op');
+
+    // Independent hoverStyle works even when actOnPress = false, and clears when a button is held
+    await page.evaluate(() => { settings.hoverStyle = 'crosshair'; });
+    await moveTo(1);
+    assert.equal(await page.evaluate(() => boardElement.classList.contains('hover-crosshair-active') && cellElements[1].classList.contains('hover-crosshair')), true,
+      'crosshair hover works independently when actOnPress is off');
+    await page.mouse.move(5, 5);
+    assert.equal(await page.evaluate(() => boardElement.classList.contains('hover-crosshair-active') === false && hoverPreviewState === null), true,
+      'leaving board clears crosshair hover');
+    await page.evaluate(() => { settings.hoverStyle = 'off'; });
 
     // Swapped mode: left press on covered cell flags immediately without opening
     await moveTo(1);
@@ -189,63 +214,75 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => rightDown === false && pressedIndices.length === 0), true, 'unseen right release clears rightDown');
     await cdp.detach();
 
-    // 3. Test actOnPress = true in swapped mode: hover preview + instant right-open AND left-chord on mousedown
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = false; });
+    // 3. Test actOnPress = true in swapped mode: hoverStyle = 'off' disables mouseover even with actOnPress = true,
+    // and explicit hoverStyle = 'depress' / 'chord-neighbors' highlights cleanly
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = false; settings.hoverStyle = 'off'; });
     const p2 = await openFirstWithRight();
     const swappedPair = await findTwoSafeCovered([p2.number, p2.mine, ...p2.safe]);
     assert.equal(swappedPair.length, 2, 'found two safe covered number squares for swapped instant open test');
-    // Hovering a covered unflagged square depresses it immediately; leaving board clears it
     await moveTo(swappedPair[0]);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [swappedPair[0]],
-      'actOnPress mouseover depresses covered square (swapped)');
-    assert.equal(await page.evaluate((i) => cellElements[i].classList.contains('pressed'), swappedPair[0]), true);
+    assert.equal(await page.evaluate(() => hoverPreviewState === null && pressedIndices.length === 0), true,
+      'hoverStyle=off disables mouseover even when actOnPress is enabled');
+
+    await page.evaluate(() => { settings.hoverStyle = 'depress'; });
     await page.mouse.move(5, 5);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
-      'leaving board clears actOnPress hover preview');
-    // Hovering a revealed number does NOT preview anything (only unclicked covered squares preview)
+    await moveTo(swappedPair[0]);
+    assert.equal(await page.evaluate((i) => cellElements[i].classList.contains('hover-depress') && pressedIndices.length === 0, swappedPair[0]), true,
+      'hoverStyle=depress marks covered square with hover-depress (without conflating held pressedIndices)');
+    await page.mouse.move(5, 5);
+    assert.equal(await page.evaluate(() => hoverPreviewState === null), true,
+      'leaving board clears hover effect');
+    // Hovering a revealed number under depress marks nothing; under chord-neighbors frames the number + covered neighbors
     await moveTo(p2.number);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
-      'actOnPress mouseover on revealed number previews nothing (swapped)');
+    assert.equal(await page.evaluate(() => hoverPreviewState === null), true,
+      'depress mouseover on revealed number marks nothing');
+    await page.evaluate(() => { settings.hoverStyle = 'chord-neighbors'; });
+    await page.mouse.move(5, 5);
+    await moveTo(p2.number);
+    assert.equal(await page.evaluate(([num, cov]) => cellElements[num].classList.contains('hover-chord-neighbors')
+      && cov.every((c) => cellElements[c].classList.contains('hover-chord-neighbor')), [p2.number, [p2.mine, ...p2.safe]]), true,
+      'chord-neighbors frames active revealed number and places calm dots on covered neighbors');
+    await page.evaluate(() => { settings.hoverStyle = 'soft-shade'; });
     await moveTo(swappedPair[0]);
     await page.mouse.down({ button: 'right' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[0]), true,
       'actOnPress opens covered square immediately on right mousedown before mouseup (swapped)');
     assert.equal(await page.evaluate(() => rightDown), false, 'actOnPress right open never enters held rightDown state');
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
-      'opening a hovered square clears its covered hover preview immediately');
-    // Moving mouse to a second covered square before mouseup does NOT open the second square (only hover-previews it)
+    assert.equal(await page.evaluate(() => hoverPreviewState === null), true,
+      'opening a hovered square clears its covered hover cue immediately');
+    // Moving mouse to a second covered square before mouseup does NOT open the second square (only hovers it)
     await moveTo(swappedPair[1]);
     await page.mouse.up({ button: 'right' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, swappedPair[1]), false,
       'moving mouse before mouseup after actOnPress right-open does not open second square');
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [swappedPair[1]],
-      'mouseup after actOnPress click keeps hover preview on the covered square under pointer');
+    assert.equal(await page.evaluate((i) => cellElements[i].classList.contains('hover-soft-shade'), swappedPair[1]), true,
+      'mouseup after actOnPress click keeps soft-shade hover on the covered square under pointer');
 
-    // Left-flag mine: clears pressed preview on that flagged cell; hovering revealed number stays quiet; left-mousedown chords immediately
+    // Left-flag mine: clears covered-only hover on that flagged cell; left-mousedown chords immediately
     await moveTo(p2.mine);
     await page.mouse.down({ button: 'left' });
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'flagging hovered cell clears pressed preview');
+    assert.equal(await page.evaluate(() => hoverPreviewState === null), true, 'flagging hovered cell clears covered-only hover cue');
     await page.mouse.up({ button: 'left' });
     await moveTo(p2.number);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
-      'actOnPress hover on satisfied number leaves nothing depressed');
+    assert.equal(await page.evaluate(() => hoverPreviewState === null), true,
+      'soft-shade hover on satisfied number leaves nothing marked');
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), p2.safe), true,
       'actOnPress opens chord immediately on left mousedown before mouseup (swapped)');
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [],
-      'chording leaves no hover preview on open square');
+    assert.equal(await page.evaluate(() => hoverPreviewState === null), true,
+      'chording leaves no hover cue on open square');
     const chordsAfterDown = await page.evaluate(() => chordClicks);
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate(() => chordClicks), chordsAfterDown, 'mouseup after down-chord does not double-chord');
 
-    // 4. Test actOnPress = true in classic mode: hover preview + direct left-open, left-chord, AND 1.5-click all fire on mousedown
-    await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = true; settings.ctrlChord = true; });
+    // 4. Test actOnPress = true in classic mode: warm-tint hover + direct left-open, left-chord, AND 1.5-click all fire on mousedown
+    await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = true; settings.ctrlChord = true; settings.hoverStyle = 'warm-tint'; });
     const p3 = await openFirstClassic();
     const classicPair = await findTwoSafeCovered([p3.number, p3.mine, ...p3.safe]);
     assert.equal(classicPair.length, 2, 'found two safe covered number squares for classic instant open test');
     await moveTo(classicPair[0]);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [classicPair[0]],
-      'actOnPress mouseover depresses covered square (classic)');
+    assert.equal(await page.evaluate((i) => cellElements[i].classList.contains('hover-warm-tint'), classicPair[0]), true,
+      'warm-tint mouseover marks covered square (classic)');
     await page.mouse.down({ button: 'left' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, classicPair[0]), true,
       'actOnPress opens covered square immediately on left mousedown before mouseup (classic)');
@@ -254,8 +291,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.up({ button: 'left' });
     assert.equal(await page.evaluate((i) => cells[i].revealed, classicPair[1]), false,
       'moving mouse before mouseup after actOnPress left-open does not open second square');
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [classicPair[1]],
-      'mouseup after classic actOnPress click keeps hover preview on current square');
+    assert.equal(await page.evaluate((i) => cellElements[i].classList.contains('hover-warm-tint'), classicPair[1]), true,
+      'mouseup after classic actOnPress click keeps warm-tint hover on current square');
 
     // 1.5-click with actOnPress = true: right-down flags, keep right held, left-down chords IMMEDIATELY!
     await moveTo(p3.mine);
@@ -300,17 +337,17 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeRepeat, 'Control key repeat is ignored');
     await page.keyboard.up('Control');
 
-    // 6. Complete a full game (hit a mine to finish cleanly) under swapped + actOnPress + ctrlChord and verify worker + saved trace
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = true; });
+    // 6. Complete a full game (hit a mine to finish cleanly) under swapped + actOnPress + ctrlChord + hoverStyle and verify worker + saved trace
+    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = true; settings.hoverStyle = 'corner-brackets'; });
     const p5 = await openFirstWithRight();
     // Right-click a known mine to end the game on mousedown and trigger full worker evaluation + trace save
     await moveTo(p5.mine);
     await page.mouse.down({ button: 'right' });
     assert.equal(await page.evaluate(() => gameState), 'lost', 'actOnPress right-down on mine ends game immediately on mousedown');
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'loss clears hover preview');
+    assert.equal(await page.evaluate(() => pressedIndices.length === 0 && hoverPreviewState === null), true, 'loss clears hover cue');
     await page.mouse.up({ button: 'right' });
     await page.waitForFunction(() => gameState === 'lost' && history[modeKey()]?.length >= 1);
-    assert.deepEqual(await page.evaluate(() => pressedIndices), [], 'finished board keeps zero pressed squares on mouseup');
+    assert.equal(await page.evaluate(() => pressedIndices.length === 0 && hoverPreviewState === null), true, 'finished board keeps zero pressed or hovered squares on mouseup');
     // Wait for analysis worker completion (evaluationPending cleared)
     const saved = await page.evaluate(async () => {
       const record = history[modeKey()][history[modeKey()].length - 1];
@@ -322,7 +359,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       throw new Error('trace evaluation did not complete');
     });
     assert.equal(saved.version, 9);
-    assert.deepEqual(saved.inputControls, { leftClickFlags: true, actOnPress: true, ctrlChord: true });
+    assert.deepEqual(saved.inputControls, { leftClickFlags: true, actOnPress: true, ctrlChord: true, hoverStyle: 'corner-brackets' });
 
     assert.deepEqual(errors, [], 'no uncaught page errors');
     assert.deepEqual(refused, [], 'no request left the test origin');

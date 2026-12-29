@@ -7,6 +7,14 @@
 //-------PRESS AND HOVER PREVIEW-------
 
 let hoverPreviewCell = null;
+let hoverPreviewState = null;
+
+function clearHover() {
+  if (hoverPreviewState !== null) {
+    hoverPreviewState = BoardUI.clearHover(boardElement, cellElements, hoverPreviewState);
+  }
+  hoverPreviewCell = null;
+}
 
 function clearPresses() {
   for (const i of pressedIndices) {
@@ -19,11 +27,14 @@ function clearPresses() {
     }
   }
   pressedIndices = [];
-  hoverPreviewCell = null;
+}
+
+function activeHoverStyle() {
+  return (settings && settings.hoverStyle) || 'off';
 }
 
 function hoverPreviewActive() {
-  return Boolean(settings && settings.actOnPress)
+  return activeHoverStyle() !== 'off'
     && !coopActive()
     && !coopHandoffPending
     && !trialBlocksPlay()
@@ -35,18 +46,10 @@ function hoverPreviewActive() {
 }
 
 function pressAt(index) {
+  clearHover();
   clearPresses();
   if (gameState === 'won' || gameState === 'lost') return;
   const cell = cells[index];
-  if (!leftDown && !rightDown && !coopActive()) {
-    hoverPreviewCell = index;
-    if (!cell.revealed && !cell.flagged && !cell.exploded && !chordGesture) {
-      cellElements[index].classList.remove('hidden');
-      cellElements[index].classList.add('pressed');
-      pressedIndices.push(index);
-    }
-    return;
-  }
   let targets = [];
   if (settings && settings.leftClickFlags && !coopActive()) {
     if (rightDown) {
@@ -69,12 +72,18 @@ function pressAt(index) {
 }
 
 function refreshHoverPreview(index = hoveredBoardCell()) {
-  if (!hoverPreviewActive() || leftDown || rightDown) {
-    hoverPreviewCell = null;
+  if (!hoverPreviewActive() || leftDown || rightDown || index === null) {
+    clearHover();
     return;
   }
-  if (index === null) clearPresses();
-  else pressAt(index);
+  hoverPreviewCell = index;
+  hoverPreviewState = BoardUI.applyHover(boardElement, cellElements, hoverPreviewState, {
+    style: activeHoverStyle(),
+    index,
+    width: config.width,
+    getCell: (i) => cells[i],
+    neighbors,
+  });
 }
 
 function trackPointerPosition(event) {
@@ -87,7 +96,7 @@ function trackPointerPosition(event) {
 function clearPointerPosition() {
   lastPointerClientX = null;
   lastPointerClientY = null;
-  if (!coopActive() && !leftDown && !rightDown && pressedIndices.length > 0) clearPresses();
+  if (!coopActive() && !leftDown && !rightDown) clearHover();
 }
 
 function hoveredBoardCell() {
@@ -239,6 +248,7 @@ function tryFlagOnPress(event, index, kind, extra = undefined) {
     return;
   }
   settlePendingRightPress();
+  clearHover();
   clearPresses();
   const logged = traceEvent(kind, event, index);
   if (extra !== undefined) Object.assign(logged, extra);
@@ -262,6 +272,7 @@ function rightPress(event) {
     if (settings && settings.actOnPress) {
       logged.actedOnDown = true;
       leftDown = false;
+      clearHover();
       clearPresses();
       inputActionCount++;
       if (cells[index].revealed) chordFromNumber(index);
@@ -304,6 +315,7 @@ function performOpenOnlyAction(logged, index, refusedKind) {
     delete logged.openGesture;
     return;
   }
+  clearHover();
   clearPresses();
   inputActionCount++;
   if (!cell.revealed && !cell.flagged) {
@@ -328,6 +340,7 @@ function performClassicLeftAction(logged, index, chordOnly, refusedKind) {
     delete logged.actedOnDown;
     return;
   }
+  clearHover();
   clearPresses();
   inputActionCount++;
   if (chordOnly) {
@@ -365,6 +378,7 @@ boardElement.addEventListener('mousedown', (event) => {
         return;
       }
       if (settings.actOnPress) {
+        clearHover();
         clearPresses();
         const logged = traceEvent('ldown', event, index);
         logged.actedOnDown = true;
@@ -430,23 +444,20 @@ boardElement.addEventListener('mouseover', (event) => {
     if (index !== null) pressAt(index);
     return;
   }
-  if (hoverPreviewActive()) {
-    if (index !== null) pressAt(index);
-    else clearPresses();
-  }
+  if (hoverPreviewActive()) refreshHoverPreview(index);
+  else if (hoverPreviewState !== null) clearHover();
 });
 
 boardElement.addEventListener('mousemove', (event) => {
   if (coopActive() || leftDown || rightDown || !hoverPreviewActive()) return;
   const index = cellIndexFromEvent(event);
   if (index === hoverPreviewCell) return;
-  if (index !== null) pressAt(index);
-  else clearPresses();
+  refreshHoverPreview(index);
 });
 
 boardElement.addEventListener('mouseleave', () => {
   if (coopActive()) return;
-  if (!leftDown && !rightDown) clearPresses();
+  if (!leftDown && !rightDown) clearHover();
 });
 
 boardElement.addEventListener('mouseup', (event) => {
@@ -591,6 +602,7 @@ document.addEventListener('keydown', (event) => {
     if (gameState === 'won' || gameState === 'lost') return;
     if (gameState === 'ready' && !cells[index].revealed) return;
     settlePendingRightPress();
+    clearHover();
     clearPresses();
     traceKeyChordEvent(event, index, lastPointerClientX, lastPointerClientY);
     inputActionCount++;

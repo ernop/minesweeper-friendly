@@ -108,7 +108,7 @@ Spec: [docs/product/problems.md](../product/problems.md).
     (`BoardSettings.readExisting()`) when
     that database already exists on the origin (applying the saved visual look
     via `BoardUI.applyLook` / `BoardUI.paintCell`, honoring `leftClickFlags` /
-    `actOnPress` / `ctrlChord`, syncing `cellPx` whenever the
+    `actOnPress` / `ctrlChord` / `hoverStyle`, syncing `cellPx` whenever the
     game's `cellSize` changes, a save startup waits for so a failed one stops
     it, and exposing live resizing during play via
     `#problems-play-cell-size` and `applyLiveCellSize`), and fetches

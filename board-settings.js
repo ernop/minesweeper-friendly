@@ -16,6 +16,21 @@ const NUMBER_DISPLAY_CHOICES = [
 const MINE_STYLE_CHOICES = MINE_STYLES.map((style) => [style.id, style.label, style.describe]);
 const FLAG_STYLE_CHOICES = FLAG_STYLES.map((style) => [style.id, style.label, style.describe]);
 
+// Visual cues that follow the mouse across the board (settings.hoverStyle).
+// Independent of actOnPress; 'off' disables mouseover feedback completely.
+const HOVER_STYLE_CHOICES = [
+  ['off', 'off', 'no mouseover effect while moving the pointer; holding a button still previews clicks when act on button down is off'],
+  ['soft-shade', 'soft shade', 'keeps the raised bevel intact and gently darkens only the flat silver center of a covered square, avoiding white-edge flicker and never looking like an opened blank'],
+  ['warm-tint', 'warm tint', 'shifts a covered square\u2019s center to a warm sand tone at nearly the same brightness as silver, giving clear position feedback with almost no brightness flash'],
+  ['corner-brackets', 'corner brackets', 'draws four small dark corner ticks inside covered squares, flags, and revealed numbers — leaves the bevel and center untouched for crisp edge tracking with minimal screen change'],
+  ['inner-frame', 'inner frame', 'traces a thin dark outline inside covered squares, flags, and revealed numbers while leaving the bevel and fill untouched'],
+  ['center-cross', 'center cross', 'places a small neutral aiming cross in the center of the covered square under the mouse, showing the exact landing point with minimal screen change'],
+  ['fade-in', 'fade in', 'fades a soft inset shade into a covered square over about a tenth of a second: squares you sweep quickly past barely stir, while the square you pause on settles into focus'],
+  ['crosshair', 'row & column guides', 'draws faint dark drafting guides across the hovered square\u2019s full row and column so peripheral vision tracks your pointer even while reading numbers elsewhere on the board'],
+  ['chord-neighbors', 'chord neighbors', 'frames a covered square quietly, and over an active revealed number frames the number while placing small calm dots on the covered neighbors a chord would open — without flattening any bevels'],
+  ['depress', 'classic depress', 'flattens the covered square under the mouse as if the button were already held down (the original act-on-press preview)'],
+];
+
 // Slider settings: whole numbers from min to max in steps, with a numbered
 // notch every labelStep.
 const FLAG_SIZE_SCALE = { min: 20, max: 100, step: 5, labelStep: 10, unit: '%' };
@@ -58,8 +73,8 @@ const BoardSettings = (() => {
       valid: (v) => typeof v === 'boolean',
       group: 'input',
       label: 'act on button down',
-      hint: 'opens and chords act immediately on press instead of release, and hovering depresses covered squares',
-      describe: 'off (default) = opens and chords wait for button release so moving the mouse while holding can shift or cancel the square; on = opens, flags, and chords act immediately as soon as the button goes down in both the standard and swapped button schemes, and hovering depresses only the covered square under the pointer',
+      hint: 'opens and chords act immediately on press instead of waiting for button release',
+      describe: 'off (default) = opens and chords wait for button release so moving the mouse while holding can shift or cancel the square; on = opens, flags, and chords act immediately as soon as the button goes down in both the standard and swapped button schemes',
     }],
     ['ctrlChord', {
       field: 'ctrlChord',
@@ -69,6 +84,16 @@ const BoardSettings = (() => {
       label: 'Ctrl key chords under cursor',
       hint: 'pressing Ctrl chords the square the mouse pointer is currently over',
       describe: 'pressing Ctrl on the keyboard while the mouse pointer rests over a revealed number chords it immediately; key repeat is ignored and Ctrl never opens a covered square',
+    }],
+    ['hoverStyle', {
+      field: 'hoverStyle',
+      default: 'off',
+      valid: (v) => HOVER_STYLE_CHOICES.some(([id]) => id === v),
+      group: 'input',
+      label: 'mouseover effect',
+      describe: 'visual cue that follows the mouse across the board (independent of act on button down): off disables it completely, and each option highlights the square under the pointer in a different low-glare way',
+      control: 'choice',
+      choices: HOVER_STYLE_CHOICES,
     }],
     ['numberDisplay', {
       field: 'numberDisplay',
@@ -146,7 +171,7 @@ const BoardSettings = (() => {
   const LOOK_FIELDS = Object.freeze([
     'numberDisplay', 'numberSize', 'flagStyle', 'flagSize', 'flagIntensity', 'mineStyle', 'mineSize',
   ]);
-  const INPUT_FIELDS = Object.freeze(['leftClickFlags', 'actOnPress', 'ctrlChord']);
+  const INPUT_FIELDS = Object.freeze(['leftClickFlags', 'actOnPress', 'ctrlChord', 'hoverStyle']);
 
   const DEFAULTS = Object.freeze(Object.fromEntries(
     FIELD_NAMES.map((name) => [name, SCHEMA_MAP.get(name).default])
@@ -236,6 +261,7 @@ if (typeof module !== 'undefined' && module.exports) {
     NUMBER_DISPLAY_CHOICES,
     MINE_STYLE_CHOICES,
     FLAG_STYLE_CHOICES,
+    HOVER_STYLE_CHOICES,
     FLAG_SIZE_SCALE,
     FLAG_INTENSITY_SCALE,
     NUMBER_SIZE_SCALE,

@@ -708,6 +708,7 @@ function previewCountCell(count, numberDisplay) {
 // open square showing its count.
 const FLAG_STYLE_DEMO_BOARD = ['.F..#', '...Fm', 'F...#'];
 const MINE_STYLE_DEMO_BOARD = ['.M.F.', '..H.W', '#..M.'];
+const HOVER_STYLE_DEMO_BOARD = ['..F#m', '...##', '..Fm#'];
 
 function demoBoardCount(rows, row, column) {
   let count = 0;
@@ -719,23 +720,82 @@ function demoBoardCount(rows, row, column) {
   return count;
 }
 
-function demoBoardCells(rows, mineStyle, flagStyle) {
+const HOVER_STYLE_DEMO_WIDTH = HOVER_STYLE_DEMO_BOARD[0].length;
+const HOVER_STYLE_DEMO_HEIGHT = HOVER_STYLE_DEMO_BOARD.length;
+const HOVER_STYLE_DEMO_CELLS = HOVER_STYLE_DEMO_BOARD.flatMap((line, row) => [...line].map((mark, column) => ({
+  revealed: mark === '.',
+  flagged: mark === 'F',
+  exploded: false,
+  adjacent: mark === '.' ? demoBoardCount(HOVER_STYLE_DEMO_BOARD, row, column) : 0,
+})));
+
+function hoverDemoNeighbors(index) {
+  const col = index % HOVER_STYLE_DEMO_WIDTH;
+  const row = Math.floor(index / HOVER_STYLE_DEMO_WIDTH);
+  const out = [];
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      const x = col + dx;
+      const y = row + dy;
+      if (x >= 0 && x < HOVER_STYLE_DEMO_WIDTH && y >= 0 && y < HOVER_STYLE_DEMO_HEIGHT) {
+        out.push(y * HOVER_STYLE_DEMO_WIDTH + x);
+      }
+    }
+  }
+  return out;
+}
+
+function defaultHoverDemoIndex(style) {
+  if (style === 'off') return null;
+  // Chord neighbors shows its revealed-number + neighbor-dot preview on the '3' at (1, 2).
+  if (style === 'chord-neighbors') return 7;
+  // All other styles preview on the covered frontier square at (1, 3).
+  return 8;
+}
+
+const hoverPreviewStates = new WeakMap();
+
+function applyHoverPreviewDemo(preview, index) {
+  const style = preview.dataset.value;
+  const cells = [...preview.children];
+  const prev = hoverPreviewStates.get(preview) || null;
+  const next = BoardUI.applyHover(preview, cells, prev, {
+    style,
+    index,
+    width: HOVER_STYLE_DEMO_WIDTH,
+    getCell: (i) => HOVER_STYLE_DEMO_CELLS[i],
+    neighbors: hoverDemoNeighbors,
+  });
+  hoverPreviewStates.set(preview, next);
+}
+
+function demoBoardCells(rows, mineStyle, flagStyle, indexed = false) {
   const prefs = { ...settings, mineStyle, flagStyle };
+  let idx = 0;
   return rows.flatMap((line, row) => [...line].map((mark, column) => {
-    if (mark === 'M') return previewCell({ kind: 'mine' }, prefs);
-    if (mark === 'H') return previewCell({ kind: 'mine-hit' }, prefs);
-    if (mark === 'F') return previewCell({ kind: 'flag' }, prefs);
-    if (mark === 'W') return previewCell({ kind: 'wrong-flag' }, prefs);
-    if (mark === 'm' || mark === '#') return previewCell({ kind: 'covered' }, prefs);
-    return previewCell({ kind: 'open', adjacent: demoBoardCount(rows, row, column) }, prefs);
+    let cell;
+    if (mark === 'M') cell = previewCell({ kind: 'mine' }, prefs);
+    else if (mark === 'H') cell = previewCell({ kind: 'mine-hit' }, prefs);
+    else if (mark === 'F') cell = previewCell({ kind: 'flag' }, prefs);
+    else if (mark === 'W') cell = previewCell({ kind: 'wrong-flag' }, prefs);
+    else if (mark === 'm' || mark === '#') cell = previewCell({ kind: 'covered' }, prefs);
+    else cell = previewCell({ kind: 'open', adjacent: demoBoardCount(rows, row, column) }, prefs);
+    if (indexed) cell.dataset.index = String(idx);
+    idx++;
+    return cell;
   }));
 }
 
 // Choices that are pictures show each value on board squares beside its
-// name: every count it draws, a board in play with that flag style, or a
-// lost board in that mine style. Each board otherwise uses the player's
+// name: every count it draws, a board in play with that flag or hover style,
+// or a lost board in that mine style. Each board otherwise uses the player's
 // other choices, so it looks like their own board.
 const CHOICE_PREVIEWS = {
+  hoverStyle: {
+    columns: HOVER_STYLE_DEMO_WIDTH,
+    cells: () => demoBoardCells(HOVER_STYLE_DEMO_BOARD, settings.mineStyle, settings.flagStyle, true),
+  },
   numberDisplay: {
     columns: 8,
     cells: (numberDisplay) => [1, 2, 3, 4, 5, 6, 7, 8].map((count) => previewCountCell(count, numberDisplay)),
@@ -754,7 +814,17 @@ const CHOICE_PREVIEWS = {
 function renderBoardLook() {
   BoardUI.applyLook(document.documentElement, settings);
   for (const preview of document.querySelectorAll('.setting-choice-preview')) {
+    if (preview.dataset.field === 'hoverStyle') {
+      const prev = hoverPreviewStates.get(preview) || null;
+      if (prev !== null) {
+        BoardUI.clearHover(preview, [...preview.children], prev);
+        hoverPreviewStates.set(preview, null);
+      }
+    }
     preview.replaceChildren(...CHOICE_PREVIEWS[preview.dataset.field].cells(preview.dataset.value));
+    if (preview.dataset.field === 'hoverStyle') {
+      applyHoverPreviewDemo(preview, defaultHoverDemoIndex(preview.dataset.value));
+    }
   }
 }
 
@@ -847,6 +917,17 @@ function buildChoiceRow(s) {
       preview.dataset.field = s.field;
       preview.dataset.value = value;
       preview.style.gridTemplateColumns = 'repeat(' + CHOICE_PREVIEWS[s.field].columns + ', var(--cell-size))';
+      if (s.field === 'hoverStyle') {
+        preview.addEventListener('mouseover', (event) => {
+          const cell = event.target && event.target.closest ? event.target.closest('.cell') : null;
+          if (!cell || !preview.contains(cell)) return;
+          const idx = Number(cell.dataset.index);
+          if (Number.isInteger(idx)) applyHoverPreviewDemo(preview, idx);
+        });
+        preview.addEventListener('mouseleave', () => {
+          applyHoverPreviewDemo(preview, defaultHoverDemoIndex(value));
+        });
+      }
       item.append(preview);
     }
     item.append(document.createTextNode(label));

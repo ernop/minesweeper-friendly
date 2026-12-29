@@ -42,8 +42,10 @@ Spec: [docs/product/replay.md](../product/replay.md). Index: [AGENTS.md](../../A
   `replayPressedAt` returns, which mirrors `pressAt` in `game/controls.js`
   from the last `ldown`/`lup`/`left-release-unseen`/`left-release-refused`, later `rdown`s (a
   chord), and cursor samples
-  mapped with `layoutCellAt` (plus covered-square hover preview from the latest
-  cursor sample when `trace.inputControls.actOnPress` is enabled); a sample moves the press only once one maps
+  mapped with `layoutCellAt`; when no button is held, `renderReplayMoment`
+  applies the recorded mouseover style (`replayHoverStyleOf(trace.inputControls)`,
+  defaulting legacy `actOnPress` traces without `hoverStyle` to `'depress'`) at
+  `replayHoverCellAt` through `BoardUI.applyHover`. A sample moves a held press only once one maps
   away from where the press itself maps, since the layout mapping and the
   browser's hit test disagree by a sub-pixel on 0.26% of recorded clicks.
   `paintReplayPointer` places `#replay-pointer` (a board child,

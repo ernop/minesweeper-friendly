@@ -284,7 +284,8 @@ body.ga-help-page .board-grid .cell.hidden.protected-mark {
   box-shadow: inset 0 0 0 1.5px #2e7d32;
 }
 
-body.ga-help-page .board-grid .cell.pressed.protected-mark {
+body.ga-help-page .board-grid .cell.pressed.protected-mark,
+body.ga-help-page .board-grid .cell.hidden.hover-depress.protected-mark {
   background: #b8dfb9;
   box-shadow: inset 0 0 0 1.5px #2e7d32;
 }

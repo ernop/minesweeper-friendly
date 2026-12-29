@@ -113,16 +113,155 @@ const BoardUI = (() => {
     return applied;
   }
 
+  // Computes which cells (and board-wide crosshair guides) a hover style
+  // marks when the pointer rests over `index` with no mouse buttons held.
+  function hoverTargetsFor(style, index, getCell, neighbors) {
+    if (!style || style === 'off' || index === null || index === undefined) return null;
+    const cell = getCell(index);
+    if (!cell) return null;
+    const coveredUnflagged = (c) => Boolean(c && !c.revealed && !c.flagged && !c.exploded);
+    const playable = (c) => Boolean(c && !c.exploded && (!c.revealed || c.adjacent > 0));
+
+    if (style === 'crosshair') {
+      if (cell.exploded) return null;
+      return {
+        style,
+        index,
+        primary: [index],
+        primaryClass: 'hover-crosshair',
+        secondary: [],
+        secondaryClass: null,
+        crosshair: true,
+      };
+    }
+    if (style === 'corner-brackets' || style === 'inner-frame') {
+      if (!playable(cell)) return null;
+      return {
+        style,
+        index,
+        primary: [index],
+        primaryClass: 'hover-' + style,
+        secondary: [],
+        secondaryClass: null,
+        crosshair: false,
+      };
+    }
+    if (style === 'chord-neighbors') {
+      if (coveredUnflagged(cell)) {
+        return {
+          style,
+          index,
+          primary: [index],
+          primaryClass: 'hover-chord-neighbors',
+          secondary: [],
+          secondaryClass: null,
+          crosshair: false,
+        };
+      }
+      if (cell.revealed && cell.adjacent > 0 && typeof neighbors === 'function') {
+        const targets = neighbors(index).filter((n) => coveredUnflagged(getCell(n)));
+        if (targets.length === 0) return null;
+        return {
+          style,
+          index,
+          primary: [index],
+          primaryClass: 'hover-chord-neighbors',
+          secondary: targets,
+          secondaryClass: 'hover-chord-neighbor',
+          crosshair: false,
+        };
+      }
+      return null;
+    }
+    if (!coveredUnflagged(cell)) return null;
+    return {
+      style,
+      index,
+      primary: [index],
+      primaryClass: 'hover-' + style,
+      secondary: [],
+      secondaryClass: null,
+      crosshair: false,
+    };
+  }
+
+  function clearHover(gridEl, cellEls, prevState) {
+    if (!prevState) return null;
+    if (prevState.primaryClass) {
+      for (const i of prevState.primary) {
+        const el = cellEls[i];
+        if (el) el.classList.remove(prevState.primaryClass);
+      }
+    }
+    if (prevState.secondaryClass) {
+      for (const i of prevState.secondary) {
+        const el = cellEls[i];
+        if (el) el.classList.remove(prevState.secondaryClass);
+      }
+    }
+    if (prevState.crosshair && gridEl) {
+      gridEl.classList.remove('hover-crosshair-active');
+      gridEl.style.removeProperty('--hover-col');
+      gridEl.style.removeProperty('--hover-row');
+    }
+    return null;
+  }
+
+  // Applies or updates the configured mouseover style in place without
+  // rebuilding cell markup or stripping .hidden/.revealed classes.
+  function applyHover(gridEl, cellEls, prevState, opts) {
+    const next = hoverTargetsFor(opts.style, opts.index, opts.getCell, opts.neighbors);
+    if (prevState && next
+        && prevState.style === next.style
+        && prevState.index === next.index
+        && prevState.primary.length === next.primary.length
+        && prevState.secondary.length === next.secondary.length
+        && prevState.primary.every((v, k) => v === next.primary[k]
+          && cellEls[v] && cellEls[v].classList.contains(next.primaryClass))
+        && prevState.secondary.every((v, k) => v === next.secondary[k]
+          && cellEls[v] && cellEls[v].classList.contains(next.secondaryClass))
+        && (!next.crosshair || (gridEl && gridEl.classList.contains('hover-crosshair-active')))) {
+      return prevState;
+    }
+    clearHover(gridEl, cellEls, prevState);
+    if (!next) return null;
+    if (next.primaryClass) {
+      for (const i of next.primary) {
+        const el = cellEls[i];
+        if (el) el.classList.add(next.primaryClass);
+      }
+    }
+    if (next.secondaryClass) {
+      for (const i of next.secondary) {
+        const el = cellEls[i];
+        if (el) el.classList.add(next.secondaryClass);
+      }
+    }
+    if (next.crosshair && gridEl) {
+      const width = Number.isInteger(opts.width) && opts.width > 0
+        ? opts.width : Number(gridEl.style.getPropertyValue('--board-width'));
+      if (!Number.isInteger(width) || width <= 0) {
+        throw new Error('BoardUI.applyHover crosshair requires a positive board width');
+      }
+      gridEl.style.setProperty('--hover-col', String(next.index % width));
+      gridEl.style.setProperty('--hover-row', String(Math.floor(next.index / width)));
+      gridEl.classList.add('hover-crosshair-active');
+    }
+    return next;
+  }
+
   // Canonical Minesweeper mouse/keyboard gesture handler scoped to one grid.
   // Follows the exact behavior of game/controls.js: standard and leftClickFlags
-  // schemes, actOnPress immediate actions + covered-unflagged hover preview,
-  // both-button chords, drag-to-retarget, outside release cleanup, and ctrlChord.
+  // schemes, actOnPress immediate actions, independent hoverStyle mouseover
+  // feedback, both-button chords, drag-to-retarget, outside release cleanup,
+  // and ctrlChord.
   function bindInput(gridEl, cellEls, opts) {
     let leftDown = false;
     let rightDown = false;
     let chordGesture = false;
     let hoveredIndex = null;
     let pressedIndices = [];
+    let hoverState = null;
 
     const isCoveredUnflagged = (i) => {
       const c = opts.getCell(i);
@@ -136,19 +275,21 @@ const BoardUI = (() => {
       return Number.isInteger(idx) ? idx : null;
     };
 
+    const clearHoverState = () => {
+      if (hoverState === null) return;
+      hoverState = clearHover(gridEl, cellEls, hoverState);
+    };
+
     const clearPresses = () => {
       if (pressedIndices.length === 0) return;
       pressedIndices = setPressed(cellEls, pressedIndices, [], isCoveredUnflagged);
     };
 
     const pressTargetsFor = (index) => {
-      if (!opts.isActive()) return [];
+      if (!opts.isActive() || (!leftDown && !rightDown)) return [];
       const c = opts.getCell(index);
       if (!c) return [];
       const controls = opts.getControls();
-      if (!leftDown && !rightDown) {
-        return controls.actOnPress && isCoveredUnflagged(index) ? [index] : [];
-      }
       if (controls.leftClickFlags) {
         if (rightDown) return isCoveredUnflagged(index) ? [index] : [];
         if (leftDown && c.revealed && c.adjacent > 0) {
@@ -164,18 +305,29 @@ const BoardUI = (() => {
     };
 
     const pressAt = (index) => {
+      clearHoverState();
       const targets = index === null ? [] : pressTargetsFor(index);
       pressedIndices = setPressed(cellEls, pressedIndices, targets, isCoveredUnflagged);
     };
 
     const refreshHover = (index = hoveredIndex) => {
-      if (leftDown || rightDown) return;
-      const controls = opts.getControls();
-      if (!controls.actOnPress || !opts.isActive() || index === null) {
-        clearPresses();
+      if (leftDown || rightDown) {
+        clearHoverState();
         return;
       }
-      pressAt(index);
+      const controls = opts.getControls();
+      const style = controls.hoverStyle;
+      if (!style || style === 'off' || !opts.isActive() || index === null) {
+        clearHoverState();
+        return;
+      }
+      hoverState = applyHover(gridEl, cellEls, hoverState, {
+        style,
+        index,
+        width: opts.width,
+        getCell: opts.getCell,
+        neighbors: opts.neighbors,
+      });
     };
 
     const syncButtons = (event) => {
@@ -218,6 +370,7 @@ const BoardUI = (() => {
         if (event.button !== 0 && event.button !== 2) return;
         if (event.button === 0) {
           if (!c.revealed && !c.exploded) {
+            clearHoverState();
             clearPresses();
             if (opts.onFlag) opts.onFlag(index);
             refreshHover(index);
@@ -225,6 +378,7 @@ const BoardUI = (() => {
           }
           if (c.revealed) {
             if (controls.actOnPress) {
+              clearHoverState();
               clearPresses();
               if (opts.onChord) opts.onChord(index);
               refreshHover(index);
@@ -238,6 +392,7 @@ const BoardUI = (() => {
         }
         // button === 2 opens in swapped mode
         if (controls.actOnPress) {
+          clearHoverState();
           clearPresses();
           if (isCoveredUnflagged(index) && opts.onOpen) opts.onOpen(index);
           refreshHover(index);
@@ -254,6 +409,7 @@ const BoardUI = (() => {
           chordGesture = true;
           if (controls.actOnPress) {
             leftDown = false;
+            clearHoverState();
             clearPresses();
             if (c.revealed && opts.onChord) opts.onChord(index);
             refreshHover(index);
@@ -263,6 +419,7 @@ const BoardUI = (() => {
           return;
         }
         if (!c.revealed && !c.exploded) {
+          clearHoverState();
           clearPresses();
           if (opts.onFlag) opts.onFlag(index);
           refreshHover(index);
@@ -274,6 +431,7 @@ const BoardUI = (() => {
       const rightHeld = (event.buttons & 2) !== 0;
       if (!rightHeld) chordGesture = false;
       if (controls.actOnPress) {
+        clearHoverState();
         clearPresses();
         if (rightHeld) {
           chordGesture = true;
@@ -304,6 +462,7 @@ const BoardUI = (() => {
 
     const onMouseLeave = () => {
       hoveredIndex = null;
+      clearHoverState();
       if (!leftDown && !rightDown) clearPresses();
     };
 
@@ -367,6 +526,7 @@ const BoardUI = (() => {
       rightDown = false;
       chordGesture = false;
       hoveredIndex = null;
+      clearHoverState();
       clearPresses();
     };
 
@@ -376,6 +536,7 @@ const BoardUI = (() => {
       if (!controls.ctrlChord || hoveredIndex === null || !opts.isActive()) return;
       const c = opts.getCell(hoveredIndex);
       if (!c || !c.revealed) return;
+      clearHoverState();
       clearPresses();
       if (opts.onChord) opts.onChord(hoveredIndex);
       refreshHover(hoveredIndex);
@@ -391,9 +552,11 @@ const BoardUI = (() => {
     document.addEventListener('keydown', onDocKeyDown);
 
     return {
+      clearHover: clearHoverState,
       clearPresses,
       refreshHover,
       destroy() {
+        clearHoverState();
         clearPresses();
         gridEl.removeEventListener('contextmenu', onContextMenu);
         gridEl.removeEventListener('mousedown', onMouseDown);
@@ -416,6 +579,9 @@ const BoardUI = (() => {
     paintCell,
     createGrid,
     setPressed,
+    hoverTargetsFor,
+    clearHover,
+    applyHover,
     bindInput,
   });
 })();

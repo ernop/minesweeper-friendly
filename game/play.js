@@ -326,6 +326,8 @@ function newGame(deal = true) {
   rightDown = false;
   chordGesture = false;
   pendingRightPress = null;
+  if (typeof clearHover === 'function') clearHover();
+  if (typeof clearReplayHover === 'function') clearReplayHover();
   pressedIndices = [];
 
   cells = [];
@@ -805,6 +807,7 @@ function finish() {
   // The interval ticks every 200 ms, so the counter can still show the
   // second before the game's own final time.
   setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(finalTimeMs / 1000)));
+  clearHover();
   clearPresses();
   coopScheduleSoloPresence(600);
 }

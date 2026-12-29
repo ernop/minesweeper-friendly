@@ -28,6 +28,7 @@ function currentInputControls() {
     leftClickFlags: Boolean(settings && settings.leftClickFlags),
     actOnPress: Boolean(settings && settings.actOnPress),
     ctrlChord: Boolean(settings && settings.ctrlChord),
+    hoverStyle: (settings && settings.hoverStyle) || 'off',
   };
 }
 

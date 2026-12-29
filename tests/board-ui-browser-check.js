@@ -134,6 +134,7 @@ async function setRange(page, field, value) {
       await setRange(page, 'mineSize', 90);
       await setCheckbox(page, 'leftClickFlags', true);
       await setCheckbox(page, 'actOnPress', true);
+      await chooseRadio(page, 'hoverStyle', 'soft-shade');
 
       // Verify index.html
       await gotoStored(page, ORIGIN + 'index.html');
@@ -145,23 +146,23 @@ async function setRange(page, field, value) {
       }));
       assert.deepEqual(gameVars, { flagSize: '0.75', mineSize: '0.9', numberSize: '1.15' });
 
-      // Hover preview depresses covered unflagged cell on index.html
+      // Hover style shades covered unflagged cell on index.html
       const firstCell = page.locator('#board .cell[data-index="0"]');
       await firstCell.hover();
-      assert.equal(await firstCell.evaluate((el) => el.classList.contains('pressed')), true,
-        'index.html actOnPress hover depresses covered unflagged square');
-      // Left-click flags (leftClickFlags: true) and hover no longer depresses flagged square
+      assert.equal(await firstCell.evaluate((el) => el.classList.contains('hover-soft-shade')), true,
+        'index.html hoverStyle=soft-shade marks covered unflagged square');
+      // Left-click flags (leftClickFlags: true) and covered-only hover clears on flagged square
       await firstCell.click({ button: 'left' });
       const flaggedCheck = await page.evaluate(() => {
         const el = document.querySelector('#board .cell[data-index="0"]');
         const expected = document.createElement('div');
         expected.innerHTML = flagSvg('diamond', 50);
         return {
-          pressed: el.classList.contains('pressed'),
+          hovered: el.classList.contains('hover-soft-shade'),
           matchesDiamondFlag: el.innerHTML === expected.innerHTML,
         };
       });
-      assert.equal(flaggedCheck.pressed, false, 'flagged square is not hover-depressed');
+      assert.equal(flaggedCheck.hovered, false, 'flagged square is not shaded by covered-only hoverStyle');
       assert.equal(flaggedCheck.matchesDiamondFlag, true, 'index.html renders diamond flag at intensity 50');
 
       // Verify guardian-angel-help.html inherits ALL 7 visual settings + input settings
@@ -194,15 +195,15 @@ async function setRange(page, field, value) {
       assert.equal(guideVisual.flagMatches, true, 'guardian-angel-help renders diamond flag at intensity 50');
       assert.deepEqual(guideVisual.badgeTexts, ['1', '2', '3', '4'], 'numeric ref badges remain digits under letters mode');
 
-      // Hover preview + leftClickFlags + actOnPress on guardian-angel-help.html
+      // Hover style + leftClickFlags + actOnPress on guardian-angel-help.html
       const heroRiskMine = page.locator('#example-safe-observer-5050 .cell[data-index="3"]');
       const heroRiskFlag = page.locator('#example-safe-observer-5050 .cell[data-index="10"]');
       await heroRiskMine.hover();
-      assert.equal(await heroRiskMine.evaluate((el) => el.classList.contains('pressed')), true,
-        'guide actOnPress hover depresses covered unflagged square');
+      assert.equal(await heroRiskMine.evaluate((el) => el.classList.contains('hover-soft-shade')), true,
+        'guide hoverStyle=soft-shade marks covered unflagged square');
       await heroRiskFlag.hover();
-      assert.equal(await heroRiskFlag.evaluate((el) => el.classList.contains('pressed')), false,
-        'guide actOnPress hover does not depress flagged square');
+      assert.equal(await heroRiskFlag.evaluate((el) => el.classList.contains('hover-soft-shade')), false,
+        'guide covered-only hoverStyle does not shade flagged square');
       // Right-click opens immediately (leftClickFlags: true + actOnPress: true) and renders bomb mine SVG
       await heroRiskMine.click({ button: 'right' });
       const guideMineCheck = await page.evaluate(() => {

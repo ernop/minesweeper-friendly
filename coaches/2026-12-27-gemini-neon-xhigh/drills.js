@@ -152,6 +152,7 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
     leftClickFlags: boardPrefs.leftClickFlags,
     actOnPress: boardPrefs.actOnPress,
     ctrlChord: boardPrefs.ctrlChord,
+    hoverStyle: boardPrefs.hoverStyle,
   });
 
   function saveEvent(eventInput) {

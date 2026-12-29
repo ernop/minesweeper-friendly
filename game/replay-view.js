@@ -32,6 +32,7 @@ let replaySliderTimeline = null;
 // squares a held button shows pressed over them.
 let replayPaintedClasses = [];
 let replayPressedCells = [];
+let replayHoverState = null;
 let replayPointer = null;
 // The board overlays are saved with the player's settings, like the path
 // view. The solver layers that show the logically deducible state of the
@@ -373,8 +374,15 @@ function finishedBoardCells() {
   return replayFinishedCells === null ? cellElements : replayFinishedCells;
 }
 
+function clearReplayHover() {
+  if (replayHoverState !== null) {
+    replayHoverState = BoardUI.clearHover(boardElement, cellElements, replayHoverState);
+  }
+}
+
 function restoreFinishedBoard() {
   removeReplayCallouts();
+  clearReplayHover();
   replayPressedCells = [];
   if (replayFinishedCells === null) return;
   for (let i = 0; i < cellElements.length; i++) {
@@ -917,6 +925,7 @@ function renderReplayMentation(step, decisions, evaluation, solver) {
 // with the analysis marks, callouts, Mentation, and path when analysis is on.
 // The moment's pressed squares, pointer, and counters go on top.
 function renderReplayFrame() {
+  clearReplayHover();
   const decisions = pathDecisionEvents(trace.events);
   if (replayFinishedCells === null) {
     replayFinishedCells = cellElements.map((element) => ({
@@ -1003,11 +1012,13 @@ function paintFinishedCounters() {
 // pressed squares, and the counters. The frame itself is already painted.
 function renderReplayMoment() {
   if (!pathViewAvailable()) {
+    clearReplayHover();
     removeReplayPointer();
     return;
   }
   renderReplaySlider();
   if (!replayEnabled) {
+    clearReplayHover();
     removeReplayPointer();
     if (replayDecisionCount() > 0) paintFinishedCounters();
     return;
@@ -1015,8 +1026,22 @@ function renderReplayMoment() {
   const timeline = currentReplayTimeline();
   const position = timeline.decisions[replayStep].evaluation.position;
   const board = replayPlainFrameModel(position);
-  paintReplayPressed(replayPressedAt(timeline, trace.t, trace.x, trace.y, replayTimeMs,
-    board.cells, position.width, position.height, Boolean(trace.inputControls && trace.inputControls.actOnPress)));
+  const pressed = replayPressedAt(timeline, trace.t, trace.x, trace.y, replayTimeMs,
+    board.cells, position.width, position.height);
+  paintReplayPressed(pressed);
+  const hoverStyle = replayHoverStyleOf(trace.inputControls);
+  if (pressed.length > 0 || hoverStyle === 'off') {
+    clearReplayHover();
+  } else {
+    const hoverCell = replayHoverCellAt(timeline, trace.t, trace.x, trace.y, replayTimeMs);
+    replayHoverState = BoardUI.applyHover(boardElement, cellElements, replayHoverState, {
+      style: hoverStyle,
+      index: hoverCell,
+      width: position.width,
+      getCell: (i) => board.cells[i],
+      neighbors: (i) => GuardianAngel.neighbors(i, position.width, position.height),
+    });
+  }
   paintReplayPointer(replayPointerAt(timeline, trace.t, trace.x, trace.y, replayTimeMs));
   paintReplayCounters(board.flagCount, replayClockMs(timeline, replayTimeMs));
 }

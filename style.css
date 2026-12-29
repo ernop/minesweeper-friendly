@@ -1678,6 +1678,144 @@ body.coop-offboard #game-frame {
   border-left: 1px solid var(--bevel-dark);
 }
 
+/*-------BOARD MOUSEOVER EFFECTS (settings.hoverStyle)-------*/
+
+/* Soft shade: keeps the raised bevel intact and gently darkens only the flat silver center. */
+.cell.hidden.hover-soft-shade {
+  background: #a4a4a4;
+}
+
+/* Warm tint: isoluminant warm sand shift on the center face (~same luminance as #c0c0c0). */
+.cell.hidden.hover-warm-tint {
+  background: #cdc1a3;
+}
+
+/* Corner brackets: four small dark viewfinder ticks tucked into the inner corners. */
+.cell.hover-corner-brackets::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  z-index: 1;
+  --hover-tick: max(3px, 26%);
+  --hover-stroke: 1.5px;
+  --hover-ink: rgba(20, 20, 20, 0.72);
+  background:
+    linear-gradient(var(--hover-ink), var(--hover-ink)) left top / var(--hover-tick) var(--hover-stroke) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) left top / var(--hover-stroke) var(--hover-tick) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) right top / var(--hover-tick) var(--hover-stroke) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) right top / var(--hover-stroke) var(--hover-tick) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) left bottom / var(--hover-tick) var(--hover-stroke) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) left bottom / var(--hover-stroke) var(--hover-tick) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) right bottom / var(--hover-tick) var(--hover-stroke) no-repeat,
+    linear-gradient(var(--hover-ink), var(--hover-ink)) right bottom / var(--hover-stroke) var(--hover-tick) no-repeat;
+}
+
+/* Inner frame: crisp 1px dark outline inside the square, zero fill or bevel change. */
+.cell.hover-inner-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px rgba(16, 16, 16, 0.68);
+}
+
+/* Center cross: tiny neutral aiming reticle at the dead center of a covered square. */
+.cell.hidden.hover-center-cross::before {
+  content: '';
+  position: absolute;
+  width: max(7px, calc(var(--cell-size) * 0.34));
+  height: max(7px, calc(var(--cell-size) * 0.34));
+  --cross-ink: rgba(20, 20, 20, 0.62);
+  background:
+    linear-gradient(var(--cross-ink), var(--cross-ink)) center / 100% 1.5px no-repeat,
+    linear-gradient(var(--cross-ink), var(--cross-ink)) center / 1.5px 100% no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Fade in: dwell-smoothed inset shade that stays nearly quiet during fast sweeps. */
+@keyframes cell-hover-fade-in {
+  from { opacity: 0.08; }
+  to { opacity: 1; }
+}
+.cell.hidden.hover-fade-in::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+  z-index: 1;
+  animation: cell-hover-fade-in 130ms cubic-bezier(0.45, 0, 0.9, 1) both;
+}
+
+/* Row & column guides: faint continuous drafting strips spanning the hovered row and column. */
+.hover-crosshair-active::before,
+.hover-crosshair-active::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  background: rgba(0, 0, 0, 0.09);
+}
+.hover-crosshair-active::before {
+  left: 0;
+  right: 0;
+  top: calc(var(--hover-row) * var(--cell-size));
+  height: var(--cell-size);
+  border-top: 1px solid rgba(0, 0, 0, 0.28);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.28);
+}
+.hover-crosshair-active::after {
+  top: 0;
+  bottom: 0;
+  left: calc(var(--hover-col) * var(--cell-size));
+  width: var(--cell-size);
+  border-left: 1px solid rgba(0, 0, 0, 0.28);
+  border-right: 1px solid rgba(0, 0, 0, 0.28);
+}
+.cell.hover-crosshair::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.38);
+}
+
+/* Chord neighbors: frames covered squares quietly; on active numbers frames the number
+   and places small calm dots on covered neighbors that a chord would open. */
+.cell.hover-chord-neighbors::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px rgba(16, 16, 16, 0.62);
+}
+.cell.hidden.hover-chord-neighbors {
+  background: #b2b2b2;
+}
+.cell.hidden.hover-chord-neighbor::before {
+  content: '';
+  position: absolute;
+  width: max(4px, calc(var(--cell-size) * 0.19));
+  height: max(4px, calc(var(--cell-size) * 0.19));
+  border-radius: 50%;
+  background: rgba(20, 20, 20, 0.56);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Classic depress: flattens a covered square identically to a held press. */
+.cell.hidden.hover-depress {
+  border: 0;
+  border-top: 1px solid var(--bevel-dark);
+  border-left: 1px solid var(--bevel-dark);
+}
+
 /* Large counts' font box extends past the cell's top and bottom edges even
    when the ink fits inside; clipping stops a revealed number from stealing
    clicks off the bottom of the square above it (leaving .cell.hidden unclipped
@@ -2779,9 +2917,36 @@ body.settings-page .return-to-game {
    board's edge. */
 .setting-choice-preview {
   --cell-size: 36px;
+  --bevel-size: calc(var(--cell-size) / 8);
+  position: relative;
   display: inline-grid;
   border-right: 1px solid var(--bevel-dark);
   border-bottom: 1px solid var(--bevel-dark);
+}
+
+/* Mouseover previews render at the default 28px game zoom so every option
+   stays compact and shows exact in-game proportions. */
+.setting-choice-preview[data-field="hoverStyle"] {
+  --cell-size: 28px;
+  --bevel-size: calc(var(--cell-size) / 8);
+}
+
+.setting-choice-row[data-setting="hoverStyle"] {
+  align-items: start;
+}
+
+.setting-choice-row[data-setting="hoverStyle"] > .setting-name {
+  padding-top: 10px;
+}
+
+.setting-choice-row[data-setting="hoverStyle"] > .setting-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.setting-choice-row[data-setting="hoverStyle"] .setting-choice {
+  display: flex;
 }
 
 /* The value is the row's most legible element; the slider's notches and

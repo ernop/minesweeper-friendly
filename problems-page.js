@@ -46,6 +46,7 @@ const OUTCOME_TEXTS = Object.freeze(Object.values(OUTCOME_TEXT));
 let boardPrefs = BoardSettings.fromStored(null);
 BoardUI.applyLook(document.documentElement, boardPrefs);
 let pressedSquares = [];
+let problemHoverState = null;
 
 let problemDb = null;
 let problemDbClosedReason = null;
@@ -871,7 +872,13 @@ function paintSquare(i, showContext) {
   );
 }
 
+function clearProblemHover() {
+  if (problemHoverState === null) return;
+  problemHoverState = BoardUI.clearHover(byId('board'), squareElements, problemHoverState);
+}
+
 function clearProblemPresses() {
+  clearProblemHover();
   if (pressedSquares.length === 0) return;
   const isCoveredUnflagged = (i) => Boolean(live && live.board && !live.board.revealed[i] && !live.board.flagged[i]);
   pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, [], isCoveredUnflagged);
@@ -884,6 +891,7 @@ function refreshProblemHoverPreview(square) {
   }
   const isCoveredUnflagged = (i) => Boolean(live && live.board && !live.board.revealed[i] && !live.board.flagged[i]);
   if (live.leftDown || live.rightDown) {
+    clearProblemHover();
     if (square === null) {
       clearProblemPresses();
       return;
@@ -903,12 +911,22 @@ function refreshProblemHoverPreview(square) {
     pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, targets, isCoveredUnflagged);
     return;
   }
-  if (!boardPrefs.actOnPress || square === null) {
-    clearProblemPresses();
+  if (!boardPrefs.hoverStyle || boardPrefs.hoverStyle === 'off' || square === null) {
+    clearProblemHover();
     return;
   }
-  const next = isCoveredUnflagged(square) ? [square] : [];
-  pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, next, isCoveredUnflagged);
+  problemHoverState = BoardUI.applyHover(byId('board'), squareElements, problemHoverState, {
+    style: boardPrefs.hoverStyle,
+    index: square,
+    width: boardShape.width,
+    getCell: (i) => ({
+      revealed: live.board.revealed[i],
+      flagged: live.board.flagged[i],
+      exploded: false,
+      adjacent: live.board.adjacent[i],
+    }),
+    neighbors: (i) => GuardianAngel.neighbors(i, boardShape.width, boardShape.height),
+  });
 }
 
 function paintBoard(showContext) {

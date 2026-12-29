@@ -216,12 +216,13 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `settings.html`, `problems.html`, `training.html`, `coaches.html`,
   `guardian-angel-help.html`, and `analysis/judgment/judge.html`:
   `BoardUI.applyLook`, `BoardUI.createGrid`, `BoardUI.paintCell`,
-  `BoardUI.setPressed`, `BoardUI.bindInput`, `BoardUI.flagMarkup`,
+  `BoardUI.setPressed`, `BoardUI.hoverTargetsFor`, `BoardUI.applyHover`,
+  `BoardUI.clearHover`, `BoardUI.bindInput`, `BoardUI.flagMarkup`,
   `BoardUI.mineMarkup`, and `BoardUI.wrongFlagMarkup` drive `.board-grid` /
   `.cell` with local `--bevel-size: calc(var(--cell-size) / 8)` and the
   player's 7 appearance settings (`numberDisplay`, `numberSize`, `flagStyle`,
-  `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`) plus 3 input settings
-  (`leftClickFlags`, `actOnPress`, `ctrlChord`) from `board-settings.js`.
+  `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`) plus 4 input settings
+  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `hoverStyle`) from `board-settings.js`.
   `updateCell` (`game/play.js`), `lose`, `showSavedGame`, `gameDataExampleBoard`,
   `buildEvaluationPosition` (`game/results.js`, DOM `.board-grid` rather than
   canvas), and the replay frames/badge/legend (`game/replay-view.js`) all paint

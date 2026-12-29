@@ -696,7 +696,19 @@ function replayPointerAt(timeline, sampleT, sampleX, sampleY, timeMs) {
 // with the browser's own hit test by a fraction of a pixel at a square's edge
 // (1 click in 400), so samples move the press only once one maps away from
 // where the press itself maps.
-function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, width, height, hoverPreview = false) {
+function replayHoverStyleOf(inputControls) {
+  if (!inputControls || typeof inputControls !== 'object') return 'off';
+  if (typeof inputControls.hoverStyle === 'string') return inputControls.hoverStyle;
+  return inputControls.actOnPress ? 'depress' : 'off';
+}
+
+function replayHoverCellAt(timeline, sampleT, sampleX, sampleY, timeMs) {
+  const sampleIndex = lastIndexAtOrBefore(sampleT, timeMs);
+  if (sampleIndex < 0) return null;
+  return layoutCellAt(replayLayoutAt(timeline, sampleT[sampleIndex]), sampleX[sampleIndex], sampleY[sampleIndex]);
+}
+
+function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, width, height) {
   const previewTargets = (index, chordOnly) => {
     const cell = cells[index];
     if (!cell.revealed && !cell.flagged && !chordOnly) return [index];
@@ -777,13 +789,7 @@ function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, wid
       return previewTargets(index, chord);
     }
   }
-  if (!hoverPreview) return [];
-  const sampleIndex = lastIndexAtOrBefore(sampleT, timeMs);
-  if (sampleIndex < 0) return [];
-  const hoverCell = layoutCellAt(replayLayoutAt(timeline, sampleT[sampleIndex]), sampleX[sampleIndex], sampleY[sampleIndex]);
-  if (hoverCell === null) return [];
-  const cell = cells[hoverCell];
-  return !cell.revealed && !cell.flagged ? [hoverCell] : [];
+  return [];
 }
 
 // The status line at `timeMs`: actions done of all, and the game clock (null

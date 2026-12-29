@@ -1,7 +1,7 @@
 'use strict';
 
-// Unit tests for the three personal input settings (`leftClickFlags`,
-// `actOnPress`, `ctrlChord`) across settings-core, during-game,
+// Unit tests for the personal input settings (`leftClickFlags`, `actOnPress`,
+// `ctrlChord`, `hoverStyle`) across settings-core, board-ui, during-game,
 // trace-metrics, replay-model, training-core, and trial replay.
 
 const assert = require('node:assert/strict');
@@ -25,34 +25,47 @@ const source = require('./game-source.js').source;
     "SETTINGS_SCHEMA.filter((s) => s.group === 'input' && s.control !== 'none').map((s) => s.field)",
     ctx,
   )));
-  assert.deepEqual(inputFields, ['leftClickFlags', 'actOnPress', 'ctrlChord']);
+  assert.deepEqual(inputFields, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'hoverStyle']);
 
   const defaults = JSON.parse(JSON.stringify(vm.runInContext('settingsFrom({})', ctx)));
   assert.equal(defaults.leftClickFlags, false);
   assert.equal(defaults.actOnPress, false);
   assert.equal(defaults.ctrlChord, false);
+  assert.equal(defaults.hoverStyle, 'off');
 
   const valid = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true })', ctx,
+    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true, hoverStyle: "corner-brackets" })', ctx,
   )));
   assert.equal(valid.leftClickFlags, true);
   assert.equal(valid.actOnPress, true);
   assert.equal(valid.ctrlChord, true);
+  assert.equal(valid.hoverStyle, 'corner-brackets');
+
+  const allHoverIds = JSON.parse(JSON.stringify(vm.runInContext(
+    'HOVER_STYLE_CHOICES.map(([id]) => id)', ctx,
+  )));
+  assert.equal(allHoverIds[0], 'off', 'off is the first hoverStyle choice');
+  assert.ok(allHoverIds.length >= 8, 'multiple hoverStyle options are offered');
+  for (const id of allHoverIds) {
+    assert.equal(vm.runInContext(`settingsFrom({ hoverStyle: ${JSON.stringify(id)} }).hoverStyle`, ctx), id);
+  }
 
   const rejected = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null })', ctx,
+    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null, hoverStyle: "neon-strobe" })', ctx,
   )));
   assert.equal(rejected.leftClickFlags, false);
   assert.equal(rejected.actOnPress, false);
   assert.equal(rejected.ctrlChord, false);
+  assert.equal(rejected.hoverStyle, 'off');
 
   const exported = JSON.parse(JSON.stringify(vm.runInContext(
-    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true }), false).settings',
+    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true, hoverStyle: "crosshair" }), false).settings',
     ctx,
   )));
   assert.equal(exported.leftClickFlags, true);
   assert.equal(exported.actOnPress, false);
   assert.equal(exported.ctrlChord, true);
+  assert.equal(exported.hoverStyle, 'crosshair');
 }
 
 // 2. Trace metrics, Hevelius, cadence, waste, recovery on swapped + act-on-press + Ctrl-chord events
@@ -241,15 +254,35 @@ const source = require('./game-source.js').source;
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 410, cells, 3, 2)), [], 'Ctrl-chord leaves no held preview');
   assert.equal(ctx.pathClickEvents(events).length, 5, 'pathClickEvents finds rup, ldown(actedOnDown), rdown(actedOnDown), lup, and kdown');
 
-  // With hoverPreview = true (actOnPress replays): cursor position depresses only covered unflagged squares (nothing on open squares)
-  assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 25, cells, 3, 2, true)),
-    [5], 'hoverPreview depresses covered cell under pointer even before first button press');
-  assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 265, cells, 3, 2, true)),
-    [], 'hoverPreview marks nothing when hovering a revealed number');
-  assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 415, cells, 3, 2, true)),
-    [], 'hoverPreview marks nothing over a revealed blank');
-  assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 460, cells, 3, 2, true)),
-    [], 'hoverPreview marks nothing when pointer is off the board');
+  // Replay hover helpers: resolve recorded hoverStyle (with legacy actOnPress fallback)
+  // and map cursor samples to the hovered cell index cleanly.
+  assert.equal(ctx.replayHoverStyleOf(null), 'off');
+  assert.equal(ctx.replayHoverStyleOf({ actOnPress: false }), 'off');
+  assert.equal(ctx.replayHoverStyleOf({ actOnPress: true }), 'depress', 'legacy actOnPress trace without hoverStyle replays as classic depress');
+  assert.equal(ctx.replayHoverStyleOf({ actOnPress: true, hoverStyle: 'off' }), 'off', 'explicit hoverStyle=off overrides legacy actOnPress fallback');
+  assert.equal(ctx.replayHoverStyleOf({ actOnPress: false, hoverStyle: 'corner-brackets' }), 'corner-brackets');
+
+  assert.equal(ctx.replayHoverCellAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 25),
+    5, 'replayHoverCellAt finds covered cell under pointer');
+  assert.equal(ctx.replayHoverCellAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 265),
+    4, 'replayHoverCellAt finds revealed number under pointer');
+  assert.equal(ctx.replayHoverCellAt(tl, [20, 260, 410, 450], [50, 30, 10, 500], [30, 30, 10, 500], 460),
+    null, 'replayHoverCellAt returns null when pointer is off the board');
+
+  // BoardUI.hoverTargetsFor: verify target scope for each hover mechanism
+  const BoardUI = require(path.join(repo, 'board-ui.js'));
+  const getCell = (i) => cells[i];
+  const cellNeighbors = (i) => require(path.join(repo, 'guardian-angel.js')).neighbors(i, 3, 2);
+  assert.equal(BoardUI.hoverTargetsFor('off', 5, getCell, cellNeighbors), null);
+  assert.deepEqual(BoardUI.hoverTargetsFor('soft-shade', 5, getCell, cellNeighbors).primary, [5]);
+  assert.equal(BoardUI.hoverTargetsFor('soft-shade', 4, getCell, cellNeighbors), null, 'covered-only styles ignore revealed numbers');
+  assert.deepEqual(BoardUI.hoverTargetsFor('corner-brackets', 4, getCell, cellNeighbors).primary, [4], 'corner-brackets marks revealed numbers');
+  assert.equal(BoardUI.hoverTargetsFor('corner-brackets', 0, getCell, cellNeighbors), null, 'corner-brackets stays quiet on open blanks');
+  assert.equal(BoardUI.hoverTargetsFor('crosshair', 0, getCell, cellNeighbors).crosshair, true, 'crosshair tracks open blanks continuously');
+  const chordScope = BoardUI.hoverTargetsFor('chord-neighbors', 4, getCell, cellNeighbors);
+  assert.deepEqual(chordScope.primary, [4], 'chord-neighbors frames active revealed number');
+  assert.deepEqual(chordScope.secondary, [2, 5], 'chord-neighbors marks unflagged covered neighbors');
+  assert.deepEqual(BoardUI.hoverTargetsFor('chord-neighbors', 5, getCell, cellNeighbors).secondary, [], 'chord-neighbors frames covered square without neighbor dots');
 }
 
 // 5. TrainingCore and Trial replay of swapped + act-on-press + Ctrl-chord games

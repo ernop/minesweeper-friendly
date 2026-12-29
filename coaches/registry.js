@@ -13,7 +13,7 @@ export const COACH_PROGRAMS = Object.freeze([
     datasetVersion: 'dataset-v1',
     targetFocus: 'Expert 30x16/99 (flag-chord gap, no-ops, endgame efficiency, 1-1/1-2 recognition, opening corner-jump, cursor path)',
     summary: '4 targeted interactive drills backed by 72 CSP-verified real missed positions, 30 solvable Expert endgames, 40 real openings, 3 diagnostic charts, a 1-hour plan + 5-day 6-min routine, and 10 pre-registered gates.',
-    entry: 'coaches/2026-12-27-gemini-neon-xhigh/program.js?v=20261228-board-ui',
+    entry: 'coaches/2026-12-27-gemini-neon-xhigh/program.js?v=20261228-hover-styles',
     css: 'coaches/2026-12-27-gemini-neon-xhigh/program.css?v=20261228-board-ui',
     assets: Object.freeze([
       'coaches/2026-12-27-gemini-neon-xhigh/program.js',
