@@ -115,7 +115,10 @@ function cellIndexFromEvent(event) {
   const target = event.target;
   if (target && typeof target.closest === 'function') {
     const el = target.closest('.cell');
-    if (el !== null && boardElement.contains(el)) return Number(el.dataset.index);
+    if (el !== null) {
+      const idx = Number(el.dataset.index);
+      if (cellElements[idx] === el) return idx;
+    }
   }
   // At fractional browser zoom or display scale, a pointer on a sub-pixel seam
   // between grid cells can hit #board itself instead of either .cell. Resolve
