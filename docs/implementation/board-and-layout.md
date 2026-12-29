@@ -197,14 +197,26 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `--cell-size x --flag-size` with `flex-shrink: 0`, so a flag wider than
   the bevel's 0.75 overflows evenly instead of squeezing; the child
   combinator leaves the replay's corner badge to its own rule.
-  `chosenFlagSvg()` in `settings-core.js` draws `settings.flagStyle` at
-  `settings.flagIntensity`; `updateCell` (`game/play.js`) and the replay
-  frames, badge, and legend (`game/replay-view.js`) use it, and `init`
-  (`game/main.js`) calls `setFlagSize(settings.flagSize)`. The replay's
+  `BoardUI` (`board-ui.js`) is the single canonical board renderer across the
+  game, replay, game-data example boards, after-game evaluation positions,
+  `settings.html`, `problems.html`, `training.html`, `coaches.html`,
+  `guardian-angel-help.html`, and `analysis/judgment/judge.html`:
+  `BoardUI.applyLook`, `BoardUI.createGrid`, `BoardUI.paintCell`,
+  `BoardUI.setPressed`, `BoardUI.bindInput`, `BoardUI.flagMarkup`,
+  `BoardUI.mineMarkup`, and `BoardUI.wrongFlagMarkup` drive `.board-grid` /
+  `.cell` with local `--bevel-size: calc(var(--cell-size) / 8)` and the
+  player's 7 appearance settings (`numberDisplay`, `numberSize`, `flagStyle`,
+  `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`) plus 3 input settings
+  (`leftClickFlags`, `actOnPress`, `ctrlChord`) from `board-settings.js`.
+  `updateCell` (`game/play.js`), `lose`, `showSavedGame`, `gameDataExampleBoard`,
+  `buildEvaluationPosition` (`game/results.js`, DOM `.board-grid` rather than
+  canvas), and the replay frames/badge/legend (`game/replay-view.js`) all paint
+  through `BoardUI`; `init` (`game/main.js`) calls
+  `BoardUI.applyLook(document.documentElement, settings)`. The replay's
   `mark-mine` encoding (`game/replay-model.js`) and the during-the-game
-  chart read `FLAG_COLOR`, so `board-icons.js` loads before the `game/`
-  scripts and in the analysis worker, and `tests/path-replay-test.js`
-  loads it first.
+  chart read `FLAG_COLOR`, so `board-icons.js` loads before `board-settings.js`,
+  `board-ui.js`, and the `game/` scripts (and in the analysis worker), and
+  `tests/path-replay-test.js` loads it first.
 - Mine styles (2026-10-15): `MINE_STYLES` in `board-icons.js` lists the five
   styles (id, label, describe, SVG body on the 16-unit square, `fullSize`).
   `mineSvg(id)` and `wrongFlagSvg(id)` return the prebuilt SVGs (the wrong
@@ -212,22 +224,18 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `fullSize` SVG carries class `mine-full-size`, which `.cell.revealed
   svg.mine-full-size` sizes to 0.92 of `--cell-size` (classic stays at the
   0.72 of `.cell svg`); a replay's proven mine on a closed square keeps the
-  closed-square size. `lose` (`game/play.js`), `restorePreferredResult`
-  (`preferences-game.js`), the replay frames (`game/replay-view.js`), and
-  game data's example boards (`game/game-data-chart.js`) draw
-  `settings.mineStyle`; the
-  problems page and `analysis/judgment/judge.js` draw `'classic'`.
-- Number and mine sizes (2026-11-05): `setNumberSize(sizePercent)` and
-  `setMineSize(sizePercent)` in `board-icons.js` set `--number-size` and
-  `--mine-size` on the root as fractions (100% is 1). `.cell` multiplies its
-  `clamp()` font size by `--number-size`, and `.cell .num-dot` its 0.45 of
-  `--cell-size`; `.cell svg` (0.72), `.cell.hidden svg` (0.62), and
-  `.cell.revealed svg.mine-full-size` (0.92) multiply by `--mine-size`, so
-  every board on every page follows them. Like `--flag-size`, neither has a
-  stylesheet default: `init` (`game/main.js`) and `renderBoardLook`
-  (`settings-page.js`) apply `settings.numberSize` and `settings.mineSize`,
-  and the problems page and the judgment tool apply `OWN_SIZE_PERCENT`
-  (100). At zoom 96 and number size 120%, Liberation Sans Bold's widest
+  closed-square size. Every board surface across the site renders mines, flags,
+  wrong flags, and counts through `BoardUI.paintCell` using the player's saved
+  board-look preferences (`BoardSettings.readExisting()` on companion pages
+  and the offline judgment tool).
+- Number and mine sizes (2026-11-05): `BoardUI.applyLook` sets `--flag-size`,
+  `--mine-size`, and `--number-size` on the root (or board root) as fractions
+  (100% is 1); `style.css` initializes defaults on `:root` (`0.45`, `1`, `1`).
+  `.cell` multiplies its `clamp()` font size by `--number-size`, and
+  `.cell .num-dot` its 0.45 of `--cell-size`; `.cell svg` (0.72),
+  `.cell.hidden svg` (0.62), and `.cell.revealed svg.mine-full-size` (0.92)
+  multiply by `--mine-size`, so every board on every page follows them. At
+  zoom 96 and number size 120%, Liberation Sans Bold's widest
   letter, G, is 0.88 of the square's width (Firefox, 2026-11-05). Because a
   large count's font line box extends above and below the cell even while the
   ink stays inside, `.cell.revealed` sets `overflow: clip` so a revealed

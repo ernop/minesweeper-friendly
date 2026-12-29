@@ -25,7 +25,10 @@ trainingStatusReload.addEventListener('click', () => location.reload());
 
 let activeDatabaseInfo = null;
 let latestMindMapData = null;
+let latestPatternFindsData = null;
 let latestTrainingSummary = null;
+let trainingBoardPrefs = BoardSettings.fromStored(null);
+BoardUI.applyLook(document.documentElement, trainingBoardPrefs);
 // The saved move ratings once the userdata read completes, null before; the
 // scoreboard drawn meanwhile says they are being read and is drawn again
 // then, whichever of that read and the mind-map worker finishes first. A
@@ -262,7 +265,7 @@ function loadTraining() {
     throw new Error(problemsDrillFailure);
   });
 
-  const worker = new Worker('training-worker.js?v=20261228-hover-covered');
+  const worker = new Worker('training-worker.js?v=20261228-board-ui');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);
@@ -314,7 +317,10 @@ function loadTraining() {
     }
     patternWorker.terminate();
     if (data.error !== undefined) renderTrainingPatternsError('Patterns failed: ' + data.error);
-    else renderTrainingPatterns(data.patternFinds);
+    else {
+      latestPatternFindsData = data.patternFinds;
+      renderTrainingPatterns(data.patternFinds);
+    }
   };
   patternWorker.onerror = (event) => {
     patternWorker.terminate();
@@ -326,7 +332,11 @@ function loadTraining() {
   // transaction throws, and the drill counts and workers above, which
   // open their own connections, still run.
   readAllUserdata((got) => {
+    trainingBoardPrefs = BoardSettings.fromStored(got.settings);
+    BoardUI.applyLook(document.documentElement, trainingBoardPrefs);
     mentationFeedbackState = got.mentationFeedback !== undefined ? got.mentationFeedback : mentationFeedbackWith(undefined, []);
+    if (latestMindMapData !== null) renderTrainingMindMap(latestMindMapData);
+    if (latestPatternFindsData !== null) renderTrainingPatterns(latestPatternFindsData);
     if (inspectorScoreboardSlot !== null) renderInspectorScoreboard(inspectorScoreboardSlot);
   }, () => {
     mentationFeedbackReadFailed = true;
@@ -1045,28 +1055,18 @@ function renderTrainingCoach(summary) {
 }
 
 function renderTrainingMiniBoard(diagram, large) {
-  const board = trainingElement('div', 'training-mini-board' + (large ? ' training-mini-board-lg' : ''));
-  board.style.setProperty('--mini-w', String(diagram.width));
-  board.style.setProperty('--mini-h', String(diagram.height));
+  const board = trainingElement('div', 'board-grid training-mini-board' + (large ? ' training-mini-board-lg' : ''));
+  board.style.setProperty('--board-width', String(diagram.width));
+  board.style.setProperty('--cell-size', large ? '22px' : '18px');
+  BoardUI.applyLook(board, trainingBoardPrefs);
   for (const wall of diagram.walls || []) board.classList.add('wall-' + wall);
-  const flagMarkup = typeof flagSvg === 'function' ? flagSvg('classic', 100) : '';
   for (const cell of diagram.cells) {
-    const tile = trainingElement('span', 'training-mini-tile');
-    if (cell.kind === 'open') {
-      tile.classList.add('training-mini-open');
-      if (cell.num > 0) {
-        tile.classList.add('training-mini-n' + cell.num);
-        tile.textContent = String(cell.num);
-      }
-    } else if (cell.kind === 'flag') {
-      tile.classList.add('training-mini-covered');
-      tile.innerHTML = flagMarkup;
-    } else {
-      tile.classList.add('training-mini-covered');
-    }
-    if (cell.mark) {
-      tile.classList.add('training-mini-mark', 'training-mini-mark-' + cell.mark);
-    }
+    const tile = document.createElement('div');
+    const square = cell.kind === 'open'
+      ? { kind: 'open', adjacent: cell.num || 0 }
+      : cell.kind === 'flag' ? { kind: 'flag' } : { kind: 'covered' };
+    const extraClass = cell.mark ? 'training-mini-mark training-mini-mark-' + cell.mark : '';
+    BoardUI.paintCell(tile, square, trainingBoardPrefs, { extraClass });
     board.appendChild(tile);
   }
   return board;

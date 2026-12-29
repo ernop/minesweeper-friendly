@@ -19,9 +19,8 @@ const EXPORT_FORMAT_VERSION = 1;
 // otherwise the percentages already show them.
 const RING_LIMIT = 12;
 
-setFlagSize(CLASSIC_FLAG.sizePercent);
-setMineSize(OWN_SIZE_PERCENT);
-setNumberSize(OWN_SIZE_PERCENT);
+let judgeBoardPrefs = BoardSettings.fromStored(null);
+BoardUI.applyLook(document.documentElement, judgeBoardPrefs);
 const CELL_MIN_PX = 14;
 const CELL_MAX_PX = 32;
 // Cards wrap to a new row before their boards' squares drop below this, so
@@ -198,9 +197,10 @@ function saveRecord(record) {
 
 function boardElement(moment, revealed) {
   const position = moment.position;
-  const board = element('div', 'judge-board');
+  const board = element('div', 'board-grid judge-board');
   board.style.setProperty('--board-width', String(position.width));
   board.dataset.width = String(position.width);
+  BoardUI.applyLook(board, judgeBoardPrefs);
   const numbers = new Map(position.revealed);
   const flagged = new Set(position.flagged);
   const selected = new Set(moment.selected || []);
@@ -217,41 +217,40 @@ function boardElement(moment, revealed) {
     ? moment.selected[0] : undefined;
   for (let cell = 0; cell < position.width * position.height; cell++) {
     const square = element('div');
-    const classes = ['cell'];
-    if (cell === deathSquare) {
-      classes.push('revealed', 'mine-hit');
-      square.innerHTML = mineSvg('classic');
-    } else if (numbers.has(cell)) {
-      const count = numbers.get(cell);
-      classes.push('revealed');
-      if (count > 0) {
-        classes.push('n' + count);
-        square.textContent = String(count);
-      }
-    } else {
-      classes.push('hidden');
-      if (flagged.has(cell)) {
-        square.innerHTML = revealed && contradicted.has(cell) ? wrongFlagSvg('classic')
-          : flagSvg(CLASSIC_FLAG.style, CLASSIC_FLAG.intensityPercent);
-      } else if (revealed && pMine.has(cell)) {
-        const text = element('span', 'judge-p' + (lowestText.has(cell) ? ' judge-p-lowest' : ''),
-          cellPercent(pMine.get(cell)));
-        square.append(text);
-      }
-      if (revealed && !flagged.has(cell)) {
-        if (safe.has(cell)) classes.push('judge-safe');
-        else if (mines.has(cell)) classes.push('judge-mine');
-        else if (betterRing.has(cell)) classes.push('judge-better');
-        else if (lowestRing.has(cell)) classes.push('judge-lowest');
-      }
-    }
+    const extras = [];
     if (moment.action === 'chord') {
-      if (cell === moment.triggerCell) classes.push('judge-chosen');
-      else if (selected.has(cell)) classes.push('judge-opened');
+      if (cell === moment.triggerCell) extras.push('judge-chosen');
+      else if (selected.has(cell)) extras.push('judge-opened');
     } else if (selected.has(cell)) {
-      classes.push('judge-chosen');
+      extras.push('judge-chosen');
     }
-    square.className = classes.join(' ');
+    if (cell === deathSquare) {
+      BoardUI.paintCell(square, { kind: 'mine-hit' }, judgeBoardPrefs, { extraClass: extras.join(' ') });
+    } else if (numbers.has(cell)) {
+      BoardUI.paintCell(square, { kind: 'open', adjacent: numbers.get(cell) }, judgeBoardPrefs, { extraClass: extras.join(' ') });
+    } else {
+      if (revealed && !flagged.has(cell)) {
+        if (safe.has(cell)) extras.push('judge-safe');
+        else if (mines.has(cell)) extras.push('judge-mine');
+        else if (betterRing.has(cell)) extras.push('judge-better');
+        else if (lowestRing.has(cell)) extras.push('judge-lowest');
+      }
+      if (flagged.has(cell)) {
+        BoardUI.paintCell(
+          square,
+          { kind: revealed && contradicted.has(cell) ? 'wrong-flag' : 'flag' },
+          judgeBoardPrefs,
+          { extraClass: extras.join(' ') },
+        );
+      } else {
+        BoardUI.paintCell(square, { kind: 'covered' }, judgeBoardPrefs, { extraClass: extras.join(' ') });
+        if (revealed && pMine.has(cell)) {
+          const text = element('span', 'judge-p' + (lowestText.has(cell) ? ' judge-p-lowest' : ''),
+            cellPercent(pMine.get(cell)));
+          square.append(text);
+        }
+      }
+    }
     board.append(square);
   }
   return board;
@@ -654,6 +653,8 @@ function wireControls() {
 //-------START-------
 
 async function start() {
+  judgeBoardPrefs = await BoardSettings.readExisting();
+  BoardUI.applyLook(document.documentElement, judgeBoardPrefs);
   const response = await fetch(BANK_URL, { cache: 'no-store' });
   if (!response.ok) {
     showError('No problem bank at analysis/judgment/' + BANK_URL + ' (HTTP ' + response.status

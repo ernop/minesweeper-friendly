@@ -391,21 +391,20 @@ function gameDataExampleBoard(example) {
   const cellPx = Math.max(GAME_DATA_EXAMPLE_FIT.smallest, Math.min(GAME_DATA_EXAMPLE_FIT.largest,
     Math.floor(Math.min(GAME_DATA_EXAMPLE_FIT.width / width, GAME_DATA_EXAMPLE_FIT.height / height))));
   const grid = document.createElement('div');
-  grid.className = 'game-data-example-board';
+  grid.className = 'board-grid game-data-example-board';
+  grid.style.setProperty('--board-width', String(width));
   grid.style.setProperty('--cell-size', cellPx + 'px');
-  grid.style.gridTemplateColumns = 'repeat(' + width + ', var(--cell-size))';
+  BoardUI.applyLook(grid, settings);
   const marked = new Map();
   for (const [kind, squares] of Object.entries(example.marks || {})) {
     for (const square of squares) marked.set(square, [...(marked.get(square) || []), kind]);
   }
-  const mine = mineSvg(settings.mineStyle);
   // While the replay paints a frame, the finished board is its saved copy:
   // class names and contents, not elements.
   finishedBoardCells().forEach((source, i) => {
     const cell = document.createElement('div');
     if (cells[i].mine && !cells[i].flagged && !source.className.split(' ').includes('revealed')) {
-      cell.className = 'cell revealed';
-      cell.innerHTML = mine;
+      BoardUI.paintCell(cell, { kind: 'mine' }, settings);
     } else {
       cell.className = source.className;
       cell.innerHTML = source.innerHTML;

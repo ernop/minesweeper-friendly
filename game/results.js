@@ -312,21 +312,21 @@ function buildEvaluationPosition(evaluation) {
       || typeof position.cells !== 'string') {
     return null;
   }
-  const cellSize = 16;
+  const cellSize = 20;
   const crop = evaluationCropBounds(position, evaluation);
   const shownWidth = crop.colTo - crop.colFrom + 1;
   const shownHeight = crop.rowTo - crop.rowFrom + 1;
-  const canvas = document.createElement('canvas');
-  canvas.className = 'evaluation-board';
-  canvas.width = shownWidth * cellSize;
-  canvas.height = shownHeight * cellSize;
-  canvas.setAttribute('role', 'img');
-  canvas.setAttribute('aria-label', crop.cropped
+  const board = document.createElement('div');
+  board.className = 'board-grid evaluation-board';
+  board.style.setProperty('--board-width', String(shownWidth));
+  board.style.setProperty('--cell-size', cellSize + 'px');
+  BoardUI.applyLook(board, settings);
+  board.setAttribute('role', 'img');
+  board.setAttribute('aria-label', crop.cropped
     ? 'Relevant board subset immediately before this action: rows '
       + (crop.rowFrom + 1) + ' through ' + (crop.rowTo + 1)
       + ', columns ' + (crop.colFrom + 1) + ' through ' + (crop.colTo + 1)
     : 'Visible board immediately before this action');
-  const ctx = canvas.getContext('2d');
   const revealed = positionNumbers(position);
   const flagged = positionFlags(position);
   const alternatives = new Map();
@@ -334,42 +334,23 @@ function buildEvaluationPosition(evaluation) {
     for (const cell of squareList(alternative.cells)) alternatives.set(cell, alternative.kind);
   }
   const selected = new Set(evaluation.selected || []);
-  const numberColors = ['#555555', '#0000ff', '#008000', '#ff0000',
-    '#000080', '#800000', '#008080', '#000000', '#808080'];
-  ctx.font = 'bold 11px Arial';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
   for (let row = crop.rowFrom; row <= crop.rowTo; row++) {
     for (let col = crop.colFrom; col <= crop.colTo; col++) {
       const cell = row * position.width + col;
-      const x = (col - crop.colFrom) * cellSize;
-      const y = (row - crop.rowFrom) * cellSize;
-      ctx.fillStyle = revealed.has(cell) ? '#f7f7f7' : '#c0c0c0';
-      ctx.fillRect(x, y, cellSize, cellSize);
-      ctx.strokeStyle = '#888888';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(x + 0.5, y + 0.5, cellSize - 1, cellSize - 1);
-      if (revealed.has(cell) && revealed.get(cell) > 0) {
-        const number = revealed.get(cell);
-        ctx.fillStyle = numberColors[number] || '#000000';
-        ctx.fillText(String(number), x + cellSize / 2, y + cellSize / 2 + 0.5);
-      } else if (flagged.has(cell)) {
-        ctx.fillStyle = '#b3121b';
-        ctx.fillText('\u2691', x + cellSize / 2, y + cellSize / 2);
-      }
+      const el = document.createElement('div');
+      const extras = [];
       if (alternatives.has(cell)) {
         const kind = alternatives.get(cell);
-        ctx.strokeStyle = kind === 'safe-reveal' ? '#008000'
+        extras.push(kind === 'safe-reveal' ? 'eval-alt-safe'
           : (kind === 'lower-risk-reveal' || kind === 'higher-modeled-life-reveal')
-            ? '#0066cc' : '#d17a00';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x + 2, y + 2, cellSize - 4, cellSize - 4);
+            ? 'eval-alt-better' : 'eval-alt-other');
       }
-      if (selected.has(cell)) {
-        ctx.strokeStyle = '#d00000';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x + 1.5, y + 1.5, cellSize - 3, cellSize - 3);
-      }
+      if (selected.has(cell)) extras.push('eval-selected');
+      const square = revealed.has(cell)
+        ? { kind: 'open', adjacent: revealed.get(cell) }
+        : flagged.has(cell) ? { kind: 'flag' } : { kind: 'covered' };
+      BoardUI.paintCell(el, square, settings, { extraClass: extras.join(' ') });
+      board.appendChild(el);
     }
   }
   const wrap = document.createElement('div');
@@ -385,7 +366,7 @@ function buildEvaluationPosition(evaluation) {
   }
   const scroll = document.createElement('div');
   scroll.className = 'evaluation-board-scroll';
-  scroll.appendChild(canvas);
+  scroll.appendChild(board);
   wrap.appendChild(scroll);
   const legend = document.createElement('div');
   legend.className = 'evaluation-legend';

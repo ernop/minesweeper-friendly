@@ -3,7 +3,8 @@
 // Verifies every curated playable board in guardian-angel-help-page.js against
 // the live GuardianAngel, Solver, and Odds engines (valid layouts, honest
 // initial flags, exact protected/unprotected expectations, valid redraws on
-// every protected square, and zero IndexedDB/storage dependency).
+// every protected square, matched hero comparison pair, numeric reference
+// badges compatible with letter/dot display modes, and no storage.js load).
 //
 // Run: node tests/guardian-angel-help-test.js
 
@@ -107,15 +108,41 @@ for (const spec of EXAMPLES) {
   check(spec.id + ': exact Odds.analyzeView succeeds', odds.total > 0n);
 }
 
-// Verify guardian-angel-help.html links from index.html footer and does not load storage.js
-// (browser checks use guardian-angel-help.html as a zero-IndexedDB page on the test origin).
+// Verify matched 4x4 hero comparison pair and numeric-only reference badges
+// (so covered-square annotations never collide with letters A-H mode).
+const heroCards = EXAMPLES.filter((e) => e.hero);
+const heroProtected = EXAMPLES.find((e) => e.hero === 'protected');
+const heroRisk = EXAMPLES.find((e) => e.hero === 'risk');
+check('hero comparison mounts exactly two matched 4x4 contrasting boards',
+  heroCards.length === 2
+    && heroProtected !== undefined && heroRisk !== undefined
+    && heroProtected.rows.length === 4 && heroRisk.rows.length === 4
+    && heroProtected.rows[0].length === 4 && heroRisk.rows[0].length === 4
+    && heroProtected.rows[0] === heroRisk.rows[0]
+    && heroProtected.rows[1] === heroRisk.rows[1]
+    && heroProtected.rows[3] === heroRisk.rows[3]
+    && heroProtected.rows[2] !== heroRisk.rows[2]);
+
+const badBadges = [];
+for (const spec of EXAMPLES) {
+  for (const [coord, label] of Object.entries(spec.labels || {})) {
+    if (!/^[1-9]$/.test(label)) badBadges.push(spec.id + ':' + coord + '=' + label);
+  }
+}
+check('all covered-square reference badges are single digits 1-9 (no letter collisions)',
+  badBadges.length === 0, badBadges.join(' '));
+
+// Verify guardian-angel-help.html links from index.html footer, loads shared
+// BoardSettings/BoardUI, and does not load storage.js.
 const repo = path.join(__dirname, '..');
 const helpHtml = fs.readFileSync(path.join(repo, 'guardian-angel-help.html'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
 check('index.html #site-footer links to guardian-angel-help.html',
   /<p id="site-footer">[\s\S]*?href="guardian-angel-help\.html"[\s\S]*?<\/p>/.test(indexHtml));
-check('guardian-angel-help.html does not load storage.js',
-  !helpHtml.includes('storage.js'));
+check('guardian-angel-help.html loads board-settings.js and board-ui.js without storage.js',
+  !helpHtml.includes('storage.js')
+    && helpHtml.includes('board-settings.js')
+    && helpHtml.includes('board-ui.js'));
 
 console.log(failures === 0 ? `\nguardian-angel-help-test: all ${checks} checks passed` : `\n${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

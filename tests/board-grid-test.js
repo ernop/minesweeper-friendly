@@ -17,7 +17,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const BoardGrid = require('../board-grid.js');
-const settingsSource = fs.readFileSync(path.join(__dirname, '../settings-core.js'), 'utf8');
+const settingsSource = fs.readFileSync(path.join(__dirname, '../board-settings.js'), 'utf8');
 const CELL_SIZE_CHOICES = vm.runInNewContext(settingsSource.match(/const CELL_SIZE_CHOICES = (\[[^\]]*\]);/)[1]);
 const BOARDS = [[9, 9], [16, 16], [30, 16]];
 const RATIOS = [0.25, 0.3, 0.33, 0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.33, 1.5, 1.75, 2, 2.5, 3];

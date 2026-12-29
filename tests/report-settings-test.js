@@ -8,6 +8,7 @@ globalThis.BoardGenerators = require('../generators.js');
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'game-data.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'during-game.js'), 'utf8'));
 vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'board-icons.js'), 'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'board-settings.js'), 'utf8'));
 const source = fs.readFileSync(path.join(__dirname, '..', 'settings-core.js'), 'utf8');
 vm.runInThisContext(source);
 

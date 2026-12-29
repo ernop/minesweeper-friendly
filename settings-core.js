@@ -315,30 +315,9 @@ const SETTINGS_GROUPS = [
   ['after-game', 'after a game'],
 ];
 
-// The three ways a revealed cell's adjacent-mine count can be drawn.
-// All three use the classic number-color palette, so the color always
-// carries the count; letters map A=1 … H=8, a dot carries only its color.
-const NUMBER_DISPLAY_CHOICES = [
-  ['numbers', 'numbers', 'the classic digits 1\u20138'],
-  ['letters', 'letters', 'letters A\u2013H (A=1 \u2026 H=8) in the digit colors'],
-  ['dots', 'dots', 'one dot per cell \u2014 the count lives only in the color'],
-];
-
-// The drawings live in board-icons.js, which every page with this schema
-// loads first.
-const MINE_STYLE_CHOICES = MINE_STYLES.map((style) => [style.id, style.label, style.describe]);
-const FLAG_STYLE_CHOICES = FLAG_STYLES.map((style) => [style.id, style.label, style.describe]);
-
-// Slider settings: whole numbers from min to max in steps, with a numbered
-// notch every labelStep.
-const FLAG_SIZE_SCALE = { min: 20, max: 100, step: 5, labelStep: 10, unit: '%' };
-const FLAG_INTENSITY_SCALE = { min: 10, max: 100, step: 10, labelStep: 10, unit: '' };
-const NUMBER_SIZE_SCALE = { min: 50, max: 120, step: 5, labelStep: 10, unit: '%' };
-const MINE_SIZE_SCALE = { min: 50, max: 100, step: 5, labelStep: 10, unit: '%' };
-const onScale = (scale) => (v) => Number.isInteger(v) && v >= scale.min && v <= scale.max
-  && (v - scale.min) % scale.step === 0;
-
-const CELL_SIZE_CHOICES = [16, 20, 24, 28, 32, 36, 40, 48, 56, 64, 80, 96];
+// Board look, zoom, and input choice definitions live in board-settings.js,
+// loaded right after board-icons.js on every page that draws or configures
+// boards.
 
 const DIFFICULTIES = {
   beginner: { width: 9, height: 9, mines: 10 },
@@ -584,43 +563,10 @@ const SETTINGS_SCHEMA = [
     describe: 'page scroll offsets plus the focused control',
     control: 'none',
   },
-  {
-    field: 'cellSize',
-    default: 28,
-    valid: (v) => CELL_SIZE_CHOICES.includes(v),
-    choices: CELL_SIZE_CHOICES,
-    group: 'gameplay',
-    label: 'cell size',
-    describe: 'cell size in pixels; chosen with Zoom in the settings row at the foot of the game page and remembered between visits',
-    control: 'none',
-  },
-  {
-    field: 'leftClickFlags',
-    default: false,
-    valid: (v) => typeof v === 'boolean',
-    group: 'input',
-    label: 'left-click marks, right-click opens',
-    hint: 'left-click flags covered squares and chords numbers; right-click opens covered squares',
-    describe: 'swap which button marks and which opens: left-clicking a covered square toggles a flag immediately, left-clicking an open number chords it, and right-clicking a covered square opens it (on release by default, or immediately on press when act on button down is enabled)',
-  },
-  {
-    field: 'actOnPress',
-    default: false,
-    valid: (v) => typeof v === 'boolean',
-    group: 'input',
-    label: 'act on button down',
-    hint: 'opens and chords act immediately on press instead of release, and hovering depresses covered squares',
-    describe: 'off (default) = opens and chords wait for button release so moving the mouse while holding can shift or cancel the square; on = opens, flags, and chords act immediately as soon as the button goes down in both the standard and swapped button schemes, and hovering depresses only the covered square under the pointer',
-  },
-  {
-    field: 'ctrlChord',
-    default: false,
-    valid: (v) => typeof v === 'boolean',
-    group: 'input',
-    label: 'Ctrl key chords under cursor',
-    hint: 'pressing Ctrl chords the square the mouse pointer is currently over',
-    describe: 'pressing Ctrl on the keyboard while the mouse pointer rests over a revealed number chords it immediately; key repeat is ignored and Ctrl never opens a covered square',
-  },
+  BoardSettings.fieldSchema('cellSize'),
+  BoardSettings.fieldSchema('leftClickFlags'),
+  BoardSettings.fieldSchema('actOnPress'),
+  BoardSettings.fieldSchema('ctrlChord'),
   {
     field: 'guardianAngel',
     default: true,
@@ -820,76 +766,13 @@ const SETTINGS_SCHEMA = [
     describe: 'per-generator parameter overrides (an absent parameter means its default), adjusted with tune during play or Board lab\u2019s sliders',
     control: 'none',
   },
-  {
-    field: 'numberDisplay',
-    default: 'numbers',
-    valid: (v) => NUMBER_DISPLAY_CHOICES.some(([id]) => id === v),
-    group: 'gameplay',
-    label: 'number display',
-    describe: 'how a revealed cell\u2019s adjacent-mine count is drawn: the classic digits, letters A\u2013H in the same colors, or a bare colored dot',
-    control: 'choice',
-    choices: NUMBER_DISPLAY_CHOICES,
-  },
-  {
-    field: 'numberSize',
-    default: OWN_SIZE_PERCENT,
-    valid: onScale(NUMBER_SIZE_SCALE),
-    group: 'gameplay',
-    label: 'number size',
-    describe: 'how large a revealed cell\u2019s count is drawn, as a percent of its standard size for the chosen Zoom',
-    control: 'slider',
-    scale: NUMBER_SIZE_SCALE,
-  },
-  {
-    field: 'flagStyle',
-    default: CLASSIC_FLAG.style,
-    valid: (v) => FLAG_STYLE_CHOICES.some(([id]) => id === v),
-    group: 'gameplay',
-    label: 'flag style',
-    describe: 'how a flag on a covered square is drawn; each choice is shown on a board in play',
-    control: 'choice',
-    choices: FLAG_STYLE_CHOICES,
-  },
-  {
-    field: 'flagSize',
-    default: CLASSIC_FLAG.sizePercent,
-    valid: onScale(FLAG_SIZE_SCALE),
-    group: 'gameplay',
-    label: 'flag size',
-    describe: 'how much of the square a flag covers, as a percent of the square\u2019s width',
-    control: 'slider',
-    scale: FLAG_SIZE_SCALE,
-  },
-  {
-    field: 'flagIntensity',
-    default: CLASSIC_FLAG.intensityPercent,
-    valid: onScale(FLAG_INTENSITY_SCALE),
-    group: 'gameplay',
-    label: 'flag color strength',
-    describe: 'how vivid the flag\u2019s magenta is: 100 is full-strength magenta, and lower values are paler, closer to the gray of a covered square',
-    control: 'slider',
-    scale: FLAG_INTENSITY_SCALE,
-  },
-  {
-    field: 'mineStyle',
-    default: 'classic',
-    valid: (v) => MINE_STYLE_CHOICES.some(([id]) => id === v),
-    group: 'gameplay',
-    label: 'mine style',
-    describe: 'how mines are drawn when a game is lost, in replays, and on game data\u2019s example boards; each choice is shown as it looks on the board',
-    control: 'choice',
-    choices: MINE_STYLE_CHOICES,
-  },
-  {
-    field: 'mineSize',
-    default: OWN_SIZE_PERCENT,
-    valid: onScale(MINE_SIZE_SCALE),
-    group: 'gameplay',
-    label: 'mine size',
-    describe: 'how large mines are drawn, as a percent of their style\u2019s own size; 100 is the largest because every style but classic is drawn nearly as wide as the square',
-    control: 'slider',
-    scale: MINE_SIZE_SCALE,
-  },
+  BoardSettings.fieldSchema('numberDisplay'),
+  BoardSettings.fieldSchema('numberSize'),
+  BoardSettings.fieldSchema('flagStyle'),
+  BoardSettings.fieldSchema('flagSize'),
+  BoardSettings.fieldSchema('flagIntensity'),
+  BoardSettings.fieldSchema('mineStyle'),
+  BoardSettings.fieldSchema('mineSize'),
   {
     field: 'trialGiveOpening',
     default: false,
@@ -1092,28 +975,4 @@ function preferencesFromText(text) {
 function importPreferences(source, onSettled = undefined) {
   settings = settingsFrom({ ...settings, ...source });
   saveSettings(onSettled);
-}
-
-//-------CELL NUMBERS-------
-
-// Draws a revealed cell's adjacent-count glyph per settings.numberDisplay
-// (digits, letters A–H, or a color-only dot; the cell's nN class carries
-// the color). The game page paints its board with it, and the settings
-// page its choice previews; it stays here with the schema because it
-// renders a setting's value.
-function paintCellGlyph(el, adjacent) {
-  paintCountGlyph(el, adjacent, settings.numberDisplay);
-}
-
-// The flag as the player chose it; its size comes from setFlagSize.
-function chosenFlagSvg() {
-  return flagSvg(settings.flagStyle, settings.flagIntensity);
-}
-
-function paintCountGlyph(el, adjacent, numberDisplay) {
-  el.innerHTML = '';
-  if (adjacent <= 0) return;
-  if (numberDisplay === 'dots') el.innerHTML = '<span class="num-dot"></span>';
-  else if (numberDisplay === 'letters') el.textContent = String.fromCharCode(64 + adjacent);
-  else el.textContent = adjacent;
 }

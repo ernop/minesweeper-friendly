@@ -143,10 +143,16 @@ Spec: [docs/product/guardian-angel.md](../product/guardian-angel.md). Index: [AG
   Guardian Angel replay also needs the input trace and Guardian Angel version.
   `guardian-angel-help.html` (+ `guardian-angel-help.css`,
   `guardian-angel-help-page.js`) is the interactive playable guide linked from
-  `#site-footer` and subpage navigation, running every curated example live
-  against `GuardianAngel`, `Solver`, `Odds`, `board-icons.js`, and `GameRandom`
-  without opening IndexedDB (`tests/guardian-angel-help-test.js` verifies every
-  example mathematically; the "?" popover on the settings row remains removed
+  `#site-footer` and subpage navigation: two matched 4x4 contrasting boards
+  sit right below the centered title/rule, followed by two-column rationale,
+  the remaining 18 playable examples across four sections, and the summary
+  table. Every board runs live against `GuardianAngel`, `Solver`, `Odds`,
+  `GameRandom`, and the shared `BoardUI` renderer driven by the player's
+  saved board look and input preferences (`BoardSettings.readExisting()`,
+  without loading `storage.js` or creating IndexedDB; annotated squares use
+  outlined circular numeric `.cell-ref-badge` tokens compatible with digits,
+  letters, and dots). `tests/guardian-angel-help-test.js` verifies every
+  example mathematically (the "?" popover on the settings row remains removed
   and the schema carries no `helpFile`). Correctness:
   `node tests/guardian-angel-test.js`
   (deterministic fixtures including safe-entry counting semantics, the

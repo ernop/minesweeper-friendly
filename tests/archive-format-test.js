@@ -15,7 +15,7 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'archive-format.j
 const schemaContext = vm.createContext({ require: (file) => require(path.join(__dirname, '..', file)) });
 for (const file of ['observation-context.js', 'rng.js', 'guardian-angel.js', 'coach.js', 'odds.js', 'board-shape.js',
   'zini.js', 'board-metrics.js', 'generators.js', 'pregen.js', 'game-data.js', 'during-game.js', 'board-icons.js',
-  'settings-core.js', 'game/evaluation.js', 'game/history.js']) {
+  'board-settings.js', 'settings-core.js', 'game/evaluation.js', 'game/history.js']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), schemaContext, { filename: file });
 }
 const { validEpochMs, GAME_RECORD_SCHEMA, cleanTransferredGameRecord } = vm.runInContext(

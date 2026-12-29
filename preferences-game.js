@@ -200,21 +200,16 @@ function showSavedGame(record, key, stored, step, reviewList) {
     mergedSample: Array.from(merged.sample), mergedX: Array.from(merged.x), mergedY: Array.from(merged.y),
     inputControls: stored.inputControls,
     events: stringFormatTraceEvents(stored) };
-  const mine = mineSvg(settings.mineStyle);
-  const wrongFlag = wrongFlagSvg(settings.mineStyle);
   for (let i = 0; i < cells.length; i++) {
     updateCell(i);
     if (gameState === 'lost' && cells[i].mine && !cells[i].flagged) {
-      cellElements[i].className = 'cell revealed';
-      cellElements[i].innerHTML = mine;
+      BoardUI.paintCell(cellElements[i], { kind: 'mine' }, settings);
     } else if (gameState === 'lost' && !cells[i].mine && cells[i].flagged) {
-      cellElements[i].className = 'cell revealed';
-      cellElements[i].innerHTML = wrongFlag;
+      BoardUI.paintCell(cellElements[i], { kind: 'wrong-flag' }, settings);
     }
   }
   for (const i of stored.finalBoard.hitIndices) {
-    cellElements[i].className = 'cell revealed mine-hit';
-    cellElements[i].innerHTML = mine;
+    BoardUI.paintCell(cellElements[i], { kind: 'mine-hit' }, settings);
   }
   setFace(gameState === 'won' ? 'cool' : 'dead');
   setLcd(timerDisplay, Math.min(TIMER_CAP_SECONDS, Math.floor(record.timeMs / 1000)));

@@ -104,8 +104,11 @@ Spec: [docs/product/problems.md](../product/problems.md).
   - opens IndexedDB `minesweeper-problems` version 3 (stores `attempts`,
     `pointingRuns`, `drillAttempts`, and `preferences`, keys `cellPx`,
     `gameCellPxSeen`, and `skillDrills`), reads the player's regular game
-    `settings.cellSize` from `minesweeper-friendly` (`readGameCellSize`) when
-    that database already exists on the origin (syncing `cellPx` whenever the
+    board appearance, input controls, and `cellSize` from `minesweeper-friendly`
+    (`BoardSettings.readExisting()`) when
+    that database already exists on the origin (applying the saved visual look
+    via `BoardUI.applyLook` / `BoardUI.paintCell`, honoring `leftClickFlags` /
+    `actOnPress` / `ctrlChord`, syncing `cellPx` whenever the
     game's `cellSize` changes, a save startup waits for so a failed one stops
     it, and exposing live resizing during play via
     `#problems-play-cell-size` and `applyLiveCellSize`), and fetches

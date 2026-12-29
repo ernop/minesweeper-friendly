@@ -223,7 +223,7 @@ const screenshots = process.argv[4];
     const oldPage = await oldContext.newPage();
     const oldErrors = [];
     oldPage.on('pageerror', (error) => oldErrors.push(error.message));
-    await gotoStored(oldPage, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(oldPage, ORIGIN + 'tests/blank.html');
     await oldPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 7);
       request.onupgradeneeded = () => {

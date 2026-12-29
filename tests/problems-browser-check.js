@@ -418,7 +418,7 @@ const screenshots = process.argv[4];
     const syncErrors = [];
     const syncPage = await syncContext.newPage();
     syncPage.on('pageerror', (error) => syncErrors.push(error.message));
-    await gotoStored(syncPage, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(syncPage, ORIGIN + 'tests/blank.html');
     await syncPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('userdata');
@@ -458,7 +458,7 @@ const screenshots = process.argv[4];
     // open handle that blocks a later upgrade.
     const blockedContext = await browser.newContext();
     const holderPage = await blockedContext.newPage();
-    await gotoStored(holderPage, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(holderPage, ORIGIN + 'tests/blank.html');
     await holderPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems', 2);
       request.onupgradeneeded = () => {
@@ -487,7 +487,7 @@ const screenshots = process.argv[4];
     assert.deepEqual(blockedErrors, [blockedMessage]);
     await holderPage.close();
     const probePage = await blockedContext.newPage();
-    await gotoStored(probePage, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(probePage, ORIGIN + 'tests/blank.html');
     const postUnblock = await probePage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems', 4);
       setTimeout(() => reject(new Error('the version-4 probe did not reach its upgrade in 5 s')), 5000);
@@ -616,7 +616,7 @@ const screenshots = process.argv[4];
     await gotoStored(upgradePage, ORIGIN + 'problems.html');
     await upgradePage.waitForSelector('#problems-start:not([hidden])');
     const upgraderPage = await upgradeContext.newPage();
-    await gotoStored(upgraderPage, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(upgraderPage, ORIGIN + 'tests/blank.html');
     await upgraderPage.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-problems', 4);
       setTimeout(() => reject(new Error('the version-4 upgrade did not finish in 5 s')), 5000);
@@ -647,14 +647,14 @@ const screenshots = process.argv[4];
       // The game page creates its database; leaving it closes its connection.
       await gotoStored(holder, ORIGIN);
       await holder.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
-      await gotoStored(holder, ORIGIN + 'guardian-angel-help.html');
+      await gotoStored(holder, ORIGIN + 'tests/blank.html');
       const gameVersion = await holder.evaluate(() => new Promise((resolve, reject) => {
         const request = indexedDB.open('minesweeper-friendly');
         request.onsuccess = () => { window.heldGameDb = request.result; resolve(request.result.version); };
         request.onerror = () => reject(request.error);
       }));
       const upgrader = await queuedContext.newPage();
-      await gotoStored(upgrader, ORIGIN + 'guardian-angel-help.html');
+      await gotoStored(upgrader, ORIGIN + 'tests/blank.html');
       await upgrader.evaluate((version) => new Promise((resolve) => {
         const request = indexedDB.open('minesweeper-friendly', version);
         request.onblocked = resolve;
@@ -708,14 +708,14 @@ const screenshots = process.argv[4];
     await missedPage.waitForSelector('#problems-start:not([hidden])');
     await missedPage.waitForFunction(() => missed.status !== 'loading');
     const missedHolder = await missedContext.newPage();
-    await gotoStored(missedHolder, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(missedHolder, ORIGIN + 'tests/blank.html');
     const missedGameVersion = await missedHolder.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly');
       request.onsuccess = () => { window.heldGameDb = request.result; resolve(request.result.version); };
       request.onerror = () => reject(request.error);
     }));
     const missedUpgrader = await missedContext.newPage();
-    await gotoStored(missedUpgrader, ORIGIN + 'guardian-angel-help.html');
+    await gotoStored(missedUpgrader, ORIGIN + 'tests/blank.html');
     await missedUpgrader.evaluate((version) => new Promise((resolve) => {
       const request = indexedDB.open('minesweeper-friendly', version);
       request.onblocked = resolve;

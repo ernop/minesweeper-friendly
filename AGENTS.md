@@ -20,8 +20,9 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
   `board-shape.js`, `board-grid.js`, `zini.js`, `board-metrics.js`); backfill UI
   (`board-metrics-ui.js`); pure game/model/settings modules (`endgame.js`,
   `solver.js`, `generators.js`, `pregen.js`, `odds.js`, `trial.js`,
-  `game-data.js`, `during-game.js`, `board-icons.js`, `settings-core.js`,
-  `play-limits.js`); worker/preference glue (`analysis-client.js`,
+  `game-data.js`, `during-game.js`, `board-icons.js`, `board-settings.js`,
+  `board-ui.js`, `settings-core.js`, `play-limits.js`); worker/preference glue
+  (`analysis-client.js`,
   `preferences-game.js`); `fuseki-stats.js`; then `game/*.js` in exact
   `index.html` load order.
 - **Companion pages:** see [docs/implementation/runtime.md](docs/implementation/runtime.md) for the complete companion-page and worker script inventory (`settings.html`, `training.html`, `problems.html`, `coaches.html`, `self-check.html`, `guardian-angel-help.html`, and the 8 root workers). Per-program coaching assets live under `coaches/` and are indexed in `coaches/registry.js`.

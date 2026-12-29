@@ -454,14 +454,13 @@ function updateCell(i) {
   const cell = cells[i];
   const el = cellElements[i];
   if (cell.exploded) {
-    el.className = 'cell revealed mine-hit';
-    el.innerHTML = mineSvg(settings.mineStyle);
+    BoardUI.paintCell(el, { kind: 'mine-hit' }, settings);
   } else if (cell.revealed) {
-    el.className = 'cell revealed' + (cell.adjacent > 0 ? ' n' + cell.adjacent : '');
-    paintCellGlyph(el, cell.adjacent);
+    BoardUI.paintCell(el, { kind: 'open', adjacent: cell.adjacent }, settings);
+  } else if (cell.flagged) {
+    BoardUI.paintCell(el, { kind: 'flag' }, settings);
   } else {
-    el.className = 'cell hidden';
-    el.innerHTML = cell.flagged ? chosenFlagSvg() : '';
+    BoardUI.paintCell(el, { kind: 'covered' }, settings);
   }
 }
 
@@ -779,22 +778,17 @@ function lose(hitIndices, evaluation) {
   finishOpenFlagEpisodes(false);
   gameState = 'lost';
   finish();
-  const mine = mineSvg(settings.mineStyle);
-  const wrongFlag = wrongFlagSvg(settings.mineStyle);
   for (let i = 0; i < cells.length; i++) {
     const cell = cells[i];
     const el = cellElements[i];
     if (cell.mine && !cell.flagged) {
-      el.className = 'cell revealed';
-      el.innerHTML = mine;
+      BoardUI.paintCell(el, { kind: 'mine' }, settings);
     } else if (!cell.mine && cell.flagged) {
-      el.className = 'cell revealed';
-      el.innerHTML = wrongFlag;
+      BoardUI.paintCell(el, { kind: 'wrong-flag' }, settings);
     }
   }
   for (const i of hitIndices) {
-    cellElements[i].className = 'cell revealed mine-hit';
-    cellElements[i].innerHTML = mine;
+    BoardUI.paintCell(cellElements[i], { kind: 'mine-hit' }, settings);
   }
   setFace('dead');
   coopNotifySoloBoardChange(hitIndices);

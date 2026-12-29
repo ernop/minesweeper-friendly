@@ -606,7 +606,7 @@ async function answerStimulus(page, at) {
     await gotoStored(closedFolderPage, ORIGIN + '/self-check.html');
     await closedFolderPage.locator('#self-check-archive-status', { hasText: 'Archive: Archive failed: ' + folderFailure }).waitFor();
     const upgradeTab = await folderContext.newPage();
-    await gotoStored(upgradeTab, ORIGIN + '/guardian-angel-help.html');
+    await gotoStored(upgradeTab, ORIGIN + '/tests/blank.html');
     await upgradeTab.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 100);
       request.onsuccess = () => { request.result.close(); resolve(); };
@@ -635,7 +635,7 @@ async function answerStimulus(page, at) {
     await checkPage.locator('#self-check-checkin-continue').click();
     await beginTest(checkPage);
     const otherTab = await upgradeContext.newPage();
-    await gotoStored(otherTab, ORIGIN + '/guardian-angel-help.html');
+    await gotoStored(otherTab, ORIGIN + '/tests/blank.html');
     await otherTab.evaluate(() => new Promise((resolve, reject) => {
       const request = indexedDB.open('minesweeper-friendly', 100);
       request.onsuccess = () => { request.result.close(); resolve(); };

@@ -1,0 +1,423 @@
+'use strict';
+
+// Canonical Minesweeper board renderer and input controller shared across
+// every page, drill, replay, and hover example board on the site.
+// Requires board-icons.js (and style.css for .board-grid / .cell rules).
+
+const BoardUI = (() => {
+  function applyLook(root, prefs) {
+    if (!root || !prefs) throw new Error('BoardUI.applyLook requires root and preferences');
+    root.style.setProperty('--flag-size', String(prefs.flagSize / 100));
+    root.style.setProperty('--mine-size', String(prefs.mineSize / 100));
+    root.style.setProperty('--number-size', String(prefs.numberSize / 100));
+  }
+
+  function flagMarkup(prefs) {
+    return flagSvg(prefs.flagStyle, prefs.flagIntensity);
+  }
+
+  function mineMarkup(prefs) {
+    return mineSvg(prefs.mineStyle);
+  }
+
+  function wrongFlagMarkup(prefs) {
+    return wrongFlagSvg(prefs.mineStyle);
+  }
+
+  function paintCount(el, adjacent, numberDisplay) {
+    if (adjacent <= 0) {
+      if (el.firstChild !== null) el.textContent = '';
+      return;
+    }
+    if (numberDisplay === 'dots') el.innerHTML = '<span class="num-dot"></span>';
+    else if (numberDisplay === 'letters') el.textContent = String.fromCharCode(64 + adjacent);
+    else el.textContent = String(adjacent);
+  }
+
+  function paintCell(el, square, prefs, opts) {
+    const extra = opts && opts.extraClass ? ' ' + opts.extraClass : '';
+    const kind = square.kind;
+    if (kind === 'open') {
+      const n = square.adjacent || 0;
+      el.className = 'cell revealed' + (n > 0 ? ' n' + n : '') + extra;
+      paintCount(el, n, prefs.numberDisplay);
+      return;
+    }
+    if (kind === 'mine-hit') {
+      el.className = 'cell revealed mine-hit' + extra;
+      el.innerHTML = mineMarkup(prefs);
+      return;
+    }
+    if (kind === 'mine') {
+      el.className = 'cell revealed' + extra;
+      el.innerHTML = mineMarkup(prefs);
+      return;
+    }
+    if (kind === 'wrong-flag') {
+      el.className = 'cell revealed' + extra;
+      el.innerHTML = wrongFlagMarkup(prefs);
+      return;
+    }
+    if (kind === 'flag') {
+      el.className = 'cell hidden' + extra;
+      el.innerHTML = flagMarkup(prefs);
+      return;
+    }
+    el.className = 'cell hidden' + extra;
+    if (square.refBadge) {
+      el.textContent = '';
+      const badge = document.createElement('span');
+      badge.className = 'cell-ref-badge';
+      badge.textContent = String(square.refBadge);
+      el.appendChild(badge);
+    } else if (el.firstChild !== null) {
+      el.textContent = '';
+    }
+  }
+
+  function createGrid(gridEl, width, height, cellPx) {
+    gridEl.classList.add('board-grid');
+    gridEl.style.setProperty('--board-width', String(width));
+    if (Number.isFinite(cellPx) && cellPx > 0) {
+      gridEl.style.setProperty('--cell-size', cellPx + 'px');
+    }
+    gridEl.textContent = '';
+    const cellEls = [];
+    for (let i = 0; i < width * height; i++) {
+      const el = document.createElement('div');
+      el.className = 'cell hidden';
+      el.dataset.index = String(i);
+      gridEl.appendChild(el);
+      cellEls.push(el);
+    }
+    return cellEls;
+  }
+
+  // Updates depressed preview classes in place without rebuilding SVG markup.
+  // Returns the newly pressed index list.
+  function setPressed(cellEls, prevIndices, nextIndices, isCoveredUnflagged) {
+    for (const i of prevIndices) {
+      const el = cellEls[i];
+      if (!el) continue;
+      el.classList.remove('pressed');
+      if (isCoveredUnflagged(i)) el.classList.add('hidden');
+    }
+    const applied = [];
+    for (const i of nextIndices) {
+      const el = cellEls[i];
+      if (!el || !isCoveredUnflagged(i)) continue;
+      el.classList.remove('hidden');
+      el.classList.add('pressed');
+      applied.push(i);
+    }
+    return applied;
+  }
+
+  // Canonical Minesweeper mouse/keyboard gesture handler scoped to one grid.
+  // Follows the exact behavior of game/controls.js: standard and leftClickFlags
+  // schemes, actOnPress immediate actions + covered-unflagged hover preview,
+  // both-button chords, drag-to-retarget, outside release cleanup, and ctrlChord.
+  function bindInput(gridEl, cellEls, opts) {
+    let leftDown = false;
+    let rightDown = false;
+    let chordGesture = false;
+    let hoveredIndex = null;
+    let pressedIndices = [];
+
+    const isCoveredUnflagged = (i) => {
+      const c = opts.getCell(i);
+      return Boolean(c && !c.revealed && !c.flagged && !c.exploded);
+    };
+
+    const cellIndexFromEvent = (event) => {
+      const target = event.target && event.target.closest ? event.target.closest('.cell') : null;
+      if (!target || !gridEl.contains(target)) return null;
+      const idx = Number(target.dataset.index);
+      return Number.isInteger(idx) ? idx : null;
+    };
+
+    const clearPresses = () => {
+      if (pressedIndices.length === 0) return;
+      pressedIndices = setPressed(cellEls, pressedIndices, [], isCoveredUnflagged);
+    };
+
+    const pressTargetsFor = (index) => {
+      if (!opts.isActive()) return [];
+      const c = opts.getCell(index);
+      if (!c) return [];
+      const controls = opts.getControls();
+      if (!leftDown && !rightDown) {
+        return controls.actOnPress && isCoveredUnflagged(index) ? [index] : [];
+      }
+      if (controls.leftClickFlags) {
+        if (rightDown) return isCoveredUnflagged(index) ? [index] : [];
+        if (leftDown && c.revealed && c.adjacent > 0) {
+          return opts.neighbors(index).filter(isCoveredUnflagged);
+        }
+        return [];
+      }
+      if (!chordGesture && isCoveredUnflagged(index)) return [index];
+      if (c.revealed && c.adjacent > 0) {
+        return opts.neighbors(index).filter(isCoveredUnflagged);
+      }
+      return [];
+    };
+
+    const pressAt = (index) => {
+      const targets = index === null ? [] : pressTargetsFor(index);
+      pressedIndices = setPressed(cellEls, pressedIndices, targets, isCoveredUnflagged);
+    };
+
+    const refreshHover = (index = hoveredIndex) => {
+      if (leftDown || rightDown) return;
+      const controls = opts.getControls();
+      if (!controls.actOnPress || !opts.isActive() || index === null) {
+        clearPresses();
+        return;
+      }
+      pressAt(index);
+    };
+
+    const syncButtons = (event) => {
+      if (!event.isTrusted) return;
+      const controls = opts.getControls();
+      if (leftDown) {
+        const newLeftPress = event.type === 'mousedown' && event.button === 0;
+        const leftRelease = event.type === 'mouseup' && event.button === 0;
+        if (newLeftPress || (!leftRelease && (event.buttons & 1) === 0)) {
+          leftDown = false;
+          chordGesture = !controls.leftClickFlags && chordGesture && (event.buttons & 2) !== 0;
+          clearPresses();
+        }
+      }
+      if (rightDown) {
+        const newRightPress = event.type === 'mousedown' && event.button === 2;
+        const rightRelease = event.type === 'mouseup' && event.button === 2;
+        if (newRightPress || (!rightRelease && (event.buttons & 2) === 0)) {
+          rightDown = false;
+          clearPresses();
+        }
+      }
+    };
+
+    const onContextMenu = (event) => {
+      event.preventDefault();
+    };
+
+    const onMouseDown = (event) => {
+      syncButtons(event);
+      if (!opts.isActive()) return;
+      const index = cellIndexFromEvent(event);
+      if (index === null) return;
+      hoveredIndex = index;
+      const controls = opts.getControls();
+      const c = opts.getCell(index);
+      if (!c) return;
+
+      if (controls.leftClickFlags) {
+        if (event.button !== 0 && event.button !== 2) return;
+        if (event.button === 0) {
+          if (!c.revealed && !c.exploded) {
+            clearPresses();
+            if (opts.onFlag) opts.onFlag(index);
+            refreshHover(index);
+            return;
+          }
+          if (c.revealed) {
+            if (controls.actOnPress) {
+              clearPresses();
+              if (opts.onChord) opts.onChord(index);
+              refreshHover(index);
+              return;
+            }
+            leftDown = true;
+            chordGesture = true;
+            pressAt(index);
+          }
+          return;
+        }
+        // button === 2 opens in swapped mode
+        if (controls.actOnPress) {
+          clearPresses();
+          if (isCoveredUnflagged(index) && opts.onOpen) opts.onOpen(index);
+          refreshHover(index);
+          return;
+        }
+        rightDown = true;
+        pressAt(index);
+        return;
+      }
+
+      // Standard button scheme
+      if (event.button === 2) {
+        if (leftDown) {
+          chordGesture = true;
+          if (controls.actOnPress) {
+            leftDown = false;
+            clearPresses();
+            if (c.revealed && opts.onChord) opts.onChord(index);
+            refreshHover(index);
+            return;
+          }
+          pressAt(index);
+          return;
+        }
+        if (!c.revealed && !c.exploded) {
+          clearPresses();
+          if (opts.onFlag) opts.onFlag(index);
+          refreshHover(index);
+        }
+        return;
+      }
+
+      if (event.button !== 0) return;
+      const rightHeld = (event.buttons & 2) !== 0;
+      if (!rightHeld) chordGesture = false;
+      if (controls.actOnPress) {
+        clearPresses();
+        if (rightHeld) {
+          chordGesture = true;
+          if (c.revealed && opts.onChord) opts.onChord(index);
+        } else if (isCoveredUnflagged(index)) {
+          if (opts.onOpen) opts.onOpen(index);
+        } else if (c.revealed) {
+          if (opts.onChord) opts.onChord(index);
+        }
+        refreshHover(index);
+        return;
+      }
+      leftDown = true;
+      if (rightHeld) chordGesture = true;
+      pressAt(index);
+    };
+
+    const onMouseOver = (event) => {
+      syncButtons(event);
+      const index = cellIndexFromEvent(event);
+      hoveredIndex = index;
+      if (leftDown || rightDown) {
+        if (index !== null) pressAt(index);
+        return;
+      }
+      refreshHover(index);
+    };
+
+    const onMouseLeave = () => {
+      hoveredIndex = null;
+      if (!leftDown && !rightDown) clearPresses();
+    };
+
+    const onMouseUp = (event) => {
+      if (!opts.isActive()) return;
+      const index = cellIndexFromEvent(event);
+      if (index === null) return;
+      const controls = opts.getControls();
+      const c = opts.getCell(index);
+      if (!c) return;
+
+      if (event.button === 2 && rightDown) {
+        rightDown = false;
+        clearPresses();
+        if (isCoveredUnflagged(index) && opts.onOpen) opts.onOpen(index);
+        refreshHover(index);
+        return;
+      }
+      if (event.button !== 0 || !leftDown) return;
+      const wasChord = chordGesture;
+      leftDown = false;
+      chordGesture = !controls.leftClickFlags && chordGesture && (event.buttons & 2) !== 0;
+      clearPresses();
+      if (wasChord) {
+        if (c.revealed && opts.onChord) opts.onChord(index);
+      } else if (isCoveredUnflagged(index)) {
+        if (opts.onOpen) opts.onOpen(index);
+      } else if (c.revealed) {
+        if (opts.onChord) opts.onChord(index);
+      }
+      refreshHover(index);
+    };
+
+    const onDocMouseUp = (event) => {
+      const controls = opts.getControls();
+      if (event.button === 2) {
+        if (rightDown) {
+          rightDown = false;
+          clearPresses();
+          refreshHover(cellIndexFromEvent(event));
+          return;
+        }
+        if (!leftDown) {
+          chordGesture = false;
+          clearPresses();
+          refreshHover(cellIndexFromEvent(event));
+        }
+        return;
+      }
+      if (event.button !== 0) return;
+      if (leftDown) {
+        leftDown = false;
+        chordGesture = !controls.leftClickFlags && chordGesture && (event.buttons & 2) !== 0;
+        clearPresses();
+        refreshHover(cellIndexFromEvent(event));
+      }
+    };
+
+    const onDocBlur = () => {
+      leftDown = false;
+      rightDown = false;
+      chordGesture = false;
+      hoveredIndex = null;
+      clearPresses();
+    };
+
+    const onDocKeyDown = (event) => {
+      if (event.key !== 'Control' || event.repeat) return;
+      const controls = opts.getControls();
+      if (!controls.ctrlChord || hoveredIndex === null || !opts.isActive()) return;
+      const c = opts.getCell(hoveredIndex);
+      if (!c || !c.revealed) return;
+      clearPresses();
+      if (opts.onChord) opts.onChord(hoveredIndex);
+      refreshHover(hoveredIndex);
+    };
+
+    gridEl.addEventListener('contextmenu', onContextMenu);
+    gridEl.addEventListener('mousedown', onMouseDown);
+    gridEl.addEventListener('mouseover', onMouseOver);
+    gridEl.addEventListener('mouseleave', onMouseLeave);
+    gridEl.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('mouseup', onDocMouseUp);
+    window.addEventListener('blur', onDocBlur);
+    document.addEventListener('keydown', onDocKeyDown);
+
+    return {
+      clearPresses,
+      refreshHover,
+      destroy() {
+        clearPresses();
+        gridEl.removeEventListener('contextmenu', onContextMenu);
+        gridEl.removeEventListener('mousedown', onMouseDown);
+        gridEl.removeEventListener('mouseover', onMouseOver);
+        gridEl.removeEventListener('mouseleave', onMouseLeave);
+        gridEl.removeEventListener('mouseup', onMouseUp);
+        document.removeEventListener('mouseup', onDocMouseUp);
+        window.removeEventListener('blur', onDocBlur);
+        document.removeEventListener('keydown', onDocKeyDown);
+      },
+    };
+  }
+
+  return Object.freeze({
+    applyLook,
+    flagMarkup,
+    mineMarkup,
+    wrongFlagMarkup,
+    paintCount,
+    paintCell,
+    createGrid,
+    setPressed,
+    bindInput,
+  });
+})();
+
+if (typeof module !== 'undefined' && module.exports) module.exports = BoardUI;

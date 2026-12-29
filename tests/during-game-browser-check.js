@@ -297,7 +297,7 @@ const shotDir = process.argv[4] || null;
     const hovered = await page.evaluate(() => {
       // A string as innerHTML gives it back.
       const parsed = document.createElement('div');
-      parsed.innerHTML = chosenFlagSvg();
+      parsed.innerHTML = BoardUI.flagMarkup(settings);
       const shown = [...document.querySelectorAll('#board .cell')];
       const cardRect = document.querySelector('.during-game-card').getBoundingClientRect();
       const boardRect = document.getElementById('board').getBoundingClientRect();

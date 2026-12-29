@@ -8,7 +8,7 @@ Keep every persistent preference defined once in `SETTINGS_SCHEMA` (`settings-co
 
 Every option lives in **one place** ([UI doctrine](ui-doctrine.md#options-navigation-and-errors)):
 
-- **Global play, input, look, report, and account (`settings.html`):** daily play limits, input controls (`leftClickFlags`, `actOnPress`, `ctrlChord`), Guardian Angel, board look and glyph sizes (`numberDisplay`, `numberSize`, `flagStyle`, `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`), after-game report level (`reportScope`), preferences backup, and archive folder.
+- **Global play, input, look, report, and account (`settings.html`):** daily play limits, input controls (`leftClickFlags`, `actOnPress`, `ctrlChord`), Guardian Angel, board look and glyph sizes (`numberDisplay`, `numberSize`, `flagStyle`, `flagSize`, `flagIntensity`, `mineStyle`, `mineSize` — applied consistently across every board, diagram, drill, replay, hover preview, and guide on the site), after-game report level (`reportScope`), preferences backup, and archive folder.
 - **Local view and play-surface configuration (game page only):**
   - Mode choice, board size, and generator in the top setup rows.
   - Shared session window (`sessionDefinition`), Zoom (`cellSize`), board `position`, pixel ratio, and `configure results` (`<dialog id="results-config">` for `shownThings` and `collapseDuplicateCharts`) in `#settings-row` at the page foot.

@@ -692,17 +692,14 @@ function buildSettingRow(s) {
   return row;
 }
 
-function previewCell(className, svg) {
+function previewCell(square, prefs) {
   const cell = document.createElement('span');
-  cell.className = className;
-  cell.innerHTML = svg;
+  BoardUI.paintCell(cell, square, prefs);
   return cell;
 }
 
 function previewCountCell(count, numberDisplay) {
-  const cell = previewCell('cell revealed' + (count > 0 ? ' n' + count : ''), '');
-  paintCountGlyph(cell, count, numberDisplay);
-  return cell;
+  return previewCell({ kind: 'open', adjacent: count }, { ...settings, numberDisplay });
 }
 
 // Demo boards, five by three, row by row: M an unflagged mine shown after a
@@ -723,14 +720,14 @@ function demoBoardCount(rows, row, column) {
 }
 
 function demoBoardCells(rows, mineStyle, flagStyle) {
-  const flag = flagSvg(flagStyle, settings.flagIntensity);
+  const prefs = { ...settings, mineStyle, flagStyle };
   return rows.flatMap((line, row) => [...line].map((mark, column) => {
-    if (mark === 'M') return previewCell('cell revealed', mineSvg(mineStyle));
-    if (mark === 'H') return previewCell('cell revealed mine-hit', mineSvg(mineStyle));
-    if (mark === 'F') return previewCell('cell hidden', flag);
-    if (mark === 'W') return previewCell('cell revealed', wrongFlagSvg(mineStyle));
-    if (mark === 'm' || mark === '#') return previewCell('cell hidden', '');
-    return previewCountCell(demoBoardCount(rows, row, column), settings.numberDisplay);
+    if (mark === 'M') return previewCell({ kind: 'mine' }, prefs);
+    if (mark === 'H') return previewCell({ kind: 'mine-hit' }, prefs);
+    if (mark === 'F') return previewCell({ kind: 'flag' }, prefs);
+    if (mark === 'W') return previewCell({ kind: 'wrong-flag' }, prefs);
+    if (mark === 'm' || mark === '#') return previewCell({ kind: 'covered' }, prefs);
+    return previewCell({ kind: 'open', adjacent: demoBoardCount(rows, row, column) }, prefs);
   }));
 }
 
@@ -755,9 +752,7 @@ const CHOICE_PREVIEWS = {
 
 // Redraws everything on this page that shows how the board will look.
 function renderBoardLook() {
-  setFlagSize(settings.flagSize);
-  setMineSize(settings.mineSize);
-  setNumberSize(settings.numberSize);
+  BoardUI.applyLook(document.documentElement, settings);
   for (const preview of document.querySelectorAll('.setting-choice-preview')) {
     preview.replaceChildren(...CHOICE_PREVIEWS[preview.dataset.field].cells(preview.dataset.value));
   }
@@ -809,7 +804,7 @@ function buildSliderRow(s) {
     show();
     renderBoardLook();
   });
-  input.addEventListener('change', saveSettings);
+  input.addEventListener('change', () => saveSettings());
   show();
   control.append(input, scale);
   row.append(name, control);

@@ -486,23 +486,24 @@ function renderReplaySliderScale(timeline) {
 // stored position, one `replay-<key>` class per encoding, the glyph or
 // flag/mine icon, then the mark-mine hint and the probability badge.
 function paintReplayFrame(model) {
+  const flag = BoardUI.flagMarkup(settings);
+  const mine = BoardUI.mineMarkup(settings);
   for (let i = 0; i < cellElements.length; i++) {
     const element = cellElements[i];
     const cell = model.cells[i];
-    const classes = ['cell', cell.revealed ? 'revealed' : 'hidden'];
-    if (cell.revealed && cell.adjacent > 0) classes.push('n' + cell.adjacent);
-    for (const key of cell.marks) classes.push('replay-' + key);
-    element.className = classes.join(' ');
+    const markClasses = [...cell.marks].map((key) => 'replay-' + key).join(' ');
     if (cell.revealed) {
-      paintCellGlyph(element, cell.adjacent);
+      BoardUI.paintCell(element, { kind: 'open', adjacent: cell.adjacent }, settings, { extraClass: markClasses });
       continue;
     }
-    element.innerHTML = cell.flagged ? chosenFlagSvg()
-      : cell.marks.has('mine') ? mineSvg(settings.mineStyle) : '';
+    BoardUI.paintCell(element, { kind: cell.flagged ? 'flag' : 'covered' }, settings, { extraClass: markClasses });
+    if (!cell.flagged && cell.marks.has('mine')) {
+      element.innerHTML = mine;
+    }
     if (cell.marks.has('mark-mine')) {
       const hint = document.createElement('span');
       hint.className = 'replay-flag-hint';
-      hint.innerHTML = chosenFlagSvg();
+      hint.innerHTML = flag;
       element.appendChild(hint);
     }
     if (cell.badge !== null) {
@@ -1113,7 +1114,7 @@ function pathLegendSwatch(key) {
   const swatch = document.createElement('span');
   swatch.className = 'path-legend-swatch form-' + form;
   swatch.style.setProperty('--swatch-color', key.color);
-  if (form === 'flag') swatch.innerHTML = chosenFlagSvg();
+  if (form === 'flag') swatch.innerHTML = BoardUI.flagMarkup(settings);
   else if (form === 'badge') swatch.textContent = '17';
   else if (form === 'crosshair') swatch.textContent = '\u2316';
   else if (form === 'leader') swatch.textContent = '\u2192';

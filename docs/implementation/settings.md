@@ -8,12 +8,19 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   from `SETTINGS_SCHEMA` defaults). `SETTINGS_SCHEMA`, `SETTINGS_GROUPS`,
   `SHOWN_THINGS_*`, `RESULT_SECTION_GROUPS` (with `resultSectionSwitch`,
   `resultSectionShown`, `setResultSectionShown`), `REPORT_SCOPE_CHOICES`,
-  `NUMBER_DISPLAY_CHOICES`, `MINE_STYLE_CHOICES`, `settingsFrom`,
-  `saveSettings`, `cleanTransferredSettings`, all preference choices/bounds,
-  and `paintCellGlyph` live in `settings-core.js`, shared by both pages.
-  `MINE_STYLE_CHOICES` is derived from `MINE_STYLES` in `board-icons.js`,
-  so both pages (and the node tests that load the schema) load
-  `board-icons.js` before `settings-core.js`. Both load `generators.js` for the shared registry;
+  `settingsFrom`, `saveSettings`, `cleanTransferredSettings`, and non-board
+  preference choices/bounds live in `settings-core.js`, shared by both pages.
+  The 11 board look/size/input field definitions (`cellSize`, `leftClickFlags`,
+  `actOnPress`, `ctrlChord`, `numberDisplay`, `numberSize`, `flagStyle`,
+  `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`), their choices/scales
+  (`CELL_SIZE_CHOICES`, `NUMBER_DISPLAY_CHOICES`, `FLAG_STYLE_CHOICES`,
+  `MINE_STYLE_CHOICES`, `*_SCALE`), `BoardSettings.fromStored`, and the
+  non-creating readonly reader `BoardSettings.readExisting()` live once in
+  `board-settings.js` (pulled into `SETTINGS_SCHEMA` via
+  `BoardSettings.fieldSchema`). `MINE_STYLE_CHOICES` and `FLAG_STYLE_CHOICES`
+  derive from `board-icons.js`, so pages and node tests load `board-icons.js`
+  before `board-settings.js` (and `board-ui.js` for board rendering) before
+  `settings-core.js`. Both load `generators.js` for the shared registry;
   its browser load does not require a solver unless actually placing boards.
   Every schema validator runs on either page. `settingsFrom` rejects malformed
   fields to defaults and clones object values; schema `migrate` handles older
@@ -74,12 +81,11 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   A field listed in `CHOICE_PREVIEWS` (`numberDisplay`, `flagStyle`,
   `mineStyle`) also shows each choice as `.cell` squares in a
   `.setting-choice-preview` grid at 36 px between the radio and the label:
-  the counts 1–8 through `paintCountGlyph`, or a demo board
+  the counts 1–8 through `BoardUI.paintCell`, or a demo board
   (`FLAG_STYLE_DEMO_BOARD` in play, `MINE_STYLE_DEMO_BOARD` lost; counts
   computed from their mines) drawn by `demoBoardCells` with the player's
-  other choices. `renderBoardLook` applies `setFlagSize`, `setMineSize`, and
-  `setNumberSize` and refills every preview after each build, choice change,
-  and slider movement.
+  other choices. `renderBoardLook` applies `BoardUI.applyLook` and refills
+  every preview after each build, choice change, and slider movement.
   Control `slider` (`numberSize`, `flagSize`, `flagIntensity`, `mineSize`;
   schema `scale` = min, max,
   step, labelStep, unit, validated by `onScale`) renders through
@@ -116,9 +122,9 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   hover-injected or hover-swapped text, ever (two note mechanisms were
   removed for this on 2026-08-23), and no hover-only hide chips (`#region-hide-chip`
   retired 2026-08-23).
-  `numberDisplay` (digits / letters / dots, drawn in `updateCell` via
-  `paintCellGlyph`) repaints in place on settings import
-  (`repaintRevealedCells`). The raw scatter block is gated by
+  `numberDisplay` (digits / letters / dots, drawn through `BoardUI.paintCell`)
+  repaints in place on settings import (`repaintRevealedCells`). The raw
+  scatter block is gated by
   shownThings.relationshipCharts since 2026-08-23. Preferences transfer as
   a separate plain JSON object through `exportPreferences`,
   `preferencesFromText` (validation, which throws on any invalid or unknown

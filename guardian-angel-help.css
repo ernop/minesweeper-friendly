@@ -1,6 +1,6 @@
 /* Styles for guardian-angel-help.html: light mode, pure black neutral text,
-   fluid layout, classic Minesweeper board visuals, and semantic green/red
-   verdict accents (docs/product/ui-doctrine.md). */
+   balanced fluid layout, shared .board-grid / .cell visuals from style.css,
+   and semantic green/red verdict accents (docs/product/ui-doctrine.md). */
 
 body.ga-help-page {
   margin: 0;
@@ -27,95 +27,133 @@ body.ga-help-page {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  padding: 16px 22px 44px;
+  padding: 14px 22px 44px;
 }
 
-#ga-help-header h1 {
+.ga-hero-head {
+  text-align: center;
+  margin: 14px auto 14px;
+  max-width: 1080px;
+}
+
+.ga-hero-head h1 {
   font-family: "Arial Black", "Arial Bold", Arial, sans-serif;
-  font-size: 22px;
-  margin: 12px 0 8px;
+  font-size: 24px;
+  margin: 0 0 6px;
   color: #000000;
 }
 
-.ga-jump-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 18px;
+.ga-hero-rule {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: #000000;
 }
 
-.ga-prose {
-  max-width: 82ch;
-  min-width: 0;
+.ga-hero-sub {
+  margin: 0;
+  font-size: 13px;
+  color: #000000;
 }
 
-.ga-lead {
-  background: #f7f9fb;
-  border: 1px solid #c5d0da;
-  border-left: 3px solid #2e7d32;
+.ga-load-error {
+  margin: 12px 0;
   padding: 10px 14px;
-  margin: 10px 0 14px;
-  max-width: 82ch;
-}
-
-.ga-lead p {
-  margin: 4px 0;
-}
-
-.ga-rule {
+  border: 1px solid #b3121b;
+  background: #fff5f5;
+  color: #b3121b;
   font-weight: 700;
 }
 
-.ga-prose h2 {
-  font-size: 15px;
-  margin: 18px 0 6px;
+/* Above-the-fold matched visual comparison. */
+.ga-hero-section {
+  margin: 0 0 22px;
+}
+
+.ga-hero-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.ga-card.ga-hero-card {
+  border-top-width: 3px;
+  padding: 14px 16px;
+}
+
+.ga-card.ga-hero-card.ga-hero-protected {
+  border-top-color: #2e7d32;
+}
+
+.ga-card.ga-hero-card.ga-hero-risk {
+  border-top-color: #b3121b;
+}
+
+.ga-hero-card .ga-card-body {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ga-hero-card .ga-board-toolbar {
+  justify-content: center;
+}
+
+.ga-hero-card .ga-board-pane {
+  align-items: center;
+}
+
+.ga-hero-card .ga-status {
+  text-align: center;
+}
+
+.ga-hero-card .ga-text-pane {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+}
+
+/* Compact 2-column rationale below the top visual comparison. */
+.ga-rationale {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  padding: 14px 18px;
+  background: #f7f9fb;
+  border: 1px solid #c5d0da;
+  margin-bottom: 18px;
+}
+
+.ga-rationale-col {
+  min-width: 0;
+}
+
+.ga-rationale-col h2 {
+  font-size: 14px;
+  margin: 0 0 6px;
   padding-bottom: 3px;
   border-bottom: 1px solid #000000;
   color: #000000;
 }
 
-.ga-prose p {
-  margin: 7px 0;
+.ga-rationale-col p {
+  margin: 6px 0 0;
 }
 
-.ga-table-scroll {
-  overflow-x: auto;
-  margin: 12px 0 16px;
-  max-width: 100%;
-}
-
-.ga-summary-table {
-  width: 100%;
-  min-width: 520px;
-  border-collapse: collapse;
-  table-layout: fixed;
-  font-size: 13px;
-}
-
-.ga-summary-table th,
-.ga-summary-table td {
-  border: 1px solid #c5d0da;
-  padding: 6px 8px;
-  text-align: left;
-  vertical-align: top;
-}
-
-.ga-summary-table th {
-  background: #f7f9fb;
-  font-weight: 700;
-}
-
-.ga-summary-table col.col-situation { width: 32%; }
-.ga-summary-table col.col-verdict { width: 20%; }
-.ga-summary-table col.col-reason { width: 48%; }
-
-.ga-controls-note {
-  margin: 6px 0 14px;
-  max-width: 82ch;
+.ga-jump-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 18px;
 }
 
 .ga-section {
-  margin-top: 26px;
+  margin-top: 24px;
 }
 
 .ga-section-heading {
@@ -123,6 +161,7 @@ body.ga-help-page {
   margin: 0 0 6px;
   padding-bottom: 4px;
   border-bottom: 1px solid #000000;
+  color: #000000;
 }
 
 .ga-section-heading.ga-saves {
@@ -137,12 +176,11 @@ body.ga-help-page {
 
 .ga-section-intro {
   margin: 0 0 14px;
-  max-width: 82ch;
 }
 
 .ga-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
   align-items: stretch;
   min-width: 0;
@@ -239,110 +277,65 @@ body.ga-help-page {
   padding-bottom: 2px;
 }
 
-.ga-board-frame {
-  display: inline-block;
-  padding: 4px;
-  background: #c0c0c0;
-  border: 2px solid;
-  border-color: #ffffff #808080 #808080 #ffffff;
-  outline: 1px solid #b5c0ca;
+/* Guide-specific annotations layered over canonical .board-grid / .cell rules
+   from style.css (zero duplicated bevel, color, or icon definitions). */
+body.ga-help-page .board-grid .cell.hidden.protected-mark {
+  background: #cfead1;
+  box-shadow: inset 0 0 0 1.5px #2e7d32;
 }
 
-.ga-board {
-  display: inline-grid;
-  grid-template-columns: repeat(var(--cols), var(--cell));
-  border: 3px solid;
-  border-color: #808080 #ffffff #ffffff #808080;
-  background: #c0c0c0;
-  user-select: none;
-  -webkit-user-select: none;
-  vertical-align: top;
+body.ga-help-page .board-grid .cell.pressed.protected-mark {
+  background: #b8dfb9;
+  box-shadow: inset 0 0 0 1.5px #2e7d32;
 }
 
-.ga-cell {
-  width: var(--cell);
-  height: var(--cell);
+body.ga-help-page .board-grid .cell.revealed.chordable {
+  cursor: pointer;
+}
+
+.ga-ref-pill {
   box-sizing: border-box;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  font-family: "Arial Black", "Arial Bold", Arial, sans-serif;
-  font-weight: 900;
-  font-size: var(--font);
-  line-height: 1;
-  background: #c0c0c0;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  margin: 0 1px;
+  border: 1.5px solid #000000;
+  border-radius: 999px;
+  background: #ffffff;
   color: #000000;
-  padding: 0;
-  margin: 0;
-}
-
-.ga-cell.covered {
-  border: 3px solid;
-  border-color: #ffffff #808080 #808080 #ffffff;
-  cursor: pointer;
-}
-
-.ga-cell.covered:hover {
-  background: #cfcfcf;
-}
-
-.ga-cell.covered:active {
-  border: 1px solid #808080;
-}
-
-.ga-cell.revealed {
-  border-top: 1px solid #808080;
-  border-left: 1px solid #808080;
-  border-right: 0;
-  border-bottom: 0;
-}
-
-.ga-cell.revealed.chordable {
-  cursor: pointer;
-}
-
-.ga-cell.exploded {
-  background: #ff0000;
-}
-
-.ga-cell.n1 { color: #0000ff; }
-.ga-cell.n2 { color: #008000; }
-.ga-cell.n3 { color: #ff0000; }
-.ga-cell.n4 { color: #000080; }
-.ga-cell.n5 { color: #800000; }
-.ga-cell.n6 { color: #008080; }
-.ga-cell.n7 { color: #000000; }
-.ga-cell.n8 { color: #808080; }
-
-.ga-cell svg {
-  width: 72%;
-  height: 72%;
-  display: block;
-  pointer-events: none;
-}
-
-.ga-cell svg.flag {
-  width: 68%;
-  height: 68%;
-}
-
-.ga-cell .ga-label {
   font-family: Arial, Helvetica, sans-serif;
+  font-size: 10.5px;
   font-weight: 700;
-  font-size: 11px;
-  color: #000000;
-  pointer-events: none;
+  line-height: 1;
+  vertical-align: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.ga-cell.protected-mark {
-  box-shadow: inset 0 0 0 2px #2e7d32;
-  background: #d8edd9;
+.ga-clue {
+  font-weight: 700;
 }
 
-.ga-cell.protected-mark:hover {
-  background: #c6e5c8;
+.ga-clue-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0;
+  margin-right: 2px;
 }
+
+.ga-clue.n1 { color: #0000ff; }
+.ga-clue.n2 { color: #008000; }
+.ga-clue.n3 { color: #ff0000; }
+.ga-clue.n4 { color: #000080; }
+.ga-clue.n5 { color: #800000; }
+.ga-clue.n6 { color: #008080; }
+.ga-clue.n7 { color: #000000; }
+.ga-clue.n8 { color: #666666; }
 
 .ga-status {
   min-height: 20px;
@@ -364,7 +357,6 @@ body.ga-help-page {
 .ga-text-pane {
   flex: 1 1 220px;
   min-width: 210px;
-  max-width: 72ch;
 }
 
 .ga-text-pane p {
@@ -375,9 +367,36 @@ body.ga-help-page {
   margin-bottom: 0;
 }
 
-.ga-key-fact {
+.ga-table-scroll {
+  overflow-x: auto;
+  margin: 10px 0 6px;
+  max-width: 100%;
+}
+
+.ga-summary-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+}
+
+.ga-summary-table th,
+.ga-summary-table td {
+  border: 1px solid #c5d0da;
+  padding: 7px 10px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.ga-summary-table th {
+  background: #f7f9fb;
   font-weight: 700;
 }
+
+.ga-summary-table col.col-situation { width: 28%; }
+.ga-summary-table col.col-verdict { width: 18%; }
+.ga-summary-table col.col-reason { width: 54%; }
 
 #ga-help-footer {
   margin-top: 28px;
@@ -389,6 +408,19 @@ body.ga-help-page {
   gap: 12px;
 }
 
+@media (max-width: 960px) {
+  .ga-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 780px) {
+  .ga-hero-compare,
+  .ga-rationale {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 600px) {
   #ga-help-titlebar {
     padding: 6px 12px;
@@ -396,8 +428,11 @@ body.ga-help-page {
   #ga-help-layout {
     padding: 12px 12px 36px;
   }
-  .ga-grid {
-    grid-template-columns: minmax(0, 1fr);
+  .ga-hero-head {
+    text-align: left;
+  }
+  .ga-jump-nav {
+    justify-content: flex-start;
   }
   .ga-text-pane {
     min-width: 0;

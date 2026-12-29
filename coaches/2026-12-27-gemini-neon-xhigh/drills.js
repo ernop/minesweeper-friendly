@@ -139,6 +139,20 @@ export function isSolvableL1L2(mines, adj, w, h, startIdx) {
 export function mountDrills(root, host, getActiveTab, getTilePx) {
   const q = (sel) => root.querySelector(sel);
   const DATA = PLAYER_DRILL_DATA;
+  const boardUI = host.boardUI;
+  const boardPrefs = host.boardPrefs;
+  const drillInputs = { d1: null, d2: null, d3: null, d4Open: null, d4Sweep: null };
+  const releaseInput = (key) => {
+    if (drillInputs[key]) {
+      drillInputs[key].destroy();
+      drillInputs[key] = null;
+    }
+  };
+  const getControls = () => ({
+    leftClickFlags: boardPrefs.leftClickFlags,
+    actOnPress: boardPrefs.actOnPress,
+    ctrlChord: boardPrefs.ctrlChord,
+  });
 
   function saveEvent(eventInput) {
     host.recordEvent(eventInput).catch((err) => {
@@ -302,84 +316,103 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
   }
 
   function d1RenderBoard(flashIdx = -1, showMines = false) {
+    releaseInput('d1');
     const stage = q('#gnx-d1-stage');
     const grid = document.createElement('div');
-    grid.className = 'gnx-grid';
-    grid.style.gridTemplateColumns = `repeat(${D1.w}, var(--gnx-tile))`;
-    grid.oncontextmenu = (e) => e.preventDefault();
+    grid.className = 'board-grid gnx-grid';
+    grid.style.setProperty('--board-width', String(D1.w));
+    boardUI.applyLook(grid, boardPrefs);
+    const cellEls = [];
     for (let i = 0; i < D1.w * D1.h; i++) {
       const el = document.createElement('div');
-      el.className = 'gnx-cell ' + (D1.rev[i] ? 'rev' : 'cov');
-      if (D1.flg[i]) el.classList.add('flag');
-      if (D1.mode === 'calibration' && !D1.rev[i] && D1.mines[i]) el.classList.add('cue-mine');
-      if (showMines && D1.mines[i] && !D1.flg[i]) el.classList.add('mine-show');
-      if (D1.rev[i] && D1.adj[i] > 0) {
-        el.textContent = String(D1.adj[i]);
-        el.classList.add('gnx-n' + D1.adj[i]);
-        if (i === D1.center) el.classList.add('chordable', 'hl-anchor');
+      el.dataset.index = String(i);
+      const extras = [];
+      if (D1.mode === 'calibration' && !D1.rev[i] && D1.mines[i]) extras.push('cue-mine');
+      if (D1.rev[i] && i === D1.center) extras.push('chordable', 'hl-anchor');
+      if (i === flashIdx) extras.push('hl-noop');
+      let square;
+      if (showMines && D1.mines[i] && !D1.flg[i]) {
+        square = { kind: 'mine' };
+      } else if (showMines && !D1.mines[i] && D1.flg[i]) {
+        square = { kind: 'wrong-flag' };
+      } else if (D1.rev[i]) {
+        square = { kind: 'open', adjacent: D1.adj[i] };
+      } else if (D1.flg[i]) {
+        square = { kind: 'flag' };
+      } else {
+        square = { kind: 'covered' };
       }
-      if (i === flashIdx) el.classList.add('hl-noop');
-      el.onmousedown = (e) => {
-        e.preventDefault();
-        if (!D1.active || D1.done) return;
-        if (D1.startedAtEpoch === 0) D1.startedAtEpoch = Date.now();
-        const now = performance.now();
-        if (e.button === 2) {
-          if (D1.rev[i]) return;
-          D1.flg[i] = !D1.flg[i];
-          if (D1.flg[i]) D1.lastFlagAt = now;
-          d1RenderBoard();
-        } else if (e.button === 0 && i === D1.center) {
-          const nbrs = neighbors(D1.center, D1.w, D1.h);
-          const fCnt = nbrs.filter((nb) => D1.flg[nb]).length;
-          if (fCnt < D1.k) {
-            D1.premature++;
-            const fb = q('#gnx-d1-feedback');
-            fb.className = 'gnx-feedback bad';
-            fb.innerHTML = `<strong>Premature chord (chord-short-of-flags):</strong> center is <strong>${D1.k}</strong> with <strong>${fCnt}</strong> flag(s) placed.`;
-            d1RenderBoard(D1.center);
-            d1RenderStats();
-            return;
-          }
-          if (fCnt > D1.k) return;
-          const wrong = nbrs.some((nb) => D1.flg[nb] && !D1.mines[nb]);
-          if (wrong) {
-            D1.wrongChords++;
-            D1.done = true;
-            const fb = q('#gnx-d1-feedback');
-            fb.className = 'gnx-feedback bad';
-            fb.innerHTML = '<strong>Wrong-flag chord:</strong> true mines marked in red; next rep in 1.1 s.';
-            d1RenderBoard(D1.center, true);
-            d1RenderStats();
-            D1.idx++;
-            D1.autoTimer = setTimeout(d1NextRep, 1100);
-            return;
-          }
-          const gap = D1.lastFlagAt ? (now - D1.lastFlagAt) : NaN;
-          if (Number.isFinite(gap) && gap > 10 && gap < 3000) D1.gaps.push(gap);
-          for (const nb of nbrs) if (!D1.flg[nb]) D1.rev[nb] = true;
-          D1.done = true;
-          D1.idx++;
-          const fb = q('#gnx-d1-feedback');
-          if (gap < 155) {
-            fb.className = 'gnx-feedback good';
-            fb.innerHTML = `<strong>Open-loop chord: ${Math.round(gap)} ms</strong> (&minus;${Math.round(212 - gap)} ms vs 212 ms baseline).`;
-          } else if (gap < 195) {
-            fb.className = 'gnx-feedback';
-            fb.innerHTML = `<strong>${Math.round(gap)} ms</strong> (faster than 212 ms baseline; target &lt;155 ms).`;
-          } else {
-            fb.className = 'gnx-feedback warn';
-            fb.innerHTML = `<strong>${Math.round(gap)} ms</strong> (closed-loop wait; target &lt;155 ms).`;
-          }
-          d1RenderBoard();
-          d1RenderStats();
-          D1.autoTimer = setTimeout(d1NextRep, 340);
-        }
-      };
+      boardUI.paintCell(el, square, boardPrefs, { extraClass: extras.join(' ') });
       grid.appendChild(el);
+      cellEls.push(el);
     }
     stage.innerHTML = '';
     stage.appendChild(grid);
+
+    const handleChord = (i) => {
+      if (i !== D1.center) return;
+      if (D1.startedAtEpoch === 0) D1.startedAtEpoch = Date.now();
+      const now = performance.now();
+      const nbrs = neighbors(D1.center, D1.w, D1.h);
+      const fCnt = nbrs.filter((nb) => D1.flg[nb]).length;
+      if (fCnt < D1.k) {
+        D1.premature++;
+        const fb = q('#gnx-d1-feedback');
+        fb.className = 'gnx-feedback bad';
+        fb.innerHTML = `<strong>Premature chord (chord-short-of-flags):</strong> center is <strong>${D1.k}</strong> with <strong>${fCnt}</strong> flag(s) placed.`;
+        d1RenderBoard(D1.center);
+        d1RenderStats();
+        return;
+      }
+      if (fCnt > D1.k) return;
+      const wrong = nbrs.some((nb) => D1.flg[nb] && !D1.mines[nb]);
+      if (wrong) {
+        D1.wrongChords++;
+        D1.done = true;
+        const fb = q('#gnx-d1-feedback');
+        fb.className = 'gnx-feedback bad';
+        fb.innerHTML = '<strong>Wrong-flag chord:</strong> true mines revealed; next rep in 1.1 s.';
+        d1RenderBoard(D1.center, true);
+        d1RenderStats();
+        D1.idx++;
+        D1.autoTimer = setTimeout(d1NextRep, 1100);
+        return;
+      }
+      const gap = D1.lastFlagAt ? (now - D1.lastFlagAt) : NaN;
+      if (Number.isFinite(gap) && gap > 10 && gap < 3000) D1.gaps.push(gap);
+      for (const nb of nbrs) if (!D1.flg[nb]) D1.rev[nb] = true;
+      D1.done = true;
+      D1.idx++;
+      const fb = q('#gnx-d1-feedback');
+      if (gap < 155) {
+        fb.className = 'gnx-feedback good';
+        fb.innerHTML = `<strong>Open-loop chord: ${Math.round(gap)} ms</strong> (&minus;${Math.round(212 - gap)} ms vs 212 ms baseline).`;
+      } else if (gap < 195) {
+        fb.className = 'gnx-feedback';
+        fb.innerHTML = `<strong>${Math.round(gap)} ms</strong> (faster than 212 ms baseline; target &lt;155 ms).`;
+      } else {
+        fb.className = 'gnx-feedback warn';
+        fb.innerHTML = `<strong>${Math.round(gap)} ms</strong> (closed-loop wait; target &lt;155 ms).`;
+      }
+      d1RenderBoard();
+      d1RenderStats();
+      D1.autoTimer = setTimeout(d1NextRep, 340);
+    };
+
+    drillInputs.d1 = boardUI.bindInput(grid, cellEls, {
+      getControls,
+      isActive: () => D1.active && !D1.done,
+      getCell: (i) => ({ revealed: D1.rev[i], flagged: D1.flg[i], exploded: false, adjacent: D1.adj[i] }),
+      neighbors: (i) => neighbors(i, D1.w, D1.h),
+      onFlag: (i) => {
+        if (D1.rev[i]) return;
+        if (D1.startedAtEpoch === 0) D1.startedAtEpoch = Date.now();
+        D1.flg[i] = !D1.flg[i];
+        if (D1.flg[i]) D1.lastFlagAt = performance.now();
+        d1RenderBoard();
+      },
+      onChord: handleChord,
+    });
   }
 
   q('#gnx-d1-start').addEventListener('click', d1StartSprint);
@@ -487,54 +520,71 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
   }
 
   function d2RenderCard(clickedIdx = -1) {
+    releaseInput('d2');
     const card = D2.deck[D2.idx];
     if (!card) return;
     const stage = q('#gnx-d2-stage');
     const grid = document.createElement('div');
-    grid.className = 'gnx-grid crop-edges'
+    grid.className = 'board-grid gnx-grid crop-edges'
       + (card.edges.top ? ' edge-top' : '')
       + (card.edges.bottom ? ' edge-bottom' : '')
       + (card.edges.left ? ' edge-left' : '')
       + (card.edges.right ? ' edge-right' : '');
-    grid.style.gridTemplateColumns = `repeat(${card.w}, var(--gnx-tile))`;
-    grid.oncontextmenu = (e) => e.preventDefault();
+    grid.style.setProperty('--board-width', String(card.w));
+    boardUI.applyLook(grid, boardPrefs);
 
     const safeSet = new Set(card.safes);
     const anchorSet = new Set(card.anchors);
+    const cellEls = [];
     for (let i = 0; i < card.cells.length; i++) {
       const ch = card.cells[i];
       const el = document.createElement('div');
-      if (ch === 'X') {
-        el.className = 'gnx-cell masked';
-        el.textContent = '\u00b7';
-      } else if (ch === '.') {
-        el.className = 'gnx-cell cov';
-        if (D2.tempFlags.has(i)) el.classList.add('flag');
-      } else if (ch === 'F') {
-        el.className = 'gnx-cell cov flag';
-      } else {
-        el.className = 'gnx-cell rev';
-        if (ch !== '0') {
-          el.textContent = ch;
-          el.classList.add('gnx-n' + ch);
-        }
-      }
+      el.dataset.index = String(i);
+      const extras = [];
       if (D2.answered) {
-        if (safeSet.has(i)) el.classList.add('hl-safe');
-        if (anchorSet.has(i)) el.classList.add('hl-anchor');
-        if (i === card.playerClick) el.classList.add('hl-hist');
-        if (i === clickedIdx && !safeSet.has(i)) el.classList.add('mine-boom');
+        if (safeSet.has(i)) extras.push('hl-safe');
+        if (anchorSet.has(i)) extras.push('hl-anchor');
+        if (i === card.playerClick) extras.push('hl-hist');
       }
-      el.onmousedown = (e) => {
-        e.preventDefault();
-        if (D2.answered || ch !== '.') return;
-        if (e.button === 2) {
-          if (D2.tempFlags.has(i)) D2.tempFlags.delete(i);
-          else D2.tempFlags.add(i);
-          d2RenderCard();
-          return;
-        }
-        if (e.button !== 0) return;
+      if (ch === 'X') {
+        el.className = 'cell masked' + (extras.length ? ' ' + extras.join(' ') : '');
+        el.textContent = '\u00b7';
+      } else if (D2.answered && i === clickedIdx && !safeSet.has(i)) {
+        boardUI.paintCell(el, { kind: 'mine-hit' }, boardPrefs, { extraClass: extras.join(' ') });
+      } else if (ch === '.') {
+        boardUI.paintCell(el, { kind: D2.tempFlags.has(i) ? 'flag' : 'covered' }, boardPrefs, { extraClass: extras.join(' ') });
+      } else if (ch === 'F') {
+        boardUI.paintCell(el, { kind: 'flag' }, boardPrefs, { extraClass: extras.join(' ') });
+      } else {
+        boardUI.paintCell(el, { kind: 'open', adjacent: Number(ch) }, boardPrefs, { extraClass: extras.join(' ') });
+      }
+      grid.appendChild(el);
+      cellEls.push(el);
+    }
+    stage.innerHTML = '';
+    stage.appendChild(grid);
+
+    drillInputs.d2 = boardUI.bindInput(grid, cellEls, {
+      getControls,
+      isActive: () => !D2.answered,
+      getCell: (i) => {
+        const ch = card.cells[i];
+        return {
+          revealed: ch !== '.' && ch !== 'F' && ch !== 'X',
+          flagged: ch === 'F' || D2.tempFlags.has(i),
+          exploded: ch === 'X',
+          adjacent: ch >= '0' && ch <= '8' ? Number(ch) : 0,
+        };
+      },
+      neighbors: (i) => neighbors(i, card.w, card.h),
+      onFlag: (i) => {
+        if (card.cells[i] !== '.') return;
+        if (D2.tempFlags.has(i)) D2.tempFlags.delete(i);
+        else D2.tempFlags.add(i);
+        d2RenderCard();
+      },
+      onOpen: (i) => {
+        if (card.cells[i] !== '.') return;
         if (D2.deckStartedAtEpoch === 0) D2.deckStartedAtEpoch = Date.now();
         const rt = D2.startAt > 0 ? (performance.now() - D2.startAt) : 0;
         D2.answered = true;
@@ -553,11 +603,8 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
         if (ok) {
           D2.autoTimer = setTimeout(() => { D2.idx++; d2LoadCard(); }, 1050);
         }
-      };
-      grid.appendChild(el);
-    }
-    stage.innerHTML = '';
-    stage.appendChild(grid);
+      },
+    });
   }
 
   q('#gnx-d2-start').addEventListener('click', d2StartDeck);
@@ -602,102 +649,119 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
     D3.noOpReasons[reason] = (D3.noOpReasons[reason] || 0) + 1;
   }
 
-  function d3HandleCellDown(i, e) {
-    e.preventDefault();
+  function d3HandleFlag(i) {
     if (D3.ended) return;
     d3StartClock();
     const now = performance.now();
-    if (e.button === 2) {
-      if (D3.rev[i]) { d3RecordNoOp('flagged-revealed'); d3UpdateHud(); return; }
-      if (!D3.flg[i]) {
-        D3.flg[i] = true;
-        D3.bcc++;
-        D3.flagsAdded++;
-        D3.lastFlagAt = now;
-        D3.flagTimestamps.set(i, now);
-        const nbrs = neighbors(i, D3.W, D3.H);
-        let hasRevNbr = false;
-        let maxOtherUnrev = 0;
-        for (const nb of nbrs) {
-          if (D3.rev[nb] && D3.adj[nb] > 0) {
-            hasRevNbr = true;
-            const otherU = neighbors(nb, D3.W, D3.H).filter((x) => x !== i && !D3.rev[x] && !D3.flg[x]).length;
-            if (otherU > maxOtherUnrev) maxOtherUnrev = otherU;
-          }
-        }
-        if (hasRevNbr && maxOtherUnrev === 0) D3.deadFlagsPlaced++;
-      } else {
-        D3.flg[i] = false;
-        D3.bcc++;
-        D3.flagsRemoved++;
-      }
-      d3SyncBoard();
-      d3UpdateHud();
-    } else if (e.button === 0) {
-      if (D3.flg[i]) { d3RecordNoOp('left-clicked-flag'); d3UpdateHud(); return; }
-      if (!D3.rev[i]) {
-        D3.bcc++;
-        d3Reveal(i);
-        if (!D3.ended) { d3SyncBoard(); d3UpdateHud(); }
-        return;
-      }
-      if (D3.adj[i] <= 0) { d3RecordNoOp('chord-nothing'); d3UpdateHud(); return; }
-      const nbrs = neighbors(i, D3.W, D3.H);
-      const flgNb = nbrs.filter((nb) => D3.flg[nb]);
-      const covNb = nbrs.filter((nb) => !D3.rev[nb] && !D3.flg[nb]);
-      if (covNb.length === 0) { d3RecordNoOp('chord-nothing'); d3UpdateHud(); return; }
-      if (flgNb.length < D3.adj[i]) { d3RecordNoOp('chord-short-of-flags'); d3UpdateHud(); return; }
-      if (flgNb.length > D3.adj[i]) { d3RecordNoOp('chord-too-many'); d3UpdateHud(); return; }
+    if (D3.rev[i]) { d3RecordNoOp('flagged-revealed'); d3UpdateHud(); return; }
+    if (!D3.flg[i]) {
+      D3.flg[i] = true;
       D3.bcc++;
-      D3.chords++;
-      const newFlagsUsedHere = flgNb.filter((f) => !D3.initFlg[f] && !D3.flagUsedInChord.has(f));
-      for (const f of flgNb) D3.flagUsedInChord.add(f);
-      if (newFlagsUsedHere.length >= 1 && covNb.length === 1) D3.oneForOneChords++;
-      if (D3.lastFlagAt && now - D3.lastFlagAt < 1200 && flgNb.some((f) => D3.flagTimestamps.get(f) === D3.lastFlagAt)) {
-        D3.fcGaps.push(now - D3.lastFlagAt);
+      D3.flagsAdded++;
+      D3.lastFlagAt = now;
+      D3.flagTimestamps.set(i, now);
+      const nbrs = neighbors(i, D3.W, D3.H);
+      let hasRevNbr = false;
+      let maxOtherUnrev = 0;
+      for (const nb of nbrs) {
+        if (D3.rev[nb] && D3.adj[nb] > 0) {
+          hasRevNbr = true;
+          const otherU = neighbors(nb, D3.W, D3.H).filter((x) => x !== i && !D3.rev[x] && !D3.flg[x]).length;
+          if (otherU > maxOtherUnrev) maxOtherUnrev = otherU;
+        }
       }
-      for (const nb of covNb) {
-        if (D3.ended) break;
-        d3Reveal(nb);
-      }
+      if (hasRevNbr && maxOtherUnrev === 0) D3.deadFlagsPlaced++;
+    } else {
+      D3.flg[i] = false;
+      D3.bcc++;
+      D3.flagsRemoved++;
+    }
+    d3SyncBoard();
+    d3UpdateHud();
+  }
+
+  function d3HandleOpen(i) {
+    if (D3.ended) return;
+    d3StartClock();
+    if (D3.flg[i]) { d3RecordNoOp('left-clicked-flag'); d3UpdateHud(); return; }
+    if (!D3.rev[i]) {
+      D3.bcc++;
+      d3Reveal(i);
       if (!D3.ended) { d3SyncBoard(); d3UpdateHud(); }
     }
   }
 
+  function d3HandleChord(i) {
+    if (D3.ended) return;
+    d3StartClock();
+    const now = performance.now();
+    if (!D3.rev[i] || D3.adj[i] <= 0) { d3RecordNoOp('chord-nothing'); d3UpdateHud(); return; }
+    const nbrs = neighbors(i, D3.W, D3.H);
+    const flgNb = nbrs.filter((nb) => D3.flg[nb]);
+    const covNb = nbrs.filter((nb) => !D3.rev[nb] && !D3.flg[nb]);
+    if (covNb.length === 0) { d3RecordNoOp('chord-nothing'); d3UpdateHud(); return; }
+    if (flgNb.length < D3.adj[i]) { d3RecordNoOp('chord-short-of-flags'); d3UpdateHud(); return; }
+    if (flgNb.length > D3.adj[i]) { d3RecordNoOp('chord-too-many'); d3UpdateHud(); return; }
+    D3.bcc++;
+    D3.chords++;
+    const newFlagsUsedHere = flgNb.filter((f) => !D3.initFlg[f] && !D3.flagUsedInChord.has(f));
+    for (const f of flgNb) D3.flagUsedInChord.add(f);
+    if (newFlagsUsedHere.length >= 1 && covNb.length === 1) D3.oneForOneChords++;
+    if (D3.lastFlagAt && now - D3.lastFlagAt < 1200 && flgNb.some((f) => D3.flagTimestamps.get(f) === D3.lastFlagAt)) {
+      D3.fcGaps.push(now - D3.lastFlagAt);
+    }
+    for (const nb of covNb) {
+      if (D3.ended) break;
+      d3Reveal(nb);
+    }
+    if (!D3.ended) { d3SyncBoard(); d3UpdateHud(); }
+  }
+
   function d3BuildDom() {
+    releaseInput('d3');
     const stage = q('#gnx-d3-stage');
     const grid = document.createElement('div');
-    grid.className = 'gnx-grid';
-    grid.style.gridTemplateColumns = `repeat(${D3.W}, var(--gnx-tile))`;
-    grid.oncontextmenu = (e) => e.preventDefault();
+    grid.className = 'board-grid gnx-grid';
+    grid.style.setProperty('--board-width', String(D3.W));
+    boardUI.applyLook(grid, boardPrefs);
     D3.cellsDom = [];
     for (let i = 0; i < D3.W * D3.H; i++) {
       const el = document.createElement('div');
-      el.onmousedown = (e) => d3HandleCellDown(i, e);
+      el.className = 'cell hidden';
+      el.dataset.index = String(i);
       grid.appendChild(el);
       D3.cellsDom.push(el);
     }
     stage.innerHTML = '';
     stage.appendChild(grid);
+    drillInputs.d3 = boardUI.bindInput(grid, D3.cellsDom, {
+      getControls,
+      isActive: () => !D3.ended,
+      getCell: (i) => ({ revealed: D3.rev[i], flagged: D3.flg[i], exploded: false, adjacent: D3.adj[i] }),
+      neighbors: (i) => neighbors(i, D3.W, D3.H),
+      onFlag: d3HandleFlag,
+      onOpen: d3HandleOpen,
+      onChord: d3HandleChord,
+    });
   }
 
   function d3SyncBoard(boomIdx = -1, unusedSet = new Set()) {
     if (D3.cellsDom.length !== D3.W * D3.H) d3BuildDom();
     for (let i = 0; i < D3.W * D3.H; i++) {
       const el = D3.cellsDom[i];
-      let cls = 'gnx-cell ' + (D3.rev[i] ? 'rev' : 'cov');
-      let txt = '';
-      if (D3.flg[i]) cls += ' flag';
-      if (D3.rev[i] && D3.adj[i] > 0) {
-        txt = String(D3.adj[i]);
-        cls += ' gnx-n' + D3.adj[i] + ' chordable';
-      }
-      if (i === boomIdx) cls += ' mine-boom';
-      else if (D3.ended && boomIdx >= 0 && D3.mines[i] && !D3.flg[i]) cls += ' mine-show';
-      if (unusedSet.has(i)) cls += ' hl-unused';
-      if (el.className !== cls) el.className = cls;
-      if (el.textContent !== txt) el.textContent = txt;
+      const extras = [];
+      if (D3.rev[i] && D3.adj[i] > 0) extras.push('chordable');
+      if (unusedSet.has(i)) extras.push('hl-unused');
+      let square;
+      if (i === boomIdx) square = { kind: 'mine-hit' };
+      else if (D3.ended && boomIdx >= 0 && D3.mines[i] && !D3.flg[i]) square = { kind: 'mine' };
+      else if (D3.ended && boomIdx >= 0 && !D3.mines[i] && D3.flg[i]) square = { kind: 'wrong-flag' };
+      else if (D3.rev[i]) square = { kind: 'open', adjacent: D3.adj[i] };
+      else if (D3.flg[i]) square = { kind: 'flag' };
+      else square = { kind: 'covered' };
+      boardUI.paintCell(el, square, boardPrefs, { extraClass: extras.join(' ') });
     }
+    if (drillInputs.d3) drillInputs.d3.refreshHover();
   }
 
   function d3Load(index) {
@@ -956,29 +1020,42 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
   }
 
   function d4RenderOpening(boomIdx = -1) {
+    releaseInput('d4Open');
+    releaseInput('d4Sweep');
     const stage = q('#gnx-d4-stage');
     stage.onmousemove = null;
     const grid = document.createElement('div');
-    grid.className = 'gnx-grid';
-    grid.style.gridTemplateColumns = 'repeat(30, var(--gnx-tile))';
-    grid.oncontextmenu = (e) => e.preventDefault();
+    grid.className = 'board-grid gnx-grid';
+    grid.style.setProperty('--board-width', '30');
+    boardUI.applyLook(grid, boardPrefs);
     const corners = new Set([0, 29, 450, 479]);
     const traps = new Set([1, 30, 31]);
+    const cellEls = [];
 
     for (let i = 0; i < 480; i++) {
       const el = document.createElement('div');
-      el.className = 'gnx-cell ' + (D4.openRev[i] ? 'rev' : 'cov');
-      if (D4.openRev[i] && D4.openAdj[i] > 0) {
-        el.textContent = String(D4.openAdj[i]);
-        el.classList.add('gnx-n' + D4.openAdj[i]);
-      }
-      if (i === boomIdx) el.classList.add('mine-boom');
-      if (!D4.openDone && D4.openClicks === 0 && i === 0) el.classList.add('hl-anchor');
-      if (!D4.openDone && D4.openClicks > 0 && corners.has(i) && !D4.openRev[i]) el.classList.add('hl-safe');
+      el.dataset.index = String(i);
+      const extras = [];
+      if (!D4.openDone && D4.openClicks === 0 && i === 0) extras.push('hl-anchor');
+      if (!D4.openDone && D4.openClicks > 0 && corners.has(i) && !D4.openRev[i]) extras.push('hl-safe');
+      let square;
+      if (i === boomIdx) square = { kind: 'mine-hit' };
+      else if (D4.openRev[i]) square = { kind: 'open', adjacent: D4.openAdj[i] };
+      else square = { kind: 'covered' };
+      boardUI.paintCell(el, square, boardPrefs, { extraClass: extras.join(' ') });
+      grid.appendChild(el);
+      cellEls.push(el);
+    }
+    stage.innerHTML = '';
+    stage.appendChild(grid);
 
-      el.onmousedown = (e) => {
-        e.preventDefault();
-        if (D4.openDone || e.button !== 0 || D4.openRev[i]) return;
+    drillInputs.d4Open = boardUI.bindInput(grid, cellEls, {
+      getControls,
+      isActive: () => !D4.openDone,
+      getCell: (i) => ({ revealed: D4.openRev[i], flagged: false, exploded: false, adjacent: D4.openAdj[i] }),
+      neighbors: (i) => neighbors(i, 30, 16),
+      onOpen: (i) => {
+        if (D4.openDone || D4.openRev[i]) return;
         const now = performance.now();
         if (D4.openClicks === 0) {
           if (i !== 0) return;
@@ -1052,11 +1129,8 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
           fb.textContent = `Non-zero (${D4.openAdj[i]}) at that corner; another corner remains highlighted.`;
           d4RenderOpening();
         }
-      };
-      grid.appendChild(el);
-    }
-    stage.innerHTML = '';
-    stage.appendChild(grid);
+      },
+    });
   }
 
   function d4LoadSweep() {
@@ -1219,56 +1293,69 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
     q('#gnx-d4-sub4').textContent = 'Abandoned-area jumps';
   }
 
+  function d4EnsureSweepStarted() {
+    if (!D4.swStarted) {
+      D4.swStarted = true;
+      D4.swStartAt = performance.now();
+      D4.swStartedAtEpoch = Date.now();
+    }
+  }
+
   function d4BuildSweepDom() {
+    releaseInput('d4Open');
+    releaseInput('d4Sweep');
     const stage = q('#gnx-d4-stage');
     const grid = document.createElement('div');
-    grid.className = 'gnx-grid';
-    grid.style.gridTemplateColumns = `repeat(${D4.swW}, var(--gnx-tile))`;
-    grid.oncontextmenu = (e) => e.preventDefault();
+    grid.className = 'board-grid gnx-grid';
+    grid.style.setProperty('--board-width', String(D4.swW));
+    boardUI.applyLook(grid, boardPrefs);
     D4.swGridEl = grid;
     D4.swCellsDom = [];
     for (let i = 0; i < D4.swW * D4.swH; i++) {
       const el = document.createElement('div');
-      el.onmousedown = (e) => {
-        e.preventDefault();
-        if (D4.swEnded) return;
-        if (!D4.swStarted) {
-          D4.swStarted = true;
-          D4.swStartAt = performance.now();
-          D4.swStartedAtEpoch = Date.now();
-        }
-        if (e.button === 2) {
-          if (D4.swRev[i]) return;
-          d4CheckAreaJump(i);
-          D4.swFlg[i] = !D4.swFlg[i];
-          D4.swClicks++;
-          d4SyncSweep();
-          d4UpdateSweepStats();
-        } else if (e.button === 0) {
-          if (D4.swFlg[i]) return;
-          if (!D4.swRev[i]) {
-            d4CheckAreaJump(i);
-            D4.swClicks++;
-            d4SweepReveal(i);
-            if (!D4.swEnded) { d4SyncSweep(); d4UpdateSweepStats(); }
-          } else if (D4.swAdj[i] > 0) {
-            const nbs = neighbors(i, D4.swW, D4.swH);
-            const flg = nbs.filter((x) => D4.swFlg[x]).length;
-            const cov = nbs.filter((x) => !D4.swRev[x] && !D4.swFlg[x]);
-            if (flg === D4.swAdj[i] && cov.length > 0) {
-              d4CheckAreaJump(i);
-              D4.swClicks++;
-              for (const x of cov) if (!D4.swEnded) d4SweepReveal(x);
-              if (!D4.swEnded) { d4SyncSweep(); d4UpdateSweepStats(); }
-            }
-          }
-        }
-      };
+      el.className = 'cell hidden';
+      el.dataset.index = String(i);
       grid.appendChild(el);
       D4.swCellsDom.push(el);
     }
     stage.innerHTML = '';
     stage.appendChild(grid);
+    drillInputs.d4Sweep = boardUI.bindInput(grid, D4.swCellsDom, {
+      getControls,
+      isActive: () => !D4.swEnded,
+      getCell: (i) => ({ revealed: D4.swRev[i], flagged: D4.swFlg[i], exploded: false, adjacent: D4.swAdj[i] }),
+      neighbors: (i) => neighbors(i, D4.swW, D4.swH),
+      onFlag: (i) => {
+        if (D4.swEnded || D4.swRev[i]) return;
+        d4EnsureSweepStarted();
+        d4CheckAreaJump(i);
+        D4.swFlg[i] = !D4.swFlg[i];
+        D4.swClicks++;
+        d4SyncSweep();
+        d4UpdateSweepStats();
+      },
+      onOpen: (i) => {
+        if (D4.swEnded || D4.swFlg[i] || D4.swRev[i]) return;
+        d4EnsureSweepStarted();
+        d4CheckAreaJump(i);
+        D4.swClicks++;
+        d4SweepReveal(i);
+        if (!D4.swEnded) { d4SyncSweep(); d4UpdateSweepStats(); }
+      },
+      onChord: (i) => {
+        if (D4.swEnded || !D4.swRev[i] || D4.swAdj[i] <= 0) return;
+        d4EnsureSweepStarted();
+        const nbs = neighbors(i, D4.swW, D4.swH);
+        const flg = nbs.filter((x) => D4.swFlg[x]).length;
+        const cov = nbs.filter((x) => !D4.swRev[x] && !D4.swFlg[x]);
+        if (flg === D4.swAdj[i] && cov.length > 0) {
+          d4CheckAreaJump(i);
+          D4.swClicks++;
+          for (const x of cov) if (!D4.swEnded) d4SweepReveal(x);
+          if (!D4.swEnded) { d4SyncSweep(); d4UpdateSweepStats(); }
+        }
+      },
+    });
     stage.onmousemove = (e) => {
       if (D4.sub !== 'sweep' || !D4.swStarted || D4.swEnded || !D4.swGridEl) return;
       const rect = D4.swGridEl.getBoundingClientRect();
@@ -1283,18 +1370,17 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
     if (!D4.swCellsDom || D4.swCellsDom.length !== D4.swW * D4.swH) d4BuildSweepDom();
     for (let i = 0; i < D4.swW * D4.swH; i++) {
       const el = D4.swCellsDom[i];
-      let cls = 'gnx-cell ' + (D4.swRev[i] ? 'rev' : 'cov');
-      let txt = '';
-      if (D4.swFlg[i]) cls += ' flag';
-      if (D4.swRev[i] && D4.swAdj[i] > 0) {
-        txt = String(D4.swAdj[i]);
-        cls += ' gnx-n' + D4.swAdj[i] + ' chordable';
-      }
-      if (i === boomIdx) cls += ' mine-boom';
-      else if (D4.swEnded && boomIdx >= 0 && D4.swMines[i] && !D4.swFlg[i]) cls += ' mine-show';
-      if (el.className !== cls) el.className = cls;
-      if (el.textContent !== txt) el.textContent = txt;
+      const extras = D4.swRev[i] && D4.swAdj[i] > 0 ? 'chordable' : '';
+      let square;
+      if (i === boomIdx) square = { kind: 'mine-hit' };
+      else if (D4.swEnded && boomIdx >= 0 && D4.swMines[i] && !D4.swFlg[i]) square = { kind: 'mine' };
+      else if (D4.swEnded && boomIdx >= 0 && !D4.swMines[i] && D4.swFlg[i]) square = { kind: 'wrong-flag' };
+      else if (D4.swRev[i]) square = { kind: 'open', adjacent: D4.swAdj[i] };
+      else if (D4.swFlg[i]) square = { kind: 'flag' };
+      else square = { kind: 'covered' };
+      boardUI.paintCell(el, square, boardPrefs, { extraClass: extras });
     }
+    if (drillInputs.d4Sweep) drillInputs.d4Sweep.refreshHover();
     if (showTrail && D4.swTrail.length > 1 && D4.swGridEl) {
       const stage = q('#gnx-d4-stage');
       const rect = D4.swGridEl.getBoundingClientRect();
@@ -1346,6 +1432,7 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
       clearTimeout(D2.autoTimer);
       clearInterval(D3.timerInt);
       clearTimeout(D4.openTimer);
+      for (const key of Object.keys(drillInputs)) releaseInput(key);
       window.removeEventListener('keydown', onKeyDown);
     },
   };

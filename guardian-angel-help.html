@@ -6,15 +6,17 @@
 <script src="pages-redirect.js?v=20260926-pages-redirect-2"></script>
 <script src="page-errors.js?v=20261218-load-errors"></script>
 <title>Minesweeper - Guardian Angel</title>
-<link rel="stylesheet" href="style.css?v=20261228-hover-covered">
-<link rel="stylesheet" href="guardian-angel-help.css?v=20261228-ga-guide">
+<link rel="stylesheet" href="style.css?v=20261228-board-ui">
+<link rel="stylesheet" href="guardian-angel-help.css?v=20261228-board-ui">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <script defer src="rng.js"></script>
 <script defer src="guardian-angel.js?v=20261228-guardian-angel-v5"></script>
 <script defer src="solver.js?v=20261218-angelic-redraw"></script>
 <script defer src="odds.js?v=20261218-audit-831"></script>
 <script defer src="board-icons.js?v=20261105-glyph-sizes"></script>
-<script defer src="guardian-angel-help-page.js?v=20261228-ga-guide"></script>
+<script defer src="board-settings.js?v=20261228-board-ui"></script>
+<script defer src="board-ui.js?v=20261228-board-ui"></script>
+<script defer src="guardian-angel-help-page.js?v=20261228-board-ui"></script>
 <script defer src="fuseki-stats.js?v=20261011-play-statistics"></script>
 </head>
 <body class="ga-help-page">
@@ -30,23 +32,66 @@
       <a class="return-to-game" href="guardian-angel-help.html" aria-current="page">Guardian Angel</a>
       <a class="return-to-game" href="settings.html">Settings</a>
     </nav>
-    <h1>Guardian Angel</h1>
+    <div class="ga-hero-head">
+      <h1>Guardian Angel</h1>
+      <p class="ga-hero-rule">Guardian Angel guarantees a safe opening when nothing else on the board can settle the guess and every square in it has the same risk.</p>
+      <p class="ga-hero-sub">Hidden mines shift if needed while every visible number and the board&rsquo;s total mine count remain true. Chords and flags are never protected. Every board below is live and playable.</p>
+    </div>
   </header>
 
-  <div class="ga-lead">
-    <p><span class="ga-rule">When you open a square in a guess that nothing else on the board could ever settle, and every square in that guess carries the same mine risk, that square is guaranteed safe.</span></p>
-    <p>Hidden mines shift if needed, while every revealed number and the board's total mine count remain true. Chords and flags are never covered.</p>
-  </div>
+  <p id="ga-help-status" class="ga-load-error" role="alert" hidden></p>
 
-  <div class="ga-prose">
-    <h2>Why break the fixed-board rule?</h2>
-    <p>Moving hidden mines after a click is a major departure from standard Minesweeper, yet it fixes the game's one unplayable failure mode without weakening skill play. Random boards routinely produce positions where no deduction can avoid a coin flip. Unlike No-Guess generators, Guardian Angel keeps the genuine patterns and densities of standard random deals; unlike modes that save every non-proven click, careless guessing remains fatal.</p>
-    <p>Every real test of Minesweeper skill stays in place: deduction mistakes, wrong flags, mis-chords, open-field gambles, premature guesses before clearing an open flank, and forced guesses where one square is safer than another can still lose the game. Only unavoidable equal-risk guesses disappear — including mid-game, so you can resolve a boxed-in 50/50 as soon as you see it instead of solving the rest of the board only to lose at the end.</p>
+  <section class="ga-hero-section" aria-label="Side-by-side comparison">
+    <div id="ga-hero-compare" class="ga-hero-compare"></div>
+  </section>
 
-    <h2>Counting and settings</h2>
-    <p>Every qualifying click adds one to the game's Guardian Angel count (shown only after the game ends), whether mines moved or the square was already clear. Picking a square that reveals more information still keeps that intervention count lower: in two touching 50/50s, an inner square settles all four squares in one intervention, while an outer square leaves a second 50/50. The setting is fixed at the first reveal and can be turned off in <a href="settings.html">Settings</a> for standard fixed-mine play.</p>
+  <section class="ga-rationale" aria-label="How Guardian Angel fits Minesweeper">
+    <div class="ga-rationale-col">
+      <h2>Why break the fixed-board rule?</h2>
+      <p>Moving hidden mines after an opening is a large change to standard Minesweeper, yet it removes the game&rsquo;s one unplayable failure mode without weakening skill play. Random boards routinely create unavoidable coin flips. Unlike No-Guess generators, Guardian Angel keeps the genuine patterns and densities of standard random deals; unlike modes that save every non-proven click, careless guessing stays fatal.</p>
+      <p>Deduction mistakes, wrong flags, mis-chords, open-field gambles, early guesses before clearing an open flank, and forced guesses where one square is safer than another can still lose the game. Only unavoidable equal-risk guesses disappear &mdash; including mid-game, so a boxed-in 50/50 can be resolved as soon as it appears instead of waiting for the endgame.</p>
+    </div>
+    <div class="ga-rationale-col">
+      <h2>Counting and settings</h2>
+      <p>Every qualifying opening adds one to the game&rsquo;s Guardian Angel count (shown only after the game ends), whether mines shifted or the square was already clear. Picking a square that reveals more information still keeps that count lower: in two touching 50/50s, an inner square settles all four squares in one intervention, while an outer square leaves a second 50/50.</p>
+      <p>The setting is fixed at the first reveal and can be turned off in <a href="settings.html">Settings</a> for standard fixed-mine play. Every playable board on this page runs the live rules with your saved visual style and mouse-button settings; <strong>Show protected</strong> highlights which covered squares currently qualify as you play.</p>
+    </div>
+  </section>
 
-    <h2>Boundary at a glance</h2>
+  <nav id="ga-jump-nav" class="ga-jump-nav" aria-label="Example sections">
+    <a class="return-to-game" href="#protected-common" data-group="protected-common">Common protected</a>
+    <a class="return-to-game" href="#protected-complex" data-group="protected-complex">Complex &amp; coupled</a>
+    <a class="return-to-game" href="#protected-large" data-group="protected-large">Large blind areas</a>
+    <a class="return-to-game" href="#not-protected" data-group="not-protected">Not protected</a>
+    <a class="return-to-game" href="#boundary-table">Boundary table</a>
+  </nav>
+
+  <section class="ga-section" id="protected-common">
+    <h2 class="ga-section-heading ga-saves">Protected &mdash; common situations</h2>
+    <p class="ga-section-intro">Everyday forced equal-risk patterns that occur regularly on standard boards.</p>
+    <div id="ga-grid-common" class="ga-grid"></div>
+  </section>
+
+  <section class="ga-section" id="protected-complex">
+    <h2 class="ga-section-heading ga-saves">Protected &mdash; complex and coupled situations</h2>
+    <p class="ga-section-intro">Harder positions where chains, touching groups, or the global mine count join multiple squares into one unavoidable equal-risk guess.</p>
+    <div id="ga-grid-complex" class="ga-grid"></div>
+  </section>
+
+  <section class="ga-section" id="protected-large">
+    <h2 class="ga-section-heading ga-saves">Protected &mdash; large blind areas</h2>
+    <p class="ga-section-intro">Regions of any size where no clues reach inside and the rest of the board fixes the exact remaining mine count. Only the first opening into the blind area is protected.</p>
+    <div id="ga-grid-large" class="ga-grid"></div>
+  </section>
+
+  <section class="ga-section" id="not-protected">
+    <h2 class="ga-section-heading ga-kills">Not protected &mdash; where risk stays real</h2>
+    <p class="ga-section-intro">Contrasting positions that define the boundary: open exploration, solvable flanks, one-way dependencies, unequal odds, global mine-count coupling with uneven odds, deduction mistakes, and chords.</p>
+    <div id="ga-grid-unprotected" class="ga-grid"></div>
+  </section>
+
+  <section class="ga-section" id="boundary-table">
+    <h2 class="ga-section-heading">Boundary at a glance</h2>
     <div class="ga-table-scroll">
       <table class="ga-summary-table">
         <colgroup>
@@ -105,43 +150,10 @@
         </tbody>
       </table>
     </div>
-  </div>
-
-  <nav class="ga-jump-nav" aria-label="Example sections">
-    <a class="return-to-game" href="#protected-common">Common protected (4)</a>
-    <a class="return-to-game" href="#protected-complex">Complex &amp; coupled (6)</a>
-    <a class="return-to-game" href="#protected-large">Large blind areas (2)</a>
-    <a class="return-to-game" href="#not-protected">Not protected (8)</a>
-  </nav>
-
-  <p class="ga-controls-note">Every board below runs the live Guardian Angel rules. Left-click opens a square, right-click toggles a flag, clicking a satisfied number chords, and <strong>Show protected</strong> highlights which covered squares currently qualify as you play.</p>
-
-  <section class="ga-section" id="protected-common">
-    <h2 class="ga-section-heading ga-saves">Protected &mdash; common situations</h2>
-    <p class="ga-section-intro">The everyday forced equal-risk patterns that occur regularly on standard boards.</p>
-    <div id="ga-grid-common" class="ga-grid"></div>
-  </section>
-
-  <section class="ga-section" id="protected-complex">
-    <h2 class="ga-section-heading ga-saves">Protected &mdash; complex and coupled situations</h2>
-    <p class="ga-section-intro">Harder positions where chains, touching groups, or the global mine count join multiple squares into one unavoidable equal-risk guess.</p>
-    <div id="ga-grid-complex" class="ga-grid"></div>
-  </section>
-
-  <section class="ga-section" id="protected-large">
-    <h2 class="ga-section-heading ga-saves">Protected &mdash; large blind areas</h2>
-    <p class="ga-section-intro">Regions of any size where no clues reach inside and the rest of the board fixes the exact remaining mine count. Only the first opening into the blind area is protected.</p>
-    <div id="ga-grid-large" class="ga-grid"></div>
-  </section>
-
-  <section class="ga-section" id="not-protected">
-    <h2 class="ga-section-heading ga-kills">Not protected &mdash; where risk stays real</h2>
-    <p class="ga-section-intro">Contrasting positions that define the boundary: open exploration, solvable flanks, one-way dependencies, unequal odds, global mine-count coupling with uneven odds, deduction mistakes, and chords.</p>
-    <div id="ga-grid-unprotected" class="ga-grid"></div>
   </section>
 
   <footer id="ga-help-footer">
-    <a class="return-to-game" href="index.html">&larr; return to game</a>
+    <a class="return-to-game" href="index.html">&larr; Play Game</a>
     <a class="return-to-game" href="settings.html">Settings</a>
   </footer>
 </main>

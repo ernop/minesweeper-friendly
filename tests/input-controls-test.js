@@ -15,7 +15,7 @@ const source = require('./game-source.js').source;
 // 1. Settings schema, input group, validation, and preference transfer
 {
   const ctx = vm.createContext({ structuredClone });
-  for (const file of ['generators.js', 'game-data.js', 'during-game.js', 'board-icons.js', 'settings-core.js']) {
+  for (const file of ['generators.js', 'game-data.js', 'during-game.js', 'board-icons.js', 'board-settings.js', 'settings-core.js']) {
     vm.runInContext(fs.readFileSync(path.join(repo, file), 'utf8'), ctx);
   }
   const groupIds = vm.runInContext('SETTINGS_GROUPS.map(([id]) => id)', ctx);

@@ -152,9 +152,7 @@ async function init() {
   buildBoardGeneratorSwitcher();
   coachBuildControls();
   syncGameChoice();
-  setFlagSize(settings.flagSize);
-  setMineSize(settings.mineSize);
-  setNumberSize(settings.numberSize);
+  BoardUI.applyLook(document.documentElement, settings);
   initCellSizeControl();
   initSessionScopeSelect();
   renderStates();

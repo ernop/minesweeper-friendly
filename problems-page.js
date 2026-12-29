@@ -43,11 +43,9 @@ const PLAY_INSTRUCTIONS = Object.freeze({
 });
 const OUTCOME_TEXTS = Object.freeze(Object.values(OUTCOME_TEXT));
 
-// This page never reads the game's settings, so its flag is the classic one
-// and its mines and counts are at their own size.
-setFlagSize(CLASSIC_FLAG.sizePercent);
-setMineSize(OWN_SIZE_PERCENT);
-setNumberSize(OWN_SIZE_PERCENT);
+let boardPrefs = BoardSettings.fromStored(null);
+BoardUI.applyLook(document.documentElement, boardPrefs);
+let pressedSquares = [];
 
 let problemDb = null;
 let problemDbClosedReason = null;
@@ -186,48 +184,10 @@ async function loadBank() {
   return readProblemBank(await response.json());
 }
 
-// Reads the player's regular game settings.cellSize from minesweeper-friendly
-// when that database already exists on this origin, without creating or
-// upgrading it when absent.
-function readGameCellSize() {
-  return new Promise((resolve, reject) => {
-    let existed = true;
-    const req = indexedDB.open(GAME_DB_NAME);
-    req.onupgradeneeded = (event) => {
-      if (event.oldVersion === 0) {
-        existed = false;
-        event.target.transaction.abort();
-      }
-    };
-    req.onerror = () => {
-      if (existed) reject(new Error('the game database failed to open: ' + req.error));
-      else resolve(null);
-    };
-    req.onsuccess = () => {
-      const gameDb = req.result;
-      gameDb.onversionchange = () => gameDb.close();
-      if (!existed || !gameDb.objectStoreNames.contains('userdata')) {
-        gameDb.close();
-        resolve(null);
-        return;
-      }
-      // The game saves each preference as its own ['settings', field] entry,
-      // over the one 'settings' entry older saves used (storage.js).
-      const tx = gameDb.transaction('userdata');
-      const field = tx.objectStore('userdata').get(['settings', 'cellSize']);
-      const legacy = tx.objectStore('userdata').get('settings');
-      tx.oncomplete = () => {
-        const size = field.result !== undefined ? field.result
-          : legacy.result && typeof legacy.result === 'object' ? legacy.result.cellSize : null;
-        gameDb.close();
-        resolve(PROBLEM_CELL_SIZES.includes(size) ? size : null);
-      };
-      tx.onabort = () => {
-        gameDb.close();
-        reject(new Error('the game square size failed to load: ' + (tx.error || 'transaction aborted')));
-      };
-    };
-  });
+// Reads the player's visual and input preferences (including regular game
+// cellSize) from minesweeper-friendly via BoardSettings.readExisting().
+async function readGameBoardSettings() {
+  return BoardSettings.readExisting();
 }
 
 async function startProblemsPage() {
@@ -250,9 +210,11 @@ async function startProblemsPage() {
     if (!status.classList.contains('problems-error')) status.textContent = loadingText;
   });
   try {
-    const [db, loaded, detectedGameCellPx] = await Promise.all([opened(openProblemDb()), loadBank(), opened(readGameCellSize())]);
+    const [db, loaded, loadedPrefs] = await Promise.all([opened(openProblemDb()), loadBank(), opened(readGameBoardSettings())]);
     problemDb = db;
-    gameCellPx = detectedGameCellPx;
+    boardPrefs = loadedPrefs;
+    BoardUI.applyLook(document.documentElement, boardPrefs);
+    gameCellPx = PROBLEM_CELL_SIZES.includes(boardPrefs.savedCellSize) ? boardPrefs.savedCellSize : null;
     bank = loaded;
     const stored = await requestResult(
       openProblemTransaction(ATTEMPT_STORE, 'attempts failed to load').objectStore(ATTEMPT_STORE).getAll(),
@@ -896,19 +858,57 @@ function paintSquare(i, showContext) {
   const board = live.board;
   if (showContext && board.revealed[i]) {
     if (board.mine[i]) {
-      element.className = 'cell revealed mine-hit';
-      // This page never reads the game's settings, so the mine style is fixed.
-      element.innerHTML = mineSvg('classic');
+      BoardUI.paintCell(element, { kind: 'mine-hit' }, boardPrefs);
       return;
     }
-    const n = board.adjacent[i];
-    element.className = 'cell revealed' + (n > 0 ? ' n' + n : '');
-    element.textContent = n > 0 ? String(n) : '';
+    BoardUI.paintCell(element, { kind: 'open', adjacent: board.adjacent[i] }, boardPrefs);
     return;
   }
-  element.className = 'cell hidden';
-  element.innerHTML = showContext && board.flagged[i]
-    ? flagSvg(CLASSIC_FLAG.style, CLASSIC_FLAG.intensityPercent) : '';
+  BoardUI.paintCell(
+    element,
+    showContext && board.flagged[i] ? { kind: 'flag' } : { kind: 'covered' },
+    boardPrefs,
+  );
+}
+
+function clearProblemPresses() {
+  if (pressedSquares.length === 0) return;
+  const isCoveredUnflagged = (i) => Boolean(live && live.board && !live.board.revealed[i] && !live.board.flagged[i]);
+  pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, [], isCoveredUnflagged);
+}
+
+function refreshProblemHoverPreview(square) {
+  if (live === null || live.phase !== 'running') {
+    clearProblemPresses();
+    return;
+  }
+  const isCoveredUnflagged = (i) => Boolean(live && live.board && !live.board.revealed[i] && !live.board.flagged[i]);
+  if (live.leftDown || live.rightDown) {
+    if (square === null) {
+      clearProblemPresses();
+      return;
+    }
+    let targets = [];
+    if (boardPrefs.leftClickFlags) {
+      if (live.rightDown) {
+        if (isCoveredUnflagged(square)) targets = [square];
+      } else if (live.leftDown && live.board.revealed[square] && live.board.adjacent[square] > 0) {
+        targets = GuardianAngel.neighbors(square, boardShape.width, boardShape.height).filter(isCoveredUnflagged);
+      }
+    } else if (!live.chordGesture && isCoveredUnflagged(square)) {
+      targets = [square];
+    } else if (live.board.revealed[square] && live.board.adjacent[square] > 0) {
+      targets = GuardianAngel.neighbors(square, boardShape.width, boardShape.height).filter(isCoveredUnflagged);
+    }
+    pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, targets, isCoveredUnflagged);
+    return;
+  }
+  if (!boardPrefs.actOnPress || square === null) {
+    clearProblemPresses();
+    return;
+  }
+  const next = isCoveredUnflagged(square) ? [square] : [];
+  pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, next, isCoveredUnflagged);
 }
 
 function paintBoard(showContext) {
@@ -952,6 +952,7 @@ function showProblem() {
     actions: [],
     samples: { t: [], x: [], y: [] },
     leftDown: false,
+    rightDown: false,
     leftDownT: null,
     chordGesture: false,
     bailedWithSpace: false,
@@ -1124,6 +1125,7 @@ function onPointerMove(event) {
   live.samples.x.push(position.x);
   live.samples.y.push(position.y);
   if (live.phase === 'preview' && square !== live.problem.start) cancelPreview();
+  if (live.phase === 'running') refreshProblemHoverPreview(square);
 }
 
 // The pointer leaving the window sends no mousemove, so the last point would
@@ -1131,6 +1133,7 @@ function onPointerMove(event) {
 function onPointerLeave() {
   cursorClient = null;
   if (live !== null && live.phase === 'preview') cancelPreview();
+  clearProblemPresses();
 }
 
 // A drill position has nothing to open first: the board appears in the frame
@@ -1157,6 +1160,7 @@ function startDrillPosition(t, position) {
 }
 
 function finishCurrent(outcome, t) {
+  clearProblemPresses();
   if (live.mode === 'drill') finishDrillAttempt(outcome, t);
   else if (live.mode === 'missed-pattern') finishMissedPatternAttempt(outcome, t);
   else if (live.mode === 'skill-drill') finishSkillDrillAttempt(outcome, t);
@@ -1229,9 +1233,7 @@ function act(kind, cell, t, gesture) {
   if (problemSolved(live.board, live.problem)) finishCurrent('solved', t);
 }
 
-// Buttons as in the game: a right press flags at once; once both buttons are
-// down the left release chords and never opens a covered square; a plain left
-// release opens a covered square or chords a number.
+// Buttons as in the game (respecting leftClickFlags, actOnPress, ctrlChord).
 function onBoardMouseDown(event) {
   if (pointing !== null) {
     onPointingPress(event);
@@ -1241,23 +1243,94 @@ function onBoardMouseDown(event) {
   // A press made before the board appeared (handled after it) answers nothing on it.
   if (live.mode === 'missed-pattern' && event.timeStamp < live.startT) return;
   const cell = squareAt(gridPosition(event));
+  if (boardPrefs.leftClickFlags) {
+    if (event.button !== 0 && event.button !== 2) return;
+    if (event.button === 0) {
+      if (cell !== null && !live.board.revealed[cell]) {
+        clearProblemPresses();
+        act(live.board.flagged[cell] ? 'unflag' : 'flag', cell, event.timeStamp);
+        refreshProblemHoverPreview(cell);
+        return;
+      }
+      if (cell !== null && live.board.revealed[cell]) {
+        if (boardPrefs.actOnPress) {
+          clearProblemPresses();
+          act('chord', cell, event.timeStamp);
+          refreshProblemHoverPreview(cell);
+          return;
+        }
+        live.leftDown = true;
+        live.leftDownT = event.timeStamp;
+        live.chordGesture = true;
+        refreshProblemHoverPreview(cell);
+      }
+      return;
+    }
+    if (boardPrefs.actOnPress) {
+      clearProblemPresses();
+      if (cell !== null && !live.board.revealed[cell] && !live.board.flagged[cell]) {
+        act('reveal', cell, event.timeStamp);
+      }
+      refreshProblemHoverPreview(cell);
+      return;
+    }
+    live.rightDown = true;
+    refreshProblemHoverPreview(cell);
+    return;
+  }
   if (event.button === 2) {
     if (live.leftDown) {
       live.chordGesture = true;
+      if (boardPrefs.actOnPress) {
+        live.leftDown = false;
+        clearProblemPresses();
+        if (cell !== null && live.board.revealed[cell]) act('chord', cell, event.timeStamp, true);
+        refreshProblemHoverPreview(cell);
+        return;
+      }
+      refreshProblemHoverPreview(cell);
       return;
     }
-    if (cell !== null && !live.board.revealed[cell]) act(live.board.flagged[cell] ? 'unflag' : 'flag', cell, event.timeStamp);
+    if (cell !== null && !live.board.revealed[cell]) {
+      clearProblemPresses();
+      act(live.board.flagged[cell] ? 'unflag' : 'flag', cell, event.timeStamp);
+      refreshProblemHoverPreview(cell);
+    }
     return;
   }
   if (event.button !== 0) return;
+  const rightHeld = (event.buttons & 2) !== 0;
+  if (boardPrefs.actOnPress) {
+    clearProblemPresses();
+    if (cell !== null) {
+      if (rightHeld) {
+        if (live.board.revealed[cell]) act('chord', cell, event.timeStamp, true);
+      } else {
+        act(live.board.revealed[cell] ? 'chord' : 'reveal', cell, event.timeStamp);
+      }
+    }
+    refreshProblemHoverPreview(cell);
+    return;
+  }
   live.leftDown = true;
   live.leftDownT = event.timeStamp;
-  live.chordGesture = (event.buttons & 2) !== 0;
+  live.chordGesture = rightHeld;
+  refreshProblemHoverPreview(cell);
 }
 
 function onMouseUp(event) {
   if (live === null || live.phase !== 'running') return;
   if (event.button === 2) {
+    if (live.rightDown) {
+      live.rightDown = false;
+      clearProblemPresses();
+      const cell = squareAt(gridPosition(event));
+      if (cell !== null && !live.board.revealed[cell] && !live.board.flagged[cell]) {
+        act('reveal', cell, event.timeStamp);
+      }
+      refreshProblemHoverPreview(cell);
+      return;
+    }
     if (!live.leftDown) live.chordGesture = false;
     return;
   }
@@ -1265,13 +1338,16 @@ function onMouseUp(event) {
   live.leftDown = false;
   const gesture = live.chordGesture;
   live.chordGesture = false;
+  clearProblemPresses();
   const cell = squareAt(gridPosition(event));
   if (cell === null) return;
   if (gesture) {
     if (live.board.revealed[cell]) act('chord', cell, event.timeStamp, true);
+    refreshProblemHoverPreview(cell);
     return;
   }
   act(live.board.revealed[cell] ? 'chord' : 'reveal', cell, event.timeStamp);
+  refreshProblemHoverPreview(cell);
 }
 
 function finishAttempt(outcome, endT) {
@@ -1995,6 +2071,16 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (run === null) return;
+  if (event.key === 'Control' && !event.repeat && boardPrefs.ctrlChord
+      && live !== null && live.phase === 'running' && cursorClient !== null) {
+    const cell = squareAt(gridPosition(cursorClient));
+    if (cell !== null && live.board.revealed[cell]) {
+      clearProblemPresses();
+      act('chord', cell, event.timeStamp);
+      refreshProblemHoverPreview(cell);
+    }
+    return;
+  }
   if (event.key === ' ' && live !== null && live.phase === 'running'
       && live.mode === 'skill-drill' && live.problem.drillId === 'bail-shape') {
     event.preventDefault();

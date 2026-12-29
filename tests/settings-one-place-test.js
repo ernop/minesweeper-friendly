@@ -8,7 +8,7 @@ const vm = require('vm');
 const path = require('path');
 
 globalThis.BoardGenerators = require('../generators.js');
-for (const file of ['game-data.js', 'during-game.js', 'board-icons.js', 'settings-core.js']) {
+for (const file of ['game-data.js', 'during-game.js', 'board-icons.js', 'board-settings.js', 'settings-core.js']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'));
 }
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');

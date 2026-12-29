@@ -5,7 +5,7 @@
 // loads registered program ES modules lazily from coaches/registry.js, and
 // runs cross-DB correlation analysis off the main thread in coaches-worker.js.
 
-const COACHES_REGISTRY_URL = './coaches/registry.js?v=20261228-coaches';
+const COACHES_REGISTRY_URL = './coaches/registry.js?v=20261228-board-ui';
 const COACHES_WORKER_URL = 'coaches-worker.js?v=20261228-coaches';
 
 // Game database constants kept equal to storage.js (tested by tests/coaches-game-db-test.js).
@@ -233,9 +233,13 @@ async function updateDbSummary() {
   el.textContent = mine.length + ' saved events for this program (' + all.length + ' total in DB)';
 }
 
+let coachesBoardPrefs = BoardSettings.fromStored(null);
+
 function buildHostApi(programMeta) {
   return Object.freeze({
     program: programMeta,
+    boardUI: BoardUI,
+    boardPrefs: coachesBoardPrefs,
     recordEvent: (input) => putCoachingEvent({
       ...input,
       programId: programMeta.id,
@@ -329,7 +333,10 @@ async function exportCoachingJson() {
 }
 
 async function initCoachesPage() {
-  coachingDb = await openCoachingDatabase();
+  const [db, loadedPrefs] = await Promise.all([openCoachingDatabase(), BoardSettings.readExisting()]);
+  coachingDb = db;
+  coachesBoardPrefs = loadedPrefs;
+  BoardUI.applyLook(document.documentElement, coachesBoardPrefs);
   const registryMod = await import(COACHES_REGISTRY_URL);
   programs = Array.isArray(registryMod.COACH_PROGRAMS) ? registryMod.COACH_PROGRAMS : [];
   if (programs.length === 0) {
