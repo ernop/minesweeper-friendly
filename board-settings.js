@@ -94,6 +94,15 @@ const BoardSettings = (() => {
       hint: 'if a right-press lands early on an open square or the board border, releasing over an unmarked square still marks it',
       describe: 'on (default) = in the standard button scheme, if right-down lands on an already-open square or the board border without a left-press joining a 1.5-click and right-up lands on an unmarked covered square, that square is marked on release (never unmarking an already-marked square); if right-down lands on a covered square, it marks or unmarks immediately and button release does nothing. off = right-click acts only on button down',
     }],
+    ['recoverEarlyChords', {
+      field: 'recoverEarlyChords',
+      default: true,
+      valid: (v) => typeof v === 'boolean',
+      group: 'input',
+      label: 'recover early chords',
+      hint: 'if a left-press lands early on the board border or a square that cannot chord, releasing over a ready number still chords it',
+      describe: 'on (default) = if left-down lands on the board border, or (with act on button down) on a flag, zero, finished number, unsatisfied number, or covered square during a both-button chord, and left-up lands on a revealed number whose flags match its count, that number chords on release (never opening a covered square on release after an early press; an immediate open or valid chord still acts on press and ignores release). off = early border or non-chording presses never recover on release',
+    }],
     ['hoverStyle', {
       field: 'hoverStyle',
       default: 'off',
@@ -180,7 +189,9 @@ const BoardSettings = (() => {
   const LOOK_FIELDS = Object.freeze([
     'numberDisplay', 'numberSize', 'flagStyle', 'flagSize', 'flagIntensity', 'mineStyle', 'mineSize',
   ]);
-  const INPUT_FIELDS = Object.freeze(['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'hoverStyle']);
+  const INPUT_FIELDS = Object.freeze([
+    'leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'recoverEarlyChords', 'hoverStyle',
+  ]);
 
   const DEFAULTS = Object.freeze(Object.fromEntries(
     FIELD_NAMES.map((name) => [name, SCHEMA_MAP.get(name).default])

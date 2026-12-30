@@ -1,7 +1,8 @@
 'use strict';
 
-// Browser verification for the three personal input settings (`leftClickFlags`,
-// `actOnPress`, `ctrlChord`) on the permanent test origin:
+// Browser verification for the personal input settings (`leftClickFlags`,
+// `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `recoverEarlyChords`,
+// `hoverStyle`) on the permanent test origin:
 // - settings.html renders one dedicated `input` group with all three toggles,
 //   persists changes to IndexedDB, and index.html applies them on load;
 // - leftClickFlags: right-click opens on release when actOnPress is off (with
@@ -48,9 +49,14 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       return { groups, inputRows, hoverValues, uniqueCount: new Set(allRows).size, totalCount: allRows.length };
     });
     assert.equal(settingsLayout.groups[0], 'input', 'input section is rendered first');
-    assert.deepEqual(settingsLayout.inputRows, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'hoverStyle']);
+    assert.deepEqual(settingsLayout.inputRows, [
+      'leftClickFlags', 'actOnPress', 'ctrlChord',
+      'recoverEarlyMineMarkings', 'recoverEarlyChords', 'hoverStyle',
+    ]);
     assert.equal(await page.locator('[data-setting="recoverEarlyMineMarkings"] input').isChecked(), true,
       'recover early mine markings defaults to checked');
+    assert.equal(await page.locator('[data-setting="recoverEarlyChords"] input').isChecked(), true,
+      'recover early chords defaults to checked');
     assert.equal(settingsLayout.hoverValues[0], 'off', 'off is the first mouseover option');
     assert.ok(settingsLayout.hoverValues.length >= 8, 'variety of mouseover options rendered with previews');
     assert.equal(settingsLayout.uniqueCount, settingsLayout.totalCount, 'no setting is duplicated on settings.html');
@@ -64,8 +70,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await bracketPreview.locator('.cell[data-index="8"]').evaluate((el) => el.classList.contains('hover-corner-brackets')), true,
       'leaving the preview restores its default demo hover square');
 
-    // Toggle all four checkboxes from their defaults and pick a non-default hoverStyle via the real Settings UI
-    for (const field of ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings']) {
+    // Toggle all five checkboxes from their defaults and pick a non-default hoverStyle via the real Settings UI
+    for (const field of ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'recoverEarlyChords']) {
       await page.click(`[data-setting="${field}"] input`);
     }
     await page.locator('.setting-choice:has(.setting-choice-preview[data-field="hoverStyle"][data-value="corner-brackets"]) input[type="radio"]').check();
@@ -77,10 +83,16 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       actOnPress: settings.actOnPress,
       ctrlChord: settings.ctrlChord,
       recoverEarlyMineMarkings: settings.recoverEarlyMineMarkings,
+      recoverEarlyChords: settings.recoverEarlyChords,
       hoverStyle: settings.hoverStyle,
     }));
     assert.deepEqual(loadedPrefs, {
-      leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: 'corner-brackets',
+      leftClickFlags: true,
+      actOnPress: true,
+      ctrlChord: true,
+      recoverEarlyMineMarkings: false,
+      recoverEarlyChords: false,
+      hoverStyle: 'corner-brackets',
     });
 
     const center = async (index) => page.evaluate((i) => {
@@ -388,6 +400,203 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       await page.evaluate(() => { settings.recoverEarlyMineMarkings = true; });
     }
 
+    // 4c. Early left-press chord recovery (`recoverEarlyChords`, default true, plus off & swapped mode)
+    {
+      const boardBorderPt = () => page.evaluate(() => {
+        const r = boardElement.getBoundingClientRect();
+        return { x: r.left + 1, y: r.top + 1 };
+      });
+      const findNonChordingRevealed = (exclude) => page.evaluate((skip) => {
+        const skipSet = new Set(skip);
+        for (let i = 0; i < cells.length; i++) {
+          if (!skipSet.has(i) && cells[i].revealed && chordTargets(i) === null) return i;
+        }
+        return null;
+      }, exclude);
+      const dealFreshClassic = async () => {
+        await page.keyboard.press('Space');
+        return openFirstClassic();
+      };
+      const dealFreshSwapped = async () => {
+        await page.keyboard.press('Space');
+        return openFirstWithRight();
+      };
+
+      // Case H1: actOnPress + recoverEarlyChords = true (classic): early left-down on a flagged cell,
+      // release on a satisfied revealed number -> chords cleanly with zero no-op!
+      await page.evaluate(() => {
+        settings.leftClickFlags = false;
+        settings.actOnPress = true;
+        settings.ctrlChord = false;
+        settings.recoverEarlyMineMarkings = true;
+        settings.recoverEarlyChords = true;
+        settings.hoverStyle = 'off';
+      });
+      const h1 = await dealFreshClassic();
+      await moveTo(h1.mine);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+      const noOpsBeforeH1 = await page.evaluate(() => noOpClicks);
+      await moveTo(h1.mine);
+      await page.mouse.down({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => !cells[i].revealed), h1.safe), true,
+        'H1: early left-down on flag does not open safe neighbors before release');
+      await moveTo(h1.number);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), h1.safe), true,
+        'H1: releasing over ready number after early left-down on flag recovers chord');
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeH1,
+        'H1: recovered early chord cancels left-clicked-flag no-op');
+      const h1Trace = await page.evaluate(() => {
+        const ldown = trace.events.findLast((e) => e.kind === 'ldown');
+        const lup = trace.events.findLast((e) => e.kind === 'lup');
+        return {
+          downChordOnRelease: Boolean(ldown && ldown.chordOnRelease),
+          downActed: Boolean(ldown && ldown.actedOnDown),
+          upChordGesture: Boolean(lup && lup.chordGesture),
+          upChordOnRelease: Boolean(lup && lup.chordOnRelease),
+        };
+      });
+      assert.deepEqual(h1Trace, {
+        downChordOnRelease: true, downActed: false, upChordGesture: true, upChordOnRelease: true,
+      }, 'H1: trace pairs non-acting ldown(chordOnRelease) with lup(chordGesture, chordOnRelease)');
+
+      // Case H2: actOnPress + recoverEarlyChords = true (classic): early left-down on a non-chording revealed cell,
+      // release on a satisfied revealed number -> chords cleanly with zero no-op!
+      let h2 = null;
+      let h2NonChord = null;
+      for (let tries = 0; tries < 20; tries++) {
+        h2 = await dealFreshClassic();
+        await moveTo(h2.mine);
+        await page.mouse.down({ button: 'right' });
+        await page.mouse.up({ button: 'right' });
+        h2NonChord = await findNonChordingRevealed([h2.number]);
+        if (h2NonChord !== null) break;
+      }
+      assert.notEqual(h2NonChord, null, 'H2: found non-chording revealed square');
+      const noOpsBeforeH2 = await page.evaluate(() => noOpClicks);
+      await moveTo(h2NonChord);
+      await page.mouse.down({ button: 'left' });
+      await moveTo(h2.number);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), h2.safe), true,
+        'H2: releasing over ready number after early left-down on non-chording revealed cell recovers chord');
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeH2,
+        'H2: recovered early chord records zero no-op');
+
+      // Case H3: safety invariant — early left-down on a flagged cell, release on a covered safe square ->
+      // NEVER opens the covered square, settles left-clicked-flag no-op with actedOnDown=true!
+      const h3 = await dealFreshClassic();
+      await moveTo(h3.mine);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+      const noOpsBeforeH3 = await page.evaluate(() => noOpClicks);
+      await moveTo(h3.mine);
+      await page.mouse.down({ button: 'left' });
+      await moveTo(h3.safe[0]);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate((i) => cells[i].revealed, h3.safe[0]), false,
+        'H3: releasing early left-press on covered safe square never opens it');
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeH3 + 1,
+        'H3: unrecovered early left-press settles its press-time no-op');
+      assert.equal(await lastReason(), 'left-clicked-flag');
+      assert.equal(await page.evaluate(() => Boolean(trace.events.findLast((e) => e.kind === 'ldown')?.actedOnDown)), true,
+        'H3: settled unrecovered ldown is marked actedOnDown=true');
+
+      // Case H4: early left-down on the outer board border (under BOTH actOnPress=true and actOnPress=false):
+      // release over a covered square NEVER opens it (0 no-ops); release over a ready number chords cleanly!
+      for (const fastMode of [true, false]) {
+        await page.evaluate((fast) => { settings.actOnPress = fast; }, fastMode);
+        const h4 = await dealFreshClassic();
+        await moveTo(h4.mine);
+        await page.mouse.down({ button: 'right' });
+        await page.mouse.up({ button: 'right' });
+        const bp = await boardBorderPt();
+        const inputsBeforeSafe = await page.evaluate(() => ({ inputs: inputActionCount, noOps: noOpClicks }));
+        await page.mouse.move(bp.x, bp.y);
+        await page.mouse.down({ button: 'left' });
+        await moveTo(h4.safe[0]);
+        await page.mouse.up({ button: 'left' });
+        assert.equal(await page.evaluate((i) => cells[i].revealed, h4.safe[0]), false,
+          `H4(actOnPress=${fastMode}): border left-down released on covered square never opens it`);
+        assert.deepEqual(await page.evaluate(() => ({ inputs: inputActionCount, noOps: noOpClicks })), inputsBeforeSafe,
+          `H4(actOnPress=${fastMode}): border left-down released on covered square logs zero inputs or no-ops`);
+        await page.mouse.move(bp.x, bp.y);
+        await page.mouse.down({ button: 'left' });
+        await moveTo(h4.number);
+        await page.mouse.up({ button: 'left' });
+        assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), h4.safe), true,
+          `H4(actOnPress=${fastMode}): border left-down released on ready number recovers chord`);
+      }
+
+      // Case H5: immediate valid chord on down still acts immediately and ignores release
+      await page.evaluate(() => { settings.actOnPress = true; settings.recoverEarlyChords = true; });
+      const h5 = await dealFreshClassic();
+      await moveTo(h5.mine);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+      await moveTo(h5.number);
+      await page.mouse.down({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), h5.safe), true,
+        'H5: ready number still chords immediately on left-down');
+      const chordsAfterH5Down = await page.evaluate(() => chordClicks);
+      await moveTo(h5.number);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate(() => chordClicks), chordsAfterH5Down,
+        'H5: releasing after immediate down-chord does not double-chord');
+
+      // Case H6: recoverEarlyChords = false disables both cell-started and border-started recovery
+      await page.evaluate(() => { settings.actOnPress = true; settings.recoverEarlyChords = false; });
+      const h6 = await dealFreshClassic();
+      await moveTo(h6.mine);
+      await page.mouse.down({ button: 'right' });
+      await page.mouse.up({ button: 'right' });
+      const noOpsBeforeH6 = await page.evaluate(() => noOpClicks);
+      await moveTo(h6.mine);
+      await page.mouse.down({ button: 'left' });
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeH6 + 1,
+        'H6: recoverEarlyChords=false records left-clicked-flag immediately on down');
+      await moveTo(h6.number);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => !cells[i].revealed), h6.safe), true,
+        'H6: recoverEarlyChords=false does not chord on release after early left-down on flag');
+      const bp6 = await boardBorderPt();
+      await page.mouse.move(bp6.x, bp6.y);
+      await page.mouse.down({ button: 'left' });
+      await moveTo(h6.number);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => !cells[i].revealed), h6.safe), true,
+        'H6: recoverEarlyChords=false does not chord on release after border left-down');
+
+      // Case H7: swapped mode (leftClickFlags=true, actOnPress=true, recoverEarlyChords=true):
+      // early left-down on non-chording revealed cell, release on satisfied number -> recovers chord!
+      await page.evaluate(() => {
+        settings.leftClickFlags = true;
+        settings.actOnPress = true;
+        settings.recoverEarlyChords = true;
+      });
+      let h7 = null;
+      let h7NonChord = null;
+      for (let tries = 0; tries < 20; tries++) {
+        h7 = await dealFreshSwapped();
+        await moveTo(h7.mine);
+        await page.mouse.down({ button: 'left' });
+        await page.mouse.up({ button: 'left' });
+        h7NonChord = await findNonChordingRevealed([h7.number]);
+        if (h7NonChord !== null) break;
+      }
+      assert.notEqual(h7NonChord, null, 'H7: found non-chording revealed square in swapped mode');
+      const noOpsBeforeH7 = await page.evaluate(() => noOpClicks);
+      await moveTo(h7NonChord);
+      await page.mouse.down({ button: 'left' });
+      await moveTo(h7.number);
+      await page.mouse.up({ button: 'left' });
+      assert.equal(await page.evaluate((s) => s.every((i) => cells[i].revealed), h7.safe), true,
+        'H7: swapped mode recovers early left-down from non-chording revealed cell onto ready number');
+      assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeH7,
+        'H7: swapped mode recovered chord cancels press-time no-op');
+    }
+
     // Classic mode with actOnPress = false still waits for release (drag-to-cancel intact)
     await page.evaluate(() => { settings.leftClickFlags = false; settings.actOnPress = false; settings.ctrlChord = true; });
     const p3b = await openFirstClassic();
@@ -422,7 +631,14 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.keyboard.up('Control');
 
     // 6. Complete a full game (hit a mine to finish cleanly) under swapped + actOnPress + ctrlChord + hoverStyle and verify worker + saved trace
-    await page.evaluate(() => { settings.leftClickFlags = true; settings.actOnPress = true; settings.ctrlChord = true; settings.recoverEarlyMineMarkings = false; settings.hoverStyle = 'corner-brackets'; });
+    await page.evaluate(() => {
+      settings.leftClickFlags = true;
+      settings.actOnPress = true;
+      settings.ctrlChord = true;
+      settings.recoverEarlyMineMarkings = false;
+      settings.recoverEarlyChords = false;
+      settings.hoverStyle = 'corner-brackets';
+    });
     const p5 = await openFirstWithRight();
     // Right-click a known mine to end the game on mousedown and trigger full worker evaluation + trace save
     await moveTo(p5.mine);
@@ -443,7 +659,14 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       throw new Error('trace evaluation did not complete');
     });
     assert.equal(saved.version, 9);
-    assert.deepEqual(saved.inputControls, { leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: 'corner-brackets' });
+    assert.deepEqual(saved.inputControls, {
+      leftClickFlags: true,
+      actOnPress: true,
+      ctrlChord: true,
+      recoverEarlyMineMarkings: false,
+      recoverEarlyChords: false,
+      hoverStyle: 'corner-brackets',
+    });
 
     assert.deepEqual(errors, [], 'no uncaught page errors');
     assert.deepEqual(refused, [], 'no request left the test origin');

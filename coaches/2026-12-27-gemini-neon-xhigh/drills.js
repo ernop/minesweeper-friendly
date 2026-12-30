@@ -153,6 +153,7 @@ export function mountDrills(root, host, getActiveTab, getTilePx) {
     actOnPress: boardPrefs.actOnPress,
     ctrlChord: boardPrefs.ctrlChord,
     recoverEarlyMineMarkings: boardPrefs.recoverEarlyMineMarkings,
+    recoverEarlyChords: boardPrefs.recoverEarlyChords,
     hoverStyle: boardPrefs.hoverStyle,
   });
 

@@ -2,7 +2,7 @@
 // Exports mount(container, host) -> cleanup().
 
 import { PROGRAM_SPEC, SESSION_BLOCKS, DAILY_ROUTINE_DAYS } from './evaluation.js?v=20261228-coaches';
-import { mountDrills } from './drills.js?v=20261228-recover-early-flags';
+import { mountDrills } from './drills.js?v=20261230-recover-early-chords';
 
 const CHART_BASE = 'coaches/2026-12-27-gemini-neon-xhigh/charts/';
 const CHART_TAG = '?v=20261228-coaches';

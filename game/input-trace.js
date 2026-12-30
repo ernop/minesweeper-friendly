@@ -29,6 +29,7 @@ function currentInputControls() {
     actOnPress: Boolean(settings && settings.actOnPress),
     ctrlChord: Boolean(settings && settings.ctrlChord),
     recoverEarlyMineMarkings: Boolean(settings && settings.recoverEarlyMineMarkings),
+    recoverEarlyChords: Boolean(settings && settings.recoverEarlyChords),
     hoverStyle: (settings && settings.hoverStyle) || 'off',
   };
 }

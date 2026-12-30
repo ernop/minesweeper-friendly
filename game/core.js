@@ -53,6 +53,7 @@ let lastPointerClientY = null;
 // ends without a left press joining it.
 let chordGesture = false;
 let pendingRightPress = null;
+let pendingLeftChord = null;
 
 //-------DOM-------
 

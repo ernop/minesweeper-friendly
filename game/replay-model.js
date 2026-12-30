@@ -767,7 +767,7 @@ function replayPressedAt(timeline, sampleT, sampleX, sampleY, timeMs, cells, wid
       if (ev.kind === 'lup' || ev.kind === 'left-release-unseen' || ev.kind === 'left-release-refused') break;
       if (ev.kind === 'rdown' && ev.actedOnDown === true && ev.chordGesture === true) break;
       if (ev.kind === 'ldown') {
-        if (ev.actedOnDown !== true) press = i;
+        if (ev.actedOnDown !== true && ev.chordOnRelease !== true) press = i;
         break;
       }
     }

@@ -971,6 +971,8 @@ function showProblem() {
     samples: { t: [], x: [], y: [] },
     leftDown: false,
     rightDown: false,
+    pendingRightFlag: false,
+    pendingLeftChord: false,
     leftDownT: null,
     chordGesture: false,
     bailedWithSpace: false,
@@ -1251,7 +1253,12 @@ function act(kind, cell, t, gesture) {
   if (problemSolved(live.board, live.problem)) finishCurrent('solved', t);
 }
 
-// Buttons as in the game (respecting leftClickFlags, actOnPress, ctrlChord).
+function canChordProblemCell(board, cell) {
+  return cell !== null && board.revealed[cell] && problemActionTargets(board, 'chord', cell).length > 0;
+}
+
+// Buttons as in the game (respecting leftClickFlags, actOnPress, ctrlChord,
+// recoverEarlyMineMarkings, recoverEarlyChords).
 function onBoardMouseDown(event) {
   if (pointing !== null) {
     onPointingPress(event);
@@ -1263,15 +1270,28 @@ function onBoardMouseDown(event) {
   const cell = squareAt(gridPosition(event));
   if (boardPrefs.leftClickFlags) {
     if (event.button !== 0 && event.button !== 2) return;
+    live.pendingLeftChord = false;
     if (event.button === 0) {
-      if (cell !== null && !live.board.revealed[cell]) {
+      if (cell === null) {
+        if (boardPrefs.recoverEarlyChords) {
+          live.pendingLeftChord = true;
+          live.leftDownT = event.timeStamp;
+        }
+        return;
+      }
+      if (!live.board.revealed[cell]) {
         clearProblemPresses();
         act(live.board.flagged[cell] ? 'unflag' : 'flag', cell, event.timeStamp);
         refreshProblemHoverPreview(cell);
         return;
       }
-      if (cell !== null && live.board.revealed[cell]) {
+      if (live.board.revealed[cell]) {
         if (boardPrefs.actOnPress) {
+          if (boardPrefs.recoverEarlyChords && !canChordProblemCell(live.board, cell)) {
+            live.pendingLeftChord = true;
+            live.leftDownT = event.timeStamp;
+            return;
+          }
           clearProblemPresses();
           act('chord', cell, event.timeStamp);
           refreshProblemHoverPreview(cell);
@@ -1297,6 +1317,7 @@ function onBoardMouseDown(event) {
     return;
   }
   if (event.button === 2) {
+    live.pendingLeftChord = false;
     if (live.leftDown) {
       live.pendingRightFlag = false;
       live.chordGesture = true;
@@ -1321,18 +1342,53 @@ function onBoardMouseDown(event) {
     return;
   }
   if (event.button !== 0) return;
+  live.pendingLeftChord = false;
   const rightHeld = (event.buttons & 2) !== 0;
   if (rightHeld) live.pendingRightFlag = false;
-  if (boardPrefs.actOnPress) {
-    clearProblemPresses();
-    if (cell !== null) {
-      if (rightHeld) {
-        if (live.board.revealed[cell]) act('chord', cell, event.timeStamp, true);
-      } else {
-        act(live.board.revealed[cell] ? 'chord' : 'reveal', cell, event.timeStamp);
-      }
+  if (cell === null) {
+    if (boardPrefs.recoverEarlyChords) {
+      live.pendingLeftChord = true;
+      live.leftDownT = event.timeStamp;
+      live.chordGesture = rightHeld;
     }
-    refreshProblemHoverPreview(cell);
+    return;
+  }
+  if (boardPrefs.actOnPress) {
+    if (rightHeld) {
+      if (canChordProblemCell(live.board, cell)) {
+        clearProblemPresses();
+        act('chord', cell, event.timeStamp, true);
+        refreshProblemHoverPreview(cell);
+      } else if (boardPrefs.recoverEarlyChords) {
+        live.pendingLeftChord = true;
+        live.leftDownT = event.timeStamp;
+        live.chordGesture = true;
+      } else if (live.board.revealed[cell]) {
+        clearProblemPresses();
+        act('chord', cell, event.timeStamp, true);
+        refreshProblemHoverPreview(cell);
+      }
+      return;
+    }
+    if (!live.board.revealed[cell] && !live.board.flagged[cell]) {
+      clearProblemPresses();
+      act('reveal', cell, event.timeStamp);
+      refreshProblemHoverPreview(cell);
+      return;
+    }
+    if (canChordProblemCell(live.board, cell)) {
+      clearProblemPresses();
+      act('chord', cell, event.timeStamp);
+      refreshProblemHoverPreview(cell);
+    } else if (boardPrefs.recoverEarlyChords) {
+      live.pendingLeftChord = true;
+      live.leftDownT = event.timeStamp;
+      live.chordGesture = false;
+    } else if (live.board.revealed[cell]) {
+      clearProblemPresses();
+      act('chord', cell, event.timeStamp);
+      refreshProblemHoverPreview(cell);
+    }
     return;
   }
   live.leftDown = true;
@@ -1366,6 +1422,20 @@ function onMouseUp(event) {
       }
     }
     if (!live.leftDown) live.chordGesture = false;
+    return;
+  }
+  if (event.button === 0 && live.pendingLeftChord) {
+    live.pendingLeftChord = false;
+    const gesture = live.chordGesture;
+    live.chordGesture = false;
+    if (boardPrefs.recoverEarlyChords) {
+      const cell = squareAt(gridPosition(event));
+      if (canChordProblemCell(live.board, cell)) {
+        clearProblemPresses();
+        act('chord', cell, event.timeStamp, gesture || undefined);
+        refreshProblemHoverPreview(cell);
+      }
+    }
     return;
   }
   if (event.button !== 0 || !live.leftDown) return;
@@ -2109,6 +2179,8 @@ document.addEventListener('keydown', (event) => {
       && live !== null && live.phase === 'running' && cursorClient !== null) {
     const cell = squareAt(gridPosition(cursorClient));
     if (cell !== null && live.board.revealed[cell]) {
+      live.pendingRightFlag = false;
+      live.pendingLeftChord = false;
       clearProblemPresses();
       act('chord', cell, event.timeStamp);
       refreshProblemHoverPreview(cell);

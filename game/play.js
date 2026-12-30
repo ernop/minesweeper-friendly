@@ -338,6 +338,7 @@ function newGame(deal = true) {
   rightDown = false;
   chordGesture = false;
   pendingRightPress = null;
+  pendingLeftChord = null;
   if (typeof clearHover === 'function') clearHover();
   if (typeof clearReplayHover === 'function') clearReplayHover();
   pressedIndices = [];

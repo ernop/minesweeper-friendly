@@ -259,6 +259,7 @@ const BoardUI = (() => {
     let leftDown = false;
     let rightDown = false;
     let pendingRightFlag = false;
+    let pendingLeftChord = false;
     let chordGesture = false;
     let hoveredIndex = null;
     let pressedIndices = [];
@@ -266,7 +267,23 @@ const BoardUI = (() => {
 
     const isCoveredUnflagged = (i) => {
       const c = opts.getCell(i);
-      return Boolean(c && !c.revealed && !c.flagged && !c.exploded);
+      return Boolean(c && !c.revealed && !c.exploded && !c.flagged);
+    };
+
+    const canChordAt = (i) => {
+      if (i === null) return false;
+      const c = opts.getCell(i);
+      if (!c || !c.revealed || !(c.adjacent > 0)) return false;
+      const around = opts.neighbors(i);
+      let flags = 0;
+      let unflaggedCovered = 0;
+      for (const n of around) {
+        const nb = opts.getCell(n);
+        if (!nb || nb.revealed) continue;
+        if (nb.flagged || nb.exploded) flags++;
+        else unflaggedCovered++;
+      }
+      return flags === c.adjacent && unflaggedCovered > 0;
     };
 
     const cellIndexFromEvent = (event) => {
@@ -379,6 +396,13 @@ const BoardUI = (() => {
           pendingRightFlag = false;
         }
       }
+      if (pendingLeftChord) {
+        const newLeftPress = event.type === 'mousedown' && event.button === 0;
+        const leftRelease = event.type === 'mouseup' && event.button === 0;
+        if (newLeftPress || (!leftRelease && (event.buttons & 1) === 0)) {
+          pendingLeftChord = false;
+        }
+      }
     };
 
     const onContextMenu = (event) => {
@@ -391,7 +415,12 @@ const BoardUI = (() => {
       const index = cellIndexFromEvent(event);
       const controls = opts.getControls();
       if (index === null) {
-        if (!controls.leftClickFlags && controls.recoverEarlyMineMarkings && event.button === 2 && !leftDown) pendingRightFlag = true;
+        if (event.button === 0 && controls.recoverEarlyChords) {
+          pendingLeftChord = true;
+          if (!controls.leftClickFlags && (event.buttons & 2) !== 0) pendingRightFlag = false;
+        } else if (!controls.leftClickFlags && controls.recoverEarlyMineMarkings && event.button === 2 && !leftDown) {
+          pendingRightFlag = true;
+        }
         return;
       }
       hoveredIndex = index;
@@ -400,6 +429,7 @@ const BoardUI = (() => {
 
       if (controls.leftClickFlags) {
         if (event.button !== 0 && event.button !== 2) return;
+        pendingLeftChord = false;
         if (event.button === 0) {
           if (!c.revealed && !c.exploded) {
             clearHoverState();
@@ -410,6 +440,10 @@ const BoardUI = (() => {
           }
           if (c.revealed) {
             if (controls.actOnPress) {
+              if (controls.recoverEarlyChords && !canChordAt(index)) {
+                pendingLeftChord = true;
+                return;
+              }
               clearHoverState();
               clearPresses();
               if (opts.onChord) opts.onChord(index);
@@ -437,6 +471,7 @@ const BoardUI = (() => {
 
       // Standard button scheme
       if (event.button === 2) {
+        pendingLeftChord = false;
         if (leftDown) {
           pendingRightFlag = false;
           chordGesture = true;
@@ -464,21 +499,48 @@ const BoardUI = (() => {
       }
 
       if (event.button !== 0) return;
+      pendingLeftChord = false;
       const rightHeld = (event.buttons & 2) !== 0;
       if (rightHeld) pendingRightFlag = false;
       else chordGesture = false;
       if (controls.actOnPress) {
-        clearHoverState();
-        clearPresses();
         if (rightHeld) {
           chordGesture = true;
-          if (c.revealed && opts.onChord) opts.onChord(index);
-        } else if (isCoveredUnflagged(index)) {
-          if (opts.onOpen) opts.onOpen(index);
-        } else if (c.revealed) {
-          if (opts.onChord) opts.onChord(index);
+          if (canChordAt(index)) {
+            clearHoverState();
+            clearPresses();
+            if (opts.onChord) opts.onChord(index);
+            refreshHover(index);
+          } else if (controls.recoverEarlyChords) {
+            pendingLeftChord = true;
+          } else if (c.revealed && opts.onChord) {
+            clearHoverState();
+            clearPresses();
+            opts.onChord(index);
+            refreshHover(index);
+          }
+          return;
         }
-        refreshHover(index);
+        if (isCoveredUnflagged(index)) {
+          clearHoverState();
+          clearPresses();
+          if (opts.onOpen) opts.onOpen(index);
+          refreshHover(index);
+          return;
+        }
+        if (canChordAt(index)) {
+          clearHoverState();
+          clearPresses();
+          if (opts.onChord) opts.onChord(index);
+          refreshHover(index);
+        } else if (controls.recoverEarlyChords) {
+          pendingLeftChord = true;
+        } else if (c.revealed && opts.onChord) {
+          clearHoverState();
+          clearPresses();
+          opts.onChord(index);
+          refreshHover(index);
+        }
         return;
       }
       leftDown = true;
@@ -528,6 +590,16 @@ const BoardUI = (() => {
         }
         return;
       }
+      if (event.button === 0 && pendingLeftChord && controls.recoverEarlyChords) {
+        pendingLeftChord = false;
+        if (canChordAt(index) && opts.onChord) {
+          clearHoverState();
+          clearPresses();
+          opts.onChord(index);
+          refreshHover(index);
+        }
+        return;
+      }
       if (event.button !== 0 || !leftDown) return;
       const wasChord = chordGesture;
       leftDown = false;
@@ -561,6 +633,7 @@ const BoardUI = (() => {
         return;
       }
       if (event.button !== 0) return;
+      pendingLeftChord = false;
       if (leftDown) {
         leftDown = false;
         chordGesture = !controls.leftClickFlags && chordGesture && (event.buttons & 2) !== 0;
@@ -573,6 +646,7 @@ const BoardUI = (() => {
       leftDown = false;
       rightDown = false;
       pendingRightFlag = false;
+      pendingLeftChord = false;
       chordGesture = false;
       hoveredIndex = null;
       clearHoverState();
@@ -585,6 +659,8 @@ const BoardUI = (() => {
       if (!controls.ctrlChord || hoveredIndex === null || !opts.isActive()) return;
       const c = opts.getCell(hoveredIndex);
       if (!c || !c.revealed) return;
+      pendingRightFlag = false;
+      pendingLeftChord = false;
       clearHoverState();
       clearPresses();
       if (opts.onChord) opts.onChord(hoveredIndex);

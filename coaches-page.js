@@ -5,7 +5,7 @@
 // loads registered program ES modules lazily from coaches/registry.js, and
 // runs cross-DB correlation analysis off the main thread in coaches-worker.js.
 
-const COACHES_REGISTRY_URL = './coaches/registry.js?v=20261228-recover-early-flags';
+const COACHES_REGISTRY_URL = './coaches/registry.js?v=20261230-recover-early-chords';
 const COACHES_WORKER_URL = 'coaches-worker.js?v=20261228-coaches';
 
 // Game database constants kept equal to storage.js (tested by tests/coaches-game-db-test.js).

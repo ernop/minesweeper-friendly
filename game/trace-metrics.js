@@ -243,6 +243,8 @@ function computeTraceMetrics(sampleT, sampleX, sampleY, travel, events, wallDura
         holdsMs.push(ev.t - openLdownT);
         openLdownT = null;
         leftClickCount++;
+      } else if (ev.chordOnRelease === true) {
+        leftClickCount++;
       }
     } else if (ev.kind === 'rdown') {
       if (ev.actsOnRelease === true || ev.flagOnRelease === true) openRdownT = ev.t;

@@ -10,8 +10,8 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `resultSectionShown`, `setResultSectionShown`), `REPORT_SCOPE_CHOICES`,
   `settingsFrom`, `saveSettings`, `cleanTransferredSettings`, and non-board
   preference choices/bounds live in `settings-core.js`, shared by both pages.
-  The 13 board look/size/input field definitions (`cellSize`, `leftClickFlags`,
-  `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle`, `numberDisplay`, `numberSize`, `flagStyle`,
+  The 14 board look/size/input field definitions (`cellSize`, `leftClickFlags`,
+  `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `recoverEarlyChords`, `hoverStyle`, `numberDisplay`, `numberSize`, `flagStyle`,
   `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`), their choices/scales
   (`CELL_SIZE_CHOICES`, `HOVER_STYLE_CHOICES`, `NUMBER_DISPLAY_CHOICES`, `FLAG_STYLE_CHOICES`,
   `MINE_STYLE_CHOICES`, `*_SCALE`), `BoardSettings.fromStored`, and the
@@ -76,7 +76,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   unbroken groups. Each switch from
   `buildSettingRow` is one wide label with its name left, checkbox at the
   far right, and an optional schema `hint` in a dedicated middle column
-  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `guardianAngel`, `quietWhilePlaying`); `describe`
+  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `recoverEarlyChords`, `guardianAngel`, `quietWhilePlaying`); `describe`
   remains the name's title tooltip.
   `buildChoiceRow` puts its radio group to the right of the setting name.
   A field listed in `CHOICE_PREVIEWS` (`hoverStyle`, `numberDisplay`, `flagStyle`,
@@ -108,7 +108,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `#results-config-btn` ("configure results") button in `#settings-row`, or
   any result section's right-click menu. `settings-page.js` renders only
   global settings (`control !== 'none'`: the `input` group — `leftClickFlags`,
-  `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle` — plus
+  `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `recoverEarlyChords`, `hoverStyle` — plus
   `guardianAngel`, `quietWhilePlaying`, `coachSounds`, `coachSoundVolume`,
   board look/sizes, and `reportScope`, alongside Daily limits, Preferences backup, and
   Archive). `tests/report-settings-test.js` checks that every result-section

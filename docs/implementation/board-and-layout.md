@@ -233,8 +233,8 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `BoardUI.mineMarkup`, and `BoardUI.wrongFlagMarkup` drive `.board-grid` /
   `.cell` with local `--bevel-size: calc(var(--cell-size) / 8)` and the
   player's 7 appearance settings (`numberDisplay`, `numberSize`, `flagStyle`,
-  `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`) plus 5 input settings
-  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle`) from `board-settings.js`.
+  `flagSize`, `flagIntensity`, `mineStyle`, `mineSize`) plus 6 input settings
+  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `recoverEarlyChords`, `hoverStyle`) from `board-settings.js`.
   `updateCell` (`game/play.js`), `lose`, `showSavedGame`, `gameDataExampleBoard`,
   `buildEvaluationPosition` (`game/results.js`, DOM `.board-grid` rather than
   canvas), and the replay frames/badge/legend (`game/replay-view.js`) all paint

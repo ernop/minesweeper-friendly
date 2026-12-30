@@ -593,6 +593,7 @@ const SETTINGS_SCHEMA = [
   BoardSettings.fieldSchema('actOnPress'),
   BoardSettings.fieldSchema('ctrlChord'),
   BoardSettings.fieldSchema('recoverEarlyMineMarkings'),
+  BoardSettings.fieldSchema('recoverEarlyChords'),
   BoardSettings.fieldSchema('hoverStyle'),
   {
     field: 'guardianAngel',

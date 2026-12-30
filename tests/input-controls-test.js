@@ -1,8 +1,9 @@
 'use strict';
 
 // Unit tests for the personal input settings (`leftClickFlags`, `actOnPress`,
-// `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle`) across settings-core, board-ui, during-game,
-// trace-metrics, replay-model, training-core, and trial replay.
+// `ctrlChord`, `recoverEarlyMineMarkings`, `recoverEarlyChords`, `hoverStyle`)
+// across settings-core, board-ui, during-game, trace-metrics, replay-model,
+// training-core, and trial replay.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -25,22 +26,27 @@ const source = require('./game-source.js').source;
     "SETTINGS_SCHEMA.filter((s) => s.group === 'input' && s.control !== 'none').map((s) => s.field)",
     ctx,
   )));
-  assert.deepEqual(inputFields, ['leftClickFlags', 'actOnPress', 'ctrlChord', 'recoverEarlyMineMarkings', 'hoverStyle']);
+  assert.deepEqual(inputFields, [
+    'leftClickFlags', 'actOnPress', 'ctrlChord',
+    'recoverEarlyMineMarkings', 'recoverEarlyChords', 'hoverStyle',
+  ]);
 
   const defaults = JSON.parse(JSON.stringify(vm.runInContext('settingsFrom({})', ctx)));
   assert.equal(defaults.leftClickFlags, false);
   assert.equal(defaults.actOnPress, false);
   assert.equal(defaults.ctrlChord, false);
   assert.equal(defaults.recoverEarlyMineMarkings, true);
+  assert.equal(defaults.recoverEarlyChords, true);
   assert.equal(defaults.hoverStyle, 'off');
 
   const valid = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: "corner-brackets" })', ctx,
+    'settingsFrom({ leftClickFlags: true, actOnPress: true, ctrlChord: true, recoverEarlyMineMarkings: false, recoverEarlyChords: false, hoverStyle: "corner-brackets" })', ctx,
   )));
   assert.equal(valid.leftClickFlags, true);
   assert.equal(valid.actOnPress, true);
   assert.equal(valid.ctrlChord, true);
   assert.equal(valid.recoverEarlyMineMarkings, false);
+  assert.equal(valid.recoverEarlyChords, false);
   assert.equal(valid.hoverStyle, 'corner-brackets');
 
   const allHoverIds = JSON.parse(JSON.stringify(vm.runInContext(
@@ -53,22 +59,24 @@ const source = require('./game-source.js').source;
   }
 
   const rejected = JSON.parse(JSON.stringify(vm.runInContext(
-    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null, recoverEarlyMineMarkings: "no", hoverStyle: "neon-strobe" })', ctx,
+    'settingsFrom({ leftClickFlags: "yes", actOnPress: 1, ctrlChord: null, recoverEarlyMineMarkings: "no", recoverEarlyChords: 0, hoverStyle: "neon-strobe" })', ctx,
   )));
   assert.equal(rejected.leftClickFlags, false);
   assert.equal(rejected.actOnPress, false);
   assert.equal(rejected.ctrlChord, false);
   assert.equal(rejected.recoverEarlyMineMarkings, true);
+  assert.equal(rejected.recoverEarlyChords, true);
   assert.equal(rejected.hoverStyle, 'off');
 
   const exported = JSON.parse(JSON.stringify(vm.runInContext(
-    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true, recoverEarlyMineMarkings: false, hoverStyle: "crosshair" }), false).settings',
+    'cleanTransferredSettings(settingsFrom({ leftClickFlags: true, actOnPress: false, ctrlChord: true, recoverEarlyMineMarkings: false, recoverEarlyChords: false, hoverStyle: "crosshair" }), false).settings',
     ctx,
   )));
   assert.equal(exported.leftClickFlags, true);
   assert.equal(exported.actOnPress, false);
   assert.equal(exported.ctrlChord, true);
   assert.equal(exported.recoverEarlyMineMarkings, false);
+  assert.equal(exported.recoverEarlyChords, false);
   assert.equal(exported.hoverStyle, 'crosshair');
 }
 
@@ -79,7 +87,7 @@ const source = require('./game-source.js').source;
   vm.runInContext(fs.readFileSync(path.join(repo, 'board-grid.js'), 'utf8'), ctx);
   vm.runInContext(fs.readFileSync(path.join(repo, 'game/trace-metrics.js'), 'utf8'), ctx);
 
-  const sampleT = Array.from({ length: 28 }, (_, i) => i * 20);
+  const sampleT = Array.from({ length: 36 }, (_, i) => i * 20);
   const sampleX = sampleT.map((t) => 10 + t * 0.2);
   const sampleY = sampleT.map(() => 15);
   const merged = { sample: [], x: [], y: [] };
@@ -104,14 +112,19 @@ const source = require('./game-source.js').source;
     // Classic flag-on-release: right press landed on revealed cell 3, released on covered cell 2 (hold 30ms, slip 20px)
     { t: 480, kind: 'rdown', flagOnRelease: true, x: 70, y: 15, index: 3, cursorObservationsBefore: 25 },
     { t: 510, kind: 'rup', flagGesture: true, x: 50, y: 15, index: 2, cursorObservationsBefore: 26 },
+    // Cell-started recovered early chord: left press landed on non-chording cell 1, released on ready cell 2 (hold 20ms, slip 20px)
+    { t: 570, kind: 'ldown', chordOnRelease: true, x: 50, y: 15, index: 1, cursorObservationsBefore: 29 },
+    { t: 590, kind: 'lup', chordGesture: true, chordOnRelease: true, x: 70, y: 15, index: 2, cursorObservationsBefore: 30 },
+    // Border-started recovered early chord: no cell ldown, released on ready cell 3
+    { t: 670, kind: 'lup', chordGesture: true, chordOnRelease: true, x: 90, y: 15, index: 3, cursorObservationsBefore: 34 },
   ];
 
-  const all = ctx.computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, 540);
+  const all = ctx.computeAllTraceMetrics(sampleT, sampleX, sampleY, travel, merged, events, 700);
   assert.equal(all.bio.rightClickCount, 3, 'completed swapped release right-open + instant right-open + release-flag count once each; abandoned right press does not');
-  assert.equal(all.bio.leftClickCount, 2, 'instant left flag + act-on-press left click count as two left clicks');
-  assert.equal(all.bio.clickDurationMeanMs, 35, 'release-acting right-open (40ms) and release-flag (30ms) contribute to click duration');
-  assert.equal(all.hev.clickSlipPx, 11, 'swapped right-open (2px) and release-flag (20px) click slips are measured');
-  assert.equal(all.hev.movementCount, 6, 'all six acting events (rup open, instant rdown, 2x ldown actedOnDown, kdown, rup flag) form movements');
+  assert.equal(all.bio.leftClickCount, 4, 'instant left flag + act-on-press left click + cell-started and border-started recovered chords count as four left clicks');
+  assert.equal(all.bio.clickDurationMeanMs, 30, 'release-acting right-open (40ms), release-flag (30ms), and recovered early chord (20ms) contribute to click duration');
+  assert.equal(all.hev.clickSlipPx, 14, 'swapped right-open (2px), release-flag (20px), and recovered early chord (20px) click slips are measured');
+  assert.equal(all.hev.movementCount, 8, 'all eight acting events (including cell-started and border-started recovered chords) form movements');
   assert.equal(all.cad.fastestGapMs, 20, 'press cadence sees rdown, ldown, and kdown');
 }
 
@@ -213,6 +226,46 @@ const source = require('./game-source.js').source;
     eventsCtrl, ctrlDecisions, ctrlDecisions.map(() => new Map([[0, 1], [4, 2]])), w,
   ));
   assert.deepEqual(ctrlPairs, [{ atMs: 275, gapMs: 115 }]);
+
+  // 3d. Recovered early chord (cell-started and border-started): rdown flag -> early chord
+  const eventsRecoveredCell = [
+    { t: 1000, kind: 'ldown', actedOnDown: true, x: 25, y: 25, index: 3 },
+    { t: 1000, kind: 'decision', x: 25, y: 25, evaluation: mkEval('reveal', [3], { width: w, height: h, mines: 2, cells: '........' }, { atMs: 0 }) },
+    { t: 1200, kind: 'rdown', x: 5, y: 5, index: 0 },
+    { t: 1200, kind: 'decision', x: 5, y: 5, evaluation: mkEval('flag-place', [0], posAfterOpen, { atMs: 200 }) },
+    { t: 1290, kind: 'ldown', chordOnRelease: true, x: 5, y: 5, index: 0 },
+    { t: 1330, kind: 'lup', chordGesture: true, chordOnRelease: true, x: 5, y: 25, index: 2 },
+    { t: 1330, kind: 'decision', x: 5, y: 25, evaluation: mkEval('chord', [4], posAfterFlag, { triggerCell: 2, atMs: 330 }) },
+  ];
+  const recoveredCellModel = proved({
+    width: w, height: h, mines, revealedAtEnd: mines.map((m) => !m), events: eventsRecoveredCell,
+    t: [1000, 1080, 1140, 1200, 1290, 1330],
+    x: [25, 20, 12, 5, 5, 5],
+    y: [25, 20, 12, 5, 5, 25],
+    merged: emptyMerged,
+    timeMs: 330, outcome: 'win',
+  });
+  assert.equal(DuringGame.flagChordGap(recoveredCellModel).flagChordGapMs, 90,
+    'cell-started recovered early chord measures rdown-to-ldown press gap cleanly');
+
+  const eventsRecoveredBorder = [
+    { t: 1000, kind: 'ldown', actedOnDown: true, x: 25, y: 25, index: 3 },
+    { t: 1000, kind: 'decision', x: 25, y: 25, evaluation: mkEval('reveal', [3], { width: w, height: h, mines: 2, cells: '........' }, { atMs: 0 }) },
+    { t: 1200, kind: 'rdown', x: 5, y: 5, index: 0 },
+    { t: 1200, kind: 'decision', x: 5, y: 5, evaluation: mkEval('flag-place', [0], posAfterOpen, { atMs: 200 }) },
+    { t: 1310, kind: 'lup', chordGesture: true, chordOnRelease: true, x: 5, y: 25, index: 2 },
+    { t: 1310, kind: 'decision', x: 5, y: 25, evaluation: mkEval('chord', [4], posAfterFlag, { triggerCell: 2, atMs: 310 }) },
+  ];
+  const recoveredBorderModel = proved({
+    width: w, height: h, mines, revealedAtEnd: mines.map((m) => !m), events: eventsRecoveredBorder,
+    t: [1000, 1080, 1140, 1200, 1260, 1310],
+    x: [25, 20, 12, 5, 1, 5],
+    y: [25, 20, 12, 5, 25, 25],
+    merged: emptyMerged,
+    timeMs: 310, outcome: 'win',
+  });
+  assert.equal(DuringGame.flagChordGap(recoveredBorderModel).flagChordGapMs, 110,
+    'border-started recovered early chord measures rdown-to-lup cleanly');
 }
 
 // 4. Replay model: press previews for swapped right-open, swapped left-chord, instant down actions
@@ -251,6 +304,9 @@ const source = require('./game-source.js').source;
     decision(350),
     { t: 400, kind: 'kdown', key: 'Control', actedOnDown: true, chordGesture: true, x: 30, y: 30, index: 4 },
     decision(400),
+    { t: 420, kind: 'ldown', chordOnRelease: true, x: 10, y: 10, index: 0, buttons: 1 },
+    { t: 450, kind: 'lup', chordGesture: true, chordOnRelease: true, x: 30, y: 30, index: 4, buttons: 0 },
+    decision(450),
   ];
   const tl = ctx.replayTimeline(events);
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 125, cells, 3, 2)), [5], 'swapped right-open depresses covered cell while held');
@@ -259,7 +315,8 @@ const source = require('./game-source.js').source;
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 260, cells, 3, 2)), [], 'instant right open leaves no held preview');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 325, cells, 3, 2)), [2, 5], 'swapped down+up left chord previews unflagged covered neighbors');
   assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 410, cells, 3, 2)), [], 'Ctrl-chord leaves no held preview');
-  assert.equal(ctx.pathClickEvents(events).length, 5, 'pathClickEvents finds rup, ldown(actedOnDown), rdown(actedOnDown), lup, and kdown');
+  assert.deepEqual(Array.from(ctx.replayPressedAt(tl, [0], [0], [0], 435, cells, 3, 2)), [], 'recovered early-chord ldown leaves no held preview');
+  assert.equal(ctx.pathClickEvents(events).length, 6, 'pathClickEvents finds rup, ldown(actedOnDown), rdown(actedOnDown), lup, kdown, and recovered chord lup');
 
   // Replay hover helpers: resolve recorded hoverStyle (with legacy actOnPress fallback)
   // and map cursor samples to the hovered cell index cleanly.
@@ -356,6 +413,33 @@ const source = require('./game-source.js').source;
   const trialReleaseFlag = Trial.replayProgress(w, h, mines, 3, releaseFlagEvents, { givenOpening: false });
   assert.equal(trialReleaseFlag.opened[trialReleaseFlag.opened.length - 1], 5, 'Trial.replayProgress replays release-flag win cleanly');
   assert.equal(trialReleaseFlag.flags[trialReleaseFlag.flags.length - 1], 1);
+
+  // 5e. Cell-started recovered early chord win: ldown on flag cell 2 -> lup(chordGesture, chordOnRelease) chords cell 4
+  const recoveredCellChordEvents = [
+    { t: 100, kind: 'ldown', actedOnDown: true, index: 3 },
+    { t: 250, kind: 'rdown', index: 2 },
+    { t: 350, kind: 'ldown', chordOnRelease: true, index: 2 },
+    { t: 390, kind: 'lup', chordGesture: true, chordOnRelease: true, index: 4 },
+  ];
+  const trRecoveredCell = TrainingCore.replay({ events: recoveredCellChordEvents, finalBoard }, 'win', board, deps);
+  assert.equal(trRecoveredCell.status, 'replayed', 'TrainingCore replays cell-started recovered early chord win cleanly');
+  assert.deepEqual(trRecoveredCell.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
+  const trialRecoveredCell = Trial.replayProgress(w, h, mines, 3, recoveredCellChordEvents, { givenOpening: false });
+  assert.equal(trialRecoveredCell.opened[trialRecoveredCell.opened.length - 1], 5, 'Trial.replayProgress replays cell-started recovered early chord win');
+  assert.equal(trialRecoveredCell.flags[trialRecoveredCell.flags.length - 1], 1);
+
+  // 5f. Border-started recovered early chord win: no ldown -> lup(chordGesture, chordOnRelease) chords cell 4
+  const recoveredBorderChordEvents = [
+    { t: 100, kind: 'ldown', actedOnDown: true, index: 3 },
+    { t: 250, kind: 'rdown', index: 2 },
+    { t: 390, kind: 'lup', chordGesture: true, chordOnRelease: true, index: 4 },
+  ];
+  const trRecoveredBorder = TrainingCore.replay({ events: recoveredBorderChordEvents, finalBoard }, 'win', board, deps);
+  assert.equal(trRecoveredBorder.status, 'replayed', 'TrainingCore replays border-started recovered early chord win cleanly');
+  assert.deepEqual(trRecoveredBorder.steps.map((s) => s.kind), ['first-reveal', 'flag', 'chord-single']);
+  const trialRecoveredBorder = Trial.replayProgress(w, h, mines, 3, recoveredBorderChordEvents, { givenOpening: false });
+  assert.equal(trialRecoveredBorder.opened[trialRecoveredBorder.opened.length - 1], 5, 'Trial.replayProgress replays border-started recovered early chord win');
+  assert.equal(trialRecoveredBorder.flags[trialRecoveredBorder.flags.length - 1], 1);
 }
 
 console.log('input-controls-test: all checks passed');

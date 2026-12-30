@@ -229,6 +229,13 @@ function endUnseenButtonRelease(event) {
       settlePendingRightPress();
     }
   }
+  if (pendingLeftChord !== null) {
+    const newLeftPress = event.type === 'mousedown' && event.button === 0;
+    const leftRelease = event.type === 'mouseup' && event.button === 0;
+    if (newLeftPress || (!leftRelease && (event.buttons & 1) === 0)) {
+      settlePendingLeftChord();
+    }
+  }
 }
 for (const type of ['mousedown', 'mouseover', 'mousemove', 'mouseup']) {
   document.addEventListener(type, endUnseenButtonRelease, true);
@@ -253,6 +260,22 @@ function settlePendingRightPress() {
   noOpClicks++;
   recordActionEvaluation(evaluation, 'continued');
   coachOnNoOp(evaluation.selected[0], evaluation.evidence.reason);
+}
+
+// An early left press on a non-chording square under actOnPress that ended
+// without releasing over a ready number settles as the press-time no-op it was;
+// a border-started press (evaluation === null) simply clears with zero input.
+function settlePendingLeftChord() {
+  if (pendingLeftChord === null) return;
+  const { logged, evaluation, reason } = pendingLeftChord;
+  pendingLeftChord = null;
+  if (evaluation === null || gameState === 'won' || gameState === 'lost') return;
+  if (logged !== null) logged.actedOnDown = true;
+  inputActionCount++;
+  evaluation.actionNumber = inputActionCount;
+  noOpClicks++;
+  recordActionEvaluation(evaluation, 'continued');
+  coachOnNoOp(evaluation.selected[0], reason);
 }
 
 // Common refusal path when a recovered right-release flag is refused by a
@@ -292,6 +315,7 @@ function tryFlagOnPress(event, index, kind, extra = undefined) {
     return;
   }
   settlePendingRightPress();
+  settlePendingLeftChord();
   clearHover();
   clearPresses();
   const logged = traceEvent(kind, event, index);
@@ -306,6 +330,7 @@ function rightPress(event) {
   if (coopActive()) { coopHandleRightPress(event); return; }
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart()
       || boardGeneratorBlocked || gameState === 'won' || gameState === 'lost') return;
+  settlePendingLeftChord();
   const index = cellIndexFromEvent(event);
   if (index === null) {
     // Pressing right on the board's outer bevel border while moving onto an edge
@@ -422,14 +447,27 @@ boardElement.addEventListener('mousedown', (event) => {
     if (event.button !== 0 && event.button !== 2) return;
     if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart() || boardGeneratorBlocked) return;
     if (gameState === 'won' || gameState === 'lost') return;
+    settlePendingLeftChord();
     const index = cellIndexFromEvent(event);
-    if (index === null) return;
+    if (index === null) {
+      if (event.button === 0 && settings.recoverEarlyChords) {
+        pendingLeftChord = { logged: null, evaluation: null, reason: null };
+      }
+      return;
+    }
     if (event.button === 0) {
       if (!cells[index].revealed) {
         tryFlagOnPress(event, index, 'ldown', { actedOnDown: true, flagGesture: true });
         return;
       }
       if (settings.actOnPress) {
+        if (settings.recoverEarlyChords && chordTargets(index) === null) {
+          const reason = chordUnavailableReason(index);
+          const logged = traceEvent('ldown', event, index);
+          logged.chordGesture = true;
+          pendingLeftChord = { logged, evaluation: captureNoOpAction(index, reason), reason };
+          return;
+        }
         clearHover();
         clearPresses();
         const logged = traceEvent('ldown', event, index);
@@ -466,8 +504,7 @@ boardElement.addEventListener('mousedown', (event) => {
   if (event.button !== 0) return;
   if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart() || boardGeneratorBlocked) return;
   if (gameState === 'won' || gameState === 'lost') return;
-  const index = cellIndexFromEvent(event);
-  if (index === null) return;
+  settlePendingLeftChord();
   const rightHeld = (event.buttons & 2) !== 0;
   // With the right button up, a chord or right press still held here ended
   // in a release the page never saw.
@@ -475,10 +512,34 @@ boardElement.addEventListener('mousedown', (event) => {
     settlePendingRightPress();
     chordGesture = false;
   }
+  const index = cellIndexFromEvent(event);
+  if (index === null) {
+    if (settings && settings.recoverEarlyChords) {
+      if (rightHeld) joinChordGesture();
+      pendingLeftChord = { logged: null, evaluation: null, reason: null };
+    }
+    return;
+  }
   if (settings && settings.actOnPress) {
+    if (rightHeld) joinChordGesture();
+    const cell = cells[index];
+    const deferReason = settings.recoverEarlyChords
+      ? (rightHeld
+        ? (cell.revealed
+          ? (chordTargets(index) === null ? chordUnavailableReason(index) : null)
+          : 'chord-over-covered')
+        : (cell.revealed
+          ? (chordTargets(index) === null ? chordUnavailableReason(index) : null)
+          : (cell.flagged ? 'left-clicked-flag' : null)))
+      : null;
+    if (deferReason !== null) {
+      const logged = traceEvent('ldown', event, index);
+      if (rightHeld) logged.chordGesture = true;
+      pendingLeftChord = { logged, evaluation: captureNoOpAction(index, deferReason), reason: deferReason };
+      return;
+    }
     const logged = traceEvent('ldown', event, index);
     logged.actedOnDown = true;
-    if (rightHeld) joinChordGesture();
     performClassicLeftAction(logged, index, rightHeld, 'left-press-refused');
     return;
   }
@@ -555,6 +616,28 @@ boardElement.addEventListener('mouseup', (event) => {
     }
     return;
   }
+  if (event.button === 0 && pendingLeftChord !== null
+      && settings && settings.recoverEarlyChords) {
+    const index = cellIndexFromEvent(event);
+    if (index !== null
+        && !trialBlocksPlay() && !boardLabActive() && !playLimitBlocksStart()
+        && !boardGeneratorBlocked && gameState === 'playing'
+        && cells[index].revealed && chordTargets(index) !== null) {
+      const pending = pendingLeftChord;
+      pendingLeftChord = null;
+      if (pending.logged !== null) pending.logged.chordOnRelease = true;
+      clearHover();
+      clearPresses();
+      const logged = traceEvent('lup', event, index);
+      logged.chordGesture = true;
+      logged.chordOnRelease = true;
+      inputActionCount++;
+      chord(index);
+      refreshHoverPreview(index);
+      return;
+    }
+    return;
+  }
   if (event.button !== 0 || !leftDown) return;
   const index = cellIndexFromEvent(event);
   if (index === null) return;
@@ -593,6 +676,7 @@ document.addEventListener('mouseup', (event) => {
   if (leftDown && tracing() && cellIndexFromEvent(event) === null) {
     traceEvent('lup', event, null);
   }
+  settlePendingLeftChord();
   leftDown = false;
   // Still holding right in classic mode: the next left press chords again.
   chordGesture = !(settings && settings.leftClickFlags) && chordGesture && (event.buttons & 2) !== 0;
@@ -684,6 +768,7 @@ document.addEventListener('keydown', (event) => {
     if (gameState === 'won' || gameState === 'lost') return;
     if (gameState === 'ready' && !cells[index].revealed) return;
     settlePendingRightPress();
+    settlePendingLeftChord();
     clearHover();
     clearPresses();
     traceKeyChordEvent(event, index, lastPointerClientX, lastPointerClientY);

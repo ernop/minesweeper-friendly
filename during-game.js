@@ -241,6 +241,11 @@ const DuringGame = (() => {
     if (event.kind === 'ldown') {
       presses.lefts.push(event);
       presses.openLeft = event;
+    } else if (event.kind === 'lup') {
+      if (event.chordOnRelease === true && presses.lefts.length === 0 && presses.openLeft === null) {
+        presses.lefts.push(event);
+        presses.openLeft = event;
+      }
     } else if (event.kind === 'rdown') {
       presses.rights.push(event);
       if (event.chordGesture === true) presses.openChordRights.push(event);
