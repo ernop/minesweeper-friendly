@@ -135,7 +135,21 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
   await gotoStored(page, ORIGIN + 'settings.html');
   await page.waitForFunction(()=>settings !== null);
   assert.equal(await page.locator('[data-setting="guardianAngel"]').count(), 1, 'global gameplay setting stays on settings.html');
+  assert.equal(await page.locator('[data-setting="quietWhilePlaying"]').count(), 1, 'quietWhilePlaying switch renders on settings.html');
   assert.equal(await page.locator('[data-setting="reportScope"]').count(), 1, 'global reportScope stays on settings.html');
+  assert.equal(await page.locator('#coach-sounds').count(), 1, 'coach-sounds section exists for deep links from the Coach bar');
+  assert.equal(await page.locator('[data-setting="coachSounds"]').count(), 1, 'coachSounds radio group renders on settings.html');
+  assert.equal(await page.locator('[data-setting="coachSoundVolume"]').count(), 1, 'coachSoundVolume slider renders on settings.html');
+  assert.equal(await page.locator('.coach-sound-preview-btn').count(), 6, 'all 6 Coach audio cue previews render');
+  await page.locator('[data-setting="coachSounds"] input[value="corrections"]').check();
+  assert.equal(await page.evaluate(() => settings.coachSounds), 'corrections');
+  await page.locator('[data-setting="coachSoundVolume"] input[type="range"]').fill('70');
+  await page.locator('[data-setting="coachSoundVolume"] input[type="range"]').dispatchEvent('change');
+  assert.equal(await page.evaluate(() => settings.coachSoundVolume), 70);
+  await page.locator('.coach-sound-preview-btn').first().click();
+  await page.locator('[data-setting="coachSounds"] input[value="off"]').check();
+  await page.locator('[data-setting="coachSoundVolume"] input[type="range"]').fill('50');
+  await page.locator('[data-setting="coachSoundVolume"] input[type="range"]').dispatchEvent('change');
   assert.equal(await page.locator('.setting-option').count(), 0, 'result-section switches live on the game page, not settings.html');
   await page.evaluate(()=>importPreferences(preferencesFromText(JSON.stringify({pathView:'progress',replayOverlays:{moves:false,mines:false,probs:true,pointless:true,purposeful:true,movement:true},trialSpeedBucketMs:375,resultView:'scores'}))));
   const prefs=await page.evaluate(()=>JSON.parse(exportPreferences()));
@@ -165,10 +179,49 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
   await reloadStored(page); await page.waitForFunction(() => preferenceUIReady);
   await page.evaluate(() => restoredAnalysisReady);
   await page.waitForFunction(() => !waitingForRestoredLayout);
+  const quietReady = await page.evaluate(() => {
+    const r = document.getElementById('game-frame').getBoundingClientRect();
+    return {
+      quietCount: document.querySelectorAll('.play-quiet').length,
+      targetCount: document.querySelectorAll('.play-quiet-target').length,
+      frame: { x: r.x, y: r.y, w: r.width, h: r.height },
+    };
+  });
+  assert.equal(quietReady.quietCount, 0, 'chrome is not quieted before the first click');
+  assert.ok(quietReady.targetCount >= 8, 'non-play chrome targets exist');
+  await page.locator('#board .cell').first().click();
+  const quietPlaying = await page.evaluate(() => {
+    const r = document.getElementById('game-frame').getBoundingClientRect();
+    const unquietIds = ['play-limits-use', 'archive-chip', 'coach-bar', 'mode-options', 'coop-main-notice'];
+    const anyProtectedQuieted = unquietIds.some((id) => {
+      const el = document.getElementById(id);
+      return el !== null && (el.classList.contains('play-quiet') || el.closest('.play-quiet') !== null);
+    });
+    return {
+      quietCount: document.querySelectorAll('.play-quiet').length,
+      targetCount: document.querySelectorAll('.play-quiet-target').length,
+      anyProtectedQuieted,
+      frame: { x: r.x, y: r.y, w: r.width, h: r.height },
+    };
+  });
+  assert.equal(quietPlaying.quietCount, quietPlaying.targetCount, 'active solo play marks all non-play chrome targets quiet');
+  assert.equal(quietPlaying.anyProtectedQuieted, false, 'play-critical alerts and Coach bar never dim');
+  assert.deepEqual(quietPlaying.frame, quietReady.frame, 'active-play chrome quieting shifts the board by 0 px');
+  await page.keyboard.press('Space');
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.play-quiet').length), 0,
+    'restarting a board clears active-play chrome quieting immediately');
+  await page.evaluate(() => updateSettings({ quietWhilePlaying: false }));
+  await page.locator('#board .cell').first().click();
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.play-quiet').length), 0,
+    'disabling quietWhilePlaying keeps all chrome unquieted during play');
+  await page.evaluate(() => updateSettings({ quietWhilePlaying: true }));
+  await page.keyboard.press('Space');
   await page.locator('#board .cell').first().click();
   const mine = await page.evaluate(() => cells.findIndex((cell) => cell.mine));
   await page.locator('#board .cell').nth(mine).click();
   await page.waitForFunction(() => gameState === 'lost' && settings.replayPosition.endedAt !== null);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.play-quiet').length), 0,
+    'finishing a game clears active-play chrome quieting immediately');
   assert.equal(await page.locator('#replay-controls').isVisible(), true, 'the transport shows under the finished board');
   assert.equal(await page.locator('#replay-controls [data-path-view="progress"]').isVisible(), false,
     'the analysis rows stay hidden until analysis is shown');

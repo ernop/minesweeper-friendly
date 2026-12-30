@@ -73,8 +73,16 @@ check('full mix enables noWaste, openingDiscipline, earlyBail, and scanShield',
   && Coach.featuresOf('coach-full').earlyBail
   && Coach.featuresOf('coach-full').scanShield);
 
-const validRecord = Coach.emptyCounters('coach-full', { flagBudget: 35, bailDelayMs: 450, shieldPenaltyS: 20 });
+const validRecord = Coach.emptyCounters('coach-full', {
+  flagBudget: 35, bailDelayMs: 450, shieldPenaltyS: 20, coachSounds: 'corrections',
+});
 check('emptyCounters passes validCoachRecord', Coach.validCoachRecord(validRecord));
+check('emptyCounters records optional coachSounds', validRecord.coachSounds === 'corrections');
+check('validCoachRecord accepts all coachSounds modes',
+  ['off', 'corrections', 'all'].every((m) => Coach.validCoachRecord({ ...validRecord, coachSounds: m })));
+check('validCoachRecord rejects invalid coachSounds',
+  !Coach.validCoachRecord({ ...validRecord, coachSounds: 'loud' })
+  && !Coach.validCoachRecord({ ...validRecord, coachSounds: true }));
 check('rejects wrong version', !Coach.validCoachRecord({ ...validRecord, version: 2 }));
 check('rejects invalid flagBudget', !Coach.validCoachRecord({ ...validRecord, flagBudget: 99 }));
 check('rejects invalid shieldPenaltyS', !Coach.validCoachRecord({ ...validRecord, shieldPenaltyS: 15 }));
@@ -88,6 +96,7 @@ delete legacyV1.skippedHighNumbers;
 delete legacyV1.endgamePointlessFlags;
 delete legacyV1.disciplinePenaltyMs;
 delete legacyV1.shieldPenaltyS;
+delete legacyV1.coachSounds;
 check('legacy v1 coach record without newer optional fields stays valid', Coach.validCoachRecord(legacyV1));
 check('rejects unknown pattern family', !Coach.validCoachRecord({
   ...validRecord,

@@ -123,19 +123,34 @@ function duringGameCard() {
   return duringGameCardEl;
 }
 
-// Beside the pointer: away from the board where there is room (right of the
-// pointer when the details column docks right, left of it when it docks
-// left); above the pointer where there is room, else below.
+// Beside the pointer: away from the board where there is room (left of the
+// pointer when hovering a chart left of the board, right of it when hovering a
+// chart right of the board, clamping clear of the board when possible); above
+// the pointer where there is room, else below.
 function placeDuringGameCard(card, event) {
   const room = duringGameRoom();
   const width = card.offsetWidth;
   const height = card.offsetHeight;
-  const dockedLeft = topStage.dataset.detailsDock === 'left';
+  const boardRect = boardElement.getBoundingClientRect();
+  const boardVisible = boardRect.width > 0 && boardRect.height > 0;
+  const leftOfBoard = boardVisible && event.clientX < boardRect.left;
+  const rightOfBoard = boardVisible && event.clientX > boardRect.right;
   const right = event.clientX + DURING_GAME_CARD_GAP_PX;
   const leftSide = event.clientX - DURING_GAME_CARD_GAP_PX - width;
-  const left = dockedLeft
-    ? (leftSide >= 4 ? leftSide : right)
-    : (right + width <= room.width - 4 ? right : leftSide);
+  let left;
+  if (leftOfBoard) {
+    if (leftSide >= 4) left = leftSide;
+    else if (right + width <= boardRect.left - 4) left = right;
+    else if (boardRect.left - width - 4 >= 4) left = boardRect.left - width - 4;
+    else left = right;
+  } else if (rightOfBoard) {
+    if (right + width <= room.width - 4) left = right;
+    else if (leftSide >= boardRect.right + 4) left = leftSide;
+    else if (boardRect.right + 4 + width <= room.width - 4) left = boardRect.right + 4;
+    else left = leftSide;
+  } else {
+    left = right + width <= room.width - 4 ? right : leftSide;
+  }
   const above = event.clientY - DURING_GAME_CARD_GAP_PX - height;
   const top = above >= 4 ? above : event.clientY + DURING_GAME_CARD_GAP_PX;
   card.style.left = Math.max(4, Math.min(left, room.width - width - 4)) + 'px';

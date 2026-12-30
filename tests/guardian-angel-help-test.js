@@ -138,7 +138,7 @@ const repo = path.join(__dirname, '..');
 const helpHtml = fs.readFileSync(path.join(repo, 'guardian-angel-help.html'), 'utf8');
 const indexHtml = fs.readFileSync(path.join(repo, 'index.html'), 'utf8');
 check('index.html #site-footer links to guardian-angel-help.html',
-  /<p id="site-footer">[\s\S]*?href="guardian-angel-help\.html"[\s\S]*?<\/p>/.test(indexHtml));
+  /<p id="site-footer"(?:\s+[^>]*)?>[\s\S]*?href="guardian-angel-help\.html"[\s\S]*?<\/p>/.test(indexHtml));
 check('guardian-angel-help.html loads board-settings.js and board-ui.js without storage.js',
   !helpHtml.includes('storage.js')
     && helpHtml.includes('board-settings.js')

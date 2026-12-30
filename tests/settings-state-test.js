@@ -80,6 +80,9 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const defaults = plain(run('settingsFrom({})'));
 
 assert.equal(defaults.cellSize, 28);
+assert.equal(defaults.coachSounds, 'off');
+assert.equal(defaults.coachSoundVolume, 50);
+assert.equal(defaults.quietWhilePlaying, true);
 assert(run('SETTINGS_SCHEMA.every((s) => s.valid(s.default))'));
 assert(run('new Set(SETTINGS_SCHEMA.map((s) => s.field)).size === SETTINGS_SCHEMA.length'));
 for (const value of [undefined, null, [], 'bad', 42]) {
@@ -107,8 +110,13 @@ context.stored = {
   boardGeneratorParams: { unknown: { scale: 4 } },
   boardOffsetX: Infinity, boardOffsetY: -1001, numberDisplay: 'emoji',
   perfChartMode: 'unknown', boardChartMode: 'unknown', guardianAngel: 'true',
+  coachSounds: 'loud', coachSoundVolume: 5, quietWhilePlaying: 'yes',
 };
 assert.deepEqual(plain(run('settingsFrom(stored)')), defaults);
+assert.equal(run('settingsFrom({ coachSounds: "corrections", coachSoundVolume: 80, quietWhilePlaying: false }).coachSounds'), 'corrections');
+assert.equal(run('settingsFrom({ coachSounds: "all", coachSoundVolume: 100, quietWhilePlaying: false }).coachSoundVolume'), 100);
+assert.equal(run('settingsFrom({ coachSoundVolume: 100, quietWhilePlaying: false }).quietWhilePlaying'), false);
+assert.equal(run('settingsFrom({ coachSoundVolume: 150 }).coachSoundVolume'), 50);
 for (const size of [null, '64', 0, 33, 64.5, Infinity, -16]) {
   context.size = size;
   assert.equal(run('settingsFrom({ cellSize: size }).cellSize'), 28);

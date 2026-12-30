@@ -121,15 +121,22 @@ const shotDir = process.argv[4] || null;
     });
     await drawn();
 
-    // Placement: the details column's first stat section, game data under
-    // it, nothing in the lower sections.
+    // Placement: at 1920px two-flank mode, game data owns the right details
+    // column while ranks won + live perf charts occupy the left #side-results
+    // column beside the board.
     const placement = await page.evaluate(() => ({
       dock: topStage.dataset.detailsDock,
-      column: [...resultStats.children].map((el) => (el.matches('.stat-section.during-game') ? 'during-game' : el.className)),
+      sideDock: topStage.dataset.sideDock,
+      primary: [...resultStats.children].map((el) => el.className),
+      side: [...sideResults.children].map((el) => (el.matches('.stat-section.during-game') ? 'during-game'
+        : el.matches('.recent-placements') ? 'ranks-won'
+          : el.matches('.session-summary') ? 'session' : el.className)),
       inRanks: resultRanks.querySelector('.during-game') !== null,
     }));
     assert.equal(placement.dock, 'right', 'the details column docks right at 1920px');
-    assert.deepEqual(placement.column, ['during-game', 'board-time-profile-host'], 'live perf charts, then game data');
+    assert.equal(placement.sideDock, 'left', 'the side results column docks left at 1920px');
+    assert.deepEqual(placement.primary, ['board-time-profile-host'], 'game data alone in the primary dock');
+    assert.deepEqual(placement.side.slice(0, 2), ['ranks-won', 'during-game'], 'ranks won leads live perf charts in the opposite flank');
     assert.equal(placement.inRanks, false, 'not a lower result section');
     const toggle = block.locator('.stat-section-toggle');
     assert.equal(await toggle.textContent(), 'live perf charts');
@@ -216,7 +223,7 @@ const shotDir = process.argv[4] || null;
     // charts below it are scrolled into view once, before any is measured.
     await page.click('#replay-analysis');
     await block.evaluate((element) => new Promise((resolve) => {
-      element.scrollIntoView({ block: 'start' });
+      element.scrollIntoView({ block: 'nearest' });
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     }));
     const boardCells = () => page.evaluate(() => [...document.querySelectorAll('#board .cell')]
@@ -678,11 +685,13 @@ const shotDir = process.argv[4] || null;
     ['loss', savedFastclick[2], false, false], 'a game with no planned pair has no fastclick gap');
     assert.equal(await legendValue('fastclickGap'), 'not measured');
     assert.deepEqual(await page.evaluate(() => [...resultStats.children]
-      .map((el) => (el.matches('.stat-section.during-game') ? 'during-game' : el.id || el.className))),
-    ['during-game'], 'a loss: live perf charts alone in the details column');
-    assert.equal(await page.evaluate(() => resultRanks
-      .querySelector('.result-chart-section-tables .game-stats h4')?.textContent), 'this game',
-    'a loss: its statistics are the "this game" table');
+      .map((el) => (el.matches('.game-stats') ? 'game-stats' : el.id || el.className))),
+    ['game-stats'], 'a loss: this game stats occupy the primary details column');
+    assert.equal(await page.evaluate(() => resultStats
+      .querySelector('.game-stats h4')?.textContent), 'this game',
+    'a loss: its statistics are the "this game" table in the primary flank');
+    assert.equal(await page.evaluate(() => sideResults.querySelector('.during-game') !== null), true,
+      'a loss: live perf charts remain visible in the opposite flank beside the board');
 
     // A middle width: the hover shows the moment on the board beside the
     // docked column, and the card stays inside the window, clear of the board.
@@ -717,12 +726,15 @@ const shotDir = process.argv[4] || null;
     await page.waitForTimeout(100);
     const phone = await page.evaluate(() => {
       const el = document.querySelector('.during-game');
-      return { dock: topStage.dataset.detailsDock, first: resultStats.firstElementChild === el,
+      return { dock: topStage.dataset.detailsDock, inPrimary: resultStats.contains(el),
+        order: [...resultStats.children].map((c) => (c.matches('.game-stats') ? 'game-stats'
+          : c.matches('.during-game') ? 'during-game' : c.className)),
         overflow: el.scrollWidth - el.clientWidth,
         widths: [...el.querySelectorAll('.during-game-chart > svg')].map((svg) => svg.getBoundingClientRect().width) };
     });
     assert.equal(phone.dock, 'below', 'flows directly below the board at 390px');
-    assert.equal(phone.first, true, 'first in the details panel');
+    assert.equal(phone.inPrimary, true, 'inside the below-board details panel');
+    assert.deepEqual(phone.order, ['game-stats', 'during-game'], 'this game stats precede live perf charts on narrow loss');
     assert.equal(phone.overflow, 0, 'nothing spills at 390px');
     assert(phone.widths.every((width) => width > 200 && width < 390), 'plots follow the column: ' + phone.widths);
     const narrow = await plotBox('progress');

@@ -117,6 +117,147 @@ function detailsDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, p
   return { dock, minimum, maximum, width };
 }
 
+const POST_GAME_SPLIT_MIN_COLUMN = 400;
+const POST_GAME_SPLIT_MIN_FLANK = POST_GAME_SPLIT_MIN_COLUMN * 2 + 18;
+const POST_GAME_RAIL_MIN_FLANK = 232;
+const POST_GAME_SESSION_MIN_WIDTH = 548;
+
+// Full post-game spatial placement around the already-placed board, decided
+// strictly from stage/board geometry (never outcome or content height) so
+// ready, play, win, loss, and restart never shift the board.
+// 1. both: opposite flank >= minimum -> Game data in primary, ranks + live charts opposite.
+// 2. split: opposite < minimum, primary >= 818 -> split primary into Game data (outer) + ranks/charts (inner).
+// 3. single: primary docked (< 818) -> Game data in primary, ranks + live charts under replay.
+// 4. rail: no flank >= minimum, left flank >= 232 -> ranks alone in left rail; Game data + charts below.
+// 5. below: narrow/tight -> ranks under replay; Game data + charts below.
+function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, preferredWidth, narrowViewport) {
+  const primary = detailsDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, preferredWidth, narrowViewport);
+  const clampedLeft = Math.max(0, Math.min(stageWidth, boardLeft));
+  const clampedRight = Math.max(clampedLeft, Math.min(stageWidth, boardRight));
+  const leftRoom = Math.floor(clampedLeft - gap);
+  const rightRoom = Math.floor(stageWidth - clampedRight - gap);
+  const footprint = Math.max(0, Math.round(clampedRight - clampedLeft));
+  const fullStage = Math.max(0, Math.floor(stageWidth));
+
+  if (!narrowViewport && primary.dock !== 'below') {
+    const primarySide = primary.dock;
+    const oppositeSide = primarySide === 'right' ? 'left' : 'right';
+    const primaryRoom = primarySide === 'right' ? rightRoom : leftRoom;
+    const oppositeRoom = oppositeSide === 'right' ? rightRoom : leftRoom;
+
+    if (oppositeRoom >= minimum) {
+      const sideWidth = Math.max(minimum, Math.min(oppositeRoom, preferredWidth));
+      const sessionSlot = footprint >= POST_GAME_SESSION_MIN_WIDTH
+        ? 'under-board'
+        : sideWidth >= POST_GAME_SESSION_MIN_WIDTH ? 'side' : 'below';
+      return {
+        mode: 'both',
+        dock: primarySide,
+        minimum,
+        maximum: primary.maximum,
+        width: primary.width,
+        sideDock: oppositeSide,
+        sideMinimum: minimum,
+        sideMaximum: oppositeRoom,
+        sideWidth,
+        sideOffset: 0,
+        liftLeftDock: false,
+        leftDockTotalWidth: 0,
+        underBoardWidth: footprint,
+        ranksSlot: 'side',
+        duringGameSlot: 'side',
+        sessionSlot,
+      };
+    }
+
+    if (primaryRoom >= POST_GAME_SPLIT_MIN_FLANK) {
+      const primaryMax = primaryRoom - POST_GAME_SPLIT_MIN_COLUMN - gap;
+      const primaryWidth = Math.max(POST_GAME_SPLIT_MIN_COLUMN, Math.min(primaryMax, preferredWidth));
+      const sideWidth = primaryRoom - primaryWidth - gap;
+      const sessionSlot = footprint >= POST_GAME_SESSION_MIN_WIDTH
+        ? 'under-board'
+        : sideWidth >= POST_GAME_SESSION_MIN_WIDTH ? 'side' : 'below';
+      return {
+        mode: 'split',
+        dock: primarySide,
+        minimum: POST_GAME_SPLIT_MIN_COLUMN,
+        maximum: primaryMax,
+        width: primaryWidth,
+        sideDock: primarySide === 'right' ? 'split-right' : 'split-left',
+        sideMinimum: POST_GAME_SPLIT_MIN_COLUMN,
+        sideMaximum: primaryMax,
+        sideWidth,
+        sideOffset: primaryWidth + gap,
+        liftLeftDock: primarySide === 'left',
+        leftDockTotalWidth: primarySide === 'left' ? primaryRoom : 0,
+        underBoardWidth: footprint,
+        ranksSlot: 'side',
+        duringGameSlot: 'side',
+        sessionSlot,
+      };
+    }
+
+    return {
+      mode: 'single',
+      dock: primarySide,
+      minimum,
+      maximum: primary.maximum,
+      width: primary.width,
+      sideDock: 'none',
+      sideMinimum: 0,
+      sideMaximum: 0,
+      sideWidth: 0,
+      sideOffset: 0,
+      liftLeftDock: primarySide === 'left',
+      leftDockTotalWidth: primarySide === 'left' ? primary.width : 0,
+      underBoardWidth: Math.min(Math.max(0, fullStage - primary.width - gap), Math.max(footprint, 680)),
+      ranksSlot: 'under-board',
+      duringGameSlot: 'under-board',
+      sessionSlot: 'below',
+    };
+  }
+
+  if (!narrowViewport && leftRoom >= POST_GAME_RAIL_MIN_FLANK) {
+    return {
+      mode: 'rail',
+      dock: 'below',
+      minimum,
+      maximum: fullStage,
+      width: fullStage,
+      sideDock: 'rail',
+      sideMinimum: POST_GAME_RAIL_MIN_FLANK,
+      sideMaximum: leftRoom,
+      sideWidth: leftRoom,
+      sideOffset: 0,
+      liftLeftDock: false,
+      leftDockTotalWidth: 0,
+      underBoardWidth: footprint,
+      ranksSlot: 'side',
+      duringGameSlot: 'primary',
+      sessionSlot: 'below',
+    };
+  }
+
+  return {
+    mode: 'below',
+    dock: 'below',
+    minimum,
+    maximum: fullStage,
+    width: fullStage,
+    sideDock: 'none',
+    sideMinimum: 0,
+    sideMaximum: 0,
+    sideWidth: 0,
+    sideOffset: 0,
+    liftLeftDock: false,
+    leftDockTotalWidth: 0,
+    underBoardWidth: Math.min(fullStage, Math.max(footprint, POST_GAME_SESSION_MIN_WIDTH)),
+    ranksSlot: 'under-board',
+    duringGameSlot: 'primary',
+    sessionSlot: 'below',
+  };
+}
+
 //-------PERSISTENT BOARD POSITION END-------
 
 //-------PAGE LAYOUT (applied position, adaptive details dock, clearance)-------
@@ -136,7 +277,143 @@ const BOARD_OFFSET_Y_MIN_LIMIT = -1000;
 const BOARD_OFFSET_Y_MAX_LIMIT = 2000;
 const DETAILS_DOCK_GAP = 18;
 const REPLAY_CONTROLS_MIN_WIDTH = 340;
+const REPLAY_COMPACT_WIDE_MIN_WIDTH = 620;
+const UNDER_BOARD_TWO_COLUMN_MIN_WIDTH = 680;
 const BELOW_TWO_COLUMN_MIN_WIDTH = 900;
+
+// Current renderRanks post-game blocks routed reactively across #result-stats,
+// #side-results, #under-board, and the below-stage overview band whenever
+// viewport size or board position changes. Null during ready/play, immediate
+// game-end shell, Trial, and Co-op so those views keep direct ownership of
+// #result-stats untouched.
+let postGameBlocks = null;
+let lastPostGameFit = null;
+
+function setPostGameBlocks(blocks) {
+  // Remove managed nodes belonging to any previous result before routing new ones.
+  if (postGameBlocks !== null) {
+    for (const key of ['profile', 'gameStats', 'placements', 'duringGame', 'summary']) {
+      const old = postGameBlocks[key];
+      if (old && old !== blocks?.[key]) old.remove();
+    }
+  }
+  // Replacing the immediate-end final-time shell once the real result starts arriving.
+  const immediate = resultStats.querySelector(':scope > #stats-grid.immediate-stats');
+  if (immediate !== null) immediate.remove();
+  postGameBlocks = blocks;
+  if (lastPostGameFit !== null) routePostGameBlocks(lastPostGameFit);
+}
+
+function updatePostGameBlock(key, node) {
+  if (postGameBlocks === null) return;
+  const old = postGameBlocks[key];
+  if (old && old !== node) old.remove();
+  postGameBlocks[key] = node;
+  if (lastPostGameFit !== null) routePostGameBlocks(lastPostGameFit);
+}
+
+function replacePostGameBlock(key, oldNode, newNode) {
+  if (postGameBlocks !== null && postGameBlocks[key] === oldNode) {
+    postGameBlocks[key] = newNode;
+  }
+  oldNode.replaceWith(newNode);
+  scheduleBoardLayout();
+}
+
+function clearPostGameBlocks() {
+  if (postGameBlocks !== null) {
+    for (const key of ['profile', 'gameStats', 'placements', 'duringGame', 'summary']) {
+      postGameBlocks[key]?.remove();
+    }
+    postGameBlocks = null;
+  }
+  sideResults.textContent = '';
+  sideResults.hidden = true;
+  underBoard.textContent = '';
+  underBoard.hidden = true;
+  delete underBoard.dataset.underColumns;
+  sideResize.hidden = true;
+}
+
+// Reconcile only managed nodes inside `container` without clobbering unrelated
+// children or churning the DOM when order already matches (preserving focus,
+// scrollTop, and ResizeObservers).
+function placeManagedNodes(container, desired, managedSet) {
+  let matches = true;
+  const currentManaged = [...container.children].filter((child) => managedSet.has(child));
+  if (currentManaged.length !== desired.length) matches = false;
+  else {
+    for (let i = 0; i < desired.length; i++) {
+      if (currentManaged[i] !== desired[i]) { matches = false; break; }
+    }
+  }
+  if (matches) return;
+  for (const child of currentManaged) {
+    if (!desired.includes(child)) child.remove();
+  }
+  // Keep unmanaged children (e.g. test fixtures) after managed nodes.
+  const firstUnmanaged = [...container.children].find((child) => !managedSet.has(child)) || null;
+  for (const node of desired) {
+    container.insertBefore(node, firstUnmanaged);
+  }
+}
+
+function routePostGameBlocks(fit) {
+  if (postGameBlocks === null) {
+    const hideSide = sideResults.childElementCount === 0;
+    if (sideResults.hidden !== hideSide) sideResults.hidden = hideSide;
+    const hideUnder = underBoard.childElementCount === 0;
+    if (underBoard.hidden !== hideUnder) underBoard.hidden = hideUnder;
+    return;
+  }
+  const { profile, gameStats, placements, duringGame, summary, overviewBand } = postGameBlocks;
+  const managed = new Set([profile, gameStats, placements, duringGame, summary].filter(Boolean));
+  const primaryNodes = [];
+  const sideNodes = [];
+  const underNodes = [];
+  const belowNodes = [];
+
+  const mainDetail = profile || gameStats;
+  if (mainDetail) primaryNodes.push(mainDetail);
+
+  if (placements) {
+    if (fit.ranksSlot === 'side') sideNodes.push(placements);
+    else if (fit.ranksSlot === 'under-board') underNodes.push(placements);
+    else belowNodes.push(placements);
+  }
+
+  if (duringGame) {
+    if (fit.duringGameSlot === 'side') sideNodes.push(duringGame);
+    else if (fit.duringGameSlot === 'under-board') underNodes.push(duringGame);
+    else primaryNodes.push(duringGame);
+  }
+
+  if (summary) {
+    if (fit.sessionSlot === 'under-board') underNodes.push(summary);
+    else if (fit.sessionSlot === 'side') sideNodes.push(summary);
+    else belowNodes.push(summary);
+  }
+
+  placeManagedNodes(resultStats, primaryNodes, managed);
+  placeManagedNodes(sideResults, sideNodes, managed);
+  placeManagedNodes(underBoard, underNodes, managed);
+  if (overviewBand) {
+    placeManagedNodes(overviewBand, belowNodes, managed);
+    overviewBand.hidden = overviewBand.childElementCount === 0;
+  }
+
+  const hideSide = sideResults.childElementCount === 0;
+  if (sideResults.hidden !== hideSide) sideResults.hidden = hideSide;
+  const hideUnder = underBoard.childElementCount === 0;
+  if (underBoard.hidden !== hideUnder) underBoard.hidden = hideUnder;
+  const underCols = fit.mode === 'single' && underBoard.childElementCount >= 2
+    && fit.underBoardWidth >= UNDER_BOARD_TWO_COLUMN_MIN_WIDTH ? '2' : '';
+  if (underCols === '') {
+    if ('underColumns' in underBoard.dataset) delete underBoard.dataset.underColumns;
+  } else if (underBoard.dataset.underColumns !== underCols) {
+    underBoard.dataset.underColumns = underCols;
+  }
+}
 
 let appliedBoardOffsetX = 0;
 let appliedBoardOffsetY = 0;
@@ -423,11 +700,13 @@ function detailsColumnFit(snapshot = null, deltaX = 0) {
   let boardLeft;
   let boardRight;
   let boardCenter;
+  let frameWidth = REPLAY_CONTROLS_MIN_WIDTH;
   if (gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board')) {
     const stageEl = gameArea.classList.contains('coop-no-board')
       ? document.getElementById('coop-lobby')
       : document.getElementById('trial-stage');
     const trialRect = stageEl.getBoundingClientRect();
+    frameWidth = trialRect.width;
     const width = Math.max(trialRect.width, REPLAY_CONTROLS_MIN_WIDTH);
     boardCenter = stageRect.width / 2;
     boardLeft = boardCenter - width / 2;
@@ -435,13 +714,14 @@ function detailsColumnFit(snapshot = null, deltaX = 0) {
   } else {
     const frame = snapshot !== null && snapshot.frameClientRect !== null
       ? snapshot.frameClientRect : gameFrame.getBoundingClientRect();
+    frameWidth = frame.width;
     const footprint = Math.max(frame.width, REPLAY_CONTROLS_MIN_WIDTH);
     boardCenter = (frame.left + frame.right) / 2 + deltaX - stageRect.left;
     boardLeft = boardCenter - footprint / 2;
     boardRight = boardCenter + footprint / 2;
   }
   return {
-    ...detailsDockPlacement(
+    ...postGameDockPlacement(
       stageRect.width,
       boardLeft,
       boardRight,
@@ -451,6 +731,7 @@ function detailsColumnFit(snapshot = null, deltaX = 0) {
       window.innerWidth <= 700),
     stageWidth: stageRect.width,
     boardCenter,
+    frameWidth,
   };
 }
 
@@ -460,33 +741,66 @@ function detailsColumnWidth(fit, share) {
 
 function syncGameSidebar(snapshot = null, deltaX = 0) {
   const fit = detailsColumnFit(snapshot, deltaX);
+  lastPostGameFit = fit;
   const dock = fit.dock;
   const docked = dock !== 'below';
-  const leftDock = dock === 'left';
+  const sideDock = fit.sideDock;
+  const leftDock = fit.liftLeftDock;
   const wasLeftDock = pageLayout.dataset.leftDock === 'true';
   if (topStage.dataset.detailsDock !== dock) topStage.dataset.detailsDock = dock;
+  if (topStage.dataset.sideDock !== sideDock) topStage.dataset.sideDock = sideDock;
+  if (topStage.dataset.postGameMode !== fit.mode) topStage.dataset.postGameMode = fit.mode;
+
+  routePostGameBlocks(fit);
+
   const hideResults = resultStats.childElementCount === 0;
   if (resultsBox.hidden !== hideResults) resultsBox.hidden = hideResults;
   if (leftDock) {
     if (!wasLeftDock) pageLayout.dataset.leftDock = 'true';
-    setStyleProp(pageLayout, '--left-dock-width', fit.width + 'px');
+    setStyleProp(pageLayout, '--left-dock-width', fit.leftDockTotalWidth + 'px');
     const lift = !wasLeftDock || snapshot === null
       ? Math.max(0, Math.round(topStage.getBoundingClientRect().top - pageLayout.getBoundingClientRect().top))
       : Math.max(0, Math.round(snapshot.stageRect.top - snapshot.pageLayoutTop));
     appliedLeftDockLift = lift;
     setStyleProp(gameSidebar, '--left-dock-top-lift', lift + 'px');
     setStyleProp(detailsResize, '--left-dock-top-lift', lift + 'px');
+    setStyleProp(sideResults, '--left-dock-top-lift', fit.mode === 'split' ? lift + 'px' : '');
   } else {
     if (wasLeftDock) delete pageLayout.dataset.leftDock;
     setStyleProp(pageLayout, '--left-dock-width', '');
     appliedLeftDockLift = 0;
     setStyleProp(gameSidebar, '--left-dock-top-lift', '');
     setStyleProp(detailsResize, '--left-dock-top-lift', '');
+    setStyleProp(sideResults, '--left-dock-top-lift', '');
   }
-  const freeLeft = leftDock ? fit.width + DETAILS_DOCK_GAP : 0;
-  const freeRight = dock === 'right' ? fit.stageWidth - fit.width - DETAILS_DOCK_GAP : fit.stageWidth;
+
+  let freeLeft = 0;
+  let freeRight = fit.stageWidth;
+  if (dock === 'left') {
+    freeLeft = (fit.mode === 'split' ? fit.leftDockTotalWidth : fit.width) + DETAILS_DOCK_GAP;
+  } else if (dock === 'right') {
+    freeRight = fit.stageWidth - (fit.mode === 'split' ? fit.width + DETAILS_DOCK_GAP + fit.sideWidth : fit.width) - DETAILS_DOCK_GAP;
+  }
+  if (sideDock === 'left' || sideDock === 'rail') {
+    freeLeft = Math.max(freeLeft, fit.sideWidth + DETAILS_DOCK_GAP);
+  } else if (sideDock === 'right') {
+    freeRight = Math.min(freeRight, fit.stageWidth - fit.sideWidth - DETAILS_DOCK_GAP);
+  }
+
   const replayRoom = Math.floor(2 * Math.max(0, Math.min(fit.boardCenter - freeLeft, freeRight - fit.boardCenter)));
   setStyleProp(replayControls, '--replay-room-width', replayRoom + 'px');
+  const expectedTransportWidth = Math.min(
+    fit.stageWidth,
+    Math.max(REPLAY_CONTROLS_MIN_WIDTH, fit.frameWidth, Math.min(REPLAY_COMPACT_WIDE_MIN_WIDTH, replayRoom)));
+  const compactMode = expectedTransportWidth >= REPLAY_COMPACT_WIDE_MIN_WIDTH ? 'wide' : 'narrow';
+  if (replayControls.dataset.replayCompact !== compactMode) replayControls.dataset.replayCompact = compactMode;
+
+  const corridor = Math.max(0, Math.floor(freeRight - freeLeft));
+  const underWidth = Math.min(corridor, Math.max(0, fit.underBoardWidth));
+  const underLeft = Math.max(freeLeft, Math.min(freeRight - underWidth, Math.round(fit.boardCenter - underWidth / 2)));
+  setStyleProp(underBoard, 'width', underWidth > 0 ? underWidth + 'px' : '');
+  setStyleProp(underBoard, 'margin-left', underLeft > 0 ? Math.round(underLeft) + 'px' : '');
+
   if (docked) {
     const widthVal = fit.width + 'px';
     setStyleProp(gameSidebar, '--details-dock-width', widthVal);
@@ -502,81 +816,132 @@ function syncGameSidebar(snapshot = null, deltaX = 0) {
     const cols = fit.width >= BELOW_TWO_COLUMN_MIN_WIDTH && resultStats.childElementCount >= 2 ? '2' : '1';
     if (topStage.dataset.belowColumns !== cols) topStage.dataset.belowColumns = cols;
   }
+
+  if (sideDock !== 'none') {
+    const sideWidthVal = fit.sideWidth + 'px';
+    setStyleProp(sideResults, '--side-dock-width', sideWidthVal);
+    setStyleProp(sideResize, '--side-dock-width', sideWidthVal);
+    setStyleProp(sideResults, '--side-dock-offset', fit.sideOffset > 0 ? fit.sideOffset + 'px' : '');
+  } else {
+    setStyleProp(sideResults, '--side-dock-width', '');
+    setStyleProp(sideResize, '--side-dock-width', '');
+    setStyleProp(sideResults, '--side-dock-offset', '');
+  }
+
   if (detailsResize.hidden !== !docked) detailsResize.hidden = !docked;
   setAttrIfChanged(detailsResize, 'aria-valuemin', String(fit.minimum));
   setAttrIfChanged(detailsResize, 'aria-valuemax', String(fit.maximum));
   setAttrIfChanged(detailsResize, 'aria-valuenow', String(fit.width));
+
+  const showSideResize = fit.mode === 'both' && !sideResults.hidden;
+  if (sideResize.hidden !== !showSideResize) sideResize.hidden = !showSideResize;
+  if (showSideResize) {
+    setAttrIfChanged(sideResize, 'aria-valuemin', String(fit.sideMinimum));
+    setAttrIfChanged(sideResize, 'aria-valuemax', String(fit.sideMaximum));
+    setAttrIfChanged(sideResize, 'aria-valuenow', String(fit.sideWidth));
+  } else if (sideResize.style.height !== '') {
+    sideResize.style.height = '';
+  }
+
   fitGameDataToSidebar(false);
 }
 
-// The docked column's board-facing edge grip sits in the gap between the
-// column and the board, at the column's height. The column and its charts
-// follow the pointer on the next animation frame; release saves the share.
-// The board never moves during a drag, so the flank limits are fixed at start.
+// The docked columns' board-facing edge grips sit in the 18px gap between each
+// column and the board (or between split columns), at each column's height.
+// Dragging either grip updates the shared detailsColumnShare without moving the board.
 const detailsResize = document.getElementById('details-resize');
 const DETAILS_RESIZE_KEY_STEP = 10;
 let sidebarClearanceFrame = null;
-new ResizeObserver((entries) => {
+const dockClearanceObserver = new ResizeObserver((entries) => {
   if (settings === null) return;
-  const entry = entries[entries.length - 1];
-  const box = entry.borderBoxSize && entry.borderBoxSize[0];
-  const blockSize = box ? box.blockSize : null;
+  let measuredSidebar = null;
+  for (const entry of entries) {
+    if (entry.target === gameSidebar) {
+      const box = entry.borderBoxSize && entry.borderBoxSize[0];
+      measuredSidebar = box ? box.blockSize : null;
+    }
+  }
   // Defer the ancestor min-height update to the next frame so mutating
   // #top-stage (shallower than #game-sidebar and observed for width changes)
   // never triggers a ResizeObserver undelivered-notifications error.
   if (sidebarClearanceFrame !== null) cancelAnimationFrame(sidebarClearanceFrame);
   sidebarClearanceFrame = requestAnimationFrame(() => {
     sidebarClearanceFrame = null;
-    syncResultClearance(blockSize);
+    syncResultClearance(measuredSidebar);
   });
-}).observe(gameSidebar);
+});
+dockClearanceObserver.observe(gameSidebar);
+dockClearanceObserver.observe(sideResults);
 
-function setDetailsColumnWidth(fit, width) {
-  settings.detailsColumnShare = Math.max(fit.minimum, Math.min(fit.maximum, width)) / window.innerWidth;
+function setDetailsColumnWidth(fit, width, min = fit.minimum, max = fit.maximum) {
+  settings.detailsColumnShare = Math.max(min, Math.min(max, width)) / window.innerWidth;
 }
 
-detailsResize.addEventListener('keydown', (event) => {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-  event.preventDefault();
-  const fit = detailsColumnFit();
-  if (fit.dock === 'below') return;
-  const sign = fit.dock === 'left' ? 1 : -1;
-  const step = (event.key === 'ArrowRight' ? 1 : -1) * sign * DETAILS_RESIZE_KEY_STEP;
-  setDetailsColumnWidth(fit, detailsColumnWidth(fit, settings.detailsColumnShare) + step);
-  saveSettings();
-  syncBoardLayout();
-});
-
-detailsResize.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0) return;
-  const fit = detailsColumnFit();
-  if (fit.dock === 'below') return;
-  event.preventDefault();
-  detailsResize.setPointerCapture(event.pointerId);
-  detailsResize.classList.add('dragging');
-  const sign = fit.dock === 'left' ? 1 : -1;
-  const startX = event.clientX;
-  const startWidth = detailsColumnWidth(fit, settings.detailsColumnShare);
-  let frame = null;
-  const move = (ev) => {
-    setDetailsColumnWidth(fit, startWidth + sign * (ev.clientX - startX));
-    if (frame === null) {
-      frame = requestAnimationFrame(() => {
-        frame = null;
-        syncBoardLayout();
-      });
-    }
-  };
-  const stop = () => {
-    detailsResize.removeEventListener('pointermove', move);
-    detailsResize.removeEventListener('lostpointercapture', stop);
-    detailsResize.classList.remove('dragging');
-    if (frame !== null) cancelAnimationFrame(frame);
+function bindDockResizeGrip(grip, getSpec) {
+  grip.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    const spec = getSpec();
+    if (spec === null) return;
+    const step = (event.key === 'ArrowRight' ? 1 : -1) * spec.sign * DETAILS_RESIZE_KEY_STEP;
+    setDetailsColumnWidth(spec.fit, spec.startWidth + step, spec.min, spec.max);
     saveSettings();
     syncBoardLayout();
+  });
+
+  grip.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const spec = getSpec();
+    if (spec === null) return;
+    event.preventDefault();
+    grip.setPointerCapture(event.pointerId);
+    grip.classList.add('dragging');
+    const startX = event.clientX;
+    let frame = null;
+    const move = (ev) => {
+      setDetailsColumnWidth(spec.fit, spec.startWidth + spec.sign * (ev.clientX - startX), spec.min, spec.max);
+      if (frame === null) {
+        frame = requestAnimationFrame(() => {
+          frame = null;
+          syncBoardLayout();
+        });
+      }
+    };
+    const stop = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('lostpointercapture', stop);
+      grip.classList.remove('dragging');
+      if (frame !== null) cancelAnimationFrame(frame);
+      saveSettings();
+      syncBoardLayout();
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('lostpointercapture', stop);
+  });
+}
+
+bindDockResizeGrip(detailsResize, () => {
+  const fit = detailsColumnFit();
+  if (fit.dock === 'below') return null;
+  return {
+    fit,
+    sign: fit.dock === 'left' ? 1 : -1,
+    min: fit.minimum,
+    max: fit.maximum,
+    startWidth: detailsColumnWidth(fit, settings.detailsColumnShare),
   };
-  detailsResize.addEventListener('pointermove', move);
-  detailsResize.addEventListener('lostpointercapture', stop);
+});
+
+bindDockResizeGrip(sideResize, () => {
+  const fit = detailsColumnFit();
+  if (fit.mode !== 'both') return null;
+  return {
+    fit,
+    sign: fit.sideDock === 'left' ? 1 : -1,
+    min: fit.sideMinimum,
+    max: fit.sideMaximum,
+    startWidth: Math.max(fit.sideMinimum, Math.min(fit.sideMaximum, Math.round(settings.detailsColumnShare * window.innerWidth))),
+  };
 });
 
 function syncGuardianAngelPlacement() {
@@ -590,10 +955,13 @@ function syncGuardianAngelPlacement() {
   const mainRect = boardPageRect(mainElement);
   const { inset } = readLayoutConstants();
   const docked = topStage.dataset.detailsDock === 'left' || topStage.dataset.detailsDock === 'right';
-  const dockRect = docked ? boardPageRect(gameSidebar) : null;
+  const sideDocked = topStage.dataset.sideDock && topStage.dataset.sideDock !== 'none' && !sideResults.hidden;
+  const blockers = [];
+  if (docked) blockers.push(boardPageRect(gameSidebar));
+  if (sideDocked) blockers.push(boardPageRect(sideResults));
   const collides = (rect) => rect.left < mainRect.left + inset
     || rect.right > mainRect.right - inset
-    || (dockRect !== null && boardPositionOverlapArea(rect, {
+    || blockers.some((dockRect) => boardPositionOverlapArea(rect, {
       left: dockRect.left - inset,
       top: dockRect.top - inset,
       right: dockRect.right + inset,
@@ -607,35 +975,68 @@ function syncGuardianAngelPlacement() {
   guardianAngelLive.classList.add('guardian-angel-below');
 }
 
-// Keep every section below #top-stage clear of both the docked details panel
-// and any Guardian Angel callout hanging below the board, without moving the board.
-// Also keeps the resize grip's height matched to the docked details panel.
+// Keep every section below #top-stage clear of both docked columns and any
+// Guardian Angel callout hanging below the board, without moving the board.
+// Also keeps each docked resize grip's height matched to its column.
 function syncResultClearance(measuredSidebarHeight = null) {
   const dock = topStage.dataset.detailsDock;
+  const sideDock = topStage.dataset.sideDock || 'none';
   const docked = dock === 'left' || dock === 'right';
+  const hasSide = typeof sideResults !== 'undefined' && !sideResults.hidden && sideDock !== 'none';
+  const sideHeight = hasSide ? sideResults.offsetHeight : 0;
   if (docked) {
     const lift = dock === 'left' ? appliedLeftDockLift : 0;
     const sidebarHeight = measuredSidebarHeight !== null ? measuredSidebarHeight : gameSidebar.offsetHeight;
     let needed = Math.max(0, sidebarHeight - lift);
+    if (hasSide) {
+      const sideLift = sideDock === 'split-left' ? appliedLeftDockLift : 0;
+      needed = Math.max(needed, sideHeight - sideLift);
+    }
     const noBoard = gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board');
+    let gaUnderExtra = 0;
     if (!noBoard && guardianAngelLive.childElementCount > 0) {
-      needed = Math.max(needed, guardianAngelLive.getBoundingClientRect().bottom - topStage.getBoundingClientRect().top);
+      const gaBottom = guardianAngelLive.getBoundingClientRect().bottom;
+      needed = Math.max(needed, gaBottom - topStage.getBoundingClientRect().top);
+      if (typeof underBoard !== 'undefined' && !underBoard.hidden) {
+        gaUnderExtra = Math.max(0, Math.ceil(gaBottom - gameArea.getBoundingClientRect().bottom));
+      }
     }
     const gripHeight = Math.ceil(sidebarHeight) + 'px';
     if (detailsResize.style.height !== gripHeight) detailsResize.style.height = gripHeight;
+    if (typeof sideResize !== 'undefined') {
+      const sideGrip = hasSide && (sideDock === 'left' || sideDock === 'right') ? Math.ceil(sideHeight) + 'px' : '';
+      if (sideResize.style.height !== sideGrip) sideResize.style.height = sideGrip;
+    }
     if (gameSidebar.style.marginTop !== '') gameSidebar.style.removeProperty('margin-top');
+    if (typeof underBoard !== 'undefined') {
+      const underMargin = gaUnderExtra > 0 ? (12 + gaUnderExtra) + 'px' : '';
+      if (underBoard.style.marginTop !== underMargin) underBoard.style.marginTop = underMargin;
+    }
     const target = needed > 0 ? Math.ceil(needed) + 'px' : '';
     if (topStage.style.minHeight !== target) topStage.style.minHeight = target;
   } else {
     if (detailsResize.style.height !== '') detailsResize.style.height = '';
+    if (typeof sideResize !== 'undefined' && sideResize.style.height !== '') sideResize.style.height = '';
     if (topStage.style.minHeight !== '') topStage.style.minHeight = '';
     let extra = 0;
     const noBoard = gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board');
+    const gameBottom = gameArea.getBoundingClientRect().bottom;
     if (!noBoard && guardianAngelLive.childElementCount > 0) {
-      extra = Math.max(0, Math.ceil(guardianAngelLive.getBoundingClientRect().bottom - gameArea.getBoundingClientRect().bottom));
+      extra = Math.max(extra, Math.ceil(guardianAngelLive.getBoundingClientRect().bottom - gameBottom));
     }
-    const margin = extra > 0 ? (16 + extra) + 'px' : '';
-    if (gameSidebar.style.marginTop !== margin) gameSidebar.style.marginTop = margin;
+    if (hasSide && sideDock === 'rail') {
+      extra = Math.max(extra, Math.ceil(sideResults.getBoundingClientRect().bottom - gameBottom));
+    }
+    const hasUnder = typeof underBoard !== 'undefined' && !underBoard.hidden;
+    if (hasUnder) {
+      const underMargin = extra > 0 ? (12 + extra) + 'px' : '';
+      if (underBoard.style.marginTop !== underMargin) underBoard.style.marginTop = underMargin;
+      if (gameSidebar.style.marginTop !== '') gameSidebar.style.removeProperty('margin-top');
+    } else {
+      if (typeof underBoard !== 'undefined' && underBoard.style.marginTop !== '') underBoard.style.removeProperty('margin-top');
+      const margin = extra > 0 ? (16 + extra) + 'px' : '';
+      if (gameSidebar.style.marginTop !== margin) gameSidebar.style.marginTop = margin;
+    }
   }
 }
 

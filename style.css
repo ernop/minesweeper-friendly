@@ -71,6 +71,45 @@ body {
 #page-head-inner #difficulty-tabs { grid-column: 2; justify-self: center; }
 #page-head-inner #top-bar { grid-column: 3; justify-self: end; }
 
+/* Execution-mode chrome quieting (docs/product/ui-doctrine.md): during active
+   solo play, non-play controls fade softly to 0.35 after a 4 s grace delay so
+   quick opening restarts never flicker. Play-critical indicators (#play-limits-use,
+   #archive-chip, #coach-bar, #mode-options, #coop-main-notice) never fade.
+   Hovering, keyboard focus-visible, opening a menu, restarting, or ending
+   restores full contrast immediately with zero layout shift. */
+.play-quiet-target {
+  transition: opacity 120ms ease-out 0ms;
+}
+.play-quiet-target.play-quiet {
+  opacity: 0.35;
+  transition: opacity 600ms ease-out 4000ms;
+}
+#page-head:hover .play-quiet-target.play-quiet,
+#page-head:has(:focus-visible) .play-quiet-target.play-quiet,
+#page-head:has([aria-expanded="true"]) .play-quiet-target.play-quiet,
+.play-quiet-target.play-quiet:hover,
+.play-quiet-target.play-quiet:has(:focus-visible),
+.play-quiet-target.play-quiet:has([aria-expanded="true"]),
+#coop-live-rooms.play-quiet:has(#coop-main-notice:not([hidden])),
+#backup.play-quiet:has(#archive-status:not([hidden])) {
+  opacity: 1;
+  transition: opacity 120ms ease-out 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-quiet-target { transition: opacity 0ms linear 0ms; }
+  .play-quiet-target.play-quiet { transition: opacity 0ms linear 4000ms; }
+  #page-head:hover .play-quiet-target.play-quiet,
+  #page-head:has(:focus-visible) .play-quiet-target.play-quiet,
+  #page-head:has([aria-expanded="true"]) .play-quiet-target.play-quiet,
+  .play-quiet-target.play-quiet:hover,
+  .play-quiet-target.play-quiet:has(:focus-visible),
+  .play-quiet-target.play-quiet:has([aria-expanded="true"]),
+  #coop-live-rooms.play-quiet:has(#coop-main-notice:not([hidden])),
+  #backup.play-quiet:has(#archive-status:not([hidden])) {
+    transition: opacity 0ms linear 0ms;
+  }
+}
+
 /* When a left-docked details column starts at the top of the page (L1),
    the header and mode setup rows span the board's right flank so the left
    column reclaims the top space and mode tabs stay centered over the board. */
@@ -84,7 +123,7 @@ body {
   margin-left: calc(var(--left-dock-width) + 18px);
 }
 
-@container page-head (max-width: 1320px) {
+@container page-head (max-width: 1460px) {
   #page-head-inner { grid-template-columns: auto minmax(0, 1fr); }
   #page-head-inner #site-nav { grid-column: 1 / -1; grid-row: 1; justify-self: start; }
   #page-head-inner #difficulty-tabs { grid-column: 1; grid-row: 2; justify-self: start; }
@@ -251,6 +290,7 @@ main {
    today's use against the daily limits, then the daily limits link and
    settings button at the right end. */
 #top-bar {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -619,23 +659,45 @@ main {
   text-align: left;
 }
 
-/* The replay transport under the board, laid out as a video player's: the
-   position slider across the top, Start, back, play/pause, forward, End
-   beneath it, then the status. It is as wide as the board frame
+/* The replay transport under the board, laid out as a video player's. When the
+   transport is wide enough (>= 620 px, e.g. Expert), the 5 buttons, time slider,
+   and show-analysis toggle share one top row with the status line beneath them;
+   narrower transports stack the slider over the 5 buttons and pair the status
+   line with show-analysis. It is as wide as the board frame
    (--board-frame-width, set by syncBoardLayout), never narrower than its
    five buttons need, and moves with the board. */
 #replay-controls {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(10, minmax(0, 1fr));
   box-sizing: border-box;
   width: min(var(--stage-width, 100vw), max(340px, var(--board-frame-width, 340px), min(620px, var(--replay-room-width, 0px))));
   margin: 8px auto 0;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
 }
-#replay-controls > button { grid-row: 2; }
+#replay-controls > button { grid-column: span 2; grid-row: 2; }
 #replay-controls > #replay-slider-wrap { grid-column: 1 / -1; grid-row: 1; }
-#replay-controls > #replay-status { grid-column: 1 / -1; grid-row: 3; }
+#replay-controls > #replay-status { grid-column: 1 / 8; grid-row: 3; min-width: 0; text-align: left; }
+#replay-controls > #replay-analysis-control { grid-column: 8 / 11; grid-row: 3; justify-content: flex-end; }
+#replay-controls > #replay-overlay-control { grid-row: 4; }
+#replay-controls > #path-view-control { grid-row: 5; }
+#replay-controls > #replay-mentation { grid-row: 6; }
+
+#replay-controls[data-replay-compact="wide"] {
+  grid-template-columns: repeat(5, 30px) minmax(180px, 1fr) auto;
+  gap: 4px 6px;
+}
+#replay-controls[data-replay-compact="wide"] > #replay-first { grid-column: 1; grid-row: 1; }
+#replay-controls[data-replay-compact="wide"] > #replay-prev { grid-column: 2; grid-row: 1; }
+#replay-controls[data-replay-compact="wide"] > #replay-play { grid-column: 3; grid-row: 1; }
+#replay-controls[data-replay-compact="wide"] > #replay-next { grid-column: 4; grid-row: 1; }
+#replay-controls[data-replay-compact="wide"] > #replay-last { grid-column: 5; grid-row: 1; }
+#replay-controls[data-replay-compact="wide"] > #replay-slider-wrap { grid-column: 6; grid-row: 1; }
+#replay-controls[data-replay-compact="wide"] > #replay-analysis-control { grid-column: 7; grid-row: 1; justify-content: flex-end; }
+#replay-controls[data-replay-compact="wide"] > #replay-status { grid-column: 1 / -1; grid-row: 2; text-align: center; }
+#replay-controls[data-replay-compact="wide"] > #replay-overlay-control { grid-row: 3; }
+#replay-controls[data-replay-compact="wide"] > #path-view-control { grid-row: 4; }
+#replay-controls[data-replay-compact="wide"] > #replay-mentation { grid-row: 5; }
 
 #replay-controls button {
   display: flex;
@@ -672,7 +734,7 @@ main {
 }
 
 .replay-status-value {
-  font-size: 16px;
+  font-size: 14px;
   font-weight: bold;
   color: #000000;
 }
@@ -681,20 +743,20 @@ main {
    led by its heading: the board overlays, each on or off, then the mouse
    path views, one at a time. A toggle keeps its box when pressed, so the
    transport never changes height as they switch. */
-#replay-controls > #replay-analysis-control { grid-row: 4; }
-#replay-controls > #replay-overlay-control { grid-row: 5; }
-#replay-controls > #path-view-control { grid-row: 6; }
-#replay-controls > #replay-mentation { grid-row: 7; }
 #replay-analysis-control,
 #replay-overlay-control,
 #path-view-control,
 #replay-mentation {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 3px;
   color: #000000;
+}
+#replay-overlay-control,
+#path-view-control,
+#replay-mentation {
+  grid-column: 1 / -1;
 }
 
 #replay-overlay-control[hidden],
@@ -718,13 +780,13 @@ main {
 }
 
 /* With analysis on, the panel heads the details column, beside the board.
-   Its height is fixed, so a move's longer or shorter Mentation never moves
-   the live perf charts under it (a hover there previews moments); longer
-   text scrolls inside it, under rating controls kept at its foot. */
+   Its height stays fixed across moves so nothing below jitters, while leaving
+   enough height for game data right beneath it; longer text scrolls inside it,
+   under rating controls kept at its foot. */
 #replay-mentation-panel {
   box-sizing: border-box;
   flex-shrink: 0;
-  height: min(44rem, calc(100vh - 80px));
+  height: clamp(260px, calc(var(--details-dock-max-height, 760px) - 536px), 44rem);
   margin-bottom: 10px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -2262,10 +2324,13 @@ body.coop-offboard #game-frame {
 
 /*-------DETAILS DOCK (summary, setup and review controls, stat sections)-------*/
 
-/* Adaptive dock around the placed board inside #top-stage: docks into the
-   wider free flank (right on ties) when at least 320 px fits, with internal
-   scroll inside the first-screen height; otherwise flows directly below the
-   board at full page width (two columns when wide enough for both panels). */
+/* Adaptive post-game docks around the placed board inside #top-stage:
+   #game-sidebar holds Game data (or "this game" on a loss) on the primary
+   flank with internal scroll inside the first-screen height; #side-results
+   holds ranks won in session, live perf charts, and (when wide enough) the
+   session summary in the opposite flank, split flank, or left rail with no
+   inner scroller; #under-board sits directly below the replay transport as a
+   sibling after #game-area so its width can never shift the board. */
 #game-sidebar {
   display: flex;
   flex-direction: column;
@@ -2275,6 +2340,13 @@ body.coop-offboard #game-frame {
   border: 0;
   margin: 0;
   background: #fff;
+}
+#game-sidebar .game-stats {
+  width: 100%;
+}
+#game-sidebar .game-stats .game-stats-grid {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 #top-stage[data-details-dock="right"] #game-sidebar {
   position: absolute;
@@ -2311,9 +2383,111 @@ body.coop-offboard #game-frame {
   gap: 18px;
 }
 
-/* The docked panel's board-facing resize grip, centered in the 18px gap
-   between the dock and the board; syncGameSidebar shows it only while docked. */
-#details-resize {
+/* Opposite-flank / split-flank / left-rail post-game column. No inner scroller:
+   ranks won lead at the top, followed by live perf charts (and session when wide). */
+#side-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 0 8px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 13px;
+  text-align: left;
+}
+#side-results[hidden] { display: none; }
+#side-results > .rank-list {
+  width: 100%;
+  max-width: 100%;
+}
+#top-stage[data-side-dock="left"] #side-results,
+#top-stage[data-side-dock="rail"] #side-results {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: auto;
+  width: var(--side-dock-width);
+}
+#top-stage[data-side-dock="right"] #side-results {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: auto;
+  width: var(--side-dock-width);
+}
+#top-stage[data-side-dock="split-right"] #side-results {
+  position: absolute;
+  top: 0;
+  right: var(--side-dock-offset);
+  left: auto;
+  width: var(--side-dock-width);
+}
+#top-stage[data-side-dock="split-left"] #side-results {
+  position: absolute;
+  top: calc(-1 * var(--left-dock-top-lift, 0px));
+  left: var(--side-dock-offset);
+  right: auto;
+  width: var(--side-dock-width);
+}
+#side-results .recent-placements-grid {
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: repeat(5, auto);
+}
+#top-stage[data-side-dock="rail"] #side-results {
+  padding: 0 4px;
+}
+#top-stage[data-side-dock="rail"] #side-results .recent-placements-grid {
+  width: 100%;
+  grid-template-columns: auto minmax(64px, 1fr) auto auto auto;
+  font-size: 11px;
+}
+#top-stage[data-side-dock="rail"] #side-results .recent-placements-grid .recent-window-cell {
+  max-width: 66px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-align: left;
+}
+#top-stage[data-side-dock="rail"] #side-results .recent-placements-grid > .rank-row > span {
+  padding: 0 2px;
+}
+#top-stage[data-side-dock="rail"] #side-results .recent-of-cell,
+#top-stage[data-side-dock="rail"] #side-results .recent-total-cell,
+#top-stage[data-side-dock="rail"] #side-results .recent-standing-cell {
+  font-size: 10.5px;
+}
+
+/* Sibling after #game-area (never a child of max-content #game-area): holds
+   the session summary under wide boards, or ranks won (+ live perf charts in
+   single-flank mode) directly beneath the replay transport. */
+#under-board {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  color: #000000;
+  font-size: 13px;
+  text-align: left;
+}
+#under-board[hidden] { display: none; }
+#under-board > .rank-list,
+#under-board > .stat-section {
+  max-width: 100%;
+}
+#under-board[data-under-columns="2"] {
+  display: grid;
+  grid-template-columns: minmax(220px, max-content) minmax(320px, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+/* Docked columns' board-facing resize grips, centered in the 18px gap. */
+#details-resize,
+#side-resize {
   position: absolute;
   top: 0;
   width: 7px;
@@ -2330,9 +2504,20 @@ body.coop-offboard #game-frame {
   left: calc(var(--details-dock-width) + 5.5px);
   right: auto;
 }
-#details-resize:hover, #details-resize.dragging { background-color: #dde6ee; }
-#details-resize:focus-visible { outline: 2px solid #417ca4; }
-#details-resize[hidden] { display: none; }
+#top-stage[data-side-dock="left"] #side-resize {
+  left: calc(var(--side-dock-width) + 5.5px);
+  right: auto;
+}
+#top-stage[data-side-dock="right"] #side-resize {
+  right: calc(var(--side-dock-width) + 5.5px);
+  left: auto;
+}
+#details-resize:hover, #details-resize.dragging,
+#side-resize:hover, #side-resize.dragging { background-color: #dde6ee; }
+#details-resize:focus-visible,
+#side-resize:focus-visible { outline: 2px solid #417ca4; }
+#details-resize[hidden],
+#side-resize[hidden] { display: none; }
 #top-right {
   display: inline-flex;
   flex: 0 1 auto;
@@ -2547,7 +2732,6 @@ body.coop-offboard #game-frame {
 #archive-chip[hidden] { display: none; }
 
 #states {
-  position: relative;
   display: inline-flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -3017,6 +3201,17 @@ body.settings-page .return-to-game {
   color: #000000;
 }
 
+.coach-sound-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.coach-sound-preview-btn {
+  padding: 5px 11px;
+  font-size: 13px;
+}
+
 .settings-subgroup {
   margin-top: 22px;
   border-top: 1px solid #dfe7eb;
@@ -3139,6 +3334,7 @@ body.settings-page .return-to-game {
   color: #000000;
   font-family: Arial, Helvetica, sans-serif;
 }
+#result-ranks:empty { display: none; }
 
 /* Normal results are sectioned by meaning. Trial summaries still use the
    direct flex stream above; regular win/score views use one vertical
@@ -3190,6 +3386,11 @@ body.settings-page .return-to-game {
   align-items: flex-start;
   gap: 18px 28px;
   width: 100%;
+}
+.result-overview-band[hidden],
+.result-overview-band:empty { display: none; }
+.result-chart-section-tables:has(> .result-chart-section-items > .result-overview-band[hidden]:only-child) {
+  display: none;
 }
 .result-overview-band > .rank-list {
   max-width: 100%;
@@ -3674,7 +3875,7 @@ body.settings-page .return-to-game {
   padding-top: 5px;
 }
 /* The chart's options: one small wrapping row under the data. */
-.game-data-controls { gap: 3px 8px; padding-top: 3px; border-top: 1px solid #d9e2e8; font-size: 11px; }
+.game-data-controls { gap: 3px 6px; padding-top: 3px; border-top: 1px solid #d9e2e8; font-size: 11px; }
 .game-data-pool-select select { max-width: 140px; }
 .board-time-profile .game-data-controls button:not(.chart-help),
 .during-game-controls button:not(.chart-help) { padding: 0 6px; }

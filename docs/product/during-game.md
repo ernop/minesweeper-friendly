@@ -6,7 +6,7 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 
 Show how progress, available moves, pace, move efficiency, and discrete events unfolded second-by-second through the finished game, linking every moment directly back to the main board's replay without duplicating the board.
 
-- **Placement:** titled `live perf charts` (no `(? )` button), heading the details dock above [Game data](game-data.md) on wins and filling the dock on losses (or flowing full-width below the board when neither flank fits; [Board and layout](board-and-layout.md)). Shown after finished wins/losses and restored old games, not in High scores or trial review.
+- **Placement:** titled `live perf charts` (no `(? )` button), hosted in `#side-results` directly under `ranks won in session` on two-flank and split-flank layouts, in `#under-board` on single-flank layouts, or beside [Game data](game-data.md) below the board on narrow/rail layouts ([Board and layout](board-and-layout.md)). Hover cards anchor away from `#board` so inspecting a chart from either flank never covers the board. Shown after finished wins/losses and restored old games, not in High scores or trial review.
 - **Layout stability and visibility:** the dock is reserved before game end so finishing never moves the board. Clicking the title collapses/expands the block (remembered across games, returning freed height to Game Data); the `live perf charts` display switch removes the block completely.
 - **Off-thread computation:** computed once after game end in the reports worker (never during play), sharing incremental board proofs with [game-end evaluation](game-end-evaluation.md).
 

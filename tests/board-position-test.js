@@ -162,6 +162,43 @@ const bounds = { left: 0, right: 800, top: 50 };
   const phoneWidth = detailsDockPlacement(650, 155, 495, 320, 18, 320, true);
   check('narrow viewports drop details below the board at full width',
     phoneWidth.dock === 'below' && phoneWidth.width === 650);
+
+  // Full post-game two-flank / split / single / rail / below placement solver.
+  const bothExp1080 = postGameDockPlacement(1872, 503, 1369, 320, 18, 883, false);
+  check('centered Expert at 1920 uses both flanks and puts session under the board',
+    bothExp1080.mode === 'both' && bothExp1080.dock === 'right' && bothExp1080.sideDock === 'left'
+      && bothExp1080.ranksSlot === 'side' && bothExp1080.duringGameSlot === 'side'
+      && bothExp1080.sessionSlot === 'under-board' && !bothExp1080.liftLeftDock);
+
+  const bothBeg1080 = postGameDockPlacement(1872, 766, 1106, 320, 18, 883, false);
+  check('centered Beginner at 1920 uses both flanks and puts session in the wide side column',
+    bothBeg1080.mode === 'both' && bothBeg1080.sideWidth >= 548 && bothBeg1080.sessionSlot === 'side');
+
+  const bothBeg1440 = postGameDockPlacement(1392, 526, 866, 320, 18, 662, false);
+  check('centered Beginner at 1440 uses both flanks and falls back session below when narrow',
+    bothBeg1440.mode === 'both' && bothBeg1440.sideWidth < 548 && bothBeg1440.sessionSlot === 'below');
+
+  const splitLeft2560 = postGameDockPlacement(2512, 1323, 2189, 320, 18, 1178, false);
+  check('Expert moved far right at 2560 splits the wide left flank and lifts both columns',
+    splitLeft2560.mode === 'split' && splitLeft2560.dock === 'left' && splitLeft2560.sideDock === 'split-left'
+      && splitLeft2560.liftLeftDock && splitLeft2560.leftDockTotalWidth === 1305
+      && splitLeft2560.width >= 400 && splitLeft2560.sideWidth >= 400
+      && splitLeft2560.sessionSlot === 'under-board');
+
+  const singleRight1440 = postGameDockPlacement(1392, 20, 886, 320, 18, 662, false);
+  check('Expert moved left at 1440 docks Game data right and puts ranks + live charts under replay',
+    singleRight1440.mode === 'single' && singleRight1440.dock === 'right' && singleRight1440.sideDock === 'none'
+      && singleRight1440.ranksSlot === 'under-board' && singleRight1440.duringGameSlot === 'under-board');
+
+  const railExp1440 = postGameDockPlacement(1392, 263, 1129, 320, 18, 662, false);
+  check('centered Expert at 1440 puts ranks won in a left rail and drops Game data + charts below',
+    railExp1440.mode === 'rail' && railExp1440.dock === 'below' && railExp1440.sideDock === 'rail'
+      && railExp1440.ranksSlot === 'side' && railExp1440.duringGameSlot === 'primary');
+
+  const belowExp1280 = postGameDockPlacement(1232, 183, 1049, 320, 18, 589, false);
+  check('centered Expert at 1280 drops ranks won under replay and Game data + charts below',
+    belowExp1280.mode === 'below' && belowExp1280.dock === 'below' && belowExp1280.sideDock === 'none'
+      && belowExp1280.ranksSlot === 'under-board' && belowExp1280.duringGameSlot === 'primary');
 }
 
 check('game frame stays centered when surrounding result width changes',
@@ -189,11 +226,12 @@ check('adaptive dock supports right, left, and below-board placement without pop
     marginTop: '',
     removeProperty(name) { if (name === 'margin-top') this.marginTop = ''; },
   });
-  const runClearance = ({ dock, lift = 0, sidebarHeight = 0, measured = null,
+  const runClearance = ({ dock, sideDock = 'none', lift = 0, sidebarHeight = 0, sideHeight = 0,
+    sideHidden = true, sideBottom = 0, underHidden = true, measured = null,
     noBoard = false, gaChildCount = 0, gaBottom = 0, stageTop = 100, gameAreaBottom = 400,
-    initialMinHeight = '', initialGripHeight = '', initialMarginTop = '' }) => {
+    initialMinHeight = '', initialGripHeight = '', initialMarginTop = '', initialUnderMarginTop = '' }) => {
     const topStage = {
-      dataset: { detailsDock: dock },
+      dataset: { detailsDock: dock, sideDock },
       style: Object.assign(makeStyle(), { minHeight: initialMinHeight }),
       getBoundingClientRect: () => ({ top: stageTop }),
     };
@@ -204,6 +242,18 @@ check('adaptive dock supports right, left, and below-board placement without pop
     const detailsResize = {
       style: Object.assign(makeStyle(), { height: initialGripHeight }),
     };
+    const sideResults = {
+      hidden: sideHidden,
+      offsetHeight: sideHeight,
+      getBoundingClientRect: () => ({ bottom: sideBottom }),
+    };
+    const sideResize = {
+      style: Object.assign(makeStyle(), { height: '' }),
+    };
+    const underBoard = {
+      hidden: underHidden,
+      style: Object.assign(makeStyle(), { marginTop: initialUnderMarginTop }),
+    };
     const gameArea = {
       classList: { contains: (cls) => noBoard && cls === 'trial-no-board' },
       getBoundingClientRect: () => ({ bottom: gameAreaBottom }),
@@ -213,7 +263,7 @@ check('adaptive dock supports right, left, and below-board placement without pop
       getBoundingClientRect: () => ({ bottom: gaBottom }),
     };
     const ctx = vm.createContext({
-      topStage, gameSidebar, detailsResize, gameArea, guardianAngelLive,
+      topStage, gameSidebar, detailsResize, sideResults, sideResize, underBoard, gameArea, guardianAngelLive,
       appliedLeftDockLift: lift,
     });
     vm.runInContext(source.slice(clearanceStart, clearanceEnd) + '\nsyncResultClearance(measured);',
@@ -221,13 +271,26 @@ check('adaptive dock supports right, left, and below-board placement without pop
     return {
       minHeight: topStage.style.minHeight,
       gripHeight: detailsResize.style.height,
+      sideGripHeight: sideResize.style.height,
       marginTop: gameSidebar.style.marginTop,
+      underMarginTop: underBoard.style.marginTop,
     };
   };
 
   const rightDock = runClearance({ dock: 'right', sidebarHeight: 620.2, initialMarginTop: '24px' });
   check('right-docked details: the top stage reserves the sidebar height rounded up, the grip matches it, the below-board margin goes',
     rightDock.minHeight === '621px' && rightDock.gripHeight === '621px' && rightDock.marginTop === '');
+
+  const bothFlanks = runClearance({ dock: 'right', sideDock: 'left', sidebarHeight: 620, sideHeight: 810.4, sideHidden: false });
+  check('two-flank clearance reserves the taller flank and matches both grips',
+    bothFlanks.minHeight === '811px' && bothFlanks.gripHeight === '620px' && bothFlanks.sideGripHeight === '811px');
+
+  const bothWithUnderGa = runClearance({
+    dock: 'right', sideDock: 'left', sidebarHeight: 800, sideHeight: 750, sideHidden: false,
+    underHidden: false, gaChildCount: 1, stageTop: 100, gameAreaBottom: 680, gaBottom: 742.3,
+  });
+  check('docked layout with visible under-board pushes under-board clear of a below-board Guardian Angel callout',
+    bothWithUnderGa.underMarginTop === '75px');
 
   const leftDock = runClearance({ dock: 'left', sidebarHeight: 620, lift: 80 });
   check('left-docked details: the reserved height subtracts the left-dock lift, the grip keeps the full sidebar height',
@@ -250,6 +313,12 @@ check('adaptive dock supports right, left, and below-board placement without pop
   });
   check('below-board layout pushes details below an overhanging Guardian Angel callout',
     belowWithGa.minHeight === '' && belowWithGa.marginTop === '62px');
+
+  const railOverhang = runClearance({
+    dock: 'below', sideDock: 'rail', sideHidden: false, gameAreaBottom: 600, sideBottom: 685.4,
+  });
+  check('rail mode pushes below-board details clear of a tall left rail',
+    railOverhang.minHeight === '' && railOverhang.marginTop === '102px');
 }
 check('position editor clears visible replay controls and scrolls off-screen board only on user click',
   source.includes('if (!replayControls.hidden)')

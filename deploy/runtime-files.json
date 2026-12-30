@@ -12,6 +12,7 @@
   "board-settings.js",
   "board-shape.js",
   "board-ui.js",
+  "coach-sounds.js",
   "coach.js",
   "coaches-eval-core.js",
   "coaches-page.js",

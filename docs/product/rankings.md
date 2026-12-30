@@ -53,7 +53,7 @@ No-mark (`flagsPlaced === 0`, marked `(m)`) is a solving style on the current bo
 
 ## Session summary and results partition
 
-Heading `"session"` (collapsible opener, gated by `shownThings.sessionSummary`), driven by the single page-wide `sessionDefinition` picker at the page foot ([One session definition](game-data.md#one-session-definition)) with no local picker. Leads the full-width overview row directly below the top stage alongside `ranks won in session` (and, after a loss, `this game`).
+Heading `"session"` (collapsible opener, gated by `shownThings.sessionSummary`), driven by the single page-wide `sessionDefinition` picker at the page foot ([One session definition](game-data.md#one-session-definition)) with no local picker. Sits in `#under-board` beneath the replay transport on wide centered boards, in `#side-results` when that flank is wide (`>= 520 px`), or leads the full-width overview row directly below the top stage on narrower layouts.
 
 ### Session summary table
 

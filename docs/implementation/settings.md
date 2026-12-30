@@ -67,7 +67,8 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `#settings-titlebar`, then fluid `#settings-layout`: top return link,
   page title + automatic-save note, `#settings-column`, and bottom return
   link. Esc navigates back too. `buildSettingsColumn` renders one
-  `.settings-group` panel per `SETTINGS_GROUPS` entry, marked
+  `.settings-group` panel per `SETTINGS_GROUPS` entry (`section.id = groupId` for
+  deep links such as `settings.html#coach-sounds`), marked
   `data-schema-group`, and inserts them before the static
   `#preferences-transfer` group inside `#settings-column`. Rebuilds remove
   only marked groups, so an import keeps the backup form and its focus.
@@ -75,7 +76,7 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   unbroken groups. Each switch from
   `buildSettingRow` is one wide label with its name left, checkbox at the
   far right, and an optional schema `hint` in a dedicated middle column
-  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `guardianAngel`); `describe`
+  (`leftClickFlags`, `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `guardianAngel`, `quietWhilePlaying`); `describe`
   remains the name's title tooltip.
   `buildChoiceRow` puts its radio group to the right of the setting name.
   A field listed in `CHOICE_PREVIEWS` (`hoverStyle`, `numberDisplay`, `flagStyle`,
@@ -87,12 +88,18 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   computed from their mines) drawn by `demoBoardCells` with the player's
   other choices. `renderBoardLook` applies `BoardUI.applyLook` and refills
   every preview after each build, choice change, and slider movement.
-  Control `slider` (`numberSize`, `flagSize`, `flagIntensity`, `mineSize`;
+  Control `slider` (`coachSoundVolume`, `numberSize`, `flagSize`, `flagIntensity`, `mineSize`;
   schema `scale` = min, max,
   step, labelStep, unit, validated by `onScale`) renders through
   `buildSliderRow`: the value beside the name, a range input, and a notch
   and number scale positioned by `--at`, inset by half the thumb. `input`
-  updates RAM and the demos; `change` saves.
+  updates RAM and the demos; `change` saves (and previews `'easy-here'` for
+  `coachSoundVolume`). For `coach-sounds`, `buildCoachSoundPreviewsRow`
+  appends six `.coach-sound-preview-btn` buttons calling
+  `CoachSounds.preview(cue.id, settings.coachSoundVolume)`. `COACH_SOUND_MODES`
+  and `COACH_SOUND_VOLUME_SCALE` live in `settings-core.js` so Node test
+  harnesses that vm-load `settings-core.js` without `coach-sounds.js` stay
+  self-contained.
   `RESULT_SECTION_GROUPS` (`shownThings.*` and `collapseDuplicateCharts`,
   all schema `control: 'none'` since 2026-11-24 Option S1) now renders only
   on the game page in `<dialog id="results-config">` (`renderResultsConfig` /
@@ -101,8 +108,9 @@ Spec: [docs/product/settings.md](../product/settings.md). Index: [AGENTS.md](../
   `#results-config-btn` ("configure results") button in `#settings-row`, or
   any result section's right-click menu. `settings-page.js` renders only
   global settings (`control !== 'none'`: the `input` group — `leftClickFlags`,
-  `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle` — plus `guardianAngel`, board look/sizes,
-  and `reportScope`, alongside Daily limits, Preferences backup, and
+  `actOnPress`, `ctrlChord`, `recoverEarlyMineMarkings`, `hoverStyle` — plus
+  `guardianAngel`, `quietWhilePlaying`, `coachSounds`, `coachSoundVolume`,
+  board look/sizes, and `reportScope`, alongside Daily limits, Preferences backup, and
   Archive). `tests/report-settings-test.js` checks that every result-section
   switch is in exactly one group and has schema `control: 'none'`;
   `tests/settings-one-place-test.js` enforces strict separation both ways —

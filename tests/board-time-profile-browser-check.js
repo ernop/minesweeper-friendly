@@ -864,9 +864,12 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     // and the title stays where it is.
     const resultOpeners = [['ranks won in session', 'recentPlacements'], ['rankings', 'rankTables'],
       ['This board', 'boardTables'], ['your perf', 'perfCharts'], ['board traits', 'boardCharts']];
-    assert.deepEqual(await page.locator('#result-ranks .stat-section-toggle').allTextContents(),
+    const allResultToggles = page.locator('#side-results .stat-section-toggle, #under-board .stat-section-toggle, #result-ranks .stat-section-toggle');
+    assert.deepEqual(await allResultToggles.allTextContents(),
       resultOpeners.map(([title]) => title));
-    const opener = (title) => page.locator('#result-ranks .stat-section-toggle', { hasText: new RegExp('^' + title + '$') });
+    assert.equal(await page.locator('#side-results .recent-placements').count(), 1,
+      'at 1440px Beginner, ranks won in session sits in #side-results beside the board');
+    const opener = (title) => allResultToggles.filter({ hasText: new RegExp('^' + title + '$') });
     const placeOf = (title) => opener(title).evaluate((toggle) => {
       const box = toggle.getBoundingClientRect();
       return [Math.round(box.left + scrollX), Math.round(box.top + scrollY)];
@@ -894,7 +897,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.locator('.result-chart-section-perfCharts select').isHidden(), true,
       'a closed section hides its chart choice');
     await page.evaluate(() => drawProfileFixture());
-    assert.deepEqual(await page.locator('#result-ranks .stat-section-toggle').evaluateAll((toggles) =>
+    assert.deepEqual(await allResultToggles.evaluateAll((toggles) =>
       toggles.map((toggle) => toggle.getAttribute('aria-expanded'))), resultOpeners.map(() => 'false'),
       'the next result opens with them closed');
     // Option S1: right-click hides Game Data rows (base, scoped, board trait)

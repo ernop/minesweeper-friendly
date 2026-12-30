@@ -37,20 +37,25 @@ Spec: [docs/product/results.md](../product/results.md). Index: [AGENTS.md](../..
   which locks `min-width: min(100%, openWidth)` while closed so titles and
   siblings never shift.
   The invariant is
-  details dock (outcome + live perf charts + game data) → after-game report
-  → tables (overview band: session summary, placements, loss "this game";
-  then rankings: time/category tables, all streak variants) → boardTables
-  ("This board") → perfCharts ("your perf") → boardCharts ("board traits")
-  → relationship scatters. Game data replaces regular winning stats in
-  `#result-stats`, as one chart with "game summary perf" and
-  "board traits" sides under live perf charts, outside the lower chart
-  collector.
+  top-stage post-game docks (`#game-sidebar` holding `Game data` or loss `this game`,
+  `#side-results` holding `ranks won in session` + `live perf charts`, and
+  `#under-board` holding `session` when space allows, falling back cleanly into
+  the overview band when narrow) → after-game report → tables (overview band
+  for any remaining overview cards, hidden via `:empty` when all are hosted in
+  the top stage; then rankings: time/category tables, all streak variants) →
+  boardTables ("This board") → perfCharts ("your perf") → boardCharts
+  ("board traits") → relationship scatters. `renderRanks` registers the four
+  blocks progressively through `setPostGameBlocks` / `updatePostGameBlock`
+  (`game/layout.js`), and `session-scope-change` updates in `game/rankings.js`
+  call `replacePostGameBlock` so live references stay synced across resizes.
+  `clearResultStats` calls `clearPostGameBlocks()`.
   `tests/result-presentation-test.js` checks this in both result contexts;
   `tests/session-placement-layout-fixture.js` checks board-first placement,
-  adaptive docking, the overview band, the rankings opener, and closed
-  blocks keeping their width; `tests/board-time-profile-browser-check.js`
-  clicks every opener closed, checking each title stays put, the help tip
-  leaves its title uncovered, and the state survives a redraw and a reload.
+  two-flank/split/single/rail/below docking, the overview band, the rankings
+  opener, and closed blocks keeping their width;
+  `tests/board-time-profile-browser-check.js` clicks every opener closed,
+  checking each title stays put, the help tip leaves its title uncovered, and
+  the state survives a redraw and a reload.
 - This game's stats (2026-10-26, [spec](../product/results.md#this-games-stats)):
   `buildGameStats(record)` in `game/results.js` builds the label/value table,
   a `.rank-list.game-stats` titled "this game" (an opener, panel

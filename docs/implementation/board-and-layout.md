@@ -79,40 +79,52 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   so the replay transport expands up to 620 px when symmetric room around the
   board permits without touching the dock.
   Inside `<main>`, `<div id="top-stage">` (`position: relative`) owns
-  `#game-area`, `#details-resize`, and `<aside id="game-sidebar">`.
-  `detailsDockPlacement` (pure, in the solver span of `game/layout.js`)
-  computes free flanks left and right of the placed board's footprint
-  (`max(frame.width, REPLAY_CONTROLS_MIN_WIDTH = 340)`), picking the wider
-  flank (`right` on ties) when at least `--game-sidebar-min-width` (320 px)
-  fits outside `DETAILS_DOCK_GAP` (18 px) and `window.innerWidth > 700`;
-  otherwise `dock: 'below'` at full stage width. `syncGameSidebar` sets
-  `topStage.dataset.detailsDock` (`right` / `left` / `below`; initialized to
-  `right` in `index.html`), writes `--details-dock-width` directly on
-  `#game-sidebar` and `#details-resize` and `--details-dock-max-height` on
-  `#game-sidebar` (never on `#top-stage`, so resizing or switching boards
-  does not restyle `#board`'s cells), and when `below` sets
-  `topStage.dataset.belowColumns` to `'2'` when width `>= 900` and
-  `#result-stats` has at least two children (live perf charts + game data
-  side by side in CSS Grid), else `'1'`. The former `#game-sidebar-button`,
-  `#game-sidebar-close`, `.compact-sidebar` popover mode, `placeBoardSides`,
-  `.beside-board`, and `resultLayoutObserver` are removed; a stored
-  `panels.gameDetails` never reaches RAM (`knownMembers` in `settings-core.js`).
-  `#details-resize` sits on the board-facing edge of the docked sidebar
-  (`right: calc(var(--details-dock-width) + 5.5px)` when docked right,
-  `left: ...` when docked left), hidden when docked `below`; dragging or
-  Left/Right keys update `settings.detailsColumnShare` within
-  `[fit.minimum, fit.maximum]` without moving the board.
-  A ResizeObserver on `#game-sidebar` passes `borderBoxSize[0].blockSize`
-  via `requestAnimationFrame` to `syncResultClearance` (deferring the
-  ancestor `#top-stage` `min-height` update to the next frame so it never
-  triggers a Firefox `ResizeObserver loop completed with undelivered
-  notifications` error), keeping `#details-resize` height and `#top-stage`
-  `min-height` synced so `#result-analysis` and `#result-ranks` below never
-  overlap the docked sidebar or Guardian Angel callouts. `syncDetailsDockMaxHeight`
-  sets `--details-dock-max-height` to the full visible viewport height
-  (`Math.max(480, Math.floor(window.innerHeight - (top - lift) - 16))`) so
-  docked game data fills the available vertical room without a compact cap. A
-  single ResizeObserver in `initBoardPositionControls` watches `#top-stage`
+  `#game-area`, `#under-board` (sibling after `#game-area`, never inside
+  `width: max-content` `#game-area` so appearing/disappearing blocks never
+  shift the board), `#details-resize`, `<aside id="game-sidebar">`,
+  `#side-resize`, and `<aside id="side-results">`.
+  `detailsDockPlacement` and `postGameDockPlacement` (pure, in the solver span
+  of `game/layout.js`) compute free flanks left and right of the placed board's
+  footprint (`max(frame.width, REPLAY_CONTROLS_MIN_WIDTH = 340)`), selecting
+  one of five geometric modes: `both` (both flanks `>= 320 px`), `split` (one
+  flank `>= 660 px` splitting into two columns), `single` (one flank `>= 320 px`),
+  `rail` (neither flank `>= 320 px`, left flank `>= 200 px` for a compact
+  `ranks won in session` rail), or `below` (`window.innerWidth <= 700` or
+  narrower flanks). `syncGameSidebar` sets `topStage.dataset.detailsDock`,
+  `topStage.dataset.postGameLayout` (`both` / `split-right` / `split-left` /
+  `single` / `rail` / `below`), and `topStage.dataset.sideDock`, writes
+  `--details-dock-width`, `--side-dock-width`, and `--details-dock-max-height`
+  on the sidebars/grips (never on `#top-stage`, so `#board`'s cells are not
+  restyled), aligns `#under-board` to the board footprint corridor, sets
+  `replayControls.dataset.replayCompact` (`wide` at `>= 620 px`, `narrow`
+  otherwise), and calls `routePostGameBlocks()` to move only the four
+  registered post-game blocks (`primary`, `placements`, `duringGame`, `summary`)
+  with zero DOM churn and without touching Co-op/`#stats-grid`/test nodes.
+  Both `#details-resize` and `#side-resize` update `settings.detailsColumnShare`
+  without moving the board.
+  A ResizeObserver on both `#game-sidebar` and `#side-results` passes block
+  sizes via `requestAnimationFrame` to `syncResultClearance` (avoiding Firefox's
+  ResizeObserver loop error), reserving the taller flank, rail overhang, and
+  Guardian Angel callout clearance (also pushing `#under-board` below a
+  below-board Guardian Angel callout). `syncDetailsDockMaxHeight` sets
+  `--details-dock-max-height` to the full visible viewport height
+  (`Math.max(480, Math.floor(window.innerHeight - (top - lift) - 16))`), and
+  `#replay-mentation-panel` caps its height to
+  `clamp(260px, calc(var(--details-dock-max-height, 760px) - 536px), 44rem)`
+  so Mentation and `Game data` both fit above the fold at 1080p.
+  Active-play chrome quieting: `setPlayChromeQuiet(active)` in `game/play.js`
+  toggles `.play-quiet` on the 11 `.play-quiet-target` elements (`startTimer`
+  turns it on when `settings.quietWhilePlaying` is true; `newGame` and `finish`
+  clear it immediately). Pure CSS delays the `opacity: 0.35` fade by `4000 ms`
+  (`600 ms ease-out`) and restores in `120 ms` (`0 ms` delay) on `:hover`,
+  `:has(:focus-visible)`, `:has([aria-expanded="true"])`, or visible
+  `#coop-main-notice` / `#archive-status` alerts, never using `:focus-within`
+  and never targeting `#play-limits-use`, `#archive-chip`, `#coach-bar`,
+  `#mode-options`, or `#coop-main-notice`.
+  `<section id="coop-live-rooms">` sits in `<main>` right after `#result-ranks`
+  (before `#motion-stats`), so during ready/play (`#result-ranks:empty`) it
+  sits directly below the board while post-game it drops below results.
+  A single ResizeObserver in `initBoardPositionControls` watches `#top-stage`
   width changes plus `#page-head`, `#mode-options`, `#board-lab-panel`,
   `#game-frame`, `#guardian-angel-live`, and `#board-position-panel` and schedules
   `syncBoardLayout`.

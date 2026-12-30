@@ -303,6 +303,7 @@ function renderReplayChoiceAreas(evaluation) {
   if (areas.length === 0) return;
   const boardRect = boardElement.getBoundingClientRect();
   const resultRect = resultStats.textContent !== '' ? resultsBox.getBoundingClientRect() : null;
+  const sideRect = !sideResults.hidden ? sideResults.getBoundingClientRect() : null;
   const blocks = (rect) => rect !== null
     && rect.left < boardRect.right + 150
     && rect.right > boardRect.right
@@ -311,7 +312,7 @@ function renderReplayChoiceAreas(evaluation) {
   // Keep pocket labels out of the sidebar when it is near the board.
   const legendRect = !pathViewLegend.hidden
     ? pathViewLegend.getBoundingClientRect() : null;
-  const rightBlocked = blocks(resultRect) || blocks(legendRect);
+  const rightBlocked = blocks(resultRect) || blocks(sideRect) || blocks(legendRect);
   const rightRoom = window.innerWidth - boardRect.right;
   const leftRoom = boardRect.left;
   const onRight = (!rightBlocked && rightRoom >= 150) || leftRoom < 150;
@@ -581,7 +582,7 @@ function nextMoveReadoutFor(endedAt, onReply) {
   }
   if (nextMoveWorkerError !== null) return { error: nextMoveWorkerError };
   if (nextMoveWorker === null) {
-    nextMoveWorker = new Worker('mind-map-worker.js?v=20261228-coach-habits');
+    nextMoveWorker = new Worker('mind-map-worker.js?v=20261229-layout-audio-quiet');
     nextMoveWorker.onmessage = ({ data }) => {
       if (data.action !== 'next-move' || nextMoveShown === null || data.requestId !== nextMoveShown.requestId) return;
       nextMoveShown.reply = data;

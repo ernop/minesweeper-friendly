@@ -38,6 +38,13 @@ principles and invariants. Read before building or reshaping any surface.
   backgrounds and `#fff` on dark ones (including SVG ticks, axis labels, and
   notes). No gray labels, gray placeholders, or opacity-dimmed text (series
   focus may fade sibling lines, dots, and leaders, never text or value labels).
+  One narrow approved exception applies during active solo play (`quietWhilePlaying`,
+  on by default, configurable in Settings): after a `4 s` grace delay once the
+  timer starts, non-play navigation, setup, and footer chrome fade softly to
+  `opacity: 0.35` with zero layout shift and zero pointer blocking, restoring
+  immediately on hover, keyboard `:focus-visible`, open menus, restart, or game
+  end, while never dimming play-critical alerts or controls (`#play-limits-use`,
+  `#archive-chip`, `#coach-bar`, `#mode-options`, `#coop-main-notice`).
   Headings outrank body text, data values are the most legible element in their
   region, and primary containers use fluid widths without artificial pixel caps.
 - **One standing scale, one this-game color:**

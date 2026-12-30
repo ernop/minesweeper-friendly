@@ -81,20 +81,63 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
     return isCurrent() ? build(ranks) : [];
   });
 
-  // Live perf charts go in with their charts built, in the same task as game
-  // data's frame, so neither moves the other once shown. Until then the
-  // details column keeps what it showed: after a game, its final time. The
-  // frame that first draws them is the result's costliest (about 27 ms on
-  // the check's Expert win), so they go in after a yield, never in the task
-  // that sent the last request.
-  const detailsShown = Promise.all([prepared, duringGame && duringGame.analysisReady]).then(async ([parts]) => {
-    if (parts === null) return;
+  // Progressive, zero-shift mounting across the two flanks, under-board slot,
+  // and below-stage overview band:
+  // 1. Game data (or "this game" on a loss) enters #game-sidebar as soon as
+  //    prepared resolves, without waiting for ranks or live perf charts.
+  // 2. Ranks won enters its slot as soon as its worker answer is drawn.
+  // 3. Live perf charts enters below ranks won once both ranks won and its own
+  //    charts are drawn, so neither shifts the other.
+  // 4. Session summary enters #under-board, the end of #side-results, or
+  //    overviewBand below the stage once ready.
+  const overviewBand = overviewTablesBand([]);
+  overviewBand.hidden = true;
+
+  const primaryShown = prepared.then(async (parts) => {
+    if (parts === null) return null;
     await yieldAnalysisPresentation();
-    if (!isCurrent()) return;
-    clearResultStats();
-    resultStats.append(...[duringGame, parts.profile].filter((block) => block));
+    if (!isCurrent()) return null;
+    hideDuringGameHover();
+    setPostGameBlocks({
+      profile: parts.profile,
+      gameStats: gameStats || null,
+      placements: null,
+      duringGame: null,
+      summary: null,
+      overviewBand,
+    });
     syncGameSidebar();
     syncResultClearance();
+    return parts;
+  });
+
+  const placementsShown = primaryShown.then(async (parts) => {
+    if (parts === null || !parts.placements) return;
+    await parts.placements.analysisReady;
+    if (!isCurrent()) return;
+    await yieldAnalysisPresentation();
+    if (!isCurrent()) return;
+    updatePostGameBlock('placements', parts.placements);
+    syncGameSidebar();
+    syncResultClearance();
+  });
+
+  const duringGameShown = Promise.all([placementsShown, duringGame && duringGame.analysisReady]).then(async () => {
+    if (!duringGame || !isCurrent()) return;
+    await yieldAnalysisPresentation();
+    if (!isCurrent()) return;
+    updatePostGameBlock('duringGame', duringGame);
+    syncGameSidebar();
+    syncResultClearance();
+  });
+
+  const summaryShown = Promise.all([primaryShown, summary]).then(async ([parts, summaryNode]) => {
+    if (parts === null || !isCurrent()) return;
+    if (summaryNode) {
+      updatePostGameBlock('summary', summaryNode);
+      syncGameSidebar();
+      syncResultClearance();
+    }
   });
 
   // A table of games opens its full list, where old games open.
@@ -138,12 +181,9 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
     return nodes;
   };
 
-  // The session summary, ranks won in session, and (after a loss) this game's
-  // stats lead the table collection side by side at full width.
-  sections.append('tables', whenPrepared(async ({ placements }) => {
-    const tables = [await summary, placements, gameStats].filter((table) => table);
-    return tables.length > 0 && isCurrent() ? [overviewTablesBand(tables)] : [];
-  }));
+  // Overview tables that do not fit in the flanks or under-board slot fall back
+  // into this band at the head of the table collection (hidden when empty).
+  sections.append('tables', summaryShown.then(() => (isCurrent() ? [overviewBand] : [])));
   sections.append('tables', whenPlanned(async (ranks) => {
     const lists = await buildEach(ranks.timeTables, timeTable);
     if (!isCurrent()) return [];
@@ -169,7 +209,7 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
   sections.append('boardCharts', boardCharts);
   sections.append('relationships', boardCharts.then(() => (settings.shownThings.relationshipCharts && wins.length >= 2
     && isCurrent() ? buildEach(relationshipChartBuilders(record, wins, historyView, referenceMs), (build) => build()) : [])));
-  await Promise.all([detailsShown, sections.ready()]);
+  await Promise.all([primaryShown, placementsShown, duringGameShown, summaryShown, sections.ready()]);
 }
 
 // Scatter plots at the very bottom, each raw win value against win time

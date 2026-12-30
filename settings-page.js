@@ -874,7 +874,12 @@ function buildSliderRow(s) {
     show();
     renderBoardLook();
   });
-  input.addEventListener('change', () => saveSettings());
+  input.addEventListener('change', () => {
+    saveSettings();
+    if (s.field === 'coachSoundVolume' && typeof CoachSounds !== 'undefined') {
+      CoachSounds.preview('easy-here', settings.coachSoundVolume);
+    }
+  });
   show();
   control.append(input, scale);
   row.append(name, control);
@@ -903,6 +908,7 @@ function buildChoiceRow(s) {
     const radio = document.createElement('input');
     radio.type = 'radio';
     radio.name = 'setting-choice-' + s.field;
+    radio.value = String(value);
     radio.checked = settings[s.field] === value;
     radio.addEventListener('change', () => {
       if (!radio.checked) return;
@@ -937,6 +943,34 @@ function buildChoiceRow(s) {
   return row;
 }
 
+function buildCoachSoundPreviewsRow() {
+  const row = document.createElement('div');
+  row.className = 'setting-row setting-choice-row coach-sound-preview-row';
+  const name = document.createElement('span');
+  name.className = 'setting-name';
+  name.textContent = 'preview cues';
+  name.title = 'Play each Coach tone at the selected volume (works even when Coach cues are off).';
+  row.appendChild(name);
+  const group = document.createElement('div');
+  group.className = 'coach-sound-previews';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', 'Preview Coach sound cues');
+  for (const cue of CoachSounds.CUES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ui-button coach-sound-preview-btn';
+    btn.dataset.cue = cue.id;
+    btn.textContent = cue.label;
+    btn.title = cue.describe;
+    btn.addEventListener('click', () => {
+      CoachSounds.preview(cue.id, settings.coachSoundVolume);
+    });
+    group.appendChild(btn);
+  }
+  row.appendChild(group);
+  return row;
+}
+
 // Each schema group becomes one panel with a stable heading column and a
 // control body. Control-'none' entries live directly on the game page
 // (including local view composition such as result sections and charts).
@@ -947,6 +981,7 @@ function buildSettingsColumn() {
   for (const [groupId, groupLabel] of SETTINGS_GROUPS) {
     const section = document.createElement('section');
     section.className = 'settings-group';
+    section.id = groupId;
     section.dataset.schemaGroup = groupId;
 
     const heading = document.createElement('h2');
@@ -967,6 +1002,9 @@ function buildSettingsColumn() {
         continue;
       }
       body.appendChild(buildSettingRow(s));
+    }
+    if (groupId === 'coach-sounds' && typeof CoachSounds !== 'undefined') {
+      body.appendChild(buildCoachSoundPreviewsRow());
     }
     section.appendChild(body);
     column.insertBefore(section, transfer);

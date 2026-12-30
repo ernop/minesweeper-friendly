@@ -48,6 +48,7 @@ const COACH_RECORD_VERSION = 1;
 const COACH_FLAG_BUDGET_CHOICES = [null, 50, 35, 20, 0];
 const COACH_BAIL_DELAY_CHOICES = [300, 450, 600, 800];
 const COACH_SHIELD_PENALTY_CHOICES = [0, 10, 20, 30];
+const COACH_SOUND_MODE_CHOICES = ['off', 'corrections', 'all'];
 const COACH_DEFAULT_BAIL_DELAY_MS = 450;
 const COACH_DEFAULT_SHIELD_PENALTY_S = 20;
 const COACH_BLIND_SPOT_DELAY_MS = 550;
@@ -101,6 +102,7 @@ function validCoachRecord(value) {
       && !COACH_FLAG_BUDGET_CHOICES.includes(value.flagBudget)) return false;
   if (value.bailDelayMs !== undefined && !COACH_BAIL_DELAY_CHOICES.includes(value.bailDelayMs)) return false;
   if (value.shieldPenaltyS !== undefined && !COACH_SHIELD_PENALTY_CHOICES.includes(value.shieldPenaltyS)) return false;
+  if (value.coachSounds !== undefined && !COACH_SOUND_MODE_CHOICES.includes(value.coachSounds)) return false;
   const countFields = [
     'noOpCues', 'lowValueFlagCues', 'oneCellChordCues', 'openingRimOneCellChords',
     'flagBudgetRefusals', 'flagChordPairs', 'flagChord15Clicks',
@@ -152,6 +154,7 @@ function emptyCoachCounters(mode, options = {}) {
     ...(features.noWaste ? { flagBudget: options.flagBudget === undefined ? null : options.flagBudget } : {}),
     ...(features.earlyBail ? { bailDelayMs: options.bailDelayMs === undefined ? COACH_DEFAULT_BAIL_DELAY_MS : options.bailDelayMs } : {}),
     ...(features.scanShield ? { shieldPenaltyS: options.shieldPenaltyS === undefined ? COACH_DEFAULT_SHIELD_PENALTY_S : options.shieldPenaltyS } : {}),
+    ...(options.coachSounds !== undefined ? { coachSounds: options.coachSounds } : {}),
     noOpCues: 0,
     lowValueFlagCues: 0,
     blockedLowValueFlags: 0,

@@ -35,11 +35,13 @@ function coachGame(delayMs) {
   const control = (id) => ({ id, value: '', replaceChildren: () => {},
     addEventListener: (type, fn) => listeners.set(id + ':' + type, fn) });
   const markedCalls = [];
+  const playedSounds = [];
   const context = vm.createContext({
     now: 0,
     newGames: 0,
     markedCalls,
-    settings: { playMode: 'coach-full', coachBailDelayMs: delayMs, coachFlagBudget: null, coachShieldPenaltyS: 20 },
+    playedSounds,
+    settings: { playMode: 'coach-full', coachBailDelayMs: delayMs, coachFlagBudget: null, coachShieldPenaltyS: 20, coachSounds: 'all' },
     Coach: { ...Coach, analyzeBoardState: () => STATE_B,
       checkOpeningTrap: () => ({ block: false }),
       findSkippedHighNumbers: () => [],
@@ -62,6 +64,7 @@ function coachGame(delayMs) {
     playerView: () => ({}),
     elapsedMs: () => context.now,
     coachSetCue: () => {},
+    coachPlaySound: (cueId) => { playedSounds.push(cueId); },
     coachMarkCells: (entries) => { markedCalls.push(entries); },
     coachClearBoardMarks: () => {},
     coachAddMoment: () => {},
@@ -78,7 +81,7 @@ function coachGame(delayMs) {
   vm.runInContext(['let coachCounters = null;', 'let coachMoments = [];', 'let coachMomentsEndedAt = null;',
     'let coachAnalysisState = null;', 'let coachPrevKnownFacts = null;', 'let coachLastActionAtMs = null;',
     'let coachLastFlag = null;', 'let coachLastAnchors = [];', 'let coachPendingStateB = null;',
-    'let coachPenalizedHighNumbers = new Set();',
+    'let coachPenalizedHighNumbers = new Set();', 'let coachSoundPlayedInGame = false;',
     'let coachBailTimer = null;', 'let coachBlindSpotTimer = null;', 'let coachScheduleTimer = null;',
     'let coachCueClearTimer = null;', 'let coachBoardMarks = [];', 'const coachBar = { hidden: false };',
     ...['coachActive', 'coachFeatures', 'coachStopTimers', 'coachReset', 'coachBuildControls',

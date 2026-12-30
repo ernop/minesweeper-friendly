@@ -251,7 +251,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       await renderRanks(recent[0], wins, {}, collector);
       await collector.ready();
       await collector.stream(resultRanks);
-      const rows = [...resultRanks.querySelectorAll('.recent-placements .rank-row')];
+      const rows = [...document.querySelectorAll('.recent-placements .rank-row')];
       return {
         labels: rows.map((row) => row.querySelector('.recent-window-cell').textContent),
         current: rows.find((row) => row.querySelector('.recent-window-cell').textContent === '3BV 74')
@@ -291,17 +291,23 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         const items = resultRanks.querySelector('.result-chart-section-tables .result-chart-section-items');
         const bounds = (el) => { const r = el.getBoundingClientRect();
           return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }; };
-        const summary = bounds(items.querySelector('.recent-placements'));
+        const summaryEl = document.querySelector('.recent-placements');
+        const summary = bounds(summaryEl);
         const tables = [...items.querySelectorAll('.rank-tables .rank-list')].map(bounds);
-        const rows = [...items.querySelectorAll('.recent-window-cell')].map(bounds);
-        return { summary, tables, rows, nextSection: bounds(resultRanks.querySelector('.result-chart-section-boardTables')) };
+        const rows = [...summaryEl.querySelectorAll('.recent-window-cell')].map(bounds);
+        return {
+          host: summaryEl.closest('#side-results, #under-board, #result-ranks')?.id || null,
+          summary, tables, rows,
+          nextSection: bounds(resultRanks.querySelector('.result-chart-section-boardTables')),
+        };
       });
+      assert.equal(flow.host, width >= 1000 ? 'side-results' : 'under-board', width + 'px ranks won host');
       for (let i = 1; i < flow.rows.length; i++) {
         assert(Math.abs(flow.rows[i].top - flow.rows[i - 1].bottom) < 1, 'gap between summary rows');
       }
       for (const table of flow.tables) {
         assert(table.top >= flow.summary.bottom - 1,
-          width + 'px: rank tables sit below the overview band without overlapping summary');
+          width + 'px: rank tables sit below the stage without overlapping summary');
       }
       assert(flow.nextSection.top >= Math.max(flow.summary.bottom, ...flow.tables.map((r) => r.bottom)),
         'next section overlaps tables');

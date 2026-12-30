@@ -60,6 +60,13 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.locator('#coach-flag-budget-wrap').isVisible(), true, 'No-waste shows Flag cap');
     assert.equal(await page.locator('#coach-bail-delay-wrap').isVisible(), false, 'No-waste hides Bail cue');
     assert.match(await page.locator('#coach-state-readout').innerText(), /state: focus 5\/5 · calm/);
+    assert.equal(await page.locator('#coach-sounds-link').isVisible(), true, 'Coach bar shows read-only sounds link');
+    assert.equal(await page.locator('#coach-sounds-link').getAttribute('href'), 'settings.html#coach-sounds');
+    assert.equal(await page.locator('#coach-sounds-link').innerText(), 'sounds: off');
+    await page.evaluate(() => { updateSettings({ coachSounds: 'corrections' }); renderCoachBar(); });
+    assert.equal(await page.locator('#coach-sounds-link').innerText(), 'sounds: corrections');
+    await page.evaluate(() => { updateSettings({ coachSounds: 'off' }); renderCoachBar(); });
+    assert.equal(await page.locator('#coach-sounds-link').innerText(), 'sounds: off');
 
     // Set flag cap to 0 (no flags) and confirm right-click is refused without tracing.
     await page.selectOption('#coach-flag-budget-select', '0');
@@ -209,10 +216,16 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(await page.evaluate(() => coachCounters.wrongFlagWarnings), 1);
     assert.match(await page.locator('#coach-penalty-status').innerText(), /penalty \+40 s/);
 
-    // Unflag it, then win the board without another shield save: each click
-    // is a safe square the shield lets through (proven safe, or a forced
-    // guess when nothing is proven), so the counts above stay at one. Then
-    // verify the saved record, post-game Coach recap, and replay jump!
+    // Unflag it, simulate that a Coach audio cue played during this game while
+    // PipeWire observed sound, then win the board without another shield save:
+    // each click is a safe square the shield lets through (proven safe, or a
+    // forced guess when nothing is proven), so the counts above stay at one.
+    // Because a Coach sound played and the sample was positive, musicPlaying
+    // must be omitted rather than recorded as a false positive.
+    await page.evaluate(() => {
+      musicObservations = [true];
+      coachSoundPlayedInGame = true;
+    });
     await page.locator('#board .cell').nth(targets.safeCell).click({ button: 'right' });
     for (;;) {
       const next = await page.evaluate(() => {
@@ -250,6 +263,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(saved.coachRecords.length, 1);
     assert.equal(saved.coachRecords[0].coach.shieldSaves, 1);
     assert.equal(saved.coachRecords[0].coach.wrongFlagWarnings, 1);
+    assert.equal('musicPlaying' in saved.coachRecords[0], false,
+      'musicPlaying is omitted when a Coach audio cue played and music sample was positive');
     assert.equal(saved.coachRecords[0].stateSample.focus, 5);
     assert.equal(saved.coachRecords[0].stateSample.pace, 'calm');
     console.log('Coach: Scan shield, wrong-flag brake, recap, replay jump, and separate storage verified');
@@ -307,6 +322,25 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.match(coachSectionText, /flowing/);
     assert.deepEqual(refused, [], 'no request left the test origin');
     console.log('Training page coaching drills, transfer comparison, and state samples verified');
+
+    // 6. Contrasting musicPlaying case: if every sample heard silence while a
+    // Coach audio cue played, musicPlaying === false is still preserved.
+    await gotoStored(page, ORIGIN);
+    await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady, null, { timeout: 10000 });
+    await page.selectOption('#play-mode-select', 'coach-no-waste');
+    await page.locator('#board .cell').nth(0).click();
+    const mineIdx = await page.evaluate(() => {
+      musicObservations = [false, false];
+      coachSoundPlayedInGame = true;
+      return cells.findIndex((c) => c.mine);
+    });
+    await page.locator('#board .cell').nth(mineIdx).click();
+    await page.waitForFunction(() => gameState === 'lost' && (history['9x9/10@coach-no-waste'] || []).length > 0,
+      null, { timeout: 10000 });
+    const silentRec = await page.evaluate(() => (history['9x9/10@coach-no-waste'] || []).at(-1));
+    assert.equal(silentRec.musicPlaying, false,
+      'all-silence music samples still record musicPlaying: false even when a Coach sound played');
+    console.log('Coach: musicPlaying silence preservation verified');
 
     assert.deepEqual(errors, [], 'no page or console errors');
   } finally {

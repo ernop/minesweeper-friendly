@@ -198,6 +198,7 @@ const context = vm.createContext({
   coopIsObserver: () => false,
   coopViewingBoard: () => false,
   coachActive: () => false,
+  coachUnlockAudio: () => {},
   coachReset: () => {},
   coachStopTimers: () => {},
   coachClearBoardMarks: () => {},

@@ -17,7 +17,7 @@ Long-term three-pillar vision: [PRODUCT.md](PRODUCT.md).
 - **Game page (`index.html` + `style.css`):** loads `pages-redirect.js`,
   `page-errors.js`, `storage.js`, `observation-context.js`, `archive.js`;
   pure board/solver modules (`rng.js`, `guardian-angel.js`, `coach.js`,
-  `board-shape.js`, `board-grid.js`, `zini.js`, `board-metrics.js`); backfill UI
+  `coach-sounds.js`, `board-shape.js`, `board-grid.js`, `zini.js`, `board-metrics.js`); backfill UI
   (`board-metrics-ui.js`); pure game/model/settings modules (`endgame.js`,
   `solver.js`, `generators.js`, `pregen.js`, `odds.js`, `trial.js`,
   `game-data.js`, `during-game.js`, `board-icons.js`, `board-settings.js`,

@@ -4,19 +4,20 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 
 ## Core principles
 
-- **First screen carries the result:** most play loops inspect only what fits without scrolling, then start the next board. The top stage (board, replay transport, and docked live perf charts + Game Data) holds the immediate post-game signal; full-width lower sections serve deeper review.
+- **First screen carries the result:** most play loops inspect only what fits without scrolling, then start the next board. The top stage (board, compact replay transport, `Game data` / loss `this game`, `ranks won in session`, `live perf charts`, and `session` placed across the available flanks and under-board corridor) holds the immediate post-game signal above the fold; full-width lower sections serve deeper review.
 - **Exact pagetables before point charts:** every row-based lookup table (overview tables, time/day/streak rankings, `This board` tables) must precede every point-based chart (`your perf`, `board traits`, `relationships`) in both DOM and visual order. Responsive wrapping stays within each semantic section and never interleaves tables with point charts.
 - **Semantic order, never arrival order:** section order answers progressively deeper player questions and is never inferred from async completion order or card width. `displayOrder` (full tables), `dedupePriority` (duplicate collapsing), and `summaryOrder` (ranks won) are independent concepts.
 
 ## Canonical presentation order
 
 1. **Outcome header (High scores and Old game views only):** board, mode, generator, no-mark tag (when applicable), and tabular timestamp. Current finished games omit a redundant `"Win beginner."` banner in the details dock ([Board and layout](board-and-layout.md#board-first-adaptive-layout)).
-2. **Adaptive details dock (beside or directly below the board):**
-   - `live perf charts` after any finished game or old-game review (omitted in High scores and trials; [Live perf charts](during-game.md)).
-   - `Game data` (`game summary perf` and `board traits`) after wins and in High scores ([Game data](game-data.md)). After a loss, the dock holds `live perf charts` alone.
+2. **Adaptive top-stage result docks (`#game-sidebar`, `#side-results`, and `#under-board`):**
+   - `Game data` (`game summary perf` and `board traits`) after wins and in High scores ([Game data](game-data.md)) — or scalar `this game` stats after a loss — owns `#game-sidebar` cleanly without sharing vertical space with `live perf charts` when flanks are docked.
+   - `ranks won in session` and `live perf charts` (omitted in High scores and trials; [Live perf charts](during-game.md)) occupy `#side-results` on the opposite flank (or split beside `#game-sidebar` on a wide single flank, or sit in the `#under-board` / left-rail slots when flanks are narrow; [Board and layout](board-and-layout.md#board-first-adaptive-layout)).
+   - `session` ([Session summary](rankings.md#session-summary-and-results-partition)) sits in `#under-board` beneath the replay transport when centered wide boards leave room, joins `#side-results` when that flank is wide (`>= 520 px`), or falls back to the overview row below.
 3. **After-game report (`#result-analysis`, when enabled via `reportScope`):** full-width collapsible section (`after-game report`), capping individual verdict cards at a readable `680 px` measure under plain bold category titles ([Game-end evaluation](game-end-evaluation.md)).
 4. **Overview row & `rankings` group (full width below top stage/report):**
-   - Full-width wrapping overview row holding `session` ([Session summary](rankings.md#session-summary-and-results-partition)), `ranks won in session`, and (after a loss) `this game` stats side by side in DOM order (stacking cleanly on narrow screens; wide session table scrolls internally rather than widening the page).
+   - Full-width wrapping overview row holding any of `session`, `ranks won in session`, or loss `this game` not already hosted in the top stage (omitted when empty; wide session table scrolls internally rather than widening the page).
    - Full-width `rankings` collapsible group directly below, wrapping time-window, day-category, and all streak tables (`streak`, `near-streak`, `near-near-streak`) together without a separate Streaks section heading.
    - No-mark wins filter all tables and charts to no-mark games of the same key (`top <board> no-mark times`); losses preserve existing win rankings without highlighting the loss as a ranked win.
 5. **`This board`:** exact-benchmark and board-shape time tables for the reference board (empty sections omitted).
@@ -36,7 +37,7 @@ Chart sections (`your perf`, `board traits`, `relationships`) use left-aligned r
 
 ## This game's stats
 
-For losses and trial runs (which have no winning Game Data percentile band), scalar measurements render as the compact `this game` table (one label/value line per measurement, regular-weight label and bold tabular value, sized to its content, gated by `shownThings.gameStats`; [Per-game stats](per-game-stats.md)). On losses it sits in the overview row after `session` and `ranks won in session`; on trial runs it is the sole table under the board.
+For losses and trial runs (which have no winning Game Data percentile band), scalar measurements render as the compact `this game` table (one label/value line per measurement, regular-weight label and bold tabular value, sized to its content, gated by `shownThings.gameStats`; [Per-game stats](per-game-stats.md)). On losses it docks in `#game-sidebar` beside the board (or sits in the overview row below when the layout is `below` / `rail`); on trial runs it is the sole table under the board.
 
 ## Views: Score viewer vs. Post-game vs. Old game
 

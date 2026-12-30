@@ -319,8 +319,16 @@ function validShownThings(value) {
 const SETTINGS_GROUPS = [
   ['input', 'input'],
   ['gameplay', 'gameplay'],
+  ['coach-sounds', 'coach sounds'],
   ['after-game', 'after a game'],
 ];
+
+const COACH_SOUND_MODES = [
+  ['off', 'off', 'no audio cues in Coach practice modes'],
+  ['corrections', 'corrections', 'soft synthesized tones for refused clicks, mistakes, wasted clicks, and bail or local blind-spot nudges in Coach modes'],
+  ['all', 'corrections and good moves', 'corrections plus a quiet chime for fast bails and 1.5-click pairs in Coach modes'],
+];
+const COACH_SOUND_VOLUME_SCALE = Object.freeze({ min: 10, max: 100, step: 10, labelStep: 30, unit: '%' });
 
 // Board look, zoom, and input choice definitions live in board-settings.js,
 // loaded right after board-icons.js on every page that draws or configures
@@ -595,6 +603,35 @@ const SETTINGS_SCHEMA = [
     // The one visible hint: the name alone cannot carry this meaning.
     hint: 'a guess that nothing else on the board could ever settle, like a boxed-in 50/50, never kills you',
     describe: 'when you click (not chord) a square in a guess that nothing else on the board could ever settle, that square is guaranteed safe, and every number shown and the mine count stay true; it covers 50/50s, chains of 50/50s, groups like 1 mine among 3 squares, and the last squares no number touches once the mine count fixes their mines; it never covers chords, guesses that opening other squares could still settle, or squares the numbers already prove',
+  },
+  {
+    field: 'quietWhilePlaying',
+    default: true,
+    valid: (v) => typeof v === 'boolean',
+    group: 'gameplay',
+    label: 'quiet non-play controls during play',
+    describe: 'softly fade navigation, tabs, open games, and footer controls after 4 seconds of active solo play; hovering, keyboard focus, an open menu, restarting, or finishing restores full contrast immediately without moving the board',
+  },
+  {
+    field: 'coachSounds',
+    default: 'off',
+    valid: (v) => COACH_SOUND_MODES.some(([id]) => id === v),
+    group: 'coach-sounds',
+    label: 'coach cues',
+    describe: 'synthesized Web Audio cues during Coach practice modes; Normal and other non-Coach modes stay silent',
+    control: 'choice',
+    choices: COACH_SOUND_MODES,
+  },
+  {
+    field: 'coachSoundVolume',
+    default: 50,
+    valid: (v) => Number.isInteger(v) && v >= COACH_SOUND_VOLUME_SCALE.min
+      && v <= COACH_SOUND_VOLUME_SCALE.max && v % COACH_SOUND_VOLUME_SCALE.step === 0,
+    group: 'coach-sounds',
+    label: 'volume',
+    describe: 'loudness of Coach audio cues (squared gain curve from 10% to 100%)',
+    control: 'slider',
+    scale: COACH_SOUND_VOLUME_SCALE,
   },
   {
     field: 'collapseDuplicateCharts',

@@ -57,32 +57,47 @@
       const sections = [...resultRanks.children].map(node => node.className);
       const tableItems = resultRanks.querySelector('.result-chart-section-tables .result-chart-section-items');
       const overview = tableItems.querySelector(':scope > .result-overview-band');
-      const summary = resultRanks.querySelector('.session-summary');
-      const ranksWon = resultRanks.querySelector('.recent-placements');
+      const summary = document.querySelector('.session-summary');
+      const ranksWon = document.querySelector('.recent-placements');
       const rankTables = tableItems.querySelector(':scope > .rank-tables');
-      check(label + ': the overview band (session summary and ranks won) leads the table collection',
+      const footprint = Math.max(frameRect.width, 340);
+      const boardCenter = (frameRect.left + frameRect.right) / 2 - stageRect.left;
+      const expectedFit = postGameDockPlacement(
+        stageRect.width,
+        boardCenter - footprint / 2,
+        boardCenter + footprint / 2,
+        320,
+        18,
+        Math.round(settings.detailsColumnShare * window.innerWidth),
+        window.innerWidth <= 700);
+      const expectedRanksHost = expectedFit.ranksSlot === 'side' ? sideResults : underBoard;
+      const expectedSummaryHost = expectedFit.sessionSlot === 'under-board' ? underBoard
+        : expectedFit.sessionSlot === 'side' ? sideResults : overview;
+      check(label + ': Game data, ranks won, and session route into their two-flank/under-board/overview slots',
         sections[0].includes('result-chart-section-tables')
           && resultStats.querySelector('.board-time-profile') !== null
           && resultStats.querySelector('#stats-grid') === null
+          && expectedRanksHost.contains(ranksWon)
+          && expectedSummaryHost.contains(summary)
+          && overview.hidden === (expectedFit.sessionSlot !== 'below')
           && tableItems.children[0] === overview
-          && overview.children[0] === summary && overview.children[1] === ranksWon
           && tableItems.children[1] === rankTables && tableItems.children.length === 2
           && summary.querySelectorAll('.session-summary-row').length >= 1
           && !resultRanks.querySelector('.result-chart-section-placements')
           && !document.getElementById('history-placements'));
       // The replay transport under the board: at least max(340px, boardWidth),
-      // expanding up to 620px within symmetric free room around the board so
-      // Overlays and Path stay single-line whenever flank room allows.
+      // expanding up to 620px within symmetric free room around the board.
       const transportRect = rect(replayControls);
       const boardFits = frameRect.width <= stageRect.width;
       const dock = topStage.dataset.detailsDock;
-      const footprint = Math.max(frameRect.width, 340);
-      const flankRoom = Math.floor((stageRect.width - footprint) / 2 - 18);
-      const expectedDock = width <= 700 || flankRoom < 320 ? 'below' : 'right';
-      const dockWidth = dock === 'below' ? 0 : rect(gameSidebar).width;
-      const freeLeft = dock === 'left' ? dockWidth + 18 : 0;
-      const freeRight = dock === 'right' ? stageRect.width - dockWidth - 18 : stageRect.width;
-      const boardCenter = (frameRect.left + frameRect.right) / 2 - stageRect.left;
+      const sideDock = topStage.dataset.sideDock;
+      const expectedDock = expectedFit.dock;
+      let freeLeft = 0;
+      let freeRight = stageRect.width;
+      if (dock === 'left') freeLeft = expectedFit.width + 18;
+      else if (dock === 'right') freeRight = stageRect.width - expectedFit.width - 18;
+      if (sideDock === 'left' || sideDock === 'rail') freeLeft = Math.max(freeLeft, expectedFit.sideWidth + 18);
+      else if (sideDock === 'right') freeRight = Math.min(freeRight, stageRect.width - expectedFit.sideWidth - 18);
       const replayRoom = Math.floor(2 * Math.max(0, Math.min(boardCenter - freeLeft, freeRight - boardCenter)));
       const expectedTransportWidth = Math.min(stageRect.width, Math.max(340, frameRect.width, Math.min(620, replayRoom)));
       check(label + ': the replay transport sits under the board, centered on it',
@@ -97,19 +112,23 @@
           overlayTops.size === 1 && pathTops.size === 1);
       }
 
-      // Adaptive details dock: right flank when at least 320 px fits beside the
-      // board footprint (and viewport > 700), else directly below the board.
+      // Adaptive two-flank dock: primary dock holds Game data, opposite flank/rail
+      // holds ranks won, neither overlaps the board or replay transport.
       check(label + ': details panel docks ' + expectedDock + ' without overlapping the board',
         dock === expectedDock
+          && sideDock === expectedFit.sideDock
           && !overlaps(gameFrame, gameSidebar)
           && !overlaps(replayControls, gameSidebar)
+          && (sideResults.hidden || (!overlaps(gameFrame, sideResults) && !overlaps(replayControls, sideResults) && !overlaps(gameSidebar, sideResults)))
+          && (underBoard.hidden || (!overlaps(gameFrame, underBoard) && !overlaps(replayControls, underBoard) && !overlaps(gameSidebar, underBoard)))
           && (dock === 'below'
-            ? rect(gameSidebar).top >= transportRect.bottom && Math.abs(rect(gameSidebar).width - stageRect.width) < 1.5
+            ? rect(gameSidebar).top >= (underBoard.hidden ? transportRect.bottom : rect(underBoard).bottom) - 1
+              && Math.abs(rect(gameSidebar).width - stageRect.width) < 1.5
             : rect(gameSidebar).left >= Math.max(frameRect.right, transportRect.right) + 17
               && Math.abs(rect(gameSidebar).top - stageRect.top) < 1.5
               && !detailsResize.hidden));
       checks.push('INFO ' + label + ': stage ' + Math.round(stageRect.width) + ', board ' + Math.round(frameRect.width)
-        + ', dock ' + dock + ' (' + Math.round(rect(gameSidebar).width) + 'px)');
+        + ', mode ' + expectedFit.mode + ', dock ' + dock + ' (' + Math.round(rect(gameSidebar).width) + 'px)');
 
       const tableLabels = [...tableItems.querySelectorAll('h4')].map(el => el.textContent);
       const boardTables = resultRanks.querySelector('.result-chart-section-boardTables');
@@ -128,14 +147,17 @@
         rankingsHead.querySelector('h3 > .stat-section-toggle').textContent === 'rankings'
           && rankLists.length > 0 && rankLists.every((list) => list.parentElement === rankTables.lastElementChild)
           && !tableItems.parentElement.querySelector(':scope > .result-chart-section-head'));
-      check(label + ': overview tables never overlap each other or rankings, and rankings sits below overview',
+      check(label + ': session, ranks won, and rankings never overlap',
         !overlaps(summary, ranksWon)
           && !overlaps(summary, rankingsHead)
           && !overlaps(ranksWon, rankingsHead)
-          && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom) - 1
-          && (width > 720 ? Math.abs(rect(summary).top - rect(ranksWon).top) < 1.5
-            : rect(ranksWon).top >= rect(summary).bottom - 1));
-      const stageContentBottom = Math.max(frameRect.bottom, transportRect.bottom, rect(gameSidebar).bottom);
+          && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom) - 1);
+      const stageContentBottom = Math.max(
+        frameRect.bottom,
+        transportRect.bottom,
+        rect(gameSidebar).bottom,
+        sideResults.hidden ? 0 : rect(sideResults).bottom,
+        underBoard.hidden ? 0 : rect(underBoard).bottom);
       check(label + ': full-width result sections begin cleanly below the top stage',
         rect(resultRanks).top >= stageContentBottom - 1
           && Math.abs(rect(resultRanks).width - stageRect.width) < 1.5);
@@ -241,21 +263,20 @@
       await wait();
       const label = width + 'px ' + size + ' loss';
       const tableItems = resultRanks.querySelector('.result-chart-section-tables .result-chart-section-items');
-      const overview = tableItems.querySelector(':scope > .result-overview-band');
-      const summary = resultRanks.querySelector('.session-summary');
-      const ranksWon = resultRanks.querySelector('.recent-placements');
-      const stats = resultRanks.querySelector('.game-stats');
+      const summary = document.querySelector('.session-summary');
+      const ranksWon = document.querySelector('.recent-placements');
+      const stats = document.querySelector('.game-stats');
       const rankingsHead = tableItems.querySelector(':scope > .rank-tables > .stat-section-head');
-      check(label + ': its stats are the "this game" table, third in the overview band',
+      check(label + ': its stats are the "this game" table in the primary details column',
         stats !== null && stats.querySelector('h4').textContent === 'this game'
-          && overview.children[0] === summary && overview.children[1] === ranksWon
-          && overview.children[2] === stats && !!ranksWon.querySelector('.rank-row')
-          && resultStats.querySelector('#stats-grid, .game-stats') === null);
-      check(label + ': overview tables never overlap each other or rankings',
+          && resultStats.contains(stats)
+          && !!ranksWon.querySelector('.rank-row')
+          && resultStats.querySelector('#stats-grid') === null);
+      check(label + ': session, ranks won, this game, and rankings never overlap',
         !overlaps(summary, ranksWon) && !overlaps(summary, stats) && !overlaps(ranksWon, stats)
           && !overlaps(stats, rankingsHead)
           && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom, rect(stats).bottom) - 1);
-      // Closing each overview table leaves its own title at the same place.
+      // Closing each table leaves its own title at the same place.
       let stationary = true;
       for (const [panel, block] of [['gameStats', stats], ['recentPlacements', ranksWon], ['sessionSummary', summary]]) {
         const toggle = block.querySelector('.stat-section-toggle');

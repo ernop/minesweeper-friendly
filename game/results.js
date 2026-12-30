@@ -74,9 +74,11 @@ function reportResult(outcome, endedAt = Date.now()) {
   }
   // Music state: true if any sample during this game heard audio playing,
   // false if every sample heard silence; no field at all when the base
-  // system's endpoint never answered (not measured).
+  // system's endpoint never answered (not measured) or when Coach audio cues
+  // played during this game and a positive sample could reflect our own tones.
   if (musicObservations.length > 0) {
-    record.musicPlaying = musicObservations.some((heard) => heard);
+    const heard = musicObservations.some((sample) => sample);
+    if (!heard || !coachSoundPlayedThisGame()) record.musicPlaying = heard;
   }
   if (boardFlagsBlocked) record.flagsBlocked = true;
   if (Trial.isPlayMode(settings.playMode) && trialPresentation !== null) {
@@ -775,6 +777,7 @@ function formatGuesses(record) {
 }
 
 function clearResultStats() {
+  clearPostGameBlocks();
   resultStats.textContent = '';
   hideDuringGameHover();
 }
@@ -1154,7 +1157,7 @@ async function renderResultAsync(record, modeRecords, options = {}) {
   const isCurrent = () => revision === resultViewRevision;
   resultRanks.setAttribute('aria-busy', 'true');
   try {
-    if (chartHelpOwner && [resultStats, resultRanks].some((el) => el.contains(chartHelpOwner))) hideChartHelpTip();
+    if (chartHelpOwner && [resultStats, sideResults, underBoard, resultRanks].some((el) => el.contains(chartHelpOwner))) hideChartHelpTip();
     closeContextMenu();
     requestBoardMetrics(record);
     const metricStatus = boardMetricStatusBox(record);

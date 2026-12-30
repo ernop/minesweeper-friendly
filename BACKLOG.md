@@ -28,6 +28,10 @@ discovered bug or gap awaiting action.
   with blocked-to-interleaved ARTS response-time scheduling, multi-orientation
   board symmetries, and automated before/after `Fresh Local P2P` latency & skip
   checks across `100` Intermediate games in `mind-map.js`.
+- **creator** — **Automated live mistake/stall re-execution on the main board:**
+  re-present mistakes and long stalls automatically on the main board for
+  immediate re-execution rather than gating re-runs behind a manual replay
+  button.
 - **creator** — **Shield mode easy-local counting-skip penalty:** extend
   `Coach: Scan shield`'s discipline penalty (`+20 s` default, already wired for
   shield saves, opening traps, wrong flags, skipped ready `4/5/6/7`s, and

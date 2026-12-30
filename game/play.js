@@ -270,10 +270,22 @@ function reportResultAfterPaint(outcome) {
   });
 }
 
+const playQuietTargets = typeof document !== 'undefined' && typeof document.querySelectorAll === 'function'
+  ? [...document.querySelectorAll('.play-quiet-target')] : [];
+let playChromeQuietOn = false;
+
+function setPlayChromeQuiet(active) {
+  const quiet = active && settings !== null && settings.quietWhilePlaying && !coopActive();
+  if (quiet === playChromeQuietOn) return;
+  playChromeQuietOn = quiet;
+  for (const el of playQuietTargets) el.classList.toggle('play-quiet', quiet);
+}
+
 // `deal` false leaves the board undealt for a saved game to take its place,
 // so modes that deal an opened board start no clock and leave no board in
 // play.
 function newGame(deal = true) {
+  setPlayChromeQuiet(false);
   resultViewRevision++;
   // Preserve the just-finished game's mutable state if a programmatic restart
   // arrives in the brief post-paint finalization window.
@@ -423,6 +435,7 @@ function startTimer() {
   // Every transition into 'playing' passes through here, so this is the
   // one place the daily play limits learn a game is actually in progress.
   playSpanBegin();
+  setPlayChromeQuiet(true);
   startTime = performance.now();
   let shownSeconds = -1;
   timerInterval = setInterval(() => {
@@ -798,6 +811,7 @@ function lose(hitIndices, evaluation) {
 }
 
 function finish() {
+  setPlayChromeQuiet(false);
   playSpanEnd('finished');
   coachStopTimers();
   coachClearBoardMarks();

@@ -417,6 +417,7 @@ boardElement.addEventListener('mousedown', (event) => {
   trackPointerPosition(event);
   if (coopHandoffPending) return;
   if (coopActive()) { coopHandleMouseDown(event); return; }
+  coachUnlockAudio();
   if (settings && settings.leftClickFlags) {
     if (event.button !== 0 && event.button !== 2) return;
     if (trialBlocksPlay() || boardLabActive() || playLimitBlocksStart() || boardGeneratorBlocked) return;

@@ -22,6 +22,7 @@ let coachBlindSpotTimer = null;
 let coachScheduleTimer = null;
 let coachCueClearTimer = null;
 let coachBoardMarks = [];
+let coachSoundPlayedInGame = false;
 
 const coachBar = document.getElementById('coach-bar');
 const coachFlagBudgetWrap = document.getElementById('coach-flag-budget-wrap');
@@ -34,7 +35,28 @@ const coachBudgetStatus = document.getElementById('coach-budget-status');
 const coachPenaltyStatus = document.getElementById('coach-penalty-status');
 const coachCheckInBtn = document.getElementById('coach-checkin-btn');
 const coachStateReadout = document.getElementById('coach-state-readout');
+const coachSoundsLink = document.getElementById('coach-sounds-link');
 const coachLiveCue = document.getElementById('coach-live-cue');
+
+if (typeof CoachSounds !== 'undefined') {
+  CoachSounds.setLivePlayedListener(() => {
+    if (gameState === 'playing' || gameState === 'ready') coachSoundPlayedInGame = true;
+  });
+}
+
+function coachSoundPlayedThisGame() {
+  return coachSoundPlayedInGame;
+}
+
+function coachUnlockAudio() {
+  if (!coachActive() || settings.coachSounds === 'off' || typeof CoachSounds === 'undefined') return;
+  CoachSounds.unlock();
+}
+
+function coachPlaySound(cueId) {
+  if (!coachActive() || settings.coachSounds === 'off' || typeof CoachSounds === 'undefined') return;
+  CoachSounds.queueLive(cueId, settings.coachSounds, settings.coachSoundVolume);
+}
 
 const COACH_MARK_CLASSES = [
   'coach-noop',
@@ -284,9 +306,16 @@ function renderCoachBar() {
   renderCoachBudgetStatus();
   renderCoachPenaltyStatus();
   renderCoachStatePrompt();
+  if (coachSoundsLink !== null) {
+    coachSoundsLink.textContent = settings.coachSounds === 'all'
+      ? 'sounds: all'
+      : settings.coachSounds === 'corrections' ? 'sounds: corrections' : 'sounds: off';
+  }
 }
 
 function coachReset() {
+  coachSoundPlayedInGame = false;
+  if (typeof CoachSounds !== 'undefined') CoachSounds.resetLive();
   if (!coachActive() && coachCounters === null && coachBar.hidden && coachBoardMarks.length === 0) return;
   coachStopTimers();
   coachClearBoardMarks();
@@ -304,6 +333,7 @@ function coachReset() {
       flagBudget: settings.coachFlagBudget,
       bailDelayMs: settings.coachBailDelayMs,
       shieldPenaltyS: settings.coachShieldPenaltyS,
+      coachSounds: settings.coachSounds,
     })
     : null;
   coachSetCue('');
@@ -320,6 +350,7 @@ function coachInterceptFlag(index) {
     coachCounters.flagBudgetRefusals++;
     renderCoachBudgetStatus();
     coachSetCue('flag cap reached (' + flagsPlaced + '/' + settings.coachFlagBudget + ')');
+    coachPlaySound('refused');
     return true;
   }
   if (features.strictFlags && minesPlaced && gameState === 'playing') {
@@ -331,6 +362,7 @@ function coachInterceptFlag(index) {
         ? 'dead flag blocked (no chord target \u00b7 ' + coachCounters.blockedLowValueFlags + ')'
         : '1-cell flag blocked (nearby numbers open at most 1 square \u00b7 ' + coachCounters.blockedLowValueFlags + ')';
       coachSetCue(cue);
+      coachPlaySound('refused');
       coachAddMoment('blocked-flag', cue, index, [index]);
       return true;
     }
@@ -344,6 +376,7 @@ function coachOnNoOp(index, reason) {
   const label = COACH_NOOP_LABELS[reason] || reason;
   coachMarkCells([{ index, className: 'coach-noop' }], 700);
   coachSetCue('no-op: ' + label + ' (' + coachCounters.noOpCues + ')');
+  coachPlaySound('wasted');
 }
 
 function coachInterceptReveal(index) {
@@ -365,6 +398,7 @@ function coachInterceptReveal(index) {
       const suffix = penaltyS > 0 ? ' \u00b7 +' + penaltyS + ' s' : '';
       const cue = 'opening trap blocked: adjacent to numbered start (' + coachCounters.openingTrapBlocks + ')' + suffix;
       coachSetCue(cue);
+      coachPlaySound('refused');
       coachAddMoment('opening-trap', cue, index, trap.suggestedCorners);
       return true;
     }
@@ -386,6 +420,7 @@ function coachInterceptReveal(index) {
     ? 'shield saved: ' + tierLabel + ' safe move elsewhere (' + coachCounters.shieldSaves + ')'
     : 'shield saved: that square is a proven mine (' + coachCounters.shieldSaves + ')') + suffix;
   coachSetCue(cue);
+  coachPlaySound('refused');
   coachAddMoment('shield-save', cue, index, shield.safeCells);
   return true;
 }
@@ -405,6 +440,7 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
       if (isChordGesture) {
         coachCounters.flagChord15Clicks++;
         coachSetCue('1.5-click (' + coachCounters.flagChord15Clicks + '/' + coachCounters.flagChordPairs + ')');
+        coachPlaySound('good');
       }
     }
   }
@@ -422,6 +458,7 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
         const bailMs = Math.round(nowMs - coachPendingStateB.startedAtMs);
         coachSetCue('fast bail (' + bailMs + ' ms \u00b7 '
           + coachCounters.earlyBailFastJumps + '/' + coachCounters.earlyBailOpportunities + ')');
+        coachPlaySound('good');
       }
     }
     coachPendingStateB = null;
@@ -478,6 +515,7 @@ function coachBeforeAction(kind, index, extraTargets, isChordGesture) {
       const suffix = totalPenaltyS > 0 ? ' \u00b7 +' + totalPenaltyS + ' s' : '';
       const nums = skippedList.map((s) => s.adjacent).join('/');
       coachSetCue('skipped ready ' + nums + ' (' + coachCounters.skippedHighNumbers + ')' + suffix);
+      coachPlaySound('mistake');
     }
   }
 
@@ -545,6 +583,7 @@ function coachOnFlagPlaced(index) {
       const cue = (res.wrongFlag ? 'wrong flag (' : 'too many flags around a number (')
         + coachCounters.wrongFlagWarnings + ')' + suffix;
       coachSetCue(cue);
+      coachPlaySound('mistake');
       coachAddMoment('wrong-flag', cue, res.wrongFlag ? index : res.overflaggedNumbers[0], [...flags, ...res.overflaggedNumbers]);
     } else if (features.scanShield && res.endgamePointless) {
       coachCounters.endgamePointlessFlags++;
@@ -554,6 +593,7 @@ function coachOnFlagPlaced(index) {
       const suffix = penaltyS > 0 ? ' \u00b7 +' + penaltyS + ' s' : '';
       const cue = 'endgame low-value flag (\u22645 safe left \u00b7 ' + coachCounters.endgamePointlessFlags + ')' + suffix;
       coachSetCue(cue);
+      coachPlaySound('mistake');
       coachAddMoment('endgame-pointless-flag', cue, index, [index]);
     } else if (features.noWaste && res.lowValueFlag) {
       coachCounters.lowValueFlagCues++;
@@ -562,6 +602,7 @@ function coachOnFlagPlaced(index) {
         ? 'unused flag \u2014 no chord target (' + coachCounters.lowValueFlagCues + ')'
         : '1-cell flag \u2014 nearby numbers open at most 1 square (' + coachCounters.lowValueFlagCues + ')';
       coachSetCue(cue);
+      coachPlaySound('wasted');
     }
   }
   coachScheduleAnalysis([index]);
@@ -591,6 +632,7 @@ function coachOnChordComplete(index, openedTargets) {
       coachSetCue(res.onOpeningRim
         ? '1-cell chord on opening rim (' + coachCounters.oneCellChordCues + ')'
         : '1-cell chord (' + coachCounters.oneCellChordCues + ')');
+      coachPlaySound('wasted');
     }
   }
   coachScheduleAnalysis(anchors);
@@ -644,6 +686,7 @@ function coachScheduleAnalysis(anchorCells) {
         const cue = 'bail: easy move elsewhere (' + coachCounters.earlyBailFastJumps + ' fast / '
           + coachCounters.earlyBailOpportunities + ')';
         coachSetCue(cue);
+        coachPlaySound('bail-elsewhere');
         coachAddMoment('early-bail', 'bail cue (easy move elsewhere)', anchors[0],
           state.remoteClusterCells);
       }, coachCounters.bailDelayMs);
@@ -656,6 +699,7 @@ function coachScheduleAnalysis(anchorCells) {
         coachMarkCells(state.localHintCells.map((c) => ({ index: c, className: 'coach-easy-local' })), 0);
         const cue = 'easy move right here (' + coachCounters.blindSpotNudges + ')';
         coachSetCue(cue);
+        coachPlaySound('easy-here');
         coachAddMoment('blind-spot', 'easy local move >' + Coach.BLIND_SPOT_DELAY_MS + ' ms',
           state.localHintCells[0], state.localHintCells);
       }, Coach.BLIND_SPOT_DELAY_MS);

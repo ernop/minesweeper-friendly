@@ -677,8 +677,8 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
   ]);
   box.dataset.sessionScopeView = '';
   attachResultHideMenu(box, 'shownThings.recentPlacements');
-  box.addEventListener('session-scope-change', () => box.replaceWith(
-    buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRecord, noMarkTimeLabel)));
+  box.addEventListener('session-scope-change', () => replacePostGameBlock(
+    'placements', box, buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRecord, noMarkTimeLabel)));
 
   const loading = document.createElement('div');
   loading.setAttribute('role', 'status');
@@ -1163,8 +1163,7 @@ function buildSessionSummary(record, referenceMs, markCurrent = true, noMark = f
   box.className = 'rank-list session-summary';
   box.dataset.sessionScopeView = '';
   box.addEventListener('session-scope-change', () => {
-    box.replaceWith(buildSessionSummary(record, referenceMs, markCurrent, noMark, boardRecord));
-    scheduleBoardLayout();
+    replacePostGameBlock('summary', box, buildSessionSummary(record, referenceMs, markCurrent, noMark, boardRecord));
   });
   const choice = SessionScope.choices.find((c) => c.id === settings.sessionDefinition);
   const { from, to } = SessionScope.bounds(settings.sessionDefinition, referenceMs);
