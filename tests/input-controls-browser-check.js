@@ -595,6 +595,72 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
         'H7: swapped mode recovers early left-down from non-chording revealed cell onto ready number');
       assert.equal(await page.evaluate(() => noOpClicks), noOpsBeforeH7,
         'H7: swapped mode recovered chord cancels press-time no-op');
+
+      // Case H8: chording an unsatisfied open number flexes its unflagged covered neighbors cleanly
+      // under actOnPress (with recoverEarlyChords both on and off), swapped mode, and Ctrl-chord,
+      // pops back up quickly on its own, and cancels immediately on any next click!
+      await page.evaluate(() => {
+        settings.leftClickFlags = false;
+        settings.actOnPress = true;
+        settings.ctrlChord = true;
+        settings.recoverEarlyChords = true;
+        settings.hoverStyle = 'off';
+      });
+      const h8 = await dealFreshClassic();
+      const h8Expected = [h8.mine, ...h8.safe].sort((a, b) => a - b);
+      await moveTo(h8.number);
+      await page.mouse.down({ button: 'left' });
+      assert.deepEqual(
+        await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+        h8Expected,
+        'H8a: actOnPress + recoverEarlyChords depresses unflagged covered neighbors on left-down over unsatisfied number',
+      );
+      await page.mouse.up({ button: 'left' });
+      await page.waitForFunction(() => pressedIndices.length === 0, null, { timeout: 1000 });
+      assert.equal(await lastReason(), 'chord-short-of-flags', 'H8a: unsatisfied tap settles chord-short-of-flags');
+      assert.equal(await page.evaluate((ids) => ids.every((i) => cellElements[i].classList.contains('hidden') && !cellElements[i].classList.contains('pressed')), h8Expected), true,
+        'H8a: flexed neighbors return to hidden state cleanly');
+
+      // H8b: actOnPress with recoverEarlyChords=false still flexes briefly on down and restores cleanly
+      await page.evaluate(() => { settings.recoverEarlyChords = false; });
+      await moveTo(h8.number);
+      await page.mouse.down({ button: 'left' });
+      assert.deepEqual(
+        await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+        h8Expected,
+        'H8b: actOnPress with recoverEarlyChords=false flexes unsatisfied chord neighbors on press',
+      );
+      await page.mouse.up({ button: 'left' });
+      await page.waitForFunction(() => pressedIndices.length === 0, null, { timeout: 1000 });
+
+      // H8c: Ctrl-chord over an unsatisfied number flexes briefly and cancels immediately if the player right-clicks a neighbor
+      await moveTo(h8.number);
+      await page.keyboard.down('Control');
+      assert.deepEqual(
+        await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+        h8Expected,
+        'H8c: Ctrl-chord over unsatisfied number flexes unflagged covered neighbors',
+      );
+      await page.keyboard.up('Control');
+      await moveTo(h8.mine);
+      await page.mouse.down({ button: 'right' });
+      assert.equal(await page.evaluate((m) => cells[m].flagged && pressedIndices.length === 0, h8.mine), true,
+        'H8c: right-clicking a flexed neighbor immediately cancels the flex and places the flag');
+      await page.mouse.up({ button: 'right' });
+
+      // H8d: swapped mode (leftClickFlags=true, actOnPress=true) also flexes unsatisfied open number on left-down
+      await page.evaluate(() => { settings.leftClickFlags = true; settings.recoverEarlyChords = true; });
+      const h8s = await dealFreshSwapped();
+      const h8sExpected = [h8s.mine, ...h8s.safe].sort((a, b) => a - b);
+      await moveTo(h8s.number);
+      await page.mouse.down({ button: 'left' });
+      assert.deepEqual(
+        await page.evaluate(() => [...pressedIndices].sort((a, b) => a - b)),
+        h8sExpected,
+        'H8d: swapped actOnPress flexes unsatisfied chord neighbors on left-down',
+      );
+      await page.mouse.up({ button: 'left' });
+      await page.waitForFunction(() => pressedIndices.length === 0, null, { timeout: 1000 });
     }
 
     // Classic mode with actOnPress = false still waits for release (drag-to-cancel intact)

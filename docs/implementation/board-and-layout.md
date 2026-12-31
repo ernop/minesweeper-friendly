@@ -228,7 +228,7 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `settings.html`, `problems.html`, `training.html`, `coaches.html`,
   `guardian-angel-help.html`, and `analysis/judgment/judge.html`:
   `BoardUI.applyLook`, `BoardUI.createGrid`, `BoardUI.paintCell`,
-  `BoardUI.setPressed`, `BoardUI.hoverTargetsFor`, `BoardUI.applyHover`,
+  `BoardUI.setPressed`, `BoardUI.SHORT_CHORD_FLEX_MS` (`80 ms` brief flex when chording an unsatisfied open number under `actOnPress` or `Ctrl`-chord across `game/controls.js`, `board-ui.js`, and `problems-page.js`, immediately cancelled on any next input), `BoardUI.hoverTargetsFor`, `BoardUI.applyHover`,
   `BoardUI.clearHover`, `BoardUI.bindInput`, `BoardUI.flagMarkup`,
   `BoardUI.mineMarkup`, and `BoardUI.wrongFlagMarkup` drive `.board-grid` /
   `.cell` with local `--bevel-size: calc(var(--cell-size) / 8)` and the

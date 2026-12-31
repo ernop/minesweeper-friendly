@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20261230-recover-early-chords');
+  return new Worker('analysis-worker.js?v=20261230-short-chord-flex');
 }
 
 async function analysisTask(lane, kind, payload) {

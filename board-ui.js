@@ -5,6 +5,10 @@
 // Requires board-icons.js (and style.css for .board-grid / .cell rules).
 
 const BoardUI = (() => {
+  // Brief minimum press-flex duration (ms) when chording an open number whose
+  // marked mines do not meet its count under act-on-press or Ctrl-chord.
+  const SHORT_CHORD_FLEX_MS = 80;
+
   function applyLook(root, prefs) {
     if (!root || !prefs) throw new Error('BoardUI.applyLook requires root and preferences');
     root.style.setProperty('--flag-size', String(prefs.flagSize / 100));
@@ -264,10 +268,19 @@ const BoardUI = (() => {
     let hoveredIndex = null;
     let pressedIndices = [];
     let hoverState = null;
+    let shortChordFlexTimer = null;
+    let shortChordFlexShownAt = 0;
 
     const isCoveredUnflagged = (i) => {
       const c = opts.getCell(i);
       return Boolean(c && !c.revealed && !c.exploded && !c.flagged);
+    };
+
+    const chordFlexTargets = (i) => {
+      if (i === null || !opts.isActive()) return [];
+      const c = opts.getCell(i);
+      if (!c || !c.revealed || !(c.adjacent > 0)) return [];
+      return opts.neighbors(i).filter(isCoveredUnflagged);
     };
 
     const canChordAt = (i) => {
@@ -320,8 +333,53 @@ const BoardUI = (() => {
     };
 
     const clearPresses = () => {
+      if (shortChordFlexTimer !== null) {
+        clearTimeout(shortChordFlexTimer);
+        shortChordFlexTimer = null;
+      }
+      shortChordFlexShownAt = 0;
       if (pressedIndices.length === 0) return;
       pressedIndices = setPressed(cellEls, pressedIndices, [], isCoveredUnflagged);
+    };
+
+    const applyShortChordFlex = (index, keepStart = false) => {
+      const prevStart = keepStart ? shortChordFlexShownAt : 0;
+      clearHoverState();
+      clearPresses();
+      const targets = chordFlexTargets(index);
+      if (targets.length === 0) return false;
+      pressedIndices = setPressed(cellEls, pressedIndices, targets, isCoveredUnflagged);
+      shortChordFlexShownAt = prevStart > 0 ? prevStart : performance.now();
+      return true;
+    };
+
+    const pulseShortChordFlex = (index) => {
+      if (!applyShortChordFlex(index)) return;
+      shortChordFlexTimer = setTimeout(() => {
+        shortChordFlexTimer = null;
+        clearPresses();
+        refreshHover(hoveredIndex);
+      }, SHORT_CHORD_FLEX_MS);
+    };
+
+    const finishShortChordFlex = (index) => {
+      if (shortChordFlexShownAt === 0 || pressedIndices.length === 0) {
+        clearPresses();
+        refreshHover(index);
+        return;
+      }
+      const remaining = SHORT_CHORD_FLEX_MS - (performance.now() - shortChordFlexShownAt);
+      if (remaining <= 0) {
+        clearPresses();
+        refreshHover(index);
+        return;
+      }
+      if (shortChordFlexTimer !== null) clearTimeout(shortChordFlexTimer);
+      shortChordFlexTimer = setTimeout(() => {
+        shortChordFlexTimer = null;
+        clearPresses();
+        refreshHover(hoveredIndex);
+      }, remaining);
     };
 
     const pressTargetsFor = (index) => {
@@ -350,7 +408,7 @@ const BoardUI = (() => {
     };
 
     const refreshHover = (index = hoveredIndex) => {
-      if (leftDown || rightDown) {
+      if (leftDown || rightDown || pendingLeftChord || pressedIndices.length > 0) {
         clearHoverState();
         return;
       }
@@ -401,6 +459,7 @@ const BoardUI = (() => {
         const leftRelease = event.type === 'mouseup' && event.button === 0;
         if (newLeftPress || (!leftRelease && (event.buttons & 1) === 0)) {
           pendingLeftChord = false;
+          clearPresses();
         }
       }
     };
@@ -442,12 +501,15 @@ const BoardUI = (() => {
             if (controls.actOnPress) {
               if (controls.recoverEarlyChords && !canChordAt(index)) {
                 pendingLeftChord = true;
+                applyShortChordFlex(index);
                 return;
               }
               clearHoverState();
               clearPresses();
+              const ready = canChordAt(index);
               if (opts.onChord) opts.onChord(index);
-              refreshHover(index);
+              if (!ready) pulseShortChordFlex(index);
+              else refreshHover(index);
               return;
             }
             leftDown = true;
@@ -471,7 +533,10 @@ const BoardUI = (() => {
 
       // Standard button scheme
       if (event.button === 2) {
-        pendingLeftChord = false;
+        if (pendingLeftChord) {
+          pendingLeftChord = false;
+          clearPresses();
+        }
         if (leftDown) {
           pendingRightFlag = false;
           chordGesture = true;
@@ -479,8 +544,10 @@ const BoardUI = (() => {
             leftDown = false;
             clearHoverState();
             clearPresses();
+            const ready = c.revealed && canChordAt(index);
             if (c.revealed && opts.onChord) opts.onChord(index);
-            refreshHover(index);
+            if (c.revealed && !ready) pulseShortChordFlex(index);
+            else refreshHover(index);
             return;
           }
           pressAt(index);
@@ -513,11 +580,13 @@ const BoardUI = (() => {
             refreshHover(index);
           } else if (controls.recoverEarlyChords) {
             pendingLeftChord = true;
-          } else if (c.revealed && opts.onChord) {
+            if (c.revealed) applyShortChordFlex(index);
+            else clearPresses();
+          } else if (c.revealed) {
             clearHoverState();
             clearPresses();
-            opts.onChord(index);
-            refreshHover(index);
+            if (opts.onChord) opts.onChord(index);
+            pulseShortChordFlex(index);
           }
           return;
         }
@@ -535,11 +604,13 @@ const BoardUI = (() => {
           refreshHover(index);
         } else if (controls.recoverEarlyChords) {
           pendingLeftChord = true;
-        } else if (c.revealed && opts.onChord) {
+          if (c.revealed) applyShortChordFlex(index);
+          else clearPresses();
+        } else if (c.revealed) {
           clearHoverState();
           clearPresses();
-          opts.onChord(index);
-          refreshHover(index);
+          if (opts.onChord) opts.onChord(index);
+          pulseShortChordFlex(index);
         }
         return;
       }
@@ -556,13 +627,19 @@ const BoardUI = (() => {
         if (index !== null) pressAt(index);
         return;
       }
+      if (pendingLeftChord) {
+        const c = index !== null ? opts.getCell(index) : null;
+        if (c && c.revealed && c.adjacent > 0) applyShortChordFlex(index, true);
+        else clearPresses();
+        return;
+      }
       refreshHover(index);
     };
 
     const onMouseLeave = () => {
       hoveredIndex = null;
       clearHoverState();
-      if (!leftDown && !rightDown) clearPresses();
+      if (!leftDown && !rightDown && !pendingLeftChord && shortChordFlexTimer === null) clearPresses();
     };
 
     const onMouseUp = (event) => {
@@ -597,6 +674,8 @@ const BoardUI = (() => {
           clearPresses();
           opts.onChord(index);
           refreshHover(index);
+        } else {
+          finishShortChordFlex(index);
         }
         return;
       }
@@ -633,12 +712,15 @@ const BoardUI = (() => {
         return;
       }
       if (event.button !== 0) return;
+      const hadPendingFlex = pendingLeftChord && shortChordFlexShownAt > 0;
       pendingLeftChord = false;
       if (leftDown) {
         leftDown = false;
         chordGesture = !controls.leftClickFlags && chordGesture && (event.buttons & 2) !== 0;
         clearPresses();
         refreshHover(cellIndexFromEvent(event));
+      } else if (hadPendingFlex) {
+        finishShortChordFlex(cellIndexFromEvent(event));
       }
     };
 
@@ -663,8 +745,10 @@ const BoardUI = (() => {
       pendingLeftChord = false;
       clearHoverState();
       clearPresses();
+      const ready = canChordAt(hoveredIndex);
       if (opts.onChord) opts.onChord(hoveredIndex);
-      refreshHover(hoveredIndex);
+      if (!ready) pulseShortChordFlex(hoveredIndex);
+      else refreshHover(hoveredIndex);
     };
 
     gridEl.addEventListener('contextmenu', onContextMenu);
@@ -696,6 +780,7 @@ const BoardUI = (() => {
   }
 
   return Object.freeze({
+    SHORT_CHORD_FLEX_MS,
     applyLook,
     flagMarkup,
     mineMarkup,

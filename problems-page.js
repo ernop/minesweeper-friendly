@@ -872,16 +872,66 @@ function paintSquare(i, showContext) {
   );
 }
 
+let problemChordFlexTimer = null;
+let problemChordFlexShownAt = 0;
+
 function clearProblemHover() {
   if (problemHoverState === null) return;
   problemHoverState = BoardUI.clearHover(byId('board'), squareElements, problemHoverState);
 }
 
 function clearProblemPresses() {
+  if (problemChordFlexTimer !== null) {
+    clearTimeout(problemChordFlexTimer);
+    problemChordFlexTimer = null;
+  }
+  problemChordFlexShownAt = 0;
   clearProblemHover();
   if (pressedSquares.length === 0) return;
   const isCoveredUnflagged = (i) => Boolean(live && live.board && !live.board.revealed[i] && !live.board.flagged[i]);
   pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, [], isCoveredUnflagged);
+}
+
+function applyProblemShortChordFlex(cell, keepStart = false) {
+  const prevStart = keepStart ? problemChordFlexShownAt : 0;
+  clearProblemPresses();
+  if (live === null || live.phase !== 'running' || cell === null) return false;
+  if (!live.board.revealed[cell] || live.board.adjacent[cell] <= 0) return false;
+  const isCoveredUnflagged = (i) => Boolean(live && live.board && !live.board.revealed[i] && !live.board.flagged[i]);
+  const targets = GuardianAngel.neighbors(cell, boardShape.width, boardShape.height).filter(isCoveredUnflagged);
+  if (targets.length === 0) return false;
+  pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, targets, isCoveredUnflagged);
+  problemChordFlexShownAt = prevStart > 0 ? prevStart : performance.now();
+  return true;
+}
+
+function pulseProblemShortChordFlex(cell) {
+  if (!applyProblemShortChordFlex(cell)) return;
+  problemChordFlexTimer = setTimeout(() => {
+    problemChordFlexTimer = null;
+    clearProblemPresses();
+    refreshProblemHoverPreview(cursorClient === null ? null : squareAt(gridPosition(cursorClient)));
+  }, BoardUI.SHORT_CHORD_FLEX_MS);
+}
+
+function finishProblemShortChordFlex(cell) {
+  if (problemChordFlexShownAt === 0 || pressedSquares.length === 0) {
+    clearProblemPresses();
+    refreshProblemHoverPreview(cell);
+    return;
+  }
+  const remaining = BoardUI.SHORT_CHORD_FLEX_MS - (performance.now() - problemChordFlexShownAt);
+  if (remaining <= 0) {
+    clearProblemPresses();
+    refreshProblemHoverPreview(cell);
+    return;
+  }
+  if (problemChordFlexTimer !== null) clearTimeout(problemChordFlexTimer);
+  problemChordFlexTimer = setTimeout(() => {
+    problemChordFlexTimer = null;
+    clearProblemPresses();
+    refreshProblemHoverPreview(cursorClient === null ? null : squareAt(gridPosition(cursorClient)));
+  }, remaining);
 }
 
 function refreshProblemHoverPreview(square) {
@@ -909,6 +959,18 @@ function refreshProblemHoverPreview(square) {
       targets = GuardianAngel.neighbors(square, boardShape.width, boardShape.height).filter(isCoveredUnflagged);
     }
     pressedSquares = BoardUI.setPressed(squareElements, pressedSquares, targets, isCoveredUnflagged);
+    return;
+  }
+  if (live.pendingLeftChord) {
+    if (square !== null && live.board.revealed[square] && live.board.adjacent[square] > 0) {
+      applyProblemShortChordFlex(square, true);
+    } else {
+      clearProblemPresses();
+    }
+    return;
+  }
+  if (pressedSquares.length > 0) {
+    clearProblemHover();
     return;
   }
   if (!boardPrefs.hoverStyle || boardPrefs.hoverStyle === 'off' || square === null) {
@@ -1290,11 +1352,14 @@ function onBoardMouseDown(event) {
           if (boardPrefs.recoverEarlyChords && !canChordProblemCell(live.board, cell)) {
             live.pendingLeftChord = true;
             live.leftDownT = event.timeStamp;
+            applyProblemShortChordFlex(cell);
             return;
           }
           clearProblemPresses();
+          const ready = canChordProblemCell(live.board, cell);
           act('chord', cell, event.timeStamp);
-          refreshProblemHoverPreview(cell);
+          if (!ready) pulseProblemShortChordFlex(cell);
+          else refreshProblemHoverPreview(cell);
           return;
         }
         live.leftDown = true;
@@ -1317,15 +1382,20 @@ function onBoardMouseDown(event) {
     return;
   }
   if (event.button === 2) {
-    live.pendingLeftChord = false;
+    if (live.pendingLeftChord) {
+      live.pendingLeftChord = false;
+      clearProblemPresses();
+    }
     if (live.leftDown) {
       live.pendingRightFlag = false;
       live.chordGesture = true;
       if (boardPrefs.actOnPress) {
         live.leftDown = false;
         clearProblemPresses();
+        const ready = cell !== null && canChordProblemCell(live.board, cell);
         if (cell !== null && live.board.revealed[cell]) act('chord', cell, event.timeStamp, true);
-        refreshProblemHoverPreview(cell);
+        if (cell !== null && live.board.revealed[cell] && !ready) pulseProblemShortChordFlex(cell);
+        else refreshProblemHoverPreview(cell);
         return;
       }
       refreshProblemHoverPreview(cell);
@@ -1363,10 +1433,12 @@ function onBoardMouseDown(event) {
         live.pendingLeftChord = true;
         live.leftDownT = event.timeStamp;
         live.chordGesture = true;
+        if (live.board.revealed[cell]) applyProblemShortChordFlex(cell);
+        else clearProblemPresses();
       } else if (live.board.revealed[cell]) {
         clearProblemPresses();
         act('chord', cell, event.timeStamp, true);
-        refreshProblemHoverPreview(cell);
+        pulseProblemShortChordFlex(cell);
       }
       return;
     }
@@ -1384,10 +1456,12 @@ function onBoardMouseDown(event) {
       live.pendingLeftChord = true;
       live.leftDownT = event.timeStamp;
       live.chordGesture = false;
+      if (live.board.revealed[cell]) applyProblemShortChordFlex(cell);
+      else clearProblemPresses();
     } else if (live.board.revealed[cell]) {
       clearProblemPresses();
       act('chord', cell, event.timeStamp);
-      refreshProblemHoverPreview(cell);
+      pulseProblemShortChordFlex(cell);
     }
     return;
   }
@@ -1425,16 +1499,20 @@ function onMouseUp(event) {
     return;
   }
   if (event.button === 0 && live.pendingLeftChord) {
+    const hadFlex = problemChordFlexShownAt > 0;
     live.pendingLeftChord = false;
     const gesture = live.chordGesture;
     live.chordGesture = false;
-    if (boardPrefs.recoverEarlyChords) {
-      const cell = squareAt(gridPosition(event));
-      if (canChordProblemCell(live.board, cell)) {
-        clearProblemPresses();
-        act('chord', cell, event.timeStamp, gesture || undefined);
-        refreshProblemHoverPreview(cell);
-      }
+    const cell = squareAt(gridPosition(event));
+    if (boardPrefs.recoverEarlyChords && canChordProblemCell(live.board, cell)) {
+      clearProblemPresses();
+      act('chord', cell, event.timeStamp, gesture || undefined);
+      refreshProblemHoverPreview(cell);
+    } else if (hadFlex) {
+      finishProblemShortChordFlex(cell);
+    } else if (problemChordFlexTimer === null) {
+      clearProblemPresses();
+      refreshProblemHoverPreview(cell);
     }
     return;
   }
@@ -2182,8 +2260,10 @@ document.addEventListener('keydown', (event) => {
       live.pendingRightFlag = false;
       live.pendingLeftChord = false;
       clearProblemPresses();
+      const ready = canChordProblemCell(live.board, cell);
       act('chord', cell, event.timeStamp);
-      refreshProblemHoverPreview(cell);
+      if (!ready) pulseProblemShortChordFlex(cell);
+      else refreshProblemHoverPreview(cell);
     }
     return;
   }
