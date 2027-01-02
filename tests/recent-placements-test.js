@@ -370,7 +370,7 @@ assertEq('middle placement wording is shared by the recent summary',
 
 const HOUR = 3600e3;
 const DAY = 24 * HOUR;
-const NOW = 1000 * DAY;
+const NOW = Date.UTC(2026, 9, 1, 12);
 const win = (endedAt, timeMs) => ({ outcome: 'win', endedAt, timeMs });
 // A time-ranked list in its table order, as recentPlacementCandidates
 // hands it to the summary.
@@ -1079,6 +1079,41 @@ for (let day = 1; day <= 31; day++) {
   const lifetime = scoreListOf({ table: 'lifetime', referenceMs: now, noMark: false });
   assertEq('the full lifetime list counts the games ended by its reference', lifetime.wins.length, 20);
   assertEq('the game just ended leads the full list', lifetime.wins[0] === current, true);
+}
+
+// Loss-recording boundary: pre-2026-08-20 04:34 UTC wins-only records stay in
+// solve-time lifetime ranks and session best-time ranks, stay out of streaks
+// and fixed-length win-rate stretches, and mark pre-boundary session windows
+// as lossesRecorded: false.
+{
+  const preWins = Array.from({ length: 20 }, (_, i) => ({
+    endedAt: LOSS_RECORDING_STARTED_AT - (20 - i) * 60e3,
+    outcome: 'win',
+    timeMs: 12000 + i * 100,
+    actionEvaluations: [],
+  }));
+  const postNow = Date.UTC(2026, 9, 15, 12);
+  const postGames = [];
+  for (let i = 0; i < 10; i++) {
+    postGames.push({ endedAt: postNow - (20 - i) * 60e3, outcome: i % 2 === 0 ? 'win' : 'loss', timeMs: 15000, actionEvaluations: [] });
+  }
+  const latestWin = { endedAt: postNow, outcome: 'win', timeMs: 10000, actionEvaluations: [] };
+  const all = [...preWins, ...postGames, latestWin];
+  const candidates = recentPlacementCandidates(all, postNow, postNow - HOUR, [latestWin], false, null);
+  const lifetime = candidates.find((c) => c.label === 'lifetime');
+  const streak = candidates.find((c) => c.label === 'streak');
+  const wr10 = candidates.find((c) => c.label === '10-game win rate');
+  assertEq('pre-boundary wins stay in solve-time lifetime list', lifetime.ranked.length, 26);
+  assertEq('pre-boundary wins do not create a 20-win streak', streak.ranked.length, 6);
+  assertEq('pre-boundary wins do not inflate streak length', rankedStreaks(streakRuns(all), 0)[0].len, 1);
+  assertEq('pre-boundary wins do not create a 10-game win-rate block', wr10.ranked.length, 1);
+  const [preSession] = sessionSummaryRows({ '9x9/10@standard': all },
+    LOSS_RECORDING_STARTED_AT - 20 * 60e3, LOSS_RECORDING_STARTED_AT - 60e3, ['9x9/10']);
+  assertEq('pre-boundary session flags lossesRecorded false', preSession.lossesRecorded, false);
+  const [postSession] = sessionSummaryRows({ '9x9/10@standard': all },
+    postNow - HOUR, postNow, ['9x9/10']);
+  assertEq('post-boundary session flags lossesRecorded true', postSession.lossesRecorded, true);
+  assertEq('post-boundary session best-time lifetime rank keeps all pre-boundary wins', postSession.best.total, 26);
 }
 
 console.log(`recent-placements: all ${checks} checks passed`);

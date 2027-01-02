@@ -93,7 +93,9 @@ combines board parameters, play mode, and generator. Raw relationship and
 property-distribution trends use every eligible win in that collection, plus a
 separate today subset. Average-mode fits operate on B occupied value buckets;
 constructing those buckets still scans the N eligible wins. Winrate mode includes
-losses in its buckets but does not fit a trend. Fitts and spatial-bias fits use
+losses in its buckets (filtering through `lossesRecordedFor` from `game-data.js`
+so pre-`2026-08-20 04:34 UTC` wins-only records do not skew win rates) and does
+not fit a trend. Fitts and spatial-bias fits use
 observations from one game's trace.
 
 `analysis-worker.js` currently recomputes fits for each report request. There is

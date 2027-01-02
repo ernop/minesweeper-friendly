@@ -274,8 +274,11 @@ assert.equal(history.windows.length, 2);
 assert.equal(history.windows[0].records.length, 3);
 assert(history.windows[1].records.every((r) => r.endedAt <= history.windows[1].endedAt));
 assert.equal(GameData.history(records, now, 'pastHour', 2, 2).windows.length, 1);
+assert.equal(LOSS_RECORDING_STARTED_AT, Date.UTC(2026, 7, 20, 4, 34, 0));
 const summary = GameData.summary(history.windows[0].records, 'fastclickGap');
-assert.deepEqual(summary, { games: 3, wins: 2, measured: 2, median: 200, lower: 200, upper: 200 });
+assert.deepEqual(summary, { games: 3, wins: 2, lossesRecorded: true, measured: 2, median: 200, lower: 200, upper: 200 });
+assert.equal(GameData.summary([{ ...current, endedAt: LOSS_RECORDING_STARTED_AT - 1 }], 'time').lossesRecorded, false);
+assert.equal(GameData.summary([{ ...current, endedAt: LOSS_RECORDING_STARTED_AT }], 'time').lossesRecorded, true);
 assert.equal(GameData.summary(history.windows[0].records, 'time').measured, 2);
 // Tail-aware percentile formatting: 0% strictly for 1st, 100% strictly for
 // last, and one significant tail digit inside (0, 1) and (99, 100).

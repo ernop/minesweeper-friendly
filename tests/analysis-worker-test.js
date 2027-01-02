@@ -168,7 +168,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
 }
 // Ranks won reads the mode's records with their losses, so streaks report.
 {
-  const now = 1000 * 864e5;
+  const now = Date.UTC(2026, 9, 1, 12);
   const win = (endedAt) => ({ outcome: 'win', endedAt, timeMs: 9000 });
   const records = [];
   for (let i = 0; i < 9; i++) records.push(win(now - 864e5 + 2 * i), { outcome: 'loss', endedAt: now - 864e5 + 2 * i + 1 });
@@ -181,7 +181,7 @@ for (const [traceId, fixture] of fixtures.entries()) {
 // Board categories come from the shown win alone unless other session
 // boards are on.
 {
-  const now = 1000 * 864e5;
+  const now = Date.UTC(2026, 9, 1, 12);
   const records = [];
   for (let i = 0; i < 9; i++) {
     records.push({ outcome: 'win', endedAt: now - 864e5 * (i + 2), timeMs: 20000 + i, bv3: 30 },
@@ -199,30 +199,43 @@ for (const [traceId, fixture] of fixtures.entries()) {
 // Ranks task builds fixed-length win-rate tables, marks stretches ended by the
 // just-finished win or loss, hides empty lengths, and respects display toggles.
 {
-  const now = 1000 * 864e5;
+  const now = Date.UTC(2026, 9, 1, 12);
   const records = [];
-  // First 10 games are all wins (100% #1), blocking [9..18] so [10..19] (90% #2)
-  // legitimately ends on the just-finished loss.
-  for (let i = 0; i < 10; i++) records.push({ outcome: 'win', endedAt: now - (30 - i) * 60e3, timeMs: 9000 });
-  for (let i = 0; i < 9; i++) records.push({ outcome: 'win', endedAt: now - (10 - i) * 60e3, timeMs: 8000 });
-  const finalLoss = { outcome: 'loss', endedAt: now, timeMs: 4000 };
+  // Pre-loss-recording wins (before 2026-08-20 04:34 UTC) must stay in
+  // solve-time tables and stay out of streak, win-rate, and winrate-chart stats.
+  const preCut = Date.UTC(2026, 7, 20, 4, 34, 0);
+  for (let i = 0; i < 25; i++) {
+    records.push({ outcome: 'win', endedAt: preCut - (25 - i) * 60e3, timeMs: 11000 + i * 10, bv3: 15 });
+  }
+  // First 10 post-boundary games are all wins (100% #1), blocking [9..18] so
+  // [10..19] (90% #2) legitimately ends on the just-finished loss.
+  for (let i = 0; i < 10; i++) records.push({ outcome: 'win', endedAt: now - (30 - i) * 60e3, timeMs: 9000, bv3: 15 });
+  for (let i = 0; i < 9; i++) records.push({ outcome: 'win', endedAt: now - (10 - i) * 60e3, timeMs: 8000, bv3: 20 });
+  const finalLoss = { outcome: 'loss', endedAt: now, timeMs: 4000, bv3: 15 };
   records.push(finalLoss);
   const latestWin = records[records.length - 2];
   const shown = {
-    timeTables: false, lastOneMinute: false, boardShapeTables: false,
-    streak: false, nearStreak: false, nearNearStreak: false, averageCharts: false,
+    timeTables: true, lastOneMinute: false, boardShapeTables: false, exact3BV: true,
+    streak: true, nearStreak: false, nearNearStreak: false, averageCharts: true,
     winRate10: true, winRate20: true, winRate50: true, winRate100: true, winRate250: true, winRate500: true,
   };
-  const prefs = { shownThings: shown, collapseDuplicateCharts: true, perfChartMode: 'average', boardChartMode: 'average' };
+  const prefs = { shownThings: shown, collapseDuplicateCharts: true, perfChartMode: 'average', boardChartMode: 'winrate' };
   const afterLoss = task('ranks', { record: latestWin, records,
     options: { historyView: true, boardRecord: finalLoss }, preferences: prefs, referenceMs: now,
     config: { width: 9, height: 9, mines: 10 } });
+  assert.equal(afterLoss.timeTables.find((t) => t.id === 'lifetime').count, 44,
+    'solve-time lifetime table keeps all 25 pre-boundary wins plus 19 post-boundary wins');
+  assert.equal(afterLoss.streakTables[0].rows[0].len, 19,
+    'streak table excludes the 25 pre-boundary wins (true max is 19, not 44)');
   assert.deepEqual(afterLoss.winRateTables.map((t) => t.label), ['10-game win rate', '20-game win rate']);
   assert.equal(afterLoss.winRateTables[0].index, 1, 'just-finished loss highlights the #2 10-game stretch it ended');
   assert.equal(afterLoss.winRateTables[0].rows[0].wins, 10);
   assert.equal(afterLoss.winRateTables[0].rows[1].wins, 9);
   assert.equal(afterLoss.winRateTables[1].index, 0, 'just-finished loss highlights the #1 20-game stretch it ended');
   assert.equal(afterLoss.winRateTables[1].rows[0].wins, 19);
+  const bv3Winrate = afterLoss.boardCharts[0];
+  assert.equal(bv3Winrate.points.find((p) => p.x === 15).y, 100 * 10 / 11,
+    'winrate-mode board chart excludes pre-boundary wins from 3BV=15 bucket');
   const scoresView = task('ranks', { record: latestWin, records,
     options: { historyView: true }, preferences: prefs, referenceMs: now,
     config: { width: 9, height: 9, mines: 10 } });
@@ -236,7 +249,8 @@ for (const [traceId, fixture] of fixtures.entries()) {
     referenceMs: now, config: { width: 9, height: 9, mines: 10 } });
   assert.deepEqual(hidden10.winRateTables.map((t) => t.label), ['20-game win rate']);
 
-  // win-rate-stretches task computes live trailing standing and session sparkline points.
+  // win-rate-stretches task computes live trailing standing and session sparkline points,
+  // excluding the 25 pre-boundary wins.
   const overview = task('win-rate-stretches', {
     records: records.map((r) => ({ outcome: r.outcome, endedAt: r.endedAt })),
     referenceMs: now, sourceStartMs: now - 5 * 60e3, markCurrent: true,

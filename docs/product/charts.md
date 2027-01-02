@@ -13,7 +13,7 @@ Two groups following all exact pagetables (`rankings` and `This board`), matchin
 - **Three-way mode switcher per group (`perfChartMode`, `boardChartMode`, beside each section title when open; [Results](results.md#collapsible-openers-and-local-configuration)):**
   - `average` — bucket average `ms / 3BV` or win time (dots colored by newest win in the bucket).
   - `distribution` — every win plotted individually with the same trend pair and Tukey y-outlier trimming as raw scatters.
-  - `winrate` — percentage won across wins and losses; automatically omits `winBound` measurements (`IOE`, `HZiNi efficiency`, `unused flag share`, `unflagged mine share`).
+  - `winrate` — percentage won across wins and losses from `2026-08-20 04:34 UTC` onward (when unified loss recording began, excluding earlier wins-only records while keeping them in `average` and `distribution` modes); automatically omits `winBound` measurements (`IOE`, `HZiNi efficiency`, `unused flag share`, `unflagged mine share`).
 - **Help `(? )` tips:** state only what titles/axes leave open (age color palette, teal/blue trend fits, small-sample `0%/100%` swings in winrate mode) without narrating dots or axes ([UI doctrine](ui-doctrine.md#numbers-labels-and-visual-clarity)).
 
 ## Relationship scatter plots

@@ -7,6 +7,21 @@ function secondsOf(record) {
   return record.timeMs / 1000;
 }
 
+// Unified win+loss history began on 2026-08-20 04:34:00 UTC
+// (2026-08-19 21:34:00 UTC-7). Earlier records came from the wins-only
+// scores.v1 store without intervening losses, so their solve times and
+// board traits remain valid win records while streak, win-rate, and
+// outcome-share statistics count only games from this boundary onward.
+const LOSS_RECORDING_STARTED_AT = 1787200440000; // 2026-08-20 04:34:00 UTC (2026-08-19 21:34:00 UTC-7)
+
+function lossesRecordedFor(record) {
+  return record.endedAt >= LOSS_RECORDING_STARTED_AT;
+}
+
+function lossRecordedRecords(records) {
+  return records.filter(lossesRecordedFor);
+}
+
 // Whether the game was a trial presentation that opened a square before the
 // first click. Trial games carry identityIndex; those before givenOpening
 // was recorded (2026-08-21) were all given an opening.
@@ -675,7 +690,7 @@ const GameData = (() => {
     const spec = metrics.find((m) => m.id === metricId);
     const wins = records.filter((r) => r.outcome === 'win');
     const values = records.filter((r) => spec.allOutcomes || r.outcome === 'win').map((r) => spec.value(r, params)).filter(Number.isFinite).sort((a, b) => a - b);
-    return { games: records.length, wins: wins.length, measured: values.length,
+    return { games: records.length, wins: wins.length, lossesRecorded: records.every(lossesRecordedFor), measured: values.length,
       median: values.length ? quantile(values, .5) : null,
       lower: values.length ? quantile(values, .25) : null,
       upper: values.length ? quantile(values, .75) : null };

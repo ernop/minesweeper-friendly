@@ -673,6 +673,7 @@ function averagePoints(spec, wins, yOf = secondsOf) {
 function winratePoints(spec, records) {
   const groups = new Map();
   for (const r of records) {
+    if (!lossesRecordedFor(r)) continue;
     if (spec.has && !spec.has(r)) continue;
     const value = spec.value(r);
     if (!Number.isFinite(value)) continue;
@@ -728,7 +729,8 @@ function chartModeSelect(modeField) {
 function averageChartHelp(mode) {
   if (mode === 'winrate') {
     return 'Values seen in only a game or two swing to 0% or 100% easily; trust '
-      + 'the middle of the chart, where each value has many games.';
+      + 'the middle of the chart, where each value has many games. Counts games '
+      + 'from 2026-08-20 04:34 UTC onward, when losses began recording.';
   }
   return (mode === 'distribution' ? 'Dot color is the win\u2019s age' : 'Dot color is the age of the newest win at that value')
     + ' (see the legend at the bottom of the relationship charts). Dashed lines are outlier-resistant '
@@ -750,7 +752,7 @@ function averageScatterData(spec, wins, allRecords, record, historyView, mode, r
     const groups = winratePoints(spec, allRecords);
     if (groups.length < 2) return null;
     points = groups.map((p) => ({ x: p.x, y: p.winratePct, endedAt: p.endedAt }));
-    currentIndex = selected ? points.findIndex((p) => p.x === spec.value(record)) : -1;
+    currentIndex = selected && lossesRecordedFor(record) ? points.findIndex((p) => p.x === spec.value(record)) : -1;
     title = 'winrate by '; yLabel = 'winrate';
   } else {
     const eligible = averageEligibleWins(spec, wins, yOf);

@@ -24,6 +24,7 @@ All persistent game-page data lives in one IndexedDB database (`minesweeper-frie
 
 | Date | DB / format boundary | Semantic change |
 | --- | --- | --- |
+| `2026-08-20 04:34 UTC` | Unified win+loss history | Every finished win and loss saves in the same history store (`2026-08-19 21:34 UTC-7`). Earlier records came from the wins-only `scores.v1` store without intervening losses: they remain in solve-time ranks, Game Data win pools, and win-only charts, while win streaks, fixed-length win-rate tables, `current win rates`, `winrate`-mode property charts, session/lifetime outcome shares, and `20 s+` run conversion count only games from this boundary onward. |
 | `2026-08-20` | DB v2 | Moved history and settings from `localStorage` into IndexedDB (one-time migration). |
 | `2026-08-21` | Mode keys | Keys include `@<playMode>` (`9x9/10@standard`); earlier bare `9x9/10` keys mean Standard. |
 | `2026-09-26` | DB v4/v5, Capture v1 | Per-game `records` store + `selfChecks` store; traces add `environment`, `clock`, `sourceT`, `sourceType`, `isTrusted`, `buttons`, `right-button-down/up`, and `page-state` events. |

@@ -224,12 +224,18 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   leap day and local midnight live in recent-placements-test.
   It also exercises real `renderRanks` with a poor overall result at the
   median of its exact ZiNi/maximum-clue cohorts.
-- Streaks: run-splitting (`streakRuns`) and the core-trim/dedupe/domination
-  filter (`rankedStreaks`) are the "STREAK RANKINGS: COMPUTATION" span; see
-  [Streak lists](../product/rankings.md) for the double-counting rationale.
-  `STREAK_TABLES` (label, display setting, allowed losses) drives both
-  `resultRankPlan` and `recentPlacementCandidates`, so ranks won uses the
-  tables' ranks; only `resultRankPlan` reads the display setting.
+- Streaks: run-splitting (`streakRuns`), heading help (`streakTableHelp`), and
+  the core-trim/dedupe/domination filter (`rankedStreaks`) are the
+  "STREAK RANKINGS: COMPUTATION" span; see [Streak lists](../product/rankings.md)
+  for the double-counting rationale. `STREAK_TABLES` (label, display setting,
+  allowed losses) drives both `resultRankPlan` and `recentPlacementCandidates`,
+  so ranks won uses the tables' ranks; only `resultRankPlan` reads the display
+  setting. `streakRuns`, `rankedWinRateWindows`, `winRateStretchOverview`, and
+  `buildSessionSummary`'s lifetime outcome counts all filter through the single
+  authoritative boundary `LOSS_RECORDING_STARTED_AT` (`2026-08-20T04:34:00Z`) /
+  `lossesRecordedFor` / `lossRecordedRecords` in `game-data.js`, while
+  solve-time tables and `sessionSummaryRows`'s lifetime best-time rank keep
+  earlier wins-only records.
 
 - `streakRuns` stores each run's length and final timestamp, not arrays of all
   win times. `rankedStreaks` uses the monotonic endpoints of adjacent-run

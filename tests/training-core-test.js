@@ -493,5 +493,21 @@ console.log('summary: end to end over seed-rebuilt Expert wins');
   check('a trace list that does not match the recent wins fails loudly', threw);
 }
 
+console.log('loss-recording boundary');
+{
+  const preWin = { endedAt: LOSS_RECORDING_STARTED_AT - 60000, outcome: 'win', timeMs: 55000, bv3: 150,
+    boardChangingClicks: 160, noOpClicks: 0, actionEvaluations: [] };
+  const postWin = { endedAt: LOSS_RECORDING_STARTED_AT + 60000, outcome: 'win', timeMs: 90000, bv3: 160,
+    boardChangingClicks: 170, noOpClicks: 0, actionEvaluations: [] };
+  const postLoss = { endedAt: LOSS_RECORDING_STARTED_AT + 120000, outcome: 'loss', timeMs: 30000, bv3: 160,
+    boardChangingClicks: 40, noOpClicks: 0, actionEvaluations: [] };
+  const runs = TrainingCore.runs([preWin, postWin, postLoss], deps.fatalKindOf);
+  check('pre-boundary win excluded from 20 s+ runs and conversion', runs.runs === 2 && runs.won === 1 && runs.conversion === 0.5);
+  const summary = TrainingCore.summary([preWin, postWin, postLoss], [undefined, undefined], deps);
+  check('pre-boundary win stays in win count, best time, and goal wins',
+    summary.wins === 2 && summary.best.timeMs === 55000 && summary.goalWins === 1);
+  check('summary run conversion excludes pre-boundary win', summary.runs.runs === 2 && summary.runs.conversion === 0.5);
+}
+
 console.log(failures === 0 ? '\nall tests passed' : '\n' + failures + ' FAILURES');
 process.exit(failures === 0 ? 0 : 1);

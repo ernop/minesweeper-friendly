@@ -680,7 +680,7 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
   const box = document.createElement('div');
   box.className = 'rank-list recent-placements';
   const body = resultTableOpener(box, 'recentPlacements', 'ranks won in session', [
-    'Top ranks earned in the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page) on every longer chart: time windows, day categories, streaks, N-game win-rate tables, and the exact board benchmarks, 3BV-spread groups, and board shapes of ' + boardsOf + '. A streak counts when its last win is in the session, at its full length; a win-rate stretch counts when its last game finished in the session.',
+    'Top ranks earned in the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page) on every longer chart: time windows, day categories, streaks, N-game win-rate tables, and the exact board benchmarks, 3BV-spread groups, and board shapes of ' + boardsOf + '. A streak counts when its last win is in the session, at its full length; a win-rate stretch counts when its last game finished in the session. Streaks and win-rate tables count games from 2026-08-20 04:34 UTC onward, when losses began recording (earlier wins stay in solve-time lists).',
     'Only ranks within the top tenth of a list count, except that lifetime shows its closest rank when none made the tenth. Rows go by category, board values ascending. The last column gives the percentage standing of the row’s ranks; this game’s rank is light blue and says “this”.',
     ...(noMarkTimeLabel ? [
       'This win placed no flags, so every rank here is among no-mark games of this same board, mode, and generator. ' + noMarkTimeLabel.charAt(0).toUpperCase() + noMarkTimeLabel.slice(1) + ' is that lifetime list.',
@@ -829,6 +829,7 @@ function sessionSummaryRows(historyByKey, from, to, difficultyKeys, abandonedSum
       abandoned,
       started: session.length + (abandoned === null ? 0 : abandoned),
       wins: wins.length,
+      lossesRecorded: session.every(lossesRecordedFor),
       best, means, results, likelyMisclicks,
       noMark: records.length > 0 && records.every((r) => isMarkless(r)),
     });
@@ -1198,7 +1199,7 @@ function buildSessionSummary(record, referenceMs, markCurrent = true, noMark = f
     ...(settings.shownThings.sessionEndings ? [
       'The breakdown below covers the session’s ' + typeLabel + ' games alone, the board type of the game shown, reading left to right from outcome (won, lost, abandoned) through worst offense or abandonment reason to specific type.',
       'The proportional strip above the table shows the exact same three levels across 100% of games started. Every row in the table is one leaf, so the games and session columns sum to 100%, with each gauge carrying a vertical reference marker at that leaf’s lifetime share.',
-      'Lifetime is each row’s share of every ' + typeLabel + ' game you have played up to the game shown, for comparison with the session. Categories with zero games in this session are omitted below the top level.',
+      'Lifetime is each row’s share of every ' + typeLabel + ' game you have played up to the game shown (from 2026-08-20 04:34 UTC onward, when losses began recording), for comparison with the session. Categories with zero games in this session are omitted below the top level.',
       'Abandoned is a board that went into play and never finished: restarted (split by whether under a tenth of safe squares were open when saved), cut off by its trial’s end, or still in play when its page closed. Boards record how they left play since 2026-10-20 and opening progress since 2026-11-25.',
       'A guess is a click on a square that might hold a mine, after the first click; its risk is the risk under the active rules, so a guess Guardian Angel made safe risked nothing. A guess is riskier than necessary when another square had a lower risk. Its one-move life is its chance of surviving it and then the safest next square, over every number it could show; the best one-move choice has the highest. Games saved before 2026-11-02 have no exact one-move lives, so their lowest-risk guesses show as one-move choices not measured. The opening lasts until a tenth of the board’s safe squares are open. A proof named is the easiest one that worked: counting single numbers, comparing overlapping numbers, or only whole-board reasoning.',
       'A loss files under its fatal click, unless the game survived a worse guess earlier: then it is “survived it, died later” under that guess. “Guesses not measured” is a win with no guess record: one from before guesses were measured, an Angelic game, or one from before 2026-11-02 whose odds were then too large to compute.',
@@ -1244,6 +1245,11 @@ function buildSessionSummary(record, referenceMs, markCurrent = true, noMark = f
   const heads = [tracksAbandoned ? 'started' : 'games', 'wins', ...(showAbandoned ? ['abandoned'] : []),
     'win rate', 'best', 'lifetime rank', ...meanSpecs.map((spec) => 'mean ' + spec.name)];
   line('session-summary-head', [typeHead, ...heads.map((text) => cell('', text))]);
+  const rateCell = (wins, denom, complete) => {
+    const node = cell('session-summary-number', complete ? rate(wins, denom) : '\u2014');
+    if (!complete) node.title = 'Losses were not recorded before 2026-08-20 04:34 UTC';
+    return node;
+  };
   rows.forEach((row, index) => {
     const rank = cell('session-summary-rank-cell', '');
     let best = cell('session-summary-number', '');
@@ -1263,7 +1269,7 @@ function buildSessionSummary(record, referenceMs, markCurrent = true, noMark = f
       cell('session-summary-number', String(row.started)),
       cell('session-summary-number', String(row.wins)),
       ...(showAbandoned ? [cell('session-summary-number', row.abandoned === null ? '' : String(row.abandoned))] : []),
-      cell('session-summary-number', rate(row.wins, row.started)),
+      rateCell(row.wins, row.started, row.lossesRecorded),
       best, rank,
       ...meanSpecs.map((spec) => cell('session-summary-number', row.means[spec.id] === null ? '' : spec.format(row.means[spec.id].value))),
     ]);
@@ -1272,19 +1278,20 @@ function buildSessionSummary(record, referenceMs, markCurrent = true, noMark = f
     const started = rows.reduce((sum, row) => sum + row.started, 0);
     const wins = rows.reduce((sum, row) => sum + row.wins, 0);
     const abandonedTotal = rows.reduce((sum, row) => sum + (row.abandoned || 0), 0);
+    const allLossesRecorded = rows.every((row) => row.lossesRecorded);
     line('session-summary-total', [
       ...typeCells('all', ''),
       cell('session-summary-number', String(started)),
       cell('session-summary-number', String(wins)),
       ...(showAbandoned ? [cell('session-summary-number', String(abandonedTotal))] : []),
-      cell('session-summary-number', rate(wins, started)),
+      rateCell(wins, started, allLossesRecorded),
       cell('', ''), cell('', ''),
       ...meanSpecs.map(() => cell('', '')),
     ]);
   }
   body.appendChild(grid);
   if (settings.shownThings.sessionEndings) {
-    const lifetimeRecords = sessionHistory[typeKey].filter((r) => r.endedAt <= to);
+    const lifetimeRecords = lossRecordedRecords(sessionHistory[typeKey].filter((r) => r.endedAt <= to));
     const entry = sessionHistory === history && abandonedAll.recordedFrom !== null
       ? (abandonedAll.byKey[typeKey] || { session: 0, lifetime: 0, sessionKinds: {}, lifetimeKinds: {} })
       : null;
@@ -1325,6 +1332,7 @@ function buildSessionSummaryResults(typeRow, typeLabel, thisGame, lifetimeRecord
 
   // A share that rounds to 0% still names a game, so it reads "<1%".
   const shareText = (count, total) => {
+    if (total === 0) return '\u2014';
     const percent = Math.round(100 * count / total);
     return count > 0 && percent === 0 ? '<1%' : percent + '%';
   };
@@ -1669,6 +1677,7 @@ const STREAK_TABLES = [
 function streakRuns(records) {
   const runs = [{ len: 0, end: null }];
   for (const record of records) {
+    if (!lossesRecordedFor(record)) continue;
     if (record.outcome === 'win') {
       const run = runs[runs.length - 1];
       run.len++;
@@ -1676,6 +1685,17 @@ function streakRuns(records) {
     } else runs.push({ len: 0, end: null });
   }
   return runs;
+}
+
+function streakTableHelp(slack, noMark) {
+  const rule = slack === 0
+    ? 'Longest runs of consecutive wins with no intervening loss.'
+    : 'Longest runs of wins spanning at most ' + slack + (slack === 1 ? ' intervening loss.' : ' intervening losses.');
+  return [
+    rule + ' Ties rank earlier finish first.'
+      + (noMark ? ' Counts only finished no-mark games (no flags placed).' : ''),
+    'Counts games from 2026-08-20 04:34 UTC onward, when losses began recording (earlier wins stay in solve-time lists).',
+  ];
 }
 
 function rankedStreaks(runs, slack) {
@@ -1736,7 +1756,7 @@ function chronologicalRecords(records) {
 // already-picked one. Two length-game windows starting at i and j overlap iff
 // |i - j| < length, checked in O(log N) via a Fenwick tree over picked starts.
 function rankedWinRateWindows(records, length) {
-  const ordered = chronologicalRecords(records);
+  const ordered = chronologicalRecords(lossRecordedRecords(records));
   const n = ordered.length;
   if (length <= 0 || n < length) return [];
   const maxStart = n - length;
@@ -1807,6 +1827,7 @@ function winRateTableHelp(length, noMark) {
     'Highest win rate over any ' + length + ' consecutive finished games of this board, mode, and generator (abandoned boards do not count).',
     'Picks the highest non-overlapping ' + length + '-game stretches first so no game is counted twice in this table; ties rank earlier finish first.'
       + (noMark ? ' Counts only finished no-mark games (no flags placed).' : ''),
+    'Counts games from 2026-08-20 04:34 UTC onward, when losses began recording (earlier wins stay in solve-time lists).',
   ];
 }
 
@@ -1850,8 +1871,8 @@ function compressWinRateSeries(rawWins, startX) {
 // one horizontal session timeline [globalStart .. n - 1] anchored at the game
 // entering the session so even game 1 shows its direction.
 function winRateStretchOverview(data) {
-  const pool = data.referenceMs === undefined ? data.records
-    : data.records.filter((record) => record.endedAt <= data.referenceMs);
+  const pool = lossRecordedRecords(data.referenceMs === undefined ? data.records
+    : data.records.filter((record) => record.endedAt <= data.referenceMs));
   const ordered = chronologicalRecords(pool);
   const n = ordered.length;
   if (n < WIN_RATE_TABLES[0].length) return null;
@@ -2052,6 +2073,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
   const body = resultTableOpener(box, 'winRateStretches', title, [
     'Your current win rate over the last 10, 20, 50, 100, 250, and 500 consecutive finished games of this board, mode, and generator (abandoned boards do not count), where each stands among all non-overlapping runs on its win-rate table, and how each moved across the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page).',
     'Ranks use the table’s earlier-finish tie rule (hover a rank for whether this game locked a new table entry or how many fresh games have accumulated since the last locked run). Each series runs from entering the session through this game, scaled from the table’s lowest run (or session low) up to #1 on the right.',
+    'Counts games from 2026-08-20 04:34 UTC onward, when losses began recording (earlier wins stay in solve-time lists).',
     ...(noMarkTimeLabel ? [
       'This win placed no flags, so every window and rank here counts only finished no-mark games of this same board, mode, and generator.',
     ] : []),
@@ -2200,11 +2222,13 @@ function resultRankPlan(record, allRecords, options, preferences, referenceMs) {
   for (const { label, setting, slack } of STREAK_TABLES) {
     if (!preferences.shownThings[setting]) continue;
     const list = rankedStreaks(runs, slack);
+    if (list.length === 0) continue;
     // The current streak is not an old game's.
     const index = options.historyView || options.reviewList !== undefined ? -1 : list.findIndex((seg) => seg.current);
     const [start, end] = windowBounds(index, list.length);
     streakTables.push({ label: noMarkRankLabel(label, options.noMarkTimeLabel),
-      count: list.length, index, start, rows: list.slice(start, end), setting });
+      count: list.length, index, start, rows: list.slice(start, end),
+      help: streakTableHelp(slack, Boolean(options.noMarkTimeLabel)), setting });
   }
   // A just-finished loss can still end a ranked win-rate stretch; High scores
   // and Old game views mark none.

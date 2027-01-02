@@ -342,11 +342,13 @@ function trainingWinPace(wins) {
 // Games that lasted at least TRAINING_RUN_MIN_MS got past the opening. How
 // many of them end in a win, and how many of their losses came while a
 // proven-safe move existed, per the game's own fatal-status classifier.
+// Excludes wins-only games saved before unified loss recording began.
 function trainingRuns(runs, fatalKindOf) {
+  const eligible = lossRecordedRecords(runs);
   let won = 0;
   let avoidable = 0;
   let classified = 0;
-  for (const record of runs) {
+  for (const record of eligible) {
     if (record.outcome === 'win') {
       won++;
       continue;
@@ -356,11 +358,11 @@ function trainingRuns(runs, fatalKindOf) {
     classified++;
     if (TRAINING_AVOIDABLE_FATAL_KINDS.has(kind)) avoidable++;
   }
-  const losses = runs.length - won;
+  const losses = eligible.length - won;
   return {
-    runs: runs.length,
+    runs: eligible.length,
     won,
-    conversion: runs.length === 0 ? null : won / runs.length,
+    conversion: eligible.length === 0 ? null : won / eligible.length,
     losses,
     classifiedLosses: classified,
     avoidableLosses: avoidable,
@@ -714,7 +716,7 @@ function trainingSummary(records, winTraces, deps, coachRecords = []) {
   });
   const budget = trainingTimeBudget(breakdowns, breakdownRecords);
   const pace = trainingWinPace(recentWins);
-  const runs = trainingRuns(sorted.filter((r) => r.timeMs >= TRAINING_RUN_MIN_MS).slice(-TRAINING_RECENT_RUNS),
+  const runs = trainingRuns(lossRecordedRecords(sorted).filter((r) => r.timeMs >= TRAINING_RUN_MIN_MS).slice(-TRAINING_RECENT_RUNS),
     deps.fatalKindOf);
   const goalWins = wins.filter((r) => r.timeMs < TRAINING_GOAL_MS).length;
   const best = wins.length === 0 ? null : wins.reduce((a, b) => (b.timeMs < a.timeMs ? b : a));

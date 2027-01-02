@@ -1318,11 +1318,15 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
       for (const group of groups.windows) {
         const stats = group.stats;
         const row = document.createElement('tr');
-        for (const text of [new Date(group.endedAt).toLocaleString(), stats.wins + ' / ' + stats.games,
+        const ratio = stats.lossesRecorded ? stats.wins + ' / ' + stats.games : stats.wins + ' wins';
+        const cells = [new Date(group.endedAt).toLocaleString(), ratio,
           stats.measured, stats.median === null ? 'unmeasured' : spec.format(stats.median),
-          stats.median === null ? '—' : spec.format(stats.lower) + '–' + spec.format(stats.upper)]) {
-          const cell = document.createElement('td'); cell.textContent = text; row.appendChild(cell);
-        }
+          stats.median === null ? '—' : spec.format(stats.lower) + '–' + spec.format(stats.upper)];
+        cells.forEach((text, idx) => {
+          const cell = document.createElement('td'); cell.textContent = text;
+          if (idx === 1 && !stats.lossesRecorded) cell.title = 'Losses were not recorded before 2026-08-20 04:34 UTC';
+          row.appendChild(cell);
+        });
         body.appendChild(row);
       }
       table.append(cap, head, body); scroll.appendChild(table); profile.appendChild(scroll);

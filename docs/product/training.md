@@ -107,7 +107,7 @@ Pooled regression quantifying the hand-switching penalty between flagging and ch
 
 - **Inputs:** `boardChangingClicks + noOpClicks`. `3BV/s` and `IOE` (`3BV / inputs`) read directly from `GameData.metrics` ([Measurement catalog](measurement-catalog.md)). Records pre-dating `noOpClicks` (`2026-08-19`) are excluded from input medians.
 - **Seconds per input:** win time divided by inputs.
-- **Run:** a game lasting `>= 20 s`. Conversion is wins among the latest `60` runs.
+- **Run:** a game lasting `>= 20 s` from `2026-08-20 04:34 UTC` onward (when unified loss recording began). Conversion is wins among the latest `60` runs.
 - **Avoidable loss:** fatal status `mine-safe` or `guess-safe` (legacy and unclassified losses excluded from denominator, sample size disclosed).
 - **Removable inputs:** every no-op click, every removed flag + its removal, every unused flag, and every flag used only by 1-cell chords.
 - **Pauses:** gaps `> 1 s` before an input.

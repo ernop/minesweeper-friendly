@@ -38,8 +38,9 @@ const oldStreaks = vm.runInThisContext(`(modeRecords, slack) => {
   ${span(oldRanks, '    const span = Math.min(slack + 1, runs.length);', '    const myIndex =')}
   return segments;
 }`);
-const newStreaks = vm.runInThisContext('(() => {' + span(current('game/rankings.js'),
-  '//-------STREAK RANKINGS: COMPUTATION-------', '//-------STREAK RANKINGS: COMPUTATION END-------')
+const newStreaks = vm.runInThisContext('(() => {' + current('game-data.js') + '\n'
+  + span(current('game/rankings.js'),
+    '//-------STREAK RANKINGS: COMPUTATION-------', '//-------STREAK RANKINGS: COMPUTATION END-------')
   + ';return (records, slack) => rankedStreaks(streakRuns(records), slack);})()');
 // The trace metrics with the scripts each revision's page loads before them
 // (board-grid.js is newer than REFACTOR_BASELINE).
@@ -77,8 +78,9 @@ for (const size of [1000, 2000, 4000]) {
 // both revisions must find the same streaks, and the working tree must order
 // them by its rule.
 const streakOrder = (rows) => rows.slice().sort((a, b) => b.len - a.len || a.end - b.end);
+const BENCH_BASE_MS = Date.UTC(2026, 8, 1);
 for (const size of [5000, 10000, 20000]) {
-  const records = Array.from({ length: size }, (_, i) => ({ endedAt: i, outcome: i % 2 ? 'loss' : 'win' }));
+  const records = Array.from({ length: size }, (_, i) => ({ endedAt: BENCH_BASE_MS + i, outcome: i % 2 ? 'loss' : 'win' }));
   const before = timed(() => oldStreaks(records, 2)), after = timed(() => newStreaks(records, 2));
   assert(after.value.length > 0, 'the streak fixture has streaks');
   assert.deepEqual(after.value, streakOrder(after.value));

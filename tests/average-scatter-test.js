@@ -22,7 +22,7 @@ const tested = vm.runInThisContext(`(() => {
   ${section('// Property charts group games', "// A chart's eligible wins.")}
   ${section("// A chart's eligible wins.", '// Bucket all finished games')}
   ${section('// Bucket all finished games', "// The property charts' three vertical readings")}
-  return { GameData, PERF_CHART_SPECS, BOARD_CHART_SPECS, msPerBv3Of, averageEligibleWins, averagePoints, winratePoints };
+  return { GameData, LOSS_RECORDING_STARTED_AT, PERF_CHART_SPECS, BOARD_CHART_SPECS, msPerBv3Of, averageEligibleWins, averagePoints, winratePoints };
 })()`);
 
 let checks = 0;
@@ -42,8 +42,9 @@ assertEq(
 
 const byLabel = (label) =>
   [...tested.PERF_CHART_SPECS, ...tested.BOARD_CHART_SPECS].find((spec) => spec.label === label);
+const BASE_MS = tested.LOSS_RECORDING_STARTED_AT;
 const base = {
-  endedAt: 1000,
+  endedAt: BASE_MS + 1000,
   outcome: 'win',
   timeMs: 25000,
   bv3: 25,
@@ -110,36 +111,41 @@ assertEq('ms / 3BV excludes unmeasured trial openings',
 
 const zeroPoints = tested.averagePoints(byLabel('zeros'), [
   base,
-  { ...base, endedAt: 2000, timeMs: 35000 },
-  { ...base, endedAt: 3000, timeMs: 90000, zeroCount: 41 },
-  { ...base, endedAt: 4000, zeroCount: undefined },
+  { ...base, endedAt: BASE_MS + 2000, timeMs: 35000 },
+  { ...base, endedAt: BASE_MS + 3000, timeMs: 90000, zeroCount: 41 },
+  { ...base, endedAt: BASE_MS + 4000, zeroCount: undefined },
 ]).sort((a, b) => a.x - b.x);
 assertEq('same-value wins form one bucket', zeroPoints.length, 2);
 assertEq('bucket time is the arithmetic mean', zeroPoints[0].averageY, 30);
-assertEq('bucket age follows its newest win', zeroPoints[0].endedAt, 2000);
+assertEq('bucket age follows its newest win', zeroPoints[0].endedAt, BASE_MS + 2000);
 assertEq('a distinct value forms another bucket', zeroPoints[1].x, 41);
 
 const pacePoints = tested.averagePoints(byLabel('misclicks'), [
   { ...base, bv3: 20, timeMs: 10000, misclicks: 0 },
-  { ...base, endedAt: 2000, bv3: 50, timeMs: 35000, misclicks: 0 },
-  { ...base, endedAt: 3000, bv3: 25, timeMs: 25000, misclicks: 1 },
+  { ...base, endedAt: BASE_MS + 2000, bv3: 50, timeMs: 35000, misclicks: 0 },
+  { ...base, endedAt: BASE_MS + 3000, bv3: 25, timeMs: 25000, misclicks: 1 },
 ], tested.msPerBv3Of).sort((a, b) => a.x - b.x);
 assertEq('your-perf buckets average ms / 3BV across board sizes', pacePoints[0].averageY, 600);
 assertEq('misclick bucket 1 reads exact ms / 3BV', pacePoints[1].averageY, 1000);
 
-// Winrate mode buckets wins AND losses by the same property value.
+// Winrate mode buckets wins AND losses from when losses began recording, while
+// average mode keeps earlier wins-only records.
+const preLossWin = { ...base, endedAt: BASE_MS - 1000, timeMs: 10000, bv3: 15, zeroCount: 40 };
 const winratePoints = tested.winratePoints(byLabel('zeros'), [
+  preLossWin,
   base,
-  { ...base, endedAt: 2000, outcome: 'loss' },
-  { ...base, endedAt: 3000, zeroCount: 41 },
-  { ...base, endedAt: 4000, zeroCount: undefined },
+  { ...base, endedAt: BASE_MS + 2000, outcome: 'loss' },
+  { ...base, endedAt: BASE_MS + 3000, zeroCount: 41 },
+  { ...base, endedAt: BASE_MS + 4000, zeroCount: undefined },
 ]).sort((a, b) => a.x - b.x);
 assertEq('winrate buckets by value', winratePoints.length, 2);
-assertEq('losses join their bucket and lower it',
+assertEq('pre-loss-recording wins are excluded from winrate buckets (leaving 50%, not 66.7%)',
   winratePoints[0].winratePct, 50);
 assertEq('winrate bucket age follows its newest game',
-  winratePoints[0].endedAt, 2000);
+  winratePoints[0].endedAt, BASE_MS + 2000);
 assertEq('an all-win bucket reads 100', winratePoints[1].winratePct, 100);
+assertEq('pre-loss-recording wins stay in average-mode solve-time buckets',
+  tested.averagePoints(byLabel('3BV'), [preLossWin, { ...base, bv3: 15, timeMs: 20000 }])[0].averageY, 15);
 assertEq('IOE sits winrate mode out', byLabel('IOE').winBound, true);
 
 console.log(`average-scatter: all ${checks} checks passed`);

@@ -38,7 +38,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       ];
       const wins = groups.flatMap(([fields, rank, total], group) =>
         Array.from({ length: total - 1 }, (_, index) => ({
-          ...fields, outcome: 'win', endedAt: now - (1000 + group * 1000 + index) * 864e5,
+          ...fields, outcome: 'win', endedAt: now - 10 * 864e5 - (group * 1000 + index) * 60e3,
           boardChangingClicks: 75 + index % 90, misclicks: index % 4, noOpClicks: index % 9,
           fastclickGapMs: 100 + index % 300, fastclickGapVersion: GameData.FASTCLICK_GAP_VERSION, mousePathPx: 400 + index * 10,
           flagsPlaced: 8, flagsRemoved: index % 3, unusedCorrectFlags: index % 4,

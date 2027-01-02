@@ -185,7 +185,7 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
       if (i === table.index) cells.push(['age-just-cell age-u-s', 'this']);
       else cells.push(['age-num-cell age-u-' + age.unit, formatAgeCount(age)], ['age-unit-cell age-u-' + age.unit, age.unit]);
       return cells;
-    });
+    }, table.help);
     if (table.setting) attachResultHideMenu(el, 'shownThings.' + table.setting);
     return el;
   };
