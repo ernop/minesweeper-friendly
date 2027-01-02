@@ -129,7 +129,10 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   `winRateStretches`, gated by `shownThings.winRateStretches`): evaluates
   trailing `10–500` win rates, leaderboard standing (`<rank> of <M>` using the
   table's earlier-finish tie rule with lock/overlap and `freshGames` on hover;
-  `belowAll` / `below #M` when below `#M`), and an aligned session line
+  `belowAll` / `below #M` when below `#M`), bare tabular percentages under
+  `now (%)` / `#1 (%)` headers with CSS `.win-rate-int-pad::after` reserving
+  `.0` width whenever tenths rows (`250`/`500`) are present so ones digits
+  align without altering `textContent`, and a `124 px` aligned session line
   series (`compressWinRateSeries`, anchored at the game entering the page-wide
   `sessionDefinition` so game 1 still shows direction, scaled from
   `min(worstWins, minSeriesWins)` up to `#1` on the top dashed hairline).

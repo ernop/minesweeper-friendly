@@ -2469,7 +2469,7 @@ body.coop-offboard #game-frame {
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 12px 16px;
+  gap: 12px 14px;
   margin-top: 12px;
   color: #000000;
   font-size: 13px;
@@ -2484,7 +2484,7 @@ body.coop-offboard #game-frame {
   display: grid;
   grid-template-columns: minmax(220px, max-content) minmax(320px, 1fr);
   align-items: start;
-  gap: 12px 16px;
+  gap: 12px 14px;
 }
 #under-board[data-under-columns="2"] > .during-game {
   grid-column: 2;
@@ -4549,6 +4549,15 @@ body.settings-page .return-to-game {
   font-weight: bold;
   text-align: right;
   border-bottom: 1px solid #000000;
+  white-space: nowrap;
+}
+.win-rate-stretches-head .win-rate-unit {
+  padding: 0;
+  font-weight: normal;
+}
+.win-rate-int-pad::after {
+  content: ".0";
+  visibility: hidden;
 }
 .win-rate-stretches-head > .win-rate-rank-head {
   grid-column: span 3;
@@ -4559,6 +4568,10 @@ body.settings-page .return-to-game {
 }
 .win-rate-stretches-grid > .rank-row > span {
   padding: 1px 4px;
+}
+.win-rate-stretches-grid > .rank-row > .win-rate-spark-cell {
+  padding-left: 3px;
+  padding-right: 3px;
 }
 .win-rate-stretches-grid > .rank-row > .win-rate-of-word {
   padding-left: 1px;

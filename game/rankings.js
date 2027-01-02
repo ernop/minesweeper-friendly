@@ -2004,7 +2004,7 @@ function winRateStretchOverview(data) {
 
 //-------WIN-RATE STRETCHES: DISPLAY-------
 
-const WIN_RATE_SPARK_WIDTH = 104;
+const WIN_RATE_SPARK_WIDTH = 124;
 const WIN_RATE_SPARK_HEIGHT = 26;
 const WIN_RATE_SPARK_PAD_X = 4;
 const WIN_RATE_SPARK_PAD_Y = 4.5;
@@ -2106,15 +2106,29 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       if (tip !== undefined) span.title = tip;
       return span;
     };
+    const makeRateHead = (cls, label) => {
+      const span = makeCell(cls, label);
+      const unit = document.createElement('span');
+      unit.className = 'win-rate-unit';
+      unit.textContent = ' (%)';
+      span.appendChild(unit);
+      return span;
+    };
+    const hasTenths = overview.rows.some((row) => 100 % row.length !== 0);
+    const makeRateCell = (cls, wins, length, tip) => {
+      const value = formatWinRate(wins, length).replace(/%$/, '');
+      const pad = hasTenths && !value.includes('.') ? ' win-rate-int-pad' : '';
+      return makeCell(cls + pad, value, tip);
+    };
     const head = document.createElement('div');
     head.className = 'rank-row win-rate-stretches-head';
     const rankHead = makeCell('win-rate-rank-head', 'rank');
     head.append(
       makeCell('win-rate-len-cell', 'last'),
-      makeCell('win-rate-now-cell', 'now'),
+      makeRateHead('win-rate-now-cell', 'now'),
       rankHead,
       makeCell('win-rate-spark-cell', 'session'),
-      makeCell('win-rate-best-cell', '#1'),
+      makeRateHead('win-rate-best-cell', '#1'),
     );
     grid.appendChild(head);
 
@@ -2122,7 +2136,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       const line = document.createElement('div');
       line.className = 'rank-row';
       const lenCell = makeCell('win-rate-len-cell', String(row.length));
-      const nowCell = makeCell('win-rate-now-cell', formatWinRate(row.currentWins, row.length),
+      const nowCell = makeRateCell('win-rate-now-cell', row.currentWins, row.length,
         row.currentWins + ' of ' + row.length + ' won' + (row.isThis ? ' \u00b7 locked on this game' : ''));
 
       const rankCell = makeCell('win-rate-rank-cell');
@@ -2161,7 +2175,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       const bestAge = relativeAge(referenceMs, row.bestEnd);
       const bestAgeText = bestAge.unit === 's' && bestAge.count === 0
         ? 'this game' : formatAgeCount(bestAge) + ' ' + bestAge.unit;
-      const bestCell = makeCell('win-rate-best-cell', formatWinRate(row.bestWins, row.length),
+      const bestCell = makeRateCell('win-rate-best-cell', row.bestWins, row.length,
         row.bestWins + ' of ' + row.length + ' won \u00b7 ' + bestAgeText);
 
       line.append(lenCell, nowCell, rankCell, ofWordCell, ofCell, sparkCell, bestCell);
