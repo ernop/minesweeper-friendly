@@ -59,6 +59,7 @@
       const overview = tableItems.querySelector(':scope > .result-overview-band');
       const summary = document.querySelector('.session-summary');
       const ranksWon = document.querySelector('.recent-placements');
+      const winRateStretches = document.querySelector('.win-rate-stretches');
       const rankTables = tableItems.querySelector(':scope > .rank-tables');
       const footprint = Math.max(frameRect.width, 340);
       const boardCenter = (frameRect.left + frameRect.right) / 2 - stageRect.left;
@@ -73,11 +74,12 @@
       const expectedRanksHost = expectedFit.ranksSlot === 'side' ? sideResults : underBoard;
       const expectedSummaryHost = expectedFit.sessionSlot === 'under-board' ? underBoard
         : expectedFit.sessionSlot === 'side' ? sideResults : overview;
-      check(label + ': Game data, ranks won, and session route into their two-flank/under-board/overview slots',
+      check(label + ': Game data, ranks won, current win rates, and session route into their two-flank/under-board/overview slots',
         sections[0].includes('result-chart-section-tables')
           && resultStats.querySelector('.board-time-profile') !== null
           && resultStats.querySelector('#stats-grid') === null
           && expectedRanksHost.contains(ranksWon)
+          && winRateStretches !== null && underBoard.contains(winRateStretches)
           && expectedSummaryHost.contains(summary)
           && overview.hidden === (expectedFit.sessionSlot !== 'below')
           && tableItems.children[0] === overview
@@ -147,11 +149,14 @@
         rankingsHead.querySelector('h3 > .stat-section-toggle').textContent === 'rankings'
           && rankLists.length > 0 && rankLists.every((list) => list.parentElement === rankTables.lastElementChild)
           && !tableItems.parentElement.querySelector(':scope > .result-chart-section-head'));
-      check(label + ': session, ranks won, and rankings never overlap',
+      check(label + ': session, ranks won, current win rates, and rankings never overlap',
         !overlaps(summary, ranksWon)
+          && !overlaps(summary, winRateStretches)
+          && !overlaps(ranksWon, winRateStretches)
           && !overlaps(summary, rankingsHead)
           && !overlaps(ranksWon, rankingsHead)
-          && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom) - 1);
+          && !overlaps(winRateStretches, rankingsHead)
+          && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom, rect(winRateStretches).bottom) - 1);
       const stageContentBottom = Math.max(
         frameRect.bottom,
         transportRect.bottom,
@@ -247,7 +252,7 @@
   // A loss: its stats are the "this game" table, third in the overview band
   // after the summary and the latest win's ranks won.
   const loss = { ...record, outcome: 'loss', endedAt: record.endedAt + 1000 };
-  const tablePanels = ['sessionSummary', 'recentPlacements', 'gameStats'];
+  const tablePanels = ['sessionSummary', 'recentPlacements', 'winRateStretches', 'gameStats'];
   for (const width of [2560, 1680, 1216, 650]) {
     frame.style.width = width + 'px';
     for (const size of ['beginner', 'intermediate', 'expert']) {
@@ -265,20 +270,24 @@
       const tableItems = resultRanks.querySelector('.result-chart-section-tables .result-chart-section-items');
       const summary = document.querySelector('.session-summary');
       const ranksWon = document.querySelector('.recent-placements');
+      const winRateStretches = document.querySelector('.win-rate-stretches');
       const stats = document.querySelector('.game-stats');
       const rankingsHead = tableItems.querySelector(':scope > .rank-tables > .stat-section-head');
       check(label + ': its stats are the "this game" table in the primary details column',
         stats !== null && stats.querySelector('h4').textContent === 'this game'
           && resultStats.contains(stats)
+          && winRateStretches !== null && underBoard.contains(winRateStretches)
           && !!ranksWon.querySelector('.rank-row')
           && resultStats.querySelector('#stats-grid') === null);
-      check(label + ': session, ranks won, this game, and rankings never overlap',
+      check(label + ': session, ranks won, current win rates, this game, and rankings never overlap',
         !overlaps(summary, ranksWon) && !overlaps(summary, stats) && !overlaps(ranksWon, stats)
+          && !overlaps(summary, winRateStretches) && !overlaps(ranksWon, winRateStretches)
+          && !overlaps(winRateStretches, stats)
           && !overlaps(stats, rankingsHead)
-          && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom, rect(stats).bottom) - 1);
+          && rect(rankingsHead).top >= Math.max(rect(summary).bottom, rect(ranksWon).bottom, rect(winRateStretches).bottom, rect(stats).bottom) - 1);
       // Closing each table leaves its own title at the same place.
       let stationary = true;
-      for (const [panel, block] of [['gameStats', stats], ['recentPlacements', ranksWon], ['sessionSummary', summary]]) {
+      for (const [panel, block] of [['gameStats', stats], ['recentPlacements', ranksWon], ['winRateStretches', winRateStretches], ['sessionSummary', summary]]) {
         const toggle = block.querySelector('.stat-section-toggle');
         const beforePos = [Math.round(rect(toggle).left), Math.round(rect(toggle).top)];
         toggle.click();

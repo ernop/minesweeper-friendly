@@ -39,12 +39,13 @@ Spec: [docs/product/results.md](../product/results.md). Index: [AGENTS.md](../..
   The invariant is
   top-stage post-game docks (`#game-sidebar` holding `Game data` or loss `this game`,
   `#side-results` holding `ranks won in session` + `live perf charts`, and
-  `#under-board` holding `session` when space allows, falling back cleanly into
-  the overview band when narrow) → after-game report → tables (overview band
+  `#under-board` holding `current win rates` plus `session` when space allows,
+  falling back cleanly into the overview band when narrow) → after-game report → tables (overview band
   for any remaining overview cards, hidden via `:empty` when all are hosted in
-  the top stage; then rankings: time/category tables, all streak variants) →
+  the top stage; then rankings: time/category tables, all streak variants, and
+  fixed-length win-rate tables) →
   boardTables ("This board") → perfCharts ("your perf") → boardCharts
-  ("board traits") → relationship scatters. `renderRanks` registers the four
+  ("board traits") → relationship scatters. `renderRanks` registers the five
   blocks progressively through `setPostGameBlocks` / `updatePostGameBlock`
   (`game/layout.js`), and `session-scope-change` updates in `game/rankings.js`
   call `replacePostGameBlock` so live references stay synced across resizes.

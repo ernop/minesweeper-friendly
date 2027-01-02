@@ -265,7 +265,7 @@ function loadTraining() {
     throw new Error(problemsDrillFailure);
   });
 
-  const worker = new Worker('training-worker.js?v=20270101-winrate-ranks');
+  const worker = new Worker('training-worker.js?v=20270102-current-winrates');
   worker.onmessage = ({ data }) => {
     worker.terminate();
     if (data.error !== undefined) showTrainingStatus('Training summary failed: ' + data.error, true);

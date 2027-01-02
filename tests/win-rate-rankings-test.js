@@ -5,9 +5,10 @@ const source = require('./game-source.js').source;
 const start = source.indexOf('//-------WIN-RATE RANKINGS: COMPUTATION-------');
 const end = source.indexOf('//-------WIN-RATE RANKINGS: COMPUTATION END-------');
 if (start === -1 || end === -1) throw new Error('win-rate rankings section markers not found');
-const { WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, winRateTableHelp } = vm.runInThisContext('(() => {'
+const { WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, winRateTableHelp,
+  compressWinRateSeries, winRateStretchOverview } = vm.runInThisContext('(() => {'
   + source.slice(start, end)
-  + '; return { WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, winRateTableHelp }; })()');
+  + '; return { WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, winRateTableHelp, compressWinRateSeries, winRateStretchOverview }; })()');
 
 // Independent O(N^2) brute-force reference: generate every contiguous L-game
 // window, sort by wins descending then earlier finish first, and greedily keep
@@ -168,4 +169,115 @@ assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
   }
 }
 
-console.log(`win-rate rankings: ${cases} exhaustive sequences, exact formatting, and 100,000-game history passed`);
+// winRateStretchOverview: live trailing standing, overlap, below-all, and
+// aligned session series across all lengths.
+{
+  // Fewer than 10 games returns null.
+  assert.equal(winRateStretchOverview({
+    records: fromBits('WWWWWWWWW'), referenceMs: 10000, sourceStartMs: 0, markCurrent: true,
+  }), null);
+
+  // 20 games: first 10 all wins (100% #1), next 9 wins + 1 loss (90% #2 locked on this loss),
+  // 20-game is 19/20 (95% #1 locked on this loss).
+  const recs20 = fromBits('W'.repeat(19) + 'L');
+  const ov = winRateStretchOverview({
+    records: recs20, referenceMs: 20000, sourceStartMs: 16000, markCurrent: true,
+  });
+  assert.equal(ov.sessionGames, 5);
+  assert.equal(ov.totalSpan, 5); // entering-session anchor at index 14 through index 19
+  assert.deepEqual(ov.rows.map((r) => r.length), [10, 20]);
+  const r10 = ov.rows[0];
+  assert.equal(r10.currentWins, 9);
+  assert.equal(r10.total, 2);
+  assert.equal(r10.picked, true);
+  assert.equal(r10.isThis, true);
+  assert.equal(r10.rank, 2);
+  assert.equal(r10.bestWins, 10);
+  assert.equal(r10.worstWins, 9);
+  // Entering-session (idx 14..18) all had 10/10, then idx 19 drops to 9/10.
+  assert.deepEqual(r10.points, [[0, 10], [4, 10], [5, 9]]);
+  const r20 = ov.rows[1];
+  assert.equal(r20.currentWins, 19);
+  assert.equal(r20.picked, true);
+  assert.equal(r20.isThis, true);
+  assert.equal(r20.rank, 1);
+  // 20-game window only exists at index 19 (xOffset = 5).
+  assert.deepEqual(r20.points, [[5, 19]]);
+
+  // High scores / Old game view (markCurrent: false) clears isThis.
+  const ovHistory = winRateStretchOverview({
+    records: recs20, referenceMs: 20000, sourceStartMs: 16000, markCurrent: false,
+  });
+  assert.equal(ovHistory.rows[0].picked, true);
+  assert.equal(ovHistory.rows[0].isThis, false);
+
+  // Overlapping non-picked trailing stretch: 10 wins then 4 losses -> #1 is [0..9] (10/10),
+  // trailing [4..13] is 6/10, strictly below all ranked stretches (belowAll = true), 4 fresh games (0 won).
+  const recsOverlap = fromBits('W'.repeat(10) + 'L'.repeat(4));
+  const ovLow = winRateStretchOverview({
+    records: recsOverlap, referenceMs: 14000, sourceStartMs: 11000, markCurrent: true,
+  });
+  assert.equal(ovLow.rows[0].picked, false);
+  assert.equal(ovLow.rows[0].isThis, false);
+  assert.equal(ovLow.rows[0].belowAll, true);
+  assert.equal(ovLow.rows[0].rank, 2);
+  assert.equal(ovLow.rows[0].overlapRank, 1);
+  assert.equal(ovLow.rows[0].overlapWins, 10);
+  assert.equal(ovLow.rows[0].freshGames, 4);
+  assert.equal(ovLow.rows[0].freshWins, 0);
+
+  // Tying an earlier locked stretch while overlapping: 11 consecutive wins ->
+  // #1 is [0..9] (10/10), trailing [1..10] is 10/10 tying #1, 1 fresh game (1 won).
+  const ovTie = winRateStretchOverview({
+    records: fromBits('W'.repeat(11)), referenceMs: 11000, sourceStartMs: 11000, markCurrent: true,
+  });
+  assert.equal(ovTie.sessionGames, 1);
+  assert.equal(ovTie.totalSpan, 1);
+  assert.equal(ovTie.rows[0].picked, false);
+  assert.equal(ovTie.rows[0].tied, true);
+  assert.equal(ovTie.rows[0].rank, 1);
+  assert.equal(ovTie.rows[0].belowAll, false);
+  assert.equal(ovTie.rows[0].freshGames, 1);
+  assert.equal(ovTie.rows[0].freshWins, 1);
+  assert.deepEqual(ovTie.rows[0].points, [[0, 10], [1, 10]]);
+
+  // Multi-way tie while overlapping: 21 consecutive wins -> #1 [0..9] and #2 [10..19]
+  // are both 10/10; trailing [11..20] is 10/10 -> latest-in-tie rank is 2 (not 1).
+  const ovMultiTie = winRateStretchOverview({
+    records: fromBits('W'.repeat(21)), referenceMs: 21000, sourceStartMs: 21000, markCurrent: true,
+  });
+  assert.equal(ovMultiTie.rows[0].picked, false);
+  assert.equal(ovMultiTie.rows[0].tied, true);
+  assert.equal(ovMultiTie.rows[0].rank, 2);
+  assert.equal(ovMultiTie.rows[0].freshGames, 1);
+
+  // Zero games in session produces a single point at x = 0.
+  const ovIdle = winRateStretchOverview({
+    records: fromBits('W'.repeat(11)), referenceMs: 50000, sourceStartMs: 40000, markCurrent: false,
+  });
+  assert.equal(ovIdle.sessionGames, 0);
+  assert.equal(ovIdle.totalSpan, 0);
+  assert.deepEqual(ovIdle.rows[0].points, [[0, 10]]);
+
+  // referenceMs excludes future records.
+  const ovPast = winRateStretchOverview({
+    records: recs20, referenceMs: 10000, sourceStartMs: 1000, markCurrent: true,
+  });
+  assert.deepEqual(ovPast.rows.map((r) => [r.length, r.currentWins, r.rank]), [[10, 10, 1]]);
+
+  // Long oscillating series compresses cleanly while keeping exact start, end, min, and max.
+  const osc = new Int32Array(2000);
+  for (let i = 0; i < osc.length; i++) osc[i] = i % 2 === 0 ? 7 : 3;
+  osc[0] = 5;
+  osc[1999] = 6;
+  osc[777] = 10;
+  osc[1234] = 0;
+  const comp = compressWinRateSeries(osc, 0);
+  assert.ok(comp.length <= 480);
+  assert.deepEqual(comp[0], [0, 5]);
+  assert.deepEqual(comp[comp.length - 1], [1999, 6]);
+  assert.equal(Math.max(...comp.map((p) => p[1])), 10);
+  assert.equal(Math.min(...comp.map((p) => p[1])), 0);
+}
+
+console.log(`win-rate rankings: ${cases} exhaustive sequences, exact formatting, overview series, and 100,000-game history passed`);

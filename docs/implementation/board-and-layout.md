@@ -95,10 +95,14 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   `single` / `rail` / `below`), and `topStage.dataset.sideDock`, writes
   `--details-dock-width`, `--side-dock-width`, and `--details-dock-max-height`
   on the sidebars/grips (never on `#top-stage`, so `#board`'s cells are not
-  restyled), aligns `#under-board` to the board footprint corridor, sets
+  restyled), aligns `#under-board` to the board footprint corridor (up to
+  `460 px` or the board footprint when the free corridor between flanks allows
+  it, wrapping `current win rates` beside `session` on wide Expert boards or
+  `ranks won` in `below` mode), sets
   `replayControls.dataset.replayCompact` (`wide` at `>= 620 px`, `narrow`
-  otherwise), and calls `routePostGameBlocks()` to move only the four
-  registered post-game blocks (`primary`, `placements`, `duringGame`, `summary`)
+  otherwise), and calls `routePostGameBlocks()` to move only the five
+  registered post-game blocks (`primary`, `placements`, `winRateStretches`,
+  `duringGame`, `summary`)
   with zero DOM churn and without touching Co-op/`#stats-grid`/test nodes.
   Both `#details-resize` and `#side-resize` update `settings.detailsColumnShare`
   without moving the board.

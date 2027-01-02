@@ -1810,7 +1810,347 @@ function winRateTableHelp(length, noMark) {
   ];
 }
 
+// Lossless run-length pruning of horizontal flats, plus exact min/max bucket
+// envelopes when a multi-thousand-game session exceeds 320 vertices.
+function compressWinRateSeries(rawWins, startX) {
+  const len = rawWins.length;
+  if (len === 0) return [];
+  if (len === 1) return [[startX, rawWins[0]]];
+  const pruned = [[startX, rawWins[0]]];
+  for (let i = 1; i < len - 1; i++) {
+    if (rawWins[i] !== rawWins[i - 1] || rawWins[i] !== rawWins[i + 1]) {
+      pruned.push([startX + i, rawWins[i]]);
+    }
+  }
+  pruned.push([startX + len - 1, rawWins[len - 1]]);
+  if (pruned.length <= 320) return pruned;
+  const buckets = 120;
+  const out = [];
+  for (let b = 0; b < buckets; b++) {
+    const lo = Math.floor((b * len) / buckets);
+    const hi = Math.floor(((b + 1) * len) / buckets) - 1;
+    if (hi < lo) continue;
+    let minIdx = lo;
+    let maxIdx = lo;
+    for (let i = lo + 1; i <= hi; i++) {
+      if (rawWins[i] < rawWins[minIdx]) minIdx = i;
+      if (rawWins[i] > rawWins[maxIdx]) maxIdx = i;
+    }
+    const indices = [lo, minIdx, maxIdx, hi].sort((a, c) => a - c);
+    for (let j = 0; j < indices.length; j++) {
+      if (j > 0 && indices[j] === indices[j - 1]) continue;
+      out.push([startX + indices[j], rawWins[indices[j]]]);
+    }
+  }
+  return out;
+}
+
+// Live standing and session trajectory for all six fixed-length win-rate
+// windows (10 through 500 finished games) as of referenceMs. Every row shares
+// one horizontal session timeline [globalStart .. n - 1] anchored at the game
+// entering the session so even game 1 shows its direction.
+function winRateStretchOverview(data) {
+  const pool = data.referenceMs === undefined ? data.records
+    : data.records.filter((record) => record.endedAt <= data.referenceMs);
+  const ordered = chronologicalRecords(pool);
+  const n = ordered.length;
+  if (n < WIN_RATE_TABLES[0].length) return null;
+
+  const pref = new Int32Array(n + 1);
+  for (let i = 0; i < n; i++) {
+    pref[i + 1] = pref[i] + (ordered[i].outcome === 'win' ? 1 : 0);
+  }
+  const lifetimeRate = pref[n] / n;
+
+  let sessionStart = n;
+  for (let i = 0; i < n; i++) {
+    if (ordered[i].endedAt >= data.sourceStartMs) { sessionStart = i; break; }
+  }
+  const sessionGames = n - sessionStart;
+  const globalStart = sessionGames > 0 ? Math.max(0, sessionStart - 1) : n - 1;
+  const totalSpan = (n - 1) - globalStart;
+
+  const rows = [];
+  for (const { length, label, setting } of WIN_RATE_TABLES) {
+    if (n < length) continue;
+    const ranked = rankedWinRateWindows(ordered, length);
+    const total = ranked.length;
+    const currentWins = pref[n] - pref[n - length];
+    const currentStartAt = ordered[n - length].endedAt;
+    const pickedIdx = ranked.findIndex((seg) => seg.current);
+    const picked = pickedIdx !== -1;
+    let rank;
+    let tied = false;
+    let belowAll = false;
+    let overlapRank = null;
+    let overlapWins = null;
+    let overlapEnd = null;
+    let freshGames = 0;
+    let freshWins = 0;
+
+    if (picked) {
+      rank = pickedIdx + 1;
+    } else {
+      let higher = 0;
+      let equal = 0;
+      let latestEnd = -Infinity;
+      for (let i = 0; i < total; i++) {
+        const seg = ranked[i];
+        if (seg.wins > currentWins) higher++;
+        else if (seg.wins === currentWins) equal++;
+        if (overlapRank === null && seg.end >= currentStartAt) {
+          overlapRank = i + 1;
+          overlapWins = seg.wins;
+          overlapEnd = seg.end;
+        }
+        if (seg.end > latestEnd) latestEnd = seg.end;
+      }
+      if (higher === total) {
+        rank = total + 1;
+        belowAll = true;
+      } else {
+        // Earliest finish wins ties on win-rate tables, so a trailing stretch
+        // matching an existing rate stands at the latest tied rank (matching
+        // the table and ranks won in session rather than claiming #1 on a tie).
+        rank = equal > 0 ? higher + equal : higher + 1;
+        tied = equal > 0;
+      }
+      let latestEndIdx = n - 1;
+      while (latestEndIdx >= 0 && ordered[latestEndIdx].endedAt !== latestEnd) latestEndIdx--;
+      if (latestEndIdx >= 0) {
+        freshGames = (n - 1) - latestEndIdx;
+        freshWins = pref[n] - pref[latestEndIdx + 1];
+      }
+    }
+
+    const bestWins = ranked[0].wins;
+    const bestEnd = ranked[0].end;
+    const worstWins = ranked[total - 1].wins;
+
+    const seriesStart = Math.max(length - 1, globalStart);
+    const rawLen = n - seriesStart;
+    const rawWins = new Int32Array(rawLen);
+    let minSeriesWins = length;
+    let maxSeriesWins = 0;
+    for (let i = 0; i < rawLen; i++) {
+      const t = seriesStart + i;
+      const w = pref[t + 1] - pref[t + 1 - length];
+      rawWins[i] = w;
+      if (w < minSeriesWins) minSeriesWins = w;
+      if (w > maxSeriesWins) maxSeriesWins = w;
+    }
+    const points = compressWinRateSeries(rawWins, seriesStart - globalStart);
+
+    let sessionBestRank = null;
+    if (sessionGames > 0) {
+      for (let i = 0; i < total; i++) {
+        if (ranked[i].end >= data.sourceStartMs) {
+          sessionBestRank = i + 1;
+          break;
+        }
+      }
+    }
+
+    rows.push({
+      length,
+      label,
+      setting,
+      currentWins,
+      total,
+      picked,
+      isThis: picked && Boolean(data.markCurrent),
+      rank,
+      tied,
+      belowAll,
+      bestWins,
+      bestEnd,
+      worstWins,
+      overlapRank,
+      overlapWins,
+      overlapEnd,
+      freshGames,
+      freshWins,
+      sessionBestRank,
+      minSeriesWins,
+      maxSeriesWins,
+      points,
+    });
+  }
+  return { sessionGames, totalSpan, lifetimeRate, rows };
+}
+
 //-------WIN-RATE RANKINGS: COMPUTATION END-------
+
+//-------WIN-RATE STRETCHES: DISPLAY-------
+
+const WIN_RATE_SPARK_WIDTH = 104;
+const WIN_RATE_SPARK_HEIGHT = 26;
+const WIN_RATE_SPARK_PAD_X = 4;
+const WIN_RATE_SPARK_PAD_Y = 4.5;
+
+function buildWinRateSparkline(row, overview, markCurrent) {
+  const w = WIN_RATE_SPARK_WIDTH;
+  const h = WIN_RATE_SPARK_HEIGHT;
+  const padX = WIN_RATE_SPARK_PAD_X;
+  const padY = WIN_RATE_SPARK_PAD_Y;
+  const plotW = w - padX * 2;
+  const plotH = h - padY * 2;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'win-rate-stretch-spark');
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  svg.setAttribute('width', String(w));
+  svg.setAttribute('height', String(h));
+  svg.setAttribute('aria-hidden', 'true');
+
+  const yMax = Math.max(row.bestWins, row.maxSeriesWins);
+  const yMin = Math.min(row.worstWins, row.minSeriesWins);
+  const xAt = (xOffset) => (overview.totalSpan > 0
+    ? padX + (xOffset / overview.totalSpan) * plotW : padX + plotW);
+  const yAt = (wins) => (yMax === yMin
+    ? padY : padY + ((yMax - wins) / (yMax - yMin)) * plotH);
+
+  const lineEl = (cls, x1, y1, x2, y2) => {
+    const el = document.createElementNS(SVG_NS, 'line');
+    el.setAttribute('class', cls);
+    el.setAttribute('x1', x1.toFixed(1));
+    el.setAttribute('y1', y1.toFixed(1));
+    el.setAttribute('x2', x2.toFixed(1));
+    el.setAttribute('y2', y2.toFixed(1));
+    svg.appendChild(el);
+  };
+  lineEl('win-rate-spark-top', padX, padY, w - padX, padY);
+  lineEl('win-rate-spark-floor', padX, h - padY, w - padX, h - padY);
+
+  if (row.points.length >= 2) {
+    const poly = document.createElementNS(SVG_NS, 'polyline');
+    poly.setAttribute('class', 'win-rate-spark-line');
+    poly.setAttribute('fill', 'none');
+    poly.setAttribute('points', row.points
+      .map(([xOff, wins]) => xAt(xOff).toFixed(1) + ',' + yAt(wins).toFixed(1)).join(' '));
+    svg.appendChild(poly);
+  }
+  const last = row.points[row.points.length - 1];
+  if (last !== undefined) {
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('class', markCurrent ? 'win-rate-spark-end win-rate-spark-this' : 'win-rate-spark-end');
+    dot.setAttribute('cx', xAt(last[0]).toFixed(1));
+    dot.setAttribute('cy', yAt(last[1]).toFixed(1));
+    dot.setAttribute('r', markCurrent ? '2.8' : '2.2');
+    svg.appendChild(dot);
+  }
+  return svg;
+}
+
+function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = true, noMarkTimeLabel = null,
+    sessionReferenceMs = referenceMs) {
+  const { label: chosenLabel } = SessionScope.choices.find((c) => c.id === settings.sessionDefinition);
+  const sourceStartMs = SessionScope.bounds(settings.sessionDefinition, sessionReferenceMs).from;
+  const title = noMarkTimeLabel ? 'current win rates \u00b7 no-mark' : 'current win rates';
+  const box = document.createElement('div');
+  box.className = 'rank-list win-rate-stretches';
+  box.dataset.sessionScopeView = '';
+  const body = resultTableOpener(box, 'winRateStretches', title, [
+    'Your current win rate over the last 10, 20, 50, 100, 250, and 500 consecutive finished games of this board, mode, and generator (abandoned boards do not count), where each stands among all non-overlapping runs on its win-rate table, and how each moved across the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page).',
+    'Ranks use the table’s earlier-finish tie rule (hover a rank for whether this game locked a new table entry or how many fresh games have accumulated since the last locked run). Each series runs from entering the session through this game, scaled from the table’s lowest run (or session low) up to #1 on the right.',
+    ...(noMarkTimeLabel ? [
+      'This win placed no flags, so every window and rank here counts only finished no-mark games of this same board, mode, and generator.',
+    ] : []),
+  ]);
+  attachResultHideMenu(box, 'shownThings.winRateStretches');
+  box.addEventListener('session-scope-change', () => {
+    const next = buildWinRateStretches(record, modeRecords, referenceMs, markCurrent,
+      noMarkTimeLabel, sessionReferenceMs);
+    replacePostGameBlock('winRateStretches', box, next);
+  });
+
+  const records = modeRecords.map((r) => ({ outcome: r.outcome, endedAt: r.endedAt }));
+  box.analysisReady = analysisTask('rankings', 'win-rate-stretches', {
+    records, referenceMs, sourceStartMs, markCurrent,
+  }).then((overview) => {
+    if (overview === null || overview.rows.length === 0) return null;
+    drawOverview(overview);
+    scheduleBoardLayout();
+    return box;
+  });
+  box.analysisReady.catch(analysisFailure);
+
+  function drawOverview(overview) {
+    const grid = document.createElement('div');
+    grid.className = 'win-rate-stretches-grid';
+    const makeCell = (cls, text, tip) => {
+      const span = document.createElement('span');
+      span.className = cls;
+      if (text !== undefined) span.textContent = text;
+      if (tip !== undefined) span.title = tip;
+      return span;
+    };
+    const head = document.createElement('div');
+    head.className = 'rank-row win-rate-stretches-head';
+    const rankHead = makeCell('win-rate-rank-head', 'rank');
+    head.append(
+      makeCell('win-rate-len-cell', 'last'),
+      makeCell('win-rate-now-cell', 'now'),
+      rankHead,
+      makeCell('win-rate-spark-cell', 'session'),
+      makeCell('win-rate-best-cell', '#1'),
+    );
+    grid.appendChild(head);
+
+    for (const row of overview.rows) {
+      const line = document.createElement('div');
+      line.className = 'rank-row';
+      const lenCell = makeCell('win-rate-len-cell', String(row.length));
+      const nowCell = makeCell('win-rate-now-cell', formatWinRate(row.currentWins, row.length),
+        row.currentWins + ' of ' + row.length + ' won' + (row.isThis ? ' \u00b7 locked on this game' : ''));
+
+      const rankCell = makeCell('win-rate-rank-cell');
+      const chip = document.createElement('span');
+      chip.className = 'win-rate-stretch-rank';
+      if (row.belowAll) {
+        chip.textContent = 'below #' + row.total;
+        applyRankHighlight(chip, row.total, row.total);
+        chip.title = 'below all ' + row.total + ' ranked ' + row.length + '-game runs (lowest is '
+          + formatWinRate(row.worstWins, row.length) + ')';
+      } else {
+        chip.textContent = ordinal(row.rank);
+        applyRankHighlight(chip, row.rank, row.total);
+        if (row.isThis) {
+          chip.title += ' \u00b7 locked on this game';
+        } else if (!row.picked && row.overlapRank !== null) {
+          chip.title += (row.tied ? ' (ties #' + row.rank + ')' : '')
+            + ' \u00b7 overlaps #' + row.overlapRank + ' (' + formatWinRate(row.overlapWins, row.length) + '), '
+            + row.freshGames + ' of ' + row.length + ' new (' + row.freshWins + ' won)';
+        }
+      }
+      rankCell.appendChild(chip);
+
+      const ofWordCell = makeCell('win-rate-of-word', 'of');
+      const ofCell = makeCell('win-rate-of-cell', String(row.total));
+
+      const yFloor = Math.min(row.worstWins, row.minSeriesWins);
+      const sparkTip = (overview.sessionGames > 0
+        ? overview.sessionGames + (overview.sessionGames === 1 ? ' game' : ' games') + ' in session \u00b7 '
+          + formatWinRate(row.minSeriesWins, row.length) + '\u2013' + formatWinRate(row.maxSeriesWins, row.length)
+        : 'no games in session')
+        + ' \u00b7 scale ' + formatWinRate(yFloor, row.length) + '\u2013' + formatWinRate(row.bestWins, row.length);
+      const sparkCell = makeCell('win-rate-spark-cell', undefined, sparkTip);
+      sparkCell.appendChild(buildWinRateSparkline(row, overview, markCurrent));
+
+      const bestAge = relativeAge(referenceMs, row.bestEnd);
+      const bestAgeText = bestAge.unit === 's' && bestAge.count === 0
+        ? 'this game' : formatAgeCount(bestAge) + ' ' + bestAge.unit;
+      const bestCell = makeCell('win-rate-best-cell', formatWinRate(row.bestWins, row.length),
+        row.bestWins + ' of ' + row.length + ' won \u00b7 ' + bestAgeText);
+
+      line.append(lenCell, nowCell, rankCell, ofWordCell, ofCell, sparkCell, bestCell);
+      grid.appendChild(line);
+    }
+    body.appendChild(grid);
+  }
+  return box;
+}
+
+//-------WIN-RATE STRETCHES: DISPLAY END-------
 
 // Compute complete standings in the worker, returning only each table's
 // visible window. History-sized arrays never need to cross back into the UI.

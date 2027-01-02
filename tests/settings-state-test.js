@@ -341,7 +341,7 @@ const choices = {
   panels: { boardPosition: true, states: true, generatorParams: true, importHistory: true, dataFormat: true,
     duringGame: false, gamePerformance: false, boardTraits: false, motionStats: true,
     resultAnalysis: false,
-    sessionSummary: false, recentPlacements: false, gameStats: false, rankTables: false,
+    sessionSummary: false, recentPlacements: false, winRateStretches: false, gameStats: false, rankTables: false,
     boardTables: false, perfCharts: false, boardCharts: false, relationships: false },
   trialSections: { '123:identity:1': false, '123:action:456': true },
   drafts: { stateName: 'draft', historyImport: '{', preferencesImport: '{' },

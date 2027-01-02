@@ -163,9 +163,10 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
         sideOffset: 0,
         liftLeftDock: false,
         leftDockTotalWidth: 0,
-        underBoardWidth: footprint,
+        underBoardWidth: Math.max(footprint, 460),
         ranksSlot: 'side',
         duringGameSlot: 'side',
+        winRateSlot: 'under-board',
         sessionSlot,
       };
     }
@@ -190,9 +191,10 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
         sideOffset: primaryWidth + gap,
         liftLeftDock: primarySide === 'left',
         leftDockTotalWidth: primarySide === 'left' ? primaryRoom : 0,
-        underBoardWidth: footprint,
+        underBoardWidth: Math.max(footprint, 460),
         ranksSlot: 'side',
         duringGameSlot: 'side',
+        winRateSlot: 'under-board',
         sessionSlot,
       };
     }
@@ -213,6 +215,7 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
       underBoardWidth: Math.min(Math.max(0, fullStage - primary.width - gap), Math.max(footprint, 680)),
       ranksSlot: 'under-board',
       duringGameSlot: 'under-board',
+      winRateSlot: 'under-board',
       sessionSlot: 'below',
     };
   }
@@ -234,6 +237,7 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
       underBoardWidth: footprint,
       ranksSlot: 'side',
       duringGameSlot: 'primary',
+      winRateSlot: 'under-board',
       sessionSlot: 'below',
     };
   }
@@ -254,6 +258,7 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
     underBoardWidth: Math.min(fullStage, Math.max(footprint, POST_GAME_SESSION_MIN_WIDTH)),
     ranksSlot: 'under-board',
     duringGameSlot: 'primary',
+    winRateSlot: 'under-board',
     sessionSlot: 'below',
   };
 }
@@ -289,10 +294,12 @@ const BELOW_TWO_COLUMN_MIN_WIDTH = 900;
 let postGameBlocks = null;
 let lastPostGameFit = null;
 
+const POST_GAME_BLOCK_KEYS = ['profile', 'gameStats', 'placements', 'duringGame', 'winRateStretches', 'summary'];
+
 function setPostGameBlocks(blocks) {
   // Remove managed nodes belonging to any previous result before routing new ones.
   if (postGameBlocks !== null) {
-    for (const key of ['profile', 'gameStats', 'placements', 'duringGame', 'summary']) {
+    for (const key of POST_GAME_BLOCK_KEYS) {
       const old = postGameBlocks[key];
       if (old && old !== blocks?.[key]) old.remove();
     }
@@ -322,7 +329,7 @@ function replacePostGameBlock(key, oldNode, newNode) {
 
 function clearPostGameBlocks() {
   if (postGameBlocks !== null) {
-    for (const key of ['profile', 'gameStats', 'placements', 'duringGame', 'summary']) {
+    for (const key of POST_GAME_BLOCK_KEYS) {
       postGameBlocks[key]?.remove();
     }
     postGameBlocks = null;
@@ -366,8 +373,8 @@ function routePostGameBlocks(fit) {
     if (underBoard.hidden !== hideUnder) underBoard.hidden = hideUnder;
     return;
   }
-  const { profile, gameStats, placements, duringGame, summary, overviewBand } = postGameBlocks;
-  const managed = new Set([profile, gameStats, placements, duringGame, summary].filter(Boolean));
+  const { profile, gameStats, placements, duringGame, winRateStretches, summary, overviewBand } = postGameBlocks;
+  const managed = new Set([profile, gameStats, placements, duringGame, winRateStretches, summary].filter(Boolean));
   const primaryNodes = [];
   const sideNodes = [];
   const underNodes = [];
@@ -380,6 +387,12 @@ function routePostGameBlocks(fit) {
     if (fit.ranksSlot === 'side') sideNodes.push(placements);
     else if (fit.ranksSlot === 'under-board') underNodes.push(placements);
     else belowNodes.push(placements);
+  }
+
+  if (winRateStretches) {
+    if (fit.winRateSlot === 'side') sideNodes.push(winRateStretches);
+    else if (fit.winRateSlot === 'under-board') underNodes.push(winRateStretches);
+    else belowNodes.push(winRateStretches);
   }
 
   if (duringGame) {
@@ -1018,22 +1031,24 @@ function syncResultClearance(measuredSidebarHeight = null) {
     if (detailsResize.style.height !== '') detailsResize.style.height = '';
     if (typeof sideResize !== 'undefined' && sideResize.style.height !== '') sideResize.style.height = '';
     if (topStage.style.minHeight !== '') topStage.style.minHeight = '';
-    let extra = 0;
+    let gaExtra = 0;
     const noBoard = gameArea.classList.contains('trial-no-board') || gameArea.classList.contains('coop-no-board');
     const gameBottom = gameArea.getBoundingClientRect().bottom;
     if (!noBoard && guardianAngelLive.childElementCount > 0) {
-      extra = Math.max(extra, Math.ceil(guardianAngelLive.getBoundingClientRect().bottom - gameBottom));
+      gaExtra = Math.max(0, Math.ceil(guardianAngelLive.getBoundingClientRect().bottom - gameBottom));
     }
-    if (hasSide && sideDock === 'rail') {
-      extra = Math.max(extra, Math.ceil(sideResults.getBoundingClientRect().bottom - gameBottom));
-    }
+    const railBottom = hasSide && sideDock === 'rail' ? sideResults.getBoundingClientRect().bottom : 0;
     const hasUnder = typeof underBoard !== 'undefined' && !underBoard.hidden;
     if (hasUnder) {
-      const underMargin = extra > 0 ? (12 + extra) + 'px' : '';
+      const underMargin = gaExtra > 0 ? (12 + gaExtra) + 'px' : '';
       if (underBoard.style.marginTop !== underMargin) underBoard.style.marginTop = underMargin;
-      if (gameSidebar.style.marginTop !== '') gameSidebar.style.removeProperty('margin-top');
+      const underBottom = underBoard.getBoundingClientRect().bottom;
+      const railOverhang = railBottom > 0 ? Math.max(0, Math.ceil(railBottom - underBottom)) : 0;
+      const sideMargin = railOverhang > 0 ? (16 + railOverhang) + 'px' : '';
+      if (gameSidebar.style.marginTop !== sideMargin) gameSidebar.style.marginTop = sideMargin;
     } else {
       if (typeof underBoard !== 'undefined' && underBoard.style.marginTop !== '') underBoard.style.removeProperty('margin-top');
+      const extra = Math.max(gaExtra, railBottom > 0 ? Math.ceil(railBottom - gameBottom) : 0);
       const margin = extra > 0 ? (16 + extra) + 'px' : '';
       if (gameSidebar.style.marginTop !== margin) gameSidebar.style.marginTop = margin;
     }

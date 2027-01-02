@@ -902,7 +902,7 @@ function resultTableOpener(table, panelKey, title, help) {
   body.className = 'stat-section-body';
   const head = resultOpenerHead('h4', panelKey, title, body, help, (opening) => {
     if (!opening) {
-      table.style.minWidth = 'min(100%, ' + Math.ceil(table.getBoundingClientRect().width) + 'px)';
+      table.style.minWidth = 'min(100%, ' + table.getBoundingClientRect().width + 'px)';
     } else {
       table.style.removeProperty('min-width');
     }

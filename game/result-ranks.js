@@ -51,10 +51,13 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
   const prepared = (async () => {
     await yieldAnalysisPresentation();
     if (!isCurrent()) return null;
-    const postLossEndedAt = !oldGame && options.boardRecord && options.boardRecord.outcome === 'loss'
-      ? options.boardRecord.endedAt : null;
+    const postLoss = !oldGame && options.boardRecord && options.boardRecord.outcome === 'loss';
+    const postLossEndedAt = postLoss ? options.boardRecord.endedAt : null;
     const placements = settings.shownThings.recentPlacements ? buildRecentPlacements(record, modeRecords, referenceMs,
       !historyView, options.noMarkTimeLabel || null, postLossEndedAt) : null;
+    const winRateStretches = settings.shownThings.winRateStretches
+      ? buildWinRateStretches(record, modeRecords, postLoss ? options.boardRecord.endedAt : referenceMs,
+        !oldGame && (!historyView || postLoss), options.noMarkTimeLabel || null, referenceMs) : null;
     await yieldAnalysisPresentation();
     if (!isCurrent()) return null;
     const profile = settings.shownThings.boardPercentiles
@@ -64,7 +67,7 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
     const plan = analysisTask('rankings', 'ranks', {
       ...analysisRecordSnapshot(record, modeRecords, rankOptions), preferences: settings, referenceMs, config,
     });
-    return { placements, profile, plan };
+    return { placements, winRateStretches, profile, plan };
   })();
   // The summary is built while the workers answer the requests above, once
   // its results tree's lifetime column has every game of the board type
@@ -104,6 +107,7 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
       profile: parts.profile,
       gameStats: gameStats || null,
       placements: null,
+      winRateStretches: null,
       duringGame: null,
       summary: null,
       overviewBand,
@@ -124,7 +128,18 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
     syncResultClearance();
   });
 
-  const duringGameShown = Promise.all([placementsShown, duringGame && duringGame.analysisReady]).then(async () => {
+  const winRateStretchesShown = Promise.all([placementsShown, primaryShown]).then(async ([, parts]) => {
+    if (parts === null || !parts.winRateStretches) return;
+    const ready = await parts.winRateStretches.analysisReady;
+    if (!isCurrent() || ready === null) return;
+    await yieldAnalysisPresentation();
+    if (!isCurrent()) return;
+    updatePostGameBlock('winRateStretches', parts.winRateStretches);
+    syncGameSidebar();
+    syncResultClearance();
+  });
+
+  const duringGameShown = Promise.all([winRateStretchesShown, duringGame && duringGame.analysisReady]).then(async () => {
     if (!duringGame || !isCurrent()) return;
     // Live perf charts are the costliest single paint frame; always yield a
     // browser turn after placements so their forced layouts never fuse.
@@ -236,7 +251,7 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
   sections.append('boardCharts', boardCharts);
   sections.append('relationships', boardCharts.then(() => (settings.shownThings.relationshipCharts && wins.length >= 2
     && isCurrent() ? buildEach(relationshipChartBuilders(record, wins, historyView, referenceMs), (build) => build()) : [])));
-  await Promise.all([primaryShown, placementsShown, duringGameShown, summaryShown, sections.ready()]);
+  await Promise.all([primaryShown, placementsShown, winRateStretchesShown, duringGameShown, summaryShown, sections.ready()]);
 }
 
 // Scatter plots at the very bottom, each raw win value against win time

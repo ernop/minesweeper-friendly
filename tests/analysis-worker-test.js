@@ -235,6 +235,17 @@ for (const [traceId, fixture] of fixtures.entries()) {
     options: { historyView: true }, preferences: { ...prefs, shownThings: { ...shown, winRate10: false } },
     referenceMs: now, config: { width: 9, height: 9, mines: 10 } });
   assert.deepEqual(hidden10.winRateTables.map((t) => t.label), ['20-game win rate']);
+
+  // win-rate-stretches task computes live trailing standing and session sparkline points.
+  const overview = task('win-rate-stretches', {
+    records: records.map((r) => ({ outcome: r.outcome, endedAt: r.endedAt })),
+    referenceMs: now, sourceStartMs: now - 5 * 60e3, markCurrent: true,
+  });
+  assert.deepEqual(overview.rows.map((r) => [r.length, r.currentWins, r.rank, r.isThis]), [
+    [10, 9, 2, true],
+    [20, 19, 1, true],
+  ]);
+  assert.equal(overview.sessionGames, 5);
 }
 assert.deepEqual(task('trends', { pairs: [[0, 1], [1, 3], [2, 5]], todayPairs: [] }),
   [{ a: 1, b: 2, cls: 'trend-all', xMin: 0, xMax: 2 }]);

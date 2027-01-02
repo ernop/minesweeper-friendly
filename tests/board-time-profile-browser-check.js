@@ -862,8 +862,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     // Each result table and section opens and closes by its title, drawn and
     // working like the details column's: the state is a remembered panel,
     // and the title stays where it is.
-    const resultOpeners = [['ranks won in session', 'recentPlacements'], ['rankings', 'rankTables'],
-      ['This board', 'boardTables'], ['your perf', 'perfCharts'], ['board traits', 'boardCharts']];
+    const resultOpeners = [['current win rates', 'winRateStretches'], ['ranks won in session', 'recentPlacements'],
+      ['rankings', 'rankTables'], ['This board', 'boardTables'], ['your perf', 'perfCharts'], ['board traits', 'boardCharts']];
     const allResultToggles = page.locator('#side-results .stat-section-toggle, #under-board .stat-section-toggle, #result-ranks .stat-section-toggle');
     assert.deepEqual(await allResultToggles.allTextContents(),
       resultOpeners.map(([title]) => title));
