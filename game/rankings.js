@@ -261,31 +261,31 @@ function boardShareStep(record) {
 }
 
 // Shared by full tables and recent achievements, including every qualifying
-// earlier group. Summary groups follow time/day/streaks (0/1/2): workload
-// (3–6), clues (7–9), islands (10–11), then zeros/fractions (12–14). Within
-// each family, use the numeric measurement. Pool size never changes row order.
-// Matching one feature does not imply equal overall difficulty. A grouped
+// earlier group. Summary groups follow time/day/streaks/win-rates (0/1/2/3):
+// workload (4–7), clues (8–10), islands (11–12), then zeros/fractions (13–15).
+// Within each family, use the numeric measurement. Pool size never changes row
+// order. Matching one feature does not imply equal overall difficulty. A grouped
 // table names its group's range.
 const BOARD_METRIC_TABLES = [
-  { id: 'bv3', setting: 'exact3BV', priority: 13, summaryGroup: 3,
+  { id: 'bv3', setting: 'exact3BV', priority: 13, summaryGroup: 4,
     help: () => ['The fewest clicks that clear this board without flags: one for each zero region, plus one for each number that no zero region reveals.'] },
-  { id: 'zini', setting: 'exactZiNi', priority: 14, summaryGroup: 4,
+  { id: 'zini', setting: 'exactZiNi', priority: 14, summaryGroup: 5,
     help: () => [BOARD_TRAIT_DEFINITIONS.zini] },
-  { id: 'maxAdjacent', setting: 'exactMaxNumber', priority: 15, summaryGroup: 7,
+  { id: 'maxAdjacent', setting: 'exactMaxNumber', priority: 15, summaryGroup: 8,
     help: () => ['Max number: the most mines touching any one safe cell, from 1 to 8.'] },
-  { id: 'hzini', setting: 'exactHZiNi', priority: 16, summaryGroup: 5,
+  { id: 'hzini', setting: 'exactHZiNi', priority: 16, summaryGroup: 6,
     help: () => [BOARD_TRAIT_DEFINITIONS.hzini] },
-  { id: 'workSpread', setting: 'workSpreadTable', priority: 17, summaryGroup: 6,
+  { id: 'workSpread', setting: 'workSpreadTable', priority: 17, summaryGroup: 7,
     help: (record) => [
       BOARD_TRAIT_DEFINITIONS.workSpread,
       'This board: ' + record.boardMetrics.workSpread.toFixed(3) + ' cells. Its table holds boards from '
         + (boardSpreadGroup(record) - 0.25).toFixed(2) + ' cells up to, not including, '
         + (boardSpreadGroup(record) + 0.25).toFixed(2) + ' cells.',
     ] },
-  { id: 'zeroOneShare', setting: 'zeroOneShareTable', priority: 18, summaryGroup: 13,
+  { id: 'zeroOneShare', setting: 'zeroOneShareTable', priority: 18, summaryGroup: 14,
     step: boardShareStep,
     help: (record) => boardShareHelp(record, 'zeroOpenedZeroOneCells', BOARD_TRAIT_DEFINITIONS.zeroOneShare) },
-  { id: 'zeroOpeningCoverage', setting: 'zeroOpeningTable', priority: 19, summaryGroup: 14,
+  { id: 'zeroOpeningCoverage', setting: 'zeroOpeningTable', priority: 19, summaryGroup: 15,
     step: boardShareStep,
     help: (record) => boardShareHelp(record, 'zeroOpenedCells', BOARD_TRAIT_DEFINITIONS.zeroOpeningCoverage) },
 ];
@@ -322,7 +322,7 @@ function boardShapeCandidates(referenceWins, wins) {
   if (referenceWins.some((record) => record.maxAdjacent === 8)) {
     candidates.push({
       id: 'has-8',
-      summaryOrder: [8, 8],
+      summaryOrder: [9, 8],
       label: 'has an 8',
       displayOrder: 10,
       dedupePriority: 0,
@@ -332,7 +332,7 @@ function boardShapeCandidates(referenceWins, wins) {
   if (referenceWins.some((record) => record.hasSeven === true)) {
     candidates.push({
       id: 'has-7',
-      summaryOrder: [8, 7],
+      summaryOrder: [9, 7],
       label: 'has a 7',
       displayOrder: 20,
       dedupePriority: 1,
@@ -345,7 +345,7 @@ function boardShapeCandidates(referenceWins, wins) {
       candidates.push({
         id: 'max-' + cap,
         help: () => ['Boards with no number higher than ' + cap + '.'],
-        summaryOrder: [9, cap],
+        summaryOrder: [10, cap],
         label: BOARD_TRAIT_NAMES.maxAdjacent + ' ≤ ' + cap,
         displayOrder: 70 - cap * 10,
         dedupePriority: cap,
@@ -357,7 +357,7 @@ function boardShapeCandidates(referenceWins, wins) {
     candidates.push({
       id: 'islands-' + count, ...boardTraitFields('islandCount'),
       help: () => [BOARD_TRAIT_DEFINITIONS.islandCount],
-      summaryOrder: [10, count],
+      summaryOrder: [11, count],
       label: BOARD_TRAIT_NAMES.islandCount + ' ' + count,
       displayOrder: 80,
       dedupePriority: 10,
@@ -368,7 +368,7 @@ function boardShapeCandidates(referenceWins, wins) {
     candidates.push({
       id: 'largest-island-' + size, ...boardTraitFields('largestIsland'),
       help: () => [BOARD_TRAIT_DEFINITIONS.largestIsland],
-      summaryOrder: [11, size],
+      summaryOrder: [12, size],
       label: BOARD_TRAIT_NAMES.largestIsland + ' ' + size,
       displayOrder: 90,
       dedupePriority: 11,
@@ -379,7 +379,7 @@ function boardShapeCandidates(referenceWins, wins) {
     candidates.push({
       id: 'zeros-' + count, ...boardTraitFields('zeroCount'),
       help: () => ['Safe cells with no adjacent mines.'],
-      summaryOrder: [12, count],
+      summaryOrder: [13, count],
       label: BOARD_TRAIT_NAMES.zeroCount + ' ' + count,
       displayOrder: 100,
       dedupePriority: 12,
@@ -622,6 +622,13 @@ function recentPlacementCandidates(records, referenceMs, sourceStartMs, boardWin
     ranked.push({ label, summaryOrder: [2, slack],
       ranked: rankedStreaks(runs, slack).map((streak) => ({ endedAt: streak.end })) });
   }
+  // A fixed-length win-rate stretch is earned at its last finished game.
+  for (const { length, label } of WIN_RATE_TABLES) {
+    const list = rankedWinRateWindows(records, length);
+    if (list.length === 0) continue;
+    ranked.push({ label, summaryOrder: [3, length],
+      ranked: list.map((block) => ({ endedAt: block.end })) });
+  }
   return ranked.sort((a, b) =>
     a.summaryOrder[0] - b.summaryOrder[0] || a.summaryOrder[1] - b.summaryOrder[1])
     .map((candidate) => ({ ...candidate, label: noMarkRankLabel(candidate.label, noMarkTimeLabel) }));
@@ -659,7 +666,11 @@ function applyRankHighlight(element, rank, total) {
 }
 
 // `modeRecords` is the mode's history in finish order, losses included.
-function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRecord = true, noMarkTimeLabel = null) {
+// `postLossEndedAt` is set only after a just-finished loss so a fixed-length
+// win-rate stretch completed by that loss still wears the "this" chip without
+// marking the latest win on time, day, board, or streak lists.
+function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRecord = true,
+    noMarkTimeLabel = null, postLossEndedAt = null) {
   const { label: chosenLabel } = SessionScope.choices.find((c) => c.id === settings.sessionDefinition);
   const sourceStartMs = SessionScope.bounds(settings.sessionDefinition, referenceMs).from;
   const otherBoards = settings.shownThings.recentPlacementsOtherBoards;
@@ -669,7 +680,7 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
   const box = document.createElement('div');
   box.className = 'rank-list recent-placements';
   const body = resultTableOpener(box, 'recentPlacements', 'ranks won in session', [
-    'Top ranks earned in the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page) on every longer chart: time windows, day categories, streaks, and the exact board benchmarks, 3BV-spread groups, and board shapes of ' + boardsOf + '. A streak counts when its last win is in the session, at its full length.',
+    'Top ranks earned in the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page) on every longer chart: time windows, day categories, streaks, N-game win-rate tables, and the exact board benchmarks, 3BV-spread groups, and board shapes of ' + boardsOf + '. A streak counts when its last win is in the session, at its full length; a win-rate stretch counts when its last game finished in the session.',
     'Only ranks within the top tenth of a list count, except that lifetime shows its closest rank when none made the tenth. Rows go by category, board values ascending. The last column gives the percentage standing of the row’s ranks; this game’s rank is light blue and says “this”.',
     ...(noMarkTimeLabel ? [
       'This win placed no flags, so every rank here is among no-mark games of this same board, mode, and generator. ' + noMarkTimeLabel.charAt(0).toUpperCase() + noMarkTimeLabel.slice(1) + ' is that lifetime list.',
@@ -678,18 +689,19 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
   box.dataset.sessionScopeView = '';
   attachResultHideMenu(box, 'shownThings.recentPlacements');
   box.addEventListener('session-scope-change', () => replacePostGameBlock(
-    'placements', box, buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRecord, noMarkTimeLabel)));
+    'placements', box, buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRecord,
+      noMarkTimeLabel, postLossEndedAt)));
 
   const loading = document.createElement('div');
   loading.setAttribute('role', 'status');
   loading.textContent = 'Calculating ranks…';
   body.appendChild(loading);
-  // A loss matters here only where it breaks a streak; its other fields
-  // would only add main-thread copying at game end.
+  // A loss matters here only for streaks and fixed-length win-rate stretches;
+  // its other fields would only add main-thread copying at game end.
   const records = modeRecords.map((r) => r.outcome === 'win' ? analysisRecord(r)
     : { outcome: r.outcome, endedAt: r.endedAt });
   box.analysisReady = analysisTask('rankings', 'recent-placements', { records, referenceMs, sourceStartMs,
-    recordEndedAt: markReferenceRecord ? record.endedAt : null, boardEndedAt: record.endedAt, otherBoards,
+    recordEndedAt: markReferenceRecord ? record.endedAt : postLossEndedAt, boardEndedAt: record.endedAt, otherBoards,
     collapseDuplicates: settings.collapseDuplicateCharts, noMarkTimeLabel }).then((rows) => {
     loading.remove();
     drawRows(rows);
@@ -1614,10 +1626,11 @@ function buildRankList(headingText, rowCount, myIndex, gridClass, buildRowCells,
     const row = document.createElement('div');
     row.className = i === myIndex ? 'rank-row me' : 'rank-row';
     if (i === myIndex) standing = applyRankHighlight(row, i + 1, rowCount);
-    for (const [cls, text] of buildRowCells(i)) {
+    for (const [cls, text, title] of buildRowCells(i)) {
       const cell = document.createElement('span');
       cell.className = cls;
       cell.textContent = text;
+      if (title !== undefined) cell.title = title;
       row.appendChild(cell);
     }
     grid.appendChild(row);
@@ -1691,6 +1704,114 @@ function rankedStreaks(runs, slack) {
 
 //-------STREAK RANKINGS: COMPUTATION END-------
 
+//-------WIN-RATE RANKINGS: COMPUTATION-------
+
+// Highest win rate over non-overlapping stretches of N consecutive finished
+// games (no time-gap break; abandoned boards excluded). Each length is an
+// independent leaderboard: a 100-game stretch can qualify for the 100-game
+// table while its non-overlapping 10-game subsections qualify for the 10-game
+// table, but within any one table no game is counted twice.
+const WIN_RATE_TABLES = [
+  { length: 10, label: '10-game win rate', setting: 'winRate10' },
+  { length: 20, label: '20-game win rate', setting: 'winRate20' },
+  { length: 50, label: '50-game win rate', setting: 'winRate50' },
+  { length: 100, label: '100-game win rate', setting: 'winRate100' },
+  { length: 250, label: '250-game win rate', setting: 'winRate250' },
+  { length: 500, label: '500-game win rate', setting: 'winRate500' },
+];
+
+function chronologicalRecords(records) {
+  for (let i = 1; i < records.length; i++) {
+    if (records[i].endedAt < records[i - 1].endedAt) {
+      return records.slice().sort((a, b) => a.endedAt - b.endedAt);
+    }
+  }
+  return records;
+}
+
+// Greedy best-first non-overlapping selection: bucket every contiguous
+// length-game window by its integer win count using a flat typed-array
+// counting sort (ascending start index = earliest finish first), then pick
+// from highest win count down, skipping any window that overlaps an
+// already-picked one. Two length-game windows starting at i and j overlap iff
+// |i - j| < length, checked in O(log N) via a Fenwick tree over picked starts.
+function rankedWinRateWindows(records, length) {
+  const ordered = chronologicalRecords(records);
+  const n = ordered.length;
+  if (length <= 0 || n < length) return [];
+  const maxStart = n - length;
+  const count = maxStart + 1;
+  const winsAt = new Int32Array(count);
+  const bucketCounts = new Int32Array(length + 1);
+  let wins = 0;
+  for (let i = 0; i < length; i++) {
+    if (ordered[i].outcome === 'win') wins++;
+  }
+  winsAt[0] = wins;
+  bucketCounts[wins]++;
+  for (let i = 1; i <= maxStart; i++) {
+    if (ordered[i - 1].outcome === 'win') wins--;
+    if (ordered[i + length - 1].outcome === 'win') wins++;
+    winsAt[i] = wins;
+    bucketCounts[wins]++;
+  }
+  const offsets = new Int32Array(length + 1);
+  let pos = 0;
+  for (let w = length; w >= 0; w--) {
+    offsets[w] = pos;
+    pos += bucketCounts[w];
+  }
+  const order = new Int32Array(count);
+  for (let i = 0; i <= maxStart; i++) {
+    order[offsets[winsAt[i]]++] = i;
+  }
+  const bitLen = maxStart + 2;
+  const bit = new Int32Array(bitLen);
+  const selected = [];
+  for (let k = 0; k < count; k++) {
+    const start = order[k];
+    const hi = start + length - 1 <= maxStart ? start + length - 1 : maxStart;
+    let sum = 0;
+    for (let x = hi + 1; x > 0; x -= x & -x) sum += bit[x];
+    const lo = start - length + 1;
+    if (lo > 0) {
+      for (let x = lo; x > 0; x -= x & -x) sum -= bit[x];
+    }
+    if (sum > 0) continue;
+    for (let x = start + 1; x < bitLen; x += x & -x) bit[x]++;
+    const endIndex = start + length - 1;
+    selected.push({
+      wins: winsAt[start],
+      length,
+      start: ordered[start].endedAt,
+      end: ordered[endIndex].endedAt,
+      current: endIndex === n - 1,
+    });
+  }
+  return selected;
+}
+
+// Exact win percentage for a fixed-length window: integer arithmetic avoids
+// binary float drift, showing whole % for 10/20/50/100 and 1 decimal for 250/500.
+function formatWinRate(wins, length) {
+  if (100 % length === 0) return (wins * (100 / length)) + '%';
+  if (1000 % length === 0) {
+    const tenths = wins * (1000 / length);
+    return Math.floor(tenths / 10) + '.' + (tenths % 10) + '%';
+  }
+  return ((100 * wins) / length).toFixed(1) + '%';
+}
+
+function winRateTableHelp(length, noMark) {
+  return [
+    'Highest win rate over any ' + length + ' consecutive finished games of this board, mode, and generator (abandoned boards do not count).',
+    'Picks the highest non-overlapping ' + length + '-game stretches first so no game is counted twice in this table; ties rank earlier finish first.'
+      + (noMark ? ' Counts only finished no-mark games (no flags placed).' : ''),
+  ];
+}
+
+//-------WIN-RATE RANKINGS: COMPUTATION END-------
+
 // Compute complete standings in the worker, returning only each table's
 // visible window. History-sized arrays never need to cross back into the UI.
 function resultRankPlan(record, allRecords, options, preferences, referenceMs) {
@@ -1745,5 +1866,25 @@ function resultRankPlan(record, allRecords, options, preferences, referenceMs) {
     streakTables.push({ label: noMarkRankLabel(label, options.noMarkTimeLabel),
       count: list.length, index, start, rows: list.slice(start, end), setting });
   }
-  return { timeTables, boardTables, streakTables };
+  // A just-finished loss can still end a ranked win-rate stretch; High scores
+  // and Old game views mark none.
+  const winRateCurrentEndedAt = options.reviewList !== undefined ? null
+    : (!options.historyView ? record.endedAt
+      : (options.boardRecord && options.boardRecord.outcome === 'loss' ? options.boardRecord.endedAt : null));
+  const winRateTables = [];
+  for (const { length, label, setting } of WIN_RATE_TABLES) {
+    if (!preferences.shownThings[setting]) continue;
+    const list = rankedWinRateWindows(records, length);
+    if (list.length === 0) continue;
+    const index = winRateCurrentEndedAt === null ? -1
+      : list.findIndex((seg) => seg.current && seg.end === winRateCurrentEndedAt);
+    const [start, end] = windowBounds(index, list.length);
+    winRateTables.push({
+      label: noMarkRankLabel(label, options.noMarkTimeLabel),
+      count: list.length, index, start, rows: list.slice(start, end),
+      help: winRateTableHelp(length, Boolean(options.noMarkTimeLabel)),
+      setting,
+    });
+  }
+  return { timeTables, boardTables, streakTables, winRateTables };
 }

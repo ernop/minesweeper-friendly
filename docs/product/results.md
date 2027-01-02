@@ -18,7 +18,7 @@ Product spec section; index: [PRODUCT.md](../../PRODUCT.md). Implementation note
 3. **After-game report (`#result-analysis`, when enabled via `reportScope`):** full-width collapsible section (`after-game report`), capping individual verdict cards at a readable `680 px` measure under plain bold category titles ([Game-end evaluation](game-end-evaluation.md)).
 4. **Overview row & `rankings` group (full width below top stage/report):**
    - Full-width wrapping overview row holding any of `session`, `ranks won in session`, or loss `this game` not already hosted in the top stage (omitted when empty; wide session table scrolls internally rather than widening the page).
-   - Full-width `rankings` collapsible group directly below, wrapping time-window, day-category, and all streak tables (`streak`, `near-streak`, `near-near-streak`) together without a separate Streaks section heading.
+   - Full-width `rankings` collapsible group directly below, wrapping time-window, day-category, streak (`streak`, `near-streak`, `near-near-streak`), and fixed-length win-rate tables (`10-game win rate` through `500-game win rate`) together without separate sub-section headings.
    - No-mark wins filter all tables and charts to no-mark games of the same key (`top <board> no-mark times`); losses preserve existing win rankings without highlighting the loss as a ranked win.
 5. **`This board`:** exact-benchmark and board-shape time tables for the reference board (empty sections omitted).
 6. **`Your perf`:** left-side measurement property charts with their shared `average / distribution / winrate` control.

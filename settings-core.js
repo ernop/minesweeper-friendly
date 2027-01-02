@@ -111,6 +111,12 @@ const SHOWN_THINGS_DEFAULTS = Object.freeze({
   streak: true,
   nearStreak: true,
   nearNearStreak: false,
+  winRate10: true,
+  winRate20: true,
+  winRate50: true,
+  winRate100: true,
+  winRate250: true,
+  winRate500: true,
   relationshipCharts: true,
 });
 
@@ -138,6 +144,12 @@ const SHOWN_THINGS_OPTIONS = [
   ['streak', 'streak', 'consecutive-win ranking'],
   ['nearStreak', 'near-streak', 'win runs spanning at most one loss'],
   ['nearNearStreak', 'near-near-streak', 'win runs spanning at most two losses'],
+  ['winRate10', '10-game win rate', 'highest win rate over non-overlapping stretches of 10 consecutive finished games'],
+  ['winRate20', '20-game win rate', 'highest win rate over non-overlapping stretches of 20 consecutive finished games'],
+  ['winRate50', '50-game win rate', 'highest win rate over non-overlapping stretches of 50 consecutive finished games'],
+  ['winRate100', '100-game win rate', 'highest win rate over non-overlapping stretches of 100 consecutive finished games'],
+  ['winRate250', '250-game win rate', 'highest win rate over non-overlapping stretches of 250 consecutive finished games'],
+  ['winRate500', '500-game win rate', 'highest win rate over non-overlapping stretches of 500 consecutive finished games'],
   ['relationshipCharts', 'relationship charts', 'the raw win scatter plots at the bottom'],
 ];
 
@@ -150,6 +162,8 @@ const RESULT_SECTION_GROUPS = [
   ['Tables', ['shownThings.sessionSummary', 'shownThings.sessionEndings', 'shownThings.recentPlacements',
     'shownThings.recentPlacementsOtherBoards', 'shownThings.timeTables', 'shownThings.lastOneMinute',
     'collapseDuplicateCharts', 'shownThings.streak', 'shownThings.nearStreak', 'shownThings.nearNearStreak']],
+  ['Win-rate ranks', ['shownThings.winRate10', 'shownThings.winRate20', 'shownThings.winRate50',
+    'shownThings.winRate100', 'shownThings.winRate250', 'shownThings.winRate500']],
   ['This board', ['shownThings.boardMetricFacts', 'shownThings.exact3BV', 'shownThings.exactZiNi',
     'shownThings.exactMaxNumber', 'shownThings.exactHZiNi', 'shownThings.workSpreadTable',
     'shownThings.zeroOneShareTable', 'shownThings.zeroOpeningTable', 'shownThings.boardShapeTables',

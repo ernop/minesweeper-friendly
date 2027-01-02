@@ -26,6 +26,7 @@ globalThis.GuardianAngel = require(path.join(repo, 'guardian-angel.js'));
 vm.runInThisContext(section('//-------GAME-END EVALUATION: VERDICT', '//-------GAME-END EVALUATION: CAPTURE'));
 vm.runInThisContext(section('//-------SESSION SUMMARY: COMPUTATION', '//-------SESSION SUMMARY: DISPLAY'));
 vm.runInThisContext(section('//-------STREAK RANKINGS: COMPUTATION-------', '//-------STREAK RANKINGS: COMPUTATION END'));
+vm.runInThisContext(section('//-------WIN-RATE RANKINGS: COMPUTATION-------', '//-------WIN-RATE RANKINGS: COMPUTATION END'));
 globalThis.isMarkless = (record) => record.flagsPlaced === 0;
 
 let checks = 0;
@@ -834,7 +835,7 @@ for (const [spread, expected] of [[0, 0], [0.24999999999, 0], [0.25, 0.5],
     sourceStart, recent[0]);
   const rows = summarize(records, false);
   assertEq('all board families are stable and numeric in a long period',
-    rows.filter((row) => row.summaryOrder[0] >= 3).map((row) => row.label).join('|'), expected.join('|'));
+    rows.filter((row) => row.summaryOrder[0] >= 4).map((row) => row.label).join('|'), expected.join('|'));
   assertEq('lifetime remains first', rows[0].label, 'lifetime');
   assertEq('pool sizes do not reorder 3BV values',
     rows.filter((row) => row.label.startsWith('3BV ') && !row.label.startsWith('3BV spread'))
@@ -944,9 +945,58 @@ for (let day = 1; day <= 31; day++) {
     labels.slice(first, first + 3).join(','), 'streak,near-streak,near-near-streak');
   assertEq('time windows and day categories precede the streak lists',
     candidates.slice(0, first).every((c) => c.summaryOrder[0] <= 1), true);
-  assertEq('board families follow the streak lists', labels.slice(first + 3).join(','), '3BV 40');
+  assertEq('non-empty win-rate lists follow streaks in ascending length order',
+    labels.slice(first + 3, first + 6).join(','), '10-game win rate,20-game win rate,50-game win rate');
+  assertEq('board families follow the win-rate lists', labels.slice(first + 6).join(','), '3BV 40');
   assertEq('a session without wins earns no streak',
     recentPlacementsSummary(recentPlacementCandidates(records, NOW, NOW + 1, [current], true), NOW + 1).length, 0);
+}
+
+// Fixed-length win-rate tables report top-tenth placements when a selected
+// stretch finishes inside the session, including when its final game is a loss.
+{
+  const sourceStart = NOW - HOUR;
+  const records = [];
+  let at = NOW - 10 * DAY;
+  const push = (outcome) => {
+    at += 60e3;
+    records.push(outcome === 'win' ? { ...win(at, 30000), flagsPlaced: 0 } : { outcome, endedAt: at, flagsPlaced: 0 });
+  };
+  // 20 earlier 10-game blocks at 50% (200 games), then a 10-win block (100% #1)
+  // ending before the session so the next 10-game block (9 wins + finalLoss = 90% #2)
+  // cannot shift earlier and legitimately ends on finalLoss inside the session.
+  for (let b = 0; b < 20; b++) {
+    for (let i = 0; i < 5; i++) push('win');
+    for (let i = 0; i < 5; i++) push('loss');
+  }
+  at = sourceStart - 30 * 60e3;
+  for (let i = 0; i < 10; i++) push('win');
+  at = sourceStart - 5 * 60e3;
+  for (let i = 0; i < 9; i++) push('win');
+  const finalLoss = { outcome: 'loss', endedAt: NOW, flagsPlaced: 0 };
+  records.push(finalLoss);
+  const rows = recentPlacementRows({ records, referenceMs: NOW, sourceStartMs: sourceStart,
+    recordEndedAt: finalLoss.endedAt, boardEndedAt: records[records.length - 2].endedAt,
+    otherBoards: false, collapseDuplicates: true, noMarkTimeLabel: null });
+  const wr10 = rows.find((r) => r.label === '10-game win rate');
+  assertEq('10-game win rate reports top-tenth stretch completed by a loss', wr10.ranks.join(','), '2');
+  assertEq('10-game win rate pool size matches non-overlapping block count', wr10.total, 22);
+  assertEq('post-loss completion marks the win-rate rank as current', wr10.currentRank, 2);
+  const wr20 = rows.find((r) => r.label === '20-game win rate');
+  assertEq('20-game win rate reports #1 of 10 stretch ended earlier in the session', wr20.ranks.join(','), '1');
+  assertEq('earlier session win-rate stretch is not marked current after a later loss', wr20.currentRank, undefined);
+  // Replacing finalLoss with a win finishes [180..199] (20/20 #1 on 20-game) and [190..199] (10/10 #2 on 10-game).
+  const finalWin = { ...win(NOW, 30000), flagsPlaced: 0 };
+  const winRows = recentPlacementRows({ records: [...records.slice(0, -1), finalWin], referenceMs: NOW,
+    sourceStartMs: sourceStart, recordEndedAt: finalWin.endedAt, boardEndedAt: finalWin.endedAt,
+    otherBoards: false, collapseDuplicates: true, noMarkTimeLabel: null });
+  assertEq('win completion marks 20-game win rate as current',
+    winRows.find((r) => r.label === '20-game win rate').currentRank, 1);
+  assertEq('lengths with fewer than 10 blocks stay out of top tenth',
+    rows.some((r) => r.label === '50-game win rate' || r.label === '100-game win rate'), false);
+  const noMarkLabels = recentPlacementCandidates(records, NOW, sourceStart, [], false,
+    'top beginner no-mark times').map((c) => c.label);
+  assertEq('no-mark win-rate label suffixes no-mark', noMarkLabels.includes('10-game win rate · no-mark'), true);
 }
 
 // No-mark is a way of winning the current board, not a mode. A no-mark win's

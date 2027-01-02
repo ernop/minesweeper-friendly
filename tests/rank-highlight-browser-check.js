@@ -598,9 +598,86 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.deepEqual(sessionSummary.plain.rows, [
       ['Beginner', '1', '1', '100%', '4.100s', '2nd this of 3', '4.100s', '2.439', '0.833'],
     ], 'without a variant to name, the board stands alone in its column');
+
+    // Fixed-length win-rate rank tables inside rankings: rendered after streaks,
+    // omitting lengths without enough games, formatting exact whole/% or 1-decimal,
+    // showing win count + date span in tooltips, marking "this" even after a loss,
+    // and marking none in High scores.
+    const winRateCheck = await page.evaluate(async () => {
+      const now = Date.now();
+      const records = [];
+      for (let i = 0; i < 10; i++) {
+        records.push({ outcome: 'win', endedAt: now - (30 - i) * 60e3, timeMs: 8000, bv3: 10 });
+      }
+      for (let i = 0; i < 9; i++) {
+        records.push({ outcome: 'win', endedAt: now - (10 - i) * 60e3, timeMs: 9000, bv3: 10 });
+      }
+      const finalLoss = { outcome: 'loss', endedAt: now, timeMs: 4000, bv3: 10 };
+      records.push(finalLoss);
+      const latestWin = records[records.length - 2];
+      settings.shownThings.sessionSummary = false;
+      settings.shownThings.recentPlacements = false;
+      settings.shownThings.boardPercentiles = false;
+      settings.shownThings.timeTables = false;
+      settings.shownThings.streak = false;
+      settings.shownThings.nearStreak = false;
+      settings.shownThings.nearNearStreak = false;
+      settings.shownThings.boardShapeTables = false;
+      settings.shownThings.averageCharts = false;
+      settings.shownThings.relationshipCharts = false;
+      for (const k of ['winRate10', 'winRate20', 'winRate50', 'winRate100', 'winRate250', 'winRate500']) {
+        settings.shownThings[k] = true;
+      }
+      const runView = async (rec, list, opts) => {
+        const collector = createResultSectionCollector('postGame');
+        await renderRanks(rec, list, opts, collector);
+        await collector.stream(resultRanks);
+        return [...resultRanks.querySelectorAll('.rank-tables-body > .rank-list')].map((box) => ({
+          title: box.querySelector('h4').textContent,
+          hasHelp: Boolean(box.querySelector('h4 .chart-help')),
+          opensList: box.classList.contains('opens-list'),
+          rows: [...box.querySelectorAll('.rank-row')].map((row) => ({
+            me: row.classList.contains('me'),
+            rank: row.querySelector('.rank-cell').textContent,
+            value: row.querySelector('.time-cell').textContent,
+            tip: row.querySelector('.time-cell').title,
+            age: row.querySelector('.age-just-cell')
+              ? row.querySelector('.age-just-cell').textContent
+              : row.querySelector('.age-num-cell').textContent + row.querySelector('.age-unit-cell').textContent,
+          })),
+        }));
+      };
+      const afterLoss = await runView(latestWin, records, { historyView: true, boardRecord: finalLoss });
+      const scores = await runView(latestWin, records, { historyView: true });
+      const big = Array.from({ length: 250 }, (_, i) => ({
+        outcome: i === 0 ? 'loss' : 'win', endedAt: now - (250 - i) * 60e3, timeMs: 8000, bv3: 10,
+      }));
+      const bigWin = await runView(big[big.length - 1], big, {});
+      return { afterLoss, scores, bigWin };
+    });
+    assert.deepEqual(winRateCheck.afterLoss.map((t) => t.title), ['10-game win rate', '20-game win rate'],
+      'only lengths with at least one full stretch render');
+    assert.equal(winRateCheck.afterLoss[0].hasHelp, true, 'win-rate tables carry heading help');
+    assert.equal(winRateCheck.afterLoss[0].opensList, false, 'win-rate tables do not open game-row full lists');
+    assert.deepEqual(winRateCheck.afterLoss[0].rows.map((r) => [r.rank, r.value, r.me]), [
+      ['1', '100%', false],
+      ['2', '90%', true],
+    ], 'post-loss view marks the completed 10-game stretch as this');
+    assert.equal(winRateCheck.afterLoss[0].rows[1].age, 'this');
+    assert.match(winRateCheck.afterLoss[0].rows[1].tip, /^9 of 10 won · \d{4}-\d{2}-\d{2} \d{2}:\d{2} – /);
+    assert.deepEqual(winRateCheck.afterLoss[1].rows.map((r) => [r.rank, r.value, r.me]), [
+      ['1', '95%', true],
+    ], 'post-loss view marks the completed 20-game stretch as this');
+    assert.equal(winRateCheck.scores.every((t) => t.rows.every((r) => !r.me)), true,
+      'High scores marks no win-rate row');
+    const wr250 = winRateCheck.bigWin.find((t) => t.title === '250-game win rate');
+    assert.equal(wr250.rows[0].value, '99.6%', '250-game table renders exact 1-decimal percentage');
+    assert.equal(wr250.rows[0].me, true, 'winning game ending a 250-game stretch highlights it as this');
+    assert.match(wr250.rows[0].tip, /^249 of 250 won · /);
+
     assert.deepEqual(errors, []);
     assert.deepEqual(refused, [], 'no request left the test origin');
-    console.log('Rank highlights: this-game rows, standing chips, session summary, percentage bands, full/compact tables, low/last/only results, history view, conditional board comparisons, stable numeric family ordering, contiguous summary rows, surrounding table flow, day-of-month headings, and three viewport widths passed.');
+    console.log('Rank highlights: this-game rows, standing chips, session summary, percentage bands, full/compact tables, low/last/only results, history view, conditional board comparisons, stable numeric family ordering, contiguous summary rows, surrounding table flow, day-of-month headings, fixed-length win-rate tables, and three viewport widths passed.');
   } finally {
     await browser.close();
   }

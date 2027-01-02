@@ -1,16 +1,16 @@
 "use strict";
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('analysis-worker.js?v=20261230-short-chord-flex');
+stopUnlessPageMatches('analysis-worker.js?v=20270101-winrate-ranks');
 importScripts('trend-fit.js?v=20260925-worker-analysis', 'board-grid.js?v=20261215-closed-reads',
-  'game/trace-metrics.js?v=20261230-short-chord-flex',
-  'game/evaluation.js?v=20261230-short-chord-flex',
-  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20261230-short-chord-flex',
+  'game/trace-metrics.js?v=20270101-winrate-ranks',
+  'game/evaluation.js?v=20270101-winrate-ranks',
+  'game-data.js?v=20261125-rank-r1', 'game/metric-definitions.js?v=20270101-winrate-ranks',
   'board-shape.js?v=20261020-no-left-panel', 'zini.js?v=20261020-no-left-panel', 'board-metrics.js?v=20261020-no-left-panel',
-  'game/rankings.js?v=20261230-short-chord-flex',
-  'game/charts.js?v=20261230-short-chord-flex', 'game/game-data-chart.js?v=20261230-short-chord-flex',
+  'game/rankings.js?v=20270101-winrate-ranks',
+  'game/charts.js?v=20270101-winrate-ranks', 'game/game-data-chart.js?v=20270101-winrate-ranks',
   'guardian-angel.js?v=20261228-guardian-angel-v5', 'odds.js?v=20261218-audit-831', 'board-icons.js?v=20261105-glyph-sizes',
-  'game/replay-model.js?v=20261230-short-chord-flex',
+  'game/replay-model.js?v=20270101-winrate-ranks',
   'during-game.js?v=20261230-recover-early-chords');
 
 let config;

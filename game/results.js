@@ -1065,8 +1065,8 @@ const resultsConfigBtn = document.getElementById('results-config-btn');
 function renderResultsConfig() {
   const columns = [document.createElement('div'), document.createElement('div')];
   for (const col of columns) col.className = 'results-config-column';
-  // Balance the 4 groups across 2 columns: This game + Tables (13) beside
-  // This board + Charts (12) so all 25 switches fit without scrolling on desktop.
+  // Balance the 5 groups across 2 columns: This game + Tables (13) beside
+  // Win-rate ranks + This board + Charts (18) so all switches fit without scrolling on desktop.
   for (const [groupLabel, paths] of RESULT_SECTION_GROUPS) {
     const group = document.createElement('section');
     group.className = 'results-config-group';

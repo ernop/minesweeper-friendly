@@ -89,12 +89,15 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   member `wins`, sorts each survivor's wins with `compareRankedWins` into
   `ranked`, appends one candidate per `STREAK_TABLES` entry (its `ranked` is
   `rankedStreaks` in table order, each streak carrying its last win's
-  `endedAt`), and sorts all
+  `endedAt`) and one per non-empty `WIN_RATE_TABLES` entry (its `ranked` is
+  `rankedWinRateWindows` in table order, each stretch carrying its last
+  finished game's `endedAt`), and sorts all
   by explicit `summaryOrder: [family, value]`; `recentPlacementsSummary`
   filters achievements while preserving that order. Families are time/day
-  (0/1), streaks (2, by allowed losses), 3BV/ZiNi/HZiNi/spread (3–6), exact
-  max/has/caps (7–9), mine islands/largest island (10/11), then zeros/0–1
-  share/zero-opening coverage (12–14).
+  (0/1), streaks (2, by allowed losses), fixed-length win-rate stretches
+  (3, by game count `10–500`), 3BV/ZiNi/HZiNi/spread (4–7), exact
+  max/has/caps (8–10), mine islands/largest island (11/12), then zeros/0–1
+  share/zero-opening coverage (13–15).
   Time/day use their full-table display order; board values ascend numerically.
   Pool size and rank never reorder rows. `BOARD_METRIC_TABLES.summaryGroup`
   and `boardShapeCandidates.summaryOrder` own board-family metadata; no
@@ -223,6 +226,23 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   for H historical records; sorting R surviving runs is O(R log R), replacing
   quadratic containment comparisons. `tests/streak-rankings-test.js` checks
   49,149 exhaustive sequences and a 100,000-record history.
+- Fixed-length win-rate tables: `WIN_RATE_TABLES` (`length`, `label`, `setting`
+  for `10`, `20`, `50`, `100`, `250`, `500`), `chronologicalRecords`,
+  `rankedWinRateWindows`, `formatWinRate`, and `winRateTableHelp` live in the
+  "WIN-RATE RANKINGS: COMPUTATION" span of `game/rankings.js` and are shared
+  between `resultRankPlan` and `recentPlacementCandidates`. For each length `L`,
+  sliding-window win counts bucket every start index `i` by integer win count
+  `0..L` in chronological finish order (`O(N)`), then pick non-overlapping
+  windows greedily from `L` down to `0` using a Fenwick tree over picked start
+  indices (two length-`L` windows starting at `i` and `j` overlap iff
+  `|i - j| < L`, checked in `O(log N)`), giving `O(N log N)` total independent
+  of `L`. After a just-finished loss (`options.boardRecord.outcome === 'loss'`,
+  outside old-game review), `resultRankPlan` and `buildRecentPlacements`
+  (`postLossEndedAt`) still highlight a win-rate stretch completed by that loss
+  as `"this"` without marking the latest win on time, day, board, or streak
+  tables. `tests/win-rate-rankings-test.js` exhaustively verifies against a
+  brute-force greedy reference across bitstrings and tests a 100,000-game
+  history, non-overlapping subsession independence, and exact formatting.
 - `resultRankPlan` and recent-placement summaries execute in the ranking
   worker. Rank tables return counts, selected indexes, and the visible window;
   highlighting, labels, and section order stay in the renderer. Recent

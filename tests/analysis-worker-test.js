@@ -196,6 +196,46 @@ for (const [traceId, fixture] of fixtures.entries()) {
   assert.deepEqual(labels(false), ['3BV 40']);
   assert.deepEqual(labels(true), ['3BV 30', '3BV 40']);
 }
+// Ranks task builds fixed-length win-rate tables, marks stretches ended by the
+// just-finished win or loss, hides empty lengths, and respects display toggles.
+{
+  const now = 1000 * 864e5;
+  const records = [];
+  // First 10 games are all wins (100% #1), blocking [9..18] so [10..19] (90% #2)
+  // legitimately ends on the just-finished loss.
+  for (let i = 0; i < 10; i++) records.push({ outcome: 'win', endedAt: now - (30 - i) * 60e3, timeMs: 9000 });
+  for (let i = 0; i < 9; i++) records.push({ outcome: 'win', endedAt: now - (10 - i) * 60e3, timeMs: 8000 });
+  const finalLoss = { outcome: 'loss', endedAt: now, timeMs: 4000 };
+  records.push(finalLoss);
+  const latestWin = records[records.length - 2];
+  const shown = {
+    timeTables: false, lastOneMinute: false, boardShapeTables: false,
+    streak: false, nearStreak: false, nearNearStreak: false, averageCharts: false,
+    winRate10: true, winRate20: true, winRate50: true, winRate100: true, winRate250: true, winRate500: true,
+  };
+  const prefs = { shownThings: shown, collapseDuplicateCharts: true, perfChartMode: 'average', boardChartMode: 'average' };
+  const afterLoss = task('ranks', { record: latestWin, records,
+    options: { historyView: true, boardRecord: finalLoss }, preferences: prefs, referenceMs: now,
+    config: { width: 9, height: 9, mines: 10 } });
+  assert.deepEqual(afterLoss.winRateTables.map((t) => t.label), ['10-game win rate', '20-game win rate']);
+  assert.equal(afterLoss.winRateTables[0].index, 1, 'just-finished loss highlights the #2 10-game stretch it ended');
+  assert.equal(afterLoss.winRateTables[0].rows[0].wins, 10);
+  assert.equal(afterLoss.winRateTables[0].rows[1].wins, 9);
+  assert.equal(afterLoss.winRateTables[1].index, 0, 'just-finished loss highlights the #1 20-game stretch it ended');
+  assert.equal(afterLoss.winRateTables[1].rows[0].wins, 19);
+  const scoresView = task('ranks', { record: latestWin, records,
+    options: { historyView: true }, preferences: prefs, referenceMs: now,
+    config: { width: 9, height: 9, mines: 10 } });
+  assert.equal(scoresView.winRateTables[0].index, -1, 'High scores marks no win-rate stretch');
+  const oldGame = task('ranks', { record: latestWin, records,
+    options: { reviewList: { table: 'lifetime', referenceMs: now, noMark: false } }, preferences: prefs, referenceMs: now,
+    config: { width: 9, height: 9, mines: 10 } });
+  assert.equal(oldGame.winRateTables[0].index, -1, 'Old game review marks no win-rate stretch');
+  const hidden10 = task('ranks', { record: latestWin, records,
+    options: { historyView: true }, preferences: { ...prefs, shownThings: { ...shown, winRate10: false } },
+    referenceMs: now, config: { width: 9, height: 9, mines: 10 } });
+  assert.deepEqual(hidden10.winRateTables.map((t) => t.label), ['20-game win rate']);
+}
 assert.deepEqual(task('trends', { pairs: [[0, 1], [1, 3], [2, 5]], todayPairs: [] }),
   [{ a: 1, b: 2, cls: 'trend-all', xMin: 0, xMax: 2 }]);
 assert.throws(() => task('invalid-analysis-kind', {}), /Unknown analysis task/);

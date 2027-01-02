@@ -51,8 +51,10 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
   const prepared = (async () => {
     await yieldAnalysisPresentation();
     if (!isCurrent()) return null;
+    const postLossEndedAt = !oldGame && options.boardRecord && options.boardRecord.outcome === 'loss'
+      ? options.boardRecord.endedAt : null;
     const placements = settings.shownThings.recentPlacements ? buildRecentPlacements(record, modeRecords, referenceMs,
-      !historyView, options.noMarkTimeLabel || null) : null;
+      !historyView, options.noMarkTimeLabel || null, postLossEndedAt) : null;
     await yieldAnalysisPresentation();
     if (!isCurrent()) return null;
     const profile = settings.shownThings.boardPercentiles
@@ -124,7 +126,9 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
 
   const duringGameShown = Promise.all([placementsShown, duringGame && duringGame.analysisReady]).then(async () => {
     if (!duringGame || !isCurrent()) return;
-    await yieldAnalysisPresentation();
+    // Live perf charts are the costliest single paint frame; always yield a
+    // browser turn after placements so their forced layouts never fuse.
+    await new Promise((resolve) => setTimeout(resolve, 0));
     if (!isCurrent()) return;
     updatePostGameBlock('duringGame', duringGame);
     syncGameSidebar();
@@ -134,6 +138,8 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
   const summaryShown = Promise.all([primaryShown, summary]).then(async ([parts, summaryNode]) => {
     if (parts === null || !isCurrent()) return;
     if (summaryNode) {
+      await yieldAnalysisPresentation();
+      if (!isCurrent()) return;
       updatePostGameBlock('summary', summaryNode);
       syncGameSidebar();
       syncResultClearance();
@@ -168,6 +174,24 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
     if (table.setting) attachResultHideMenu(el, 'shownThings.' + table.setting);
     return el;
   };
+  const formatDateSpan = (startMs, endMs) => {
+    const start = formatLocalDateTime(startMs);
+    const end = formatLocalDateTime(endMs);
+    return start.slice(0, 10) === end.slice(0, 10)
+      ? start + ' \u2013 ' + end.slice(11) : start + ' \u2013 ' + end;
+  };
+  const winRateTable = (table) => {
+    const el = buildRankList(table.label, table.count, table.index, 'rank-grid', (i) => {
+      const seg = table.rows[i - table.start], age = relativeAge(referenceMs, seg.end);
+      const tip = seg.wins + ' of ' + seg.length + ' won \u00b7 ' + formatDateSpan(seg.start, seg.end);
+      const cells = [['rank-cell', String(i + 1)], ['time-cell', formatWinRate(seg.wins, seg.length), tip]];
+      if (i === table.index) cells.push(['age-just-cell age-u-s', 'this']);
+      else cells.push(['age-num-cell age-u-' + age.unit, formatAgeCount(age)], ['age-unit-cell age-u-' + age.unit, age.unit]);
+      return cells;
+    }, table.help);
+    if (table.setting) attachResultHideMenu(el, 'shownThings.' + table.setting);
+    return el;
+  };
   // Builds one node per item, yielding to input between them; a result no
   // longer current builds nothing more.
   const buildEach = async (items, build) => {
@@ -187,7 +211,10 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
   sections.append('tables', whenPlanned(async (ranks) => {
     const lists = await buildEach(ranks.timeTables, timeTable);
     if (!isCurrent()) return [];
-    lists.push(...ranks.streakTables.map(streakTable));
+    lists.push(...await buildEach(ranks.streakTables, streakTable));
+    if (!isCurrent()) return [];
+    lists.push(...await buildEach(ranks.winRateTables, winRateTable));
+    if (!isCurrent()) return [];
     return lists.length > 0 ? [rankTablesGroup(lists)] : [];
   }));
   sections.append('boardTables', whenPlanned((ranks) => buildEach(ranks.boardTables, timeTable)));
