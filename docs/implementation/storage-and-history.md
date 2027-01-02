@@ -451,11 +451,51 @@ Spec: [docs/product/storage-and-history.md](../product/storage-and-history.md). 
   imports and closed-database notices intact. Export writes with
   `navigator.clipboard` only; a rejection surfaces its error message.
   `#format-panel` (toggled by `#format-btn`) is the data-format reference
-  card, generated at init by `buildFormatPanel` from `GAME_RECORD_SCHEMA`
-  and `DIFFICULTIES` — the same schema `importHistory` validates against —
+  card, generated at init by `buildFormatPanel` from `GAME_RECORD_SCHEMA`,
+  the recent-games format constants, and `DIFFICULTIES` — the same schema
+  `importHistory` and `importRecentGames` validate against —
   so the card, the validator, and the writer cannot drift apart. Its last
   paragraph, `statisticsNote`, is the fixed play-statistics disclosure
   ([hosting](hosting.md#play-statistics-2026-10-11)).
+- Recent-games transfer (`#export-recent-btn`, `#export-recent-file`,
+  `exportRecentGames`, `importRecentGamesFile`, `importRecentGames` in
+  `game/backup.js`; pure validators/serializers in `game/history.js`;
+  batched IndexedDB helpers `readRecentExportContext`, `readStoredTracesBatch`,
+  `importRecentBatch`, `mentationFeedbackWithMissing` in `storage.js`):
+  - Window: `RECENT_GAMES_WINDOW_DAYS` (30 days) before `exportedAt`
+    (`recentGamesCutoffMs`).
+  - Format: gzip-compressed UTF-8 JSON Lines (`.jsonl.gz`), line 1 header
+    `{ format: 'minesweeper-friendly-recent-games', formatVersion: 1,
+    exportedAt, sinceMs, windowDays: 30 }`, followed by `{ type: 'record',
+    mode, record }`, `{ type: 'playSpan', span }`, `{ type: 'feedback',
+    entry }`, and `{ type: 'trace', trace }` lines. Streaming line-by-line
+    through `CompressionStream('gzip')` / `DecompressionStream('gzip')` +
+    `TextDecoderStream` avoids building a single giant JSON string for a
+    month of full input traces.
+  - Export filters `history` via `filterRecentHistory` + `cleanTransferredHistory`,
+    reads recent `playSpans` (`PLAY_SPAN_START_INDEX` lower-bound scan, excluding
+    live in-progress spans where `endedAt === null && playSpanLive(...)`) and
+    `mentationFeedback` via `readRecentExportContext`, then reads each exported
+    game's trace in batches of `RECENT_TRACE_READ_BATCH` (20) via
+    `readStoredTracesBatch` and converts typed arrays with
+    `serializeTraceForTransfer`.
+  - Import (`#import-file-input` accepts `.json,.jsonl,.gz`, and `importHistory`
+    also detects pasted uncompressed `.jsonl` starting with the header) checks
+    gzip magic bytes (`0x1f 0x8b`), validates the header before writing, cleans
+    records (`cleanTransferredGameRecord`), traces (`cleanTransferredTrace`,
+    restoring all 10 native typed arrays in `TRACE_TYPED_ARRAY_FIELDS` and
+    enforcing sample/merged length and bounds), play spans
+    (`cleanTransferredPlaySpan`), and replay ratings
+    (`cleanTransferredFeedbackEntry`), writes in `RECENT_IMPORT_BATCH` (25)
+    transactions via `importRecentBatch` without overwriting stored records or
+    traces and keeping `playSpanFurtherOn` spans, merges missing feedback via
+    `mentationFeedbackWithMissing`, updates RAM `history`/`playSpans`/
+    `replayFeedback`, broadcasts today's imported spans on `playLimitsChannel`,
+    refreshes `renderPlayLimits`, and triggers `requestArchiveSync`.
+  - Tests: `tests/history-transfer-test.js` (pure transfer helpers) and
+    `tests/recent-games-transfer-browser-check.js` (end-to-end Chromium and
+    Firefox transfer, replay restoration, deduping, trace backfill, and
+    corrupt-file refusal).
 - Archive folder ([Archive folder](../product/storage-and-history.md#archive-folder)):
   - `archive.js` (page side; loaded by index.html, settings.html, and
     self-check.html right after `storage.js`/`observation-context.js`):

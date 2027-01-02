@@ -459,4 +459,196 @@ function cleanTransferredHistory(raw) {
   return { history: cleaned, gameCount, skippedRecords, unjudgedRecords, retiredRecords, skippedLists, repairedFields };
 }
 
+const RECENT_GAMES_FORMAT = 'minesweeper-friendly-recent-games';
+const RECENT_GAMES_FORMAT_VERSION = 1;
+const RECENT_GAMES_WINDOW_DAYS = 30;
+const RECENT_GAMES_WINDOW_MS = RECENT_GAMES_WINDOW_DAYS * 24 * 60 * 60 * 1000;
+
+const TRACE_TYPED_ARRAY_FIELDS = Object.freeze({
+  sampleT: Float64Array,
+  sampleX: Float32Array,
+  sampleY: Float32Array,
+  sampleSourceT: Float64Array,
+  sampleTrusted: Uint8Array,
+  mergedSample: Uint32Array,
+  mergedX: Float32Array,
+  mergedY: Float32Array,
+  mergedSourceT: Float64Array,
+  mergedTrusted: Uint8Array,
+});
+const TRACE_REQUIRED_ARRAYS = ['sampleT', 'sampleX', 'sampleY'];
+const TRACE_SAMPLE_OPTIONAL_ARRAYS = ['sampleSourceT', 'sampleTrusted'];
+const TRACE_MERGED_ARRAYS = ['mergedSample', 'mergedX', 'mergedY', 'mergedSourceT', 'mergedTrusted'];
+const RETIRED_TRACE_FIELDS = ['justiceEnabled', 'justiceVersion'];
+
+function recentGamesCutoffMs(nowMs = Date.now()) {
+  return nowMs - RECENT_GAMES_WINDOW_MS;
+}
+
+function filterRecentHistory(sourceHistory, sinceMs) {
+  const filtered = {};
+  for (const [mode, list] of Object.entries(sourceHistory)) {
+    if (!Array.isArray(list)) continue;
+    const recent = list.filter((record) => record && typeof record.endedAt === 'number' && record.endedAt >= sinceMs);
+    if (recent.length > 0) filtered[mode] = recent;
+  }
+  return filtered;
+}
+
+function recentGamesHeader(exportedAt, sinceMs) {
+  return {
+    format: RECENT_GAMES_FORMAT,
+    formatVersion: RECENT_GAMES_FORMAT_VERSION,
+    exportedAt,
+    sinceMs,
+    windowDays: RECENT_GAMES_WINDOW_DAYS,
+  };
+}
+
+function validateRecentGamesHeader(header) {
+  if (header === null || typeof header !== 'object' || Array.isArray(header)) {
+    return { ok: false, error: 'recent games file header is not an object' };
+  }
+  if (header.format !== RECENT_GAMES_FORMAT) {
+    return { ok: false, error: 'unrecognized file format (expected ' + RECENT_GAMES_FORMAT + ')' };
+  }
+  if (header.formatVersion !== RECENT_GAMES_FORMAT_VERSION) {
+    return { ok: false, error: 'unsupported recent games format version ' + JSON.stringify(header.formatVersion) };
+  }
+  return { ok: true };
+}
+
+function serializeTraceForTransfer(stored) {
+  const plain = {};
+  for (const [field, value] of Object.entries(stored)) {
+    plain[field] = ArrayBuffer.isView(value) ? Array.from(value) : value;
+  }
+  return plain;
+}
+
+function retiredTraceFieldsIn(source) {
+  const found = RETIRED_TRACE_FIELDS.filter((field) => field in source);
+  if (Array.isArray(source.events) && source.events.some((event) =>
+    event && event.kind === 'decision' && event.evaluation && typeof event.evaluation.evidence === 'object'
+    && event.evaluation.evidence !== null && RETIRED_EVIDENCE_FIELD in event.evaluation.evidence)) {
+    found.push('events[].evaluation.evidence.' + RETIRED_EVIDENCE_FIELD);
+  }
+  return found;
+}
+
+function toFiniteTypedArray(value, TypedArrayClass) {
+  if (!Array.isArray(value) && !(ArrayBuffer.isView(value) && !(value instanceof DataView))) return null;
+  const out = new TypedArrayClass(value.length);
+  for (let i = 0; i < value.length; i++) {
+    const n = value[i];
+    if (typeof n !== 'number' || !Number.isFinite(n)) return null;
+    out[i] = n;
+  }
+  return out;
+}
+
+function cleanTransferredTrace(source) {
+  if (source === null || typeof source !== 'object' || Array.isArray(source)) {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  if (source.evaluationPending === true) return { trace: null, unjudged: true, retired: false };
+  if (retiredTraceFieldsIn(source).length > 0) return { trace: null, unjudged: false, retired: true };
+  if (!validEpochMs(source.endedAt) || !validEpochMs(source.startedAt)) {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  if (typeof source.mode !== 'string' || source.mode.length === 0) {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  if (source.outcome !== 'win' && source.outcome !== 'loss') {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  if (!Array.isArray(source.events)
+      || !source.events.every((event) => event !== null && typeof event === 'object' && !Array.isArray(event))) {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  if (source.finalBoard !== undefined
+      && (source.finalBoard === null || typeof source.finalBoard !== 'object'
+        || Array.isArray(source.finalBoard) || !Array.isArray(source.finalBoard.cells))) {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  const cleaned = { ...source, mode: normalizeHistoryKey(source.mode) };
+  for (const field of TRACE_REQUIRED_ARRAYS) {
+    const arr = toFiniteTypedArray(source[field], TRACE_TYPED_ARRAY_FIELDS[field]);
+    if (arr === null) return { trace: null, unjudged: false, retired: false };
+    cleaned[field] = arr;
+  }
+  const sampleLen = cleaned.sampleT.length;
+  if (cleaned.sampleX.length !== sampleLen || cleaned.sampleY.length !== sampleLen) {
+    return { trace: null, unjudged: false, retired: false };
+  }
+  for (const field of TRACE_SAMPLE_OPTIONAL_ARRAYS) {
+    if (source[field] === undefined) continue;
+    const arr = toFiniteTypedArray(source[field], TRACE_TYPED_ARRAY_FIELDS[field]);
+    if (arr === null || arr.length !== sampleLen) return { trace: null, unjudged: false, retired: false };
+    if (field === 'sampleTrusted' && !source[field].every((v) => v === 0 || v === 1)) {
+      return { trace: null, unjudged: false, retired: false };
+    }
+    cleaned[field] = arr;
+  }
+  const hasAnyMerged = TRACE_MERGED_ARRAYS.some((field) => source[field] !== undefined);
+  if (hasAnyMerged || (typeof source.captureVersion === 'number' && source.captureVersion >= 3)) {
+    let mergedLen = null;
+    for (const field of TRACE_MERGED_ARRAYS) {
+      if (source[field] === undefined) return { trace: null, unjudged: false, retired: false };
+      const arr = toFiniteTypedArray(source[field], TRACE_TYPED_ARRAY_FIELDS[field]);
+      if (arr === null) return { trace: null, unjudged: false, retired: false };
+      if (mergedLen === null) mergedLen = arr.length;
+      else if (arr.length !== mergedLen) return { trace: null, unjudged: false, retired: false };
+      if (field === 'mergedSample' && !source[field].every((v) => Number.isInteger(v) && v >= 0 && v < sampleLen)) {
+        return { trace: null, unjudged: false, retired: false };
+      }
+      if (field === 'mergedTrusted' && !source[field].every((v) => v === 0 || v === 1)) {
+        return { trace: null, unjudged: false, retired: false };
+      }
+      cleaned[field] = arr;
+    }
+  }
+  return { trace: cleaned, unjudged: false, retired: false };
+}
+
+function cleanTransferredPlaySpan(source) {
+  if (source === null || typeof source !== 'object' || Array.isArray(source)) return null;
+  if (typeof source.id !== 'string' || source.id.length === 0) return null;
+  if (!validEpochMs(source.startedAt)) return null;
+  if (typeof source.lastSeenAt !== 'number' || !Number.isFinite(source.lastSeenAt) || source.lastSeenAt < source.startedAt) {
+    return null;
+  }
+  if (source.endedAt !== null && (!validEpochMs(source.endedAt) || source.endedAt < source.startedAt)) return null;
+  if (!Number.isInteger(source.width) || source.width < 1
+      || !Number.isInteger(source.height) || source.height < 1
+      || !Number.isInteger(source.mines) || source.mines < 1) {
+    return null;
+  }
+  if (typeof source.playMode !== 'string' || !RECORD_PLAY_MODE_IDS.has(source.playMode)) return null;
+  if (source.generator !== undefined && !BoardGenerators.validStoredGenerator(source.generator)) return null;
+  if (source.ending !== undefined && source.ending !== null && !PLAY_SPAN_ENDINGS.includes(source.ending)) return null;
+  if (source.safeRevealed !== undefined && (!Number.isInteger(source.safeRevealed) || source.safeRevealed < 0)) return null;
+  return { ...source };
+}
+
+function cleanTransferredFeedbackEntry(source) {
+  if (source === null || typeof source !== 'object' || Array.isArray(source)) return null;
+  if (!validEpochMs(source.endedAt)) return null;
+  if (!Number.isInteger(source.stepIndex) || source.stepIndex < 0) return null;
+  if (typeof source.verdict !== 'string' || source.verdict.length === 0) return null;
+  return { ...source };
+}
+
+function cleanTransferredRecentLine(parsed) {
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return { kind: 'malformed' };
+  if (parsed.type === 'record') {
+    if (typeof parsed.mode !== 'string' || parsed.mode.length === 0) return { kind: 'record', record: null, unjudged: false, retired: false, repairedFields: 0 };
+    return { kind: 'record', mode: normalizeHistoryKey(parsed.mode), ...cleanTransferredGameRecord(parsed.record) };
+  }
+  if (parsed.type === 'trace') return { kind: 'trace', ...cleanTransferredTrace(parsed.trace) };
+  if (parsed.type === 'playSpan') return { kind: 'playSpan', span: cleanTransferredPlaySpan(parsed.span) };
+  if (parsed.type === 'feedback') return { kind: 'feedback', entry: cleanTransferredFeedbackEntry(parsed.entry) };
+  return { kind: 'unknown' };
+}
+
 //-------PLAY HISTORY: TRANSFER CLEANING END-------

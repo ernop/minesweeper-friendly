@@ -13,7 +13,7 @@
      stylesheet, so it sees a stylesheet or script that fails while the page
      loads) are the blocking scripts; storage starts first so disk access
      overlaps JS startup. -->
-<script defer src="storage.js?v=20261228-fast-startup"></script>
+<script defer src="storage.js?v=20270102-recent-export"></script>
 <script defer src="observation-context.js?v=20261218-audit-834"></script>
 <script defer src="archive.js?v=20261228-coaching-archive"></script>
 <script defer src="rng.js"></script>
@@ -38,37 +38,37 @@
 <script defer src="board-ui.js?v=20261230-short-chord-flex"></script>
 <script defer src="settings-core.js?v=20270102-current-winrates"></script>
 <script defer src="play-limits.js?v=20261218-stop-start"></script>
-<script defer src="analysis-client.js?v=20270102-loss-boundary"></script>
+<script defer src="analysis-client.js?v=20270102-recent-export"></script>
 <script defer src="preferences-game.js?v=20261228-fast-startup"></script>
 <script defer src="fuseki-stats.js?v=20261011-play-statistics"></script>
-<script defer src="game/core.js?v=20270102-loss-boundary"></script>
-<script defer src="game/layout.js?v=20270102-loss-boundary"></script>
-<script defer src="game/play.js?v=20270102-loss-boundary"></script>
-<script defer src="game/play-modes.js?v=20270102-loss-boundary"></script>
-<script defer src="game/coach.js?v=20270102-loss-boundary"></script>
-<script defer src="game/coop.js?v=20270102-loss-boundary"></script>
-<script defer src="game/play-limits.js?v=20270102-loss-boundary"></script>
-<script defer src="game/evaluation.js?v=20270102-loss-boundary"></script>
-<script defer src="game/results.js?v=20270102-loss-boundary"></script>
-<script defer src="game/history.js?v=20270102-loss-boundary"></script>
-<script defer src="game/rankings.js?v=20270102-loss-boundary"></script>
-<script defer src="game/charts.js?v=20270102-loss-boundary"></script>
-<script defer src="game/trial-review.js?v=20270102-loss-boundary"></script>
-<script defer src="game/game-data-chart.js?v=20270102-loss-boundary"></script>
-<script defer src="game/during-game-chart.js?v=20270102-loss-boundary"></script>
-<script defer src="game/result-ranks.js?v=20270102-loss-boundary"></script>
-<script defer src="game/score-list.js?v=20270102-loss-boundary"></script>
-<script defer src="game/input-trace.js?v=20270102-loss-boundary"></script>
-<script defer src="game/replay-model.js?v=20270102-loss-boundary"></script>
-<script defer src="game/replay-view.js?v=20270102-loss-boundary"></script>
-<script defer src="game/music.js?v=20270102-loss-boundary"></script>
-<script defer src="game/trace-metrics.js?v=20270102-loss-boundary"></script>
-<script defer src="game/metric-definitions.js?v=20270102-loss-boundary"></script>
-<script defer src="game/motion-stats.js?v=20270102-loss-boundary"></script>
-<script defer src="game/player-states.js?v=20270102-loss-boundary"></script>
-<script defer src="game/controls.js?v=20270102-loss-boundary"></script>
-<script defer src="game/backup.js?v=20270102-loss-boundary"></script>
-<script defer src="game/main.js?v=20270102-loss-boundary"></script>
+<script defer src="game/core.js?v=20270102-recent-export"></script>
+<script defer src="game/layout.js?v=20270102-recent-export"></script>
+<script defer src="game/play.js?v=20270102-recent-export"></script>
+<script defer src="game/play-modes.js?v=20270102-recent-export"></script>
+<script defer src="game/coach.js?v=20270102-recent-export"></script>
+<script defer src="game/coop.js?v=20270102-recent-export"></script>
+<script defer src="game/play-limits.js?v=20270102-recent-export"></script>
+<script defer src="game/evaluation.js?v=20270102-recent-export"></script>
+<script defer src="game/results.js?v=20270102-recent-export"></script>
+<script defer src="game/history.js?v=20270102-recent-export"></script>
+<script defer src="game/rankings.js?v=20270102-recent-export"></script>
+<script defer src="game/charts.js?v=20270102-recent-export"></script>
+<script defer src="game/trial-review.js?v=20270102-recent-export"></script>
+<script defer src="game/game-data-chart.js?v=20270102-recent-export"></script>
+<script defer src="game/during-game-chart.js?v=20270102-recent-export"></script>
+<script defer src="game/result-ranks.js?v=20270102-recent-export"></script>
+<script defer src="game/score-list.js?v=20270102-recent-export"></script>
+<script defer src="game/input-trace.js?v=20270102-recent-export"></script>
+<script defer src="game/replay-model.js?v=20270102-recent-export"></script>
+<script defer src="game/replay-view.js?v=20270102-recent-export"></script>
+<script defer src="game/music.js?v=20270102-recent-export"></script>
+<script defer src="game/trace-metrics.js?v=20270102-recent-export"></script>
+<script defer src="game/metric-definitions.js?v=20270102-recent-export"></script>
+<script defer src="game/motion-stats.js?v=20270102-recent-export"></script>
+<script defer src="game/player-states.js?v=20270102-recent-export"></script>
+<script defer src="game/controls.js?v=20270102-recent-export"></script>
+<script defer src="game/backup.js?v=20270102-recent-export"></script>
+<script defer src="game/main.js?v=20270102-recent-export"></script>
 </head>
 <body aria-busy="true">
 <div id="page-layout">
@@ -280,11 +280,15 @@
   <div id="motion-stats" class="play-quiet-target"></div>
 
   <div id="backup" class="play-quiet-target">
+    <button type="button" id="export-recent-btn" class="ui-button"
+      title="Export the last 30 days of finished games with their full input traces, play spans, and replay ratings as one compressed file to save or import on another host.">export recent games</button>
+    <a id="export-recent-file" class="ui-button" hidden>save recent games</a>
     <button type="button" id="export-btn" class="ui-button">export history</button>
     <a id="export-file" class="ui-button" hidden>save to file</a>
     <button type="button" id="export-traces-btn" class="ui-button">export traces</button>
     <a id="export-traces-file" class="ui-button" hidden>save traces to file</a>
-    <button type="button" id="import-btn" class="ui-button" aria-expanded="false" aria-controls="import-panel">import history</button>
+    <button type="button" id="import-btn" class="ui-button" aria-expanded="false" aria-controls="import-panel"
+      title="Import a recent games file (.jsonl.gz or .jsonl) or a history JSON backup.">import</button>
     <button type="button" id="format-btn" class="ui-button" aria-expanded="false" aria-controls="format-panel">data format</button>
     <span id="backup-status"></span>
     <span id="archive-status" role="status" hidden></span>
@@ -292,7 +296,7 @@
       <textarea id="import-text" rows="3" placeholder="paste exported JSON here"></textarea>
       <button type="button" id="import-apply" class="ui-button">apply</button>
       <button type="button" id="import-open" class="ui-button">open file&hellip;</button>
-      <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+      <input type="file" id="import-file-input" accept=".json,.jsonl,.gz,application/json,application/gzip" hidden>
     </div>
     <div id="format-panel" hidden></div>
   </div>

@@ -390,6 +390,100 @@ function addGameRecords(entries, onStored) {
   }
 }
 
+// Reads recent play spans (started at or after sinceMs) and stored replay
+// calibration feedback in one readonly transaction for recent-games export.
+function readRecentExportContext(sinceMs, onLoaded, onAborted = undefined) {
+  const tx = storageTransaction('recent games export failed', [PLAY_SPAN_STORE, USERDATA_STORE], 'readonly', onAborted);
+  tx.onabort = () => {
+    const reason = 'recent games export failed: ' + transactionAbortError(tx);
+    if (onAborted !== undefined) onAborted(reason);
+    storageFailure(reason);
+  };
+  const spans = tx.objectStore(PLAY_SPAN_STORE).index(PLAY_SPAN_START_INDEX).getAll(IDBKeyRange.lowerBound(sinceMs));
+  const feedback = tx.objectStore(USERDATA_STORE).get('mentationFeedback');
+  tx.oncomplete = () => onLoaded(spans.result, feedback.result);
+}
+
+// Reads one batch of stored traces by endedAt key in one readonly transaction,
+// returning them in key order (undefined where a game has no saved trace).
+function readStoredTracesBatch(endedAts, onLoaded, onAborted = undefined) {
+  const tx = storageTransaction('recent games export failed', TRACE_STORE, 'readonly', onAborted);
+  tx.onabort = () => {
+    const reason = 'recent games export failed: ' + transactionAbortError(tx);
+    if (onAborted !== undefined) onAborted(reason);
+    storageFailure(reason);
+  };
+  const store = tx.objectStore(TRACE_STORE);
+  const requests = endedAts.map((endedAt) => store.get(endedAt));
+  tx.oncomplete = () => onLoaded(requests.map((request) => request.result));
+}
+
+// Adds one batch of imported game records, traces, and play spans in one
+// readwrite transaction, never overwriting an already-stored record or trace
+// and replacing a stored play span only when shouldReplaceSpan(stored, span)
+// holds. Callers pass distinct keys within a batch.
+function importRecentBatch(records, traces, spans, shouldReplaceSpan, onStored, onAborted = undefined) {
+  const tx = storageTransaction('games not imported', [RECORD_STORE, TRACE_STORE, PLAY_SPAN_STORE], 'readwrite', onAborted);
+  const addedRecords = [];
+  const keptRecords = [];
+  const addedTraces = [];
+  const keptTraces = [];
+  const addedSpans = [];
+  const keptSpans = [];
+  tx.oncomplete = () => onStored({ addedRecords, keptRecords, addedTraces, keptTraces, addedSpans, keptSpans });
+  tx.onabort = () => {
+    const reason = 'game import failed: ' + transactionAbortError(tx);
+    if (onAborted !== undefined) onAborted(reason);
+    storageFailure(reason);
+  };
+  try {
+    const recordStore = tx.objectStore(RECORD_STORE);
+    const traceStore = tx.objectStore(TRACE_STORE);
+    const spanStore = tx.objectStore(PLAY_SPAN_STORE);
+    for (const [historyKey, record] of records) {
+      const request = recordStore.get([historyKey, record.endedAt]);
+      request.onsuccess = () => {
+        if (request.result !== undefined) {
+          keptRecords.push([historyKey, request.result]);
+          return;
+        }
+        recordStore.put(record, [historyKey, record.endedAt]);
+        addedRecords.push([historyKey, record]);
+      };
+    }
+    for (const trace of traces) {
+      const request = traceStore.get(trace.endedAt);
+      request.onsuccess = () => {
+        if (request.result !== undefined) {
+          keptTraces.push(request.result.endedAt);
+          return;
+        }
+        traceStore.put(trace);
+        addedTraces.push(trace.endedAt);
+      };
+    }
+    for (const span of spans) {
+      const request = spanStore.get(span.id);
+      request.onsuccess = () => {
+        if (request.result !== undefined && !shouldReplaceSpan(request.result, span)) {
+          keptSpans.push(request.result);
+          return;
+        }
+        spanStore.put(span);
+        addedSpans.push(span);
+      };
+    }
+  } catch (failure) {
+    tx.oncomplete = null;
+    tx.onabort = null;
+    const reason = 'game import failed: ' + failure.message;
+    try { tx.abort(); } finally {
+      if (onAborted !== undefined) onAborted(reason);
+      storageFailure(reason);
+    }
+  }
+}
+
 // Rewrites saved game records in one transaction from what is stored at
 // that moment, never this page's copy, because another open tab may have
 // added measurements to the same record since this page read it. Each
@@ -680,6 +774,26 @@ function mentationFeedbackWith(stored, entries) {
   const merged = { version: 1, ...stored, entries: { ...(stored === undefined ? {} : stored.entries) } };
   for (const entry of entries) merged.entries[entry.endedAt + ':' + entry.stepIndex] = entry;
   return merged;
+}
+
+// Adds imported replay-calibration entries whose endedAt:stepIndex key is not
+// already stored, never overwriting an existing rating.
+function mentationFeedbackWithMissing(stored, entries) {
+  const existing = stored === undefined ? {} : (stored.entries || {});
+  const next = { ...existing };
+  let added = 0;
+  let skipped = 0;
+  for (const entry of entries) {
+    const key = entry.endedAt + ':' + entry.stepIndex;
+    if (Object.hasOwn(next, key)) {
+      skipped++;
+      continue;
+    }
+    next[key] = entry;
+    added++;
+  }
+  if (added === 0) return { value: stored, added, skipped };
+  return { value: { version: 1, ...stored, entries: next }, added, skipped };
 }
 
 // Splits the single 'settings' entry into field entries, and each field in
