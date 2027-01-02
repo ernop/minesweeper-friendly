@@ -862,13 +862,15 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     // Each result table and section opens and closes by its title, drawn and
     // working like the details column's: the state is a remembered panel,
     // and the title stays where it is.
-    const resultOpeners = [['current win rates', 'winRateStretches'], ['ranks won in session', 'recentPlacements'],
+    const resultOpeners = [['ranks won in session', 'recentPlacements'], ['current win rates', 'winRateStretches'],
       ['rankings', 'rankTables'], ['This board', 'boardTables'], ['your perf', 'perfCharts'], ['board traits', 'boardCharts']];
     const allResultToggles = page.locator('#side-results .stat-section-toggle, #under-board .stat-section-toggle, #result-ranks .stat-section-toggle');
     assert.deepEqual(await allResultToggles.allTextContents(),
       resultOpeners.map(([title]) => title));
     assert.equal(await page.locator('#side-results .recent-placements').count(), 1,
       'at 1440px Beginner, ranks won in session sits in #side-results beside the board');
+    assert.equal(await page.locator('#side-results .win-rate-stretches').count(), 1,
+      'at 1440px Beginner, current win rates joins #side-results rather than clipping in the narrow under-board corridor');
     const opener = (title) => allResultToggles.filter({ hasText: new RegExp('^' + title + '$') });
     const placeOf = (title) => opener(title).evaluate((toggle) => {
       const box = toggle.getBoundingClientRect();

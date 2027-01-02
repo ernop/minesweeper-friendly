@@ -72,6 +72,7 @@
         Math.round(settings.detailsColumnShare * window.innerWidth),
         window.innerWidth <= 700);
       const expectedRanksHost = expectedFit.ranksSlot === 'side' ? sideResults : underBoard;
+      const expectedWinRateHost = expectedFit.winRateSlot === 'side' ? sideResults : underBoard;
       const expectedSummaryHost = expectedFit.sessionSlot === 'under-board' ? underBoard
         : expectedFit.sessionSlot === 'side' ? sideResults : overview;
       check(label + ': Game data, ranks won, current win rates, and session route into their two-flank/under-board/overview slots',
@@ -79,7 +80,7 @@
           && resultStats.querySelector('.board-time-profile') !== null
           && resultStats.querySelector('#stats-grid') === null
           && expectedRanksHost.contains(ranksWon)
-          && winRateStretches !== null && underBoard.contains(winRateStretches)
+          && winRateStretches !== null && expectedWinRateHost.contains(winRateStretches)
           && expectedSummaryHost.contains(summary)
           && overview.hidden === (expectedFit.sessionSlot !== 'below')
           && tableItems.children[0] === overview
@@ -273,10 +274,23 @@
       const winRateStretches = document.querySelector('.win-rate-stretches');
       const stats = document.querySelector('.game-stats');
       const rankingsHead = tableItems.querySelector(':scope > .rank-tables > .stat-section-head');
+      const frameRect = rect(gameFrame);
+      const stageRect = rect(topStage);
+      const footprint = Math.max(frameRect.width, 340);
+      const boardCenter = (frameRect.left + frameRect.right) / 2 - stageRect.left;
+      const expectedFit = postGameDockPlacement(
+        stageRect.width,
+        boardCenter - footprint / 2,
+        boardCenter + footprint / 2,
+        320,
+        18,
+        Math.round(settings.detailsColumnShare * window.innerWidth),
+        window.innerWidth <= 700);
+      const expectedWinRateHost = expectedFit.winRateSlot === 'side' ? sideResults : underBoard;
       check(label + ': its stats are the "this game" table in the primary details column',
         stats !== null && stats.querySelector('h4').textContent === 'this game'
           && resultStats.contains(stats)
-          && winRateStretches !== null && underBoard.contains(winRateStretches)
+          && winRateStretches !== null && expectedWinRateHost.contains(winRateStretches)
           && !!ranksWon.querySelector('.rank-row')
           && resultStats.querySelector('#stats-grid') === null);
       check(label + ': session, ranks won, current win rates, this game, and rankings never overlap',

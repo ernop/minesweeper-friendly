@@ -1822,6 +1822,15 @@ function formatWinRate(wins, length) {
   return ((100 * wins) / length).toFixed(1) + '%';
 }
 
+// Signed single-game win-rate delta in percentage points (no trailing "%"),
+// using the same exact integer precision as formatWinRate.
+function formatWinRateDelta(deltaWins, length) {
+  if (deltaWins === null) return '\u2014';
+  if (deltaWins === 0) return '0';
+  const sign = deltaWins > 0 ? '+' : '\u2212';
+  return sign + formatWinRate(Math.abs(deltaWins), length).replace(/%$/, '');
+}
+
 function winRateTableHelp(length, noMark) {
   return [
     'Highest win rate over any ' + length + ' consecutive finished games of this board, mode, and generator (abandoned boards do not count).',
@@ -1897,6 +1906,10 @@ function winRateStretchOverview(data) {
     const ranked = rankedWinRateWindows(ordered, length);
     const total = ranked.length;
     const currentWins = pref[n] - pref[n - length];
+    const prevWins = n > length ? pref[n - 1] - pref[n - 1 - length] : null;
+    const deltaWins = prevWins === null ? null : currentWins - prevWins;
+    const lastOutcome = ordered[n - 1].outcome;
+    const droppedOutcome = n > length ? ordered[n - 1 - length].outcome : null;
     const currentStartAt = ordered[n - length].endedAt;
     const pickedIdx = ranked.findIndex((seg) => seg.current);
     const picked = pickedIdx !== -1;
@@ -1977,6 +1990,10 @@ function winRateStretchOverview(data) {
       label,
       setting,
       currentWins,
+      prevWins,
+      deltaWins,
+      lastOutcome,
+      droppedOutcome,
       total,
       picked,
       isThis: picked && Boolean(data.markCurrent),
@@ -2004,7 +2021,7 @@ function winRateStretchOverview(data) {
 
 //-------WIN-RATE STRETCHES: DISPLAY-------
 
-const WIN_RATE_SPARK_WIDTH = 124;
+const WIN_RATE_SPARK_WIDTH = 148;
 const WIN_RATE_SPARK_HEIGHT = 26;
 const WIN_RATE_SPARK_PAD_X = 4;
 const WIN_RATE_SPARK_PAD_Y = 4.5;
@@ -2071,7 +2088,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
   box.className = 'rank-list win-rate-stretches';
   box.dataset.sessionScopeView = '';
   const body = resultTableOpener(box, 'winRateStretches', title, [
-    'Your current win rate over the last 10, 20, 50, 100, 250, and 500 consecutive finished games of this board, mode, and generator (abandoned boards do not count), where each stands among all non-overlapping runs on its win-rate table, and how each moved across the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page).',
+    'Your current win rate over the last 10, 20, 50, 100, 250, and 500 consecutive finished games of this board, mode, and generator (abandoned boards do not count), how many percentage points the latest finished game changed it, where each stands among all non-overlapping runs on its win-rate table, and how each moved across the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page).',
     'Ranks use the table’s earlier-finish tie rule (hover a rank for whether this game locked a new table entry or how many fresh games have accumulated since the last locked run). Each series runs from entering the session through this game, scaled from the table’s lowest run (or session low) up to #1 on the right.',
     'Counts games from 2026-08-20 04:34 UTC onward, when losses began recording (earlier wins stay in solve-time lists).',
     ...(noMarkTimeLabel ? [
@@ -2091,7 +2108,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
   }).then((overview) => {
     if (overview === null || overview.rows.length === 0) return null;
     drawOverview(overview);
-    scheduleBoardLayout();
+    if (box.isConnected) scheduleBoardLayout();
     return box;
   });
   box.analysisReady.catch(analysisFailure);
@@ -2120,12 +2137,32 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       const pad = hasTenths && !value.includes('.') ? ' win-rate-int-pad' : '';
       return makeCell(cls + pad, value, tip);
     };
+    const makeDeltaCell = (row) => {
+      const text = formatWinRateDelta(row.deltaWins, row.length);
+      const pad = hasTenths && !text.includes('.') ? ' win-rate-int-pad' : '';
+      const dir = row.deltaWins > 0 ? ' win-rate-delta-up'
+        : row.deltaWins < 0 ? ' win-rate-delta-down' : ' win-rate-delta-flat';
+      const nowRate = formatWinRate(row.currentWins, row.length);
+      let tip;
+      if (row.deltaWins === null) {
+        tip = 'First ' + row.length + '-game stretch (no earlier window to compare)';
+      } else {
+        const prevRate = formatWinRate(row.prevWins, row.length);
+        const lastWord = row.lastOutcome === 'win' ? 'won' : 'lost';
+        const dropWord = row.droppedOutcome === 'win' ? 'a win' : 'a loss';
+        tip = row.deltaWins === 0
+          ? 'Latest game ' + lastWord + ', replacing ' + dropWord + ' from ' + row.length + ' games ago (unchanged at ' + nowRate + ')'
+          : 'Latest game ' + lastWord + ', replacing ' + dropWord + ' from ' + row.length + ' games ago (' + prevRate + ' \u2192 ' + nowRate + ')';
+      }
+      return makeCell('win-rate-delta-cell' + dir + pad, text, tip);
+    };
     const head = document.createElement('div');
     head.className = 'rank-row win-rate-stretches-head';
     const rankHead = makeCell('win-rate-rank-head', 'rank');
     head.append(
       makeCell('win-rate-len-cell', 'last'),
       makeRateHead('win-rate-now-cell', 'now'),
+      makeCell('win-rate-delta-cell', 'last game', 'Change in percentage points from the latest finished game'),
       rankHead,
       makeCell('win-rate-spark-cell', 'session'),
       makeRateHead('win-rate-best-cell', '#1'),
@@ -2138,6 +2175,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       const lenCell = makeCell('win-rate-len-cell', String(row.length));
       const nowCell = makeRateCell('win-rate-now-cell', row.currentWins, row.length,
         row.currentWins + ' of ' + row.length + ' won' + (row.isThis ? ' \u00b7 locked on this game' : ''));
+      const deltaCell = makeDeltaCell(row);
 
       const rankCell = makeCell('win-rate-rank-cell');
       const chip = document.createElement('span');
@@ -2178,7 +2216,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       const bestCell = makeRateCell('win-rate-best-cell', row.bestWins, row.length,
         row.bestWins + ' of ' + row.length + ' won \u00b7 ' + bestAgeText);
 
-      line.append(lenCell, nowCell, rankCell, ofWordCell, ofCell, sparkCell, bestCell);
+      line.append(lenCell, nowCell, deltaCell, rankCell, ofWordCell, ofCell, sparkCell, bestCell);
       grid.appendChild(line);
     }
     body.appendChild(grid);

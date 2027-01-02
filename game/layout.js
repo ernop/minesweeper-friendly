@@ -121,6 +121,7 @@ const POST_GAME_SPLIT_MIN_COLUMN = 400;
 const POST_GAME_SPLIT_MIN_FLANK = POST_GAME_SPLIT_MIN_COLUMN * 2 + 18;
 const POST_GAME_RAIL_MIN_FLANK = 232;
 const POST_GAME_SESSION_MIN_WIDTH = 548;
+const POST_GAME_WIN_RATE_MIN_WIDTH = 448;
 
 // Full post-game spatial placement around the already-placed board, decided
 // strictly from stage/board geometry (never outcome or content height) so
@@ -147,9 +148,13 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
 
     if (oppositeRoom >= minimum) {
       const sideWidth = Math.max(minimum, Math.min(oppositeRoom, preferredWidth));
+      const corridor = Math.max(0, Math.floor(fullStage - primary.width - sideWidth - 2 * gap));
       const sessionSlot = footprint >= POST_GAME_SESSION_MIN_WIDTH
         ? 'under-board'
         : sideWidth >= POST_GAME_SESSION_MIN_WIDTH ? 'side' : 'below';
+      const winRateSlot = corridor >= POST_GAME_WIN_RATE_MIN_WIDTH
+        ? 'under-board'
+        : sideWidth > corridor ? 'side' : 'under-board';
       return {
         mode: 'both',
         dock: primarySide,
@@ -166,7 +171,7 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
         underBoardWidth: Math.max(footprint, 460),
         ranksSlot: 'side',
         duringGameSlot: 'side',
-        winRateSlot: 'under-board',
+        winRateSlot,
         sessionSlot,
       };
     }
@@ -175,9 +180,13 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
       const primaryMax = primaryRoom - POST_GAME_SPLIT_MIN_COLUMN - gap;
       const primaryWidth = Math.max(POST_GAME_SPLIT_MIN_COLUMN, Math.min(primaryMax, preferredWidth));
       const sideWidth = primaryRoom - primaryWidth - gap;
+      const corridor = Math.max(0, Math.floor(fullStage - primaryWidth - sideWidth - 2 * gap));
       const sessionSlot = footprint >= POST_GAME_SESSION_MIN_WIDTH
         ? 'under-board'
         : sideWidth >= POST_GAME_SESSION_MIN_WIDTH ? 'side' : 'below';
+      const winRateSlot = corridor >= POST_GAME_WIN_RATE_MIN_WIDTH
+        ? 'under-board'
+        : sideWidth > corridor ? 'side' : 'under-board';
       return {
         mode: 'split',
         dock: primarySide,
@@ -194,7 +203,7 @@ function postGameDockPlacement(stageWidth, boardLeft, boardRight, minimum, gap, 
         underBoardWidth: Math.max(footprint, 460),
         ranksSlot: 'side',
         duringGameSlot: 'side',
-        winRateSlot: 'under-board',
+        winRateSlot,
         sessionSlot,
       };
     }

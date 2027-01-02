@@ -707,7 +707,10 @@ function createResultSectionCollector(context) {
           syncResultSectionShown(section);
           old.replaceWith(section);
           last = section;
-          await yieldAnalysisPresentation();
+          // DOM insertion costs <2 ms of JS while Firefox's style/layout/paint
+          // happens after the turn; yield a real browser turn so adjacent
+          // sections never fuse into one long paint frame.
+          await new Promise((resolve) => setTimeout(resolve, 0));
           continue;
         }
         let shell = null;
@@ -721,7 +724,7 @@ function createResultSectionCollector(context) {
           }
           shell.items.append(...nodes);
           syncResultSectionShown(shell.section);
-          await yieldAnalysisPresentation();
+          await new Promise((resolve) => setTimeout(resolve, 0));
         }
       }
       for (const old of shown.values()) old.remove();

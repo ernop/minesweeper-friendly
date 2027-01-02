@@ -55,6 +55,8 @@ async function renderRanks(record, modeRecords, options = {}, sections, isCurren
     const postLossEndedAt = postLoss ? options.boardRecord.endedAt : null;
     const placements = settings.shownThings.recentPlacements ? buildRecentPlacements(record, modeRecords, referenceMs,
       !historyView, options.noMarkTimeLabel || null, postLossEndedAt) : null;
+    await yieldAnalysisPresentation();
+    if (!isCurrent()) return null;
     const winRateStretches = settings.shownThings.winRateStretches
       ? buildWinRateStretches(record, modeRecords, postLoss ? options.boardRecord.endedAt : referenceMs,
         !oldGame && (!historyView || postLoss), options.noMarkTimeLabel || null, referenceMs) : null;

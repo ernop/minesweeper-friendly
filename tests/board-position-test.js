@@ -165,14 +165,20 @@ const bounds = { left: 0, right: 800, top: 50 };
 
   // Full post-game two-flank / split / single / rail / below placement solver.
   const bothExp1080 = postGameDockPlacement(1872, 503, 1369, 320, 18, 883, false);
-  check('centered Expert at 1920 uses both flanks and puts session under the board',
+  check('centered Expert at 1920 uses both flanks and puts session and current win rates under the board',
     bothExp1080.mode === 'both' && bothExp1080.dock === 'right' && bothExp1080.sideDock === 'left'
       && bothExp1080.ranksSlot === 'side' && bothExp1080.duringGameSlot === 'side'
+      && bothExp1080.winRateSlot === 'under-board'
       && bothExp1080.sessionSlot === 'under-board' && !bothExp1080.liftLeftDock);
 
   const bothBeg1080 = postGameDockPlacement(1872, 766, 1106, 320, 18, 883, false);
-  check('centered Beginner at 1920 uses both flanks and puts session in the wide side column',
-    bothBeg1080.mode === 'both' && bothBeg1080.sideWidth >= 548 && bothBeg1080.sessionSlot === 'side');
+  check('centered Beginner at 1920 uses both flanks and puts session and current win rates in the wide side column',
+    bothBeg1080.mode === 'both' && bothBeg1080.sideWidth >= 548
+      && bothBeg1080.winRateSlot === 'side' && bothBeg1080.sessionSlot === 'side');
+
+  const bothInt1080 = postGameDockPlacement(1872, 699, 1173, 320, 18, 883, false);
+  check('centered Intermediate at 1920 keeps current win rates under the board',
+    bothInt1080.mode === 'both' && bothInt1080.winRateSlot === 'under-board');
 
   const bothBeg1440 = postGameDockPlacement(1392, 526, 866, 320, 18, 662, false);
   check('centered Beginner at 1440 uses both flanks and falls back session below when narrow',

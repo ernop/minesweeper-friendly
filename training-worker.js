@@ -6,10 +6,10 @@
 // upgrading the database and sends the names and version it opened.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('training-worker.js?v=20270102-winrate-align');
+stopUnlessPageMatches('training-worker.js?v=20270102-winrate-delta');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261228-guardian-angel-v5',
   'coach.js?v=20261229-layout-audio-quiet', 'solver.js?v=20261218-angelic-redraw', 'rng.js',
-  'game/evaluation.js?v=20270102-winrate-align', 'game-data.js?v=20270102-loss-boundary',
+  'game/evaluation.js?v=20270102-winrate-delta', 'game-data.js?v=20270102-loss-boundary',
   'training-core.js?v=20270102-loss-boundary');
 
 // A game whose evaluation is pending (the game page saves it before judging

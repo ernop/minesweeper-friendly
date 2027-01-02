@@ -97,8 +97,10 @@ Spec: [docs/product/board-and-layout.md](../product/board-and-layout.md). Index:
   on the sidebars/grips (never on `#top-stage`, so `#board`'s cells are not
   restyled), aligns `#under-board` to the board footprint corridor (up to
   `460 px` or the board footprint when the free corridor between flanks allows
-  it, wrapping `current win rates` beside `session` on wide Expert boards or
-  `ranks won` in `below` mode), sets
+  it, hosting `current win rates` when the corridor is at least
+  `POST_GAME_WIN_RATE_MIN_WIDTH = 448 px` — otherwise moving `current win rates`
+  to `#side-results` whenever that flank is wider — and wrapping beside
+  `session` on wide Expert boards or `ranks won` in `below` mode), sets
   `replayControls.dataset.replayCompact` (`wide` at `>= 620 px`, `narrow`
   otherwise), and calls `routePostGameBlocks()` to move only the five
   registered post-game blocks (`primary`, `placements`, `winRateStretches`,

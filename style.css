@@ -4541,7 +4541,8 @@ body.settings-page .return-to-game {
 }
 .win-rate-stretches-grid {
   display: grid;
-  grid-template-columns: repeat(7, auto);
+  width: max-content;
+  grid-template-columns: repeat(8, auto);
   align-items: center;
 }
 .win-rate-stretches-head > span {
@@ -4597,6 +4598,28 @@ body.settings-page .return-to-game {
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+.win-rate-delta-cell {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.win-rate-delta-up {
+  color: #007000;
+  font-weight: bold;
+}
+.win-rate-delta-down {
+  color: #9b0000;
+  font-weight: bold;
+}
+.win-rate-delta-flat {
+  color: #000000;
+  font-weight: normal;
+}
+/* Match bold ".0" width on normal-weight "0"/"—" rows so ones digits align
+   with bold "+0.4"/"−0.2" and bold "+10"/"−5". */
+.win-rate-delta-flat.win-rate-int-pad::after {
+  font-weight: bold;
 }
 .win-rate-rank-cell {
   text-align: right;

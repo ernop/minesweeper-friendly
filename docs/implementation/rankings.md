@@ -123,21 +123,25 @@ Spec: [docs/product/rankings.md](../product/rankings.md). Index: [AGENTS.md](../
   after only/last checks) has band `middle` and label “Middle place”, which
   avoids “Bottom 67%” for #2 of 3. These highlight rules do not change
   ranking or summary qualification.
-- Current win rates (`winRateStretchOverview` in the `WIN-RATE RANKINGS:
-  COMPUTATION` span of `game/rankings.js`, worker task `win-rate-stretches`,
-  renderer `buildWinRateStretches` in `WIN-RATE STRETCHES: DISPLAY`, panel key
-  `winRateStretches`, gated by `shownThings.winRateStretches`): evaluates
-  trailing `10–500` win rates, leaderboard standing (`<rank> of <M>` using the
-  table's earlier-finish tie rule with lock/overlap and `freshGames` on hover;
-  `belowAll` / `below #M` when below `#M`), bare tabular percentages under
-  `now (%)` / `#1 (%)` headers with CSS `.win-rate-int-pad::after` reserving
-  `.0` width whenever tenths rows (`250`/`500`) are present so ones digits
-  align without altering `textContent`, and a `124 px` aligned session line
-  series (`compressWinRateSeries`, anchored at the game entering the page-wide
+- Current win rates (`winRateStretchOverview` and `formatWinRateDelta` in the
+  `WIN-RATE RANKINGS: COMPUTATION` span of `game/rankings.js`, worker task
+  `win-rate-stretches`, renderer `buildWinRateStretches` in `WIN-RATE STRETCHES:
+  DISPLAY`, panel key `winRateStretches`, gated by
+  `shownThings.winRateStretches`): evaluates trailing `10–500` win rates,
+  single-game deltas (`prevWins`, `deltaWins`, `lastOutcome`, `droppedOutcome`),
+  leaderboard standing (`<rank> of <M>` using the table's earlier-finish tie
+  rule with lock/overlap and `freshGames` on hover; `belowAll` / `below #M` when
+  below `#M`), bare tabular percentages under `now (%)` / `last game` / `#1 (%)`
+  headers with CSS `.win-rate-int-pad::after` (bold on `.win-rate-delta-flat`
+  so normal-weight `0`/`—` aligns to bold `+0.4`/`−0.2`) reserving `.0` width
+  whenever tenths rows (`250`/`500`) are present so ones digits align without
+  altering `textContent`, and a `148 px` aligned session line series
+  (`compressWinRateSeries`, anchored at the game entering the page-wide
   `sessionDefinition` so game 1 still shows direction, scaled from
   `min(worstWins, minSeriesWins)` up to `#1` on the top dashed hairline).
-  Mounted in `#under-board` by `renderRanks` (`game/result-ranks.js`) and
-  refreshed in place on `session-scope-change`.
+  Mounted via `renderRanks` (`game/result-ranks.js`) into `#under-board` (or
+  `#side-results` when the under-board corridor is below `448 px` and the side
+  flank is wider) and refreshed in place on `session-scope-change`.
 - Session summary (2026-10-07; Option A partition redesign 2026-11-25;
   [spec](../product/rankings.md#session-summary-and-results-partition)):
   `sessionSummaryRows(historyByKey, from, to, difficultyKeys, abandonedSummary)`

@@ -8,11 +8,11 @@ const source = require('./game-source.js').source;
 const start = source.indexOf('//-------WIN-RATE RANKINGS: COMPUTATION-------');
 const end = source.indexOf('//-------WIN-RATE RANKINGS: COMPUTATION END-------');
 if (start === -1 || end === -1) throw new Error('win-rate rankings section markers not found');
-const { LOSS_RECORDING_STARTED_AT, WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, winRateTableHelp,
-  compressWinRateSeries, winRateStretchOverview } = vm.runInThisContext('(() => {'
+const { LOSS_RECORDING_STARTED_AT, WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, formatWinRateDelta,
+  winRateTableHelp, compressWinRateSeries, winRateStretchOverview } = vm.runInThisContext('(() => {'
   + fs.readFileSync(path.join(repo, 'game-data.js'), 'utf8') + '\n'
   + source.slice(start, end)
-  + '; return { LOSS_RECORDING_STARTED_AT, WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, winRateTableHelp, compressWinRateSeries, winRateStretchOverview }; })()');
+  + '; return { LOSS_RECORDING_STARTED_AT, WIN_RATE_TABLES, rankedWinRateWindows, formatWinRate, formatWinRateDelta, winRateTableHelp, compressWinRateSeries, winRateStretchOverview }; })()');
 const BASE_MS = LOSS_RECORDING_STARTED_AT;
 
 // Independent O(N^2) brute-force reference: generate every contiguous L-game
@@ -182,6 +182,15 @@ for (const { length } of WIN_RATE_TABLES) {
   }
 }
 
+// Exact single-game delta formatting across all six lengths.
+assert.equal(formatWinRateDelta(null, 10), '\u2014');
+assert.equal(formatWinRateDelta(0, 10), '0');
+assert.equal(formatWinRateDelta(0, 500), '0');
+assert.deepEqual(WIN_RATE_TABLES.map((t) => formatWinRateDelta(1, t.length)),
+  ['+10', '+5', '+2', '+1', '+0.4', '+0.2']);
+assert.deepEqual(WIN_RATE_TABLES.map((t) => formatWinRateDelta(-1, t.length)),
+  ['\u221210', '\u22125', '\u22122', '\u22121', '\u22120.4', '\u22120.2']);
+
 // Help text states finished-only, loss-recording boundary, and no-mark scope cleanly.
 assert.match(winRateTableHelp(50, false).join(' '), /50 consecutive finished games.*abandoned boards do not count.*2026-08-20 04:34 UTC/);
 assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
@@ -228,6 +237,10 @@ assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
   assert.deepEqual(ov.rows.map((r) => r.length), [10, 20]);
   const r10 = ov.rows[0];
   assert.equal(r10.currentWins, 9);
+  assert.equal(r10.prevWins, 10);
+  assert.equal(r10.deltaWins, -1);
+  assert.equal(r10.lastOutcome, 'loss');
+  assert.equal(r10.droppedOutcome, 'win');
   assert.equal(r10.total, 2);
   assert.equal(r10.picked, true);
   assert.equal(r10.isThis, true);
@@ -238,11 +251,25 @@ assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
   assert.deepEqual(r10.points, [[0, 10], [4, 10], [5, 9]]);
   const r20 = ov.rows[1];
   assert.equal(r20.currentWins, 19);
+  assert.equal(r20.prevWins, null);
+  assert.equal(r20.deltaWins, null);
+  assert.equal(r20.lastOutcome, 'loss');
+  assert.equal(r20.droppedOutcome, null);
   assert.equal(r20.picked, true);
   assert.equal(r20.isThis, true);
   assert.equal(r20.rank, 1);
   // 20-game window only exists at index 19 (xOffset = 5).
   assert.deepEqual(r20.points, [[5, 19]]);
+
+  // Win replacing an earlier loss produces +1 delta; matching outcome produces 0.
+  const ovGain = winRateStretchOverview({
+    records: fromBits('L' + 'W'.repeat(10)), referenceMs: BASE_MS + 11000, sourceStartMs: BASE_MS + 11000, markCurrent: true,
+  });
+  assert.equal(ovGain.rows[0].prevWins, 9);
+  assert.equal(ovGain.rows[0].currentWins, 10);
+  assert.equal(ovGain.rows[0].deltaWins, 1);
+  assert.equal(ovGain.rows[0].lastOutcome, 'win');
+  assert.equal(ovGain.rows[0].droppedOutcome, 'loss');
 
   // High scores / Old game view (markCurrent: false) clears isThis.
   const ovHistory = winRateStretchOverview({

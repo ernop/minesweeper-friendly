@@ -38,8 +38,10 @@ Spec: [docs/product/results.md](../product/results.md). Index: [AGENTS.md](../..
   siblings never shift.
   The invariant is
   top-stage post-game docks (`#game-sidebar` holding `Game data` or loss `this game`,
-  `#side-results` holding `ranks won in session` + `live perf charts`, and
-  `#under-board` holding `current win rates` plus `session` when space allows,
+  `#side-results` holding `ranks won in session` + `live perf charts` (plus
+  `current win rates` when the under-board corridor is below `448 px` and the
+  side flank is wider), and `#under-board` holding `current win rates` when the
+  corridor fits plus `session` when space allows,
   falling back cleanly into the overview band when narrow) → after-game report → tables (overview band
   for any remaining overview cards, hidden via `:empty` when all are hosted in
   the top stage; then rankings: time/category tables, all streak variants, and
