@@ -130,10 +130,12 @@ function restoreGameDataFocus(focused) {
 // Band geometry at full size; the band scales all of it, with its text,
 // by --game-data-scale when it would not otherwise fit its box.
 const GAME_DATA_BAR_WIDTH = 40;
-// The narrowest leader run between a side's rows and the bar; spare width
-// stretches drawn sides' leaders outward across the band before centering any remainder.
+// Hard minimum leader width when tight; comfortable minimum stub when spare
+// width allows; and the steepest target angle for displaced leaders so each
+// side stretches only as wide as its own converging rows need.
 const GAME_DATA_LEADER_WIDTH = 14;
-const GAME_DATA_LEADER_EXTRA = 440;
+const GAME_DATA_LEADER_MIN = 26;
+const GAME_DATA_LEADER_TAN = Math.tan((35 * Math.PI) / 180);
 const GAME_DATA_COLUMN_GAP = 8;
 const GAME_DATA_BAR_GRADIENT_ANCHORS = [1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99];
 
@@ -703,10 +705,7 @@ function buildGameDataBand(rows, valuesShown, titles, onHideRow) {
     const { m } = g;
     stacked = plan.stacked;
     const contentWidth = Math.max(available, g.needWidth);
-    const drawnCount = plan.stacked ? 1 : drawn.length;
-    const extraLead = Math.min(GAME_DATA_LEADER_EXTRA * m.scale,
-      Math.max(0, contentWidth - g.needWidth) / drawnCount);
-    const leadFor = (side) => g.leader + (plan.stacked || g.isDrawn(side) ? extraLead : 0);
+    const spareWidth = Math.max(0, contentWidth - g.needWidth);
     const { blockSpan } = g;
     const hasPerf = sides.some((side) => side.side === 'performance');
     const hasBoard = sides.some((side) => side.side === 'board');
@@ -722,6 +721,10 @@ function buildGameDataBand(rows, valuesShown, titles, onHideRow) {
       block.appendChild(svg);
       return svg;
     };
+    const desiredLeadFor = (laid) => {
+      const maxDisp = laid.reduce((best, entry) => Math.max(best, Math.abs(entry.labelY - entry.pointY)), 0);
+      return Math.max(GAME_DATA_LEADER_MIN * m.scale, 14 * m.scale + maxDisp / GAME_DATA_LEADER_TAN);
+    };
     // Each block gets what it needs plus a share of the spare room by rows,
     // so the blocks together fill the room exactly.
     const spare = Math.max(0, room - g.needHeight);
@@ -733,10 +736,26 @@ function buildGameDataBand(rows, valuesShown, titles, onHideRow) {
       const plotTop = headHeight + pad, plotHeight = height - headHeight - 2 * pad;
       block.style.width = contentWidth + 'px';
       block.style.height = height + 'px';
-      // Horizontal positions: left side, bar, right side, stretching drawn
-      // sides' leaders into spare width and centering any remainder.
+      // Compute label positions first so each drawn side's leader stretches
+      // only as far as its own largest vertical displacement needs (keeping
+      // flat sides snug against the bar instead of dumping dock width into them).
+      const laidBySide = new Map();
+      const wantExtra = new Map();
+      for (const side of blockSides) {
+        if (!g.isDrawn(side.side)) continue;
+        const laid = boardTraitLabelLayout(side.entries.map((entry) => ({ ...entry, labelHeight: rowHeight })),
+          plotTop, plotHeight, 0, [low, high]);
+        laidBySide.set(side.side, laid);
+        wantExtra.set(side.side, Math.max(0, desiredLeadFor(laid) - g.leader));
+      }
+      const totalWant = [...wantExtra.values()].reduce((sum, v) => sum + v, 0);
+      const leadShare = totalWant > 0 ? Math.min(1, spareWidth / totalWant) : 0;
+      const leadFor = (sideName) => g.leader + (wantExtra.get(sideName) || 0) * leadShare;
+
+      // Horizontal positions: left side, bar, right side, centering the compact
+      // composition inside the available width.
       const leftSpan = plan.stacked ? blockSpan : (hasPerf ? g.sideSpan('performance') : 0);
-      const leftLead = leftSpan ? (plan.stacked ? g.leader + extraLead : leadFor('performance')) : 0;
+      const leftLead = leftSpan ? (plan.stacked ? leadFor(blockSides[0].side) : leadFor('performance')) : 0;
       const rightSpan = !plan.stacked && hasBoard ? g.sideSpan('board') : 0;
       const rightLead = rightSpan ? leadFor('board') : 0;
       const composition = (leftSpan ? leftSpan + leftLead : 0) + barWidth
@@ -779,8 +798,7 @@ function buildGameDataBand(rows, valuesShown, titles, onHideRow) {
         const template = g.columnsOf(side.side).map((w) => w + 'px').join(' ');
         Object.assign(side.columns.style, { left: left + 'px', top: m.titleHeight + 'px', width: thisSpan + 'px', gridTemplateColumns: template });
         block.appendChild(side.columns);
-        const laid = boardTraitLabelLayout(side.entries.map((entry) => ({ ...entry, labelHeight: rowHeight })),
-          plotTop, plotHeight, 0, [low, high]);
+        const laid = laidBySide.get(side.side);
         for (const entry of laid) {
           const button = entry.row.querySelector('button');
           button.style.gridTemplateColumns = template;
@@ -1023,7 +1041,7 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
     const previous = view;
     view = next;
     renderAndFocus(next === 'chart'
-      ? '.game-data-controls [data-view="' + (previous === 'history' ? 'config' : previous) + '"]'
+      ? '[data-view="' + (previous === 'history' ? 'config' : previous) + '"]'
       : 'figcaption > button');
   }
   function checkbox(text, checked, change, option) {
@@ -1073,7 +1091,6 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
       settings.gameDataPool = select.value;
       rows = null;
       saveSettings();
-      renderAndFocus('.game-data-pool-select select');
     });
     label.appendChild(select);
     return label;
@@ -1100,6 +1117,7 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
       caption.appendChild(button('back to game data', () => show('chart')));
       profile.appendChild(caption);
     }
+    let renderedFitted = null;
     if (view === 'config') {
       const configView = document.createElement('div');
       configView.className = 'game-data-config';
@@ -1148,6 +1166,10 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
         configView.append(title, allLabel, table);
         sync();
       }
+      configView.appendChild(poolSelect());
+      configView.appendChild(checkbox('distributions', settings.gameDataDistributions, (checked) => {
+        settings.gameDataDistributions = checked; saveSettings();
+      }, 'distributions'));
       configView.appendChild(checkbox('show values', settings.gameDataShowValues, (checked) => {
         settings.gameDataShowValues = checked; saveSettings();
       }, 'values'));
@@ -1351,13 +1373,20 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
         rows = computed;
       }
       host.rows = rows;
+      const configureOpener = button('configure', () => show('config'));
+      configureOpener.className = 'game-data-configure-btn';
+      configureOpener.dataset.view = 'config';
       if (rows.length === 0) {
         const chosen = [settings.gameDataMetrics, settings.gameDataBoardTraits]
           .some((selection) => Object.values(selection).some(Boolean))
           || settings.gameDataScopedRows.length > 0;
-        profile.appendChild(gameDataCell('game-data-unplotted', chosen
+        const emptyRow = document.createElement('div');
+        emptyRow.className = 'game-data-unplotted-row';
+        emptyRow.append(gameDataCell('game-data-unplotted', chosen
           ? 'Nothing to rank yet: every comparison needs at least two measured games.'
-          : 'Nothing chosen to rank: choose measurements or board traits with configure.'));
+          : 'Nothing chosen to rank: choose measurements or board traits with configure.'),
+        configureOpener);
+        profile.appendChild(emptyRow);
       }
       const sides = GAME_DATA_SIDES.filter(({ side }) => rows.some((row) => row.side === side));
       if (sides.length) {
@@ -1377,6 +1406,9 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
           fitted.layout();
           scheduleBoardLayout();
         })]));
+        // Place configure cleanly on the last side's title line (matching
+        // rankings and This board) so no bottom bar breaks the vertical pipe.
+        titles[sides[sides.length - 1].side].appendChild(configureOpener);
         const hideRow = (row) => {
           if (row.scoped) {
             settings.gameDataScopedRows = settings.gameDataScopedRows.filter(
@@ -1397,24 +1429,12 @@ function buildBoardTimeRankProfile(record, records, referenceMs) {
         section.appendChild(fitted.element);
         profile.appendChild(section);
         observeFit(fitted);
+        renderedFitted = fitted;
       }
-      // Compact single-row footer under Game Data (L3): pool picker,
-      // distributions toggle, and configure (which also holds show values
-      // and session history).
-      const footer = document.createElement('div');
-      footer.className = 'game-data-controls';
-      footer.appendChild(poolSelect());
-      footer.append(checkbox('distributions', settings.gameDataDistributions, (checked) => {
-        settings.gameDataDistributions = checked; saveSettings();
-        renderAndFocus('.game-data-controls input[data-option="distributions"]');
-      }, 'distributions'));
-      const configureOpener = button('configure', () => show('config'));
-      configureOpener.dataset.view = 'config';
-      footer.appendChild(configureOpener);
-      profile.appendChild(footer);
     }
     profile.removeAttribute('aria-busy');
     fitGameDataToSidebar();
+    if (renderedFitted !== null) renderedFitted.layout();
   }
   profile.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && view !== 'chart') { event.preventDefault(); event.stopPropagation(); show('chart'); }

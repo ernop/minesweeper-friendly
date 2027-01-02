@@ -255,13 +255,18 @@ async function capture(page, rawDir) {
   await page.locator('.chart-help-tip').screenshot({ path: path.join(rawDir, 'card-2560.png') });
   await page.mouse.move(8, 1430);
   await sleep(300);
-  const distributions = page.locator('#game-sidebar .game-data-controls input[data-option="distributions"]');
-  await distributions.check();
+  await profile.locator('button[data-view="config"]').click();
+  await page.waitForSelector('.game-data-config');
+  await page.locator('.game-data-config input[data-option="distributions"]').check();
+  await profile.getByRole('button', { name: 'back to game data' }).first().click();
   await sleep(2500);
   await page.mouse.move(8, 1430);
   await sleep(300);
   await profile.screenshot({ path: path.join(rawDir, 'game-data-distributions-2560.png') });
-  await distributions.uncheck();
+  await profile.locator('button[data-view="config"]').click();
+  await page.waitForSelector('.game-data-config');
+  await page.locator('.game-data-config input[data-option="distributions"]').uncheck();
+  await profile.getByRole('button', { name: 'back to game data' }).first().click();
   await sleep(1500);
   // Capture the lower point-chart grids at a 4-column viewport width (matching
   // laptop screens and keeping every chart legible in README.md).

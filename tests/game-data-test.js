@@ -298,14 +298,14 @@ assert(Math.abs(GameData.barFraction(1, [0, 100]) + GameData.barFraction(99, [0,
 assert(GameData.barFraction(1, [0, 100]) - GameData.barFraction(0, [0, 100])
   > (GameData.barFraction(51, [0, 100]) - GameData.barFraction(50, [0, 100])) * 10,
   'tail 0%–1% gets far more resolution than middle 50%–51%');
-assert.deepEqual(GameData.domain([{ percentile: 0 }, { percentile: 43 }]), [0, 60], '43% padded in logit space without clipping');
-assert.deepEqual(GameData.domain([{ percentile: 0 }, { percentile: 32 }]), [0, 50]);
-assert.deepEqual(GameData.domain([{ percentile: 50 }]), [40, 60]);
+assert.deepEqual(GameData.domain([{ percentile: 0 }, { percentile: 43 }]), [0, 100], 'bar always spans full 0%–100%');
+assert.deepEqual(GameData.domain([{ percentile: 0 }, { percentile: 32 }]), [0, 100]);
+assert.deepEqual(GameData.domain([{ percentile: 50 }]), [0, 100]);
 assert.deepEqual(GameData.domain([]), [0, 100]);
-assert.deepEqual(GameData.domain([{ percentile: 98 }, { percentile: 100 }]), [95, 100]);
+assert.deepEqual(GameData.domain([{ percentile: 98 }, { percentile: 100 }]), [0, 100]);
 const fullTicks = GameData.barTicks([0, 100], 520, 1);
-assert.equal(fullTicks[0].text, '1st');
-assert.equal(fullTicks[fullTicks.length - 1].text, 'last');
+assert.equal(fullTicks[0].text, '0%');
+assert.equal(fullTicks[fullTicks.length - 1].text, '100%');
 assert(fullTicks.some((t) => t.percentile === 50 && t.text === '50%'));
 assert(fullTicks.every((t, i) => i === 0 || t.y - fullTicks[i - 1].y >= 18.9), 'bar ticks never collide');
 assert.equal(GameData.rows(current, records, { ...GameData.defaultsForView, gameDataMetrics: none }).length, 0);

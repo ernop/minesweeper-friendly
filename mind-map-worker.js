@@ -10,10 +10,10 @@
 // (next-move.js): action 'next-move'.
 
 importScripts('worker-version.js?v=20261218-release-guards');
-stopUnlessPageMatches('mind-map-worker.js?v=20270102-loss-boundary');
+stopUnlessPageMatches('mind-map-worker.js?v=20270102-ui-polish');
 importScripts('saved-games-read.js?v=20261216-abort-and-result-errors', 'guardian-angel.js?v=20261228-guardian-angel-v5',
   'rng.js', 'solver.js?v=20261218-angelic-redraw', 'coach.js?v=20261229-layout-audio-quiet',
-  'game-data.js?v=20270102-loss-boundary', 'training-core.js?v=20270102-loss-boundary',
+  'game-data.js?v=20270102-ui-polish', 'training-core.js?v=20270102-loss-boundary',
   'board-grid.js?v=20261215-closed-reads', 'mind-map.js?v=20261224-mind-map-layouts',
   'next-move.js?v=20261224-dwell-layout');
 

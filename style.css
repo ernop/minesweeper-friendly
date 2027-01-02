@@ -2433,14 +2433,14 @@ body.coop-offboard #game-frame {
 #side-results .recent-placements-grid {
   width: max-content;
   max-width: 100%;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
 }
 #top-stage[data-side-dock="rail"] #side-results {
   padding: 0 4px;
 }
 #top-stage[data-side-dock="rail"] #side-results .recent-placements-grid {
   width: 100%;
-  grid-template-columns: auto minmax(64px, 1fr) auto auto auto;
+  grid-template-columns: auto minmax(64px, 1fr) auto auto;
   font-size: 11px;
 }
 #top-stage[data-side-dock="rail"] #side-results .recent-placements-grid .recent-window-cell {
@@ -2451,9 +2451,8 @@ body.coop-offboard #game-frame {
   text-align: left;
 }
 #top-stage[data-side-dock="rail"] #side-results .recent-placements-grid > .rank-row > span {
-  padding: 0 2px;
+  padding: 1.5px 2px;
 }
-#top-stage[data-side-dock="rail"] #side-results .recent-of-cell,
 #top-stage[data-side-dock="rail"] #side-results .recent-total-cell,
 #top-stage[data-side-dock="rail"] #side-results .recent-standing-cell {
   font-size: 10.5px;
@@ -3696,22 +3695,30 @@ body.settings-page .return-to-game {
 .game-data-leader[data-displaced="true"] { stroke-width: 1.2; }
 .game-data-dot {
   position: absolute;
-  width: 8px;
-  height: 8px;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: #000000;
-  box-shadow: 0 0 0 1px #ffffff;
+  background: var(--this-game);
+  border: 1px solid #000000;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .game-data-block[data-row-focus="true"] .game-data-leader { opacity: 0.2; }
-.game-data-block[data-row-focus="true"] .game-data-dot { opacity: 0.25; }
+.game-data-block[data-row-focus="true"] .game-data-dot { opacity: 0.35; }
 .game-data-block[data-row-focus="true"] .game-data-leader[data-active="true"] { opacity: 1; stroke-width: 2.2; }
 .game-data-block[data-row-focus="true"] .game-data-dot[data-active="true"] {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1.25);
 }
-.game-data-unplotted { margin: 0 0 6px; font-size: 12px; }
+.game-data-unplotted-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0 0 6px;
+}
+.game-data-unplotted { margin: 0; font-size: 12px; }
 
 /* The card, opened from a band or distributions row: the pool's rank, the
    pool's games when the row has no strip, this game's board showing what
@@ -3885,6 +3892,13 @@ body.settings-page .return-to-game {
 .game-data-pool-select select { max-width: 140px; }
 .board-time-profile .game-data-controls button:not(.chart-help),
 .during-game-controls button:not(.chart-help) { padding: 0 6px; }
+.board-time-profile .game-data-side-title > .game-data-configure-btn,
+.board-time-profile .game-data-unplotted-row > .game-data-configure-btn {
+  padding: 0 6px;
+  font-size: 0.72em;
+  line-height: 1.35;
+}
+.board-time-profile .game-data-unplotted-row > .game-data-configure-btn { font-size: 11px; }
 .game-data-controls label { display: inline-flex; align-items: center; gap: 3px; }
 .game-data-pool-select { max-width: 100%; }
 .game-data-pool-select select { min-width: 0; padding: 0 4px; }
@@ -4489,42 +4503,50 @@ body.settings-page .return-to-game {
 
 /* Recent placements ("ranks won in session"): one row per longer chart,
    listing the top-tenth ranks earned within the session. */
-/* Columns: chart name, ranks, "of", list size, standing. The list size has
-   its own right-aligned column so its digits line up down the table. */
+/* Columns: chart name, ranks, right-aligned "of N", standing. */
 .recent-placements-grid {
   display: grid;
   width: 100%;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: start;
+}
+.recent-placements-grid > .rank-row > span {
+  padding-top: 1.5px;
+  padding-bottom: 1.5px;
+  line-height: 1.25;
+}
+.recent-placements-grid > .recent-family-start > span {
+  padding-top: 6px;
 }
 
-.recent-placements-grid .recent-window-cell { text-align: right; }
-.recent-placements-grid .recent-ranks-cell { max-width: 28ch; white-space: normal; }
+.recent-placements-grid .recent-window-cell { text-align: right; white-space: nowrap; }
+.recent-placements-grid .recent-ranks-cell { white-space: normal; }
 
-.recent-placements-grid .recent-of-cell {
-  padding-right: 0;
-  font-size: 11px;
-  color: #000000;
-}
 .recent-placements-grid .recent-total-cell {
-  padding-left: 3px;
+  padding-left: 8px;
   text-align: right;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Ranks are plain bold black: every one here is in its list's top tenth, so
    a standing color would only repeat the last column. This game's chip
-   alone is the this-game color and says "this". */
+   alone is the this-game color with a 1px black inset border and says "this". */
 .recent-placements-grid .recent-rank-run {
-  padding: 0 2px;
+  padding: 0;
   color: #000000;
   font-weight: bold;
 }
 
-.recent-placements-grid .recent-current-rank { background: var(--this-game); }
+.recent-placements-grid .recent-current-rank {
+  padding: 0 3px;
+  background: var(--this-game);
+  box-shadow: inset 0 0 0 1px #000000;
+}
 
 .recent-placements-grid .recent-current-label { padding: 0; font-size: 10px; }
-.recent-standing-cell { font-size: 11px; }
+.recent-standing-cell { font-size: 11px; white-space: nowrap; }
 
 .recent-placements-none {
   padding: 0 4px;
@@ -4542,7 +4564,7 @@ body.settings-page .return-to-game {
 .win-rate-stretches-grid {
   display: grid;
   width: max-content;
-  grid-template-columns: repeat(8, auto);
+  grid-template-columns: repeat(7, auto);
   align-items: center;
 }
 .win-rate-stretches-head > span {
@@ -4561,7 +4583,7 @@ body.settings-page .return-to-game {
   visibility: hidden;
 }
 .win-rate-stretches-head > .win-rate-rank-head {
-  grid-column: span 3;
+  grid-column: span 2;
   text-align: center;
 }
 .win-rate-stretches-head > .win-rate-spark-cell {
@@ -4574,14 +4596,9 @@ body.settings-page .return-to-game {
   padding-left: 3px;
   padding-right: 3px;
 }
-.win-rate-stretches-grid > .rank-row > .win-rate-of-word {
-  padding-left: 1px;
-  padding-right: 0;
-  font-size: 11px;
-  color: #000000;
-}
 .win-rate-stretches-grid > .rank-row > .win-rate-of-cell {
-  padding-left: 3px;
+  padding-left: 2px;
+  white-space: nowrap;
 }
 .win-rate-len-cell,
 .win-rate-of-cell,
@@ -4632,6 +4649,10 @@ body.settings-page .return-to-game {
   padding: 0 3px;
   color: #000000;
   background: var(--rank-tint);
+}
+.win-rate-stretch-rank.win-rate-stretch-this {
+  background: var(--this-game);
+  box-shadow: inset 0 0 0 1px #000000;
 }
 .win-rate-spark-cell {
   display: flex;

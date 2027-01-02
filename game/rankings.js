@@ -433,14 +433,14 @@ function rankStanding(rank, total) {
   return { band, side, percent, label: side + ' ' + percent + '%' };
 }
 
-// Sorted ranks compressed into runs, the ordinal suffix only closing each
-// run: [1, 3, 8, 9, 10, 11, 12] renders as "1st, 3rd, 8\u201312th".
+// Sorted ranks compressed into runs with full ordinals on both ends:
+// [1, 3, 8, 9, 10, 11, 12] renders as "1st, 3rd, 8th\u201312th".
 function formatRankRuns(ranks) {
   const parts = [];
   for (let i = 0; i < ranks.length; i++) {
     let j = i;
     while (j + 1 < ranks.length && ranks[j + 1] === ranks[j] + 1) j++;
-    parts.push(j > i ? ranks[i] + '\u2013' + ordinal(ranks[j]) : ordinal(ranks[i]));
+    parts.push(j > i ? ordinal(ranks[i]) + '\u2013' + ordinal(ranks[j]) : ordinal(ranks[i]));
     i = j;
   }
   return parts.join(', ');
@@ -463,12 +463,12 @@ function recentPlacementRuns(ranks, currentRank) {
 }
 
 // A row holds several ranks only from its list's top tenth, so two
-// different labels are two Top percentages, written "Top 4 – 10%".
+// different labels are two Top percentages, written "Top 4–10%".
 function recentPlacementStanding(ranks, total) {
   const first = rankStanding(ranks[0], total);
   const last = rankStanding(ranks[ranks.length - 1], total);
   return first.label === last.label ? first.label
-    : first.side + ' ' + first.percent + ' \u2013 ' + last.percent + '%';
+    : first.side + ' ' + first.percent + '\u2013' + last.percent + '%';
 }
 
 // Progressive-disclosure dedupe shared by the tablecharts and their
@@ -721,9 +721,16 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
   }
   const grid = document.createElement('div');
   grid.className = 'recent-placements-grid';
+  const familyOf = (row) => {
+    const group = row.summaryOrder ? row.summaryOrder[0] : 0;
+    return group <= 1 ? 0 : group <= 3 ? group : 4;
+  };
+  let prevFamily = null;
   for (const row of rows) {
+    const family = familyOf(row);
     const line = document.createElement('div');
-    line.className = 'rank-row';
+    line.className = 'rank-row' + (prevFamily !== null && family !== prevFamily ? ' recent-family-start' : '');
+    prevFamily = family;
     line.title = formatRankRuns(row.ranks) + ' of ' + row.total + ' · '
       + recentPlacementStanding(row.ranks, row.total);
     if (row.nearMiss) {
@@ -741,7 +748,7 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
       const rank = document.createElement('span');
       rank.className = 'recent-rank-run' + (run.current ? ' recent-current-rank' : '');
       const text = run.first === run.last ? ordinal(run.first)
-        : run.first + '\u2013' + ordinal(run.last);
+        : ordinal(run.first) + '\u2013' + ordinal(run.last);
       rank.textContent = text;
       rank.title = text + ' of ' + row.total + ' · '
         + recentPlacementStanding([run.first, run.last], row.total);
@@ -755,13 +762,9 @@ function buildRecentPlacements(record, modeRecords, referenceMs, markReferenceRe
       ranksCell.appendChild(rank);
     }
     line.appendChild(ranksCell);
-    const ofCell = document.createElement('span');
-    ofCell.className = 'recent-of-cell';
-    ofCell.textContent = 'of';
-    line.appendChild(ofCell);
     const totalCell = document.createElement('span');
     totalCell.className = 'recent-total-cell';
-    totalCell.textContent = String(row.total);
+    totalCell.textContent = 'of ' + row.total;
     line.appendChild(totalCell);
     const standingCell = document.createElement('span');
     standingCell.className = 'recent-standing-cell';
@@ -1901,7 +1904,9 @@ function winRateStretchOverview(data) {
   const totalSpan = (n - 1) - globalStart;
 
   const rows = [];
-  for (const { length, label, setting } of WIN_RATE_TABLES) {
+  // Longest available window first (500 → 10), matching lifetime-first order
+  // across the app: broadest skill signal at row 1, zooming into shorter runs.
+  for (const { length, label, setting } of WIN_RATE_TABLES.slice().reverse()) {
     if (n < length) continue;
     const ranked = rankedWinRateWindows(ordered, length);
     const total = ranked.length;
@@ -2088,8 +2093,8 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
   box.className = 'rank-list win-rate-stretches';
   box.dataset.sessionScopeView = '';
   const body = resultTableOpener(box, 'winRateStretches', title, [
-    'Your current win rate over the last 10, 20, 50, 100, 250, and 500 consecutive finished games of this board, mode, and generator (abandoned boards do not count), how many percentage points the latest finished game changed it, where each stands among all non-overlapping runs on its win-rate table, and how each moved across the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page).',
-    'Ranks use the table’s earlier-finish tie rule (hover a rank for whether this game locked a new table entry or how many fresh games have accumulated since the last locked run). Each series runs from entering the session through this game, scaled from the table’s lowest run (or session low) up to #1 on the right.',
+    'Your current win rate over the last 500, 250, 100, 50, 20, and 10 consecutive finished games of this board, mode, and generator (abandoned boards do not count), how many percentage points the latest finished game changed it, where each stands among all non-overlapping runs on its win-rate table, and how each moved across the session (' + chosenLabel + ', the one page-wide session chosen in the settings row at the foot of the page).',
+    'Ranks use the table’s earlier-finish tie rule (light blue marks a rank locked by this game; hover a rank for lock/overlap details or how many fresh games have accumulated since the last locked run). Each series runs from entering the session through this game, scaled from the table’s lowest run (or session low) up to #1 on the right.',
     'Counts games from 2026-08-20 04:34 UTC onward, when losses began recording (earlier wins stay in solve-time lists).',
     ...(noMarkTimeLabel ? [
       'This win placed no flags, so every window and rank here counts only finished no-mark games of this same board, mode, and generator.',
@@ -2179,7 +2184,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
 
       const rankCell = makeCell('win-rate-rank-cell');
       const chip = document.createElement('span');
-      chip.className = 'win-rate-stretch-rank';
+      chip.className = 'win-rate-stretch-rank' + (row.isThis ? ' win-rate-stretch-this' : '');
       if (row.belowAll) {
         chip.textContent = 'below #' + row.total;
         applyRankHighlight(chip, row.total, row.total);
@@ -2198,8 +2203,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       }
       rankCell.appendChild(chip);
 
-      const ofWordCell = makeCell('win-rate-of-word', 'of');
-      const ofCell = makeCell('win-rate-of-cell', String(row.total));
+      const ofCell = makeCell('win-rate-of-cell', 'of ' + row.total);
 
       const yFloor = Math.min(row.worstWins, row.minSeriesWins);
       const sparkTip = (overview.sessionGames > 0
@@ -2216,7 +2220,7 @@ function buildWinRateStretches(record, modeRecords, referenceMs, markCurrent = t
       const bestCell = makeRateCell('win-rate-best-cell', row.bestWins, row.length,
         row.bestWins + ' of ' + row.length + ' won \u00b7 ' + bestAgeText);
 
-      line.append(lenCell, nowCell, deltaCell, rankCell, ofWordCell, ofCell, sparkCell, bestCell);
+      line.append(lenCell, nowCell, deltaCell, rankCell, ofCell, sparkCell, bestCell);
       grid.appendChild(line);
     }
     body.appendChild(grid);

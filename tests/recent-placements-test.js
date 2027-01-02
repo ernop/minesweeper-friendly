@@ -140,13 +140,13 @@ for (const [n, want] of [
   assertEq(`ordinal ${n}`, ordinal(n), want);
 }
 
-// Run compression: consecutive ranks join, the suffix closes each run.
+// Run compression: consecutive ranks join with full ordinals on both ends.
 assertEq('single rank', formatRankRuns([1]), '1st');
 assertEq('two apart', formatRankRuns([1, 3]), '1st, 3rd');
-assertEq('adjacent pair', formatRankRuns([1, 2]), '1\u20132nd');
+assertEq('adjacent pair', formatRankRuns([1, 2]), '1st\u20132nd');
 assertEq('example from the request',
-  formatRankRuns([1, 3, 8, 9, 10, 11, 12]), '1st, 3rd, 8\u201312th');
-assertEq('run then single', formatRankRuns([2, 3, 4, 7]), '2\u20134th, 7th');
+  formatRankRuns([1, 3, 8, 9, 10, 11, 12]), '1st, 3rd, 8th\u201312th');
+assertEq('run then single', formatRankRuns([2, 3, 4, 7]), '2nd\u20134th, 7th');
 
 // Highlight semantics must agree between full tables and the compact
 // summary, including inclusive lower-tail counts and exact band boundaries.
@@ -204,7 +204,7 @@ assertEq('middle placement wording is shared by the recent summary',
   assertEq('exactly one run identifies the current game',
     runs.filter((run) => run.current).map((run) => run.first).join(','), '7');
   assertEq('summary percentage range names Top once and the percent sign once',
-    recentPlacementStanding([1, 2, 3, 10], 1000), 'Top 0.1 \u2013 1%');
+    recentPlacementStanding([1, 2, 3, 10], 1000), 'Top 0.1\u20131%');
   assertEq('same percentage labels are not repeated',
     recentPlacementStanding([11, 20], 1000), 'Top 2%');
   assertEq('history summary joins consecutive earlier ranks',

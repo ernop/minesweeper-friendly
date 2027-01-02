@@ -705,12 +705,11 @@ const GameData = (() => {
           records: SessionScope.records(past, choiceId, record.endedAt) })),
     };
   }
-  // Symmetric regularized logit scale for the middle standing bar (creator
-  // 2026-11-24, Option 3A): expands resolution near 0% (1st) and 100% (last)
-  // while compressing the middle (25%–75%) where 1% differences matter less.
-  const BAR_LOGIT_EPSILON = 0.1;
-  const BAR_DOMAIN_STOPS = [0, 0.01, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 30, 40, 50,
-    60, 70, 75, 80, 90, 95, 98, 99, 99.5, 99.8, 99.9, 99.95, 99.99, 100];
+  // Symmetric regularized logit scale for the middle standing bar (ε = 1):
+  // spans the full 0%–100% range on every game so height always reads the same
+  // standing, expanding resolution near 0% and 100% (top 1% gets ~7.6% of the
+  // bar, 18× wider than 50%–51%) while keeping 46% for the middle 10%–90%.
+  const BAR_LOGIT_EPSILON = 1;
   const BAR_TICK_TIERS = [
     [0, 50, 100],
     [0.1, 1, 10, 90, 99, 99.9],
@@ -727,23 +726,10 @@ const GameData = (() => {
     return (barLogit(p) - fLow) / (fHigh - fLow);
   }
   function barTickLabel(p) {
-    if (p === 0) return '1st';
-    if (p === 100) return 'last';
     return p + '%';
   }
-  function domain(rows) {
-    const positions = rows.map((r) => r.percentile).filter(Number.isFinite);
-    if (!positions.length) return [0, 100];
-    const low = Math.min(...positions), high = Math.max(...positions);
-    const fLow = barLogit(low), fHigh = barLogit(high);
-    const pad = Math.max(0.35, (fHigh - fLow) * 0.05);
-    let lo = 0;
-    for (const stop of BAR_DOMAIN_STOPS) if (barLogit(stop) <= fLow - pad + 1e-9) lo = stop;
-    let hi = 100;
-    for (let i = BAR_DOMAIN_STOPS.length - 1; i >= 0; i--) {
-      if (barLogit(BAR_DOMAIN_STOPS[i]) >= fHigh + pad - 1e-9) hi = BAR_DOMAIN_STOPS[i];
-    }
-    return [lo, hi];
+  function domain() {
+    return [0, 100];
   }
   function barTicks([low, high], plotHeight, scale = 1) {
     const edgePad = 6 * scale + 1;

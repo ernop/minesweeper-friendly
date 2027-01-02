@@ -18,7 +18,7 @@ function analysisFailure(error) {
 
 // Each lane is one worker computing on data the page sends.
 function startAnalysisWorker() {
-  return new Worker('analysis-worker.js?v=20270102-winrate-delta');
+  return new Worker('analysis-worker.js?v=20270102-ui-polish');
 }
 
 async function analysisTask(lane, kind, payload) {

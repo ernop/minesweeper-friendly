@@ -234,8 +234,19 @@ assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
   });
   assert.equal(ov.sessionGames, 5);
   assert.equal(ov.totalSpan, 5); // entering-session anchor at index 14 through index 19
-  assert.deepEqual(ov.rows.map((r) => r.length), [10, 20]);
-  const r10 = ov.rows[0];
+  assert.deepEqual(ov.rows.map((r) => r.length), [20, 10]);
+  const r20 = ov.rows[0];
+  assert.equal(r20.currentWins, 19);
+  assert.equal(r20.prevWins, null);
+  assert.equal(r20.deltaWins, null);
+  assert.equal(r20.lastOutcome, 'loss');
+  assert.equal(r20.droppedOutcome, null);
+  assert.equal(r20.picked, true);
+  assert.equal(r20.isThis, true);
+  assert.equal(r20.rank, 1);
+  // 20-game window only exists at index 19 (xOffset = 5).
+  assert.deepEqual(r20.points, [[5, 19]]);
+  const r10 = ov.rows[1];
   assert.equal(r10.currentWins, 9);
   assert.equal(r10.prevWins, 10);
   assert.equal(r10.deltaWins, -1);
@@ -249,17 +260,6 @@ assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
   assert.equal(r10.worstWins, 9);
   // Entering-session (idx 14..18) all had 10/10, then idx 19 drops to 9/10.
   assert.deepEqual(r10.points, [[0, 10], [4, 10], [5, 9]]);
-  const r20 = ov.rows[1];
-  assert.equal(r20.currentWins, 19);
-  assert.equal(r20.prevWins, null);
-  assert.equal(r20.deltaWins, null);
-  assert.equal(r20.lastOutcome, 'loss');
-  assert.equal(r20.droppedOutcome, null);
-  assert.equal(r20.picked, true);
-  assert.equal(r20.isThis, true);
-  assert.equal(r20.rank, 1);
-  // 20-game window only exists at index 19 (xOffset = 5).
-  assert.deepEqual(r20.points, [[5, 19]]);
 
   // Win replacing an earlier loss produces +1 delta; matching outcome produces 0.
   const ovGain = winRateStretchOverview({
@@ -313,10 +313,11 @@ assert.match(winRateTableHelp(50, true).join(' '), /no-mark games/);
   const ovMultiTie = winRateStretchOverview({
     records: fromBits('W'.repeat(21)), referenceMs: BASE_MS + 21000, sourceStartMs: BASE_MS + 21000, markCurrent: true,
   });
-  assert.equal(ovMultiTie.rows[0].picked, false);
-  assert.equal(ovMultiTie.rows[0].tied, true);
-  assert.equal(ovMultiTie.rows[0].rank, 2);
-  assert.equal(ovMultiTie.rows[0].freshGames, 1);
+  const multi10 = ovMultiTie.rows.find((r) => r.length === 10);
+  assert.equal(multi10.picked, false);
+  assert.equal(multi10.tied, true);
+  assert.equal(multi10.rank, 2);
+  assert.equal(multi10.freshGames, 1);
 
   // Zero games in session produces a single point at x = 0.
   const ovIdle = winRateStretchOverview({

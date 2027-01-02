@@ -138,7 +138,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.equal(details.current.rowTinted, false, 'ranks won rows carry no tint');
     assert.equal(details.current.rankColor, THIS_GAME, 'this game’s chip is the this-game light blue');
     assert.equal(details.current.label, 'Top 10%');
-    assert.equal(details.current.cells, 5);
+    assert.equal(details.current.cells, 4);
     assert.equal(details.earlier.highlighted, false);
     assert.equal(details.earlier.standing, 'Top 5%');
     assert.equal(details.earlier.band, undefined, 'an earlier rank carries no standing band');
@@ -161,7 +161,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.deepEqual(multi.places.map((rank) => rank.text), ['2nd', '3rd this']);
     assert.equal(multi.places[0].color, 'rgba(0, 0, 0, 0)', 'an earlier rank is plain text');
     assert.equal(multi.places[1].color, THIS_GAME);
-    assert.equal(multi.standing, 'Top 5 \u2013 8%');
+    assert.equal(multi.standing, 'Top 5\u20138%');
     for (const width of [1680, 1216, 650]) {
       await page.setViewportSize({ width, height: 1100 });
       await page.waitForTimeout(80);

@@ -256,8 +256,8 @@ for (const [traceId, fixture] of fixtures.entries()) {
     referenceMs: now, sourceStartMs: now - 5 * 60e3, markCurrent: true,
   });
   assert.deepEqual(overview.rows.map((r) => [r.length, r.currentWins, r.deltaWins, r.rank, r.isThis]), [
-    [10, 9, -1, 2, true],
     [20, 19, null, 1, true],
+    [10, 9, -1, 2, true],
   ]);
   assert.equal(overview.sessionGames, 5);
 }

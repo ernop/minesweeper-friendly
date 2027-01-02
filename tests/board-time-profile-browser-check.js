@@ -110,9 +110,13 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       'the side titles carry no help (creator 2026-10-20)');
     assert.equal(await profile.locator('.game-data-band').count(), 1, 'both sides share one band');
     assert.equal(await profile.locator('.game-data-bar').count(), 1, 'and one bar');
-    assert.deepEqual(await profile.locator('.game-data-controls').evaluate((row) => [...row.children]
-      .map((child) => child.matches('.game-data-pool-select') ? 'compared with' : child.textContent.trim())),
-    ['compared with', 'distributions', 'configure'], 'compact single-row options at the bottom (L3)');
+    assert.equal(await profile.locator('.game-data-controls').count(), 0, 'no bottom controls bar breaks up the vertical pipe');
+    assert.equal(await profile.locator('.game-data-side-title [data-view="config"]').count(), 1,
+      'configure sits cleanly on the side title line');
+    assert.deepEqual(await profile.locator('.game-data-dot').first().evaluate((dot) => {
+      const style = getComputedStyle(dot);
+      return [style.backgroundColor, style.borderTopColor];
+    }), ['rgb(135, 206, 250)', 'rgb(0, 0, 0)'], 'band dots use this-game light blue with a black ring');
     assert.equal(await profile.locator('.game-data-row[data-side="board"]').count(), 9);
     assert.equal(await profile.locator('.game-data-row[data-side="performance"]').count(), 8,
       'one row per measurement for the chosen pool');
@@ -236,8 +240,8 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
             rightGap: band.right - Math.max(boardTitle.right, right.right),
           };
         });
-        assert(span.leftGap < 4 && span.rightGap < 4,
-          'drawn sides stretch leaders across full dock width: ' + JSON.stringify(span));
+        assert(span.leftGap > 10 && span.rightGap > 10 && Math.abs(span.leftGap - span.rightGap) < 4,
+          'wide dock centers compact displacement-derived chart instead of stretching dead leaders: ' + JSON.stringify(span));
       }
       if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-scoped-' + width + '.png') });
     }
@@ -398,17 +402,32 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     const timeRow = profile.locator('.game-data-row[data-measurement="time"]');
     const allBefore = await timeRow.getAttribute('data-percentile');
     assert.equal(await timeRow.locator('.game-data-value').textContent(), '33.542s');
+    const setPool = async (poolId) => {
+      await profile.locator('[data-view="config"]').click();
+      await profile.locator('.game-data-config').waitFor();
+      await profile.getByLabel('compared with', { exact: true }).selectOption(poolId);
+      await profile.getByRole('button', { name: 'back to game data', exact: true }).first().click();
+      await profile.locator(':scope[aria-busy="true"]').waitFor({ state: 'hidden' });
+    };
+    const setDistributions = async (enabled) => {
+      await profile.locator('[data-view="config"]').click();
+      await profile.locator('.game-data-config').waitFor();
+      const box = profile.getByLabel('distributions', { exact: true });
+      if (enabled) await box.check();
+      else await box.uncheck();
+      await profile.getByRole('button', { name: 'back to game data', exact: true }).first().click();
+      await profile.locator(':scope[aria-busy="true"]').waitFor({ state: 'hidden' });
+    };
     const picker = page.getByLabel('session', { exact: true });
-    const poolPicker = profile.getByLabel('compared with', { exact: true });
     assert.equal(await page.locator('select:has(option[value="today6am"])').count(), 1, 'the page has exactly one session picker');
     assert.equal(await page.locator('#settings-row #session-definition-select').count(), 1,
       'the one picker is in the settings row at the page foot');
     assert.equal(await picker.inputValue(), 'today', 'the session defaults to today');
-    assert.equal(await poolPicker.inputValue(), 'all', 'game data compares against all games by default');
+    assert.equal(await page.evaluate(() => settings.gameDataPool), 'all', 'game data compares against all games by default');
     assert.equal(await page.locator('.recent-placements h4').textContent(), 'ranks won in session');
     assert.equal(await page.locator('.recent-placements select').count(), 0, 'ranks won only says session');
     // Switching compared with to session follows the one page-wide session picker.
-    await poolPicker.selectOption('session');
+    await setPool('session');
     await bandReady();
     assert.equal(await page.evaluate(() => settings.gameDataPool), 'session');
     assert.deepEqual(await profile.locator('.game-data-column-heads[data-side="performance"] > span').allTextContents(),
@@ -446,7 +465,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await page.mouse.move(0, 0);
     // Board-match pools scope game summary perf to matching boards (own axis),
     // while board traits stay on all won boards.
-    await poolPicker.selectOption('board:bv3');
+    await setPool('board:bv3');
     await bandReady();
     assert.equal(await page.evaluate(() => settings.gameDataPool), 'board:bv3');
     assert.deepEqual(await profile.locator('.game-data-column-heads[data-side="performance"] > span').allTextContents(),
@@ -463,20 +482,20 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert(bv3Labels.every((v) => v >= 33 && v <= 35), 'board-match card draws on the 3BV 75 pool’s own axis: ' + JSON.stringify(bv3Labels));
     await page.mouse.move(0, 0);
     // Time-window pools (e.g. past week) apply to both sides.
-    await poolPicker.selectOption('past-week');
+    await setPool('past-week');
     await bandReady();
     assert.deepEqual(await profile.locator('.game-data-column-heads[data-side="performance"] > span').allTextContents(),
       ['past week', 'value']);
     assert.deepEqual(await profile.locator('.game-data-column-heads[data-side="board"] > span').allTextContents(),
       ['past week · wins', 'value', 'rank']);
-    await poolPicker.selectOption('all');
+    await setPool('all');
     await bandReady();
     assert.equal(await timeRow.getAttribute('data-percentile'), allBefore);
     // Distributions: one strip per measurement in one group per side, both
     // sides on one set of columns, sharing the compared-with picker, and the
     // strips take whatever height the rows leave.
     const distributionsShown = async (poolId) => {
-      await page.waitForFunction((want) => document.querySelector('.game-data-pool-select select')?.value === want
+      await page.waitForFunction((want) => settings.gameDataPool === want
         && !document.querySelector('.board-time-profile').hasAttribute('aria-busy'), poolId);
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       assert.equal(await profile.locator('.game-data-distributions').count(), 1, 'one distributions view for both sides');
@@ -518,7 +537,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       assert.equal(shown.unlabeled, 0, label + ': every strip has x ticks with labels');
       assert(shown.slack >= 0 && shown.slack < shown.rows * 1.2 + 4, label + ': the strips fill the box: ' + JSON.stringify(shown));
     };
-    await profile.getByLabel('distributions', { exact: true }).check();
+    await setDistributions(true);
     let shown = await distributionsShown('all');
     assert.equal(await page.evaluate(() => settings.gameDataDistributions), true);
     assert.deepEqual(shown.heads, [
@@ -540,11 +559,11 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     assert.deepEqual(shown.captions, [], 'nothing but groups under the strips: no key');
     const allStrip = shown.stripHeights[0];
     // Board-match pool in distributions: perf shows 3BV 75, board traits stays all games.
-    await poolPicker.selectOption('board:bv3');
+    await setPool('board:bv3');
     shown = await distributionsShown('board:bv3');
     assert.deepEqual(shown.heads, [['performance', '3BV 75', '', '%'], ['board', 'won boards', '', '%']]);
     fillsBox(shown, 'board:bv3');
-    await poolPicker.selectOption('all');
+    await setPool('all');
     shown = await distributionsShown('all');
     // Closing a side gives its height to the other side's strips; its title stays.
     await sideToggle('board traits').click();
@@ -562,7 +581,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     shown = await distributionsShown('all');
     assert.deepEqual(shown.stripHeights, [allStrip], 'both reopened');
     // Removing measurements gives the rest their height.
-    await profile.locator('.game-data-controls [data-view="config"]').click();
+    await profile.locator('[data-view="config"]').click();
     const allMeasurements = profile.getByLabel('all performance measurements', { exact: true });
     await allMeasurements.check();
     await allMeasurements.uncheck();
@@ -575,7 +594,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       + shown.stripHeights[0] + ' px vs ' + allStrip + ' px');
     if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-distributions-few.png') });
     // Session alone: unmeasured traits are simply omitted, with no unranked note.
-    await poolPicker.selectOption('session');
+    await setPool('session');
     shown = await distributionsShown('session');
     assert.deepEqual(shown.heads, [['performance', 'session', '', '%'], ['board', 'session wins', '', '%']]);
     assert.deepEqual(shown.captions, [], 'only groups under the strips: no key');
@@ -594,18 +613,18 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     });
     shown = await distributionsShown('all');
     assert.deepEqual(shown.heads, [['performance', 'no-mark', '', '%'], ['board', 'no-mark wins', '', '%']]);
-    await poolPicker.selectOption('session');
+    await setPool('session');
     shown = await distributionsShown('session');
     assert.deepEqual(shown.heads, [['performance', 'no-mark session', '', '%'], ['board', 'no-mark session wins', '', '%']]);
     assert.match(await profile.locator('.game-data-dist-section[data-side="performance"][data-pool="session"] '
       + '.game-data-dist-row[data-measurement="time"] button').getAttribute('aria-label'), /^time 33\.542s: no-mark session \d+%$/);
-    await poolPicker.selectOption('board:bv3');
+    await setPool('board:bv3');
     shown = await distributionsShown('board:bv3');
     assert.deepEqual(shown.heads, [['performance', '3BV 75 · no-mark', '', '%'], ['board', 'no-mark wins', '', '%']]);
     fillsBox(shown, 'no-mark');
     await page.evaluate(async () => { crowdGameData(); settings.gameDataPool = 'all'; await drawProfileFixture(); });
     await distributionsShown('all');
-    await profile.getByLabel('distributions', { exact: true }).uncheck();
+    await setDistributions(false);
     await bandReady();
     await profile.getByRole('button', { name: 'configure', exact: true }).click();
     await profile.getByLabel('show values', { exact: true }).uncheck();
@@ -686,7 +705,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     // Distributions view places scoped rows directly under their base metric
     // and uses compact rank when the base row is shown; distributions cards
     // omit % since the row already prints it.
-    await profile.getByLabel('distributions', { exact: true }).check();
+    await setDistributions(true);
     await distributionsShown('all');
     const perfDistIds = await profile.locator('.game-data-dist-section[data-side="performance"] .game-data-dist-row')
       .evaluateAll((nodes) => nodes.map((n) => n.dataset.rowId));
@@ -700,7 +719,7 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
       'distributions card keeps rank alone without repeating %');
     await page.mouse.move(0, 0);
     if (shotDir) await profile.screenshot({ path: path.join(shotDir, 'game-data-scoped-rows-dist.png') });
-    await profile.getByLabel('distributions', { exact: true }).uncheck();
+    await setDistributions(false);
     await bandReady();
     // Unchecking base time makes scoped time rows display the measured value.
     await profile.getByRole('button', { name: 'configure', exact: true }).click();
@@ -959,9 +978,9 @@ const { TEST_ORIGIN: ORIGIN, assertServesCheckout, confineToTestOrigin, gotoStor
     await bandReady();
     await profile.getByRole('button', { name: 'configure', exact: true }).click();
     await profile.getByLabel('show values', { exact: true }).uncheck();
+    await profile.getByLabel('compared with', { exact: true }).selectOption('board:bv3');
     await profile.getByRole('button', { name: 'back to game data', exact: true }).first().click();
     await bandReady();
-    await poolPicker.selectOption('board:bv3');
     await page.evaluate(() => {
       settings.gameDataScopedRows = [{ metric: 'time', pool: 'board:zeroCount' }, { metric: 'clickRate', pool: 'board:bv3' }];
       saveSettings();

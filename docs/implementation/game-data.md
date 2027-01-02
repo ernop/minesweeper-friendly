@@ -66,10 +66,11 @@ Spec: [docs/product/game-data.md](../product/game-data.md). Index: [AGENTS.md](.
   `GameData.formatPercentile(percentile)` formats tail-aware percentages
   (2026-11-24: `0%` strictly for `0`, `100%` strictly for `100`, one
   significant tail digit inside `(0, 1)` and `(99, 100)`, rounded integer in
-  `[1, 99]`). `GameData.domain(rows)`, `GameData.barFraction(p, domain)`, and
-  `GameData.barTicks(domain, plotHeight, scale)` own the symmetric regularized
-  logit bar scale (`BAR_LOGIT_EPSILON = 0.1`), logit-space autozoom, and
-  priority-ordered non-overlapping bar ticks (`1st`, `last`, and milestone `%`).
+  `[1, 99]`). `GameData.domain()` (always `[0, 100]`),
+  `GameData.barFraction(p, domain)`, and `GameData.barTicks(domain, plotHeight,
+  scale)` own the fixed `0%–100%` symmetric regularized logit bar scale
+  (`BAR_LOGIT_EPSILON = 1`) and priority-ordered non-overlapping percentage
+  ticks (`0%` through `100%`).
   `boardTraitRankProfile(record, comparisons, records, poolId,
   sessionDefinition, referenceMs)` (game/game-data-chart.js) ranks this
   board's scalar traits through the same `rankedRow`, side `board`, against
@@ -134,18 +135,24 @@ Spec: [docs/product/game-data.md](../product/game-data.md). Index: [AGENTS.md](.
   its columns adds its overhang on both sides), takes the plan with the largest
   fit (min of 1, width ratio, height ratio; side-by-side on a tie), and sets
   `--game-data-scale` on the band, re-measuring until it fits. Band text sizes
-  are ems of the band's font, and the bar (`GAME_DATA_BAR_WIDTH = 40`), leader
-  (`GAME_DATA_LEADER_WIDTH = 14`, stretched by up to `GAME_DATA_LEADER_EXTRA =
-  440` across drawn sides to fill available horizontal width before centering
-  any remainder), and gap constants are multiplied by the scale, so the band
-  (overflow hidden) never scrolls. Titles center over their side's columns; a
-  closed side's title sits beside the bar on its side (keeping the tight
-  `g.leader` gap). Laying out moves the band's nodes, so `restoreGameDataFocus`
-  gives the focus back to the toggle or row that held it.
+  are ems of the band's font, and the bar (`GAME_DATA_BAR_WIDTH = 40`), hard
+  minimum leader (`GAME_DATA_LEADER_WIDTH = 14`), and gap constants are
+  multiplied by the scale, so the band (overflow hidden) never scrolls. After
+  placing each drawn side's labels with `boardTraitLabelLayout`, each side
+  derives its desired leader run independently from its own maximum vertical
+  displacement (`max(GAME_DATA_LEADER_MIN = 26, 14 + maxDisp / tan(35°))`),
+  drawing from spare width proportionally before centering the compact
+  composition. Titles center over their side's columns (the last side's title
+  carries the compact `configure` button; `compared with` and `distributions`
+  live inside `configure`, leaving no bottom controls bar); a closed side's
+  title sits beside the bar on its side (keeping the tight `g.leader` gap).
+  Laying out moves the band's nodes, so `restoreGameDataFocus` gives the focus
+  back to the toggle or row that held it.
   `boardTraitLabelLayout` fits rows to exact logit positions
   (`GameData.barFraction`); leaders (with a scaled label-side horizontal stub)
-  and `.game-data-dot` mark each point, `rowMarks` spotlights the hovered or
-  focused row's leader and dot via `data-row-focus` / `data-active`,
+  and `--this-game` light-blue, black-ringed `.game-data-dot` marks identify
+  each point, `rowMarks` spotlights the hovered or focused row's leader and dot
+  via `data-row-focus` / `data-active`,
   `GameData.barTicks` draws non-overlapping `.game-data-decile` labels inside
   the bar, and `standingColor` interpolates `STANDING_BAR_STOPS` at
   `GAME_DATA_BAR_GRADIENT_ANCHORS` mapped by `GameData.barFraction` so green,

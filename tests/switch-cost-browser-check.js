@@ -321,7 +321,7 @@ async function nodeExpected(games) {
 
     // 4. Game page: legacy .switch-cost-line is gone; flag->chord gap renders in Game Data on flagged wins only.
     await gotoStored(page, ORIGIN + '/index.html');
-    await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady);
+    await page.waitForFunction(() => typeof preferenceUIReady !== 'undefined' && preferenceUIReady && history !== null);
     assert.equal(await page.evaluate(() => 'gameDataSwitchCost' in settings), false, 'gameDataSwitchCost retired');
     await page.evaluate(() => {
       settings.shownThings.duringGame = false;
@@ -362,7 +362,7 @@ async function nodeExpected(games) {
       && document.querySelector('.game-data-row[data-measurement="flagChordGap"]') === null);
 
     // Configure view has no legacy switch-cost checkbox.
-    await page.locator('.game-data-controls button[data-view="config"]').click();
+    await page.locator('.board-time-profile button[data-view="config"]').click();
     await page.waitForFunction(() => document.querySelector('.game-data-config') !== null);
     assert.equal(await page.locator('.game-data-config input[data-option="switch-cost"]').count(), 0,
       'legacy switch cost checkbox removed from Game Data configure');
